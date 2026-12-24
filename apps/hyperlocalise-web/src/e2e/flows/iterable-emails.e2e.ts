@@ -15,12 +15,13 @@
  * people push the approved translations back from the editor as languages of the same template. Iterable is
  * docker/iterable-mock-e2e, at its real addresses.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
@@ -33,7 +34,6 @@ import {
 import { iterablePushUiMessages as pushMessages } from "@/lib/iterable/iterable-push-ui.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
-import { waitForDone } from "../helpers/done-mark";
 import { formButton, waitForAutomationRuns } from "../helpers/automation-fixture";
 import {
   approveTranslation,

@@ -432,6 +432,7 @@ export function AutomationsPageView({
   autoReviewError,
   autoReviewSaving = false,
   onSaveAutoReview,
+  renderSavedViews,
   renderAutomationLink = defaultRenderAutomationLink,
   renderActionLink = defaultRenderActionLink,
 }: {
@@ -453,6 +454,11 @@ export function AutomationsPageView({
   autoReviewError?: unknown;
   autoReviewSaving?: boolean;
   onSaveAutoReview?: (input: GithubAutoReviewSettingsWrite) => Promise<void>;
+  /** The person's saved views, above the list and its filters. */
+  renderSavedViews?: (list: {
+    filters: AutomationListFilters;
+    onOpen: (filters: AutomationListFilters) => void;
+  }) => ReactNode;
   renderAutomationLink?: AutomationsLinkRenderer;
   renderActionLink?: AutomationsActionLinkRenderer;
 }) {
@@ -478,7 +484,8 @@ export function AutomationsPageView({
     ? AUTOMATION_LIST_GRID_WITH_PROJECT_CLASS
     : AUTOMATION_LIST_GRID_CLASS;
   const statusFilters = (["all", "active", "paused", "draft"] as const).filter(
-    (status) => status !== "draft" || counts.draft > 0,
+    // A saved view can ask for drafts when there are none.
+    (status) => status !== "draft" || counts.draft > 0 || filters.status === "draft",
   );
   const categories = filterCategories(intl, items, projectNames, workflowsAvailable);
   const selectedValues = {
@@ -572,6 +579,7 @@ export function AutomationsPageView({
         />
       ) : (
         <Rows tagName="section" spacing="1.5u">
+          {renderSavedViews?.({ filters, onOpen: setFilters })}
           {isLoading || error ? null : (
             <div className="-m-1 overflow-x-auto p-1">
               <ToggleGroup<AutomationListFilters["status"]>

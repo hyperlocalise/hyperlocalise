@@ -70,11 +70,6 @@ export const glossaryProposalsMessages = defineMessages({
     id: "hZzXjiz4vD",
     description: "Button that closes a proposal form without sending it",
   },
-  sent: {
-    defaultMessage: "Term sent for review",
-    id: "QGyQEiEqNQ",
-    description: "Toast after a term was proposed",
-  },
   sendFailed: {
     defaultMessage: "Couldn't send this term",
     id: "z5wtsP3kPa",
@@ -239,6 +234,16 @@ export const glossaryProposalsMessages = defineMessages({
     defaultMessage: "{count, plural, one {Term rejected} other {# terms rejected}}",
     id: "l7rVKLU2ls",
     description: "Toast after proposals were rejected",
+  },
+  approvedMark: {
+    defaultMessage: "Approved",
+    id: "vu5P3t6cHp",
+    description: "Shown for two seconds in the row of a proposed term after it was approved",
+  },
+  rejectedMark: {
+    defaultMessage: "Rejected",
+    id: "lPOZLXBDsC",
+    description: "Shown for two seconds in the row of a proposed term after it was rejected",
   },
   skipped: {
     defaultMessage:

@@ -73,6 +73,11 @@ export const doneMarkMessages = defineMessages({
     id: "jlhJRfzOhf",
     description: "Shown for two seconds beside a control or row after a list was fetched again",
   },
+  sent: {
+    defaultMessage: "Sent",
+    id: "+xmHAfQxMb",
+    description: "Shown for two seconds on a button after something was sent to someone for review",
+  },
   moved: {
     defaultMessage: "Moved",
     id: "664D+PY2cS",

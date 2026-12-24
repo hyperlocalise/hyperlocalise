@@ -91,11 +91,6 @@ export const createMemoryDialogMessages = defineMessages({
     id: "sYWyxrtfVt",
     description: "Button that creates an empty translation memory",
   },
-  created: {
-    defaultMessage: "Translation memory created",
-    id: "SFl6kiG44r",
-    description: "Toast after a translation memory is created",
-  },
   createFailed: {
     defaultMessage: "Couldn't create the translation memory",
     id: "7ksFiguPFG",

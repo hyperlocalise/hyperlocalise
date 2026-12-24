@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -153,10 +155,7 @@ function saveButton(page: Page) {
 /** Saves the concept and waits for the app to say it saved. */
 async function saveConcept(page: Page) {
   await saveButton(page).click();
-  await page
-    .getByText(uiText(messages.conceptSaved), { exact: true })
-    .first()
-    .waitFor({ state: "visible", timeout: 30_000 });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Fails when a control term no longer holds what it was seeded with. */
@@ -420,9 +419,11 @@ describe("glossary term review and usage status", () => {
           reviewStatus: "approved",
         });
         await expectControlsKept(fixture);
-        expect(await page.getByText(uiText(messages.conceptSaved), { exact: true }).count()).toBe(
-          0,
-        );
+        expect(
+          await page
+            .getByRole("button", { name: uiText(doneMarkMessages.saved), exact: true })
+            .count(),
+        ).toBe(0);
         // The edit is still pending, to retry.
         await expectPanelStatus(page, "draft");
       } finally {

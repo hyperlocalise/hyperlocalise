@@ -83,9 +83,19 @@ export const vendorTeamPageContentMessages = defineMessages({
   },
   removeDescription: {
     defaultMessage:
-      "They leave the workspace and lose their tasks. Their finished work stays. An invitation that was not accepted yet is cancelled.",
-    id: "3PDmS01pmn",
+      "They leave the workspace and lose their tasks. Their finished work stays. An invitation they haven't accepted yet is cancelled.",
+    id: "o9Y5xvNl3V",
     description: "What removing someone from the vendor team does",
+  },
+  removeWarning: {
+    defaultMessage: "To bring them back, you need to invite them again.",
+    id: "HPg1mRvOlD",
+    description: "Warning in the question before removing someone from the vendor team",
+  },
+  removeConfirm: {
+    defaultMessage: "Remove from team",
+    id: "ZDf3wsByG5",
+    description: "Button that removes someone from the vendor team, in the question before it",
   },
   removed: {
     defaultMessage: "Removed from your team",
@@ -93,8 +103,8 @@ export const vendorTeamPageContentMessages = defineMessages({
     description: "Toast after removing someone from the vendor team",
   },
   removeFailed: {
-    defaultMessage: "Couldn't remove them.",
-    id: "4bTftxbaTc",
+    defaultMessage: "Couldn't remove them from the team",
+    id: "r1l8Cb03g0",
     description: "Error removing someone from the vendor team",
   },
   cancel: {

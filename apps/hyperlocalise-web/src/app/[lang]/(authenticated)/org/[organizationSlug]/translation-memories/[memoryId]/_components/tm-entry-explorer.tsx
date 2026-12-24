@@ -28,7 +28,10 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, FormattedNumber, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useSelectionResult } from "@/components/ui/selection-result";
+import type { SelectionResultState } from "@/components/ui/selection-result";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import type { MemoryEntryRecord, MemoryProjectRecord } from "@/api/routes/memory/memory.schema";
 import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
@@ -98,6 +101,7 @@ import {
   tmEntryReviewSummaryQueryKey,
   type TmEntryBulkTarget,
 } from "./tm-entry-review";
+import { tmExportSelectionDialogMessages as exportMessages } from "./tm-export-selection-dialog.messages";
 import { TmExportSelectionDialog, type TmExportSelection } from "./tm-export-selection-dialog";
 import { TmEntryOrigin } from "./tm-entry-origin";
 import { TmEntryReviewBadge } from "./tm-entry-review-state";
@@ -126,6 +130,9 @@ function sharedLocalePair(
   );
   return shared ? { sourceLocale, targetLocale } : null;
 }
+
+const NO_ENTRIES: MemoryEntryRecord[] = [];
+const entryKey = (entry: MemoryEntryRecord) => entry.id;
 
 const BULK_REVIEW_MESSAGES = {
   approved: { running: messages.bulkApproving, done: messages.bulkApproved },
@@ -199,6 +206,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   canExport = false,
   onDeleteEntry,
   isDeleting = false,
+  result: pageResult,
   emptyActions,
 }: {
   organizationSlug: string;
@@ -215,6 +223,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   /** Rejects with the reason, which the confirmation then shows. */
   onDeleteEntry?: (entryId: string) => Promise<unknown>;
   isDeleting?: boolean;
+  /** Says what the last action on many entries did, when the page around the list also has one. */
+  result?: SelectionResultState;
   emptyActions?: ReactNode;
 }) {
   const intl = useIntl();
@@ -223,6 +233,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const { state, searchDraft, setSearchDraft, updateState, clearFilters, openView } =
     useTmEntryListUrlState();
   const pageStore = useOptionalTranslationMemoryDetailStore();
+  const ownResult = useSelectionResult();
+  const result = pageResult ?? ownResult;
   const bulkFailure = useFailureNotice();
   const deleteFailure = useFailureNotice();
   const [entryDeleteError, setEntryDeleteError] = useState<string | null>(null);
@@ -347,7 +359,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     listRef.current.scrollTop = stored;
   }, [memoryId, entriesQuery.dataUpdatedAt]);
 
-  const entries = entriesQuery.data?.memoryEntries ?? [];
+  const entries = entriesQuery.data?.memoryEntries ?? NO_ENTRIES;
+  const deletedRow = useRemovedRow(entries, entryKey, `${filterKey} ${state.cursor ?? ""}`);
   const usage = entriesQuery.data?.usage;
   const total = entriesQuery.data?.total ?? 0;
   const hasMore = entriesQuery.data?.pagination.hasMore ?? Boolean(entriesQuery.data?.nextCursor);
@@ -436,7 +449,10 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   };
 
   const bulkReview = useMutation({
-    onMutate: bulkFailure.clear,
+    onMutate: () => {
+      bulkFailure.clear();
+      result.clear();
+    },
     mutationFn: ({ reviewStatus, target }: TmEntryReviewRun) =>
       bulkReviewTmEntries({
         client: goSvcClient,
@@ -448,15 +464,12 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         onProgress: recordBulkDone,
         signal: beginBulk(),
       }),
-    onSuccess: async (result, { reviewStatus }) => {
+    onSuccess: async ({ stopped, updated: count }, { reviewStatus }) => {
       await invalidateMemoryEntries();
-      toast.success(
-        intl.formatMessage(
-          result.stopped ? messages.bulkReviewStopped : BULK_REVIEW_MESSAGES[reviewStatus].done,
-          {
-            count: result.updated,
-          },
-        ),
+      result.show(
+        stopped
+          ? { reasons: [intl.formatMessage(messages.bulkReviewStopped, { count })] }
+          : { title: intl.formatMessage(BULK_REVIEW_MESSAGES[reviewStatus].done, { count }) },
       );
     },
     onError: async (error) => {
@@ -482,6 +495,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     onMutate: () => {
       bulkFailure.clear();
       deleteFailure.clear();
+      result.clear();
     },
     mutationFn: (target: TmEntryBulkTarget) =>
       bulkDeleteTmEntries({
@@ -493,17 +507,17 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         onProgress: recordBulkDone,
         signal: beginBulk(),
       }),
-    onSuccess: async (result) => {
+    onSuccess: async ({ stopped, deleted: count }) => {
       if (state.entry && (matchingScope || selectedVisibleIds.includes(state.entry))) {
         closeEntry();
       }
       await invalidateMemoryEntries();
       store.setConfirmBulkDeleteOpen(false);
       store.clearCleanupRequest();
-      toast.success(
-        intl.formatMessage(result.stopped ? messages.bulkDeleteStopped : messages.bulkDeleted, {
-          count: result.deleted,
-        }),
+      result.show(
+        stopped
+          ? { reasons: [intl.formatMessage(messages.bulkDeleteStopped, { count })] }
+          : { title: intl.formatMessage(messages.bulkDeleted, { count }) },
       );
     },
     onError: async (error) => {
@@ -711,7 +725,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         />
       ) : null}
 
-      {entriesQuery.isSuccess && entries.length === 0 ? (
+      {entriesQuery.isSuccess && deletedRow.rows.length === 0 ? (
         <Empty frame="outline">
           <EmptyHeader>
             <EmptyDescription>
@@ -735,7 +749,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         </Empty>
       ) : null}
 
-      {entriesQuery.isSuccess && entries.length > 0 ? (
+      {entriesQuery.isSuccess && deletedRow.rows.length > 0 ? (
         <Rows spacing="1u">
           {canSelectEntries ? (
             <Box display="flex" alignY="center" spacing="1u" paddingX="1.5u" hideAbove="medium">
@@ -816,21 +830,24 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {entries.map((entry) => {
+              {deletedRow.rows.map((entry) => {
+                const deletedMark = deletedRow.markAt(entry.id);
+                const isDeleted = deletedMark !== null;
                 const isSelected = entry.id === state.entry;
-                const isChecked = matchingScope || selectedEntryIds.includes(entry.id);
+                const isChecked =
+                  !isDeleted && (matchingScope || selectedEntryIds.includes(entry.id));
                 return (
                   // A bigger target for the pointer. The keyboard opens the entry with its source text.
                   <TableRow
                     key={entry.id}
                     selected={isSelected || isChecked}
-                    onClick={() => openEntry(entry)}
+                    onClick={isDeleted ? undefined : () => openEntry(entry)}
                   >
                     {canSelectEntries ? (
                       <TableCell stackAtStart onClick={(event) => event.stopPropagation()}>
                         <Checkbox
                           checked={isChecked}
-                          disabled={bulkBusy}
+                          disabled={bulkBusy || isDeleted}
                           onCheckedChange={(checked, { shiftKey }) =>
                             select(entry.id, checked === true, shiftKey)
                           }
@@ -849,6 +866,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                         height="content"
                         tone="content"
                         data-entry-id={entry.id}
+                        disabled={isDeleted}
                         aria-current={isSelected ? "true" : undefined}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -873,12 +891,14 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                       <MessageText text={entry.targetText} />
                     </TableCell>
                     <TableCell>
-                      <Rows spacing="0.25u" alignX="start">
-                        <TmEntryReviewBadge status={entry.reviewStatus} />
-                        <Text tagName="span" size="xsmall">
-                          <TmEntryOrigin origin={entry.provenance} />
-                        </Text>
-                      </Rows>
+                      {deletedMark ?? (
+                        <Rows spacing="0.25u" alignX="start">
+                          <TmEntryReviewBadge status={entry.reviewStatus} />
+                          <Text tagName="span" size="xsmall">
+                            <TmEntryOrigin origin={entry.provenance} />
+                          </Text>
+                        </Rows>
+                      )}
                     </TableCell>
                     {usage ? (
                       <TableCell numeric>
@@ -886,7 +906,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                       </TableCell>
                     ) : null}
                     <TableCell align="end" onClick={(event) => event.stopPropagation()}>
-                      {canEdit ? (
+                      {canEdit && !isDeleted ? (
                         <DropdownMenu>
                           <DropdownMenuTrigger
                             render={
@@ -983,6 +1003,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           }}
           busy={bulkBusy}
           failure={bulkFailure.notice}
+          result={result}
           progress={
             reviewRun
               ? {
@@ -1070,7 +1091,12 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           if (!entryToDelete || !onDeleteEntry) return;
           setEntryDeleteError(null);
           onDeleteEntry(entryToDelete.id).then(
-            () => setEntryToDelete(null),
+            () => {
+              const entry = entries.find(({ id }) => id === entryToDelete.id);
+              if (entry) deletedRow.remove(entry, intl.formatMessage(doneMarkMessages.deleted));
+              setEntryToDelete(null);
+              void refreshMemoryEntries();
+            },
             (error: Error) => setEntryDeleteError(error.message),
           );
         }}
@@ -1196,6 +1222,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           organizationSlug={organizationSlug}
           memoryId={memoryId}
           selection={exportSelection}
+          onExported={(count) =>
+            result.show({ title: intl.formatMessage(exportMessages.done, { count }) })
+          }
           onClose={() => setExportSelection(null)}
         />
       ) : null}

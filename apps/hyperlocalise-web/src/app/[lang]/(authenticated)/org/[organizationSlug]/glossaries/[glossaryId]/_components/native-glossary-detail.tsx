@@ -15,7 +15,9 @@
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Language } from "@/components/ui/language";
 import { PageHeaderTitle } from "@/components/ui/page-header";
-import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { bulkSelectionResult, useSelectionResult } from "@/components/ui/selection-result";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { LoadError } from "@/components/ui/load-error";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -495,6 +497,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     onError: (error) => toast.error(error.message),
   });
 
+  const nameMark = useDoneMark();
+  const projectsMark = useDoneMark();
   const updateGlossaryName = useMutation({
     onMutate: nameFailure.clear,
     mutationFn: async (name: string) => {
@@ -512,7 +516,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       await queryClient.invalidateQueries({
         queryKey: ["glossary", organizationSlug, glossaryId],
       });
-      toast.success(intl.formatMessage(messages.glossaryNameUpdated));
+      nameMark.show(intl.formatMessage(doneMarkMessages.saved));
     },
   });
 
@@ -546,7 +550,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const [deletingConcepts, setDeletingConcepts] = useState<readonly GlossaryConceptSummary[]>([]);
   const [changingLocale, setChangingLocale] = useState("");
 
+  const conceptsResult = useSelectionResult();
+
   const deleteConcepts = async (conceptsToDelete: readonly GlossaryConceptSummary[]) => {
+    conceptsResult.clear();
     setDeletingConcepts(conceptsToDelete);
     const result = await bulkRun.run("delete", {
       items: conceptsToDelete,
@@ -557,13 +564,14 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     store.setBulkDeleteDialogOpen(false);
     store.deselectConcepts(result.succeeded.map((concept) => concept.id));
     await invalidateConcepts();
-    toastBulkResult(intl, result, {
+    const shown = bulkSelectionResult(intl, result, {
       success: (count) => intl.formatMessage(tableMessages.conceptsDeleted, { count }),
       partial: (counts) => intl.formatMessage(tableMessages.partlyDeleted, counts),
       failure: (count) => intl.formatMessage(tableMessages.deleteFailed, { count }),
       stopped: (counts) => intl.formatMessage(tableMessages.deleteStopped, counts),
       onRetry: (failed) => void deleteConcepts(failed),
     });
+    if (shown) conceptsResult.show(shown);
   };
 
   const changeTermStatus = async (input: {
@@ -573,9 +581,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     /** Alternative terms, which keep their own statuses. */
     alternativesKept: number;
   }) => {
+    conceptsResult.clear();
     const language = formatLocaleDisplayName(intl, input.locale);
     if (input.terms.length === 0) {
-      toast.info(intl.formatMessage(tableMessages.noTermsToChange, { language }));
+      conceptsResult.show({
+        reasons: [intl.formatMessage(tableMessages.noTermsToChange, { language })],
+      });
       return;
     }
     const fields = glossaryTermFieldsForUsageStatus(input.status);
@@ -597,9 +608,9 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       store.deselectConcepts(result.succeeded.map((term) => term.conceptId));
     }
     await invalidateConcepts();
-    toastBulkResult(intl, result, {
+    const shown = bulkSelectionResult(intl, result, {
       success: (count) => intl.formatMessage(tableMessages.statusChanged, { count, language }),
-      successDescription:
+      successDetail:
         input.alternativesKept > 0
           ? intl.formatMessage(tableMessages.alternativeTermsKept, {
               count: input.alternativesKept,
@@ -612,6 +623,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         intl.formatMessage(tableMessages.statusChangeStopped, { ...counts, language }),
       onRetry: (failed) => void changeTermStatus({ ...input, terms: failed }),
     });
+    if (shown) conceptsResult.show(shown);
   };
 
   const saveGlossaryName = async () => {
@@ -734,32 +746,36 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             {canManage ? (
               <>
                 <PageHeaderTitle visibility="shell">{glossary.name}</PageHeaderTitle>
-                <Textarea
-                  value={store.nameDraft}
-                  onChange={(event) => store.setNameDraft(event.currentTarget.value)}
-                  onBlur={() => {
-                    if (store.consumeSkipNameBlurSave()) return;
-                    void saveGlossaryName();
-                  }}
-                  onKeyDown={(event) => {
-                    if (isComposing(event)) return;
-                    if (event.key === "Enter" && !event.shiftKey) {
-                      event.preventDefault();
-                      event.currentTarget.blur();
-                    }
-                    if (event.key === "Escape") {
-                      event.preventDefault();
-                      store.revertNameDraft(glossary.name);
-                      nameFailure.clear();
-                      event.currentTarget.blur();
-                    }
-                  }}
-                  disabled={updateGlossaryName.isPending}
-                  aria-label={intl.formatMessage(messages.editName)}
-                  rows={1}
-                  variant="title"
-                  titleSize="lg"
-                />
+                <Row spacing="1u" alignY="center">
+                  <Textarea
+                    value={store.nameDraft}
+                    onChange={(event) => store.setNameDraft(event.currentTarget.value)}
+                    onBlur={() => {
+                      if (store.consumeSkipNameBlurSave()) return;
+                      void saveGlossaryName();
+                    }}
+                    onKeyDown={(event) => {
+                      if (isComposing(event)) return;
+                      if (event.key === "Enter" && !event.shiftKey) {
+                        event.preventDefault();
+                        event.currentTarget.blur();
+                      }
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        store.revertNameDraft(glossary.name);
+                        nameFailure.clear();
+                        event.currentTarget.blur();
+                      }
+                    }}
+                    disabled={updateGlossaryName.isPending}
+                    aria-label={intl.formatMessage(messages.editName)}
+                    rows={1}
+                    variant="title"
+                    titleSize="lg"
+                    width="content"
+                  />
+                  {nameMark.markAt()}
+                </Row>
                 {nameFailure.notice}
               </>
             ) : (
@@ -877,6 +893,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               <FormattedMessage {...projectsMessages.manage} />
             </Button>
           ) : null}
+          {projectsMark.markAt()}
         </Row>
         <Box
           tagName="nav"
@@ -972,6 +989,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         <GlossaryProjectsDialog
           open={store.projectsDialogOpen}
           onOpenChange={(open) => store.setProjectsDialogOpen(open)}
+          onSaved={() => projectsMark.show(intl.formatMessage(doneMarkMessages.saved))}
           organizationSlug={organizationSlug}
           glossaryId={glossaryId}
           glossaryLocales={glossary.languages.map((language) => language.locale)}
@@ -1159,6 +1177,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             languages={targetLanguages}
             busy={bulkRun.isRunning}
             progress={store.bulkDeleteDialogOpen ? null : bulkProgress}
+            result={conceptsResult}
             canDelete={canManage}
             onSelectPage={() => store.setConceptsSelected(conceptIdsOnPage, true)}
             onClear={() => store.clearSelection()}

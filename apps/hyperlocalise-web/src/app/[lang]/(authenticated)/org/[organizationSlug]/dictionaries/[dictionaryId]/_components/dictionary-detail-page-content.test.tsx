@@ -590,15 +590,9 @@ describe("DictionaryDetailPageContent", () => {
         expect.objectContaining({ json: { action: "delete", wordIds: ["word-1"] } }),
       );
     });
-    expect(apiMocks.toast).toHaveBeenCalledWith(
-      "Removed 1 word from en-US",
-      expect.objectContaining({ action: expect.objectContaining({ label: "Undo" }) }),
-    );
-    const [, options] = apiMocks.toast.mock.calls[0] as [
-      string,
-      { action: { onClick: () => void } },
-    ];
-    options.action.onClick();
+    const bar = within(screen.getByRole("toolbar", { name: "Actions for selected rows" }));
+    expect(await bar.findByText("Removed 1 word from en-US")).toBeInTheDocument();
+    await user.click(bar.getByRole("button", { name: "Undo" }));
     await waitFor(() => {
       expect(apiMocks.importWords).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -658,9 +652,8 @@ describe("DictionaryDetailPageContent", () => {
     );
 
     await user.click(add);
-    await waitFor(() => {
-      expect(apiMocks.toastSuccess).toHaveBeenCalledWith("Added 2 words to en-US");
-    });
+    expect(await screen.findByText("Added 2 words to en-US")).toBeInTheDocument();
+    expect(apiMocks.toastSuccess).not.toHaveBeenCalled();
   });
 
   it("explains why a typed word can't be added", async () => {
@@ -778,12 +771,8 @@ describe("DictionaryDetailPageContent", () => {
     renderDetailPage({ canWriteDictionaries: true });
 
     await user.click(await screen.findByRole("button", { name: /Remove iPhone/ }));
-    await waitFor(() => expect(apiMocks.toast).toHaveBeenCalled());
-    const [, options] = apiMocks.toast.mock.calls[0] as [
-      string,
-      { action: { onClick: () => void } },
-    ];
-    options.action.onClick();
+    expect(await screen.findByText("Removed")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo removing iPhone" }));
 
     await waitFor(() => {
       expect(apiMocks.importWords).toHaveBeenCalledWith(
@@ -792,6 +781,8 @@ describe("DictionaryDetailPageContent", () => {
         }),
       );
     });
+    expect(await screen.findByText("Restored")).toBeInTheDocument();
+    expect(apiMocks.toast).not.toHaveBeenCalled();
     expect(apiMocks.importWords).toHaveBeenCalledTimes(1);
   });
 

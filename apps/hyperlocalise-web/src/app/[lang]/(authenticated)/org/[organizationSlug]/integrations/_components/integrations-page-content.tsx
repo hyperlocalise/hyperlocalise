@@ -12,18 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import { WarningIcon, CaretDownIcon, TrashIcon } from "@phosphor-icons/react";
+import { WarningIcon, CaretDownIcon, LinkBreakIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 
 import { hasCapability } from "@/api/auth/policy";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
@@ -1152,7 +1152,7 @@ export function IntegrationsPageContent({
       </Tabs>
 
       {canManageProviderIntegrations ? (
-        <ConfirmDialog
+        <DeleteDialog
           open={disconnectingTmsProvider !== null}
           onOpenChange={(open) => {
             setDisconnectingTmsProvider(open ? disconnectingTmsProvider : null);
@@ -1165,18 +1165,23 @@ export function IntegrationsPageContent({
           })}
           description={intl.formatMessage(
             integrationsPageContentMessages.disconnectTmsDialogDescription,
+            { providerName: disconnectingTmsProviderName ?? "" },
           )}
-          cancelLabel={intl.formatMessage(integrationsPageContentMessages.cancel)}
-          confirmLabel={intl.formatMessage(integrationsPageContentMessages.disconnect)}
-          icon={TrashIcon}
-          destructive
+          warning={intl.formatMessage(integrationsPageContentMessages.disconnectTmsDialogWarning)}
+          confirmLabel={intl.formatMessage(integrationsPageContentMessages.disconnectTmsConfirm, {
+            providerName: disconnectingTmsProviderName ?? "",
+          })}
+          icon={LinkBreakIcon}
           pending={deleteExternalTms.isPending}
-          error={
-            deleteExternalTms.isError
-              ? intl.formatMessage(integrationsPageContentMessages.disconnectTmsFailed, {
+          failure={
+            deleteExternalTms.isError ? (
+              <FailureNotice
+                title={intl.formatMessage(integrationsPageContentMessages.disconnectTmsFailed, {
                   providerName: disconnectingTmsProviderName ?? "",
-                })
-              : undefined
+                })}
+                reason={deleteExternalTms.error.message}
+              />
+            ) : null
           }
           onConfirm={() => {
             if (!disconnectingTmsProvider) {

@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -270,7 +272,6 @@ describe("glossary creation, rename and deletion", () => {
       await dialog.getByRole("button", { name: uiText(libraryMessages.createGlossary) }).click();
 
       const glossaryId = await waitForPathId(page, /\/glossaries\/[^/]+$/);
-      await waitForText(page, uiText(glossariesPageContentMessages.glossaryCreated));
       expect(await readGlossaryRow(glossaryId)).toEqual({
         name,
         description,
@@ -322,7 +323,7 @@ describe("glossary creation, rename and deletion", () => {
       expect(await field.inputValue()).toBe(oldName);
       await field.fill(newName);
       await field.press("Enter");
-      await waitForText(page, uiText(detailMessages.glossaryNameUpdated));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readGlossaryRow(glossary.id))?.name).toBe(newName);
       }, DB_WAIT);
@@ -441,7 +442,6 @@ describe("glossary creation, rename and deletion", () => {
         await nameInput.fill(name);
         await create.click();
         const glossaryId = await waitForPathId(page, /\/glossaries\/[^/]+$/);
-        await waitForText(page, uiText(glossariesPageContentMessages.glossaryCreated));
 
         expect(creates.calls).toHaveLength(1);
         expect(await glossaryIdsInWorkspace(workspace.organizationId, name)).toEqual([glossaryId]);
@@ -551,7 +551,7 @@ describe("glossary creation, rename and deletion", () => {
       } finally {
         await route.remove();
       }
-      await waitForText(page, uiText(detailMessages.glossaryNameUpdated));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readGlossaryRow(glossary.id))?.name).toBe(newName);
       }, DB_WAIT);

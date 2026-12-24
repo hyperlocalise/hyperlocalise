@@ -16,10 +16,11 @@
  * translates the texts inside campaigns and Canvases. Braze is docker/braze-mock-e2e, at its real
  * address.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
 import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
@@ -41,7 +42,6 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
-import { waitForDone } from "../helpers/done-mark";
 import {
   chooseFormMenuItem,
   formButton,

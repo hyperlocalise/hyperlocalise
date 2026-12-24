@@ -18,6 +18,9 @@ import { observer } from "mobx-react-lite";
 import { useSearchParams } from "next/navigation";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -73,6 +76,8 @@ const credentialsQueryKey = (organizationSlug: string) => [
   "translation-memory-credentials",
   organizationSlug,
 ];
+
+const memoryKey = (memory: { id: string }) => memory.id;
 
 export function TranslationMemoriesPageContent({
   organizationSlug,
@@ -168,6 +173,8 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   });
 
   const createFailure = useFailureNotice();
+  const savedMark = useDoneMark();
+  const deletedRow = useRemovedRow(library.memories, memoryKey);
   const createMemory = useMutation({
     onMutate: createFailure.clear,
     mutationFn: async (values: MemoryCreateForm) => {
@@ -320,9 +327,6 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     onSuccess: async ({ memoryId, importAttemptId }) => {
       await queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] });
       pageStore.resetImportDialog();
-      toast.success(
-        intl.formatMessage(translationMemoriesPageContentMessages.memoryCreatedAndImported),
-      );
       router.push(
         `/org/${organizationSlug}/translation-memories/${memoryId}/imports/${importAttemptId}`,
       );
@@ -413,7 +417,9 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     <>
       <TranslationMemoriesPageView
         organizationSlug={organizationSlug}
-        memories={library.memories}
+        memories={deletedRow.rows}
+        markAt={(memoryId) => deletedRow.markAt(memoryId) ?? savedMark.markAt(memoryId)}
+        isDeleted={(memoryId) => deletedRow.markAt(memoryId) !== null}
         query={library.query}
         hasMore={library.hasMore}
         isLoadingMore={library.isLoadingMore}
@@ -475,11 +481,16 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
       <MemoryDetailsDialog
         organizationSlug={organizationSlug}
         memory={pageStore.editingMemory}
+        onSaved={(memoryId) => savedMark.show(intl.formatMessage(doneMarkMessages.saved), memoryId)}
         onClose={() => pageStore.closeDialog("edit")}
       />
       <DeleteMemoryDialog
         organizationSlug={organizationSlug}
         memory={pageStore.deletingMemory}
+        onDeleted={(memoryId) => {
+          const memory = library.memories.find(({ id }) => id === memoryId);
+          if (memory) deletedRow.remove(memory, intl.formatMessage(doneMarkMessages.deleted));
+        }}
         onClose={() => pageStore.closeDialog("delete")}
       />
     </>

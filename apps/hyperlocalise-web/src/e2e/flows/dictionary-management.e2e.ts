@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -725,7 +726,7 @@ describe("Managing a spellcheck dictionary", () => {
         async () => expect(await named()).toEqual(["de-DE Quuxify", `de-DE ${PRODUCT}`]),
         SAVED,
       );
-      await button(page, uiText(dictionaryDetailMessages.undo)).click();
+      await button(page, uiText(doneMarkMessages.undo)).click();
       await vi.waitFor(
         async () =>
           expect(await named()).toEqual(["de-DE Quuxify", `de-DE ${PRODUCT}`, "fr-FR Quuxify"]),
