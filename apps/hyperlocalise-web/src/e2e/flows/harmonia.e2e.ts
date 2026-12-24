@@ -14,10 +14,12 @@
  * The sync service, apps/harmonia. These tests use the web app's client for it directly, against the
  * running service. content-editor-live.e2e.ts covers the editor's pages.
  */
+import { create } from "@bufbuild/protobuf";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
+import { ScopeKind, ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -126,6 +128,25 @@ describe("Harmonia sync", () => {
       expect((await readTranslations(project.projectId))["cart.title"]?.text).toBe(
         "Le panier de A",
       );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "refuses a kind of scope it has no source for, so that the page reads it over REST",
+    async () => {
+      const owner = await loginAsAdmin(getE2ePage());
+      const { project } = await provisionEditorFixture(owner, STRINGS);
+      const { organizationId, projectId, userId } = project;
+      for (const [kind, locale] of [
+        [ScopeKind.PROJECT_QUERIES, ""],
+        [ScopeKind.LANGUAGE_RESOURCES, FRENCH],
+      ] as const) {
+        const scope = create(ScopeSchema, { organizationId, projectId, locale, kind });
+        const reader = await openHarmoniaFile(owner, userId, scope);
+        editors.push(reader);
+        await vi.waitFor(() => expect(reader.status()).toBe("unavailable"), SAVED);
+      }
     },
     TEST_TIMEOUT_MS,
   );

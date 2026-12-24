@@ -164,6 +164,25 @@ not the whole file. Rewriting the file blocked the page, and Safari kept the spa
 (see [the measurements](../../../scripts/harmonia-replica-bench/README.md)). When two tabs have the
 same file open, the one that saved it last saves it alone until it has been quiet for five minutes.
 
+A scope without a `kind` is a file in one locale. Other kinds cover a project's rows and leave out
+the branch and file; the gateway refuses a kind it has no source for, and the page reads over REST.
+
+`PROJECT_STATUS` says when a project's jobs, QA scans and source file imports change. It is a signal,
+not a replica: it holds the ids and states of what is going on, and nothing of it is stored in the
+browser. Follow it with `useProjectStatusChanges`, which calls back when the page should read again
+over REST, and pass `livePollInterval` to the query, so that it polls only while the feed is not live:
+without the workspace's flag, offline, or for a person who may not read the whole project. A row that
+is missing is not deleted: it may have ended before the page connected. Never start work from it.
+
+These changes do not come from `sync_changes`. Harmonia reads the active jobs, scans and imports of the
+projects that someone follows once a second, in one query, and sends what differs
+(`internal/harmoniaservice/status-watch.go`). A writer has nothing to do. It works over a WebSocket
+only: over HTTP the page polls.
+
+To store another kind of row, add it to `CacheRows` and `ROW_ID` in
+`replica.ts`, and handle it in `applyRecord` and `applyTombstone`. Never change a file's `scopeKey`:
+browsers hold rows under it.
+
 A replacement `Replica` must persist rows and their opaque cursor together.
 Keep the queue, client ID and consecutive counter separate from evictable rows.
 Allocate the next counter atomically with enqueue. Settle only the matching

@@ -33,7 +33,7 @@ import {
   TranslationStatus,
 } from "./gen/harmonia/v1/entities_pb";
 import { ErrorCode } from "./gen/harmonia/v1/error_pb";
-import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
+import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { RejectReason } from "./gen/harmonia/v1/mutation_pb";
 import {
   PullRequestSchema,
@@ -41,6 +41,7 @@ import {
   PushRequestSchema,
   PushResponseSchema,
 } from "./gen/harmonia/v1/http_pb";
+import type { DeltaSchema } from "./gen/harmonia/v1/delta_pb";
 import { HARMONIA_PROTOCOL_VERSION } from "./codec";
 
 const owner = { userId: "alice", organizationId: "org" };
@@ -962,4 +963,68 @@ it("waits longer each time a connection is lost right after it opened", async ()
   await vi.advanceTimersByTimeAsync(STABLE_AFTER_MS);
   sockets[2].close();
   expect(edits.mock.lastCall![0].connection).toBe("connecting");
+});
+
+it("follows a project's status, and leaves nothing of it in the browser", async () => {
+  const status = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_STATUS,
+  });
+  const job = (value: string) =>
+    entity({ case: "jobStatus", value: { id: "job_1", status: value } });
+  const instance = client();
+  const { last } = follow(instance, status);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [
+    job("running"),
+    entity({ case: "qaScanStatus", value: { id: "scan", status: "running" } }),
+    entity({ case: "sourceImportStatus", value: { id: "version", state: "pending" } }),
+  ]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  expect(last().scans.get("scan")?.status).toBe("running");
+  expect(last().imports.get("version")?.state).toBe("pending");
+
+  const { subscriptionId } = socket.messages("subscribe").at(-1)!;
+  const send = (cursor: string, change: MessageInitShape<typeof DeltaSchema>["changes"]) =>
+    socket.reply({ case: "delta", value: { subscriptionId, cursor, changes: change } });
+  // It has no version, so the last one received wins.
+  send("c2", [{ change: { case: "upsert", value: job("succeeded") } }]);
+  await vi.waitFor(() => expect(last().jobs.get("job_1")?.status).toBe("succeeded"));
+  send("c3", [
+    { change: { case: "tombstone", value: { kind: EntityKind.JOB_STATUS, id: "job_1" } } },
+    { change: { case: "tombstone", value: { kind: EntityKind.QA_SCAN_STATUS, id: "scan" } } },
+    {
+      change: {
+        case: "tombstone",
+        value: { kind: EntityKind.SOURCE_IMPORT_STATUS, id: "version" },
+      },
+    },
+  ]);
+  await vi.waitFor(() => expect(last().jobs.size).toBe(0));
+  expect(last().scans.size).toBe(0);
+  expect(last().imports.size).toBe(0);
+  expect((await new IndexedDbReplica().load(owner, status)).cursor).toBe("");
+});
+
+it("leaves a project's status to the page's own polling over HTTP", async () => {
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  const instance = client();
+  const { last } = follow(
+    instance,
+    create(ScopeSchema, {
+      organizationId: "org",
+      projectId: "project",
+      kind: ScopeKind.PROJECT_STATUS,
+    }),
+  );
+  for (let i = 0; i < 2; i++) {
+    await instance.start();
+    sockets[i].close();
+  }
+  await instance.start();
+  expect(sockets).toHaveLength(2);
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(last().status).not.toBe("live");
 });

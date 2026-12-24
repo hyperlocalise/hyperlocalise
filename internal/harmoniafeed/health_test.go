@@ -21,7 +21,7 @@ func TestFeedSurvivesADatabaseThatDoesNotAnswer(t *testing.T) {
 	defer pool.Close()
 
 	feed := New(Config{Pool: pool, PollInterval: 10 * time.Millisecond, PollTimeout: 30 * time.Millisecond})
-	feed.joining = []*Subscription{{feed: feed, batches: make(chan Batch, 1), projectID: "project"}}
+	feed.joining = []*Subscription{{feed: feed, batches: make(chan Batch, 1), filter: Filter{ProjectID: "project"}}}
 	ctx, cancel := context.WithCancel(t.Context())
 	stopped := make(chan struct{})
 	go func() {
@@ -52,7 +52,7 @@ func joiningFeed(projects ...string) (*Feed, []*Subscription) {
 	feed := New(Config{PollTimeout: 30 * time.Millisecond})
 	feed.cursor = "10:10:"
 	for _, project := range projects {
-		feed.joining = append(feed.joining, &Subscription{feed: feed, projectID: project, batches: make(chan Batch, 1)})
+		feed.joining = append(feed.joining, &Subscription{feed: feed, filter: Filter{ProjectID: project}, batches: make(chan Batch, 1)})
 	}
 	return feed, feed.joining
 }
@@ -66,7 +66,7 @@ func TestSlowJoinDoesNotHoldBackTheOthers(t *testing.T) {
 			<-ctx.Done()
 			return nil, ctx.Err()
 		}
-		return []Change{{ProjectID: s.projectID}}, nil
+		return []Change{{ProjectID: s.filter.ProjectID}}, nil
 	}
 	require.Equal(t, 0, feed.admit(t.Context(), 2))
 	require.Equal(t, 1, feed.admit(t.Context(), 2), "the quick one goes first now")

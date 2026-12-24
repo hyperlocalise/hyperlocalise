@@ -12,6 +12,9 @@ enum EntityKind {
   ENTITY_KIND_KEY = 2;
   ENTITY_KIND_COMMENT = 3;
   ENTITY_KIND_SEGMENT_LOCK = 4;
+  ENTITY_KIND_JOB_STATUS = 5;
+  ENTITY_KIND_QA_SCAN_STATUS = 6;
+  ENTITY_KIND_SOURCE_IMPORT_STATUS = 7;
 }
 
 // Record is one synced row.
@@ -21,6 +24,9 @@ message Record {
     Key key = 2;
     Comment comment = 3;
     SegmentLock segment_lock = 4;
+    JobStatus job_status = 5;
+    QaScanStatus qa_scan_status = 6;
+    SourceImportStatus source_import_status = 7;
   }
 }
 
@@ -144,4 +150,41 @@ message SegmentLock {
   string locked_by_user_id = 4;
   int64 version = 5;
   google.protobuf.Timestamp created_at = 6;
+}
+
+// The three messages below are the rows of a project status scope. They say
+// what is going on, so that a page knows when to read the details over REST,
+// and hold no names, paths or text. They have no version: the last one
+// received is the newest. A snapshot holds what is still going on, up to a
+// limit, so a missing row does not mean that the work was deleted.
+
+// JobStatus is where a job stands.
+message JobStatus {
+  string id = 1;
+  // As the REST API names it, for example "running".
+  string status = 2;
+  // The run that works on the job. Empty before the first.
+  string workflow_run_id = 3;
+  // The newest entry of the job's activity. It changes with each step the job
+  // reports. Empty when there is none.
+  string last_event_id = 4;
+  google.protobuf.Timestamp updated_at = 5;
+}
+
+// QaScanStatus is where a QA scan stands.
+message QaScanStatus {
+  string id = 1;
+  // As the REST API names it, for example "running".
+  string status = 2;
+  google.protobuf.Timestamp updated_at = 3;
+}
+
+// SourceImportStatus is where the import of one version of a source file
+// stands.
+message SourceImportStatus {
+  // The file version.
+  string id = 1;
+  string file_id = 2;
+  // As the REST API names it, for example "ingesting".
+  string state = 3;
 }

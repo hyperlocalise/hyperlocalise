@@ -14,12 +14,13 @@ import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 
 import type { FollowedKeyTranslationJob } from "./key-translation-job-toast";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { syncContentEditorQueuesAfterChange } from "./queue-sync/content-editor-queue-sync";
 
-/** As often as the job page polls a running job. */
+/** As often as the job page polls a running job, without live sync. */
 const KEY_TRANSLATION_JOB_POLL_INTERVAL_MS = 3000;
 /**
  * How often a running job may make an open list read its loaded pages again. Text and status
@@ -53,7 +54,7 @@ export function invalidateProjectContentEditorData(
 
 /**
  * Follows AI translation jobs started from the editor: while one runs, the editor's strings
- * reload after each poll, so translations appear batch by batch, and once more when it ends.
+ * reload after each change to it, so translations appear batch by batch, and once more when it ends.
  */
 export function useKeyTranslationJobRefresh(input: {
   organizationSlug: string;
@@ -70,6 +71,21 @@ export function useKeyTranslationJobRefresh(input: {
   // The strings each job translates, as the editor names them.
   const jobSegmentIdsRef = useRef(new Map<string, readonly string[]>());
 
+  const [isLive, setIsLive] = useState(false);
+  useProjectStatusChanges({
+    projectId,
+    kind: "jobs",
+    ids: jobIds,
+    enabled: Boolean(goSvcClient) && jobIds.length > 0,
+    onChange: (changedIds) => {
+      for (const jobId of changedIds)
+        void queryClient.invalidateQueries({
+          queryKey: ["content-editor-key-translation-job", organizationSlug, jobId],
+        });
+    },
+    onLive: setIsLive,
+  });
+
   const jobs = useQueries({
     queries: jobIds.map((jobId) => ({
       queryKey: ["content-editor-key-translation-job", organizationSlug, jobId],
@@ -77,7 +93,8 @@ export function useKeyTranslationJobRefresh(input: {
         (await goSvcClient!.job.get<FollowedKeyTranslationJob>(organizationSlug, jobId)).job,
       enabled: Boolean(goSvcClient),
       staleTime: 0,
-      refetchInterval: KEY_TRANSLATION_JOB_POLL_INTERVAL_MS,
+      refetchInterval: (query: { state: { status: string } }) =>
+        livePollInterval(isLive, query, KEY_TRANSLATION_JOB_POLL_INTERVAL_MS),
     })),
   });
 

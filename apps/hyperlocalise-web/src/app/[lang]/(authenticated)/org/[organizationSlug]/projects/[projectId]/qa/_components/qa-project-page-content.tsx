@@ -45,10 +45,11 @@ import { Grid } from "@/components/ui/layout/grid";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { QaNoMatches } from "@/components/qa/qa-findings-skeleton";
 import { QaFindingFilterBar } from "@/components/qa/qa-filter";
-import { QaNotice, QaRunStatus } from "@/components/qa/qa-status";
+import { QA_SCAN_STALL_MS, QaNotice, QaRunStatus } from "@/components/qa/qa-status";
 import { qaMessages as m } from "@/components/qa/qa.messages";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import {
   createProjectQaReportClient,
   type ProjectQaFinding,
@@ -76,6 +77,15 @@ import { QaProjectSettingsDialog } from "./qa-project-settings-dialog";
 import { QaScanPicker } from "./qa-scan-picker";
 
 const PAGE_SIZE = 100;
+/** How often a running scan is read without live sync. */
+const SCAN_POLL_MS = 2000;
+/**
+ * A scan can work on one page of strings for a while. Live sync is silent then, so read now and
+ * then whether the scan is still at it, before the page would call it stuck.
+ */
+const LIVE_SCAN_CHECK_MS = QA_SCAN_STALL_MS / 2;
+const isScanRunning = (report: { status: string }) =>
+  report.status === "running" || report.status === "queued";
 type QaScanStartErrorCode = "qa_scan_in_progress" | "qa_scan_start_failed";
 
 class QaScanStartError extends Error {
@@ -128,12 +138,13 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   const selectedRunId = pageStore.selectedRunId;
   const listKey = ["project-qa-reports", organizationSlug, projectId];
   const param = { organizationSlug, projectId };
+  const [isLive, setIsLive] = useState(false);
   const list = useQuery({
     queryKey: listKey,
     queryFn: () => api.listReports({ param }),
     refetchInterval: (query) =>
-      query.state.data?.reports.some((report) => ["running", "queued"].includes(report.status))
-        ? 2000
+      query.state.data?.reports.some(isScanRunning)
+        ? livePollInterval(isLive, query, SCAN_POLL_MS) || LIVE_SCAN_CHECK_MS
         : false,
   });
   const reports = list.data?.reports ?? [];
@@ -152,7 +163,16 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     isLatestReport && report?.status === "failed"
       ? (lastSuccessfulFromList ?? lastSuccessful.data ?? null)
       : null;
-  const running = reports.some((row) => ["running", "queued"].includes(row.status));
+  const runningScan = reports.find(isScanRunning);
+  const running = runningScan !== undefined;
+  useProjectStatusChanges({
+    projectId,
+    kind: "scans",
+    ids: runningScan ? [runningScan.id] : [],
+    enabled: running,
+    onChange: () => void queryClient.invalidateQueries({ queryKey: listKey, exact: true }),
+    onLive: setIsLive,
+  });
   const latestRevision = reports[0] ? `${reports[0].id}:${reports[0].status}` : null;
   useEffect(() => {
     if (!latestRevision) return;

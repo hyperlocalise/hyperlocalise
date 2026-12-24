@@ -72,6 +72,9 @@ func identifyScope(ctx context.Context, subscriptionID string, scope *harmoniav1
 		"project_id", scope.GetProjectId(),
 		"file_id", scope.GetFileId(),
 		"locale", scope.GetLocale())
+	if kind := scope.GetKind(); kind != kindFile {
+		servicelog.Identify(ctx, "scope_kind", enumSlug(kind.String(), "SCOPE_KIND_"))
+	}
 }
 
 // snapshotSize adds up what a snapshot sent.

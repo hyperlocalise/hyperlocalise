@@ -2,19 +2,20 @@
 // @generated from file harmonia/v1/subscribe.proto (package harmonia.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file harmonia/v1/subscribe.proto.
  */
 export const file_harmonia_v1_subscribe: GenFile = /*@__PURE__*/
-  fileDesc("ChtoYXJtb25pYS92MS9zdWJzY3JpYmUucHJvdG8SC2hhcm1vbmlhLnYxImUKBVNjb3BlEhcKD29yZ2FuaXphdGlvbl9pZBgBIAEoCRISCgpwcm9qZWN0X2lkGAIgASgJEg4KBmJyYW5jaBgDIAEoCRIPCgdmaWxlX2lkGAQgASgJEg4KBmxvY2FsZRgFIAEoCSJXCglTdWJzY3JpYmUSFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJEiEKBXNjb3BlGAIgASgLMhIuaGFybW9uaWEudjEuU2NvcGUSDgoGY3Vyc29yGAMgASgJIiYKC1Vuc3Vic2NyaWJlEhcKD3N1YnNjcmlwdGlvbl9pZBgBIAEoCUJFWkNnaXRodWIuY29tL2h5cGVybG9jYWxpc2UvaHlwZXJsb2NhbGlzZS9wcm90by9oYXJtb25pYS92MTtoYXJtb25pYXYxYgZwcm90bzM");
+  fileDesc("ChtoYXJtb25pYS92MS9zdWJzY3JpYmUucHJvdG8SC2hhcm1vbmlhLnYxIosBCgVTY29wZRIXCg9vcmdhbml6YXRpb25faWQYASABKAkSEgoKcHJvamVjdF9pZBgCIAEoCRIOCgZicmFuY2gYAyABKAkSDwoHZmlsZV9pZBgEIAEoCRIOCgZsb2NhbGUYBSABKAkSJAoEa2luZBgGIAEoDjIWLmhhcm1vbmlhLnYxLlNjb3BlS2luZCJXCglTdWJzY3JpYmUSFwoPc3Vic2NyaXB0aW9uX2lkGAEgASgJEiEKBXNjb3BlGAIgASgLMhIuaGFybW9uaWEudjEuU2NvcGUSDgoGY3Vyc29yGAMgASgJIiYKC1Vuc3Vic2NyaWJlEhcKD3N1YnNjcmlwdGlvbl9pZBgBIAEoCSqJAQoJU2NvcGVLaW5kEhoKFlNDT1BFX0tJTkRfVU5TUEVDSUZJRUQQABIdChlTQ09QRV9LSU5EX1BST0pFQ1RfU1RBVFVTEAESHgoaU0NPUEVfS0lORF9QUk9KRUNUX1FVRVJJRVMQAhIhCh1TQ09QRV9LSU5EX0xBTkdVQUdFX1JFU09VUkNFUxADQkVaQ2dpdGh1Yi5jb20vaHlwZXJsb2NhbGlzZS9oeXBlcmxvY2FsaXNlL3Byb3RvL2hhcm1vbmlhL3YxO2hhcm1vbmlhdjFiBnByb3RvMw");
 
 /**
- * Scope is the set of rows a subscription covers: one file in one target
- * locale. Source keys are shared across the locales of a file.
+ * Scope is the set of rows a subscription covers. Without a kind it is one
+ * file in one target locale. Source keys are shared across the locales of a
+ * file.
  *
  * @generated from message harmonia.v1.Scope
  */
@@ -30,23 +31,31 @@ export type Scope = Message<"harmonia.v1.Scope"> & {
   projectId: string;
 
   /**
-   * Project version branch, for example "main".
+   * Project version branch, for example "main". Files only.
    *
    * @generated from field: string branch = 3;
    */
   branch: string;
 
   /**
+   * Files only.
+   *
    * @generated from field: string file_id = 4;
    */
   fileId: string;
 
   /**
-   * BCP 47 target locale, for example "fr-FR".
+   * BCP 47 target locale, for example "fr-FR". Files and language resources
+   * only.
    *
    * @generated from field: string locale = 5;
    */
   locale: string;
+
+  /**
+   * @generated from field: harmonia.v1.ScopeKind kind = 6;
+   */
+  kind: ScopeKind;
 };
 
 /**
@@ -109,4 +118,48 @@ export type Unsubscribe = Message<"harmonia.v1.Unsubscribe"> & {
  */
 export const UnsubscribeSchema: GenMessage<Unsubscribe> = /*@__PURE__*/
   messageDesc(file_harmonia_v1_subscribe, 2);
+
+/**
+ * ScopeKind says which rows a scope covers, and so which of its fields are set.
+ *
+ * Every kind but a file leaves out branch and file_id. A server from before kinds existed
+ * ignores the kind, and then refuses the scope because those are missing.
+ *
+ * @generated from enum harmonia.v1.ScopeKind
+ */
+export enum ScopeKind {
+  /**
+   * One file in one target locale. Every field of the scope is set.
+   *
+   * @generated from enum value: SCOPE_KIND_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The status of a project's jobs, QA scans and source file imports.
+   *
+   * @generated from enum value: SCOPE_KIND_PROJECT_STATUS = 1;
+   */
+  PROJECT_STATUS = 1,
+
+  /**
+   * A project's queries and their replies.
+   *
+   * @generated from enum value: SCOPE_KIND_PROJECT_QUERIES = 2;
+   */
+  PROJECT_QUERIES = 2,
+
+  /**
+   * The glossary terms and dictionary words that apply to a project in one target locale.
+   *
+   * @generated from enum value: SCOPE_KIND_LANGUAGE_RESOURCES = 3;
+   */
+  LANGUAGE_RESOURCES = 3,
+}
+
+/**
+ * Describes the enum harmonia.v1.ScopeKind.
+ */
+export const ScopeKindSchema: GenEnum<ScopeKind> = /*@__PURE__*/
+  enumDesc(file_harmonia_v1_subscribe, 0);
 

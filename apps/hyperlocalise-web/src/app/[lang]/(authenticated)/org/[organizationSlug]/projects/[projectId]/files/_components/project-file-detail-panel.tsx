@@ -14,7 +14,7 @@
  */
 import Link from "next/link";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DownloadSimpleIcon, TranslateIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -34,6 +34,7 @@ import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import {
   isSourceFileIngestInProgress,
   sourceFileIngestPollIntervalMs,
@@ -123,19 +124,24 @@ export function ProjectFileDetailPanel({
   const loadDetailsFailed = intl.formatMessage(messages.loadDetailsFailedShort);
   const loadProjectFailed = intl.formatMessage(messages.loadProjectFailed);
 
+  const queryClient = useQueryClient();
+  const [isLive, setIsLive] = useState(false);
+  const detailQueryKey = projectFileDetailQueryKey(
+    organizationSlug,
+    projectId,
+    sourcePath ?? "",
+    encodedJobId,
+  );
+  const isImporting = (detail: ProjectFileDetail | undefined) =>
+    isSourceFileIngestInProgress(detail?.versions[0]?.ingestState ?? file?.ingestState);
+
   const detailQuery = useQuery({
-    queryKey: projectFileDetailQueryKey(
-      organizationSlug,
-      projectId,
-      sourcePath ?? "",
-      encodedJobId,
-    ),
+    queryKey: detailQueryKey,
     enabled: Boolean(sourcePath),
-    refetchInterval: (query) => {
-      const latestVersion = query.state.data?.versions[0];
-      const ingestState = latestVersion?.ingestState ?? file?.ingestState;
-      return isSourceFileIngestInProgress(ingestState) ? sourceFileIngestPollIntervalMs : false;
-    },
+    refetchInterval: (query) =>
+      isImporting(query.state.data)
+        ? livePollInterval(isLive, query, sourceFileIngestPollIntervalMs)
+        : false,
     queryFn: async () => {
       if (encodedJobId) {
         const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
@@ -170,6 +176,16 @@ export function ProjectFileDetailPanel({
       const body = (await response.json()) as ProjectFileDetailResponse;
       return body.file;
     },
+  });
+
+  const versionId = detailQuery.data?.versions[0]?.id;
+  useProjectStatusChanges({
+    projectId,
+    kind: "imports",
+    ids: versionId ? [versionId] : undefined,
+    enabled: Boolean(sourcePath) && isImporting(detailQuery.data),
+    onChange: () => void queryClient.invalidateQueries({ queryKey: detailQueryKey }),
+    onLive: setIsLive,
   });
 
   const projectQuery = useQuery({

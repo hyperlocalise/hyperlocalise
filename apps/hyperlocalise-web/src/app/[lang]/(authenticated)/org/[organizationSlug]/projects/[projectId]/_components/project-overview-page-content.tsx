@@ -614,7 +614,7 @@ export function ProjectOverviewPageContent({
       ),
     [openJobs],
   );
-  const agentProgress = useAgentJobProgress(organizationSlug, agentJobs);
+  const agentProgress = useAgentJobProgress(organizationSlug, projectId, agentJobs);
   const firstRemaining = locales.find(hasUntranslatedWork)?.locale ?? null;
   const fileProgressQuery = useLocaleFileProgress(organizationSlug, projectId, firstRemaining, {
     enabled: isNative,

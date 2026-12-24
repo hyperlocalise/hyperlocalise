@@ -2157,6 +2157,13 @@
       "when": 1798086278738,
       "tag": "0307_project_template_delivery_requirement",
       "breakpoints": true
+    },
+    {
+      "idx": 308,
+      "version": "7",
+      "when": 1798090424126,
+      "tag": "0308_sync_change_scopes",
+      "breakpoints": true
     }
   ]
 }
