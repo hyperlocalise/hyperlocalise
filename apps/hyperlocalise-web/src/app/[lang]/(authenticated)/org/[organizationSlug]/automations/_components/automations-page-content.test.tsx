@@ -57,7 +57,10 @@ vi.mock("@/lib/api-client-instance", () => ({ apiClient: {} }));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     loading: false,
-    client: { project: { list: mocks.listProjects } },
+    client: {
+      project: { list: mocks.listProjects },
+      savedView: { list: () => Promise.resolve([]) },
+    },
   }),
 }));
 
