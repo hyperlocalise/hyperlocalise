@@ -40,7 +40,7 @@ func ParseXLSX(content string) ([]Candidate, []Issue) {
 	var issues []Issue
 	if index, ok := namedTableColumns(rows[0]); ok {
 		candidates, issues = parseNamedTable(rows, index, xlsxCellText)
-	} else if candidates = parseCSVCrowdinTwoColumn(rows, xlsxCellText); len(candidates) == 0 {
+	} else if candidates, issues = parseCSVCrowdinTwoColumn(rows, xlsxCellText); len(candidates) == 0 {
 		return nil, []Issue{missingColumnsIssue()}
 	}
 	for _, sheet := range ignoredSheets {
