@@ -51,6 +51,12 @@ const fail = () => Promise.reject(new Error("offline"));
 const meta = {
   title: "Packages/Editing documents/Document Assistant Panel",
   component: DocumentEditorAssistantPanel,
+  tags: ["autodocs"],
+  argTypes: {
+    services: { control: false },
+    focus: { control: false },
+    concordanceSeed: { control: false },
+  },
   decorators: [
     (Story) => (
       <Box maxWidth="form" border="standard">
@@ -76,6 +82,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Matches and terms for the block, and a button that translates it. */
 export const Default: Story = {
   play: async ({ args, canvas }) => {
     await expect(await canvas.findByText("Gib jeder Person eine Rolle.")).toBeInTheDocument();
@@ -94,8 +101,10 @@ export const NothingSelected: Story = { args: { focus: { status: "none" } } };
 /** The block has no match in the source document. */
 export const NoSource: Story = { args: { focus: { status: "no-source" } } };
 
+/** While it looks for matches. */
 export const Loading: Story = { args: { services: { ...services, lookupConcordance: never } } };
 
+/** When the search or the translation fails, people can try again. */
 export const Failed: Story = {
   args: { services: { ...services, lookupConcordance: fail, translateBlock: fail } },
   play: async ({ canvas }) => {
@@ -120,6 +129,7 @@ export const OutOfCredits: Story = {
   },
 };
 
+/** `canEdit={false}` leaves the matches and takes away the buttons that change text. */
 export const ReadOnly: Story = {
   args: { canEdit: false },
   play: async ({ canvas }) => {

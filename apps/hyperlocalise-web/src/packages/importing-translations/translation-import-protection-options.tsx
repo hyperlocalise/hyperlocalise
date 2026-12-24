@@ -95,6 +95,7 @@ export function allowedTranslationImportProtections(
   return canApprove ? protections : { ...protections, overwriteApproved: false };
 }
 
+/** Tells people who can't approve that their rows go to review. */
 export function TranslationImportReviewOnlyNote({ className }: { className?: string }) {
   return (
     <p className={cn("text-xs text-muted-foreground", className)}>

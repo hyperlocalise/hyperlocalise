@@ -18,22 +18,29 @@ import { DocumentSaveStatus } from "./document-save-status";
 const meta = {
   title: "Packages/Editing documents/Document Save Status",
   component: DocumentSaveStatus,
+  tags: ["autodocs"],
+  argTypes: { status: { control: false } },
   args: { status: { kind: "idle" }, onRetry: fn() },
 } satisfies Meta<typeof DocumentSaveStatus>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Saved: Story = {};
+/** Nothing changed since the page opened. */
+export const Default: Story = {};
 
+/** With the time, after a change was saved. */
 export const SavedAt: Story = {
   args: { status: { kind: "saved", at: new Date(2026, 11, 23, 9, 30).getTime() } },
 };
 
+/** There are changes, and saving starts soon. */
 export const Unsaved: Story = { args: { status: { kind: "dirty" } } };
 
+/** While it saves. */
 export const Saving: Story = { args: { status: { kind: "saving" } } };
 
+/** Saving failed, and people can try again. */
 export const Failed: Story = {
   args: { status: { kind: "error" } },
   play: async ({ args, canvas }) => {

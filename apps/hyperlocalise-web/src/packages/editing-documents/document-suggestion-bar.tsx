@@ -36,7 +36,7 @@ function scrollToSuggestion(editor: Editor, id: string) {
   card?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
 }
 
-/** Floating bar while suggestions or a translation run are pending. */
+/** Floats over a `DocumentEditor` while AI translates it, or while suggestions wait for review. */
 export function DocumentSuggestionBar({
   editor,
   progress,

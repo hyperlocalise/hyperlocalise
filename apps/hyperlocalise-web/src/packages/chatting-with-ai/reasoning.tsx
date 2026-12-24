@@ -65,6 +65,7 @@ export type ReasoningProps = ComponentProps<typeof Collapsible> & {
 const AUTO_CLOSE_DELAY = 1000;
 const MS_IN_S = 1000;
 
+/** What an agent thought before it answered. For what it did, use `Tool`. */
 export const Reasoning = memo(
   ({
     isStreaming = false,

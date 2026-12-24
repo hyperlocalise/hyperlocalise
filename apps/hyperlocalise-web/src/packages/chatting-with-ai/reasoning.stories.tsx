@@ -15,9 +15,16 @@ import { expect, userEvent, waitFor } from "storybook/test";
 
 import { Reasoning, ReasoningContent, ReasoningTrigger } from "./reasoning";
 
+// Without this the table also lists every HTML attribute.
+const OWN_PROPS = ["isStreaming", "duration", "defaultOpen", "open", "onOpenChange", "children"];
+
 const meta = {
   title: "Packages/Chatting with AI/Reasoning",
   component: Reasoning,
+  subcomponents: { ReasoningTrigger, ReasoningContent },
+  tags: ["autodocs"],
+  parameters: { controls: { include: OWN_PROPS }, docs: { controls: { include: OWN_PROPS } } },
+  argTypes: { children: { control: false }, open: { control: false } },
   render: (args) => (
     <Reasoning {...args}>
       <ReasoningTrigger />
@@ -31,19 +38,20 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Opens by itself while the agent thinks. */
-export const Thinking: Story = {
-  args: { isStreaming: true },
-  play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getByText(/formal form/)).toBeVisible());
-  },
-};
-
-export const Finished: Story = {
+/** Closed when it is finished, with how many seconds it took. */
+export const Default: Story = {
   args: { duration: 12, defaultOpen: false },
   play: async ({ canvas }) => {
     await expect(canvas.queryByText(/formal form/)).toBeNull();
     await userEvent.click(canvas.getByRole("button"));
+    await waitFor(() => expect(canvas.getByText(/formal form/)).toBeVisible());
+  },
+};
+
+/** It opens by itself while the agent thinks. */
+export const Thinking: Story = {
+  args: { isStreaming: true },
+  play: async ({ canvas }) => {
     await waitFor(() => expect(canvas.getByText(/formal form/)).toBeVisible());
   },
 };

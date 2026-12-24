@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
@@ -118,16 +118,11 @@ const longText = defineOnboardingFlow({
   ],
 });
 
-/** A small screen with the two places that the tour points at. */
+/** A small screen with the two places that the tour points at. The button starts the flow. */
 function Screen({ flow }: { flow: OnboardingFlow }) {
-  const [store] = useState(() => {
-    const next = new OnboardingStore({
-      flows: [flow],
-      storage: createMemoryOnboardingTipStorage(),
-    });
-    next.startFlow(flow.id);
-    return next;
-  });
+  const [store] = useState(
+    () => new OnboardingStore({ flows: [flow], storage: createMemoryOnboardingTipStorage() }),
+  );
 
   return (
     <Box padding="3u">
@@ -155,17 +150,28 @@ function Screen({ flow }: { flow: OnboardingFlow }) {
   );
 }
 
+type HostArgs = ComponentProps<typeof OnboardingFlowHost> & { flow: OnboardingFlow };
+
 const meta = {
   title: "Packages/Onboarding/Onboarding Flow Host",
-  component: Screen,
-} satisfies Meta<typeof Screen>;
+  component: OnboardingFlowHost,
+  tags: ["autodocs"],
+  argTypes: { store: { control: false }, flow: { table: { disable: true } } },
+  render: ({ flow }) => <Screen flow={flow} />,
+} satisfies Meta<HostArgs>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<HostArgs>;
 
-export const Card: Story = {
+async function start(canvas: { getByRole: typeof screen.getByRole }) {
+  await userEvent.click(canvas.getByRole("button", { name: "Layout" }));
+}
+
+/** One card in the middle. Press Layout to see it. */
+export const Default: Story = {
   args: { flow: welcome },
-  play: async () => {
+  play: async ({ canvas }) => {
+    await start(canvas);
     const card = await screen.findByRole("dialog", { name: "Welcome to the editor" });
     await waitFor(() => expect(card).toBeVisible());
   },
@@ -174,7 +180,8 @@ export const Card: Story = {
 /** The choice moves on by itself, so the card only offers Skip. */
 export const CardWithChoices: Story = {
   args: { flow: pickLayout },
-  play: async () => {
+  play: async ({ canvas }) => {
+    await start(canvas);
     const card = await screen.findByRole("dialog", { name: "Pick a layout" });
     await waitFor(() => expect(card).toBeVisible());
     await expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
@@ -185,7 +192,8 @@ export const CardWithChoices: Story = {
 /** The first tip points at a button, the second into a large area. */
 export const Tour: Story = {
   args: { flow: tour },
-  play: async () => {
+  play: async ({ canvas }) => {
+    await start(canvas);
     const first = await screen.findByRole("dialog", { name: "Change the layout here" });
     await waitFor(() => expect(first).toBeVisible());
     await expect(screen.getByText("1 of 2")).toBeInTheDocument();
@@ -200,16 +208,20 @@ export const Tour: Story = {
 
 /** A tip whose target isn't on screen shows as a card. */
 export const MissingTarget: Story = {
+  tags: ["!autodocs"],
   args: { flow: missingTarget },
-  play: async () => {
+  play: async ({ canvas }) => {
+    await start(canvas);
     const card = await screen.findByRole("dialog", { name: "Review comments here" });
     await waitFor(() => expect(card).toBeVisible());
   },
 };
 
 export const LongText: Story = {
+  tags: ["!autodocs"],
   args: { flow: longText },
-  play: async () => {
+  play: async ({ canvas }) => {
+    await start(canvas);
     const tip = await screen.findByRole("dialog");
     await waitFor(() => expect(tip).toBeVisible());
     await expect(tip.scrollWidth).toBeLessThanOrEqual(tip.clientWidth);

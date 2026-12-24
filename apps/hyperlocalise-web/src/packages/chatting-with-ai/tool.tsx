@@ -29,6 +29,10 @@ import { toolMessages } from "./tool.messages";
 
 export type ToolProps = ComponentProps<typeof Collapsible>;
 
+/**
+ * One call an agent made to a tool. For many calls that only read or search, use
+ * `ExploreToolActivity`.
+ */
 export const Tool = ({ defaultOpen = false, ...props }: ToolProps) => (
   <Box width="full" paddingBottom="0.5u">
     <Collapsible defaultOpen={defaultOpen} {...props} />

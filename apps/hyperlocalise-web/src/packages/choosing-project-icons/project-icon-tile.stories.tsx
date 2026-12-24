@@ -20,18 +20,24 @@ import { ProjectIconGlyph, ProjectIconTile } from "./project-icon-tile";
 const meta = {
   title: "Packages/Choosing project icons/Project Icon Tile",
   component: ProjectIconTile,
-  args: { icon: { type: "icon", name: "rocket", color: "mint" } },
+  subcomponents: { ProjectIconGlyph },
+  tags: ["autodocs"],
+  argTypes: { icon: { control: false } },
+  args: { icon: { type: "icon", name: "rocket", color: "mint" }, size: "sm" },
 } satisfies Meta<typeof ProjectIconTile>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Icon: Story = {};
+/** An icon on one of the pastel colors. */
+export const Default: Story = {};
 
+/** An emoji works the same way. */
 export const Emoji: Story = {
   args: { icon: { type: "emoji", emoji: "🍣", color: "peach" } },
 };
 
+/** `xs` for menus, up to `lg` for the head of a page. */
 export const Sizes: Story = {
   render: (args) => (
     <Row spacing="1u" alignY="center">
@@ -43,6 +49,7 @@ export const Sizes: Story = {
   ),
 };
 
+/** Each color has a pair for light and for dark. */
 export const Colors: Story = {
   render: () => (
     <Row spacing="1u" wrap="wrap">

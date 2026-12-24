@@ -14,6 +14,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
+import { Button } from "@/components/ui/button";
+
 import { ProviderDialog, type ConnectableProvider } from "./provider-dialog";
 
 const OPENAI: ConnectableProvider = {
@@ -27,6 +29,8 @@ const CONNECTED: ConnectableProvider = { ...OPENAI, connection: { keyHint: "•�
 const meta = {
   title: "Packages/Choosing models/Provider Dialog",
   component: ProviderDialog,
+  tags: ["autodocs"],
+  argTypes: { providers: { control: false }, initialProvider: { control: false } },
   args: {
     providers: [
       OPENAI,
@@ -38,28 +42,45 @@ const meta = {
     onClose: fn(),
   },
   render: function Dialog(args) {
+    const [open, setOpen] = useState(false);
     const [providers, setProviders] = useState(args.providers);
     return (
-      <ProviderDialog
-        {...args}
-        providers={providers}
-        onSave={async (id, apiKey) => {
-          await args.onSave(id, apiKey);
-          setProviders((current) =>
-            current.map((item) =>
-              item.id === id
-                ? { ...item, connection: { keyHint: `••••${apiKey.slice(-4)}` } }
-                : item,
-            ),
-          );
-        }}
-      />
+      <>
+        <Button variant="outline" onClick={() => setOpen(true)}>
+          Open settings
+        </Button>
+        {open ? (
+          <ProviderDialog
+            {...args}
+            providers={providers}
+            onSave={async (id, apiKey) => {
+              await args.onSave(id, apiKey);
+              setProviders((current) =>
+                current.map((item) =>
+                  item.id === id
+                    ? { ...item, connection: { keyHint: `••••${apiKey.slice(-4)}` } }
+                    : item,
+                ),
+              );
+            }}
+            onClose={(chooseModel) => {
+              setOpen(false);
+              args.onClose(chooseModel);
+            }}
+          />
+        ) : null}
+      </>
     );
   },
 } satisfies Meta<typeof ProviderDialog>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+async function openDialog(canvas: { getByRole: typeof screen.getByRole }) {
+  await userEvent.click(canvas.getByRole("button", { name: "Open settings" }));
+  await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible());
+}
 
 async function submitKey(key: string) {
   const input = await screen.findByLabelText("API key");
@@ -68,16 +89,20 @@ async function submitKey(key: string) {
   await userEvent.click(screen.getByRole("button", { name: "Validate and connect" }));
 }
 
-export const ChooseProvider: Story = {
-  play: async () => {
+/** People choose a provider first. */
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    await openDialog(canvas);
     await userEvent.click(await screen.findByRole("button", { name: "Anthropic" }));
     await expect(await screen.findByText("Connect Anthropic")).toBeInTheDocument();
   },
 };
 
+/** `initialProvider` goes straight to one provider. The key is checked before it is saved. */
 export const Connect: Story = {
   args: { initialProvider: "openai" },
-  play: async ({ args }) => {
+  play: async ({ args, canvas }) => {
+    await openDialog(canvas);
     await submitKey(" test-only-1234 ");
     await waitFor(() => expect(screen.getByText("OpenAI connected")).toBeVisible());
     await expect(args.onSave).toHaveBeenCalledWith("openai", "test-only-1234");
@@ -88,8 +113,10 @@ export const Connect: Story = {
 };
 
 export const Checking: Story = {
+  tags: ["!autodocs"],
   args: { initialProvider: "openai", onSave: fn(() => new Promise(() => {})) },
-  play: async ({ args }) => {
+  play: async ({ args, canvas }) => {
+    await openDialog(canvas);
     await submitKey("test-only-1234");
     await expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     await userEvent.keyboard("{Escape}");
@@ -97,6 +124,7 @@ export const Checking: Story = {
   },
 };
 
+/** `onSave` rejects when the key does not work. */
 export const KeyRejected: Story = {
   args: {
     initialProvider: "openai",
@@ -104,7 +132,8 @@ export const KeyRejected: Story = {
       throw new Error("rejected");
     }),
   },
-  play: async () => {
+  play: async ({ canvas }) => {
+    await openDialog(canvas);
     await submitKey("wrong");
     await waitFor(() => expect(screen.getByText(/Couldn’t validate this key/)).toBeVisible());
     await userEvent.type(screen.getByLabelText("API key"), "x");
@@ -113,8 +142,10 @@ export const KeyRejected: Story = {
 };
 
 export const Disconnect: Story = {
+  tags: ["!autodocs"],
   args: { providers: [CONNECTED], initialProvider: "openai" },
-  play: async ({ args }) => {
+  play: async ({ args, canvas }) => {
+    await openDialog(canvas);
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await expect(await screen.findByText("Disconnect OpenAI?")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
@@ -125,6 +156,7 @@ export const Disconnect: Story = {
 
 /** A failed disconnect doesn't follow the person into replacing the key. */
 export const DisconnectFailed: Story = {
+  tags: ["!autodocs"],
   args: {
     providers: [CONNECTED],
     initialProvider: "openai",
@@ -132,7 +164,8 @@ export const DisconnectFailed: Story = {
       throw new Error("failed");
     }),
   },
-  play: async () => {
+  play: async ({ canvas }) => {
+    await openDialog(canvas);
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await expect(await screen.findByText("Disconnect OpenAI?")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
@@ -144,12 +177,14 @@ export const DisconnectFailed: Story = {
   },
 };
 
+/** A provider that tasks depend on can’t be disconnected. */
 export const InUse: Story = {
   args: {
     providers: [{ ...CONNECTED, usedBy: ["Translation", "Proofreading"] }],
     initialProvider: "openai",
   },
-  play: async () => {
+  play: async ({ canvas }) => {
+    await openDialog(canvas);
     await waitFor(() =>
       expect(screen.getByText(/Used by Translation and Proofreading/)).toBeVisible(),
     );

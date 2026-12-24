@@ -27,6 +27,17 @@ import {
 const meta = {
   title: "Packages/Chatting with AI/Prompt Input",
   component: PromptInput,
+  subcomponents: {
+    PromptInputProvider,
+    PromptInputBody,
+    PromptInputTextarea,
+    PromptInputFooter,
+    PromptInputTools,
+    PromptInputButton,
+    PromptInputSubmit,
+  },
+  tags: ["autodocs"],
+  argTypes: { children: { control: false } },
   args: { onSubmit: fn() },
   render: (args) => (
     <PromptInputProvider>
@@ -50,7 +61,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const SendWithEnter: Story = {
+/** Enter sends, and the box is empty again. */
+export const Default: Story = {
   play: async ({ args, canvas }) => {
     const box = canvas.getByRole("textbox", { name: "Message" });
     await userEvent.type(box, "Which strings changed?{Enter}");
@@ -66,6 +78,7 @@ export const SendWithEnter: Story = {
 
 /** Sending failed, so the words come back instead of getting lost. */
 export const SendFailed: Story = {
+  tags: ["!autodocs"],
   args: { onSubmit: fn(async () => Promise.reject(new Error("offline"))) },
   play: async ({ canvas }) => {
     const box = canvas.getByRole("textbox", { name: "Message" });
@@ -74,6 +87,7 @@ export const SendFailed: Story = {
   },
 };
 
+/** While the answer arrives, the button stops it. */
 export const Answering: Story = {
   render: (args) => (
     <PromptInput {...args}>

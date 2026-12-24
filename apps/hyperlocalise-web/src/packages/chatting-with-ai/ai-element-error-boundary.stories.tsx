@@ -26,6 +26,8 @@ function Reply() {
 const meta = {
   title: "Packages/Chatting with AI/AI Element Error Boundary",
   component: AiElementErrorBoundary,
+  tags: ["autodocs"],
+  argTypes: { children: { control: false }, resetKeys: { control: false } },
   args: { scope: "message", onError: fn(), children: <Reply /> },
   beforeEach: () => {
     broken = true;
@@ -36,7 +38,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The rest of the conversation keeps working, and the app hears about the failure. */
-export const Failed: Story = {
+export const Default: Story = {
   play: async ({ args, canvas }) => {
     await expect(canvas.getByRole("alert")).toBeVisible();
     await expect(args.onError).toHaveBeenCalled();
@@ -44,6 +46,7 @@ export const Failed: Story = {
 };
 
 export const TryAgain: Story = {
+  tags: ["!autodocs"],
   play: async ({ canvas }) => {
     broken = false;
     await userEvent.click(await canvas.findByRole("button"));
@@ -51,4 +54,5 @@ export const TryAgain: Story = {
   },
 };
 
+/** `scope` says which part of the reply failed, such as a tool call. */
 export const ToolFailed: Story = { args: { scope: "tool" } };
