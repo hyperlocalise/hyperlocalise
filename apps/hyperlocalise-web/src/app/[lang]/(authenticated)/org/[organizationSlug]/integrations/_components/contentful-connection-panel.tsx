@@ -13,26 +13,17 @@
  * Version 2.0 or later.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { FloppyDiskIcon } from "@phosphor-icons/react";
+import { FloppyDiskIcon, LinkBreakIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { DoneMarkState } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import type { FailureNoticeState } from "@/components/ui/failure-notice";
+import { FailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 
 import { contentfulConnectionPanelMessages } from "./contentful-connection-panel.messages";
 import { createApiClient } from "@/lib/api-client";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -285,9 +276,6 @@ function useDisconnectContentful(
       });
       done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
-    onError: (error) => {
-      failure.show(intl.formatMessage(contentfulConnectionPanelMessages.disconnectFailed), error);
-    },
   });
 }
 
@@ -306,6 +294,7 @@ function DisconnectContentful({
   onDisconnected: () => void;
   organizationSlug: string;
 }) {
+  const intl = useIntl();
   const [confirming, setConfirming] = useState(false);
   const disconnect = useDisconnectContentful(organizationSlug, onDisconnected, failure, done);
 
@@ -315,41 +304,37 @@ function DisconnectContentful({
         type="button"
         variant="outline"
         disabled={disabled}
-        pending={disconnect.isPending}
-        pendingLabel={<FormattedMessage {...contentfulConnectionPanelMessages.disconnecting} />}
         onClick={() => setConfirming(true)}
       >
         <FormattedMessage {...contentfulConnectionPanelMessages.disconnect} />
       </Button>
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...contentfulConnectionPanelMessages.disconnectTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...contentfulConnectionPanelMessages.disconnectBody}
-                values={{ name: connection.displayName }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...contentfulConnectionPanelMessages.cancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                setConfirming(false);
-                disconnect.mutate(connection.id);
-              }}
-            >
-              <FormattedMessage {...contentfulConnectionPanelMessages.disconnect} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteDialog
+        open={confirming}
+        onOpenChange={(open) => {
+          setConfirming(open);
+          if (!open) disconnect.reset();
+        }}
+        title={<FormattedMessage {...contentfulConnectionPanelMessages.disconnectTitle} />}
+        description={
+          <FormattedMessage
+            {...contentfulConnectionPanelMessages.disconnectBody}
+            values={{ name: connection.displayName }}
+          />
+        }
+        warning={<FormattedMessage {...contentfulConnectionPanelMessages.disconnectWarning} />}
+        icon={LinkBreakIcon}
+        confirmLabel={<FormattedMessage {...contentfulConnectionPanelMessages.disconnectConfirm} />}
+        pending={disconnect.isPending}
+        failure={
+          disconnect.error ? (
+            <FailureNotice
+              title={intl.formatMessage(contentfulConnectionPanelMessages.disconnectFailed)}
+              reason={disconnect.error.message}
+            />
+          ) : null
+        }
+        onConfirm={() => disconnect.mutate(connection.id)}
+      />
     </>
   );
 }

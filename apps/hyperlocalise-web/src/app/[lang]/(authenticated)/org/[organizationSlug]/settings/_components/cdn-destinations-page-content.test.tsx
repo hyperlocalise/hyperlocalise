@@ -303,7 +303,7 @@ describe("CdnDestinationsPageContent", () => {
 
   async function openRemove(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole("button", { name: "Remove destination" }));
-    return within(await screen.findByRole("dialog", { name: "Remove Customer CDN?" }));
+    return within(await screen.findByRole("alertdialog", { name: "Remove Customer CDN?" }));
   }
 
   it("removes an unused destination after a confirmation", async () => {
@@ -312,7 +312,7 @@ describe("CdnDestinationsPageContent", () => {
     const dialog = await openRemove(user);
     expect(await dialog.findByText("No linked distributions")).toBeInTheDocument();
     expect(mocks.remove).not.toHaveBeenCalled();
-    await user.click(dialog.getByRole("button", { name: "Remove" }));
+    await user.click(dialog.getByRole("button", { name: "Remove destination" }));
     await waitFor(() =>
       expect(mocks.remove).toHaveBeenCalledWith("acme", cdnDestinationsFixture[0]!.id),
     );
@@ -332,7 +332,7 @@ describe("CdnDestinationsPageContent", () => {
     expect(await dialog.findByText("Revoked distributions")).toBeInTheDocument();
     expect(dialog.queryByText("Active distributions")).not.toBeInTheDocument();
     expect(dialog.getByText(/1 old copy of a distribution is still in this bucket/)).toBeVisible();
-    expect(dialog.getByRole("button", { name: "Remove" })).toBeEnabled();
+    expect(dialog.getByRole("button", { name: "Remove destination" })).toBeEnabled();
   });
 
   it("blocks removal while a distribution is active and links to it", async () => {
@@ -347,13 +347,14 @@ describe("CdnDestinationsPageContent", () => {
     renderPage({ open: true });
     expect(await screen.findByText("Used by 1 distribution")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "See what uses it" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "Remove Customer CDN?" }));
-    expect(await dialog.findByText("This destination is in use")).toBeInTheDocument();
-    expect(dialog.getByRole("link", { name: "Open Mobile JSON" })).toHaveAttribute(
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "Customer CDN is still in use" }),
+    );
+    expect(await dialog.findByRole("link", { name: "Open Mobile JSON" })).toHaveAttribute(
       "href",
       "/org/acme/projects/project_1/releases?distribution=dist_1",
     );
-    expect(dialog.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
+    expect(dialog.queryByRole("button", { name: /^Remove/ })).not.toBeInTheDocument();
   });
 
   it("shows a distribution that was linked while the dialog was open", async () => {
@@ -368,11 +369,11 @@ describe("CdnDestinationsPageContent", () => {
     const dialog = await openRemove(user);
     await dialog.findByText("No linked distributions");
     mocks.usage.mockResolvedValue({ distributions: [usedDistribution], leftoverLocationCount: 0 });
-    await user.click(dialog.getByRole("button", { name: "Remove" }));
-    expect(
-      await dialog.findByText("Move or revoke distributions that use this destination first."),
-    ).toBeInTheDocument();
-    expect(await dialog.findByRole("link", { name: "Open Mobile JSON" })).toBeInTheDocument();
+    await user.click(dialog.getByRole("button", { name: "Remove destination" }));
+    const inUse = within(
+      await screen.findByRole("dialog", { name: "Customer CDN is still in use" }),
+    );
+    expect(await inUse.findByRole("link", { name: "Open Mobile JSON" })).toBeInTheDocument();
   });
 
   it("previews the URLs an edit changes and saves only the changed field", async () => {

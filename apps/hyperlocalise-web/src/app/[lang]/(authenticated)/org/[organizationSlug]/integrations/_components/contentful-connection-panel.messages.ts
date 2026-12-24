@@ -205,11 +205,6 @@ export const contentfulConnectionPanelMessages = defineMessages({
     id: "u1DXy30WHP",
     description: "Button that removes the workspace's Contentful connection",
   },
-  disconnecting: {
-    defaultMessage: "Disconnecting…",
-    id: "SAFPohm94d",
-    description: "Disconnect button label while the Contentful connection is being removed",
-  },
   disconnectTitle: {
     defaultMessage: "Disconnect Contentful?",
     id: "qFB69VgHa5",
@@ -217,14 +212,24 @@ export const contentfulConnectionPanelMessages = defineMessages({
   },
   disconnectBody: {
     defaultMessage:
-      "Automations stop translating entries of {name}, and its webhook is removed from Contentful. Translations in Contentful stay. To connect again, you need the token.",
-    id: "CiBKr6nQgL",
+      "Automations stop translating entries of {name}, and its webhook is removed from Contentful. Translations in Contentful stay.",
+    id: "xKwZ2pAgV3",
     description:
       "Explains what happens after the Contentful connection is removed. The name is the display name of the connection",
   },
+  disconnectWarning: {
+    defaultMessage: "To connect again, you need the token.",
+    id: "avSw9Cjela",
+    description: "Warning in the question before the Contentful connection is removed",
+  },
+  disconnectConfirm: {
+    defaultMessage: "Disconnect Contentful",
+    id: "f+Kh4GHbGF",
+    description: "Button that removes the Contentful connection, in the question before it",
+  },
   disconnectFailed: {
-    defaultMessage: "Couldn't disconnect Contentful.",
-    id: "oDwYqpiiv3",
-    description: "Toast when removing the Contentful connection fails",
+    defaultMessage: "Couldn't disconnect Contentful",
+    id: "fPywap4gSY",
+    description: "Error in the question before the Contentful connection is removed",
   },
 });
