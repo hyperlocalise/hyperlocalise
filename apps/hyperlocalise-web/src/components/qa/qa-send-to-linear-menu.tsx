@@ -98,12 +98,14 @@ export function QaSendToLinearMenu({
         findingIds: [...findingIds],
       })),
     }),
-    onSuccess: ({ team, issues, failedCount, skippedCount }) => {
+    onSuccess: ({ team, issues, alreadySent = [], failedCount, skippedCount }) => {
       const missed = failedCount + skippedCount;
-      const first = issues[0];
+      const first = issues[0] ?? alreadySent[0];
       const values = { count: issues.length, total: issues.length + missed, team: team.name };
       toast.success(
-        intl.formatMessage(missed > 0 ? messages.partlySent : messages.sent, values),
+        issues.length === 0 && missed === 0
+          ? intl.formatMessage(messages.alreadySent, { count: alreadySent.length })
+          : intl.formatMessage(missed > 0 ? messages.partlySent : messages.sent, values),
         first
           ? {
               action: {
@@ -113,7 +115,7 @@ export function QaSendToLinearMenu({
             }
           : undefined,
       );
-      onSent(issues.map((issue) => issue.findingId));
+      onSent([...issues, ...alreadySent].map((issue) => issue.findingId));
     },
     onError: (error) => {
       const notConnected = isNotConnectedCode(errorCode(error));
