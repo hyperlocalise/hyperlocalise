@@ -8,7 +8,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock contentful-mock crowdin-mock dataforseo-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock dataforseo-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -82,6 +82,8 @@ x-resend-env: &resend-env
 x-lara-env: &lara-env
   LARA_ACCESS_KEY_ID: e2e-lara-key
   LARA_ACCESS_KEY_SECRET: e2e-lara-secret
+  # Not a real price. Without one, web refuses every job on Lara Think.
+  LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS: "50"
 
 # The GitHub App, for web and github-mock, which must agree on it. None of it is real, and it wins over
 # real keys in .env.e2e. The private key was made for this file and opens nothing: it is a PEM file in
@@ -147,6 +149,8 @@ x-app: &app
       condition: service_healthy
     google-drive-mock:
       condition: service_healthy
+    braze-mock:
+      condition: service_healthy
     hubspot-mock:
       condition: service_healthy
     lara-mock:
@@ -156,6 +160,10 @@ x-app: &app
     linear-mock:
       condition: service_healthy
     lokalise-mock:
+      condition: service_healthy
+    loops-mock:
+      condition: service_healthy
+    mailchimp-mock:
       condition: service_healthy
     phrase-mock:
       condition: service_healthy
@@ -450,6 +458,22 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for the Braze REST API, behind mock-gateway. docker/braze-mock-e2e/server.mjs keeps an
+  # account of templates, Content Blocks, campaigns and Canvases for each API key. Tests load it, edit it
+  # as a marketer, make Braze fail, and read it back on the published control port.
+  braze-mock:
+    build:
+      context: .
+      dockerfile: docker/braze-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4350:4350"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4350/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for DataForSEO, behind mock-gateway at https://api.dataforseo.com, for go-svc.
   # docker/dataforseo-mock-e2e/server.mjs says how it answers. Tests give a domain its rankings on the
   # published control port.
@@ -689,6 +713,38 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Loops, behind mock-gateway at https://app.loops.so. docker/loops-mock-e2e/server.mjs says
+  # how it answers. Tests load a team, edit its emails as a marketer and read what the app wrote on the
+  # published control port.
+  loops-mock:
+    build:
+      context: .
+      dockerfile: docker/loops-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4310:4310"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4310/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Mailchimp, behind mock-gateway at https://login.mailchimp.com and
+  # https://us21.api.mailchimp.com. docker/mailchimp-mock-e2e/server.mjs says how it answers. Tests fill an
+  # account, edit its campaigns as a marketer and read what the app wrote on the published control port.
+  mailchimp-mock:
+    build:
+      context: .
+      dockerfile: docker/mailchimp-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4340:4340"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4340/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for Storyblok, behind mock-gateway at https://mapi.storyblok.com and
   # https://api-us.storyblok.com. docker/storyblok-mock-e2e/server.mjs says how it answers. Tests load a
   # space, edit its stories as an editor and read what the app wrote on the published control port.
@@ -749,6 +805,7 @@ services:
           - accounts.crowdin.com
           - api.crowdin-mock.test
           - ai-gateway-mock.test
+          - rest.iad-03.braze.com
           - api.hubapi.com
           - www.googleapis.com
           - searchconsole.googleapis.com
@@ -777,6 +834,9 @@ services:
           - api.intercom.io
           - api.eu.intercom.io
           - api.au.intercom.io
+          - app.loops.so
+          - login.mailchimp.com
+          - us21.api.mailchimp.com
           - zernio.com
           - gitlab.com
           - api.bitbucket.org

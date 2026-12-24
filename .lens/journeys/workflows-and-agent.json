@@ -1,6 +1,6 @@
 {
   "title": "Workflows and automations",
-  "order": 17,
+  "order": 18,
   "about": "Letting the product do the routine work, and the AI agent.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",

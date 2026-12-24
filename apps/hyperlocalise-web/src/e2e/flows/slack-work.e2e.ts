@@ -11,11 +11,12 @@
  * Version 2.0 or later.
  */
 /**
- * HL-2037: people have files and images translated by the Slack bot. docker/slack-mock-e2e stands
- * in for Slack, and the AI mock does what the message asks for with the assistant's real tools.
+ * HL-2037, HL-2236, HL-2237, HL-2238: people have files and images translated by the Slack bot, ask
+ * it about the text in a screenshot, and raise queries. docker/slack-mock-e2e stands in for Slack,
+ * and the AI mock does what the message asks for with the assistant's real tools.
  *
- * The bot posts a translated image in the thread. It says that it queued a file, whose translation
- * is then in the project: nothing posts it back to Slack yet.
+ * A translated file is posted by the cron job that passes on job changes, which tests run
+ * themselves.
  */
 import { and, asc, eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
@@ -30,11 +31,13 @@ import {
   useE2eBrowser,
 } from "../fixtures/browser";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
-import { downloadJobOutput, waitForFileJob } from "../helpers/file-job-fixture";
+import { runCron } from "../helpers/cron";
+import { addSourceFile, readKeyIds, waitForFileJob } from "../helpers/file-job-fixture";
 import { pngWithText, textInPng } from "../helpers/image-file";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { localIds } from "../helpers/library-fixture";
 import { createApiKey } from "../helpers/public-api";
+import { openQuery, readProjectQueries } from "../helpers/query-fixture";
 import {
   connectSlack,
   createSlackWorkspace,
@@ -94,6 +97,12 @@ async function imagesIn(person: SlackPerson, messages: readonly SlackMessage[]) 
   return Object.fromEntries([...files].map(([name, image]) => [name, textInPng(image)]));
 }
 
+/** The JSON files in these messages, by file name. */
+async function stringsIn(person: SlackPerson, messages: readonly SlackMessage[]) {
+  const files = await readSlackFiles(person, messages);
+  return Object.fromEntries([...files].map(([name, file]) => [name, JSON.parse(file.toString())]));
+}
+
 function readJobs(organizationId: string) {
   return db
     .select({ id: schema.jobs.id, projectId: schema.jobs.projectId })
@@ -114,9 +123,9 @@ describe("work from Slack", () => {
 
   // @journey connect.slack.file
   it(
-    "translates a file from a message in the project it names, and refuses other kinds of file",
+    "translates a file in the project a message names, posts it back, and refuses other kinds of file",
     async () => {
-      const { page, owner, organizationId, ann, channel, bot } = await provision();
+      const { owner, organizationId, ann, channel, bot } = await provision();
       const app = await provisionNativeProjectFixture(owner, "Mobile app");
       const site = await provisionNativeProjectFixture(owner, "Website");
 
@@ -145,12 +154,50 @@ describe("work from Slack", () => {
 
       const job = await waitForFileJob(jobs[0]!.id);
       expect(job).toMatchObject({ status: "succeeded", lastError: null });
-      const { secret } = await createApiKey(page, owner);
-      const { text } = await downloadJobOutput(secret, job.outcome, "fr-FR");
-      expect(JSON.parse(text)).toEqual({
-        title: "[fr-FR] Checkout",
-        pay: "[fr-FR] Pay {amount}",
+
+      await runCron("job-change-events");
+      // The file, then a message about it.
+      const result = (await waitForSlackReplies(ann, channel, asked, 5)).slice(3);
+      expect(await stringsIn(ann, result)).toEqual({
+        [job.outcome.outputFiles![0]!.filename]: {
+          title: "[fr-FR] Checkout",
+          pay: "[fr-FR] Pay {amount}",
+        },
       });
+      expect(result[1]!.text).toContain("Here's the translation into");
+      expect(result[1]!.text).toContain("fr-FR");
+      expect(result[1]!.text).toContain(`/projects/${site.projectId}/jobs/${jobs[0]!.id}`);
+
+      // It is told once.
+      await runCron("job-change-events");
+      expect(await readSlackReplies(ann, channel, asked)).toHaveLength(5);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.slack.file
+  it(
+    "says in the thread when a file could not be translated",
+    async () => {
+      const { owner, organizationId, ann, channel, bot } = await provision();
+      const project = await provisionNativeProjectFixture(owner, "Website");
+      const asked = await postSlackFiles(
+        ann,
+        channel,
+        `${bot} please translate this to French in ${project.projectName}`,
+        [jsonFile("broken.json", { title: "MOCK_AI_FAIL" })],
+      );
+      await waitForSlackReplies(ann, channel, asked, 2);
+      const [queued] = await readJobs(organizationId);
+      const job = await waitForFileJob(queued!.id);
+      expect(job.status).toBe("failed");
+
+      await runCron("job-change-events");
+      const [, , failure] = await waitForSlackReplies(ann, channel, asked, 3);
+      expect(failure!.text).toContain("I couldn't translate");
+      expect(failure!.text).toContain("broken.json");
+      expect(failure!.text).toContain(`/jobs/${queued!.id}`);
+      expect(failure!.files ?? []).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -255,6 +302,99 @@ describe("work from Slack", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.slack.screenshot
+  it(
+    "finds the strings in a screenshot someone asks about, and still translates it when asked",
+    async () => {
+      const { page, owner, organizationId, ann, channel, bot } = await provision();
+      const { secret } = await createApiKey(page, owner);
+      const file = await addSourceFile(
+        { identity: owner, secret },
+        { strings: { "checkout.hint": "Pay now or later", "checkout.pay": "Pay now" } },
+      );
+
+      const asked = await postSlackFiles(ann, channel, `${bot} where does this text come from?`, [
+        imageFile("checkout.png", "Pay now\nMade in 1924"),
+      ]);
+      const [, answer] = await waitForSlackReplies(ann, channel, asked, 2);
+      const [exact, partial, unknown] = answer!.text.split("\n");
+      expect(exact).toContain(`"Pay now" is checkout.pay in ${file.project.projectName}`);
+      expect(partial).toContain("checkout.hint");
+      expect(unknown).toBe('"Made in 1924" is in no project.');
+      expect(await readJobs(organizationId)).toEqual([]);
+
+      // The link opens the string in the editor.
+      const link = /https?:\/\/[^\s>|)]+/.exec(exact!)![0].replaceAll("&amp;", "&");
+      expect(new URL(link).searchParams.get("segment")).toBe("checkout.pay");
+      await page.goto(link, { waitUntil: "domcontentloaded" });
+      await page
+        .getByText("Pay now", { exact: true })
+        .first()
+        .waitFor({ state: "visible", timeout: 60_000 });
+
+      await postSlackMessage(ann, channel, `${bot} now translate it to French`, asked);
+      const replies = await waitForSlackReplies(ann, channel, asked, 6);
+      expect(await imagesIn(ann, replies)).toEqual({
+        "checkout-fr-fr.png": "[fr-FR] Pay now\n[fr-FR] Made in 1924",
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.slack.query
+  it(
+    "raises a query about a string for the person who asks, with a link back to the thread",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const owner = await loginAsAdmin(page);
+      const { secret } = await createApiKey(page, owner);
+      const file = await addSourceFile(
+        { identity: owner, secret },
+        { strings: { "checkout.pay": "Pay now" } },
+      );
+      // This member has signed in once and is in no team, so they cannot open the project.
+      const member = await provisionWorkspaceMember(owner, "developer");
+      await page.context().clearCookies();
+      await loginAsIdentity(page, member);
+      await page.context().clearCookies();
+      await loginAsIdentity(page, owner);
+      const { slack, ann, channel, bot } = await connect(owner, {
+        people: [{ name: "max", email: member.email }],
+      });
+      const text = `${bot} raise a query about "Pay now" in French: Is it a verb?`;
+
+      const refused = await postSlackMessage(slack.people[1]!, channel, text);
+      const [, refusal] = await waitForSlackReplies(ann, channel, refused, 2);
+      expect(refusal!.text).toBe(`I can't find "Pay now".`);
+      expect(await readProjectQueries(file.projectId)).toEqual([]);
+
+      const asked = await postSlackMessage(ann, channel, text);
+      const [, answer] = await waitForSlackReplies(ann, channel, asked, 2);
+      const queries = await readProjectQueries(file.projectId);
+      expect(queries).toMatchObject([{ title: "Is it a verb?", status: "open" }]);
+      const [query] = await db
+        .select()
+        .from(schema.issueSheetIssues)
+        .where(eq(schema.issueSheetIssues.id, queries[0]!.id));
+      expect(query).toMatchObject({
+        targetLocale: "fr-FR",
+        translationKeyId: (await readKeyIds(file.projectId))["checkout.pay"],
+      });
+      expect(answer!.text).toContain(`I raised ${query!.identifier}`);
+      expect(answer!.text).toContain(`/issues/${query!.id}`);
+
+      // The query's page leads back to the message.
+      await openQuery(page, file.project, query!);
+      const threadLink = page.getByTestId("page-issue-detail").getByRole("link", {
+        name: "Slack thread",
+      });
+      const href = new URL((await threadLink.getAttribute("href", { timeout: 60_000 }))!);
+      expect(href.pathname).toBe(`/archives/${channel}/p${asked.replace(".", "")}`);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey connect.slack
   it(
     "answers a message once when Slack sends it twice, and not at all when Slack did not send it",
@@ -279,6 +419,28 @@ describe("work from Slack", () => {
         expect.stringContaining("hello again"),
         expect.stringContaining("hello once"),
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.slack
+  it(
+    "answers every message of a thread, also those sent while it still works on the one before",
+    async () => {
+      const { organizationId, ann, channel, bot } = await provision();
+      const first = await postSlackMessage(ann, channel, `${bot} question one`);
+      await postSlackMessage(ann, channel, `${bot} question two`, first);
+      await postSlackMessage(ann, channel, `${bot} question three`, first);
+
+      // "On it", the two messages that followed the first, and an answer to each of the three.
+      const replies = await waitForSlackReplies(ann, channel, first, 6);
+      const answers = replies.filter(({ text }) => text.startsWith("Mock reply to: "));
+      expect(answers.map(({ text }) => /question \w+/.exec(text)?.[0])).toEqual([
+        "question one",
+        "question two",
+        "question three",
+      ]);
+      expect(await readConversations(organizationId)).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );

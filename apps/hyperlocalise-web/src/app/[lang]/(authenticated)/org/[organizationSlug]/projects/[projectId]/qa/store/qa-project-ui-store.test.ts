@@ -107,11 +107,40 @@ describe("QaProjectUiStore", () => {
     const store = new QaProjectUiStore("acme", "project_web");
     store.openSettings();
     store.setSettingsTab("score");
-    store.resetChecksToDefaults();
+    store.resetChecksToDefaults(DEFAULT_QA_POLICY);
     expect(store.draftPolicy).toEqual(DEFAULT_QA_POLICY);
 
     store.closeSettings();
     expect(store.settingsTab).toBe("checks");
     expect(store.draftPolicy).toBeNull();
+  });
+
+  it("adds, edits and deletes custom checks in the unsaved settings", () => {
+    const store = new QaProjectUiStore("acme", "project_web");
+    store.openSettings();
+    store.addCustomCheck();
+    store.updateCustomCheck({ name: " No cheap ", pattern: "pas cher" });
+    expect(store.draftPolicy).toBeNull();
+    store.applyCustomCheck(DEFAULT_QA_POLICY);
+    expect(store.customCheckDraft).toBeNull();
+    const [rule] = store.draftPolicy!.custom_check.rules!;
+    expect(rule).toMatchObject({ name: "No cheap", kind: "forbidden", pattern: "pas cher" });
+
+    store.editCustomCheck(rule!);
+    store.updateCustomCheck({ kind: "required" });
+    store.applyCustomCheck(store.draftPolicy!);
+    expect(store.draftPolicy!.custom_check.rules).toEqual([{ ...rule, kind: "required" }]);
+
+    // The defaults have no rules of their own, so a reset must not lose the project's.
+    store.resetChecksToDefaults(store.draftPolicy!);
+    expect(store.draftPolicy!.custom_check.rules).toHaveLength(1);
+
+    // go-svc deletes the saved rules only when it gets an empty list.
+    store.removeCustomCheck(store.draftPolicy!, rule!.id);
+    expect(store.draftPolicy!.custom_check.rules).toEqual([]);
+
+    store.addCustomCheck();
+    store.closeSettings();
+    expect(store.customCheckDraft).toBeNull();
   });
 });

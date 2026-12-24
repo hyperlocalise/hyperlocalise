@@ -66,11 +66,7 @@ export function TourfinderTestimonialSection() {
             </TypographyH2>
 
             <blockquote className="mt-6 max-w-2xl border-s-2 border-border ps-6 sm:mt-8">
-              <TypographyP
-                className="pb-0 text-[1.15rem] leading-relaxed sm:text-[1.35rem] sm:leading-[1.4]"
-                wrapStyle="pretty"
-                tone="subtle"
-              >
+              <TypographyP size="xlarge" lineHeight="relaxed" wrapStyle="pretty" tone="subtle">
                 <FormattedMessage
                   {...tourfinderTestimonialSectionMessages.quote}
                   values={quoteRichTextValues}

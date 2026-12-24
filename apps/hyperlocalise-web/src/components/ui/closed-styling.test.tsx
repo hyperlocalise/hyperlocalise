@@ -234,6 +234,7 @@ import {
   ViewToolbarControls,
   ViewToolbarIconButton,
 } from "./view-toolbar";
+import { Text, TypographyBlockquote, TypographyInlineCode, TypographyLead } from "./typography";
 
 /**
  * These components are styled by their props only. Each `@ts-expect-error` fails the type check if
@@ -318,6 +319,30 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to text", () => {
+    render(
+      <>
+        {/* @ts-expect-error Text takes no className */}
+        <Text className="p-9" style={{ color: "red" }}>
+          Ready
+        </Text>
+        {/* @ts-expect-error A lead takes no className */}
+        <TypographyLead className="p-9">Lead</TypographyLead>
+        {/* @ts-expect-error Inline code takes no className */}
+        <TypographyInlineCode className="p-9" style={{ color: "red" }}>
+          en-AU
+        </TypographyInlineCode>
+        {/* @ts-expect-error A quote takes no className */}
+        <TypographyBlockquote className="p-9">Quote</TypographyBlockquote>
+      </>,
+    );
+
+    for (const text of ["Ready", "Lead", "en-AU", "Quote"]) {
+      expect(screen.getByText(text)).not.toHaveClass("p-9");
+      expect(screen.getByText(text).style.color).toBe("");
+    }
   });
 
   it("ignores styling passed to a switch", () => {

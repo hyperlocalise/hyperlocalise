@@ -258,6 +258,13 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconAmber,
         tone: "amber",
       };
+    case "job_declined":
+      return {
+        typeIcon: WarningIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDeclinedType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
+      };
     case "job_completed":
       return {
         typeIcon: CheckCircleIcon,
@@ -297,6 +304,27 @@ export function getNotificationListItemVisual(
       return {
         typeIcon: AlarmIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobOverdueType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
+    case "job_due_changed":
+      return {
+        typeIcon: CalendarIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDueChangedType),
+        badgeClassName: inboxBadgeIconBlue,
+        tone: "blue",
+      };
+    case "job_late":
+      return {
+        typeIcon: AlarmIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobLateType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
+    case "job_failed":
+      return {
+        typeIcon: XCircleIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobFailedType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };

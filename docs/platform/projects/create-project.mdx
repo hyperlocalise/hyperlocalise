@@ -34,6 +34,29 @@ Choose the source locale actually used in your files and at least one target loc
 The form starts with `en-US` as the source and `fr-FR` and `de-DE` as targets. Check these values before saving; they may not match your content.
 </Note>
 
+## Copy a project
+
+To start a project like one you already have:
+
+1. Open **Projects**.
+2. Open the project's **⋯** menu and select **Copy project**.
+3. Change the name, the languages and the description if you need to.
+4. Admins and localization managers can keep or clear **Share the copy with the same teams and people**.
+5. Select **Save project**.
+
+| Copied | Not copied |
+| --- | --- |
+| Languages and their codes, description, translation context, icon and team | Source files, strings and translations |
+| Translation memories with their roles and penalties, glossaries, guidelines and dictionaries | Jobs, queries, QA results and reports |
+| Editor, pre-translation, delivery and QA settings, and placeholder patterns | Repositories, content sync and other connections |
+| Default job template, query columns and templates, and custom field values | Automations, workflows and releases |
+
+The copy uses the same translation memories and glossaries as the original, not copies of them. Approved translations of both projects go into the same working memory. Attach another memory in the copy's settings to keep them apart.
+
+You need permission to change the original's settings. If you aren't in its team, and are not an admin or localization manager, the copy goes to your own team. People limited to languages that the copy doesn't have don't get access to it.
+
+If you copy settings often, save the project as a [template](/platform/projects/templates) instead.
+
 ## Check the result
 
 After saving, the dialog closes and **Project created** appears. Find the project in the list, open it, and check **Settings** → **Locales**. Confirm the source language and target languages before uploading content.

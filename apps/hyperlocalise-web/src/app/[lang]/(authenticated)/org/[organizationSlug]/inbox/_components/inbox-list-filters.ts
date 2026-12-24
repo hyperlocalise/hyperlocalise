@@ -24,33 +24,17 @@ export type InboxPriorityFilter = (typeof INBOX_PRIORITY_FILTERS)[number];
 export const INBOX_TYPE_FILTERS = [
   "all",
   "conversations",
-  "notifications",
   "chat_ui",
   "email_agent",
   "github_agent",
   "slack_agent",
   "web_chat",
-  "assigned",
-  "mentioned",
-  "comment",
-  "status_changed",
-  "assignee_changed",
-  "source_mistake_raised",
-  "qa_errors_increased",
-  "qa_scan_failed",
-  "job_assigned",
-  "job_ready_for_review",
-  "job_opened",
-  "job_available",
-  "job_unclaimed",
-  "job_completed",
-  "job_cancelled",
-  "job_due_soon",
-  "job_overdue",
-  "sent_back",
-  "query_answered",
-  "glossary_proposal_approved",
-  "glossary_proposal_rejected",
+  "notifications",
+  "mentions",
+  "tasks",
+  "queries",
+  "qa",
+  "glossary",
 ] as const;
 
 export type InboxTypeFilter = (typeof INBOX_TYPE_FILTERS)[number];
@@ -66,28 +50,40 @@ export const INBOX_CONVERSATION_TYPE_FILTERS = [
 
 export const INBOX_NOTIFICATION_TYPE_FILTERS = [
   "notifications",
-  "assigned",
-  "mentioned",
-  "comment",
-  "status_changed",
-  "assignee_changed",
-  "source_mistake_raised",
-  "qa_errors_increased",
-  "qa_scan_failed",
-  "job_assigned",
-  "job_ready_for_review",
-  "job_opened",
-  "job_available",
-  "job_unclaimed",
-  "job_completed",
-  "job_cancelled",
-  "job_due_soon",
-  "job_overdue",
-  "sent_back",
-  "query_answered",
-  "glossary_proposal_approved",
-  "glossary_proposal_rejected",
+  "mentions",
+  "tasks",
+  "queries",
+  "qa",
+  "glossary",
 ] as const satisfies readonly InboxTypeFilter[];
+
+const FILTER_BY_NOTIFICATION_TYPE: Record<InboxIssueNotification["type"], InboxTypeFilter> = {
+  mentioned: "mentions",
+  comment: "mentions",
+  job_assigned: "tasks",
+  job_ready_for_review: "tasks",
+  job_opened: "tasks",
+  job_available: "tasks",
+  job_unclaimed: "tasks",
+  job_declined: "tasks",
+  job_completed: "tasks",
+  job_cancelled: "tasks",
+  job_due_soon: "tasks",
+  job_overdue: "tasks",
+  job_due_changed: "tasks",
+  job_late: "tasks",
+  job_failed: "tasks",
+  sent_back: "tasks",
+  assigned: "queries",
+  status_changed: "queries",
+  assignee_changed: "queries",
+  source_mistake_raised: "queries",
+  query_answered: "queries",
+  qa_errors_increased: "qa",
+  qa_scan_failed: "qa",
+  glossary_proposal_approved: "glossary",
+  glossary_proposal_rejected: "glossary",
+};
 
 export type InboxIndexItem =
   | { kind: "conversation"; conversation: Conversation; sortAt: string }
@@ -133,7 +129,7 @@ export function inboxItemMatchesTypeFilter(item: InboxIndexItem, type: InboxType
   if (item.kind === "conversation") {
     return item.conversation.source === type;
   }
-  return item.notification.type === type;
+  return FILTER_BY_NOTIFICATION_TYPE[item.notification.type] === type;
 }
 
 export function inboxItemMatchesPriorityFilter(

@@ -25,6 +25,18 @@ Press <kbd>Mod</kbd>+<kbd>/</kbd> or <kbd>?</kbd> to see this list in the editor
 
 After you approve a string with the keyboard, the next string opens with the cursor in its translation. A screen reader says "Saved" once the save is done.
 
+## Word suggestions
+
+While you type a translation, the editor lists words that finish the one you are typing. They come from the string's glossary terms, AI suggestion, translation memory matches, and placeholders, and then from the project's other translations that are open in the editor. Forbidden glossary terms are never offered.
+
+| Action | Shortcut |
+| --- | --- |
+| Use the highlighted word | <kbd>Tab</kbd> |
+| Pick another word | <kbd>↑</kbd> or <kbd>↓</kbd>, then <kbd>Tab</kbd> or <kbd>Enter</kbd> |
+| Close the list | <kbd>Esc</kbd> |
+
+<kbd>Enter</kbd> starts a new line until you pick a word with the arrow keys. The list doesn't show while an input method, such as one for Japanese, is composing a word, or in the separate fields of plural forms.
+
 ## Navigation
 
 | Action | Shortcut |
@@ -73,6 +85,8 @@ In the table view that shows several languages side by side:
 | Save and move across | <kbd>Tab</kbd> |
 | Add a line | <kbd>Shift</kbd>+<kbd>Enter</kbd> |
 | Cancel | <kbd>Esc</kbd> |
+
+While [word suggestions](#word-suggestions) are open, <kbd>Tab</kbd> and <kbd>Esc</kbd> act on the list first.
 
 ## Document editor
 

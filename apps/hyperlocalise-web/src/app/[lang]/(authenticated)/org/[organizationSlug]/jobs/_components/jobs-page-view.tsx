@@ -129,11 +129,13 @@ export function JobsPageErrorMessage({ error }: { error: unknown }) {
       <TypographyP tone="critical" size="small" weight="medium">
         <FormattedMessage {...jobsPageViewMessages.loadErrorTitle} />
       </TypographyP>
-      <TypographyP className="mt-1" size="small" tone="subtle">
-        {error instanceof Error
-          ? error.message
-          : intl.formatMessage(jobsPageViewMessages.loadErrorFallback)}
-      </TypographyP>
+      <Box paddingTop="0.5u">
+        <TypographyP size="small" tone="subtle">
+          {error instanceof Error
+            ? error.message
+            : intl.formatMessage(jobsPageViewMessages.loadErrorFallback)}
+        </TypographyP>
+      </Box>
     </>
   );
 }

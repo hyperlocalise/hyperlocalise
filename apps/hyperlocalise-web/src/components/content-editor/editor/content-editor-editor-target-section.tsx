@@ -40,6 +40,7 @@ import {
 import { ContentEditorKeyPluralStackedForms } from "./content-editor-key-plural-forms";
 import { ContentEditorPluralFormsGate } from "./content-editor-plural-forms-gate";
 import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
+import { useWordCompletionSource } from "./word-completion/use-word-completion-source";
 
 export const ContentEditorEditorTargetSection = observer(function ContentEditorEditorTargetSection({
   segment,
@@ -63,6 +64,10 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
   onCopySource: () => void;
   onClearTarget: () => void;
 }) {
+  const completion = useWordCompletionSource({
+    segmentId: segment.id,
+    targetLocale: segment.targetLocale,
+  });
   const sourceMessageAnalysis = useMemo(
     () =>
       analyzeCatMessageFormat(segment.sourceText, {
@@ -150,6 +155,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
                 maxLength={segment.maxLength}
                 messageFormat={segment.messageFormat}
                 placeholderPatterns={segment.placeholderPatterns}
+                completion={completion}
                 onChange={onTargetChange}
                 disabled={!canEditTarget}
               />

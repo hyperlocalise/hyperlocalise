@@ -12,6 +12,12 @@
  */
 import { calendarDaysBetween } from "@/lib/time-zone/calendar-day";
 
+import {
+  currentUpdateKind,
+  isDueType,
+  notificationNeedsReader,
+} from "@/components/app-shell/inbox-bell/inbox-updates";
+
 import type { InboxIndexItem } from "./inbox-list-filters";
 import type { InboxIssueNotification } from "./inbox-notifications-api";
 
@@ -32,7 +38,7 @@ export type InboxListRow =
       sortAt: string;
     };
 
-export type InboxListSectionId = "attention" | "today" | "yesterday" | "earlier";
+export type InboxListSectionId = "needsYou" | "today" | "yesterday" | "earlier";
 
 export type InboxListSection = { id: InboxListSectionId; rows: InboxListRow[] };
 
@@ -72,30 +78,35 @@ export function groupInboxIndexItems(items: InboxIndexItem[]): InboxListRow[] {
   return rows;
 }
 
-/** Whether a row belongs in "Needs attention": an unread task whose latest news is that it is overdue. */
-export function inboxRowNeedsAttention(row: InboxListRow): boolean {
-  return row.kind === "notification" && row.isUnread && row.notification.type === "job_overdue";
+/** Every notification a row stands for, newest first. */
+export function rowNotifications(row: InboxListRow): InboxIssueNotification[] {
+  return row.kind === "notification" ? [row.notification, ...row.earlier] : [];
 }
 
 /**
- * Splits rows into "Needs attention" first, then Today, Yesterday and Earlier in `timeZone`.
- * Empty sections are left out.
+ * Splits rows into the ones that wait for their reader, then Today, Yesterday and Earlier in
+ * `timeZone`. Empty sections are left out. `justRead` holds notifications that keep their place
+ * though they are read now, such as the open one.
  */
 export function sectionInboxRows(
   rows: InboxListRow[],
   timeZone: string,
-  now: Date = new Date(),
+  { now = new Date(), justRead }: { now?: Date; justRead?: ReadonlySet<string> } = {},
 ): InboxListSection[] {
   const sections: Record<InboxListSectionId, InboxListRow[]> = {
-    attention: [],
+    needsYou: [],
     today: [],
     yesterday: [],
     earlier: [],
   };
 
   for (const row of rows) {
-    if (inboxRowNeedsAttention(row)) {
-      sections.attention.push(row);
+    if (
+      rowNotifications(row).some((notification) =>
+        notificationNeedsReader(notification, now.getTime(), justRead),
+      )
+    ) {
+      sections.needsYou.push(row);
       continue;
     }
     const daysAgo = Number.isNaN(Date.parse(row.sortAt))
@@ -110,9 +121,39 @@ export function sectionInboxRows(
     }
   }
 
-  return (["attention", "today", "yesterday", "earlier"] as const)
+  return (["needsYou", "today", "yesterday", "earlier"] as const)
     .filter((id) => sections[id].length > 0)
     .map((id) => ({ id, rows: sections[id] }));
+}
+
+/**
+ * A notification with the news it has now. A task can be done, or due at another time, since it was
+ * sent, and then a red "Overdue" is wrong.
+ */
+export function notificationAsOfNow(
+  notification: InboxIssueNotification,
+  now: Date = new Date(),
+): InboxIssueNotification {
+  const { task, type } = notification;
+  if (!task || !isDueType(type)) {
+    return notification;
+  }
+  const kind = currentUpdateKind(notification, now.getTime());
+  const payload = { ...notification.payload, dueAt: task.dueAt };
+  switch (kind) {
+    case "done":
+      return { ...notification, payload, type: "job_completed" };
+    case "cancelled":
+      return { ...notification, payload, type: "job_cancelled" };
+    case "overdue":
+      return { ...notification, payload, type: "job_overdue" };
+    case "late":
+      return { ...notification, payload, type: "job_late" };
+    case "dueSoon":
+      return { ...notification, payload, type: "job_due_soon" };
+    default:
+      return { ...notification, payload, type: "job_due_changed" };
+  }
 }
 
 /** Every loaded notification about the same task as `notification`, newest first, itself included. */

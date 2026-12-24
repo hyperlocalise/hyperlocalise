@@ -29,6 +29,7 @@ const apiMocks = vi.hoisted(() => ({
   nativeFilesGet: vi.fn(),
   nativeMembersList: vi.fn(),
   nativeJobsPost: vi.fn(),
+  createSplit: vi.fn(),
   estimatePost: vi.fn(),
   nativeFileProgress: vi.fn(),
   teamsList: vi.fn(),
@@ -55,6 +56,7 @@ vi.mock("@/lib/api-client-instance", () => ({
                   models: {
                     canManage: false,
                     connections: [],
+                    engineConnections: [],
                     preferences: initialPreferences(),
                     machineTranslationEngines: [
                       { provider: "lara", id: "lara" },
@@ -79,6 +81,9 @@ vi.mock("@/lib/api-client-instance", () => ({
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
     client: {
+      job: {
+        createSplit: apiMocks.createSplit,
+      },
       member: {
         list: apiMocks.nativeMembersList,
       },
@@ -155,12 +160,14 @@ const nativeFiles = [
 
 const nativeMembers = [
   {
+    userId: "id_mina",
     workosUserId: "user_mina",
     displayName: "Mina Chen",
     email: "mina@example.com",
     status: "active",
   },
   {
+    userId: "id_omar",
     workosUserId: "user_omar",
     displayName: "Omar Haddad",
     email: "omar@example.com",
@@ -965,6 +972,93 @@ describe("CreateJobDialog", () => {
     for (const call of apiMocks.nativeJobsPost.mock.calls) {
       expect(call[0].json.assignToAgent).toBe(false);
     }
+  });
+
+  describe("split by words", () => {
+    async function pickSplit(user: ReturnType<typeof userEvent.setup>) {
+      await user.type(screen.getByLabelText("Title"), "Handbook");
+      await user.click(await screen.findByRole("checkbox", { name: "marketing/pricing.json" }));
+      expect(screen.queryByRole("button", { name: "Split by words" })).not.toBeInTheDocument();
+      await user.click(screen.getByLabelText(/^Assignees:/));
+      await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
+      await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
+      await user.keyboard("{Escape}");
+      await user.click(screen.getByRole("button", { name: "Split by words" }));
+    }
+
+    it("splits one file between the picked people in one request", async () => {
+      apiMocks.createSplit.mockResolvedValue({
+        jobs: [{ id: "job_a" }, { id: "job_a_review" }, { id: "job_b" }, { id: "job_b_review" }],
+        skippedStringCount: 3,
+      });
+      const user = userEvent.setup();
+      const onCreated = vi.fn();
+      renderDialog({ onCreated, branch: "release" });
+      await pickSplit(user);
+      expect(
+        screen.getByText(
+          "The strings are split in file order between 2 people, with about as many words each.",
+        ),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByText("2 jobs · 30 strings")).toBeInTheDocument());
+      await user.click(screen.getByRole("button", { name: "Then proofread" }));
+      await waitFor(() => expect(screen.getByText("4 jobs · 30 strings")).toBeInTheDocument());
+      await user.click(screen.getByRole("button", { name: "Create job" }));
+
+      await waitFor(() =>
+        expect(apiMocks.createSplit).toHaveBeenCalledWith("acme", "project_website", {
+          kind: "translation",
+          title: "Handbook",
+          fileIds: ["file_pricing_json"],
+          targetLocales: ["fr-FR", "de-DE"],
+          scope: "all",
+          assigneeUserIds: ["id_mina", "id_omar"],
+          reviewStep: true,
+          branch: "release",
+        }),
+      );
+      await waitFor(() =>
+        expect(onCreated).toHaveBeenCalledWith(["job_a", "job_a_review", "job_b", "job_b_review"]),
+      );
+      expect(apiMocks.toastInfo).toHaveBeenCalledWith(
+        "3 strings were left out: they are already in open tasks.",
+      );
+      expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
+    });
+
+    it("refuses a proofreader who translates a part", async () => {
+      const user = userEvent.setup();
+      renderDialog();
+      await pickSplit(user);
+      await user.click(screen.getByRole("button", { name: "Then proofread" }));
+      await user.click(screen.getByLabelText(/^Proofreader:/));
+      await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
+      await user.click(screen.getByRole("button", { name: "Create job" }));
+      await waitFor(() =>
+        expect(apiMocks.toastError).toHaveBeenCalledWith(
+          "The proofreader also translates these files, so they would review their own work. Choose a different proofreader.",
+        ),
+      );
+      expect(apiMocks.createSplit).not.toHaveBeenCalled();
+    });
+
+    it("stays open and says why when the split is refused", async () => {
+      apiMocks.createSplit.mockRejectedValue(
+        new GoSvcClientError({
+          code: "strings_in_active_task",
+          message: "Some strings are in an open task",
+          status: 409,
+          details: null,
+        }),
+      );
+      const user = userEvent.setup();
+      const onOpenChange = vi.fn();
+      renderDialog({ onOpenChange });
+      await pickSplit(user);
+      await user.click(screen.getByRole("button", { name: "Create job" }));
+      await waitFor(() => expect(apiMocks.toastError).toHaveBeenCalledTimes(1));
+      expect(onOpenChange).not.toHaveBeenCalled();
+    });
   });
 
   it("applies an AI-first job template instead of making the dialog's own job", async () => {

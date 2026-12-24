@@ -147,7 +147,7 @@ describe("localisation audit", () => {
       );
   });
 
-  // @journey connect.audit
+  // @journey connect.audit > connect.audit.mistakes > connect.audit.email > connect.audit.list > connect.audit.claim
   it(
     "names the mistakes of a site, sends a summary by email, and leads to claiming the domain",
     async () => {
@@ -226,7 +226,7 @@ describe("localisation audit", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey connect.audit
+  // @journey connect.audit.unread > connect.audit.again
   it(
     "says so when a site can't be read, and never reads a private address",
     async () => {
@@ -285,7 +285,7 @@ describe("localisation audit", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey connect.audit
+  // @journey connect.audit.again
   it(
     "marks a report made with an older method, and replaces it after a day",
     async () => {
@@ -330,7 +330,7 @@ describe("localisation audit", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey connect.audit.deep
+  // @journey connect.audit.deep > connect.audit.deep.changes > connect.audit.deep.refused
   it(
     "checks every page of a claimed domain, and shows what changed since the last time",
     async () => {

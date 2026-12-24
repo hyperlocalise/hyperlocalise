@@ -38,6 +38,8 @@ import {
 import { createIssueNotificationEmailQueue } from "@/workflows/adapters";
 
 import { AGENT_DISPLAY_NAME } from "./issue-comment-agent";
+import { findAvailableTask } from "@/lib/projects/jobs/task-audience";
+
 import { taskNotificationPath } from "./task-notification-path";
 import { userHasIssueProjectAccess } from "./issue-sheet-assignee";
 
@@ -70,11 +72,14 @@ type NotificationEmailRow = {
     projectId?: string;
     glossaryId?: string;
     commentExcerpt?: string;
+    declineReason?: string;
     actorKind?: "agent";
     queryId?: string;
     translationKeyId?: string;
     targetLocale?: string | null;
     errorsChange?: number;
+    dueAt?: string | null;
+    previousDueAt?: string | null;
     threadCommentId?: string;
   };
   recipientUserId: string;
@@ -209,8 +214,10 @@ function toEmailItem(row: NotificationEmailRow, organizationSlug: string): Email
     actorAvatarUrl: row.actorAvatarUrl,
     actorInitials: actorInitials(actorName),
     actionHref: actionUrl(row, organizationSlug),
-    excerpt: row.payload.commentExcerpt ?? null,
+    excerpt: row.payload.commentExcerpt ?? row.payload.declineReason ?? null,
     errorsChange: row.payload.errorsChange ?? null,
+    dueAt: row.payload.dueAt ?? null,
+    previousDueAt: row.payload.previousDueAt ?? null,
   };
 }
 
@@ -438,6 +445,7 @@ export class IssueNotificationEmailService {
       // A task's owner hears about it whatever the project's team, vendors included.
       const hasAccess =
         (row.jobId !== null && (await recipientOwnsJob(row, database))) ||
+        (row.type === "job_available" && (await recipientMayClaimJob(row, database))) ||
         (row.glossaryId !== null && (await recipientProposesToGlossary(row, database))) ||
         (row.projectId !== null &&
           (await userHasIssueProjectAccess({
@@ -653,6 +661,21 @@ async function recipientOwnsJob(
     )
     .limit(1);
   return Boolean(job);
+}
+
+/** Whether the task still waits for someone to claim it and the recipient is one who may. */
+async function recipientMayClaimJob(
+  row: Pick<NotificationEmailRow, "jobId" | "organizationId" | "recipientUserId">,
+  database: DatabaseClient,
+): Promise<boolean> {
+  if (row.jobId === null) return false;
+  const task = await findAvailableTask({
+    organizationId: row.organizationId,
+    userId: row.recipientUserId,
+    jobId: row.jobId,
+    database,
+  });
+  return task !== null;
 }
 
 /**

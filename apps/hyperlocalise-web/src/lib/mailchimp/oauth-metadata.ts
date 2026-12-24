@@ -12,6 +12,7 @@
  */
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 
+import { fetchMailchimp } from "./client";
 import {
   MAILCHIMP_CREDENTIALS_INVALID,
   MAILCHIMP_TEMPORARILY_UNAVAILABLE,
@@ -47,7 +48,7 @@ export async function fetchMailchimpOAuthApiBaseUrl(input: {
 
   const fetchImpl = input.fetchImpl ?? fetch;
   try {
-    const response = await fetchImpl(MAILCHIMP_OAUTH_METADATA_URL, {
+    const response = await fetchMailchimp(fetchImpl, MAILCHIMP_OAUTH_METADATA_URL, {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },

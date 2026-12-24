@@ -23,6 +23,7 @@ import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { HoverCardTrigger } from "@/components/ui/hover-card";
 import { Skeleton, type SkeletonLength } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
@@ -540,11 +541,14 @@ function SidebarMenuButton({
   variant = "default",
   size = "default",
   tooltip,
+  preview,
   className,
   ...props
 }: React.ComponentProps<"button"> & { render?: RenderProp } & {
   isActive?: boolean;
   tooltip?: string | React.ComponentProps<typeof TooltipContent>;
+  /** Opens a shared `HoverCard` in place of the tooltip: the card's controller, and what to show. */
+  preview?: Pick<React.ComponentProps<typeof HoverCardTrigger>, "controller" | "payload">;
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
   const { isMobile, state } = useSidebar();
   const button = renderElement(
@@ -561,6 +565,10 @@ function SidebarMenuButton({
     },
     render,
   );
+
+  if (preview) {
+    return <HoverCardTrigger {...preview} render={button} />;
+  }
 
   if (!tooltip) {
     return button;

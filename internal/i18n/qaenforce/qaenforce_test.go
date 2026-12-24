@@ -101,3 +101,17 @@ func TestCheckLetsAProjectSavePastTheCharacterLimit(t *testing.T) {
 		require.Empty(t, Check([]byte(policy), over), policy)
 	}
 }
+
+func TestCheckRefusesMustFixCustomChecks(t *testing.T) {
+	policy := func(dismissible string) []byte {
+		return []byte(`{"custom_check":{"enabled":true,"severity":"error","dismissible":` + dismissible + `,"rules":[{"id":"a","name":"No cheap","kind":"forbidden","pattern":"pas cher"}]}}`)
+	}
+	request := segmentvalidate.Request{SourceText: "Affordable", TargetText: "Pas cher", TargetLocale: "fr"}
+	violations := Check(policy("false"), request)
+	require.Len(t, violations, 1)
+	require.Equal(t, "custom_check", violations[0].CheckType)
+	require.Empty(t, Check(policy("true"), request))
+
+	request.TargetText = "Abordable"
+	require.Empty(t, Check(policy("false"), request))
+}

@@ -11,7 +11,28 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
+import {
+  type LayoutBreakpoint,
+  type WithoutStyling,
+  hideBelowClassNames,
+  withoutLayoutOverrides,
+} from "@/components/ui/layout/tokens";
+import {
+  type TypographyAlignment,
+  type TypographyTone,
+  typographyAlignmentClassNames,
+  typographyToneClassNames,
+} from "@/components/ui/typography-tokens";
 import { cn } from "@/lib/primitives/cn";
+
+export {
+  type TypographyAlignment,
+  type TypographyTone,
+  typographyAlignmentClassNames,
+  typographyAlignments,
+  typographyToneClassNames,
+  typographyTones,
+} from "@/components/ui/typography-tokens";
 
 type IntentColorName = "primary" | "destructive" | "success" | "warning" | "info" | "neutral";
 type CategoryColorName = `category-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
@@ -19,21 +40,6 @@ type CategoryColorName = `category-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
 /** A semantic color variable: an intent or category, as its base, `-solid` or `-muted` slot. */
 export type ColorTokenCssVariable =
   `--color-${IntentColorName | CategoryColorName}${"" | "-solid" | "-muted"}`;
-
-export const typographyAlignments = ["start", "center", "end", "inherit"] as const;
-export type TypographyAlignment = (typeof typographyAlignments)[number];
-
-export const typographyTones = [
-  "content",
-  "subtle",
-  "subtlest",
-  "critical",
-  "info",
-  "positive",
-  "warn",
-  "inherit",
-] as const;
-export type TypographyTone = (typeof typographyTones)[number];
 
 export const typographyWeights = ["regular", "medium", "semibold", "bold"] as const;
 export type TypographyWeight = (typeof typographyWeights)[number];
@@ -72,8 +78,11 @@ export const typographySizes = [
   "xxsmall",
 ] as const;
 export type TypographySize = (typeof typographySizes)[number];
-/** `inherit` keeps the size, line height and font of the surrounding text. */
-export type TextTypographySize = TypographySize | "inherit";
+/**
+ * `inherit` keeps the size, line height and font of the surrounding text. `editor` is the size that
+ * the translator chose for the content editor, so use it for source and target text only.
+ */
+export type TextTypographySize = TypographySize | "inherit" | "editor";
 export type TitleTypographySize = Exclude<TypographySize, "xxlarge">;
 
 export type TextTagName = "p" | "div" | "span" | "li" | "blockquote";
@@ -106,7 +115,7 @@ export type SharedTypographyProps = TypographyHtmlProps & {
   preserveWhitespace?: boolean;
 };
 
-export type TextProps = Omit<SharedTypographyProps, "lineHeight"> & {
+export type TextProps = Omit<WithoutStyling<SharedTypographyProps>, "lineHeight"> & {
   /**
    * Each size has its own line height. `loose` adds 4px per line for copy that needs air, `relaxed`
    * suits long passages, `snug` and `none` labels.
@@ -116,10 +125,17 @@ export type TextProps = Omit<SharedTypographyProps, "lineHeight"> & {
   display?: "block";
   /** `mono` is for code, keys, IDs and file paths. */
   font?: TypographyFont;
-  /** The widest a line gets before it is cut off, such as `"10rem"`. Set `lineClamp={1}` with it. */
+  /** Hides a detail that a narrower window has no room for, also from screen readers. */
+  hideBelow?: LayoutBreakpoint;
+  /**
+   * The widest a line gets. Long copy reads best below `"42rem"`. A name or path that is cut off
+   * there, such as at `"10rem"`, needs `lineClamp={1}` too.
+   */
   maxWidth?: `${number}rem`;
   /** `italic` marks words that stand in for missing content, such as "No translation yet". */
   fontStyle?: "italic";
+  /** `line-through` crosses out what no longer counts, such as a problem that is solved. */
+  decoration?: "line-through";
   size?: TextTypographySize;
   tagName?: TextTagName;
   weight?: TypographyWeight;
@@ -159,6 +175,7 @@ const textSizeClasses = {
   xsmall: "font-sans text-xs",
   xxsmall: "font-sans text-2xs",
   inherit: undefined,
+  editor: "font-sans text-(length:--editor-font-size) leading-(--editor-line-height)",
 } as const satisfies Record<TextTypographySize, string | undefined>;
 
 const titleRoleClasses = {
@@ -196,24 +213,6 @@ const weightClasses = {
   semibold: "font-semibold",
   bold: "font-bold",
 } as const satisfies Record<TypographyWeight, string>;
-
-export const typographyAlignmentClassNames = {
-  start: "text-start",
-  center: "text-center",
-  end: "text-end",
-  inherit: undefined,
-} as const satisfies Record<TypographyAlignment, string | undefined>;
-
-export const typographyToneClassNames = {
-  content: "text-foreground",
-  subtle: "text-muted-foreground",
-  subtlest: "text-subtle-foreground",
-  critical: "text-destructive",
-  info: "text-info",
-  positive: "text-success",
-  warn: "text-warning",
-  inherit: undefined,
-} as const satisfies Record<TypographyTone, string | undefined>;
 
 const wrapStyleClasses = {
   unset: undefined,
@@ -258,6 +257,7 @@ const looseLineHeightClasses = {
   xsmall: "leading-5",
   xxsmall: "leading-5",
   inherit: "leading-loose",
+  editor: "leading-loose",
 } as const satisfies Record<TextTypographySize, string>;
 
 const lineClampClasses = {
@@ -376,11 +376,12 @@ function Text({
   alignment,
   breakBehavior,
   capitalization = "default",
-  className,
+  decoration,
   display,
   font,
   fontStyle,
   flexSize,
+  hideBelow,
   lineClamp,
   lineHeight,
   maxWidth,
@@ -388,7 +389,6 @@ function Text({
   numeric,
   preserveWhitespace,
   size = "medium",
-  style,
   tagName = "p",
   tone,
   weight,
@@ -400,12 +400,15 @@ function Text({
   return (
     <Tag
       data-slot="text"
+      {...withoutLayoutOverrides(props)}
       data-size={size}
       className={cn(
         textSizeClasses[size],
         display === "block" ? "block" : undefined,
         font ? fontClasses[font] : undefined,
         fontStyle === "italic" ? "italic" : undefined,
+        decoration,
+        hideBelow ? hideBelowClassNames[hideBelow] : undefined,
         weight ? weightClasses[weight] : undefined,
         typographyUtilityClasses({
           alignment,
@@ -421,10 +424,8 @@ function Text({
           wrapStyle,
         }),
         lineHeight === "loose" ? looseLineHeightClasses[size] : undefined,
-        className,
       )}
-      style={lineClampStyle(lineClamp, maxWidth ? { ...style, maxWidth } : style)}
-      {...props}
+      style={lineClampStyle(lineClamp, maxWidth ? { maxWidth } : undefined)}
     />
   );
 }
@@ -520,19 +521,11 @@ function TypographyP(props: TextProps) {
   return <Text {...props} />;
 }
 
-function TypographyBlockquote({
-  className,
-  tagName = "blockquote",
-  wrapStyle = "unset",
-  ...props
-}: TextProps) {
+function TypographyBlockquote({ wrapStyle = "unset", ...props }: Omit<TextProps, "tagName">) {
   return (
-    <Text
-      tagName={tagName}
-      wrapStyle={wrapStyle}
-      className={cn("mt-6 border-s-2 ps-6 italic", className)}
-      {...props}
-    />
+    <blockquote data-slot="blockquote" className="border-s-2 ps-6">
+      <Text wrapStyle={wrapStyle} fontStyle="italic" {...props} />
+    </blockquote>
   );
 }
 
@@ -540,20 +533,19 @@ function TypographyInlineCode({
   alignment,
   breakBehavior,
   capitalization,
-  className,
   flexSize,
   lineClamp,
   lineHeight,
   minWidth,
   numeric,
   preserveWhitespace,
-  style,
   tone,
   wrapStyle,
   ...props
-}: SharedTypographyProps) {
+}: WithoutStyling<SharedTypographyProps>) {
   return (
     <code
+      {...withoutLayoutOverrides(props)}
       data-slot="inline-code"
       className={cn(
         "bg-muted relative rounded-sm px-[0.3rem] py-[0.2rem] font-mono text-sm font-normal",
@@ -570,10 +562,8 @@ function TypographyInlineCode({
           tone,
           wrapStyle,
         }),
-        className,
       )}
-      style={lineClampStyle(lineClamp, style)}
-      {...props}
+      style={lineClampStyle(lineClamp, undefined)}
     />
   );
 }

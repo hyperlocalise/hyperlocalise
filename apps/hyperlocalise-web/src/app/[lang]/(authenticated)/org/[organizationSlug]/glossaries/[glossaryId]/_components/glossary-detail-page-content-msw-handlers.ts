@@ -22,6 +22,7 @@ import type {
   GlossaryProject,
   GlossaryProposal,
   GlossarySaveProjectsBody,
+  GlossaryTermCandidate,
   GlossaryUpdateBody,
   ReviewGlossaryProposalsBody,
 } from "@/lib/go-svc/go-svc-client.types";
@@ -50,6 +51,8 @@ export function createGlossaryDetailMswHandlers({
   historyEvents = [],
   snapshots = {},
   missingRequiredLocaleCount = 0,
+  termCandidates = [],
+  onAcceptTerms,
   onReview,
   onPropose,
   onProjectsSave,
@@ -70,6 +73,8 @@ export function createGlossaryDetailMswHandlers({
   /** The concept as it was after each history event, by event id. */
   snapshots?: Record<string, GlossaryConceptSnapshot>;
   missingRequiredLocaleCount?: number;
+  termCandidates?: GlossaryTermCandidate[];
+  onAcceptTerms?: (terms: string[]) => void;
   onReview?: (body: ReviewGlossaryProposalsBody) => void;
   onPropose?: (body: unknown) => void;
   onProjectsSave?: (body: GlossarySaveProjectsBody) => void;
@@ -82,6 +87,11 @@ export function createGlossaryDetailMswHandlers({
   let currentAttachedProjects = [...attachedProjects];
 
   let currentProposals = [...proposals];
+  const acceptedTerms = new Set<string>();
+  const ignoredTerms = new Set<string>();
+  const termsUrl = "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/term-candidates";
+  const readTerms = async (request: Request) =>
+    ((await request.json()) as { terms: string[] }).terms;
 
   const glossaryResponse = () =>
     HttpResponse.json({
@@ -107,6 +117,45 @@ export function createGlossaryDetailMswHandlers({
     });
 
   return [
+    http.get(termsUrl, ({ request }) => {
+      const minimum = Number(new URL(request.url).searchParams.get("minOccurrences") ?? 3);
+      const candidates = termCandidates.filter(
+        ({ term, occurrences }) =>
+          occurrences >= minimum && !acceptedTerms.has(term) && !ignoredTerms.has(term),
+      );
+      return HttpResponse.json({
+        candidates,
+        total: candidates.length,
+        ignoredCount: ignoredTerms.size,
+        scannedStrings: 120,
+        truncated: false,
+      });
+    }),
+    http.get(`${termsUrl}/ignored`, () =>
+      HttpResponse.json({
+        terms: [...ignoredTerms].map((term) => ({
+          term,
+          ignoredAt: glossary.updatedAt,
+          ignoredBy: "Ada Lovelace",
+        })),
+      }),
+    ),
+    http.post(`${termsUrl}/accept`, async ({ request }) => {
+      const terms = await readTerms(request);
+      onAcceptTerms?.(terms);
+      for (const term of terms) acceptedTerms.add(term);
+      return HttpResponse.json({ added: terms.length, skipped: 0, proposed: !canReview });
+    }),
+    http.post(`${termsUrl}/ignore`, async ({ request }) => {
+      const terms = await readTerms(request);
+      for (const term of terms) ignoredTerms.add(term);
+      return HttpResponse.json({ ignored: terms.length });
+    }),
+    http.post(`${termsUrl}/restore`, async ({ request }) => {
+      const terms = await readTerms(request);
+      for (const term of terms) ignoredTerms.delete(term);
+      return HttpResponse.json({ restored: terms.length });
+    }),
     http.get("/api/orgs/:organizationSlug/glossaries/:glossaryId", glossaryResponse),
     http.get("*/v1/orgs/:organizationSlug/glossaries/:glossaryId", glossaryResponse),
     http.patch("/api/orgs/:organizationSlug/glossaries/:glossaryId", async ({ request }) => {

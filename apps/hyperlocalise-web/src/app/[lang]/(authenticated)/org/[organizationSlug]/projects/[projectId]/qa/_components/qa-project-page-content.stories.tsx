@@ -397,6 +397,41 @@ export const SettingsMustFix: Story = {
   },
 };
 
+export const SettingsCustomChecks: Story = {
+  // This story saves settings, so it needs its own copy.
+  parameters: { msw: { handlers: createQaMswHandlers() } },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
+    const dialog = within(await body.findByRole("dialog"));
+    const add = async (name: string, text: string) => {
+      await userEvent.click(dialog.getByRole("button", { name: "Add a custom check" }));
+      await expect(dialog.getByRole("button", { name: "Add check" })).toBeDisabled();
+      await userEvent.type(dialog.getByRole("textbox", { name: "Name" }), name);
+      await userEvent.type(dialog.getByRole("textbox", { name: "Text" }), text);
+    };
+    await add("No competitor names", "Globex");
+    await userEvent.click(dialog.getByRole("button", { name: "Add check" }));
+    await expect(dialog.getByText("Must not contain “Globex”.")).toBeInTheDocument();
+    await add("Keep the product name", "(");
+    await userEvent.click(dialog.getByRole("radio", { name: "Must contain" }));
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Regular expression" }));
+    await expect(
+      await dialog.findByText(/This is not a valid regular expression/),
+    ).toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: "Save changes" })).toBeDisabled();
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Regular expression" }));
+    const text = dialog.getByRole("textbox", { name: "Text" });
+    await userEvent.clear(text);
+    await userEvent.type(text, "Acme Cloud");
+    await userEvent.type(
+      dialog.getByRole("textbox", { name: "Only when the source contains (optional)" }),
+      "Acme Cloud",
+    );
+  },
+};
+
 export const SettingsScoreAndSchedule: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();

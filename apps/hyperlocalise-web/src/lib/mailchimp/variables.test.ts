@@ -36,15 +36,21 @@ describe("protectMailchimpMergeTags", () => {
     expect(protectedText.text).toContain("<!--*|END:IF|*-->");
     expect(protectedText.text).not.toContain("<!--<!--");
     expect(protectedText.text).not.toMatch(/-->-->/);
-    expect(protectedText.tokens).toEqual(["*|MC_PREVIEW_TEXT|*", "*|FNAME|*"]);
+    expect(protectedText.tokens).toEqual(["*|MC_PREVIEW_TEXT|*"]);
     expect(restoreMailchimpMergeTags(protectedText.text, protectedText.tokens)).toBe(html);
   });
 
-  it("continues token indexes when protecting another field", () => {
-    const subject = protectMailchimpMergeTags("Hi *|FNAME|*");
-    const preview = protectMailchimpMergeTags("For *|EMAIL|*", subject.tokens);
-    expect(preview.tokens).toEqual(["*|FNAME|*", "*|EMAIL|*"]);
-    expect(restoreMailchimpMergeTags(subject.text, preview.tokens)).toBe("Hi *|FNAME|*");
-    expect(restoreMailchimpMergeTags(preview.text, preview.tokens)).toBe("For *|EMAIL|*");
+  it("takes out only the merge tags that stand on their own", () => {
+    const html =
+      "<title>*|MC:SUBJECT|*</title><p>Hi <b>*|FNAME|*</b>!</p>*|IF:VIP|*<p>Free</p> *|END:IF|* <p>*|LIST:ADDRESS|*</p>";
+    const { text, tokens } = protectMailchimpMergeTags(html);
+    expect(tokens).toEqual([
+      "<title>*|MC:SUBJECT|*</title>",
+      "*|IF:VIP|*",
+      "*|END:IF|*",
+      "*|LIST:ADDRESS|*",
+    ]);
+    expect(text).toContain("<p>Hi <b>*|FNAME|*</b>!</p>");
+    expect(restoreMailchimpMergeTags(text, tokens)).toBe(html);
   });
 });

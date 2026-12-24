@@ -254,7 +254,7 @@ describe("Hyperlab evaluation: keys", () => {
 describe("Hyperlab evaluation: experiments", () => {
   useE2eBrowser();
 
-  // @journey deliver.visitors
+  // @journey deliver.visitors.market > deliver.visitors > deliver.visitors.try
   it(
     "keeps each visitor in Japan in one version, as Test visitor says, until the test ends",
     { timeout: 240_000 },
@@ -344,7 +344,7 @@ describe("Hyperlab evaluation: experiments", () => {
     },
   );
 
-  // @journey deliver.visitors
+  // @journey deliver.visitors.copy
   it(
     "sends each version's visitors to its own translations",
     { timeout: TEST_TIMEOUT },
@@ -383,7 +383,7 @@ describe("Hyperlab evaluation: experiments", () => {
     },
   );
 
-  // @journey deliver.visitors.change
+  // @journey deliver.visitors.schedule
   it(
     "gives visitors nothing from a draft or a scheduled experiment",
     { timeout: TEST_TIMEOUT },
@@ -475,7 +475,7 @@ describe("Hyperlab evaluation: experiments", () => {
 describe("Hyperlab evaluation: always-on flags", () => {
   useE2eBrowser();
 
-  // @journey deliver.visitors.change
+  // @journey deliver.flag
   it(
     "returns a changed JSON value to every visitor within a minute",
     { timeout: 240_000 },

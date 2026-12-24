@@ -83,7 +83,7 @@ describe("discoverBrazeLocaleCopies", () => {
       remainingBrazeJobLocales({
         jobTargetLocales: ["fr-FR", "de-DE", "ja-JP"],
         brazeSuffixes: ["fr-FR", "de-DE", "ja-JP"],
-        importedHashes: { "fr-FR": "abc" },
+        importedSuffixes: ["fr-FR"],
         skippedExistingSuffixes: ["de-DE"],
       }),
     ).toEqual(["ja-JP"]);
@@ -91,7 +91,7 @@ describe("discoverBrazeLocaleCopies", () => {
       remainingBrazeJobLocales({
         jobTargetLocales: ["fr-FR", "de-DE"],
         brazeSuffixes: ["fr-FR", "de-DE"],
-        importedHashes: { "fr-FR": "abc" },
+        importedSuffixes: ["fr-FR"],
         skippedExistingSuffixes: ["de-DE"],
         sourceUnchanged: false,
       }),

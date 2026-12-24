@@ -13,23 +13,28 @@
 import { createHash } from "node:crypto";
 
 import { normalizeSourcePath } from "@/lib/file-storage/records";
-import { applyHtmlIngestTranslations } from "@/lib/projects/files/html-ingest-entries";
+import { unescapeHtml } from "@/lib/projects/files/html-copy-source";
 
-import { protectBrazeLiquidFields, restoreBrazeLiquidFields } from "./liquid";
+import { protectBrazeLiquid, protectBrazeLiquidLine, restoreBrazeLiquid } from "./liquid";
 import { slugifyBrazePathSegment } from "./names";
 
-export type BrazeEmailEnvelope = {
-  subject: string;
-  preheader?: string;
-  body: string;
-  plaintext_body?: string;
-};
+export type BrazeTemplateKind = "email_template" | "content_block";
+/** The texts of a template by the name that Braze's API gives them. */
+export type BrazeTemplateFields = Record<string, string>;
 
-export type BrazeContentBlockEnvelope = {
-  content: string;
-};
+type FieldFormat = "line" | "html" | "lines";
 
 const FIELD_ATTR = "data-hl-braze-field";
+const FIELDS: Record<BrazeTemplateKind, ReadonlyArray<{ name: string; format: FieldFormat }>> = {
+  email_template: [
+    { name: "subject", format: "line" },
+    { name: "preheader", format: "line" },
+    { name: "body", format: "html" },
+    { name: "plaintext_body", format: "lines" },
+  ],
+  content_block: [{ name: "content", format: "html" }],
+};
+const PLAIN_LINE = /<p>([\s\S]*?)<\/p>/g;
 
 function escapeHtml(value: string): string {
   return value
@@ -39,206 +44,104 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
-function fieldBlock(name: string, value: string): string {
-  return `<div ${FIELD_ATTR}="${name}">${value}</div>`;
-}
-
-export function serializeBrazeEmailEnvelope(fields: BrazeEmailEnvelope): {
-  html: string;
-  tokensByField: Partial<Record<keyof BrazeEmailEnvelope, string[]>>;
-} {
-  const protectedFields = protectBrazeLiquidFields({
-    subject: fields.subject,
-    preheader: fields.preheader ?? "",
-    body: fields.body,
-    plaintext_body: fields.plaintext_body ?? "",
-  });
-  return {
-    html: [
-      "<!doctype html>",
-      "<html><body>",
-      fieldBlock("subject", escapeHtml(protectedFields.fields.subject ?? "")),
-      fieldBlock("preheader", escapeHtml(protectedFields.fields.preheader ?? "")),
-      fieldBlock("body", protectedFields.fields.body ?? ""),
-      fieldBlock("plaintext_body", escapeHtml(protectedFields.fields.plaintext_body ?? "")),
-      "</body></html>",
-    ].join(""),
-    tokensByField: protectedFields.tokensByField,
-  };
-}
-
-export function serializeBrazeContentBlockEnvelope(fields: BrazeContentBlockEnvelope): {
-  html: string;
-  tokensByField: Partial<Record<keyof BrazeContentBlockEnvelope, string[]>>;
-} {
-  const protectedFields = protectBrazeLiquidFields({ content: fields.content });
-  return {
-    html: [
-      "<!doctype html>",
-      "<html><body>",
-      fieldBlock("content", protectedFields.fields.content ?? ""),
-      "</body></html>",
-    ].join(""),
-    tokensByField: protectedFields.tokensByField,
-  };
-}
-
-function readFieldInnerHtml(html: string, field: string): string {
-  const open = new RegExp(`<div[^>]*${FIELD_ATTR}="${field}"[^>]*>`, "i");
-  const match = open.exec(html);
-  if (!match) {
-    return "";
+function fieldToHtml(value: string, format: FieldFormat): string {
+  if (format === "html") {
+    return protectBrazeLiquid(value);
   }
-  const start = match.index + match[0].length;
-  const tag = /<\/?div\b[^>]*>/gi;
-  tag.lastIndex = start;
-  let depth = 1;
-  let found = tag.exec(html);
-  while (found) {
-    const isClose = found[0].startsWith("</");
-    depth += isClose ? -1 : 1;
-    if (depth === 0) {
-      return html.slice(start, found.index);
-    }
-    found = tag.exec(html);
+  if (format === "line" || !value) {
+    return protectBrazeLiquidLine(value, escapeHtml);
   }
-  return html.slice(start);
-}
-
-function decodeHtml(value: string): string {
   return value
-    .replaceAll("&quot;", '"')
-    .replaceAll("&gt;", ">")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&amp;", "&");
+    .split(/\r?\n/)
+    .map((line) => `<p>${protectBrazeLiquidLine(line, escapeHtml)}</p>`)
+    .join("");
 }
 
-export function parseBrazeEmailEnvelope(html: string): BrazeEmailEnvelope {
-  return {
-    subject: decodeHtml(readFieldInnerHtml(html, "subject")),
-    preheader: decodeHtml(readFieldInnerHtml(html, "preheader")) || undefined,
-    body: readFieldInnerHtml(html, "body"),
-    plaintext_body: decodeHtml(readFieldInnerHtml(html, "plaintext_body")) || undefined,
-  };
+function fieldFromHtml(html: string, format: FieldFormat): string {
+  if (format === "html") {
+    return restoreBrazeLiquid(html);
+  }
+  const lines = format === "lines" ? [...html.matchAll(PLAIN_LINE)].map((line) => line[1]!) : [];
+  return (lines.length > 0 ? lines : [html])
+    .map((line) => restoreBrazeLiquid(unescapeHtml(line)))
+    .join("\n");
 }
 
-export function parseBrazeContentBlockEnvelope(html: string): BrazeContentBlockEnvelope {
-  return { content: readFieldInnerHtml(html, "content") };
+function wrapFields(parts: ReadonlyArray<{ name: string; html: string }>): string {
+  return [
+    "<!doctype html>",
+    "<html><body>",
+    ...parts.map(({ name, html }) => `<div ${FIELD_ATTR}="${name}">${html}</div>`),
+    "</body></html>",
+  ].join("");
 }
 
-export function restoreBrazeEmailEnvelope(
-  fields: BrazeEmailEnvelope,
-  tokensByField: Partial<Record<keyof BrazeEmailEnvelope, string[]>>,
-): BrazeEmailEnvelope {
-  const restored = restoreBrazeLiquidFields(
-    {
-      subject: fields.subject,
-      preheader: fields.preheader ?? "",
-      body: fields.body,
-      plaintext_body: fields.plaintext_body ?? "",
-    },
-    tokensByField,
+/** The file that people translate: every text of a template, one after the other. */
+export function buildBrazeEnvelope(kind: BrazeTemplateKind, fields: BrazeTemplateFields): string {
+  return wrapFields(
+    FIELDS[kind].map(({ name, format }) => ({
+      name,
+      html: fieldToHtml(fields[name] ?? "", format),
+    })),
   );
-  return {
-    subject: restored.subject,
-    preheader: restored.preheader || undefined,
-    body: restored.body,
-    plaintext_body: restored.plaintext_body || undefined,
-  };
 }
 
-export function restoreBrazeContentBlockEnvelope(
-  fields: BrazeContentBlockEnvelope,
-  tokensByField: Partial<Record<keyof BrazeContentBlockEnvelope, string[]>>,
-): BrazeContentBlockEnvelope {
-  return restoreBrazeLiquidFields(fields, tokensByField);
-}
-
-export type BrazeRemoteEmailFields = {
-  subject?: string;
-  preheader?: string;
-  body?: string;
-  plaintext_body?: string;
-};
-
-/**
- * Rebuild the stored envelope shape from a live Braze locale copy so
- * HTML ingest keys stay stable when applying a partial approval.
- */
-export function serializeBrazeEmailRemoteEnvelope(input: {
-  storedEnvelopeHtml: string;
-  remote: BrazeRemoteEmailFields;
-}): ReturnType<typeof serializeBrazeEmailEnvelope> {
-  const stored = parseBrazeEmailEnvelope(input.storedEnvelopeHtml);
-  return serializeBrazeEmailEnvelope({
-    subject: input.remote.subject ?? stored.subject,
-    preheader: input.remote.preheader ?? stored.preheader,
-    body: input.remote.body?.trim() ? input.remote.body : stored.body,
-    plaintext_body: input.remote.plaintext_body ?? stored.plaintext_body,
+/** The HTML of each field in an envelope. A body may have tags that it never closes. */
+function readFieldHtml(kind: BrazeTemplateKind, envelope: string): Record<string, string> {
+  const end = envelope.lastIndexOf("</body></html>");
+  const starts = FIELDS[kind].map(({ name }) => {
+    const open = `<div ${FIELD_ATTR}="${name}">`;
+    const at = envelope.indexOf(open);
+    return { name, at, start: at + open.length };
   });
+  return Object.fromEntries(
+    starts.flatMap(({ name, at, start }, index) => {
+      if (at < 0) {
+        return [];
+      }
+      const next = starts.slice(index + 1).find((other) => other.at > at)?.at;
+      const inner = envelope.slice(start, next ?? (end < start ? undefined : end));
+      return [[name, inner.replace(/<\/div>$/, "")]];
+    }),
+  );
 }
 
-export function serializeBrazeContentBlockRemoteEnvelope(input: {
-  storedEnvelopeHtml: string;
-  remoteContent?: string | null;
-}): ReturnType<typeof serializeBrazeContentBlockEnvelope> {
-  const stored = parseBrazeContentBlockEnvelope(input.storedEnvelopeHtml);
-  return serializeBrazeContentBlockEnvelope({
-    content: input.remoteContent?.trim() ? input.remoteContent : stored.content,
-  });
+export function readBrazeEnvelope(kind: BrazeTemplateKind, envelope: string): BrazeTemplateFields {
+  const html = readFieldHtml(kind, envelope);
+  return Object.fromEntries(
+    FIELDS[kind].map(({ name, format }) => [name, fieldFromHtml(html[name] ?? "", format)]),
+  );
 }
 
-/**
- * Apply approved HTML ingest keys onto the remote locale copy when present.
- * Unapproved nodes then keep the existing Braze copy instead of falling
- * back to source language and overwriting it.
- *
- * New copies use the stored source envelope.
- */
-export function applyApprovedBrazeEmailEnvelope(input: {
-  storedEnvelopeHtml: string;
-  remoteEnvelopeHtml?: string | null;
-  approved: Record<string, string>;
-}): BrazeEmailEnvelope {
-  const remoteEnvelopeHtml = input.remoteEnvelopeHtml?.trim() ? input.remoteEnvelopeHtml : null;
-  const envelopeHtml = remoteEnvelopeHtml ?? input.storedEnvelopeHtml;
-  return parseBrazeEmailEnvelope(applyHtmlIngestTranslations(envelopeHtml, input.approved));
-}
-
-export function applyApprovedBrazeContentBlockEnvelope(input: {
-  storedEnvelopeHtml: string;
-  remoteEnvelopeHtml?: string | null;
-  approved: Record<string, string>;
-}): BrazeContentBlockEnvelope {
-  const remoteEnvelopeHtml = input.remoteEnvelopeHtml?.trim() ? input.remoteEnvelopeHtml : null;
-  const envelopeHtml = remoteEnvelopeHtml ?? input.storedEnvelopeHtml;
-  return parseBrazeContentBlockEnvelope(applyHtmlIngestTranslations(envelopeHtml, input.approved));
+/** An envelope for each field by itself. */
+export function splitBrazeEnvelope(
+  kind: BrazeTemplateKind,
+  envelope: string,
+): Array<{ name: string; html: string }> {
+  const html = readFieldHtml(kind, envelope);
+  return FIELDS[kind].map(({ name }) => ({
+    name,
+    html: wrapFields([{ name, html: html[name] ?? "" }]),
+  }));
 }
 
 export function hashBrazeContent(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
+export function hashBrazeFields(kind: BrazeTemplateKind, fields: BrazeTemplateFields): string {
+  return hashBrazeContent(FIELDS[kind].map(({ name }) => fields[name] ?? "").join("\n"));
+}
+
 function brazeSourcePathToken(id: string): string {
-  return createHash("sha256").update(id).digest("hex").slice(0, 8);
+  return hashBrazeContent(id).slice(0, 8);
 }
 
-export function buildBrazeEmailSourcePath(input: {
-  templateId: string;
-  templateName?: string | null;
-}): string {
-  const slug = slugifyBrazePathSegment(input.templateName ?? "", input.templateId);
-  return normalizeSourcePath(
-    `braze/templates/${slug}-${brazeSourcePathToken(input.templateId)}.html`,
-  );
-}
-
-export function buildBrazeContentBlockSourcePath(input: {
-  contentBlockId: string;
-  name?: string | null;
-}): string {
-  const slug = slugifyBrazePathSegment(input.name ?? "", input.contentBlockId);
-  return normalizeSourcePath(
-    `braze/content-blocks/${slug}-${brazeSourcePathToken(input.contentBlockId)}.html`,
-  );
+export function buildBrazeSourcePath(
+  kind: BrazeTemplateKind,
+  { id, name }: { id: string; name?: string | null },
+): string {
+  const folder = kind === "email_template" ? "templates" : "content-blocks";
+  const slug = slugifyBrazePathSegment(name ?? "", id);
+  return normalizeSourcePath(`braze/${folder}/${slug}-${brazeSourcePathToken(id)}.html`);
 }

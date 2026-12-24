@@ -1,0 +1,233 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+
+import { AppShellStoryFrame, AppShellStoryPlaceholder } from "../app-shell.stories.fixture";
+import { AGENT, hoursFromNow, inboxHandlers, JONAS, MIA, update } from "./inbox-bell.fixture";
+
+const DAY = [
+  update("mentioned", {
+    title: "checkout.summary.cta",
+    answer: "[@Minh](mention:user:1) can “Place order” stay in English for the Japanese store?",
+    task: null,
+    translationCommentId: "comment_1",
+    actor: MIA,
+    hoursAgo: 0.4,
+  }),
+  update("job_declined", {
+    title: "Proofread legal/terms.md",
+    task: { isReaders: false, targetLocales: ["de-DE"] },
+    payload: { declineReason: "I'm away until Monday, and legal texts are not my field." },
+    actor: JONAS,
+    hoursAgo: 2,
+  }),
+  update("query_answered", {
+    title: "Is “Save” a verb here, or the name of the plan?",
+    answer: "It's the verb. The button saves the draft and keeps the page open.",
+    task: { title: "Proofread checkout.json" },
+    actor: AGENT,
+    hoursAgo: 3,
+  }),
+  update("job_due_soon", {
+    title: "Review onboarding.json",
+    task: { dueAt: hoursFromNow(5.5), targetLocales: ["ja-JP", "ko-KR"] },
+    hoursAgo: 3,
+  }),
+  update("job_late", {
+    title: "Post-edit help/returns.md",
+    task: { isReaders: false, targetLocales: ["fr-FR"], dueAt: hoursFromNow(-30) },
+    actor: JONAS,
+    hoursAgo: 6,
+  }),
+  update("job_failed", {
+    title: "Translate emails/welcome.html",
+    task: { isReaders: false, status: "failed", targetLocales: ["ja-JP", "ko-KR", "th-TH"] },
+    hoursAgo: 2,
+  }),
+  update("job_due_changed", {
+    title: "Proofread pricing.json",
+    task: { dueAt: hoursFromNow(70), targetLocales: ["de-DE"] },
+    payload: { previousDueAt: hoursFromNow(120) },
+    actor: MIA,
+    hoursAgo: 1,
+  }),
+  update("job_unclaimed", {
+    title: "Post-edit help-center.md",
+    task: { isReaders: false, targetLocales: ["fr-FR", "fr-CA", "fr-BE"] },
+    hoursAgo: 5,
+  }),
+  update("comment", {
+    title: "Checkout CTA tone feels off",
+    answer: "Added a screenshot from the checkout flow.",
+    task: null,
+    actor: MIA,
+    hoursAgo: 6,
+  }),
+  update("qa_errors_increased", {
+    title: "Acme Website",
+    task: null,
+    payload: { errorsChange: 12 },
+    hoursAgo: 8,
+  }),
+  update("glossary_proposal_approved", {
+    title: "Place order",
+    task: null,
+    payload: { glossaryName: "Acme product terms", proposalCount: 3 },
+    hoursAgo: 9,
+    read: true,
+  }),
+  update("assigned", {
+    title: "What does {count} stand for in this string?",
+    task: null,
+    actor: JONAS,
+    hoursAgo: 12,
+    read: true,
+  }),
+  update("job_overdue", {
+    title: "Review pricing.json",
+    task: { dueAt: hoursFromNow(-27), targetLocales: ["ja-JP"] },
+    hoursAgo: 27,
+    read: true,
+  }),
+  update("status_changed", {
+    title: "Glossary term mismatch",
+    task: null,
+    actor: MIA,
+    hoursAgo: 30,
+    read: true,
+  }),
+  update("job_completed", {
+    title: "Post-edit release notes 4.2",
+    task: { status: "succeeded", targetLocales: ["de-DE", "fr-FR"] },
+    hoursAgo: 31,
+    read: true,
+  }),
+];
+
+const meta = {
+  title: "App Shell/Inbox Bell/Member",
+  component: AppShellStoryFrame,
+  parameters: {
+    layout: "fullscreen",
+    nextjs: { appDirectory: true, navigation: { pathname: "/org/acme/overview" } },
+    msw: { handlers: inboxHandlers(DAY) },
+  },
+  args: { children: <AppShellStoryPlaceholder /> },
+} satisfies Meta<typeof AppShellStoryFrame>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
+
+async function openInbox(canvas: Canvas, name: string) {
+  await userEvent.click(await canvas.findByRole("button", { name }));
+  return within(await screen.findByRole("dialog", { name: "Inbox" }));
+}
+
+/** A manager's day. The pill "Needs you" opens first, and "Other" has a dot while something is unread. */
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    const inbox = await openInbox(canvas, "Inbox, 10 unread");
+    await expect(await inbox.findByRole("radio", { name: "Needs you 7" })).toBeChecked();
+    const rows = inbox.getAllByRole("listitem");
+    await expect(rows.map((row) => within(row).getByRole("link").textContent)).toEqual([
+      "Review pricing.json",
+      "Post-edit help/returns.md",
+      "Translate emails/welcome.html",
+      "Proofread legal/terms.md",
+      "Post-edit help-center.md",
+      "Review onboarding.json",
+      "checkout.summary.cta",
+    ]);
+    await expect(rows[1]).toHaveTextContent("Jonas Weber is late by 1 day · fr-FR");
+    await expect(rows[2]).toHaveTextContent("Failed: open it to see why");
+    await expect(rows[3]).toHaveTextContent("Jonas Weber declined this task · de-DE");
+    await expect(rows[3]).toHaveTextContent("I'm away until Monday");
+    await expect(rows[6]).toHaveTextContent("@Minh can “Place order” stay in English");
+    await expect(within(rows[6]!).getByRole("link")).toHaveAttribute(
+      "href",
+      "/org/acme/inbox/notifications/mentioned-checkout.summary.cta",
+    );
+  },
+};
+
+/** The rest: answers and comments, then news. */
+export const Other: Story = {
+  play: async ({ canvas }) => {
+    const inbox = await openInbox(canvas, "Inbox, 10 unread");
+    await userEvent.click(await inbox.findByRole("radio", { name: "Other unread" }));
+    const replies = within(inbox.getByRole("region", { name: "Replies and comments" }));
+    await expect(replies.getAllByRole("listitem")).toHaveLength(2);
+    const news = within(inbox.getByRole("region", { name: "Updates" }));
+    await expect(news.getByText(/^Now due .+, was .+/)).toBeInTheDocument();
+    await waitFor(() => expect(news.getByText("12 more QA errors")).toBeVisible());
+    await expect(news.getByText("3 terms approved").parentElement).toHaveTextContent(
+      "Acme product terms",
+    );
+  },
+};
+
+/** A mention that was just read stays where it is until the panel closes. */
+export const ReadInPlace: Story = {
+  parameters: { msw: { handlers: inboxHandlers(DAY) } },
+  play: async ({ canvas }) => {
+    const inbox = await openInbox(canvas, "Inbox, 10 unread");
+    const mention = () =>
+      inbox.getByRole("link", { name: "checkout.summary.cta" }).closest("li") as HTMLElement;
+    await inbox.findByRole("link", { name: "checkout.summary.cta" });
+    await userEvent.click(within(mention()).getByRole("button", { name: "Mark as read" }));
+    await canvas.findByRole("button", { name: "Inbox, 9 unread", hidden: true });
+    await expect(mention()).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    const again = await openInbox(canvas, "Inbox, 9 unread");
+    await expect(await again.findByRole("radio", { name: "Needs you 6" })).toBeChecked();
+  },
+};
+
+/** No work waits, so "Other" opens. */
+export const NothingUrgent: Story = {
+  parameters: { msw: { handlers: inboxHandlers(DAY.slice(8, 12)) } },
+  play: async ({ canvas }) => {
+    const inbox = await openInbox(canvas, "Inbox, 2 unread");
+    await expect(await inbox.findByRole("radio", { name: "Other unread" })).toBeChecked();
+    await userEvent.click(inbox.getByRole("radio", { name: "Needs you" }));
+    await expect(inbox.getByText("Nothing needs you right now")).toBeInTheDocument();
+  },
+};
+
+export const Nothing: Story = {
+  parameters: { msw: { handlers: inboxHandlers([]) } },
+  play: async ({ canvas }) => {
+    const inbox = await openInbox(canvas, "Inbox");
+    await expect(await inbox.findByText("No updates yet")).toBeInTheDocument();
+    await expect(inbox.getByRole("link", { name: "Open Inbox" })).toBeInTheDocument();
+  },
+};
+
+export const LoadFailed: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:slug/*", () =>
+          HttpResponse.json({ error: "internal_error" }, { status: 500 }),
+        ),
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const inbox = await openInbox(canvas, "Inbox");
+    await expect(await inbox.findByText("Could not load your updates.")).toBeInTheDocument();
+  },
+};

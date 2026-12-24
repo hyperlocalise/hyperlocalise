@@ -195,7 +195,9 @@ const jobRecordColumnsSQL = `j.id, j.organization_id::text, j.project_id, j.crea
                 join project_translation_keys jkk on jkk.id = jk.translation_key_id and not jkk.is_hidden
                 where jk.job_id = j.id) end, j.after_job_id, ` + taskaudience.VendorTeamSQL + `::text,
             j.assignment_mode::text, j.auto_strategy::text, j.claim_within_hours, ` + taskAudienceJSONSQL + `,
-            j.generation_provenance->'model'`
+            j.generation_provenance->'model',
+            (select jta.answered_at from job_task_answers jta
+                where jta.job_id = j.id and jta.user_id = j.owner_user_id and jta.answer = 'accepted')`
 
 const jobRecordFromSQL = `from jobs j
         left join translation_job_details t on t.job_id = j.id
@@ -264,6 +266,12 @@ type jobRecord struct {
 	Audience json.RawMessage `json:"audience"`
 	// Set on a job's own page: whether the reader may claim the task now.
 	ClaimableByMe *bool `json:"claimableByMe,omitempty"`
+	// When the owner accepted the task. Null while they have not answered, and for a job that is not
+	// a task for people.
+	OwnerAcceptedAt *string `json:"ownerAcceptedAt"`
+	// Set on a job's own page, for someone who reaches it through its project: who declined the task
+	// and why, latest first.
+	DeclinedBy []taskDecline `json:"declinedBy,omitempty"`
 	// Set on a job's own page: how many unfinished jobs come right after this one, so Cancel can
 	// offer to skip this step or cancel the later steps too.
 	LaterOpenJobCount *int `json:"laterOpenJobCount,omitempty"`
@@ -479,7 +487,7 @@ func (api *projectAPI) providerAssigneeCandidates(ctx context.Context, actor pro
 
 func scanJobRecord(row pgx.Row) (jobWithProjectRecord, error) {
 	var job jobWithProjectRecord
-	var dueDate, completedAt, dueAt *time.Time
+	var dueDate, completedAt, dueAt, acceptedAt *time.Time
 	var createdAt, updatedAt time.Time
 	err := row.Scan(
 		&job.ID, &job.OrganizationID, &job.ProjectID, &job.CreatedByUserID, &job.OwnerUserID,
@@ -490,6 +498,7 @@ func scanJobRecord(row pgx.Row) (jobWithProjectRecord, error) {
 		&job.ExternalStatus, &job.ExternalTitle, &dueDate, &job.ExternalTargetLocales, &job.ExternalAssignedUsers, &job.ExternalURL,
 		&job.ExternalSyncState, &job.ExternalProviderPayload, &job.LinkedJobID, &createdAt, &updatedAt, &completedAt, &dueAt, &job.ProjectName, &job.KeyCount,
 		&job.AfterJobID, &job.OwnerTeamID, &job.AssignmentMode, &job.AutoStrategy, &job.ClaimWithinHours, &job.Audience, &job.GenerationModel,
+		&acceptedAt,
 	)
 	if err != nil {
 		return jobWithProjectRecord{}, err
@@ -499,6 +508,7 @@ func scanJobRecord(row pgx.Row) (jobWithProjectRecord, error) {
 	job.UpdatedAt = formatPublicJobTime(updatedAt)
 	job.CompletedAt = formatOptionalPublicJobTime(completedAt)
 	job.DueAt = formatOptionalPublicJobTime(dueAt)
+	job.OwnerAcceptedAt = formatOptionalPublicJobTime(acceptedAt)
 	return job, nil
 }
 
@@ -763,6 +773,9 @@ func (api *projectAPI) loadJobDetail(ctx context.Context, actor projectActor, jo
 		return jobWithProjectRecord{}, fmt.Errorf("count later jobs: %w", err)
 	}
 	jobs[0].LaterOpenJobCount = &later
+	if jobs[0].DeclinedBy, err = loadTaskDeclines(ctx, api.pool, actor, jobID); err != nil {
+		return jobWithProjectRecord{}, err
+	}
 	if actor.isVendor() {
 		redactJobForVendor(&jobs[0])
 	}

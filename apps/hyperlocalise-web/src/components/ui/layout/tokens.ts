@@ -17,7 +17,7 @@ import {
   type TypographyTone,
   typographyAlignmentClassNames,
   typographyToneClassNames,
-} from "@/components/ui/typography";
+} from "@/components/ui/typography-tokens";
 
 /**
  * Semantic containers supported by layout primitives; div remains the default. `span` is for

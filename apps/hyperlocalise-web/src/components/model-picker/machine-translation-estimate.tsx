@@ -71,7 +71,7 @@ export function MachineTranslationEstimate({
         />
       ) : null}
       <Text size="small" tone="subtle">
-        {engineNote(t, [engineId])}
+        {engineNote(t, [{ provider: "lara", id: engineId, source: "managed" }])}
       </Text>
     </Rows>
   );

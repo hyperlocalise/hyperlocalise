@@ -14,7 +14,7 @@ import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
 import type { ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
-import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
+import type { QaCheckPolicy, QaCustomCheck } from "@/lib/qa/qa-policy";
 import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
 
 export type GoSvcQueryValue = string | number | boolean | null | undefined;
@@ -349,6 +349,43 @@ export type ReviewGlossaryProposalsBody = {
   reasonCode?: GlossaryRejectReason;
   note?: string;
 };
+
+export type GlossaryTermCandidateExample = {
+  /** The source text around the term, cut to a readable length. */
+  before: string;
+  match: string;
+  after: string;
+  projectName: string;
+  sourcePath: string | null;
+  key: string;
+};
+
+/** A word or phrase that comes back often in the source text and is not in the glossary yet. */
+export type GlossaryTermCandidate = {
+  term: string;
+  occurrences: number;
+  strings: number;
+  examples: GlossaryTermCandidateExample[];
+};
+
+export type GlossaryTermCandidatesQuery = {
+  projectId?: string;
+  /** Needs `projectId`. */
+  sourcePath?: string;
+  minOccurrences?: number;
+  maxWords?: number;
+};
+
+export type GlossaryTermCandidatesResponse = {
+  candidates: GlossaryTermCandidate[];
+  total: number;
+  ignoredCount: number;
+  scannedStrings: number;
+  /** The projects hold more text than one search reads. */
+  truncated: boolean;
+};
+
+export type GlossaryIgnoredTerm = { term: string; ignoredAt: string; ignoredBy: string | null };
 
 export type GlossaryHistoryCategory =
   | "review"
@@ -1085,6 +1122,8 @@ export type ValidateSegmentBody = {
   messageFormat?: string;
   /** The file's custom placeholder regular expressions. */
   placeholderPatterns?: readonly string[];
+  /** The project's own QA rules. */
+  customChecks?: readonly QaCustomCheck[];
   modes?: readonly string[];
   targetLocale?: string;
   acceptedWords?: readonly string[];
@@ -1171,6 +1210,10 @@ export type CreateProjectBody = {
   targetLocales?: string[];
   /** Starts the project from a template. Fields left out come from the template. */
   templateId?: string;
+  /** Starts the project with another project's settings. Fields left out come from it. */
+  copyFromProjectId?: string;
+  /** Also shares the copy with the teams and people that project is shared with. */
+  copyAccess?: boolean;
 };
 
 /** A saved starting point for native projects. */
