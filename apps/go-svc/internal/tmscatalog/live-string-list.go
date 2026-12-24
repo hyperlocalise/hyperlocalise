@@ -47,7 +47,13 @@ type StringFilter struct {
 	Comments          string   `json:"comments"`
 	Screenshots       string   `json:"screenshots"`
 	Visibility        string   `json:"visibility"`
+	// Quick filters that are on beside the list's own one: "any" or one qualifier.
+	Queries           string `json:"queries"`
+	MachineTranslated string `json:"machineTranslated"`
 }
+
+// anyQualifier asks for any value of a quick filter that a StringFilter field holds.
+const anyQualifier = "any"
 
 // StringListQuery asks for one page of strings. A page that reads on from
 // another carries that page's cursors.
@@ -65,6 +71,11 @@ type StringListQuery struct {
 	ScanSkip         int           `json:"phraseScanSkip"`
 	SortBucket       int           `json:"sortBucket"`
 	SortBucketOffset int           `json:"sortBucketOffset"`
+}
+
+// withQueries reports whether the list keeps only strings with unresolved queries.
+func (q StringListQuery) withQueries() bool {
+	return q.Filter == "has_issues" || q.Advanced != nil && q.Advanced.Queries != ""
 }
 
 // StringListPage is a page of strings and, when there are more, where to read on.

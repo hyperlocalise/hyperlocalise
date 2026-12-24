@@ -40,23 +40,13 @@ import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.message
 import { translationMemoryQueryKey } from "@/lib/memory/translation-memory-query";
 
 import { ProjectSourceLocalePicker } from "../../projects/_components/project-locale-picker";
+import type { MemoryDetails } from "../store/translation-memories-page-store";
 import { memoryDetailsDialogMessages as messages } from "./memory-details-dialog.messages";
 import { MemoryTargetLocalesField } from "./memory-target-locales-field";
 
 export const MEMORY_NAME_MAX_LENGTH = 200;
 /** Enough to say what a memory is for. A longer one from before this limit stays until it changes. */
 export const MEMORY_DESCRIPTION_MAX_LENGTH = 280;
-
-export type MemoryDetails = {
-  id: string;
-  name: string;
-  description: string;
-  /** The languages its entries are translated from. Empty while it has no entries. */
-  sourceLocales: readonly string[];
-  /** The languages chosen for it. The source is fixed once it has entries. */
-  sourceLocale: string | null;
-  targetLocales: string[];
-};
 
 type MemoryChanges = {
   name?: string;
@@ -150,17 +140,27 @@ function MemoryDetailsForm({
 }: MemoryDetailsFormProps & { memory: MemoryDetails }) {
   const intl = useIntl();
   const countId = useId();
-  const [name, setName] = useState(memory.name);
-  const [description, setDescription] = useState(memory.description);
-  const [sourceLocale, setSourceLocale] = useState(memory.sourceLocale ?? "");
-  const [targetLocales, setTargetLocales] = useState(memory.targetLocales);
+  // What the person started from. `memory` can be refreshed while they type, and comparing with the
+  // newer values would send an untouched field back and undo someone else's edit.
+  const [initial] = useState({
+    name: memory.name,
+    description: memory.description,
+    sourceLocale: memory.sourceLocale ?? "",
+    targetLocales: memory.targetLocales,
+  });
+  const [name, setName] = useState(initial.name);
+  const [description, setDescription] = useState(initial.description);
+  const [sourceLocale, setSourceLocale] = useState(initial.sourceLocale);
+  const [targetLocales, setTargetLocales] = useState(initial.targetLocales);
   const [submitted, setSubmitted] = useState(false);
 
-  const nameChanged = name.trim() !== memory.name;
-  const descriptionChanged = description.trim() !== memory.description.trim();
-  const sourceLocaleChanged = sourceLocale !== (memory.sourceLocale ?? "");
+  const nameChanged = name.trim() !== initial.name;
+  const descriptionChanged = description.trim() !== initial.description.trim();
+  // With entries the language is fixed, also when they came while the dialog was open.
+  const sourceLocaleChanged =
+    memory.sourceLocales.length === 0 && sourceLocale !== initial.sourceLocale;
   const targetLocalesChanged =
-    targetLocales.toSorted().join() !== memory.targetLocales.toSorted().join();
+    targetLocales.toSorted().join() !== initial.targetLocales.toSorted().join();
   const tooLong = (max: number) => intl.formatMessage(messages.nameTooLong, { max });
   const nameError = !name.trim()
     ? intl.formatMessage(messages.nameRequired)

@@ -184,6 +184,9 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: a dialog of fifteen selects hides the list it changes, and people had to read every field to find one.
 - **Active filters show in one row above the list ([`ViewToolbarExtensionActiveFilters`](apps/hyperlocalise-web/src/components/ui/view-toolbar-connected.tsx)), as field, match and value. Each part can be changed in place, and `+ Filter` and Clear end the row. Show the result count there unless the list already shows it.**
   Why: people see what narrows the list at a glance and correct it without starting over.
+- **A person is shown with their avatar and their name, everywhere: lists, filters, pickers, comments and the filters that are on. Use [`PersonAvatar`](apps/hyperlocalise-web/src/components/ui/person-avatar.tsx), or [`personFilterOption`](apps/hyperlocalise-web/src/components/ui/view-toolbar-person-option.tsx) in a filter. Without a picture it shows initials in the person's own color. The agent has [`AgentAvatar`](apps/hyperlocalise-web/src/components/unicorn-icon/agent-avatar.tsx).**
+  Why: people find a face or a color faster than they read a name, and it tells a person from a label, a team or a job in the same list.
+  <!-- 2026-12-24: "we need to have a design rule that display human/people need to have avatar, current the filters don't show any cue, just name" -->
 - **Offer dates as Today, Last 7 days and Last 30 days before custom dates.**
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx) and [`view-toolbar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.stories.tsx).
   <!-- 2026-12-19: "this isn't just workspace header, but rather a design system component / pattern" -->

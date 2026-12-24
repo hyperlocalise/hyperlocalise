@@ -12,67 +12,49 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { RemovableChip } from "@/components/ui/removable-chip";
-import { DateRangeInput } from "@/components/ui/date-input";
-import { useEffect, useState } from "react";
-import { CaretDownIcon, FunnelSimpleIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import {
+  CalendarBlankIcon,
+  CopyIcon,
+  GlobeIcon,
+  PlugIcon,
+  SignInIcon,
+  TranslateIcon,
+  UploadSimpleIcon,
+  UserCircleIcon,
+} from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
+import { useIntl, type IntlShape } from "react-intl";
 
-import { Grid } from "@/components/ui/layout/grid";
+import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
-import { Button, ButtonIndicator } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { ExpandingSearchField } from "@/components/ui/search-field";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import {
+  ViewToolbarActiveFilters,
+  ViewToolbarControls,
+  ViewToolbarDisplayMenu,
+  ViewToolbarFilterMenu,
+  type ViewToolbarFilterCategory,
+} from "@/components/ui/view-toolbar";
+import { dateFilterCategory } from "@/components/ui/view-toolbar-date-filter";
+import {
+  activeFiltersOf,
+  selectedDatePeriod,
+  toggleDatePeriod,
+} from "@/components/ui/view-toolbar-filter-values";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { IssueLocalePicker } from "../../../_components/issue-detail/issue-locale-picker";
-import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
 import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.messages";
 import {
-  getActiveTmEntryFilterChips,
-  isUuid,
   TM_ENTRY_ORIGINS,
   TM_ENTRY_PROVIDERS,
-  TM_ENTRY_SORT_DIRS,
-  TM_ENTRY_SORTS,
-  type TmEntryFilterChip,
   type TmEntryListUrlState,
   type TmEntryReviewStatus,
-  type TmEntrySort,
-  type TmEntrySortDir,
 } from "../store/tm-entry-list-state";
 
-function reviewStatusLabel(intl: ReturnType<typeof useIntl>, status: TmEntryReviewStatus): string {
-  switch (status) {
-    case "approved":
-      return intl.formatMessage(messages.reviewApproved);
-    case "pending":
-      return intl.formatMessage(messages.reviewPending);
-    case "rejected":
-      return intl.formatMessage(messages.reviewRejected);
-  }
-}
-
-function originLabel(intl: ReturnType<typeof useIntl>, origin: string): string {
+function originLabel(intl: IntlShape, origin: string): string {
   switch (origin) {
     case "manual":
       return intl.formatMessage(messages.originManual);
@@ -89,55 +71,12 @@ function originLabel(intl: ReturnType<typeof useIntl>, origin: string): string {
   }
 }
 
-function sortLabel(intl: ReturnType<typeof useIntl>, sort: TmEntrySort): string {
-  return intl.formatMessage(
-    sort === "updated_at" ? messages.sortUpdatedAt : messages.sortCreatedAt,
-  );
-}
-
-function sortDirLabel(intl: ReturnType<typeof useIntl>, sortDir: TmEntrySortDir): string {
-  return intl.formatMessage(sortDir === "asc" ? messages.sortDirAsc : messages.sortDirDesc);
-}
-
-function formatChipLabel(intl: ReturnType<typeof useIntl>, chip: TmEntryFilterChip): string {
-  switch (chip.key) {
-    case "search":
-      return intl.formatMessage(messages.chipSearch, { value: chip.value });
-    case "sourceLocale":
-      return intl.formatMessage(messages.chipSourceLocale, {
-        value: formatLocaleOptionLabel(intl, chip.value),
-      });
-    case "targetLocale":
-      return intl.formatMessage(messages.chipTargetLocale, {
-        value: formatLocaleOptionLabel(intl, chip.value),
-      });
-    case "reviewStatus":
-      return intl.formatMessage(messages.chipReviewStatus, {
-        value: reviewStatusLabel(intl, chip.value),
-      });
-    case "sameAsSource":
-      return intl.formatMessage(messages.chipSameAsSource);
-    case "origin":
-      return intl.formatMessage(messages.chipOrigin, { value: originLabel(intl, chip.value) });
-    case "provider":
-      return intl.formatMessage(messages.chipProvider, { value: chip.value });
-    case "createdByUserId":
-      return intl.formatMessage(messages.chipCreator, { value: chip.value });
-    case "modifiedFrom":
-      return intl.formatMessage(messages.chipModifiedFrom, { value: chip.value });
-    case "modifiedTo":
-      return intl.formatMessage(messages.chipModifiedTo, { value: chip.value });
-    case "importBatchId":
-      return intl.formatMessage(messages.chipImportBatch, { value: chip.value });
-  }
-}
-
 type ReviewView = "all" | TmEntryReviewStatus;
 
 const REVIEW_VIEWS: ReviewView[] = ["all", "approved", "pending", "rejected"];
 
 function reviewViewLabel(
-  intl: ReturnType<typeof useIntl>,
+  intl: IntlShape,
   view: ReviewView,
   counts: { pending: number; rejected: number },
 ): string {
@@ -153,18 +92,170 @@ function reviewViewLabel(
   }
 }
 
-function commitUuidFilter(value: string, onCommit: (next: string | undefined) => void): void {
-  const trimmed = value.trim();
-  if (!trimmed) {
-    onCommit(undefined);
-    return;
+/** Fields that hold one value of the list state. */
+const VALUE_FIELDS = [
+  "sourceLocale",
+  "targetLocale",
+  "origin",
+  "createdByUserId",
+  "provider",
+  "importBatchId",
+] as const satisfies readonly (keyof TmEntryListUrlState)[];
+
+type TmEntryFilterField = (typeof VALUE_FIELDS)[number] | "modified" | "sameAsSource";
+
+const isValueField = (field: TmEntryFilterField): field is (typeof VALUE_FIELDS)[number] =>
+  (VALUE_FIELDS as readonly string[]).includes(field);
+
+function selectedValues(state: TmEntryListUrlState) {
+  const selected: Partial<Record<TmEntryFilterField, readonly string[]>> = {
+    modified: selectedDatePeriod({ from: state.modifiedFrom, to: state.modifiedTo }),
+    sameAsSource: state.sameAsSource ? ["true"] : [],
+  };
+  for (const field of VALUE_FIELDS) {
+    selected[field] = state[field] ? [state[field]] : [];
   }
-  if (isUuid(trimmed)) {
-    onCommit(trimmed.toLowerCase());
-  }
+  return selected;
 }
 
+/** What the list state becomes when a value is picked; picking the one that is on takes it off. */
+function toggleValue(
+  state: TmEntryListUrlState,
+  field: TmEntryFilterField,
+  value: string,
+): Partial<TmEntryListUrlState> {
+  if (isValueField(field)) return { [field]: state[field] === value ? undefined : value };
+  if (field === "sameAsSource") return { sameAsSource: state.sameAsSource ? undefined : true };
+  const range = toggleDatePeriod({ from: state.modifiedFrom, to: state.modifiedTo }, value);
+  return { modifiedFrom: range.from, modifiedTo: range.to };
+}
+
+function clearField(field: TmEntryFilterField): Partial<TmEntryListUrlState> {
+  return field === "modified"
+    ? { modifiedFrom: undefined, modifiedTo: undefined }
+    : { [field]: undefined };
+}
+
+type Member = { userId: string; displayName: string; avatarUrl?: string | null };
+
+function filterCategories({
+  intl,
+  state,
+  localeOptions,
+  members,
+  membersLoading,
+  onStateChange,
+}: {
+  intl: IntlShape;
+  state: TmEntryListUrlState;
+  localeOptions: readonly string[];
+  members: readonly Member[];
+  membersLoading: boolean;
+  onStateChange: (patch: Partial<TmEntryListUrlState>) => void;
+}): ViewToolbarFilterCategory<TmEntryFilterField>[] {
+  const locales = localeOptions.map((locale) => ({
+    value: locale,
+    label: formatLocaleOptionLabel(intl, locale),
+  }));
+  const creator = state.createdByUserId;
+  return [
+    {
+      id: "sourceLocale",
+      label: intl.formatMessage(messages.sourceLocaleLabel),
+      icon: <GlobeIcon className="size-4" aria-hidden />,
+      choice: "one",
+      options: locales,
+    },
+    {
+      id: "targetLocale",
+      label: intl.formatMessage(messages.targetLocaleLabel),
+      icon: <TranslateIcon className="size-4" aria-hidden />,
+      choice: "one",
+      options: locales,
+    },
+    {
+      id: "origin",
+      label: intl.formatMessage(messages.originLabel),
+      icon: <SignInIcon className="size-4" aria-hidden />,
+      choice: "one",
+      options: TM_ENTRY_ORIGINS.map((origin) => ({
+        value: origin,
+        label: originLabel(intl, origin),
+      })),
+    },
+    {
+      id: "createdByUserId",
+      label: intl.formatMessage(messages.creatorLabel),
+      icon: <UserCircleIcon className="size-4" aria-hidden />,
+      choice: "one",
+      loading: membersLoading,
+      options: [
+        ...members.map(({ userId, displayName, avatarUrl }) =>
+          personFilterOption({ userId, name: displayName, avatarUrl }),
+        ),
+        // Someone who left the workspace, picked from one of their entries.
+        ...(creator && !members.some((member) => member.userId === creator)
+          ? [
+              personFilterOption({
+                userId: creator,
+                name: intl.formatMessage(messages.formerMember),
+              }),
+            ]
+          : []),
+      ],
+    },
+    dateFilterCategory({
+      intl,
+      id: "modified",
+      label: intl.formatMessage(messages.sortUpdatedAt),
+      icon: <CalendarBlankIcon className="size-4" aria-hidden />,
+      range: { from: state.modifiedFrom, to: state.modifiedTo },
+      onRangeChange: ({ from, to }) => onStateChange({ modifiedFrom: from, modifiedTo: to }),
+    }),
+    {
+      id: "sameAsSource",
+      label: intl.formatMessage(messages.targetTextLabel),
+      icon: <CopyIcon className="size-4" aria-hidden />,
+      choice: "one",
+      operator: "none",
+      secondary: true,
+      options: [{ value: "true", label: intl.formatMessage(messages.chipSameAsSource) }],
+    },
+    {
+      id: "provider",
+      label: intl.formatMessage(messages.providerLabel),
+      icon: <PlugIcon className="size-4" aria-hidden />,
+      choice: "one",
+      secondary: true,
+      options: TM_ENTRY_PROVIDERS.map((provider) => ({ value: provider, label: provider })),
+    },
+    // An import has no name to pick it by, so it is offered once an entry has led to it.
+    ...(state.importBatchId
+      ? [
+          {
+            id: "importBatchId" as const,
+            label: intl.formatMessage(messages.importBatchLabel),
+            icon: <UploadSimpleIcon className="size-4" aria-hidden />,
+            choice: "one" as const,
+            operator: "none" as const,
+            secondary: true,
+            options: [
+              {
+                value: state.importBatchId,
+                label: intl.formatMessage(messages.importBatchValue, {
+                  id: state.importBatchId.slice(0, 8),
+                }),
+              },
+            ],
+          },
+        ]
+      : []),
+  ];
+}
+
+/** The review views, search, filters and order above a translation memory's entries. */
 export function TmEntryListToolbar({
+  organizationSlug,
   state,
   searchDraft,
   localeOptions,
@@ -173,6 +264,7 @@ export function TmEntryListToolbar({
   onClearFilters,
   reviewCounts,
 }: {
+  organizationSlug: string;
   state: TmEntryListUrlState;
   searchDraft: string;
   localeOptions: string[];
@@ -183,42 +275,29 @@ export function TmEntryListToolbar({
   reviewCounts: { pending: number; rejected: number };
 }) {
   const intl = useIntl();
-  // The review views show the review state, so it gets no chip.
-  const chips = getActiveTmEntryFilterChips(state).filter((chip) => chip.key !== "reviewStatus");
-  const filterChipCount = chips.filter((chip) => chip.key !== "search").length;
+  const { client } = useGoSvcClient();
+  const membersQuery = useQuery({
+    queryKey: ["org-members", organizationSlug, "tm-entry-creators"],
+    queryFn: () => client.member.list(organizationSlug),
+    staleTime: 60_000,
+    retry: false,
+  });
   const activeView: ReviewView = state.reviewStatus ?? "all";
-  const filterLabel = intl.formatMessage(messages.filterButton);
-  const displayLabel = intl.formatMessage(messages.displayButton);
-  const advancedFiltersActive = Boolean(
-    state.origin ||
-    state.provider ||
-    state.createdByUserId ||
-    state.modifiedFrom ||
-    state.modifiedTo ||
-    state.importBatchId,
-  );
-  const [creatorDraft, setCreatorDraft] = useState(state.createdByUserId ?? "");
-  const [importBatchDraft, setImportBatchDraft] = useState(state.importBatchId ?? "");
-
-  useEffect(() => {
-    setCreatorDraft(state.createdByUserId ?? "");
-  }, [state.createdByUserId]);
-
-  useEffect(() => {
-    setImportBatchDraft(state.importBatchId ?? "");
-  }, [state.importBatchId]);
-
-  const sortOptions = TM_ENTRY_SORTS.map((value) => ({
-    value,
-    label: sortLabel(intl, value),
-  }));
-  const sortDirOptions = TM_ENTRY_SORT_DIRS.map((value) => ({
-    value,
-    label: sortDirLabel(intl, value),
-  }));
+  const categories = filterCategories({
+    intl,
+    state,
+    localeOptions,
+    members: (membersQuery.data?.members ?? []).filter((member) => member.status === "active"),
+    membersLoading: membersQuery.isLoading,
+    onStateChange,
+  });
+  const selected = selectedValues(state);
+  const activeFilters = activeFiltersOf(categories, selected);
+  const onToggleValue = (field: TmEntryFilterField, value: string) =>
+    onStateChange(toggleValue(state, field, value));
 
   return (
-    <Rows spacing="1u">
+    <Box>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <SegmentedControl
           aria-label={intl.formatMessage(messages.reviewTabsLabel)}
@@ -244,270 +323,37 @@ export function TmEntryListToolbar({
             placeholder={intl.formatMessage(messages.searchPlaceholder)}
             label={intl.formatMessage(messages.searchLabel)}
           />
-
-          <Popover>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <PopoverTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="pill"
-                        size="icon-compact"
-                        aria-label={filterLabel}
-                      />
-                    }
-                  />
-                }
-              >
-                <FunnelSimpleIcon />
-                {filterChipCount > 0 ? <ButtonIndicator /> : null}
-              </TooltipTrigger>
-              <TooltipContent side="bottom">{filterLabel}</TooltipContent>
-            </Tooltip>
-            <PopoverContent align="end" padding="1.5u" spacing="1.5u" width="2xl">
-              <PopoverHeader>
-                <PopoverTitle>
-                  <FormattedMessage {...messages.filterPopoverTitle} />
-                </PopoverTitle>
-              </PopoverHeader>
-              <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
-                <FilterField label={intl.formatMessage(messages.sourceLocaleLabel)}>
-                  <IssueLocalePicker
-                    value={state.sourceLocale}
-                    locales={localeOptions}
-                    allowClear
-                    onValueChange={(locale) => onStateChange({ sourceLocale: locale ?? undefined })}
-                    aria-label={intl.formatMessage(messages.sourceLocaleLabel)}
-                  />
-                </FilterField>
-                <FilterField label={intl.formatMessage(messages.targetLocaleLabel)}>
-                  <IssueLocalePicker
-                    value={state.targetLocale}
-                    locales={localeOptions}
-                    allowClear
-                    onValueChange={(locale) => onStateChange({ targetLocale: locale ?? undefined })}
-                    aria-label={intl.formatMessage(messages.targetLocaleLabel)}
-                  />
-                </FilterField>
-              </Grid>
-              <Collapsible defaultOpen={advancedFiltersActive}>
-                <CollapsibleTrigger
-                  render={
-                    <Button type="button" size="sm" variant="ghost" width="full" align="between" />
-                  }
-                >
-                  <FormattedMessage {...messages.moreFilters} />
-                  <CaretDownIcon className="size-4" />
-                </CollapsibleTrigger>
-                <CollapsibleContent paddingTop="1.5u" spacing="1.5u">
-                  <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
-                    <FilterField label={intl.formatMessage(messages.originLabel)}>
-                      <Select
-                        value={state.origin ?? "all"}
-                        onValueChange={(value) =>
-                          onStateChange({
-                            origin: value && value !== "all" ? value : undefined,
-                          })
-                        }
-                      >
-                        <FilterSelectTrigger>
-                          <SelectValue />
-                        </FilterSelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
-                            <FormattedMessage {...messages.anyValue} />
-                          </SelectItem>
-                          {TM_ENTRY_ORIGINS.map((origin) => (
-                            <SelectItem
-                              key={origin}
-                              value={origin}
-                              label={originLabel(intl, origin)}
-                            >
-                              {originLabel(intl, origin)}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </FilterField>
-                    <FilterField label={intl.formatMessage(messages.providerLabel)}>
-                      <Select
-                        value={state.provider ?? "all"}
-                        onValueChange={(value) =>
-                          onStateChange({
-                            provider: value && value !== "all" ? value : undefined,
-                          })
-                        }
-                      >
-                        <FilterSelectTrigger>
-                          <SelectValue />
-                        </FilterSelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
-                            <FormattedMessage {...messages.anyValue} />
-                          </SelectItem>
-                          {TM_ENTRY_PROVIDERS.map((provider) => (
-                            <SelectItem key={provider} value={provider} label={provider}>
-                              {provider}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </FilterField>
-                    <FilterField label={intl.formatMessage(messages.creatorLabel)}>
-                      <Input
-                        value={creatorDraft}
-                        onChange={(event) => setCreatorDraft(event.currentTarget.value)}
-                        onBlur={() =>
-                          commitUuidFilter(creatorDraft, (createdByUserId) =>
-                            onStateChange({ createdByUserId }),
-                          )
-                        }
-                        placeholder={intl.formatMessage(messages.creatorPlaceholder)}
-                        aria-label={intl.formatMessage(messages.creatorLabel)}
-                      />
-                    </FilterField>
-                  </Grid>
-                  <DateRangeInput
-                    labels="visible"
-                    fromLabel={intl.formatMessage(messages.modifiedFromLabel)}
-                    toLabel={intl.formatMessage(messages.modifiedToLabel)}
-                    value={{ from: state.modifiedFrom ?? "", to: state.modifiedTo ?? "" }}
-                    onValueChange={(range) =>
-                      onStateChange({
-                        modifiedFrom: range.from || undefined,
-                        modifiedTo: range.to || undefined,
-                      })
-                    }
-                  />
-
-                  <FilterField label={intl.formatMessage(messages.importBatchLabel)}>
-                    <Input
-                      value={importBatchDraft}
-                      onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
-                      onBlur={() =>
-                        commitUuidFilter(importBatchDraft, (importBatchId) =>
-                          onStateChange({ importBatchId }),
-                        )
-                      }
-                      placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
-                      aria-label={intl.formatMessage(messages.importBatchLabel)}
-                    />
-                  </FilterField>
-                </CollapsibleContent>
-              </Collapsible>
-            </PopoverContent>
-          </Popover>
-
-          <Popover>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <PopoverTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="pill"
-                        size="icon-compact"
-                        aria-label={displayLabel}
-                      />
-                    }
-                  />
-                }
-              >
-                <SlidersHorizontalIcon />
-              </TooltipTrigger>
-              <TooltipContent side="bottom">{displayLabel}</TooltipContent>
-            </Tooltip>
-            <PopoverContent align="end" spacing="1.5u" width="xl">
-              <Row spacing="1u" alignY="center" textSize="small" width="auto">
-                <Text tagName="span" flexSize="grow" tone="subtle" size="inherit">
-                  <FormattedMessage {...messages.sortByLabel} />
-                </Text>
-                <Select
-                  value={state.sort}
-                  items={sortOptions}
-                  onValueChange={(value) =>
-                    onStateChange({ sort: (value ?? "created_at") as TmEntrySort })
-                  }
-                >
-                  <SelectTrigger
-                    size="sm"
-                    width="2xs"
-                    aria-label={intl.formatMessage(messages.sortByLabel)}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sortOptions.map((item) => (
-                      <SelectItem key={item.value} value={item.value} label={item.label}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Select
-                  value={state.sortDir}
-                  items={sortDirOptions}
-                  onValueChange={(value) =>
-                    onStateChange({ sortDir: (value ?? "desc") as TmEntrySortDir })
-                  }
-                >
-                  <SelectTrigger
-                    size="sm"
-                    width="2xs"
-                    aria-label={intl.formatMessage(messages.orderLabel)}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sortDirOptions.map((item) => (
-                      <SelectItem key={item.value} value={item.value} label={item.label}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Row>
-            </PopoverContent>
-          </Popover>
+          <ViewToolbarControls>
+            <ViewToolbarFilterMenu<TmEntryFilterField>
+              categories={categories}
+              selectedValues={selected}
+              onToggleValue={onToggleValue}
+              activeCount={activeFilters.length}
+            />
+            <ViewToolbarDisplayMenu
+              orderOptions={[
+                { value: "created_at", label: intl.formatMessage(messages.sortCreatedAt) },
+                { value: "updated_at", label: intl.formatMessage(messages.sortUpdatedAt) },
+              ]}
+              orderBy={state.sort}
+              onOrderByChange={(sort) => onStateChange({ sort })}
+              orderDirection={state.sortDir}
+              onOrderDirectionToggle={() =>
+                onStateChange({ sortDir: state.sortDir === "asc" ? "desc" : "asc" })
+              }
+            />
+          </ViewToolbarControls>
         </Row>
       </Row>
-
-      {chips.length > 0 ? (
-        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-          {chips.map((chip) => {
-            const label = formatChipLabel(intl, chip);
-            return (
-              <RemovableChip
-                key={chip.key}
-                removeLabel={intl.formatMessage(messages.removeChipAriaLabel, { label })}
-                onRemove={() => {
-                  if (chip.key === "search") {
-                    onSearchDraftChange("");
-                  }
-                  onStateChange({
-                    [chip.key]: chip.key === "search" ? "" : undefined,
-                  });
-                }}
-              >
-                {label}
-              </RemovableChip>
-            );
-          })}
-          <Button
-            type="button"
-            variant="link"
-            size="xs"
-            onClick={onClearFilters}
-            tone="muted"
-            selfAlign="end"
-          >
-            <FormattedMessage {...messages.clearFilters} />
-          </Button>
-        </Row>
-      ) : null}
-    </Rows>
+      <ViewToolbarActiveFilters<TmEntryFilterField>
+        filters={activeFilters}
+        categories={categories}
+        selectedValues={selected}
+        onToggleValue={onToggleValue}
+        onRemove={(field) => onStateChange(clearField(field))}
+        onClearAll={onClearFilters}
+        variant="page"
+      />
+    </Box>
   );
 }

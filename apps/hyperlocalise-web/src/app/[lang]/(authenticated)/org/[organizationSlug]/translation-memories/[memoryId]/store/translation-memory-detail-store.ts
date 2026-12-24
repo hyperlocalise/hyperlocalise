@@ -30,26 +30,59 @@ export type TmEntryForm = {
   targetLocale: string;
   sourceText: string;
   targetText: string;
+  /** The key of the string the entry belongs to, or empty. */
+  key: string;
+  reviewStatus: "approved" | "pending";
 };
 
 export function emptyTmEntryForm(): TmEntryForm {
   return {
     sourceLocale: "en-US",
-    targetLocale: "fr-FR",
+    targetLocale: "",
     sourceText: "",
     targetText: "",
+    key: "",
+    reviewStatus: "approved",
   };
 }
 
+/** Where the preselected source language of a new entry comes from. */
+export type TmEntrySourceLocaleOrigin = "memory" | "project";
+
+/**
+ * The languages a new entry starts with: the source language most entries of the memory have, or
+ * that of a project that uses it, and the memory's other language when it has only one.
+ */
+export function newTmEntryLocales(input: {
+  sourceLocale?: string | null;
+  localeCoverage: string[];
+  projects: { sourceLocale: string | null; targetLocales: string[] }[];
+}): { sourceLocale?: string; targetLocale?: string; origin: TmEntrySourceLocaleOrigin | null } {
+  const project = input.projects.find((item) => item.sourceLocale);
+  const sourceLocale = input.sourceLocale ?? project?.sourceLocale ?? undefined;
+  const covered = input.localeCoverage.filter((locale) => locale !== sourceLocale);
+  const targets = covered.length > 0 ? covered : (project?.targetLocales ?? []);
+  return {
+    ...(sourceLocale ? { sourceLocale } : {}),
+    ...(targets.length === 1 ? { targetLocale: targets[0] } : {}),
+    origin: input.sourceLocale ? "memory" : sourceLocale ? "project" : null,
+  };
+}
+
+/** The dialogs of the memory's page. Only one is open at a time. */
+export type TranslationMemoryDialog =
+  | "add-entry"
+  | "projects"
+  | "import-history"
+  | "find-replace"
+  | "details"
+  | "delete";
+
 export class TranslationMemoryDetailStore {
   entryForm: TmEntryForm = emptyTmEntryForm();
+  sourceLocaleOrigin: TmEntrySourceLocaleOrigin | null = null;
   selectedProjectId = "";
-  addEntryOpen = false;
-  projectsOpen = false;
-  importHistoryOpen = false;
-  findReplaceOpen = false;
-  deleteMemoryOpen = false;
-  detailsOpen = false;
+  dialog: TranslationMemoryDialog | null = null;
   selectedEntryIds: string[] = [];
   // True when the user chose every entry matching the filters, not only this page.
   allMatchingSelected = false;
@@ -78,28 +111,36 @@ export class TranslationMemoryDetailStore {
 
   patchEntryForm(patch: Partial<TmEntryForm>) {
     this.entryForm = { ...this.entryForm, ...patch };
+    if (patch.sourceLocale !== undefined) {
+      this.sourceLocaleOrigin = null;
+    }
   }
 
   resetEntryForm() {
     this.entryForm = emptyTmEntryForm();
   }
 
-  setAddEntryOpen(open: boolean) {
-    this.addEntryOpen = open;
-    if (!open) {
+  openDialog(dialog: TranslationMemoryDialog) {
+    this.dialog = dialog;
+  }
+
+  /** Closes this dialog. Another one that has opened since stays open. */
+  closeDialog(dialog: TranslationMemoryDialog) {
+    if (this.dialog === dialog) {
+      this.dialog = null;
+    }
+    if (dialog === "add-entry") {
       this.entryForm = emptyTmEntryForm();
     }
   }
 
-  /** Starts from the languages chosen for the memory, if any. */
-  openAddEntry(locales: { sourceLocale?: string | null; targetLocale?: string } = {}) {
-    const form = emptyTmEntryForm();
-    this.entryForm = {
-      ...form,
-      sourceLocale: locales.sourceLocale ?? form.sourceLocale,
-      targetLocale: locales.targetLocale ?? form.targetLocale,
-    };
-    this.addEntryOpen = true;
+  openAddEntry(locales?: ReturnType<typeof newTmEntryLocales>) {
+    if (locales) {
+      const { origin, ...values } = locales;
+      this.entryForm = { ...this.entryForm, ...values };
+      this.sourceLocaleOrigin = origin;
+    }
+    this.dialog = "add-entry";
   }
 
   setSelectedProjectId(selectedProjectId: string) {
@@ -108,26 +149,6 @@ export class TranslationMemoryDetailStore {
 
   clearSelectedProject() {
     this.selectedProjectId = "";
-  }
-
-  setProjectsOpen(open: boolean) {
-    this.projectsOpen = open;
-  }
-
-  setImportHistoryOpen(open: boolean) {
-    this.importHistoryOpen = open;
-  }
-
-  setFindReplaceOpen(open: boolean) {
-    this.findReplaceOpen = open;
-  }
-
-  setDeleteMemoryOpen(open: boolean) {
-    this.deleteMemoryOpen = open;
-  }
-
-  setDetailsOpen(open: boolean) {
-    this.detailsOpen = open;
   }
 
   setSelectedEntryIds(selectedEntryIds: string[]) {

@@ -14,12 +14,13 @@
 
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { MemoryDetailsDialog, type MemoryDetails } from "./memory-details-dialog";
+import type { MemoryDetails } from "../store/translation-memories-page-store";
+import { MemoryDetailsDialog } from "./memory-details-dialog";
 
 const { updateMock } = vi.hoisted(() => ({ updateMock: vi.fn() }));
 
@@ -43,12 +44,15 @@ function renderDialog(overrides: Partial<MemoryDetails> = {}) {
     targetLocales: [],
     ...overrides,
   };
+  let refresh: (changes: Partial<MemoryDetails>) => void = () => undefined;
   function Page() {
     const [open, setOpen] = useState(true);
+    const [refreshed, setRefreshed] = useState<Partial<MemoryDetails>>({});
+    refresh = (changes) => act(() => setRefreshed(changes));
     return (
       <MemoryDetailsDialog
         organizationSlug="acme"
-        memory={open ? { ...memory } : null}
+        memory={open ? { ...memory, ...refreshed } : null}
         onClose={() => setOpen(false)}
       />
     );
@@ -60,7 +64,11 @@ function renderDialog(overrides: Partial<MemoryDetails> = {}) {
       </IntlProvider>
     </QueryClientProvider>,
   );
-  return { queryClient, user: userEvent.setup() };
+  return {
+    queryClient,
+    user: userEvent.setup(),
+    refresh: (changes: Partial<MemoryDetails>) => refresh(changes),
+  };
 }
 
 const field = (name: RegExp) => screen.findByRole("textbox", { name });
@@ -82,6 +90,18 @@ describe("MemoryDetailsDialog", () => {
     expect(updateMock).toHaveBeenCalledWith("acme", "memory-1", { name: "Product UI strings" });
     expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(true);
     expect(queryClient.getQueryState(MEMORY_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it("leaves a name that someone else changed while the dialog was open", async () => {
+    const { user, refresh } = renderDialog();
+    refresh({ name: "Renamed by a colleague" });
+    await user.type(await field(/^Description/), " and mobile app");
+    await user.click(save());
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("acme", "memory-1", {
+        description: "Web app and mobile app",
+      }),
+    );
   });
 
   it("counts the description, refuses one that is too long, and refuses an empty name", async () => {

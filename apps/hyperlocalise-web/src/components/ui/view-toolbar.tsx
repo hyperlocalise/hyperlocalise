@@ -109,6 +109,8 @@ export type ViewToolbarActiveFilter<TField extends string = string> = {
   field: TField;
   fieldLabel: string;
   valueLabel: string;
+  /** Before the value, such as someone's avatar. */
+  valueIcon?: ReactNode;
 };
 
 export type ViewToolbarLayoutOption<TLayout extends string = string> = {

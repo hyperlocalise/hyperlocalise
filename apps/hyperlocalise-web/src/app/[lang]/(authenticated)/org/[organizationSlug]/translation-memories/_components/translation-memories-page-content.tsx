@@ -153,14 +153,13 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const { data: activeTmsProvider } = useActiveTmsProvider(organizationSlug);
   const useLiveProviderMemories = Boolean(activeTmsProvider);
   const allowCreateMemories = canCreateMemories;
-  useOpenCreateFromUrl(() => pageStore.setCreateDialogOpen(true), { ready: allowCreateMemories });
+  useOpenCreateFromUrl(() => pageStore.openCreateDialog(), { ready: allowCreateMemories });
   const searchQuery = pageStore.searchQuery;
   const sourceFilter = pageStore.sourceFilter;
   const providerFilter = pageStore.providerFilter;
   const syncFilter = pageStore.effectiveSyncFilter(useLiveProviderMemories);
   const projectFilter = pageStore.projectFilter;
   const selectedExternalProjectId = pageStore.selectedExternalProjectId;
-  const importDialogOpen = pageStore.importDialogOpen;
   const createForm = pageStore.createForm;
   const createErrors = pageStore.createErrors;
 
@@ -598,8 +597,6 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     createMemory.mutate(createForm);
   }
 
-  const { editingMemory, deletingMemory } = pageStore;
-
   return (
     <>
       <TranslationMemoriesPageView
@@ -649,22 +646,40 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         onExternalLoadMore={() => {
           void persistedExternalMemoriesQuery.fetchNextPage();
         }}
-        importDialogOpen={importDialogOpen}
-        onImportDialogOpenChange={(open) => pageStore.setImportDialogOpen(open)}
+        importDialogOpen={pageStore.importDialogOpen}
+        onImportDialogOpenChange={(open) => {
+          if (open) pageStore.openImportDialog();
+          else pageStore.closeDialog("import");
+        }}
         createForm={createForm}
         onCreateFormChange={(form) => pageStore.setCreateForm(form)}
         createErrors={createErrors}
         isCreating={createMemory.isPending}
         onSubmitCreateMemory={submitCreateMemory}
-        onCreateMemory={() => pageStore.setCreateDialogOpen(true)}
+        onCreateMemory={() => pageStore.openCreateDialog()}
         onImportMemory={() => pageStore.openImportDialog()}
-        onRenameMemory={(memory) => pageStore.setEditingMemory(memory)}
-        onDeleteMemory={(memory) => pageStore.setDeletingMemory(memory)}
+        onRenameMemory={(memory) =>
+          pageStore.openEditDialog({
+            id: memory.id,
+            name: memory.name,
+            description: memory.descriptionValue,
+            sourceLocales: memory.sourceLocales,
+            sourceLocale: memory.sourceLocale,
+            targetLocales: memory.targetLocales,
+          })
+        }
+        onDeleteMemory={(memory) =>
+          pageStore.openDeleteDialog({
+            id: memory.id,
+            name: memory.name,
+            entryCount: memory.segmentCount ?? 0,
+          })
+        }
       />
       <CreateMemoryDialog
         organizationSlug={organizationSlug}
         open={pageStore.createDialogOpen}
-        onClose={() => pageStore.setCreateDialogOpen(false)}
+        onClose={() => pageStore.closeDialog("create")}
         onCreated={(memoryId) =>
           router.push(`/org/${organizationSlug}/translation-memories/${memoryId}`)
         }
@@ -672,32 +687,13 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
       />
       <MemoryDetailsDialog
         organizationSlug={organizationSlug}
-        memory={
-          editingMemory
-            ? {
-                id: editingMemory.id,
-                name: editingMemory.name,
-                description: editingMemory.descriptionValue,
-                sourceLocales: editingMemory.sourceLocales,
-                sourceLocale: editingMemory.sourceLocale,
-                targetLocales: editingMemory.targetLocales,
-              }
-            : null
-        }
-        onClose={() => pageStore.setEditingMemory(null)}
+        memory={pageStore.editingMemory}
+        onClose={() => pageStore.closeDialog("edit")}
       />
       <DeleteMemoryDialog
         organizationSlug={organizationSlug}
-        memory={
-          deletingMemory
-            ? {
-                id: deletingMemory.id,
-                name: deletingMemory.name,
-                entryCount: deletingMemory.segmentCount ?? 0,
-              }
-            : null
-        }
-        onClose={() => pageStore.setDeletingMemory(null)}
+        memory={pageStore.deletingMemory}
+        onClose={() => pageStore.closeDialog("delete")}
       />
     </>
   );

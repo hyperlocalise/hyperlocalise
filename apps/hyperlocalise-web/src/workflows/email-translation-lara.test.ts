@@ -10,9 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vite-plus/test";
 
 const run = vi.hoisted(() => ({
+  configs: [] as string[],
   entry: {} as object,
   exitCode: 0,
   unsupported: [] as string[],
@@ -41,7 +42,9 @@ vi.mock("@/lib/vercel-sandbox-config", () => ({
 vi.mock("@vercel/sandbox", () => ({
   Sandbox: {
     get: vi.fn(async () => ({
-      writeFiles: vi.fn(),
+      writeFiles: vi.fn(async (files: { content: string | Buffer }[]) => {
+        run.configs.push(...files.map(({ content }) => String(content)));
+      }),
       readFileToBuffer: vi.fn(async () => Buffer.from('{"hi":"Bonjour"}')),
       runCommand: vi.fn(async ({ args }: { args: string[] }) => {
         run.commands.push(args.join(" "));
@@ -76,6 +79,8 @@ vi.mock("@/lib/translation/lara-file-translation", async (importOriginal) => ({
   unsupportedEngineLocales: vi.fn(async () => run.unsupported),
 }));
 
+import { OwnKeyEngineClient } from "@/lib/providers/machine-translation/own-key-engine-client";
+import { MachineTranslationError } from "@/lib/providers/machine-translation/machine-translation-error";
 import type { EmailAgentTask } from "@/lib/workflow/types";
 
 import { emailTranslationWorkflow } from "./email-translation";
@@ -98,6 +103,8 @@ const task: EmailAgentTask = {
 };
 
 describe("an emailed file on Lara", () => {
+  let detectLanguage: MockInstance<OwnKeyEngineClient["detectLanguage"]>;
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("LARA_ACCESS_KEY_ID", "lara-id");
@@ -109,10 +116,14 @@ describe("an emailed file on Lara", () => {
       credential: { managed: true, provider: "lara", engineId: "lara" },
       output: "",
       commands: [],
+      configs: [],
     });
+    detectLanguage = vi.spyOn(OwnKeyEngineClient.prototype, "detectLanguage");
+    detectLanguage.mockResolvedValue("pt");
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllEnvs();
   });
 
@@ -146,6 +157,38 @@ describe("an emailed file on Lara", () => {
     const [[succeeded]] = steps.markEmailTranslationJobSucceeded.mock.calls;
     expect(succeeded.laraCharacters ?? null).toBeNull();
     expect(succeeded.tokenUsage).toBeNull();
+  });
+
+  it("asks DeepL for the language of a file whose email does not name it", async () => {
+    run.credential = { managed: false, provider: "deepl", apiKey: "key:fx" };
+
+    await emailTranslationWorkflow(task);
+
+    expect(detectLanguage).toHaveBeenCalledExactlyOnceWith("Hi there");
+    expect(run.configs.join("\n")).toContain('source: "pt"');
+  });
+
+  it("does not ask when the email names the language, or for Lara, which finds it out", async () => {
+    await emailTranslationWorkflow(task);
+    expect(run.configs.join("\n")).toContain('source: "auto"');
+
+    run.credential = { managed: false, provider: "deepl", apiKey: "key:fx" };
+    await emailTranslationWorkflow({
+      ...task,
+      parameters: { translate: { ...task.parameters.translate, sourceLocale: "de" } },
+    });
+    expect(run.configs.join("\n")).toContain('source: "de"');
+    expect(detectLanguage).not.toHaveBeenCalled();
+  });
+
+  it("says so when DeepL refuses the key as it is asked for the language", async () => {
+    run.credential = { managed: false, provider: "deepl", apiKey: "key:fx" };
+    detectLanguage.mockRejectedValue(new MachineTranslationError("mt_auth_failed", "refused"));
+
+    await expect(emailTranslationWorkflow(task)).rejects.toThrow(
+      "refused this workspace's API key",
+    );
+    expect(run.commands.some((command) => command.includes("hl run"))).toBe(false);
   });
 
   it("says that DeepL refused the workspace's key", async () => {
