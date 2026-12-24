@@ -250,7 +250,7 @@ export function entryButton(page: Page, sourceText: string) {
 
 /** An entry in the list, with its translation. */
 export function entryRow(page: Page, sourceText: string) {
-  return page.getByRole("presentation").filter({ has: entryButton(page, sourceText) });
+  return page.getByRole("row").filter({ has: entryButton(page, sourceText) });
 }
 
 // ---------------------------------------------------------------------------------------------
