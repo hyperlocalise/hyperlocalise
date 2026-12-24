@@ -108,25 +108,17 @@ export const dictionaryProjectsPanelMessages = defineMessages({
     id: "3z0ajTtLUN",
     description: "Link to the Projects page from the assign menu",
   },
-  confirmTitle: {
-    defaultMessage: "Remove from {name}?",
-    id: "GPtA6wyRi1",
-    description: "Title of the dialog that confirms removing a dictionary from a project",
-  },
-  confirmDescription: {
+  removedEffect: {
     defaultMessage:
-      "Spellcheck in {project} will start flagging the {count, plural, one {# word} other {# words}} in {dictionary} again. The dictionary and its words are kept, and you can assign it again anytime.",
-    id: "LNERXPigsj",
-    description: "Explains what removing a dictionary from a project does",
+      "Spellcheck flags its {count, plural, one {# word} other {# words}} here again.",
+    id: "XFMTuyrjcC",
+    description:
+      "Shown under a project after the dictionary was removed from it, beside an Undo button",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "iKgGOUeSsY",
-    description: "Keeps the dictionary in the project",
-  },
-  confirm: {
-    defaultMessage: "Remove from project",
-    id: "Kj1Ezpx4YR",
-    description: "Removes the dictionary from the project",
+  undoRemove: {
+    defaultMessage: "Undo removing from {name}",
+    id: "+VetfG7MSG",
+    description:
+      "Name for screen readers of the Undo button after a dictionary was removed from a project",
   },
 });

@@ -260,6 +260,11 @@ describe("GlossaryConceptDetailStore", () => {
       pronunciation: "CHECK-out",
     });
     store.markTermForDeletion(removed.id);
+    // The row stays until Save, with Undo.
+    expect(store.termGroups.flatMap((group) => group.terms)).toHaveLength(2);
+    store.restoreTerm(removed.id);
+    expect(store.buildUpdateBody().deletedTermIds ?? []).toEqual([]);
+    store.markTermForDeletion(removed.id);
     store.startNewTerm("de-DE");
     store.updateNewTermDraft({ term: "Kasse", status: "preferred" });
 
