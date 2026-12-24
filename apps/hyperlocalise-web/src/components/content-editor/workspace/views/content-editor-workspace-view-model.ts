@@ -116,6 +116,7 @@ export function selectSegmentIntelligence(store: Workspace, segmentId: string) {
     glossaryTerms: concordance?.glossaryTerms ?? [],
     glossaryConcepts: concordance?.glossaryConcepts ?? [],
     translationMemoryMatches: concordance?.translationMemoryMatches ?? [],
+    translationMemoryFragments: concordance?.translationMemoryFragments ?? [],
     aiSuggestion: undefined,
     aiReasoning: undefined,
   };
@@ -348,9 +349,10 @@ export function selectViewBadge(store: Workspace, viewId: string): ContentEditor
       if (selectIsConcordanceLoading(store, segment.id)) {
         return null;
       }
-      const matches = selectSegmentIntelligence(store, segment.id).translationMemoryMatches ?? [];
+      const { translationMemoryMatches: matches = [], translationMemoryFragments: fragments = [] } =
+        selectSegmentIntelligence(store, segment.id);
       const hasFullMatch = matches.some((match) => match.matchPercent >= 100);
-      return badge(matches.length, hasFullMatch ? "success" : "count");
+      return badge(matches.length + fragments.length, hasFullMatch ? "success" : "count");
     }
     case "glossary":
       // The Glossary panel lists concepts only, so the count does too.

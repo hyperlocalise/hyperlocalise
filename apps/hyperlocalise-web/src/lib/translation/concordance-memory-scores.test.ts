@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import "dotenv/config";
+import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
@@ -148,6 +149,70 @@ describe("content editor memory match scores", () => {
     );
     expect(match?.matchPercent).toBe(70);
     expect(match?.matchKind).toBe("fuzzy");
+  });
+
+  it("puts the string's own tags into a match, keeps its score, and names what the memory has", async () => {
+    const { organization, project } = await createProjectWithMemory();
+
+    const concordance = await loadContentEditorSegmentConcordance({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceText: "<b>Save your changes</b>",
+    });
+
+    const match = concordance.translationMemoryMatches.find(
+      (candidate) => candidate.sourceText === "Save your changes",
+    );
+    expect(match).toMatchObject({
+      targetText: "<b>Enregistrez vos modifications</b>",
+      originalTargetText: "Enregistrez vos modifications",
+    });
+    expect(match!.matchPercent).toBeLessThan(100);
+    const other = concordance.translationMemoryMatches.find(
+      (candidate) => candidate.sourceText === "Save all your changes",
+    );
+    expect(other).not.toHaveProperty("originalTargetText");
+  });
+
+  it("finds an entry with other numbers among many with the same words", async () => {
+    const { organization, project } = await createProjectWithMemory();
+    const [entry] = await db
+      .select({ memoryId: schema.projectMemories.memoryId })
+      .from(schema.projectMemories)
+      .where(eq(schema.projectMemories.projectId, project.id));
+    const texts = [
+      ["Order 1027 shipped", "Commande 1027 expédiée"],
+      ...Array.from({ length: 30 }, (_, index) => [
+        `Order shipped, order shipped and order shipped to the wrong address ${index}`,
+        `Commande ${index}`,
+      ]),
+    ];
+    await db.insert(schema.memoryEntries).values(
+      texts.map(([sourceText, targetText]) => ({
+        memoryId: entry!.memoryId,
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        sourceText: sourceText!,
+        normalizedSourceText: normalizeTranslationMemorySourceText(sourceText!),
+        targetText: targetText!,
+        reviewStatus: "approved" as const,
+      })),
+    );
+
+    const concordance = await loadContentEditorSegmentConcordance({
+      organizationId: organization.id,
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceText: "Order 5512 shipped",
+    });
+    expect(concordance.translationMemoryMatches[0]).toMatchObject({
+      sourceText: "Order 1027 shipped",
+      targetText: "Commande 5512 expédiée",
+      originalTargetText: "Commande 1027 expédiée",
+    });
   });
 
   it("takes the memory's match penalty off, so no match is exact or in context", async () => {

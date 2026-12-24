@@ -27,6 +27,7 @@ import type {
   ContentEditorSegmentCommentInput,
   ContentEditorSegmentIntelligence,
   ContentEditorSegmentStatus,
+  ContentEditorTranslationMemoryFragment,
   ContentEditorTranslationMemoryMatch,
   ContentEditorWorkspaceShell,
 } from "./types";
@@ -48,6 +49,7 @@ export interface ContentEditorSegmentConcordanceResult {
   glossaryTerms: ContentEditorGlossaryTerm[];
   glossaryConcepts?: ContentEditorGlossaryConcept[];
   translationMemoryMatches: ContentEditorTranslationMemoryMatch[];
+  translationMemoryFragments?: ContentEditorTranslationMemoryFragment[];
 }
 
 export type ContentEditorSegmentVisualContextResult = ContentEditorVisualContext;

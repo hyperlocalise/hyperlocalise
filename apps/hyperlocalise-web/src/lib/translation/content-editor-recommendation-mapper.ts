@@ -51,7 +51,8 @@ export function mapCatConcordanceForAiRecommendation(
       })),
     translationMemoryMatches: concordance.translationMemoryMatches.map((match) => ({
       sourceText: match.sourceText,
-      targetText: match.targetText,
+      // The pair as the memory has it, so the two texts agree.
+      targetText: match.originalTargetText ?? match.targetText,
       targetLocale,
     })),
   };
