@@ -13,17 +13,14 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import {
-  ArrowsClockwiseIcon,
-  GaugeIcon,
-  HandGrabbingIcon,
-  ListNumbersIcon,
-  MagicWandIcon,
-  UserIcon,
-} from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
+import {
+  taskAssignmentModeOptions,
+  taskAutoStrategyOptions,
+} from "@/components/task-audience/task-assignment-options";
+import { taskAssignmentOptionsMessages } from "@/components/task-audience/task-assignment-options.messages";
 import {
   isTaskAudienceRole,
   TaskAudienceList,
@@ -47,52 +44,6 @@ const MAX_ENTRIES = 50;
 const MAX_CLAIM_WITHIN_HOURS = 24 * 30;
 
 const NO_CHOICES: TaskAudienceChoices = { people: [], teams: [] };
-
-function modeOptions(intl: IntlShape) {
-  return [
-    {
-      value: "direct",
-      label: intl.formatMessage(messages.modeDirect),
-      description: intl.formatMessage(messages.modeDirectHint),
-      icon: <UserIcon aria-hidden className="size-4" />,
-    },
-    {
-      value: "claim",
-      label: intl.formatMessage(messages.modeClaim),
-      description: intl.formatMessage(messages.modeClaimHint),
-      icon: <HandGrabbingIcon aria-hidden className="size-4" />,
-    },
-    {
-      value: "auto",
-      label: intl.formatMessage(messages.modeAuto),
-      description: intl.formatMessage(messages.modeAutoHint),
-      icon: <MagicWandIcon aria-hidden className="size-4" />,
-    },
-  ] as const;
-}
-
-function strategyOptions(intl: IntlShape) {
-  return [
-    {
-      value: "least_busy",
-      label: intl.formatMessage(messages.strategyLeastBusy),
-      description: intl.formatMessage(messages.strategyLeastBusyHint),
-      icon: <GaugeIcon aria-hidden className="size-4" />,
-    },
-    {
-      value: "round_robin",
-      label: intl.formatMessage(messages.strategyRoundRobin),
-      description: intl.formatMessage(messages.strategyRoundRobinHint),
-      icon: <ArrowsClockwiseIcon aria-hidden className="size-4" />,
-    },
-    {
-      value: "first",
-      label: intl.formatMessage(messages.strategyFirst),
-      description: intl.formatMessage(messages.strategyFirstHint),
-      icon: <ListNumbersIcon aria-hidden className="size-4" />,
-    },
-  ] as const;
-}
 
 /**
  * A manager changes who a task is for: one person, the first of some people and teams to claim
@@ -195,8 +146,13 @@ export function TaskAudienceDialog({
   });
 
   const nobodyChosen = mode !== "direct" && audience.length === 0;
-  const modes = modeOptions(intl);
-  const strategies = strategyOptions(intl);
+  const { direct, claim, auto } = taskAssignmentModeOptions(intl);
+  const modes = [
+    { ...direct, description: intl.formatMessage(messages.modeDirectHint) },
+    claim,
+    auto,
+  ] as const;
+  const strategies = taskAutoStrategyOptions(intl);
 
   return (
     <FormDialog
@@ -226,11 +182,11 @@ export function TaskAudienceDialog({
       </OptionRow>
       {mode === "auto" ? (
         <OptionRow
-          label={<FormattedMessage {...messages.strategyLabel} />}
+          label={<FormattedMessage {...taskAssignmentOptionsMessages.strategyLabel} />}
           help={strategies.find((option) => option.value === strategy)?.description}
         >
           <OptionSelect
-            label={intl.formatMessage(messages.strategyLabel)}
+            label={intl.formatMessage(taskAssignmentOptionsMessages.strategyLabel)}
             value={strategy}
             options={strategies}
             disabled={save.isPending}
@@ -240,20 +196,24 @@ export function TaskAudienceDialog({
       ) : null}
       {mode !== "direct" ? (
         <>
-          <OptionRow label={<FormattedMessage {...messages.assigneesLabel} />}>
+          <OptionRow label={<FormattedMessage {...taskAssignmentOptionsMessages.assigneesLabel} />}>
             <TaskAudienceList
               value={audience}
               choices={choicesQuery.data ?? NO_CHOICES}
               max={MAX_ENTRIES}
               loading={choicesQuery.isPending}
-              error={choicesQuery.isError ? intl.formatMessage(messages.choicesFailed) : null}
+              error={
+                choicesQuery.isError
+                  ? intl.formatMessage(taskAssignmentOptionsMessages.choicesFailed)
+                  : null
+              }
               disabled={save.isPending}
               onValueChange={setAudience}
             />
           </OptionRow>
           <OptionRow
-            label={<FormattedMessage {...messages.claimWithinLabel} />}
-            help={<FormattedMessage {...messages.claimWithinHelp} />}
+            label={<FormattedMessage {...taskAssignmentOptionsMessages.claimWithinLabel} />}
+            help={<FormattedMessage {...taskAssignmentOptionsMessages.claimWithinHelp} />}
             error={
               hoursWrong
                 ? intl.formatMessage(messages.claimWithinWrong, { max: MAX_CLAIM_WITHIN_HOURS })
@@ -261,11 +221,11 @@ export function TaskAudienceDialog({
             }
           >
             <OptionInput
-              label={intl.formatMessage(messages.claimWithinLabel)}
+              label={intl.formatMessage(taskAssignmentOptionsMessages.claimWithinLabel)}
               value={claimWithin}
               icon={<InboxIcon />}
               inputMode="numeric"
-              placeholder={intl.formatMessage(messages.claimWithinNever)}
+              placeholder={intl.formatMessage(taskAssignmentOptionsMessages.claimWithinNever)}
               invalid={hoursWrong}
               disabled={save.isPending}
               onValueChange={setClaimWithin}

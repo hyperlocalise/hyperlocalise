@@ -26,6 +26,7 @@ import { taskAnswerMessages } from "@/app/[lang]/(authenticated)/org/[organizati
 import { taskAudienceListMessages } from "@/components/task-audience/task-audience-list.messages";
 import { taskAudienceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-audience-dialog.messages";
 import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
+import { taskAssignmentOptionsMessages } from "@/components/task-audience/task-assignment-options.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
@@ -48,9 +49,11 @@ import {
   readChain,
   readTemplate,
   saveTemplateDialog,
+  stepModeField,
   submitCreateJob,
   switchTo,
   templatePicker,
+  templateStep,
   type Teammate,
 } from "../helpers/job-template-fixture";
 import { createTeam, moveToTeam } from "../helpers/library-fixture";
@@ -154,7 +157,7 @@ describe("a task given out automatically", () => {
       const dialog = await openNewTemplate(page, project.organizationSlug, TEMPLATE_NAME);
       await assignStep(page, dialog, 1, eve);
       await autoAssignStep(page, dialog, 2, {
-        strategy: jobTemplateAssignmentFieldsMessages.strategyLeastBusy,
+        strategy: taskAssignmentOptionsMessages.strategyLeastBusy,
         people: [ana, ben],
       });
       await saveTemplateDialog(dialog);
@@ -406,9 +409,7 @@ describe("who a task is offered to", () => {
       for (const index of [1, 2]) {
         await chooseOption(
           page,
-          templateDialog
-            .getByLabel(uiText(jobTemplateAssignmentFieldsMessages.modeLabel), { exact: true })
-            .nth(index - 1),
+          stepModeField(templateStep(templateDialog, index)),
           uiText(jobTemplateAssignmentFieldsMessages.modeAtApply),
         );
       }
@@ -428,19 +429,20 @@ describe("who a task is offered to", () => {
       for (const [index, [step, person]] of steps.entries()) {
         await chooseOption(
           page,
-          dialog.getByLabel(
-            uiText(createJobHumanStepsSectionMessages.stepAssignmentLabel, { step: uiText(step) }),
-            { exact: true },
-          ),
-          uiText(jobTemplateAssignmentFieldsMessages.modeDirect),
+          dialog.getByRole("combobox", {
+            name: uiText(createJobHumanStepsSectionMessages.stepAssignmentLabel, {
+              step: uiText(step),
+            }),
+            exact: true,
+          }),
+          uiText(taskAssignmentOptionsMessages.modeDirect),
         );
-        await chooseOption(
-          page,
-          dialog
-            .getByLabel(uiText(jobTemplateAssignmentFieldsMessages.personLabel), { exact: true })
-            .nth(index),
-          person.displayName,
-        );
+        await propertyField(dialog, uiText(jobTemplateAssignmentFieldsMessages.personLabel))
+          .nth(index)
+          .click();
+        const option = page.getByRole("option").filter({ hasText: person.displayName });
+        await option.click();
+        await option.waitFor({ state: "hidden" });
       }
       await submitCreateJob(dialog);
       await dialog.waitFor({ state: "hidden", timeout: 60_000 });
@@ -478,7 +480,7 @@ describe("who a task is offered to", () => {
       await chooseOption(
         page,
         dialog.getByRole("combobox", { name: uiText(taskAudienceDialogMessages.modeLabel) }),
-        uiText(taskAudienceDialogMessages.modeClaim),
+        uiText(taskAssignmentOptionsMessages.modeClaim),
       );
       await toggleProperties(dialog, uiText(taskAudienceListMessages.name), ["French team"]);
       await propertyField(
