@@ -39,7 +39,6 @@ import {
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
 import { PageShell } from "@/components/ui/page-shell";
 import { bindAssistantSession } from "./automation-assistant-api";
-import { AUTOMATION_ASSISTANT_PAGE_CLASS } from "./automation-assistant-panel";
 import { useAssistantUndoSteps } from "./automation-assistant-undo-steps";
 import { AutomationShortcutAffordance, ShortcutHintAnchor } from "./automation-shortcut-hint";
 import { useAutomationPowerShortcuts } from "./use-automation-power-shortcuts";
@@ -235,7 +234,7 @@ export function AutomationsNewPageContent({
     <PageShell
       ref={rootRef}
       // With the assistant offered the page is two panes that fill the app's content area.
-      className={assistantEnabled ? AUTOMATION_ASSISTANT_PAGE_CLASS : "max-w-5xl"}
+      layout={assistantEnabled ? "panes" : "column"}
       data-undo-root="automation"
       data-testid="page-automation-new"
     >

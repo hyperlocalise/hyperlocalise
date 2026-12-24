@@ -14,6 +14,8 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { expect } from "storybook/test";
+
 import { Box } from "./layout/box";
 import { PageHeader } from "./page-header";
 import { PageShell } from "./page-shell";
@@ -38,7 +40,10 @@ const meta = {
     ),
     spacing: "2u",
   },
-  argTypes: { children: { control: false } },
+  argTypes: {
+    layout: { control: "inline-radio", options: ["full", "column", "panes"] },
+    children: { control: false },
+  },
 } satisfies Meta<typeof PageShell>;
 
 export default meta;
@@ -46,6 +51,41 @@ type Story = StoryObj<typeof meta>;
 
 /** Put a `PageHeader` first, then the parts of the page. */
 export const Default: Story = {};
+
+/** `column` stops at 1024px, for one long form. */
+export const Column: Story = { args: { layout: "column" } };
+
+/** `panes` fills the content area to its edges, and each pane scrolls by itself. */
+export const Panes: Story = {
+  args: {
+    layout: "panes",
+    children: (
+      <Box display="flex" minHeight="0" flexSize="grow">
+        <Box flexSize="fill" overflow="scrollY" padding="3u">
+          <Text>The form</Text>
+        </Box>
+        <Box flexSize="fixed" overflow="scrollY" padding="3u" background="faint">
+          <Text>The assistant</Text>
+        </Box>
+      </Box>
+    ),
+  },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    // The padding of the app's content area.
+    (Story) => (
+      <div className="flex h-80 flex-col px-4 py-4 sm:px-6 lg:px-8">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    const page = canvas.getByRole("main");
+    await expect(page.getBoundingClientRect().width).toBe(
+      canvasElement.ownerDocument.documentElement.clientWidth,
+    );
+  },
+};
 
 /** `3u` for a page of large cards. */
 export const Spacious: Story = { args: { spacing: "3u" } };

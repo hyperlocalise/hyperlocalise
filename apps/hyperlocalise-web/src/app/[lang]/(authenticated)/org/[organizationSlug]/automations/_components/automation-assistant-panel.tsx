@@ -438,14 +438,6 @@ export function AutomationAssistantOpenButton() {
   );
 }
 
-/**
- * What an automation page gives its shell when the assistant is offered: the page fills the
- * app's content area edge to edge and does not scroll, so the form and the panel can each be a
- * pane of their own. It undoes the content area's padding, which the form's pane puts back.
- */
-export const AUTOMATION_ASSISTANT_PAGE_CLASS =
-  "-mx-4 -my-4 w-auto min-h-0 flex-1 gap-0 overflow-hidden sm:-mx-6 lg:-mx-8";
-
 /** Below this much room the form would be too narrow beside the panel, so the panel is a sheet. */
 const FORM_SIDE_BY_SIDE_MIN_WIDTH_PX = 960;
 
@@ -509,8 +501,8 @@ export function AutomationAssistantSidePanel({ minRowWidth }: { minRowWidth: num
 /**
  * Lays an automation page out as two panes: the form, which scrolls by itself, and the assistant
  * attached to the right edge at full height while it is open. Where the page has no room for
- * both, the panel is a sheet from the right edge. The page must carry
- * `AUTOMATION_ASSISTANT_PAGE_CLASS`.
+ * both, the panel is a sheet from the right edge. It goes in a
+ * `PageShell layout="panes"`.
  */
 export function AutomationAssistantLayout({ children }: { children: ReactNode }) {
   return (
