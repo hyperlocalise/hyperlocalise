@@ -75,6 +75,7 @@ export function ProjectFileActionDialogs({
         projectId={actions.projectId}
         sourcePaths={actions.nativeSourcePaths}
         initialSourcePath={file.sourcePath}
+        sourceLocale={actions.sourceLocale}
         targetLocales={actions.targetLocales}
         branch={actions.branch}
         deliveryRequirement={deliveryRequirement}

@@ -194,6 +194,8 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
   fileStorageAdapter?: FileStorageAdapter;
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
+  /** Write a pseudo-translation of the source text instead of the translations. */
+  pseudo?: boolean;
   /** Only approved translations; others are written as untranslated. */
   approvedTranslationsOnly?: boolean;
   /** Leave untranslated strings out instead of keeping their source text. */
@@ -230,6 +232,7 @@ export async function loadProjectSourceFormatTranslationDownload(input: {
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
     branchName: input.branchName,
+    pseudo: input.pseudo,
   });
   if (translations.loadedKeyCount === 0) {
     // The JSON download reports a file without strings.
