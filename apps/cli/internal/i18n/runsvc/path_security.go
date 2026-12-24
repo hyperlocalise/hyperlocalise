@@ -2,6 +2,7 @@ package runsvc
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -198,6 +199,9 @@ func (s *Service) readProjectFile(path string) ([]byte, error) {
 	if err := s.validateProjectPath(path); err != nil {
 		return nil, err
 	}
+	if s.pseudo != nil && s.pseudo.isStale(path) {
+		return nil, &fs.PathError{Op: "open", Path: path, Err: fs.ErrNotExist}
+	}
 	return s.readFile(path)
 }
 
@@ -205,5 +209,11 @@ func (s *Service) writeProjectFile(path string, content []byte) error {
 	if err := s.validateProjectPath(path); err != nil {
 		return err
 	}
-	return s.writeFile(path, content)
+	if err := s.writeFile(path, content); err != nil {
+		return err
+	}
+	if s.pseudo != nil {
+		s.pseudo.wrote(path)
+	}
+	return nil
 }

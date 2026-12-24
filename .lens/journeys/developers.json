@@ -63,6 +63,11 @@
         },
         { "id": "dev.branch", "title": "Work with a version branch", "who": "Developer" },
         { "id": "dev.local", "title": "Send local translations for review", "who": "Developer" },
+        {
+          "id": "dev.pseudo",
+          "title": "Write pseudo-translated files to test layouts",
+          "who": "Developer"
+        },
         { "id": "dev.dry", "title": "See what would happen first", "who": "Developer" },
         { "id": "dev.wrong", "title": "A wrong key", "who": "Developer" },
         { "id": "dev.old", "title": "Older releases keep working", "who": "Developer" },

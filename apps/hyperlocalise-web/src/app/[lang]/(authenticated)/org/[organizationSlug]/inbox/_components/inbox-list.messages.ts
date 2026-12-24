@@ -212,6 +212,11 @@ export const inboxListMessages = defineMessages({
     id: "41BeFKAs2T",
     description: "Inbox type filter that shows decisions on proposed glossary terms",
   },
+  filterTypeApprovals: {
+    defaultMessage: "Approvals",
+    id: "PkFIFuhJHr",
+    description: "Inbox type filter that shows workflows waiting for the reader to approve them",
+  },
   showNeedsYou: {
     defaultMessage: "Show what needs you",
     id: "ZvHQKSXqXG",
