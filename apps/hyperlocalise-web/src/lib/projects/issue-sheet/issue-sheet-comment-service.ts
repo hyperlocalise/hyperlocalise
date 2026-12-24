@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 
 import { isOrganizationAdminRole } from "@/api/auth/policy";
 import { buildAccessibleProjectsWhere } from "@/api/auth/team-access";
@@ -20,6 +20,7 @@ import { isLegacyIssueUuid } from "@/lib/projects/issue-identifier/project-issue
 import type { IssueCommentAuthorKind } from "@/lib/database/schema/issue-sheet";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
+import { recordQueryChanges } from "@/lib/sync/query-changes";
 
 import { AGENT_DISPLAY_NAME } from "./issue-comment-agent";
 import { issueNotificationService } from "./issue-notification-service";
@@ -365,6 +366,13 @@ export class IssueSheetCommentService extends ProjectServiceBase {
             : commentPathSegmentSql,
         })
         .where(eq(schema.issueSheetComments.id, inserted.id));
+      await recordQueryChanges(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        actor: { actorKind: "user", actorUserId: input.actorUserId },
+        kind: "query_reply",
+        ids: [inserted.id],
+      });
 
       const [row] = await tx
         .select(issueSheetCommentSelect)
@@ -487,15 +495,24 @@ export class IssueSheetCommentService extends ProjectServiceBase {
       return { ok: false, error: mentionError };
     }
 
-    await this.database
-      .update(schema.issueSheetComments)
-      .set({
-        body: input.body.body,
-        mentionedUserIds,
-        mentionedIssueIds,
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.issueSheetComments.id, existing.id));
+    await this.database.transaction(async (tx) => {
+      await tx
+        .update(schema.issueSheetComments)
+        .set({
+          body: input.body.body,
+          mentionedUserIds,
+          mentionedIssueIds,
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.issueSheetComments.id, existing.id));
+      await recordQueryChanges(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        actor: { actorKind: "user", actorUserId: input.actorUserId },
+        kind: "query_reply",
+        ids: [existing.id],
+      });
+    });
 
     const [row] = await this.database
       .select(issueSheetCommentSelect)
@@ -584,9 +601,37 @@ export class IssueSheetCommentService extends ProjectServiceBase {
       return { ok: false, error: { code: "forbidden" } };
     }
 
-    await this.database
-      .delete(schema.issueSheetComments)
-      .where(eq(schema.issueSheetComments.id, existing.id));
+    await this.database.transaction(async (tx) => {
+      // The database deletes the replies under it too. Their paths start with this one's.
+      const comments = schema.issueSheetComments;
+      const [current] = await tx
+        .select({ path: comments.path })
+        .from(comments)
+        .where(eq(comments.id, existing.id))
+        .for("update");
+      if (!current) return;
+      const thread = await tx
+        .select({ id: comments.id })
+        .from(comments)
+        .where(
+          and(
+            eq(comments.issueId, issueId),
+            or(
+              eq(comments.id, existing.id),
+              sql`starts_with(${comments.path}, ${`${current.path}.`})`,
+            ),
+          ),
+        );
+      await tx.delete(comments).where(eq(comments.id, existing.id));
+      await recordQueryChanges(tx, {
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        actor: { actorKind: "user", actorUserId: input.actorUserId },
+        kind: "query_reply",
+        ids: thread.map(({ id }) => id),
+        deleted: true,
+      });
+    });
 
     this.log.debug(
       {

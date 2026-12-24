@@ -187,13 +187,13 @@ export function NotifySendFields({
               onChange({ mode: "gather", minutes: clampMinutes(Number(event.target.value)) });
             }}
           />
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.gatherHelp} values={{ minutes: send.minutes }} />
           </Text>
         </Box>
       ) : null}
       {send?.mode === "hourly" ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.hourlyHelp} />
         </Text>
       ) : null}
@@ -223,7 +223,7 @@ export function NotifySendFields({
               ))}
             </SelectContent>
           </Select>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             {timeZone ? (
               <FormattedMessage {...messages.dailyHelp} values={{ timeZone }} />
             ) : (

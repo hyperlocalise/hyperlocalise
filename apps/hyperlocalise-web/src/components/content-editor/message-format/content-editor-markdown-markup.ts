@@ -619,6 +619,54 @@ export function recoverMarkdownMarkupTokens(source: string, target: string): str
   return recovered;
 }
 
+function isLinkOpener(literal: string): boolean {
+  return literal === "[" || literal === "![";
+}
+
+function isLinkCloser(literal: string): boolean {
+  return literal.startsWith("](") || literal.startsWith("][");
+}
+
+/**
+ * The form in which the editor saves `target`. Markup gets the source's tokens, apart from links
+ * with an address in the text: a token stands for the source's address, and a translation often
+ * links to the page in its own language. The address of a link that was loaded as a token is not
+ * known here, and shows as a placeholder address.
+ */
+export function protectMarkdownMarkupKeepingLinks(source: string, target: string): string {
+  const tokens = markdownMarkupSpans(source);
+  const delimiters = collectStandardMarkdownDelimiters(target);
+  if (tokens.length === 0 || delimiters.length !== tokens.length) {
+    return target;
+  }
+
+  const kept = new Set<number>();
+  const openers: number[] = [];
+  for (const [index, { literal }] of delimiters.entries()) {
+    if (isLinkOpener(literal)) {
+      openers.push(index);
+    } else if (isLinkCloser(literal)) {
+      const opener = openers.pop();
+      if (!isPlaceholderHref(literal.slice(2, -1))) {
+        kept.add(index);
+        if (opener !== undefined) {
+          kept.add(opener);
+        }
+      }
+    }
+  }
+
+  let protectedText = target;
+  for (let index = delimiters.length - 1; index >= 0; index -= 1) {
+    if (kept.has(index)) {
+      continue;
+    }
+    const { start, end } = delimiters[index]!;
+    protectedText = `${protectedText.slice(0, start)}${tokens[index]!.literal}${protectedText.slice(end)}`;
+  }
+  return protectedText;
+}
+
 /** Shows protected markdown as `[title](url)` when the companion side still has real delimiters. */
 export function formatMarkdownMarkupForDisplay(
   message: string,

@@ -19,6 +19,8 @@ import { toast } from "sonner";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { sendQueryEdit, whenOnline } from "@/lib/harmonia/query-edits";
 
 import { issueDetailPanelMessages as messages } from "./issue-detail-panel.messages";
 import { type IssueDetailIssue, isIssueDetailIssue } from "./issue-detail-utils";
@@ -87,6 +89,7 @@ export function useIssueDetailMutations({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
+  const reads = useHarmoniaReads();
   const requestFailed = intl.formatMessage(messages.updateFailed);
   const deleteFailed = intl.formatMessage(messages.deleteFailed);
   const updateAbortControllersRef = useRef<Set<AbortController>>(new Set());
@@ -136,7 +139,27 @@ export function useIssueDetailMutations({
   };
 
   const updateIssue = useMutation({
+    // Without this a status set offline would wait in the page, and be lost with it.
+    networkMode: reads ? "always" : "online",
     mutationFn: async (patch: Record<string, unknown>) => {
+      // The page may be open under the query's identifier.
+      const current = queryClient.getQueryData<IssueDetailIssue>(
+        issueDetailQueryKey(organizationSlug, projectId, issueId),
+      );
+      const { status, ...otherFields } = patch;
+      if (
+        current &&
+        typeof status === "string" &&
+        Object.keys(otherFields).length === 0 &&
+        reads?.canEditQueries(projectId)
+      ) {
+        const value = { queryId: current.id, status };
+        await sendQueryEdit(reads, projectId, { case: "setQueryStatus", value }, (error) =>
+          toast.error(error.message),
+        );
+        return { issue: { ...current, status } };
+      }
+      await whenOnline();
       const controller = new AbortController();
       trackAbortController(updateAbortControllersRef.current, controller);
       try {

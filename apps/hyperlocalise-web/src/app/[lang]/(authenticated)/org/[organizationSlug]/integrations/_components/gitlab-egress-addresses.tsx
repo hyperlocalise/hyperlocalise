@@ -56,7 +56,7 @@ export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: 
       <Text size="small" weight="medium">
         <FormattedMessage {...messages.egressTitle} />
       </Text>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.egressHint} />
       </Text>
       {egressQuery.isPending ? (

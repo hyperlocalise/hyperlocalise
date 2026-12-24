@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "main.go",
         "metrics.go",
+        "plan.go",
         "server.go",
         "settings.go",
         "tracing.go",
@@ -12,6 +13,7 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/harmonia",
     visibility = ["//visibility:private"],
     deps = [
+        "//internal/autumn",
         "//internal/browserorigin",
         "//internal/dbtrace",
         "//internal/harmonia",
@@ -42,7 +44,10 @@ go_binary(
 
 go_test(
     name = "harmonia_test",
-    srcs = ["main_test.go"],
+    srcs = [
+        "main_test.go",
+        "plan_test.go",
+    ],
     embed = [":harmonia_lib"],
     deps = [
         "//internal/harmoniafeed",

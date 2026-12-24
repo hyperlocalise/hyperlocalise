@@ -796,7 +796,7 @@ export function WorkspaceAutomationSanitySettings({
             {errors.sanityDocumentTypes}
           </Text>
         ) : form.sanityDataset ? (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...connectorSettingsMessages.documentTypesHint} />
           </Text>
         ) : null}
@@ -855,12 +855,12 @@ export function WorkspaceAutomationSanitySettings({
                 {(sanityLocalesQuery.isFetching || datasetTypeNamesQuery.isFetching) && <Spinner />}
               </Row>
               {!form.sanityDataset ? (
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...connectorSettingsMessages.previewNeedsDataset} />
                 </Text>
               ) : localeCatalogPreviewLocales.length > 0 ? (
                 <>
-                  <Text size="xsmall" tone="subtle">
+                  <Text size="small" tone="subtle">
                     <FormattedMessage
                       {...connectorSettingsMessages.localesPreviewFields}
                       values={{
@@ -906,7 +906,7 @@ export function WorkspaceAutomationSanitySettings({
                   </List>
                 </>
               ) : (
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage
                     {...(isDefaultLocaleCatalog(form)
                       ? connectorSettingsMessages.localesPreviewEmptyDefault
@@ -932,7 +932,7 @@ export function WorkspaceAutomationSanitySettings({
               constrainChildren={false}
               width="auto"
             >
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...connectorSettingsMessages.localesCollectionHint} />
               </Text>
               {!isDefaultLocaleCatalog(form) ? (
@@ -999,7 +999,7 @@ export function WorkspaceAutomationSanitySettings({
                     }
                   />
                 )}
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage
                     {...connectorSettingsMessages.documentTypeHint}
                     values={{ code: (chunks) => <code className="text-xs">{chunks}</code> }}
@@ -1032,7 +1032,7 @@ export function WorkspaceAutomationSanitySettings({
                     onChange({ ...form, sanityLocaleCatalogTagField: tagField })
                   }
                 />
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage
                     {...connectorSettingsMessages.languageTagFieldHint}
                     values={{ code: (chunks) => <code className="text-xs">{chunks}</code> }}
@@ -1065,7 +1065,7 @@ export function WorkspaceAutomationSanitySettings({
                     onChange({ ...form, sanityLocaleCatalogTitleField: titleField })
                   }
                 />
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...connectorSettingsMessages.displayNameFieldHint} />
                 </Text>
               </Rows>
@@ -1123,17 +1123,17 @@ export function WorkspaceAutomationSanitySettings({
             {errors.sanitySourceLocale}
           </Text>
         ) : (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             {localeSourceDescription(intl, resolvedLocaleSource, languageOptions.length)}
           </Text>
         )}
         {!errors.sanitySourceLocale ? (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...connectorSettingsMessages.sanitySourceLocaleHint} />
           </Text>
         ) : null}
         {localeMappingRows.length > 0 ? (
-          <List size="xsmall" tone="subtle" spacing="0.5u">
+          <List size="small" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => {
               const unsupportedTypes = unsupportedTypesForSanityLocale(row.sanityLocale);
               return (

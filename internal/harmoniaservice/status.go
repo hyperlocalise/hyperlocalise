@@ -23,13 +23,19 @@ const (
 )
 
 // Scopes serves the kinds of scope besides files.
-func Scopes(files Authorizer, statuses *StatusWatcher) map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource {
+func Scopes(files Authorizer, statuses *StatusWatcher, queriesAllowed PlanCheck) map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource {
 	return map[harmoniav1.ScopeKind]harmoniagateway.ScopeSource{
 		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_STATUS: {
 			Authorizer: StatusAuthorizer{Files: files},
 			Store:      StatusStore{Pool: files.Pool},
 			Kinds:      []harmoniafeed.EntityKind{kindJob, kindQARun, kindSourceImport},
 			Watch:      statuses.Watch,
+		},
+		harmoniav1.ScopeKind_SCOPE_KIND_PROJECT_QUERIES: {
+			Authorizer: QueryAuthorizer{Files: files, Allowed: queriesAllowed},
+			Store:      QueryStore{Pool: files.Pool},
+			Kinds:      []harmoniafeed.EntityKind{harmoniafeed.KindQuery, harmoniafeed.KindQueryReply},
+			Family:     harmoniafeed.FamilyQueries,
 		},
 	}
 }

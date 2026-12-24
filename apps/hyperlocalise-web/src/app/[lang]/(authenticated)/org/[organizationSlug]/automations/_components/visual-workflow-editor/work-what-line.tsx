@@ -292,7 +292,7 @@ function PatternList({
         <FormattedMessage {...messages.addPattern} />
       </Button>
       {syntax === "glob" ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.filesPatternsHint} />
         </Text>
       ) : null}
@@ -565,7 +565,7 @@ function LocaleChecklist({
           <FormattedMessage {...messages.languagesCodeInvalid} values={{ value: rejected }} />
         </Text>
       ) : (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.languagesAddCodeHint} />
         </Text>
       )}
@@ -940,11 +940,11 @@ function StringsChoices({
               set({ keys: uniqueEntries(event.target.value.split("\n"), MAX_KEYS, 1000) });
             }}
           />
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.stringsKeysHint} />
           </Text>
         </Box>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.stringsNarrowHint} />
         </Text>
       </Box>
@@ -1023,7 +1023,7 @@ function WorkWhatCount({
         {parts.join(" · ")}
       </p>
       {fromTrigger ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.countTriggerNote} />
         </Text>
       ) : null}
@@ -1193,7 +1193,7 @@ export function WorkWhatLine({
         />
       ) : null}
       {config.kind === "action.run_qa" ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.qaWholeFilesNote} />
         </Text>
       ) : null}
@@ -1235,7 +1235,7 @@ export function WorkWhatConvertButton({
       >
         <FormattedMessage {...messages.convertButton} />
       </Button>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.convertHint} />
       </Text>
     </Box>

@@ -556,6 +556,11 @@ export const aiUsageTabMessages = defineMessages({
     defaultMessage: "Automation Semrush steps",
     description: "AI feature: an automation's Semrush step",
   },
+  feature_workspace_mcp_server_agent: {
+    id: "Ye6/WzD6cT",
+    defaultMessage: "Automation MCP server steps",
+    description: "AI feature: an automation's MCP server step",
+  },
   feature_workspace_zernio_agent: {
     id: "j3rHI5kUuX",
     defaultMessage: "Automation Zernio steps",

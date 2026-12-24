@@ -283,7 +283,7 @@ function FinishedWordsChart({
       </ChartContainer>
       {/* How much of what people finished at this step was the text they were given, kept as it was. */}
       {data.current.finishedByPerson > 0 ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           {intl.formatMessage(messages.unchangedNote, {
             people: Math.round(data.current.finishedByPerson),
             step: stepLabel(intl, data.step),

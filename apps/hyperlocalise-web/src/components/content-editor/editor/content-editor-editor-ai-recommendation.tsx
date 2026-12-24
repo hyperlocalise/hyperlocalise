@@ -93,7 +93,7 @@ export function ContentEditorEditorAiRecommendation({
               suggestion={intelligence.aiSuggestion ?? ""}
             />
             {intelligence.aiReasoning ? (
-              <Text size="xsmall" lineHeight="relaxed" tone="subtle">
+              <Text size="small" lineHeight="relaxed" tone="subtle">
                 <FormattedMessage
                   {...contentEditorEditorPanelMessages.aiReasoning}
                   values={{

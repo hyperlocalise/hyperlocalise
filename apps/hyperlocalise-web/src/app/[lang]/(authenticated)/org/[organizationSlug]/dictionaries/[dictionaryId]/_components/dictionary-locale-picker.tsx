@@ -149,7 +149,7 @@ export function DictionaryLocalePicker({
                     : intl.formatMessage(messages.addLocale)}
                 </Text>
                 {canAddTyped ? null : (
-                  <Text tagName="span" size="xsmall" tone="subtle">
+                  <Text tagName="span" size="small" tone="subtle">
                     {intl.formatMessage(messages.addLocaleHint)}
                   </Text>
                 )}

@@ -3336,7 +3336,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <Box display="grid" spacing="1u">
                   <Label>{intl.formatMessage(messages.runQaSelectedChecks)}</Label>
-                  <TypographyP size="xsmall" tone="subtle">
+                  <TypographyP size="small" tone="subtle">
                     <FormattedMessage {...messages.runQaSelectedChecksHint} />
                   </TypographyP>
                   <Grid columns={2} spacing="1u">
@@ -3411,7 +3411,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.translation_as_source" ? (
           <>
-            <TypographyP size="xsmall" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.translationAsSourceHint} />
             </TypographyP>
             <TextField
@@ -3463,7 +3463,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.find_string_context" ? (
           <>
-            <TypographyP size="xsmall" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.findStringContextHint} />
             </TypographyP>
             <TextField
@@ -3577,7 +3577,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.update_job" ? (
           <>
-            <TypographyP size="xsmall" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.updateJobHint} />
             </TypographyP>
             <TextField
@@ -3646,7 +3646,7 @@ export function VisualWorkflowConfigPanel({
         !config.scope ? (
           <>
             {config.kind === "action.run_qa" ? (
-              <TypographyP size="xsmall" tone="subtle">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.runQaScopeHint} />
               </TypographyP>
             ) : null}
@@ -4354,7 +4354,7 @@ function AiAgentSkillsAndTools({
           <Label>
             <FormattedMessage {...messages.aiSkills} />
           </Label>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.aiSkillsHint} />
           </Text>
         </Box>
@@ -4380,7 +4380,7 @@ function AiAgentSkillsAndTools({
           <Label>
             <FormattedMessage {...messages.aiTools} />
           </Label>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.aiToolsHint} />
           </Text>
         </Box>
@@ -4792,7 +4792,7 @@ function PickAssigneeFields({
             </TabsList>
           </Tabs>
         </Row>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.pickAssigneeFirstMatchHint} />
         </Text>
         {peopleSource === "crowdin" ? (
@@ -4917,7 +4917,7 @@ function PickAssigneeFields({
             />
           </CollapsibleTrigger>
           <CollapsibleContent inset paddingTop="0.5u" spacing="2u">
-            <Text size="xsmall" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.pickAssigneeWorkDetailsHint} />
             </Text>
             <TextField
@@ -5048,7 +5048,7 @@ function CreateTaskRulesFields({
       <Label id="vw-create-task-rules-label">
         <FormattedMessage {...workWhatMessages.rulesLabel} />
       </Label>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...workWhatMessages.rulesHint} />
       </Text>
       <ol
@@ -5531,7 +5531,7 @@ function RuleLocalesField({
           <FormattedMessage {...messages.pickAssigneeLocaleInvalid} values={{ value: invalid }} />
         </Text>
       ) : (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.pickAssigneeLocalesRegionHint} />
         </Text>
       )}
@@ -5754,7 +5754,7 @@ function TaskAudienceRowsField({
       <Label>
         <FormattedMessage {...messages.createTaskAssignTo} />
       </Label>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.createTaskAssignToHint} />
       </Text>
       {rows.map((row, index) => {
@@ -6214,10 +6214,10 @@ function WebhookTriggerFields({
               disabled={!url}
             />
           </Row>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.webhookUrlHint} />
           </Text>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.webhookIdempotencyHint} />
           </Text>
           <Row spacing="1u" alignY="center" width="auto">
@@ -6231,7 +6231,7 @@ function WebhookTriggerFields({
               <FormattedMessage {...messages.webhookRotate} />
             </Button>
           </Row>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.webhookRotateHint} />
           </Text>
         </>
@@ -6873,7 +6873,7 @@ function JobChangedTriggerFields({
         values={config.toStatuses}
         onChange={(toStatuses) => onChangeConfig({ ...config, toStatuses })}
       />
-      <TypographyP size="xsmall" tone="subtle">
+      <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.jobChangedFiltersHint} />
       </TypographyP>
     </>
@@ -7557,7 +7557,7 @@ function ApplyJobTemplateFields({
           >
             <FormattedMessage {...jobTemplateMessages.expandButton} />
           </Button>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...jobTemplateMessages.expandHint} />
           </Text>
         </Box>

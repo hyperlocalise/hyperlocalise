@@ -171,6 +171,8 @@ import {
 import { Kbd, KbdGroup } from "./kbd";
 import { Label } from "./label";
 import { Marker, MarkerContent, MarkerIcon } from "./marker";
+import { PageShell } from "./page-shell";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizable";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -299,6 +301,32 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a resizable group", () => {
+    render(
+      // @ts-expect-error A resizable group takes no className
+      <ResizablePanelGroup data-testid="group" className="p-9">
+        {/* @ts-expect-error A resizable panel takes no className */}
+        <ResizablePanel id="panel" className="p-9">
+          Files
+        </ResizablePanel>
+        {/* @ts-expect-error A resizable handle takes no className */}
+        <ResizableHandle className="p-9" />
+        <ResizablePanel>Editor</ResizablePanel>
+      </ResizablePanelGroup>,
+    );
+
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+    expect(document.querySelector(".p-9")).toBeNull();
+  });
+
+  it("ignores styling passed to a page shell", () => {
+    // @ts-expect-error A page shell takes no className
+    render(<PageShell className="p-9" style={{ color: "red" }} />);
+
+    expect(screen.getByRole("main")).not.toHaveClass("p-9");
+    expect(screen.getByRole("main").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a marker", () => {

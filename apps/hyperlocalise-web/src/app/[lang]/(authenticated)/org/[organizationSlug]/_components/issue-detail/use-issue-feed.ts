@@ -12,11 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
+import { livePollInterval } from "@/lib/harmonia/use-project-status";
+import { useSyncedQuery } from "@/lib/harmonia/use-synced-queries";
 
+import { feedWithReplies } from "./synced-issue";
 import type { IssueComment, IssueCommentAgentReply } from "./use-issue-comments";
 import type { IssueActivity } from "./use-issue-activities";
 
@@ -36,6 +40,8 @@ export type IssueFeedPage = {
 
 /** How often the feed is read while the agent works on a reply. */
 export const AGENT_REPLY_POLL_MS = 3_000;
+/** The same with live sync, which cannot say that the agent stopped without an answer. */
+const LIVE_AGENT_REPLY_POLL_MS = 60_000;
 
 export const ISSUE_FEED_PAGE_SIZE = 100;
 
@@ -106,11 +112,30 @@ export function useIssueFeedQuery({
   enabled?: boolean;
 }) {
   const { client: goSvcClient } = useGoSvcClient();
+  const queryClient = useQueryClient();
+  const reads = useHarmoniaReads();
+  const queryKey = issueFeedQueryKey(organizationSlug, projectId, issueId);
+  const { isLive, repliesAfter } = useSyncedQuery({
+    projectId,
+    queryId: issueId,
+    enabled,
+    // A change to the query itself is in its activity.
+    onChange: () => void queryClient.invalidateQueries({ queryKey }),
+  });
 
   return useInfiniteQuery({
-    queryKey: issueFeedQueryKey(organizationSlug, projectId, issueId),
+    queryKey,
     enabled: Boolean(organizationSlug && projectId && issueId && enabled),
     initialPageParam: null as string | null,
+    select: (data: InfiniteData<IssueFeedPage, string | null>) => {
+      const replies = repliesAfter(queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0);
+      if (!replies || !reads) return data;
+      return feedWithReplies(data, replies, {
+        ...reads.owner,
+        projectId,
+        userName: reads.userName,
+      });
+    },
     queryFn: async ({ pageParam }) => {
       try {
         return (await goSvcClient.issueSheet.feed(organizationSlug, projectId, issueId, {
@@ -122,7 +147,9 @@ export function useIssueFeedQuery({
       }
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    refetchInterval: ({ state }) =>
-      feedComments(state.data?.pages ?? []).some(isAgentReplyRunning) ? AGENT_REPLY_POLL_MS : false,
+    refetchInterval: (query) => {
+      if (!feedComments(query.state.data?.pages ?? []).some(isAgentReplyRunning)) return false;
+      return livePollInterval(isLive, query, AGENT_REPLY_POLL_MS) || LIVE_AGENT_REPLY_POLL_MS;
+    },
   });
 }

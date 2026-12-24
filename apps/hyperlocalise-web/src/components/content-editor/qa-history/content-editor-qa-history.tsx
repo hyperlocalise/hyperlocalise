@@ -172,7 +172,7 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
                   <FormattedMessage {...messages.findingResolved} />
                 </Badge>
               ) : null}
-              <Text size="xsmall" tone="subtle" lineClamp={2} className="w-full">
+              <Text size="small" tone="content" lineClamp={2} className="w-full">
                 {finding.message}
               </Text>
             </Row>
@@ -259,7 +259,7 @@ function ReviewEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "review
       }
     >
       {finding.ignoreReason ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="content">
           <FormattedMessage {...messages.ignoreReason} values={{ reason: finding.ignoreReason }} />
         </Text>
       ) : null}

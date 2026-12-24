@@ -18,6 +18,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/sync/errgroup"
 )
@@ -340,7 +341,7 @@ func (b jobCreateBody) audience() (*jobAudience, error) {
 		if !isUUID36(entry.ID) {
 			return nil, invalidJobAssignees("Each assignee is a userId or a teamId")
 		}
-		for _, role := range uniqueStrings(assignee.Roles) {
+		for _, role := range queries.UniqueIDs(assignee.Roles) {
 			if taskAudienceRoles[role] {
 				entry.Roles = append(entry.Roles, role)
 			}

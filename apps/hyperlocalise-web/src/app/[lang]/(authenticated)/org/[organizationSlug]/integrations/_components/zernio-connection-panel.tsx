@@ -273,7 +273,7 @@ export function ZernioConnectionPanel({
                   setForm((current) => ({ ...current, apiKey: event.target.value }))
                 }
               />
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...zernioConnectionPanelMessages.apiKeyHelp} />
               </Text>
             </Field>

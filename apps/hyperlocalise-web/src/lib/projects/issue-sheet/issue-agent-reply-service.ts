@@ -12,7 +12,7 @@
  */
 import { and, eq, inArray, sql } from "drizzle-orm";
 
-import { db, schema } from "@/lib/database/client";
+import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import { serializeErrorForLog } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
@@ -20,6 +20,7 @@ import {
   lookupProjectFileStringRepositoryContext,
   lookupProjectStringContextForQuestion,
 } from "@/lib/projects/string-context/project-string-context-service";
+import { recordQueryChanges } from "@/lib/sync/query-changes";
 import type { IssueAgentReplyEventData } from "@/lib/workflow/types";
 
 import { formatAgentReplyBody } from "./issue-agent-reply-body";
@@ -46,11 +47,15 @@ export class IssueAgentReplyService extends ProjectServiceBase {
   }
 
   async run(event: IssueAgentReplyEventData): Promise<IssueAgentReplyResult> {
-    const [claimed] = await this.database
-      .update(REPLIES)
-      .set({ status: "running" })
-      .where(and(this.isAttempt(event), eq(REPLIES.status, "queued")))
-      .returning();
+    const claimed = await this.database.transaction(async (tx) => {
+      const [reply] = await tx
+        .update(REPLIES)
+        .set({ status: "running" })
+        .where(and(this.isAttempt(event), eq(REPLIES.status, "queued")))
+        .returning();
+      if (reply) await this.recordChange(tx, reply);
+      return reply;
+    });
     if (!claimed) {
       return { status: "skipped" };
     }
@@ -79,12 +84,31 @@ export class IssueAgentReplyService extends ProjectServiceBase {
   }
 
   async fail(event: IssueAgentReplyEventData, errorCode: string): Promise<IssueAgentReplyResult> {
-    const failed = await this.database
-      .update(REPLIES)
-      .set({ status: "failed", errorCode, completedAt: new Date() })
-      .where(and(this.isAttempt(event), inArray(REPLIES.status, ["queued", "running"])))
-      .returning({ id: REPLIES.id });
-    return failed.length > 0 ? { status: "failed", errorCode } : { status: "skipped" };
+    const failed = await this.database.transaction(async (tx) => {
+      const [reply] = await tx
+        .update(REPLIES)
+        .set({ status: "failed", errorCode, completedAt: new Date() })
+        .where(and(this.isAttempt(event), inArray(REPLIES.status, ["queued", "running"])))
+        .returning();
+      if (reply) await this.recordChange(tx, reply);
+      return reply;
+    });
+    return failed ? { status: "failed", errorCode } : { status: "skipped" };
+  }
+
+  /** Live clients show the state of the agent's answer on the comment that asked for it. */
+  private recordChange(
+    tx: DatabaseTransaction,
+    reply: typeof REPLIES.$inferSelect,
+    answerId?: string,
+  ) {
+    return recordQueryChanges(tx, {
+      organizationId: reply.organizationId,
+      projectId: reply.projectId,
+      actor: { actorKind: "agent", actorUserId: reply.requestedByUserId },
+      kind: "query_reply",
+      ids: [reply.requestCommentId, ...(answerId ? [answerId] : [])],
+    });
   }
 
   private isAttempt(event: IssueAgentReplyEventData) {
@@ -254,6 +278,7 @@ export class IssueAgentReplyService extends ProjectServiceBase {
           completedAt: new Date(),
         })
         .where(eq(REPLIES.id, reply.id));
+      await this.recordChange(tx, reply, comment.id);
       return { commentId: comment.id, issueId: reply.issueId };
     });
     if (!posted) {

@@ -1,6 +1,10 @@
 package main
 
-import "net/http"
+import (
+	"net/http"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
+)
 
 func (api *issueSheetAPI) listIssuesHandler(r *http.Request, actor issueSheetActor, project issueSheetProject) (any, int, error) {
 	return api.listIssues(r.Context(), actor, project, r)
@@ -23,7 +27,7 @@ func (api *issueSheetAPI) listColumnsHandler(r *http.Request, actor issueSheetAc
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
-	if err := ensureIssueStarterColumns(r.Context(), tx, actor.organizationID, project.ID, actor.userID); err != nil {
+	if err := queries.EnsureStarterColumns(r.Context(), tx, actor.organizationID, project.ID, actor.userID); err != nil {
 		return nil, 0, err
 	}
 	if err := tx.Commit(r.Context()); err != nil {

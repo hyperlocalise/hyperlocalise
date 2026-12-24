@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 )
 
 const (
@@ -112,31 +114,26 @@ func (api *editorCatAPI) askSegmentQuestion(r *http.Request, actor editorCatActo
 		return nil, 0, err
 	}
 	title := segmentQuestionTitle(text)
-	issueType, template, linkKind, priority := "context_request", "tpl_context_request", "content_editor_segment", "P2"
-	input := createIssueBody{
-		Title: title, IssueType: &issueType, TemplateKey: &template, LinkKind: &linkKind, Priority: &priority,
+	template, linkKind := "tpl_context_request", "content_editor_segment"
+	query := queries.NewQuery{
+		Title: title, IssueType: "context_request", TemplateKey: &template, LinkKind: &linkKind, Priority: "P2",
 		TargetLocale: &targetLocale, SourcePath: &sourcePath, SegmentID: &keyID, TranslationKeyID: &keyID,
 	}
 	if title != text {
-		input.Description = &text
+		query.Description = text
 	}
 	// The access above is stricter than a grant: the string is in the person's reach and they may
 	// edit its language, so the query's project carries no grant to check again.
-	created, err := api.queries.createIssueFrom(ctx, queriesActor(actor), issueSheetProject{ID: project.ID}, r, input)
+	created, err := api.queries.createQuery(ctx, queriesActor(actor), issueSheetProject{ID: project.ID}, r, query)
 	if err != nil {
-		var failure *issueSheetError
-		if errors.As(err, &failure) {
-			return nil, 0, editorCatFailure(failure.status, failure.code, failure.message)
-		}
 		return nil, 0, err
 	}
-	createdID, _ := created["id"].(string)
 	questions, err := api.loadOwnQuestions(ctx, actor, project.ID, keyID, targetLocale)
 	if err != nil {
 		return nil, 0, err
 	}
 	for _, question := range questions {
-		if question.ID == createdID {
+		if question.ID == created.ID {
 			return map[string]any{"question": question}, 201, nil
 		}
 	}

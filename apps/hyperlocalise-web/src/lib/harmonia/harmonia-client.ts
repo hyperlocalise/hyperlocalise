@@ -18,6 +18,7 @@ import type { Rejected } from "./gen/harmonia/v1/mutation_pb";
 import type { Peer } from "./gen/harmonia/v1/presence_pb";
 import type { Scope } from "./gen/harmonia/v1/subscribe_pb";
 import {
+  CACHE_KINDS,
   applyDelta,
   applyRecord,
   confirmedVersion,
@@ -374,21 +375,11 @@ export class HarmoniaClient {
   private publish(sub: Subscription) {
     if (this.closed || !sub.listeners.size) return;
     const pending = this.pending(sub);
-    const rows = new Map(sub.cache.rows);
-    const comments = new Map(sub.cache.comments);
-    for (const edit of pending) overlay({ rows, comments }, edit, this.options.owner);
-    const { keys, locks, jobs, scans, imports } = sub.cache;
-    const view: ScopeView = {
-      status: this.status(sub),
-      rows,
-      keys: new Map(keys),
-      comments,
-      locks: new Map(locks),
-      jobs: new Map(jobs),
-      scans: new Map(scans),
-      imports: new Map(imports),
-      pending,
-    };
+    const { cursor: _cursor, ...rows } = emptyCache();
+    for (const kind of CACHE_KINDS)
+      for (const [id, row] of sub.cache[kind]) (rows[kind] as Map<string, typeof row>).set(id, row);
+    for (const edit of pending) overlay(rows, edit, this.options.owner);
+    const view: ScopeView = { status: this.status(sub), ...rows, pending };
     for (const listener of sub.listeners) {
       try {
         listener(view);
@@ -468,6 +459,16 @@ export class HarmoniaClient {
   saveTranslation(scope: Scope, keyId: string, text: string, baseVersion: bigint) {
     const value = { keyId, text, locale: scope.locale };
     return this.edit(scope, { case: "saveTranslation", value }, { baseVersion });
+  }
+
+  /**
+   * Whether an edit to a scope that is on screen should go through the queue: the scope follows the
+   * server, or the device is offline and the scope was read before. Otherwise REST can still work.
+   */
+  canEdit(scope: Scope) {
+    const sub = this.subscriptions.get(scopeKey(scope));
+    if (!sub || sub.refused) return false;
+    return sub.live || (!navigator.onLine && sub.cache.cursor !== "");
   }
 
   /**

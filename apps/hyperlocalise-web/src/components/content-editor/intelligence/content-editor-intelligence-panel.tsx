@@ -176,7 +176,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
                 </Title>
               </Column>
             </Columns>
-            <Text size="xsmall" tone="subtlest">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...contentEditorIntelligencePanelMessages.panelDescription} />
             </Text>
           </Rows>

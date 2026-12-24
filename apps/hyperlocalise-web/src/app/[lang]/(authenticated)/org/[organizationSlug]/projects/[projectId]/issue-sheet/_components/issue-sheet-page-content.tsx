@@ -41,6 +41,8 @@ import {
 } from "@/components/ui/select";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
+import { useSyncedQueryList } from "@/lib/harmonia/use-synced-queries";
 import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
 
 import { buildIssueDetailHref } from "../../../../_components/issue-detail/issue-detail-utils";
@@ -141,10 +143,11 @@ export function IssueSheetPageContent({
     });
   };
 
-  const data = issueSheetQuery.data;
+  const newerQuery = useSyncedQueryList({ projectId, onChange: () => void refresh() });
+  const { data, dataUpdatedAt } = issueSheetQuery;
   const listIssues = useMemo(
     () =>
-      (data?.issues ?? []).map((issue) => ({
+      withSyncedFields(data?.issues ?? [], newerQuery, dataUpdatedAt).map((issue) => ({
         id: issue.id,
         identifier: issue.identifier,
         projectId,
@@ -156,7 +159,7 @@ export function IssueSheetPageContent({
         updatedAt: issue.updatedAt,
         priority: cellString(issue.values.priority) || null,
       })),
-    [data?.issues, projectId],
+    [data?.issues, dataUpdatedAt, newerQuery, projectId],
   );
 
   const selection = useIssueListSelection(listIssues);

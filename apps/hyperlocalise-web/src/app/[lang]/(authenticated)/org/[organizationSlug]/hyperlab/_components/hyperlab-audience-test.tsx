@@ -159,7 +159,7 @@ export function HyperlabAudienceTest({ group }: { group: HyperlabRuleGroup }) {
           </Alert>
         ) : null}
       </Box>
-      <TypographyP size="xsmall" tone="subtle">
+      <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.testNote} />
       </TypographyP>
     </Rows>

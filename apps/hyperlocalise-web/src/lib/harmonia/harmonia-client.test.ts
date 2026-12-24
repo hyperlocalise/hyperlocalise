@@ -1028,3 +1028,97 @@ it("leaves a project's status to the page's own polling over HTTP", async () => 
   expect(fetcher).not.toHaveBeenCalled();
   expect(last().status).not.toBe("live");
 });
+
+it("sends replies and a status that were written offline, in order, and shows them meanwhile", async () => {
+  const instance = client();
+  const queries = create(ScopeSchema, {
+    organizationId: "org",
+    projectId: "project",
+    kind: ScopeKind.PROJECT_QUERIES,
+  });
+  let view: ScopeView;
+  instance.subscribe(queries, (next) => {
+    view = next;
+  });
+  expect(instance.canEdit(queries)).toBe(false);
+  const socket = await connect(instance);
+  const { subscriptionId } = socket.messages("subscribe")[0];
+  const query = { id: "query", status: "open", version: BigInt(1) };
+  socket.reply({
+    case: "snapshot",
+    value: {
+      subscriptionId,
+      cursor: "c1",
+      complete: true,
+      records: [
+        { entity: { case: "query", value: query } },
+        { entity: { case: "queryReply", value: { id: "first", queryId: "query", path: "1" } } },
+      ],
+    },
+  });
+  await vi.waitFor(() => expect(view.status).toBe("live"));
+  expect(instance.canEdit(queries)).toBe(true);
+
+  socket.close();
+  await vi.waitFor(() => expect(view.status).not.toBe("live"));
+  // REST may still work while only the feed is down.
+  vi.stubGlobal("navigator", { onLine: true });
+  expect(instance.canEdit(queries)).toBe(false);
+  vi.stubGlobal("navigator", { onLine: false });
+  expect(instance.canEdit(queries)).toBe(true);
+  const value = { queryId: "query", replyId: "mine", parentId: "first", body: "Written offline" };
+  await instance.edit(queries, { case: "addQueryReply", value });
+  await instance.edit(queries, {
+    case: "setQueryStatus",
+    value: { queryId: "query", status: "resolved" },
+  });
+  await vi.waitFor(() => expect(view.pending).toHaveLength(2));
+  expect(view!.queries.get("query")).toMatchObject({ status: "resolved" });
+  expect(view!.queries.get("query")?.resolvedAt).toBeDefined();
+  expect(view!.queryReplies.get("mine")).toMatchObject({
+    authorUserId: "alice",
+    body: "Written offline",
+    depth: 1,
+    path: "",
+  });
+
+  vi.stubGlobal("navigator", { onLine: true });
+  instance.wake();
+  await vi.waitFor(() => expect(sockets).toHaveLength(2));
+  const again = sockets[1];
+  await vi.waitFor(() => expect(again.sent[0]?.case).toBe("hello"));
+  again.welcome();
+  const answer = async (index: number, version: number) => {
+    await vi.waitFor(() => expect(again.messages("push")).toHaveLength(index + 1));
+    const [mutation] = again.messages("push")[index].mutations;
+    again.reply({
+      case: "pushResult",
+      value: {
+        results: [
+          {
+            mutationId: mutation.mutationId,
+            outcome: { case: "applied", value: { version: BigInt(version) } },
+          },
+        ],
+      },
+    });
+    return mutation.intent.case;
+  };
+  expect(await answer(0, 5)).toBe("addQueryReply");
+  expect(await answer(1, 6)).toBe("setQueryStatus");
+  await vi.waitFor(() => expect(view.pending).toHaveLength(0));
+  expect(view!.queries.get("query")).toMatchObject({ status: "resolved", version: BigInt(6) });
+  expect(view!.queryReplies.get("mine")?.version).toBe(BigInt(5));
+
+  // A deleted query takes its replies with it.
+  again.reply({
+    case: "delta",
+    value: {
+      subscriptionId: again.messages("subscribe")[0].subscriptionId,
+      cursor: "c2",
+      changes: [{ change: { case: "tombstone", value: { kind: EntityKind.QUERY, id: "query" } } }],
+    },
+  });
+  await vi.waitFor(() => expect(view.queries.size).toBe(0));
+  expect(view!.queryReplies.size).toBe(0);
+});

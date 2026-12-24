@@ -34,6 +34,9 @@ message Mutation {
     ResolveComment resolve_comment = 13;
     LockSegment lock_segment = 14;
     UnlockSegment unlock_segment = 15;
+    CreateQuery create_query = 16;
+    AddQueryReply add_query_reply = 17;
+    SetQueryStatus set_query_status = 18;
   }
 }
 
@@ -111,6 +114,52 @@ message LockSegment {
 message UnlockSegment {
   string key_id = 1;
   string locale = 2;
+}
+
+// CreateQuery raises a query. Fields that are empty are left out.
+message CreateQuery {
+  // Client-generated id for the new query.
+  string query_id = 1;
+  string project_id = 2;
+  string title = 3;
+  string description = 4;
+  // As the REST API names it. Empty means a general question.
+  string issue_type = 5;
+  string target_locale = 6;
+  string source_path = 7;
+  string segment_id = 8;
+  string translation_key_id = 9;
+  string assignee_user_id = 10;
+  string link_kind = 11;
+  string link_label = 12;
+  string link_url = 13;
+  string template_key = 14;
+  // JSON values by column key, for example "priority": "\"P0\"".
+  map<string, string> values = 15;
+  // As the REST API names it. Empty means open.
+  string status = 16;
+}
+
+// AddQueryReply posts a reply. Replies are only added, so two people who write
+// at once, or offline, both keep theirs. It does not ask the agent: a client
+// posts a reply that mentions the agent over REST.
+message AddQueryReply {
+  // Client-generated id for the new reply.
+  string reply_id = 1;
+  string query_id = 2;
+  string body = 3;
+  // The reply this one answers. When it was deleted meanwhile, the new reply is
+  // refused with REJECT_REASON_NOT_FOUND.
+  string parent_id = 4;
+  repeated string mentioned_user_ids = 5;
+  repeated string mentioned_query_ids = 6;
+}
+
+// SetQueryStatus resolves or reopens a query, or moves it on.
+message SetQueryStatus {
+  string query_id = 1;
+  // As the REST API names it: "open", "in_progress", "resolved" or "wont_fix".
+  string status = 2;
 }
 
 message PushResult {

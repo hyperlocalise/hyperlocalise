@@ -500,7 +500,7 @@ export function RepositoryAutomationSettingsPanel({
                     {...repositoryAutomationSettingsPanelMessages.pushSourceLabel}
                   />
                 </Label>
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.pushSourceDescription}
                   />
@@ -540,7 +540,7 @@ export function RepositoryAutomationSettingsPanel({
                     {...repositoryAutomationSettingsPanelMessages.pullTranslationsLabel}
                   />
                 </Label>
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.pullTranslationsDescription}
                   />
@@ -580,7 +580,7 @@ export function RepositoryAutomationSettingsPanel({
                     {...repositoryAutomationSettingsPanelMessages.validationLabel}
                   />
                 </Label>
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.validationDescription}
                     values={{
@@ -610,7 +610,7 @@ export function RepositoryAutomationSettingsPanel({
                       {...repositoryAutomationSettingsPanelMessages.validationBlockLabel}
                     />
                   </Label>
-                  <Text size="xsmall" tone="subtle">
+                  <Text size="small" tone="subtle">
                     <FormattedMessage
                       {...repositoryAutomationSettingsPanelMessages.validationBlockDescription}
                     />
@@ -670,7 +670,7 @@ export function RepositoryAutomationSettingsPanel({
                   {...repositoryAutomationSettingsPanelMessages.branchPatternsLabel}
                 />
               </Label>
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.branchPatternsDescription}
                   values={{
@@ -880,7 +880,7 @@ export function RepositoryAutomationSettingsPanel({
                   {...repositoryAutomationSettingsPanelMessages.statusCheckEnabledLabel}
                 />
               </Label>
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.statusCheckEnabledDescription}
                 />
@@ -927,7 +927,7 @@ export function RepositoryAutomationSettingsPanel({
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.statusCheckBlockingDescription}
                   values={{

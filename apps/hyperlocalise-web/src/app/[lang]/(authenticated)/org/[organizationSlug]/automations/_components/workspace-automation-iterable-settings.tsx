@@ -262,7 +262,7 @@ export function WorkspaceAutomationIterableSettings({
             ))}
           </SelectContent>
         </Select>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.existingIterableTranslationsHint} />
         </Text>
       </Rows>
@@ -365,7 +365,7 @@ function LibraryPicker({
           </PopoverContent>
         </Popover>
       )}
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         {hint}
       </Text>
     </Rows>

@@ -387,6 +387,22 @@ describe("buildWorkspaceOrchestratorPlan", () => {
     expect(plan.tools).toEqual(["use_zernio", "notify_slack"]);
   });
 
+  it("includes use_mcp_server when an MCP server is chosen", () => {
+    const toolConfig = { slack: { enabled: true, channelId: "C123" } };
+    const connectionId = "33333333-3333-4333-8333-333333333333";
+
+    expect(
+      buildWorkspaceOrchestratorPlan(
+        automation({ toolConfig: { ...toolConfig, mcp: { enabled: true, connectionId } } }),
+      ).tools,
+    ).toEqual(["use_mcp_server", "notify_slack"]);
+    expect(
+      buildWorkspaceOrchestratorPlan(
+        automation({ toolConfig: { ...toolConfig, mcp: { enabled: false, connectionId } } }),
+      ).tools,
+    ).toEqual(["notify_slack"]);
+  });
+
   it("includes use_ahrefs when Ahrefs is enabled", () => {
     const plan = buildWorkspaceOrchestratorPlan(
       automation({

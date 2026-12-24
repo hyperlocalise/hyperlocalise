@@ -180,13 +180,13 @@ function WorkflowCard({
         footer={
           access === "upgrade" ? (
             <Rows spacing="1u" alignX="start">
-              <Text tagName="span" size="xsmall" tone="subtle">
+              <Text tagName="span" size="small" tone="subtle">
                 <FormattedMessage {...messages.workflowUpgradeNote} />
               </Text>
               <UpgradePlanButton organizationSlug={organizationSlug} />
             </Rows>
           ) : (
-            <Text tagName="span" size="xsmall" tone="subtle">
+            <Text tagName="span" size="small" tone="subtle">
               <FormattedMessage {...messages.workflowRestrictedNote} />
             </Text>
           )

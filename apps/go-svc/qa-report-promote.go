@@ -8,6 +8,8 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
+	"github.com/hyperlocalise/hyperlocalise/internal/querylog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -199,21 +201,12 @@ func (api *qaReportAPI) promoteSingleFinding(ctx context.Context, actor qaReport
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	if err := ensureIssueStarterColumns(ctx, tx, actor.organizationID, finding.ProjectID, actor.userID); err != nil {
+	if err := queries.EnsureStarterColumns(ctx, tx, actor.organizationID, finding.ProjectID, actor.userID); err != nil {
 		return promoteFindingResult{}, err
 	}
 
-	var issueNumber int
-	var projectIdentifier string
-	if err := tx.QueryRow(ctx, `
-        update projects set
-            issue_number_seq = greatest(
-                issue_number_seq,
-                coalesce((select max(number) from issue_sheet_issues where project_id = $1), 0)
-            ) + 1,
-            updated_at = now()
-        where id = $1
-        returning issue_number_seq, identifier`, finding.ProjectID).Scan(&issueNumber, &projectIdentifier); err != nil {
+	issueNumber, projectIdentifier, err := queries.ReserveNumbers(ctx, tx, finding.ProjectID, 1)
+	if err != nil {
 		return promoteFindingResult{}, err
 	}
 	identifier := fmt.Sprintf("%s-%d", projectIdentifier, issueNumber)
@@ -292,6 +285,11 @@ func (api *qaReportAPI) promoteSingleFinding(ctx context.Context, actor qaReport
 		return promoteFindingResult{}, err
 	}
 
+	log := querylog.Project{OrganizationID: actor.organizationID, ID: finding.ProjectID, UserID: actor.userID}
+	if err := log.Changed(ctx, tx, querylog.Query, issueID); err != nil {
+		return promoteFindingResult{}, err
+	}
+
 	var columnID string
 	if err := tx.QueryRow(ctx, `
         select id from issue_sheet_columns
@@ -316,27 +314,4 @@ func (api *qaReportAPI) promoteSingleFinding(ctx context.Context, actor qaReport
 		Identifier: identifier,
 		Created:    true,
 	}, nil
-}
-
-func ensureIssueStarterColumns(ctx context.Context, db dictionaryDB, organizationID, projectID, actorUserID string) error {
-	starter := []struct {
-		key, label, layer, typ string
-		sortOrder              int
-		config                 string
-	}{
-		{"priority", "Priority", "custom", "select", 10, `{"options":[{"id":"P0","label":"P0","color":"red"},{"id":"P1","label":"P1","color":"amber"},{"id":"P2","label":"P2","color":"slate"}]}`},
-		{"owner_note", "Owner note", "custom", "long_text", 20, `{}`},
-		{"context", "Context", "enrichment", "enrichment", 30, `{"agentKind":"context","autoRun":"never"}`},
-	}
-	for _, column := range starter {
-		if _, err := db.Exec(ctx, `
-            insert into issue_sheet_columns (
-                organization_id, project_id, key, label, layer, type, config, sort_order, created_by_user_id
-            ) values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)
-            on conflict (project_id, key) do nothing`,
-			organizationID, projectID, column.key, column.label, column.layer, column.typ, column.config, column.sortOrder, actorUserID); err != nil {
-			return err
-		}
-	}
-	return nil
 }

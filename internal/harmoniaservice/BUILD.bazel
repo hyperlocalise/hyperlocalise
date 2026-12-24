@@ -4,7 +4,9 @@ go_library(
     name = "harmoniaservice",
     srcs = [
         "access.go",
+        "mutate-queries.go",
         "mutator.go",
+        "queries.go",
         "status.go",
         "status-watch.go",
         "store.go",
@@ -16,7 +18,9 @@ go_library(
         "//internal/harmoniafeed",
         "//internal/harmoniagateway",
         "//internal/publicauth",
+        "//internal/queries",
         "//internal/servicelog",
+        "//internal/synctag",
         "//proto/harmonia/v1:harmonia",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",
@@ -27,7 +31,10 @@ go_library(
 
 go_test(
     name = "harmoniaservice_test",
-    srcs = ["status-watch_test.go"],
+    srcs = [
+        "queries_test.go",
+        "status-watch_test.go",
+    ],
     embed = [":harmoniaservice"],
     deps = [
         "//internal/harmoniafeed",

@@ -179,6 +179,13 @@ projects that someone follows once a second, in one query, and sends what differ
 (`internal/harmoniaservice/status-watch.go`). A writer has nothing to do. It works over a WebSocket
 only: over HTTP the page polls.
 
+`PROJECT_QUERIES` holds a project's queries and replies, for people who may read the whole project in a
+workspace whose plan has queries. Read them with `useSyncedQuery` and `useSyncedQueryList`. A synced
+change shows at once, and each one also has the page read REST again, for what does not sync: activity,
+what the person may change, and which rows belong in a filtered list. Send a reply or a new status with
+`sendQueryEdit` when `reads.canEditQueries(projectId)`. Other edits, and a reply that asks the agent,
+go over REST.
+
 To store another kind of row, add it to `CacheRows` and `ROW_ID` in
 `replica.ts`, and handle it in `applyRecord` and `applyTombstone`. Never change a file's `scopeKey`:
 browsers hold rows under it.
