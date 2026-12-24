@@ -721,32 +721,41 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
 	if err := readIssueSheetBody(r, &body); err != nil {
 		return nil, 0, err
 	}
+	issue, err := api.createIssueFrom(ctx, actor, project, r, body)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"issue": issue}, 201, nil
+}
+
+// createIssueFrom saves a query with the given fields. r is used only to log a failed notification.
+func (api *issueSheetAPI) createIssueFrom(ctx context.Context, actor issueSheetActor, project issueSheetProject, r *http.Request, body createIssueBody) (map[string]any, error) {
 	if !project.allowsQueryEdit(body.TargetLocale) {
-		return nil, 0, issueSheetForbidden()
+		return nil, issueSheetForbidden()
 	}
 	title := strings.TrimSpace(body.Title)
 	if title == "" {
-		return nil, 0, issueSheetFailure(400, "invalid_issue_sheet_issue_payload", "Title is required")
+		return nil, issueSheetFailure(400, "invalid_issue_sheet_issue_payload", "Title is required")
 	}
 	if body.TranslationKeyID != nil && strings.TrimSpace(*body.TranslationKeyID) != "" {
 		if err := api.assertTranslationKeyInProject(ctx, actor.organizationID, project.ID, strings.TrimSpace(*body.TranslationKeyID)); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 	}
 	if body.AssigneeUserID != nil && strings.TrimSpace(*body.AssigneeUserID) != "" {
 		if err := api.assertAssignableAssignee(ctx, actor.organizationID, project.ID, strings.TrimSpace(*body.AssigneeUserID)); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 	}
 
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	if err := ensureIssueStarterColumns(ctx, tx, actor.organizationID, project.ID, actor.userID); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	var issueNumber int
@@ -760,7 +769,7 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
             updated_at = now()
         where id = $1
         returning issue_number_seq, identifier`, project.ID).Scan(&issueNumber, &projectIdentifier); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	identifier := fmt.Sprintf("%s-%d", projectIdentifier, issueNumber)
 
@@ -798,7 +807,7 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
 		body.LinkKind, body.LinkLabel, body.LinkURL, body.ExternalRef, body.TemplateKey, actor.userID, body.AssigneeUserID, resolvedAt,
 	).Scan(&issueID)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	if _, err := tx.Exec(ctx, `
@@ -806,7 +815,7 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
             organization_id, project_id, issue_id, actor_user_id, type, payload, created_at
         ) values ($1, $2, $3, $4, 'issue_created', '{}'::jsonb, clock_timestamp())`,
 		actor.organizationID, project.ID, issueID, actor.userID); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	if _, err := tx.Exec(ctx, `
@@ -814,7 +823,7 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
         values ($1, $2, $3, $4)
         on conflict do nothing`,
 		actor.organizationID, project.ID, issueID, actor.userID); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	if body.AssigneeUserID != nil && *body.AssigneeUserID != "" && *body.AssigneeUserID != actor.userID {
 		if _, err := tx.Exec(ctx, `
@@ -822,13 +831,13 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
             values ($1, $2, $3, $4)
             on conflict do nothing`,
 			actor.organizationID, project.ID, issueID, *body.AssigneeUserID); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 	}
 
 	if body.Priority != nil && *body.Priority != "" {
 		if err := setIssueValueTx(ctx, tx, actor.organizationID, project.ID, issueID, "priority", json.RawMessage(strconv.Quote(*body.Priority))); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 	}
 	for columnKey, rawValue := range body.Values {
@@ -836,12 +845,12 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
 			continue
 		}
 		if err := setIssueValueTx(ctx, tx, actor.organizationID, project.ID, issueID, columnKey, rawValue); err != nil {
-			return nil, 0, err
+			return nil, err
 		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 
 	if body.AssigneeUserID != nil {
@@ -859,7 +868,7 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
 
 	issue, err := api.loadIssue(ctx, actor, project, identifier)
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorUserID:    actor.userID,
@@ -875,7 +884,7 @@ func (api *issueSheetAPI) createIssue(ctx context.Context, actor issueSheetActor
 		TargetID:   issueID,
 		TargetKind: "query",
 	})
-	return map[string]any{"issue": issue}, 201, nil
+	return issue, nil
 }
 
 func (api *issueSheetAPI) updateIssue(ctx context.Context, actor issueSheetActor, project issueSheetProject, issueRef string, r *http.Request) (any, int, error) {

@@ -15,10 +15,16 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
 
+import type { CatSegmentQuestion } from "@/lib/go-svc/go-svc-cat-questions.types";
+
 import { ContentEditorDetailsKeySection } from "./content-editor-details-section-views";
 import { ContentEditorDetailsSectionsProvider } from "./content-editor-details-sections";
 import { ContentEditorRepositoryMissingContext } from "./content-editor-find-context-button";
 import { ContentEditorKeyDetailsEditingContext } from "./content-editor-key-details";
+import {
+  ContentEditorStringQuestionsContext,
+  type ContentEditorStringQuestions,
+} from "./content-editor-string-questions-context";
 
 const editing = {
   isSaving: false,
@@ -216,6 +222,140 @@ export const NoAskWithContext: Story = {
     stringQueries: { openCount: 0, onOpen: fn(), onAsk: fn() },
   },
   play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button", { name: "Ask a question" })).not.toBeInTheDocument();
+  },
+};
+
+const MINUTE = 60_000;
+const ago = (minutes: number) => new Date(Date.now() - minutes * MINUTE).toISOString();
+
+const WAITING: CatSegmentQuestion = {
+  id: "question-2",
+  identifier: "WEB-42",
+  text: "Can the total be in another currency than the card's?",
+  status: "open",
+  createdAt: ago(12),
+  answers: [],
+};
+
+const ANSWERED: CatSegmentQuestion = {
+  id: "question-1",
+  identifier: "WEB-38",
+  text: "Is this a button or a heading? “Pay now” reads differently in Vietnamese for each.",
+  status: "in_progress",
+  createdAt: ago(60 * 26),
+  answers: [
+    {
+      id: "answer-1",
+      author: "Hyperlocalise",
+      fromAgent: true,
+      text: "It is the label of the main **button** on the payment step, in `checkout-footer.tsx`.",
+      createdAt: ago(60 * 25),
+    },
+    {
+      id: "answer-2",
+      author: "Sofia Marino",
+      fromAgent: false,
+      text: "Yes, a button. The customer is charged as soon as they press it.",
+      createdAt: ago(60 * 3),
+    },
+  ],
+};
+
+/** Someone here through a task: they can't edit details or open Queries, but they can ask. */
+function throughTask(
+  asked: CatSegmentQuestion[],
+  overrides: Partial<ContentEditorStringQuestions> = {},
+): Pick<Story, "decorators"> {
+  return {
+    decorators: [
+      (Story, { id }) => (
+        <ContentEditorStringQuestionsContext.Provider
+          value={{
+            scope: [id],
+            load: async () => ({ questions: asked, canAsk: true }),
+            ask: async (_segmentId, text) => ({
+              ...WAITING,
+              id: "question-new",
+              text,
+              createdAt: ago(0),
+            }),
+            ...overrides,
+          }}
+        >
+          <ContentEditorKeyDetailsEditingContext.Provider value={null}>
+            <Story />
+          </ContentEditorKeyDetailsEditingContext.Provider>
+        </ContentEditorStringQuestionsContext.Provider>
+      ),
+    ],
+  };
+}
+
+const VENDOR_ARGS = {
+  intelligence: UNEXPLAINED,
+  onSetMaxLength: undefined,
+  showFindContextButton: false,
+  onFindContext: undefined,
+};
+
+/** A vendor asks about a string that nothing explains, and sees that the question is waiting. */
+export const VendorAsks: Story = {
+  args: VENDOR_ARGS,
+  ...throughTask([]),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Ask a question" }));
+    const field = canvas.getByRole("textbox", { name: "Your question" });
+    await expect(field).toHaveFocus();
+    await expect(canvas.getByRole("button", { name: "Send question" })).toBeDisabled();
+    await userEvent.type(field, "Is this a button or a heading?");
+    await userEvent.click(canvas.getByRole("button", { name: "Send question" }));
+    await expect(await canvas.findByText("Is this a button or a heading?")).toBeVisible();
+    await expect(canvas.getByText("Waiting for an answer")).toBeVisible();
+    await expect(canvas.queryByRole("textbox")).not.toBeInTheDocument();
+  },
+};
+
+export const VendorWritesQuestion: Story = {
+  args: VENDOR_ARGS,
+  ...throughTask([]),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Ask a question" }));
+    await userEvent.type(canvas.getByRole("textbox"), "Is this a button or a heading?");
+  },
+};
+
+/** The answers stay beside the string, also when the file has context. */
+export const VendorReadsAnswers: Story = {
+  args: { ...VENDOR_ARGS, intelligence: FILLED },
+  ...throughTask([WAITING, ANSWERED]),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Answered")).toBeVisible();
+    await expect(await canvas.findByText(/The customer is charged/)).toBeVisible();
+    await expect(canvas.getByText("Sofia Marino")).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Ask a question" })).toBeEnabled();
+  },
+};
+
+/** What they wrote is kept when sending fails. */
+export const VendorQuestionNotSent: Story = {
+  args: VENDOR_ARGS,
+  ...throughTask([], { ask: async () => Promise.reject(new Error("offline")) }),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Ask a question" }));
+    await userEvent.type(canvas.getByRole("textbox"), "Which screen?");
+    await userEvent.click(canvas.getByRole("button", { name: "Send question" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("was not sent");
+    await expect(canvas.getByRole("textbox")).toHaveValue("Which screen?");
+  },
+};
+
+/** The workspace's plan or the person's role has no queries, so nothing is offered. */
+export const VendorCannotAsk: Story = {
+  args: VENDOR_ARGS,
+  ...throughTask([], { load: async () => ({ questions: [], canAsk: false }) }),
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.queryByText("Your questions")).not.toBeInTheDocument());
     await expect(canvas.queryByRole("button", { name: "Ask a question" })).not.toBeInTheDocument();
   },
 };

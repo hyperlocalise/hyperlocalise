@@ -1145,6 +1145,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		// Where the next untranslated string of that queue is.
 		"GET cat/queue/next-untranslated",
 		"GET cat/segments/{externalStringId}/comments",
+		// The person's own questions about a string of the task, and the answers.
+		"GET cat/segments/{externalStringId}/questions",
 		"GET cat/segments/{externalStringId}/revisions",
 		"GET cat/segments/{externalStringId}/target",
 		// The translations of identical strings, only within the task's file.
@@ -1163,6 +1165,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST cat/operations/{operationId}/undo",
 		"POST cat/replace",
 		"POST cat/replace/preview",
+		// Ask a question about a string of the task.
+		"POST cat/segments/{externalStringId}/questions",
 		"POST cat/segments/{externalStringId}/revisions/{revisionId}/restore",
 		// A reviewer returning a string of the task to who translated it.
 		"POST cat/segments/{externalStringId}/send-back",
