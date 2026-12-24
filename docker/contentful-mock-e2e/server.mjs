@@ -80,7 +80,13 @@ async function readJson(req) {
 }
 
 const link = (linkType, id) => ({ sys: { type: "Link", linkType, id } });
-const list = (items) => ({ sys: { type: "Array" }, total: items.length, skip: 0, items });
+/** One page of a list, as `skip` and `limit` ask for it. */
+function list(items, query = new URLSearchParams()) {
+  const skip = Number(query.get("skip") ?? 0);
+  const limit = Number(query.get("limit") ?? 100);
+  const page = items.slice(skip, skip + limit);
+  return { sys: { type: "Array" }, total: items.length, skip, limit, items: page };
+}
 
 function found(map, id) {
   const value = map.get(id);
@@ -393,7 +399,9 @@ async function handleSpaceCall(req, res, space, path, query) {
   if (!kind && req.method === "GET") {
     return send(res, 200, { sys: { type: "Environment", id: space.environmentId } });
   }
-  if (kind === "locales" && !id && req.method === "GET") return send(res, 200, list(space.locales));
+  if (kind === "locales" && !id && req.method === "GET") {
+    return send(res, 200, list(space.locales, query));
+  }
   if (kind === "content_types" && req.method === "GET") {
     const typeJson = ({ id: typeId, name, fields }) => ({
       sys: { type: "ContentType", id: typeId },
@@ -401,10 +409,7 @@ async function handleSpaceCall(req, res, space, path, query) {
       fields,
     });
     if (id) return send(res, 200, typeJson(found(space.contentTypes, id)));
-    const types = [...space.contentTypes.values()].map(typeJson);
-    const skip = Number(query.get("skip") ?? 0);
-    const limit = Number(query.get("limit") ?? 100);
-    return send(res, 200, { ...list(types), skip, limit, items: types.slice(skip, skip + limit) });
+    return send(res, 200, list([...space.contentTypes.values()].map(typeJson), query));
   }
   if (kind === "entries" && id && rest.length === 0) return handleEntryCall(req, res, space, id);
   if (kind === "assets" && id) return handleAssetCall(req, res, space, id, rest.join("/"));
@@ -413,7 +418,7 @@ async function handleSpaceCall(req, res, space, path, query) {
 
 async function handleService(req, res) {
   const { pathname, searchParams } = new URL(req.url, "http://localhost");
-  if ((req.headers.host ?? "").startsWith(FILE_HOST)) {
+  if (req.headers.host?.split(":")[0] === FILE_HOST) {
     const { contentType, bytes } = found(files, pathname);
     return send(res, 200, bytes, { "content-type": contentType });
   }

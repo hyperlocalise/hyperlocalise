@@ -251,6 +251,33 @@ describe("ContentfulManagementClient", () => {
     expect(emptyListResult.value).toHaveLength(0);
   });
 
+  it("reads every page of a space's languages", async () => {
+    const codes = Array.from({ length: 101 }, (_, index) => `x-${index}`);
+    const fetchImpl = vi.fn(async (url: string) => {
+      const { searchParams } = new URL(url);
+      const skip = Number(searchParams.get("skip"));
+      return Response.json({
+        total: codes.length,
+        items: codes
+          .slice(skip, skip + Number(searchParams.get("limit")))
+          .map((code) => ({ code, name: code })),
+      });
+    });
+    const client = new ContentfulManagementClient({
+      accessToken: "token",
+      spaceId: "space",
+      environmentId: "master",
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+
+    const result = await client.listLocales();
+    if (isErr(result)) {
+      throw new Error("expected locales");
+    }
+    expect(result.value.map(({ code }) => code)).toEqual(codes);
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it("lists content types for the configured environment", async () => {
     const fetchImpl = vi.fn(async (url: string) => {
       if (url.includes("/content_types?limit=100&skip=0")) {

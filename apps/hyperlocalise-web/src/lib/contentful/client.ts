@@ -287,14 +287,27 @@ export class ContentfulManagementClient {
   }
 
   async listLocales(): Promise<Result<ContentfulLocale[], ContentfulClientError>> {
-    const responseResult = await this.request<{
-      items: Array<{ code: string; name: string; default?: boolean }>;
-    }>(this.environmentPath("/locales"), undefined, "list_locales");
-    if (isErr(responseResult)) {
-      return err(responseResult.error);
+    const pageSize = 100;
+    const items: Array<{ code: string; name: string; default?: boolean }> = [];
+    let skip = 0;
+    let total = Number.POSITIVE_INFINITY;
+
+    while (skip < total) {
+      const responseResult = await this.request<{ total: number; items: typeof items }>(
+        this.environmentPath(`/locales?limit=${pageSize}&skip=${skip}`),
+        undefined,
+        "list_locales",
+      );
+      if (isErr(responseResult)) {
+        return err(responseResult.error);
+      }
+      items.push(...responseResult.value.items);
+      total = responseResult.value.total;
+      skip += pageSize;
     }
+
     return ok(
-      responseResult.value.items.map((locale) => ({
+      items.map((locale) => ({
         code: locale.code,
         name: locale.name,
         default: Boolean(locale.default),

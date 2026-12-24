@@ -38,7 +38,7 @@ Hyperlocalise registers a webhook in Contentful for entry publish events. The co
 | Option | Default | What it does |
 | --- | --- | --- |
 | **Run QA** | On | Checks each translation before it is written: a missing placeholder is an error and a missing link is a warning. A field with an error is not written for that locale. The run records how many values were held back. For full project checks, such as guidelines and quality score, run [project QA](/platform/help/quality#project-qa). |
-| **Write drafts** | On | Writes translations into the entry. Turn it off to translate and check without changing Contentful. |
+| **Write drafts** | On | Writes translations into the entry. Turn it off to translate and check the text without changing Contentful. Images are left out then, because a translated image is saved in Contentful. |
 | **Overwrite targets** | Off | Replaces locale values that already exist. When off, only empty target locales are filled, so editors' changes are kept. |
 
 ## What gets translated

@@ -652,11 +652,22 @@ async function translateFieldUnit(input: {
   targetLocales: string[];
   translateStringJob: StringTranslationGenerator;
   runQa: boolean;
+  writeDrafts: boolean;
   client: ContentfulManagementClient;
   localizedAssetCache: LocalizedAssetCache;
   logContext: ContentfulAutomationFieldLogContext;
 }) {
   if (input.unit.kind === "image") {
+    // A translated image is saved in Contentful as it is made, so this run makes none.
+    if (!input.writeDrafts) {
+      return {
+        translations: [] as ContentfulDraftTranslation[],
+        qaFindings: [] as Array<Record<string, unknown>>,
+        skipped: input.targetLocales.length,
+        failed: 0,
+        refreshed: 0,
+      };
+    }
     return translateImageUnit({
       organizationId: input.organizationId,
       runId: input.runId,
@@ -674,7 +685,7 @@ async function translateFieldUnit(input: {
     projectName: input.projectName,
     projectTranslationContext: input.projectTranslationContext,
     runId: input.runId,
-    unit: input.unit,
+    unit: input.writeDrafts ? input.unit : { ...input.unit, embeddedAssetIds: undefined },
     targetLocales: input.targetLocales,
     translateStringJob: input.translateStringJob,
     runQa: input.runQa,
@@ -1033,6 +1044,7 @@ export async function executeContentfulAutomation(
           targetLocales: resolvedTargetLocales,
           translateStringJob: generator.translateStringJob,
           runQa: run.runQa,
+          writeDrafts: run.writeDrafts !== false,
           client,
           localizedAssetCache,
           logContext: {

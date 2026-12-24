@@ -294,11 +294,12 @@ describe("Contentful", () => {
     "translates only what changed, and keeps what an editor wrote unless it may overwrite",
     async () => {
       const page = getE2ePage();
-      const { project, space, connectionId, automationId } = await provisionContentful(page, [
-        {
-          ...article({ title: "Harbour", summary: "Open daily", keywords: ["boats"] }),
-        },
-      ]);
+      const { project, space, connectionId, automationId } = await provisionContentful(
+        page,
+        [article({ title: "Harbour", summary: "Open daily", keywords: ["boats"] })],
+        {},
+        { images: { photo: pngWithText("Welcome aboard"), map: pngWithText("Harbour map") } },
+      );
       // Translated in Contentful before the first run.
       await editEntry(space, ENTRY, { keywords: { "fr-FR": ["bateaux"] } });
       await publishEntry(space, ENTRY);
@@ -330,7 +331,8 @@ describe("Contentful", () => {
       };
       expect(await readEntryIn(space, ENTRY, "fr-FR")).toEqual(kept);
 
-      // Without Write drafts it translates and checks, and changes nothing in Contentful.
+      // Without Write drafts it translates and checks, and changes nothing in Contentful, images
+      // included.
       await db
         .update(schema.workspaceAutomations)
         .set({ status: "paused" })
@@ -340,15 +342,21 @@ describe("Contentful", () => {
         ...overwrite,
         writeDrafts: false,
       });
+      await editEntry(space, ENTRY, {
+        hero: { "en-US": assetLink("photo") },
+        body: { "en-US": richText("Read the ", "guide", " before you sail.", "map") },
+      });
+      const { assets } = await readSpace(space);
       await publishEntry(space, ENTRY);
       const checked = await waitForAutomationRuns(checking, 1);
-      expect(await readTranslatedFields(checked.id)).toHaveLength(3);
+      expect(await readTranslatedFields(checked.id)).toHaveLength(4);
       expect(await readEntryIn(space, ENTRY, "fr-FR")).toEqual(kept);
+      expect((await readSpace(space)).assets).toEqual(assets);
 
       const overwriting = await seedContentfulAutomation(project, connectionId, overwrite);
       await publishEntry(space, ENTRY);
       await waitForAutomationRuns(overwriting, 1);
-      expect(await readEntryIn(space, ENTRY, "fr-FR")).toEqual({
+      expect(await readEntryIn(space, ENTRY, "fr-FR")).toMatchObject({
         title: "[fr-FR] Harbour and pier",
         summary: "[fr-FR] Open on weekends",
         keywords: ["[fr-FR] boats"],
