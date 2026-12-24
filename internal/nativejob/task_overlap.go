@@ -199,44 +199,48 @@ const skipStringsInOpenTasksEndSQL = `
     select count(*)::int from skipped`
 
 // leaveOutUntranslatedSQL takes the strings that open translate tasks hold out of a task that comes
-// after another job, unless that job has them too. It takes the job and the workspace.
+// after another job, unless that job has them too. It takes what skipStringsInOpenTasksSQL does, and
+// the rule goes between it and leaveOutUntranslatedEndSQL.
 var leaveOutUntranslatedSQL = `
     with others as materialized (
-      select o.id
+      select o.id, ol.locale
       from jobs n
       join jobs o on o.organization_id = n.organization_id and o.project_id = n.project_id
         and o.id <> n.id
+      cross join lateral ` + targetLocalesSQL("o", "l") + ` ol
       where n.id = $1 and n.organization_id = $2
         and n.after_job_id is not null
         and ` + openTaskSQL + `
         and ` + TaskStepSQL("o") + ` = 'translate'
-        and exists (
-          select 1 from ` + targetLocalesSQL("o", "ol") + ` olc
-          join ` + targetLocalesSQL("n", "nl") + ` nlc on nlc.locale = olc.locale
-        )
     ),
     held as (
-      select tk.translation_key_id as key_id
+      select tk.translation_key_id as key_id, o.locale
       from others o
       join translation_job_keys tk on tk.job_id = o.id
       union
-      select fk.id
+      select fk.id, o.locale
       from others o
       join translation_job_details d on d.job_id = o.id
       join repository_source_file_versions v on v.id = d.source_file_version_id
       join project_translation_keys fk on fk.repository_source_file_id = v.repository_source_file_id
     ),
     early as (
-      select nk.translation_key_id as key_id
+      select k.id as key_id
       from translation_job_keys nk
       join jobs n on n.id = nk.job_id
-      join held h on h.key_id = nk.translation_key_id
+      join project_translation_keys k on k.id = nk.translation_key_id
+      cross join unnest($3::text[]) as wanted(locale)
+      left join held h on h.key_id = k.id and h.locale = lower(replace(wanted.locale, '_', '-'))
       where nk.job_id = $1
         and not exists (
           select 1 from translation_job_keys before
-          where before.job_id = n.after_job_id
-            and before.translation_key_id = nk.translation_key_id
+          where before.job_id = n.after_job_id and before.translation_key_id = k.id
         )
+        and `
+
+const leaveOutUntranslatedEndSQL = `
+      group by k.id
+      having bool_and(h.key_id is not null)
     )
     delete from translation_job_keys nk
     using early e
@@ -254,13 +258,14 @@ var leaveOutUntranslatedSQL = `
 // nothing else in it keeps its strings, and is refused the same way.
 //
 // A task that comes after another job first loses the strings that job does not have and an open
-// translate task does: it opens when the job before it ends, maybe before they are translated. Those
-// are not counted. This is the web app's skipStringsInOpenTasks.
+// translate task does: it opens when the job before it ends, maybe before they are translated. Again
+// a string goes only when that covers every language it is left to do in. Those are not counted. This is the web app's skipStringsInOpenTasks.
 func SkipStringsInOpenTasks(ctx context.Context, tx pgx.Tx, organizationID, projectID, jobID string, locales []string, leftToDoSQL string) (int, error) {
 	if err := lockProjectTasks(ctx, tx, projectID); err != nil {
 		return 0, err
 	}
-	if _, err := tx.Exec(ctx, leaveOutUntranslatedSQL, jobID, organizationID); err != nil {
+	if _, err := tx.Exec(ctx, leaveOutUntranslatedSQL+leftToDoSQL+leaveOutUntranslatedEndSQL,
+		jobID, organizationID, locales); err != nil {
 		return 0, fmt.Errorf("leave out strings still being translated: %w", err)
 	}
 	var skipped int

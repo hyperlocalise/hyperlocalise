@@ -701,30 +701,37 @@ describe("project job create", () => {
       text: "brouillon",
       status: "needs_review",
     });
-    const review = await createClient.api.orgs[":organizationSlug"].projects[
-      ":projectId"
-    ].jobs.$post(
-      {
-        param: {
-          organizationSlug: identity.organization.slug ?? "missing-slug",
-          projectId: project.id,
-        },
-        json: {
-          type: "keys",
-          kind: "proofread",
-          title: "Review",
-          afterJobId: second.jobId,
-          keysInput: {
-            sourceLocale: "en-US",
-            targetLocales: ["fr-FR"],
-            sourceFileIds: [storedFile.id],
-            needing: "approval",
+    const review = (targetLocales: string[]) =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "keys",
+            kind: "proofread",
+            title: "Review",
+            afterJobId: second.jobId,
+            keysInput: {
+              sourceLocale: "en-US",
+              targetLocales,
+              sourceFileIds: [storedFile.id],
+              needing: "approval",
+            },
           },
         },
-      },
-      { headers },
-    );
-    expect(await created(review)).toMatchObject({ ids: [later, draft].toSorted(), skipped: 0 });
+        { headers },
+      );
+    // The first task's strings still need a German review, which no other task covers.
+    const reviewed = await created(await review(["fr-FR", "de-DE"]));
+    expect(reviewed.ids).toEqual([missing, rejected, later, draft].toSorted());
+    await db.delete(schema.jobs).where(eq(schema.jobs.id, reviewed.jobId));
+
+    expect(await created(await review(["fr-FR"]))).toMatchObject({
+      ids: [later, draft].toSorted(),
+      skipped: 0,
+    });
   });
 
   it("creates a key job from a stored file on the asked branch when a clone shares the blob", async () => {

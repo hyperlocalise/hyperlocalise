@@ -271,6 +271,25 @@ func TestNativeJobCreate(t *testing.T) {
 		require.Equal(t, []string{f.otherKey}, jobStringIDs(t, f, reviewID))
 	})
 
+	t.Run("keeps a string in the review for a language no other task translates", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		_, err := f.scope.Pool.Exec(t.Context(), `update projects set target_locales = '["fr","de"]'::jsonb where id = $1`, f.scope.ProjectID)
+		require.NoError(t, err)
+		_, err = createJobs(t, api, f.scope, `{"scope":"untranslated","fileIds":["`+f.path+`"],"targetLocales":["fr"]}`)
+		require.NoError(t, err)
+		mustEditorCatTranslation(t, f.scope, f.keyID, "de", "Hallo", "needs_review")
+
+		jobs, err := createJobs(t, api, f.scope,
+			`{"scope":"untranslated","fileIds":["`+f.path+`","`+f.otherPath+`"],"targetLocales":["fr","de"],"reviewStep":true}`)
+		require.NoError(t, err)
+		require.Equal(t, []string{f.otherKey}, jobStringIDs(t, f, jobs[0]["id"]))
+		var reviewID string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select id from jobs where after_job_id = $1`, jobs[0]["id"]).Scan(&reviewID))
+		require.ElementsMatch(t, []string{f.keyID, f.otherKey}, jobStringIDs(t, f, reviewID))
+	})
+
 	t.Run("refuses a workbook with no header row and no target column for a language", func(t *testing.T) {
 		f, api := setUp(t)
 		calls := captureJobActions(t, nil)
