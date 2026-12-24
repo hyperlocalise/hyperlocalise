@@ -13,6 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
+import { Button } from "./button";
 import { Kbd, KbdGroup } from "./kbd";
 import { Row } from "./layout/row";
 
@@ -48,6 +49,31 @@ export const Group: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Ctrl").closest("kbd")).toHaveAttribute("data-slot", "kbd");
     await expect(canvas.getByText("K").closest("kbd")).toHaveAttribute("data-slot", "kbd");
+  },
+};
+
+/** `tone="onPrimary"` keeps a key readable inside a primary button. */
+export const InPrimaryButton: Story = {
+  render: () => (
+    <Row spacing="1.5u" alignY="center">
+      <Button>
+        Approve
+        <KbdGroup aria-hidden>
+          <Kbd tone="onPrimary">Ctrl</Kbd>
+          <Kbd tone="onPrimary">Enter</Kbd>
+        </KbdGroup>
+      </Button>
+      <Button variant="outline">
+        Find context
+        <KbdGroup aria-hidden>
+          <Kbd>Ctrl</Kbd>
+          <Kbd>J</Kbd>
+        </KbdGroup>
+      </Button>
+    </Row>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Approve" })).toBeVisible();
   },
 };
 

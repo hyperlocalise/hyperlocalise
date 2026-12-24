@@ -89,7 +89,7 @@ export function ContentEditorEditorShortcutHintBar({ isMac }: { isMac: boolean }
             textTone="subtle"
             width="auto"
           >
-            <KbdGroup aria-hidden="true" className="inline-flex items-center gap-1">
+            <KbdGroup aria-hidden="true">
               {keys.map((key, index) => (
                 <Kbd key={`${key}-${index}`}>{key}</Kbd>
               ))}

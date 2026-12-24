@@ -820,7 +820,7 @@ export const PromptInputButton = ({
       <TooltipTrigger render={button} />
       <TooltipContent side={side}>
         {tooltipContent}
-        {shortcut && <Kbd className="ms-2">{shortcut}</Kbd>}
+        {shortcut && <Kbd>{shortcut}</Kbd>}
       </TooltipContent>
     </Tooltip>
   );
@@ -898,7 +898,7 @@ export const PromptInputSubmit = ({
       <TooltipTrigger render={button} />
       <TooltipContent side={side}>
         {tooltipContent}
-        {shortcut && <Kbd className="ms-2">{shortcut}</Kbd>}
+        {shortcut && <Kbd>{shortcut}</Kbd>}
       </TooltipContent>
     </Tooltip>
   );

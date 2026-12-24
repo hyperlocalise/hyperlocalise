@@ -150,11 +150,9 @@ export function SearchField({
       />
       <InputGroupAddon align="inline-end">
         {pageSearch && value === "" ? (
-          <Shortcut
-            keys={PAGE_SEARCH_SHORTCUT}
-            aria-hidden
-            className="group-focus-within/input-group:hidden max-sm:hidden"
-          />
+          <span className="inline-flex group-focus-within/input-group:hidden max-sm:hidden">
+            <Shortcut keys={PAGE_SEARCH_SHORTCUT} aria-hidden />
+          </span>
         ) : null}
         <SDK.InputClear
           aria-label={intl.formatMessage(messages.clear)}
