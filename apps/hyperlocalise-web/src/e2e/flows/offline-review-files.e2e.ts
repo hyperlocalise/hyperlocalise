@@ -56,6 +56,7 @@ import {
 } from "../helpers/offline-review-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 300_000;
 const LARGE_FILE_TIMEOUT_MS = 600_000;
@@ -420,10 +421,7 @@ describe("an offline review of the editor's list", () => {
         content: Buffer.from(saved.toString("utf8"), "latin1"),
       });
 
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      await expectFailure(page, undefined, { timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

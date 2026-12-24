@@ -164,9 +164,7 @@ async function expectPickedFiles(page: Page, names: string[]) {
 
 /** The badge of a file whose strings could not be read. */
 function failedBadge(page: Page, name: string) {
-  return fileRow(page, name).getByText(uiText(projectFilesTreeMessages.extractionFailed), {
-    exact: true,
-  });
+  return fileRow(page, name).getByText(uiText(projectFilesTreeMessages.extractionFailed));
 }
 
 /**
@@ -194,13 +192,12 @@ async function expectUploadRefused(
     error: refusal.error,
   });
   await page
-    .getByRole("alert")
-    .filter({
-      hasText: uiText(projectFilesPageContentMessages.uploadFileFailedWithReason, {
+    .getByText(
+      uiText(projectFilesPageContentMessages.uploadFileFailedWithReason, {
         sourcePath: name,
         reason: body.message.replace(/\.$/, ""),
       }),
-    })
+    )
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   // The page is done with the upload: the button no longer says "Uploading…".
   await uploadButton(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -416,9 +413,6 @@ describe("uploading several files, and files that cannot be read", () => {
       await fileRow(page, CART.name)
         .getByTitle(
           uiText(projectFilesTreeMessages.extractionFailedTitle, { error: version!.error! }),
-          {
-            exact: true,
-          },
         )
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 

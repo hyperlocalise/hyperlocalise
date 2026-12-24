@@ -449,7 +449,7 @@ export async function openDeleteDialog(page: Page, branchesPage: Locator, branch
   return dialog;
 }
 
-/** Confirms the open confirmation. The page closes it whether or not the branch can be deleted. */
+/** Confirms the open confirmation. It closes only once the branch is deleted. */
 export async function confirmDelete(dialog: Locator) {
   await dialog
     .getByRole("button", {
@@ -457,12 +457,13 @@ export async function confirmDelete(dialog: Locator) {
       exact: true,
     })
     .click();
-  await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
 }
 
 /** Deletes a branch without merging it, and confirms. */
 export async function deleteBranch(page: Page, branchesPage: Locator, branchName: string) {
-  await confirmDelete(await openDeleteDialog(page, branchesPage, branchName));
+  const dialog = await openDeleteDialog(page, branchesPage, branchName);
+  await confirmDelete(dialog);
+  await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
   await waitForDone(page, doneMarkMessages.deleted);
   await branchRow(branchesPage, branchName).waitFor({
     state: "detached",

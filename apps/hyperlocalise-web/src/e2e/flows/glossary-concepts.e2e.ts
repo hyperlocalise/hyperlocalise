@@ -332,17 +332,15 @@ describe("glossary concepts and terms", () => {
       await localeGroup(page, FRENCH)
         .getByRole("button", { name: uiText(messages.deleteTerm), exact: true })
         .click();
-      const confirm = page.getByRole("alertdialog", {
-        name: uiText(messages.confirmDeleteTermTitle),
-      });
-      await confirm.waitFor({ state: "visible" });
-      await confirm.getByRole("button", { name: uiText(messages.deleteTerm), exact: true }).click();
-      await confirm.waitFor({ state: "hidden" });
-      await localeGroup(page, FRENCH).waitFor({ state: "detached" });
+      // The row stays until Save, with Undo.
+      await localeGroup(page, FRENCH)
+        .getByText(uiText(messages.termRemovedOnSave), { exact: true })
+        .waitFor({ state: "visible" });
 
       const response = await saveConcept(page, glossary, conceptId);
       expect(response.status()).toBe(200);
       await waitForDone(page, doneMarkMessages.saved);
+      await localeGroup(page, FRENCH).waitFor({ state: "detached" });
 
       const withoutFrench: StoredConcept = {
         ...CART,
@@ -463,19 +461,17 @@ describe("glossary concepts and terms", () => {
       );
 
       try {
-        // Cancel the French term's removal.
+        // Take the French term's removal back.
         await expandTerm(localeGroup(page, FRENCH));
         await localeGroup(page, FRENCH)
           .getByRole("button", { name: uiText(messages.deleteTerm), exact: true })
           .click();
-        const confirm = page.getByRole("alertdialog", {
-          name: uiText(messages.confirmDeleteTermTitle),
-        });
-        await confirm.waitFor({ state: "visible" });
-        await confirm
-          .getByRole("button", { name: uiText(messages.cancelEdit), exact: true })
+        await localeGroup(page, FRENCH)
+          .getByRole("button", {
+            name: uiText(messages.undoRemoveTerm, { term: "panier" }),
+            exact: true,
+          })
           .click();
-        await confirm.waitFor({ state: "hidden" });
         expect(await termText(page, FRENCH).inputValue()).toBe("panier");
         expect(await saveChangesButton(page).isDisabled()).toBe(true);
 

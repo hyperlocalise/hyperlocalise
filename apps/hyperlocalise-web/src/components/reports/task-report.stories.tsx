@@ -66,6 +66,19 @@ export const EditTime: Story = {
   },
 };
 
+export const DeleteTime: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Edit time logged on Oct 20, 2026" }),
+    );
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("button", { name: "Delete entry" }));
+    await expect(
+      await body.findByRole("alertdialog", { name: "Delete 2h 30m on Oct 20, 2026?" }),
+    ).toBeInTheDocument();
+  },
+};
+
 export const LogTime: Story = {
   play: async ({ canvas, canvasElement }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Log time" }));

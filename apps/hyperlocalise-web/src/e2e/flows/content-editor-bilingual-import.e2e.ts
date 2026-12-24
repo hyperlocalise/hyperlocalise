@@ -39,6 +39,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const TEST_TIMEOUT_MS = 240_000;
 
@@ -179,11 +180,8 @@ describe("importing a bilingual XLIFF file in the editor", () => {
 
       await importXliff(page, xliff.slice(0, Math.floor(xliff.length / 2)));
 
-      // The toast shows go-svc's reason when it gives one, else "Could not import…".
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
-        .first()
-        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+      // The page shows go-svc's reason when it gives one, else "Could not import…".
+      await expectFailure(page, undefined, { timeout: BACKGROUND_WORK.timeout });
       expect(await readTranslations(project.projectId)).toEqual(before);
     },
     TEST_TIMEOUT_MS,

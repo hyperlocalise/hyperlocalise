@@ -14,9 +14,17 @@
  */
 import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import type { DoneMarkState } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import type { RemovedRowState } from "@/hooks/use-removed-row";
 import { useState, type ReactNode } from "react";
-import { CaretDownIcon, FolderSimpleIcon, PlusCircleIcon, XIcon } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwiseIcon,
+  CaretDownIcon,
+  FolderSimpleIcon,
+  PlusCircleIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -45,6 +53,8 @@ export type DictionaryPanelProject = {
   id: string;
   name: string;
   icon?: unknown;
+  /** Where the dictionary stands in the project's order, kept for Undo. */
+  priority?: number;
   rank?: number;
   dictionaryCount?: number;
 };
@@ -61,9 +71,9 @@ type PanelLoadError = { retrying: boolean; onRetry: () => void };
 
 export function DictionaryProjectsPanel({
   organizationSlug,
-  dictionaryName,
   wordCount,
-  projects,
+  removed,
+  done,
   assignable,
   workspaceHasProjects,
   loading,
@@ -73,15 +83,19 @@ export function DictionaryProjectsPanel({
   canManage,
   assigning,
   removing,
-  assignFailure,
+  restoring,
+  failure,
   onAssign,
   onRemove,
+  onRestore,
   children,
 }: {
   organizationSlug: string;
-  dictionaryName: string;
   wordCount: number;
-  projects: readonly DictionaryPanelProject[];
+  /** The dictionary's projects. A removed one keeps its place, with Undo. */
+  removed: RemovedRowState<DictionaryPanelProject>;
+  /** Marks a project that was just put back, by its ID. */
+  done: DoneMarkState;
   assignable: readonly DictionaryAssignableProject[];
   workspaceHasProjects: boolean;
   loading: boolean;
@@ -93,17 +107,18 @@ export function DictionaryProjectsPanel({
   canManage: boolean;
   assigning: boolean;
   removing: boolean;
+  /** An undo is running. */
+  restoring: boolean;
   /** The `notice` of `useFailureNotice`, shown under the button that assigns a project. */
-  assignFailure?: ReactNode;
+  failure?: ReactNode;
   onAssign: (projectId: string) => void;
-  /** Rejects with the reason, which the confirmation then shows. */
-  onRemove: (projectId: string) => Promise<void>;
+  onRemove: (project: DictionaryPanelProject) => void;
+  onRestore: (project: DictionaryPanelProject) => void;
   /** More settings below the project list. */
   children?: ReactNode;
 }) {
   const intl = useIntl();
-  const [confirming, setConfirming] = useState<DictionaryPanelProject | null>(null);
-  const [removeError, setRemoveError] = useState<string | null>(null);
+  const projects = removed.rows;
   const showPriority = projects.some((project) => (project.dictionaryCount ?? 0) > 1);
 
   return (
@@ -137,49 +152,69 @@ export function DictionaryProjectsPanel({
         </Box>
       ) : projects.length > 0 ? (
         <List variant="divided" frame="outline">
-          {projects.map((project) => (
-            <Box
-              tagName="li"
-              key={project.id}
-              display="flex"
-              minWidth="0"
-              alignY="center"
-              spacing="1u"
-              paddingX="1.5u"
-              paddingY="1u"
-              textSize="small"
-            >
-              <ProjectIconTile icon={resolveProjectIcon(project.icon, project.id)} size="xs" />
-              <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
-                <OrgNavLink
-                  href={`/org/${organizationSlug}/projects/${project.id}`}
-                  className="font-medium wrap-break-word text-foreground hover:underline"
-                >
-                  {project.name}
-                </OrgNavLink>
-                {showPriority && project.rank && project.dictionaryCount ? (
-                  <Text tagName="span" size="xsmall" tone="subtle">
-                    <FormattedMessage
-                      {...messages.priority}
-                      values={{ rank: project.rank, count: project.dictionaryCount }}
-                    />
-                  </Text>
+          {projects.map((project) => {
+            const removedMark = removed.markAt(project.id);
+            return (
+              <Box
+                tagName="li"
+                key={project.id}
+                display="flex"
+                minWidth="0"
+                alignY="center"
+                spacing="1u"
+                paddingX="1.5u"
+                paddingY="1u"
+                textSize="small"
+              >
+                <ProjectIconTile icon={resolveProjectIcon(project.icon, project.id)} size="xs" />
+                <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
+                  <OrgNavLink
+                    href={`/org/${organizationSlug}/projects/${project.id}`}
+                    className="font-medium wrap-break-word text-foreground hover:underline"
+                  >
+                    {project.name}
+                  </OrgNavLink>
+                  {removedMark ?? done.markAt(project.id)}
+                  {removedMark && wordCount > 0 ? (
+                    <Text tagName="span" size="xsmall" tone="subtle">
+                      <FormattedMessage {...messages.removedEffect} values={{ count: wordCount }} />
+                    </Text>
+                  ) : showPriority && project.rank && project.dictionaryCount ? (
+                    <Text tagName="span" size="xsmall" tone="subtle">
+                      <FormattedMessage
+                        {...messages.priority}
+                        values={{ rank: project.rank, count: project.dictionaryCount }}
+                      />
+                    </Text>
+                  ) : null}
+                </Box>
+                {canManage && removedMark ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    pending={restoring}
+                    aria-label={intl.formatMessage(messages.undoRemove, { name: project.name })}
+                    onClick={() => onRestore(project)}
+                  >
+                    <ArrowCounterClockwiseIcon />
+                    <FormattedMessage {...doneMarkMessages.undo} />
+                  </Button>
+                ) : canManage ? (
+                  <Button
+                    type="button"
+                    variant="quiet"
+                    size="icon-compact"
+                    aria-label={intl.formatMessage(messages.remove, { name: project.name })}
+                    disabled={removing}
+                    onClick={() => onRemove(project)}
+                  >
+                    <XIcon weight="bold" />
+                  </Button>
                 ) : null}
               </Box>
-              {canManage ? (
-                <Button
-                  type="button"
-                  variant="quiet"
-                  size="icon-compact"
-                  aria-label={intl.formatMessage(messages.remove, { name: project.name })}
-                  disabled={removing}
-                  onClick={() => setConfirming(project)}
-                >
-                  <XIcon weight="bold" />
-                </Button>
-              ) : null}
-            </Box>
-          ))}
+            );
+          })}
         </List>
       ) : loadError ? null : (
         <Text size="xsmall" tone="subtle">
@@ -219,38 +254,9 @@ export function DictionaryProjectsPanel({
           onAssign={onAssign}
         />
       )}
-      {assignFailure}
+      {failure}
 
       {children}
-
-      <ConfirmDialog
-        open={confirming !== null}
-        onOpenChange={(open) => {
-          if (open) return;
-          setConfirming(null);
-          setRemoveError(null);
-        }}
-        title={<FormattedMessage {...messages.confirmTitle} values={{ name: confirming?.name }} />}
-        description={
-          <FormattedMessage
-            {...messages.confirmDescription}
-            values={{ project: confirming?.name, count: wordCount, dictionary: dictionaryName }}
-          />
-        }
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
-        confirmLabel={<FormattedMessage {...messages.confirm} />}
-        destructive
-        pending={removing}
-        error={removeError}
-        onConfirm={() => {
-          if (!confirming) return;
-          setRemoveError(null);
-          onRemove(confirming.id).then(
-            () => setConfirming(null),
-            (error: Error) => setRemoveError(error.message),
-          );
-        }}
-      />
     </aside>
   );
 }

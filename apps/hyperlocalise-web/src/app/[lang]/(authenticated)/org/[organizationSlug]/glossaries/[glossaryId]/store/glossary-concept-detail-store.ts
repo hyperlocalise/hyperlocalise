@@ -179,7 +179,6 @@ export class GlossaryConceptDetailStore {
   initializedConceptId: string | null = null;
   expandedTermIds = new Set<string>();
   expandedCreatingTermIds = new Set<string>();
-  termToDeleteId: string | null = null;
   conceptDraft: ConceptDraft = emptyConceptDraft();
   persistedConcept: GlossaryConceptRecord | null = null;
   persistedTerms: GlossaryConceptTermRecord[] = [];
@@ -246,9 +245,9 @@ export class GlossaryConceptDetailStore {
     );
   }
 
+  /** With the terms that go on Save, which show Undo in their place. */
   get termGroups() {
     const unsorted = this.persistedTerms
-      .filter((term) => !this.deletedTermIds.has(term.id))
       .filter((term) => localeMatchesFilter(term.locale, this.normalizedLanguageFilter))
       .reduce<Array<{ locale: string; terms: GlossaryConceptTermRecord[] }>>((groups, term) => {
         const group = groups.find((item) => item.locale === term.locale);
@@ -428,10 +427,6 @@ export class GlossaryConceptDetailStore {
     this.localePickerOpen = open;
   }
 
-  setTermToDeleteId(termId: string | null) {
-    this.termToDeleteId = termId;
-  }
-
   updateConceptDraft(patch: Partial<ConceptDraft>) {
     this.conceptDraft = { ...this.conceptDraft, ...patch };
   }
@@ -480,10 +475,12 @@ export class GlossaryConceptDetailStore {
     const nextDeleted = new Set(this.deletedTermIds);
     nextDeleted.add(termId);
     this.deletedTermIds = nextDeleted;
-    const nextExpanded = new Set(this.expandedTermIds);
-    nextExpanded.delete(termId);
-    this.expandedTermIds = nextExpanded;
-    this.termToDeleteId = null;
+  }
+
+  restoreTerm(termId: string) {
+    const nextDeleted = new Set(this.deletedTermIds);
+    nextDeleted.delete(termId);
+    this.deletedTermIds = nextDeleted;
   }
 
   toggleExpandedTerm(termId: string) {

@@ -13,8 +13,9 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
-import { FileTextIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import * as SDK from "@ui-sdk/react/file-input";
+import { FileKindIcon } from "@/components/ui/file-kind-icon";
 import { useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
@@ -293,10 +294,7 @@ function FileRow({
       )}
     >
       <span className={cn("flex shrink-0", bare && "h-5 items-center")}>
-        <FileTextIcon
-          aria-hidden="true"
-          className={cn("text-muted-foreground", bare ? "size-4" : "size-5")}
-        />
+        <FileKindIcon path={file.name} size={bare ? "small" : "medium"} />
       </span>
       <div className="grid min-w-0 flex-1 gap-0.5">
         <span className="flex min-w-0 text-sm font-medium text-foreground">

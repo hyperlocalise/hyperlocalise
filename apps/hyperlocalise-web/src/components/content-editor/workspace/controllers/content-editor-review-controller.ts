@@ -49,7 +49,10 @@ import { mergeLiveAndScanFormatChecks } from "@/lib/qa/merge-format-checks";
 
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import { isLookupFailureCheck } from "./content-editor-lookup-failure-checks";
-import { glossaryTermsForSegment } from "../store/content-editor-workspace-store-utils";
+import {
+  glossaryTermsForSegment,
+  isSaveFailureCheck,
+} from "../store/content-editor-workspace-store-utils";
 
 const SEGMENT_VALIDATION_DEBOUNCE_MS = 300;
 
@@ -569,14 +572,15 @@ export class ContentEditorReviewController {
   private commitFormatChecks(segmentId: string, checks: ContentEditorFormatCheck[]) {
     this.committedCheckSegmentIds.add(segmentId);
     const current = this.workspace.intelligenceState.segmentFormatChecks[segmentId] ?? [];
-    // A QA run checks the text, not the lookups: a failed lookup stays reported until it succeeds.
-    const lookupFailures = current.filter((check) => isLookupFailureCheck(check));
+    // A QA run checks the text only: a failed save or lookup stays reported until it succeeds.
+    const isOtherFailure = (check: ContentEditorFormatCheck) =>
+      isSaveFailureCheck(check) || isLookupFailureCheck(check);
     this.workspace.setFormatChecks(
       segmentId,
       [
-        ...lookupFailures,
+        ...current.filter(isOtherFailure),
         ...mergeGuidelineFormatChecks(
-          checks.filter((check) => !isLookupFailureCheck(check)),
+          checks.filter((check) => !isOtherFailure(check)),
           current.filter((check) => isGuidelineFormatCheck(check)),
         ),
       ],

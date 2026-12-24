@@ -18,11 +18,12 @@ import type {
   ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
 
-import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
+import { fileKindOf } from "@/components/ui/file-kind";
+import { fileKindMessages } from "@/components/ui/file-kind.messages";
 
-const TRANSLATED_COLOR = "var(--info)";
-const APPROVED_COLOR = "var(--success)";
-const MUTED_COLOR = "var(--muted-foreground)";
+import { projectFileMarkIcon, type ProjectFileMark } from "./project-files-tree-icons";
+import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
+import { cutFileName, shortFolderPath, type ProjectFileRow } from "./project-files-tree-rows";
 
 export type ProjectFileProgressLookup = {
   bySourcePath: Map<string, ProjectFileProgressRecord>;
@@ -55,27 +56,29 @@ export function findProjectFileProgress(
   );
 }
 
-function progressColor(progress: ProjectFileProgressRecord) {
-  if (progress.approvalProgress >= 100) return APPROVED_COLOR;
-  if (progress.translationProgress > 0) return TRANSLATED_COLOR;
-  return MUTED_COLOR;
-}
+/** What a row says about its file, in the second line. */
+export type ProjectFileStatus = {
+  /** The circle in front of the text. Leave it out when the text is not about the state of work. */
+  mark?: ProjectFileMark;
+  text: string;
+  /** Further lines for the tooltip. */
+  detail?: string;
+};
 
 /**
- * Row decoration: a muted "Hidden" marker for files whose strings are all hidden,
- * otherwise the translated % (green once fully approved). The tooltip carries the
- * translated and approved split. Returns null when there is nothing to show so
- * callers can fall back to their own decoration.
+ * How much of a file is left to do in this language, in strings. A share would look the same for a
+ * file with one string and one with nine thousand. Returns null when there is nothing to count.
  */
-export function buildProjectFileProgressDecoration(
+export function projectFileWorkLeft(
   file: ProjectFileRecord,
   progress: ProjectFileProgressRecord | null,
   intl: IntlShape,
-): FileTreeRowDecoration | null {
+): ProjectFileStatus | null {
   if (file.isHidden) {
     return {
+      mark: "hidden",
       text: intl.formatMessage(messages.hidden),
-      title: intl.formatMessage(messages.hiddenTitle),
+      detail: intl.formatMessage(messages.hiddenTitle),
     };
   }
 
@@ -83,14 +86,128 @@ export function buildProjectFileProgressDecoration(
     return null;
   }
 
-  const text = `${progress.translationProgress}%`;
+  const { total, translated, approved } = progress.phrases;
+  const detail = intl.formatMessage(messages.progressTitle, {
+    translated: progress.translationProgress,
+    approved: progress.approvalProgress,
+    total,
+  });
+  if (translated < total) {
+    return {
+      mark: translated > 0 ? "running" : "queued",
+      text: intl.formatMessage(messages.stringsLeft, { count: total - translated }),
+      detail,
+    };
+  }
+  if (approved < total) {
+    return {
+      mark: "waiting",
+      text: intl.formatMessage(messages.stringsToReview, { count: total - approved }),
+      detail,
+    };
+  }
+  return { mark: "done", text: intl.formatMessage(messages.approved), detail };
+}
+
+/** The files under a folder and their work, added up. */
+export type ProjectFolderSummary = {
+  files: number;
+  counted: number;
+  left: number;
+  toReview: number;
+};
+
+/** The summary of every folder of the tree, by its path in the tree, which ends in a slash. */
+export function summarizeProjectFolders(
+  rows: Iterable<ProjectFileRow>,
+  lookup: ProjectFileProgressLookup,
+) {
+  const summaries = new Map<string, ProjectFolderSummary>();
+  for (const { file, treePath } of rows) {
+    const phrases = file.isHidden ? undefined : findProjectFileProgress(lookup, file)?.phrases;
+    for (let end = treePath.indexOf("/"); end !== -1; end = treePath.indexOf("/", end + 1)) {
+      const folder = treePath.slice(0, end + 1);
+      const summary = summaries.get(folder) ?? { files: 0, counted: 0, left: 0, toReview: 0 };
+      summary.files += 1;
+      if (phrases) {
+        summary.counted += phrases.total;
+        summary.left += phrases.total - phrases.translated;
+        summary.toReview += Math.max(0, phrases.translated - phrases.approved);
+      }
+      summaries.set(folder, summary);
+    }
+  }
+  return summaries;
+}
+
+export function describeProjectFolder(
+  { files, counted, left, toReview }: ProjectFolderSummary,
+  intl: IntlShape,
+) {
+  const work =
+    counted === 0
+      ? null
+      : left > 0
+        ? intl.formatMessage(messages.stringsLeft, { count: left })
+        : toReview > 0
+          ? intl.formatMessage(messages.stringsToReview, { count: toReview })
+          : intl.formatMessage(messages.approved);
+  return [intl.formatMessage(messages.filesInFolder, { count: files }), work]
+    .filter(Boolean)
+    .join(" \u00b7 ");
+}
+
+const MUTED_COLOR = "var(--muted-foreground)";
+
+/**
+ * A row of two lines. The tree draws a row's text from its parts, so the styles in
+ * `project-files-tree-styles.ts` know them by their order: the start of the name, its end, and the
+ * line below.
+ */
+export function projectFileRowDecoration(
+  { file, name, place, treePath }: ProjectFileRow,
+  status: ProjectFileStatus | null,
+  intl: IntlShape,
+): FileTreeRowDecoration {
+  const kind = intl.formatMessage(fileKindMessages[projectFileKind(file)]);
+  const [start, end] = cutFileName(name);
+  const color = file.isHidden ? MUTED_COLOR : undefined;
+  const isShortened = treePath !== file.sourcePath || end !== "";
   return {
-    text,
-    title: intl.formatMessage(messages.progressTitle, {
-      translated: progress.translationProgress,
-      approved: progress.approvalProgress,
-      total: progress.phrases.total,
-    }),
-    parts: [{ text, color: progressColor(progress) }],
+    text: name,
+    title: [
+      isShortened ? file.sourcePath : null,
+      [kind, status?.text].filter(Boolean).join(" \u00b7 "),
+      status?.detail,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    leadingIcon: status?.mark ? projectFileMarkIcon(status.mark) : undefined,
+    parts: [
+      { text: start, color },
+      { text: end, color },
+      {
+        text: [status?.text ?? kind, shortFolderPath(place)].filter(Boolean).join(" \u00b7 "),
+        color: MUTED_COLOR,
+      },
+    ],
   };
+}
+
+export function projectFolderRowDecoration(
+  names: readonly string[],
+  summary: ProjectFolderSummary | undefined,
+  intl: IntlShape,
+): FileTreeRowDecoration {
+  const name = shortFolderPath(names);
+  const text = summary ? describeProjectFolder(summary, intl) : "";
+  return {
+    text: name,
+    title: names.length > 2 ? `${names.join("/")}\n${text}` : text,
+    parts: [{ text: name }, { text: "" }, { text, color: MUTED_COLOR }],
+  };
+}
+
+export function projectFileKind(file: ProjectFileRecord) {
+  return fileKindOf(file.sourcePath, file.provider?.format);
 }

@@ -31,6 +31,7 @@ import {
   OptionRow,
   OptionSection,
   OptionSelect,
+  OptionText,
 } from "./option-row";
 
 const FORMATS = [
@@ -59,7 +60,14 @@ type Detail = (typeof DETAILS)[number]["value"];
 const meta = {
   title: "UI/Option Row",
   component: OptionRow,
-  subcomponents: { OptionSelect, OptionMultiSelect, OptionCheckbox, OptionInput, OptionSection },
+  subcomponents: {
+    OptionSelect,
+    OptionMultiSelect,
+    OptionCheckbox,
+    OptionInput,
+    OptionText,
+    OptionSection,
+  },
   tags: ["autodocs"],
   args: { label: "File format", children: null },
   argTypes: { children: { control: false } },
@@ -183,6 +191,15 @@ export const Sections: Story = {
           <OptionCheckbox checked onCheckedChange={() => {}}>
             Skip files with no translations
           </OptionCheckbox>
+        </OptionRow>
+        <OptionRow label="Placeholders" help="One regular expression per line.">
+          <OptionText
+            label="Placeholders"
+            font="mono"
+            spellCheck={false}
+            value={"%\\w+%\n\\{\\w+\\}"}
+            onValueChange={() => {}}
+          />
         </OptionRow>
       </OptionSection>
     </div>

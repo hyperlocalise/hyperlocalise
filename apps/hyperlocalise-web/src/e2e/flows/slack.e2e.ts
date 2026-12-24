@@ -37,6 +37,7 @@ import {
   waitForSlackReplies,
 } from "../helpers/slack-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 const TEST_TIMEOUT_MS = 180_000;
@@ -177,10 +178,7 @@ describe("Slack", () => {
 
       // Asking again at once sends nothing more.
       await requestInvite.click({ timeout: UI_TIMEOUT_MS });
-      await toast(page, uiPattern(slackConnectInviteBannerMessages.rateLimited)).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await expectFailure(page, uiPattern(slackConnectInviteBannerMessages.rateLimited));
       const [unchanged] = await readSlackConnectChannels(organizationId);
       expect(unchanged!.connectInvites).toHaveLength(1);
     },

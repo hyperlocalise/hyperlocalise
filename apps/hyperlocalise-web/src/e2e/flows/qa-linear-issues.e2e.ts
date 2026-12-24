@@ -59,6 +59,7 @@ import {
   seedScannedFindings,
 } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const messages = { ...linearTeamMenuMessages, ...qaSendToLinearMenuMessages };
 const UI_TIMEOUT_MS = 30_000;
@@ -315,10 +316,7 @@ describe("Linear issues from QA findings", () => {
         await teamItem(page, team).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
         await setLinearMode(linear, mode);
         await teamItem(page, team).click();
-        await toast(page, uiPattern(toastSays)).waitFor({
-          state: "visible",
-          timeout: UI_TIMEOUT_MS,
-        });
+        await expectFailure(page, uiPattern(toastSays));
         expect(await page.locator('[data-sonner-toast][data-type="success"]').count()).toBe(0);
         // Still selected, to try again.
         expect(await findingCheckbox(page, key).isChecked()).toBe(true);
@@ -577,10 +575,7 @@ describe("Linear issues from QA findings", () => {
       // Someone deletes the team in Linear while the menu is open.
       const linear = await loadLinearTeams(admin, [kept]);
       await teamItem(page, removed).click();
-      await toast(page, uiPattern(messages.sendError)).waitFor({
-        state: "visible",
-        timeout: UI_TIMEOUT_MS,
-      });
+      await expectFailure(page, uiPattern(messages.sendError));
       expect(await readLinearIssues(linear)).toEqual([]);
 
       await sendToTeam(page, kept);
