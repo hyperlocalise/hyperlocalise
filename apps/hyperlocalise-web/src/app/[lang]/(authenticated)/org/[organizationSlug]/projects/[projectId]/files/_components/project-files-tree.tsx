@@ -12,14 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import type {
-  ContextMenuOpenContext,
-  FileTree as PierreFileTreeModel,
-  FileTreeRowDecorationContext,
-} from "@pierre/trees";
-import { FileTree as PierreFileTree, useFileTree, useFileTreeSelector } from "@pierre/trees/react";
-import { preloadFileTree } from "@pierre/trees/ssr";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { ContextMenuOpenContext, FileTreeRowDecorationContext } from "@pierre/trees";
+import { FileTree as PierreFileTree, useFileTree } from "@pierre/trees/react";
 import "@pierre/trees/web-components";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -27,33 +22,46 @@ import type {
   ProjectFileProgressRecord,
   ProjectFileRecord,
 } from "@/api/routes/project/project.schema";
+import { Box } from "@/components/ui/layout/box";
+import { SearchField } from "@/components/ui/search-field";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { isSourceFileIngestFailed } from "@/lib/projects/files/source-file-ingest-state";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
-  buildProjectFileProgressDecoration,
   buildProjectFileProgressLookup,
   findProjectFileProgress,
+  projectFileKind,
+  projectFileRowDecoration,
+  projectFileWorkLeft,
+  projectFolderRowDecoration,
+  summarizeProjectFolders,
+  type ProjectFileStatus,
 } from "./project-files-tree-decoration";
 import {
   ProjectFileTreeContextMenu,
   type ProjectFileTreeActionsConfig,
 } from "./project-file-tree-context-menu";
-import { projectFileJobStatusMark } from "./project-file-job-status";
+import { JOB_STATUS_KINDS } from "@/packages/tracking-jobs/job-status";
+import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
 import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
-import { DONE_ICON, PROJECT_FILES_TREE_ICONS } from "./project-files-tree-icons";
+import { projectFilesTreeIcons } from "./project-files-tree-icons";
+import { arrangeProjectFiles, matchesProjectFileSearch } from "./project-files-tree-rows";
+import { TREE_CSS, TREE_ROW_HEIGHT_PX, TREE_STYLE } from "./project-files-tree-styles";
 import { dedupeProjectFilesBySourcePath, formatBytes } from "./project-files-shared";
 import { buildProjectFileActionCapabilities } from "./use-project-file-actions";
 import {
-  buildTranslationAsSourceSentDecoration,
+  describeTranslationAsSourceSends,
   type TranslationAsSourceReceipt,
   type TranslationAsSourceSend,
 } from "./translation-as-source-sent-mark";
 import { useProjectFilesTreeCollapsedFolders } from "./use-project-files-tree-collapsed-folders";
 
 export const TREE_HEIGHT_PX = 480;
+
+/** The tree measures itself and draws what fits after its first rows. */
+const MAX_FIRST_ROWS = 60;
 
 const NO_FILE_PROGRESS: readonly ProjectFileProgressRecord[] = [];
 
@@ -63,53 +71,10 @@ export type ProjectFilesTreeFileSends = ReadonlyMap<string, readonly Translation
 /** The files sent here from another project, by path. */
 export type ProjectFilesTreeFileReceipts = ReadonlyMap<string, TranslationAsSourceReceipt>;
 
-/**
- * Let the progress badge keep its width; long file names middle-truncate instead.
- *
- * When a search matches nothing, Pierre drops its filter and lists the folders, so the rows and
- * their "..." button are hidden behind the empty state. They keep their size, which Pierre measures to pick its rows.
- */
-const PROJECT_FILES_TREE_UNSAFE_CSS = `
-[data-item-section="decoration"] { flex: 1 0 auto; }
-[data-item-section="decoration"] svg { margin-inline-end: 4px; }
-:host([data-search-empty]) [data-file-tree-virtualized-scroll],
-:host([data-search-empty]) [data-file-tree-virtualized-scroll] ~ * { visibility: hidden; }
-`;
-
-function searchMatchesNothing(model: PierreFileTreeModel) {
-  return model.getSearchValue() !== "" && model.getSearchMatchingPaths().length === 0;
-}
-
 type ActiveFileContextMenu = {
   file: ProjectFileRecord;
   context: ContextMenuOpenContext;
 };
-
-function buildProjectFilesTreeStyle(fillHeight: boolean): CSSProperties {
-  return {
-    width: "100%",
-    minWidth: "100%",
-    height: fillHeight ? "100%" : `${TREE_HEIGHT_PX}px`,
-    minHeight: fillHeight ? 0 : undefined,
-    backgroundColor: "transparent",
-    color: "var(--foreground)",
-    borderColor: "var(--border)",
-    "--trees-bg-override": "var(--background)",
-    "--trees-bg-muted-override": "var(--muted-opaque)",
-    "--trees-border-color-override": "var(--border)",
-    "--trees-fg-override": "var(--foreground)",
-    "--trees-fg-muted-override": "var(--muted-foreground)",
-    "--trees-focus-ring-color-override": "var(--ring)",
-    "--trees-input-bg-override": "var(--background)",
-    "--trees-search-bg-override": "var(--background)",
-    "--trees-search-fg-override": "var(--foreground)",
-    "--trees-selected-bg-override": "var(--muted-opaque)",
-    "--trees-selected-fg-override": "var(--foreground)",
-    "--trees-selected-focused-border-color-override": "var(--ring)",
-    "--trees-git-ignored-color-override": "var(--muted-foreground)",
-    "--trees-git-lane-width-override": "0px",
-  } as CSSProperties;
-}
 
 function fileListMetadata(file: ProjectFileRecord, intl: IntlShape) {
   const uploadedAt = file.uploadedAt ? formatTimestamp(file.uploadedAt, intl) : null;
@@ -128,6 +93,70 @@ function fileListMetadata(file: ProjectFileRecord, intl: IntlShape) {
   return [formatBytes(file.byteSize, intl), uploadedAt].filter(Boolean).join(" · ");
 }
 
+/** What a file's row says below its name: the first of these that there is something to say about. */
+function projectFileStatus(
+  file: ProjectFileRecord,
+  {
+    doneLabelAt,
+    fileReceipts,
+    fileSends,
+    hideUploadedStatus,
+    intl,
+    progressLookup,
+  }: {
+    doneLabelAt?: (sourcePath: string) => string | null;
+    fileReceipts?: ProjectFilesTreeFileReceipts;
+    fileSends?: ProjectFilesTreeFileSends;
+    hideUploadedStatus: boolean;
+    intl: IntlShape;
+    progressLookup: ReturnType<typeof buildProjectFileProgressLookup>;
+  },
+): ProjectFileStatus | null {
+  const doneLabel = doneLabelAt?.(file.sourcePath);
+  if (doneLabel) {
+    return { mark: "done", text: doneLabel };
+  }
+
+  const metadata = fileListMetadata(file, intl);
+  if (!file.provider && isSourceFileIngestFailed(file.ingestState)) {
+    const error = file.ingestError?.trim();
+    return {
+      mark: "failed",
+      text: intl.formatMessage(messages.extractionFailed),
+      detail: error ? intl.formatMessage(messages.extractionFailedTitle, { error }) : metadata,
+    };
+  }
+
+  const workLeft = projectFileWorkLeft(file, findProjectFileProgress(progressLookup, file), intl);
+  if (workLeft || file.provider) {
+    return workLeft;
+  }
+
+  const jobStatus = file.latestJob?.status;
+
+  const sends = fileSends?.get(file.sourcePath) ?? [];
+  const receipt = fileReceipts?.get(file.sourcePath);
+  if (sends.length > 0 || receipt) {
+    return describeTranslationAsSourceSends(
+      sends,
+      { jobStatus: jobStatus ?? null, metadata },
+      intl,
+      receipt,
+    );
+  }
+
+  if (jobStatus) {
+    return {
+      mark: JOB_STATUS_KINDS[jobStatus],
+      text: intl.formatMessage(getJobStatusMessage(jobStatus)),
+      detail: metadata,
+    };
+  }
+  return hideUploadedStatus
+    ? null
+    : { text: intl.formatMessage(messages.uploaded), detail: metadata };
+}
+
 export function ProjectFilesTree({
   files,
   selectedSourcePath,
@@ -137,7 +166,7 @@ export function ProjectFilesTree({
   fileActions,
   ariaLabel,
   fillHeight = false,
-  fileProgress,
+  fileProgress = NO_FILE_PROGRESS,
   searchQuery,
   collapsedFoldersStorageKey,
   fileSends,
@@ -167,100 +196,34 @@ export function ProjectFilesTree({
   fileReceipts?: ProjectFilesTreeFileReceipts;
   /** Stretch to the parent height instead of the fixed TREE_HEIGHT_PX. */
   fillHeight?: boolean;
-  /** Per-file progress for the active locale, shown as "translated% · approved%". */
+  /** Per-file progress for the active locale, shown as the strings left or to review. */
   fileProgress?: readonly ProjectFileProgressRecord[];
   /** What was just done to a file, shown on its row: `labelAt` of `useDoneMark`. */
   doneLabelAt?: (sourcePath: string) => string | null;
-  /** Filters rows from a caller-owned input and hides the built-in search box. */
+  /** Filters rows from a field of the caller. Leave it out to get one above the list. */
   searchQuery?: string;
-}) {
-  if (fileActions) {
-    return (
-      <ProjectFilesTreeView
-        files={files}
-        selectedSourcePath={selectedSourcePath}
-        selectionRevision={selectionRevision}
-        onSelectFile={onSelectFile}
-        onActivateFile={onActivateFile}
-        fileActions={fileActions}
-        ariaLabel={ariaLabel}
-        fillHeight={fillHeight}
-        fileProgress={fileProgress}
-        searchQuery={searchQuery}
-        collapsedFoldersStorageKey={collapsedFoldersStorageKey}
-        fileSends={fileSends}
-        fileReceipts={fileReceipts}
-        hideUploadedStatus={hideUploadedStatus}
-        doneLabelAt={doneLabelAt}
-      />
-    );
-  }
-
-  return (
-    <ProjectFilesTreeView
-      files={files}
-      selectedSourcePath={selectedSourcePath}
-      selectionRevision={selectionRevision}
-      onSelectFile={onSelectFile}
-      onActivateFile={onActivateFile}
-      ariaLabel={ariaLabel}
-      fillHeight={fillHeight}
-      fileProgress={fileProgress}
-      searchQuery={searchQuery}
-      collapsedFoldersStorageKey={collapsedFoldersStorageKey}
-      fileSends={fileSends}
-      fileReceipts={fileReceipts}
-      hideUploadedStatus={hideUploadedStatus}
-      doneLabelAt={doneLabelAt}
-    />
-  );
-}
-
-function ProjectFilesTreeView({
-  files,
-  selectedSourcePath,
-  selectionRevision,
-  onSelectFile,
-  onActivateFile,
-  fileActions,
-  ariaLabel,
-  fillHeight = false,
-  fileProgress = NO_FILE_PROGRESS,
-  searchQuery,
-  collapsedFoldersStorageKey,
-  fileSends,
-  fileReceipts,
-  hideUploadedStatus = false,
-  doneLabelAt,
-}: {
-  files: ProjectFileRecord[];
-  selectedSourcePath: string | null;
-  /**
-   * Changing it selects `selectedSourcePath` again. A caller that keeps the open file after a
-   * click on another (the person chose to stay) bumps it, so the clicked row does not stay
-   * selected and a second click on it is a selection change again.
-   */
-  selectionRevision?: number;
-  onSelectFile: (sourcePath: string) => void;
-  onActivateFile?: (sourcePath: string) => void;
-  fileActions?: ProjectFileTreeActionsConfig;
-  ariaLabel?: string;
-  fillHeight?: boolean;
-  fileProgress?: readonly ProjectFileProgressRecord[];
-  searchQuery?: string;
-  collapsedFoldersStorageKey?: string;
-  fileSends?: ProjectFilesTreeFileSends;
-  fileReceipts?: ProjectFilesTreeFileReceipts;
-  hideUploadedStatus?: boolean;
-  doneLabelAt?: (sourcePath: string) => string | null;
 }) {
   const hasExternalSearch = searchQuery !== undefined;
   const intl = useIntl();
   const resolvedAriaLabel = ariaLabel ?? intl.formatMessage(messages.ariaLabel);
   const containerRef = useRef<HTMLDivElement>(null);
-  const treeStyle = useMemo(() => buildProjectFilesTreeStyle(fillHeight), [fillHeight]);
+  const [ownSearchQuery, setOwnSearchQuery] = useState("");
+  const query = (searchQuery ?? ownSearchQuery).trim();
   const displayFiles = useMemo(() => dedupeProjectFilesBySourcePath(files), [files]);
-  const paths = useMemo(() => displayFiles.map((file) => file.sourcePath), [displayFiles]);
+  const rows = useMemo(
+    () =>
+      arrangeProjectFiles(
+        query
+          ? displayFiles.filter((file) => matchesProjectFileSearch(file.sourcePath, query))
+          : displayFiles,
+      ),
+    [displayFiles, query],
+  );
+  const treePathBySource = useMemo(
+    () => new Map([...rows].map(([treePath, { file }]) => [file.sourcePath, treePath])),
+    [rows],
+  );
+  const paths = useMemo(() => [...rows.keys()], [rows]);
   const pathsKey = useMemo(() => paths.join("\0"), [paths]);
   const fileByPath = useMemo(
     () => new Map(displayFiles.map((file) => [file.sourcePath, file])),
@@ -270,18 +233,22 @@ function ProjectFilesTreeView({
     () => buildProjectFileProgressLookup(fileProgress),
     [fileProgress],
   );
-  const hiddenGitStatus = useMemo(
-    () =>
-      displayFiles.flatMap((file) =>
-        file.isHidden ? [{ path: file.sourcePath, status: "ignored" as const }] : [],
-      ),
-    [displayFiles],
+  const folderSummaries = useMemo(
+    () => summarizeProjectFolders(rows.values(), progressLookup),
+    [rows, progressLookup],
   );
-  const selectedPaths =
-    selectedSourcePath && fileByPath.has(selectedSourcePath) ? [selectedSourcePath] : [];
+  const icons = useMemo(
+    () => projectFilesTreeIcons([...rows].map(([path, { file }]) => [path, projectFileKind(file)])),
+    [rows],
+  );
+  const selectedTreePath = selectedSourcePath
+    ? (treePathBySource.get(selectedSourcePath) ?? null)
+    : null;
+  const isSearchingRef = useRef(false);
   const latestStateRef = useRef({
     fileActions,
-    fileByPath,
+    rows,
+    folderSummaries,
     fileSends,
     fileReceipts,
     intl,
@@ -299,31 +266,11 @@ function ProjectFilesTreeView({
     onClose: () => {},
   });
 
-  /**
-   * Keep preload payload stable across parent re-renders that only change the
-   * `files` array identity. Pierre's React host effect resets composition to the
-   * model baseline whenever `preloadedData` changes; churning that object after
-   * dialogs open left the "..." menu shell open with no React content.
-   */
-  const preloadedData = useMemo(() => {
-    if (pathsKey.length === 0) {
-      return null;
-    }
-
-    const nextPaths = pathsKey.split("\0");
-    return preloadFileTree({
-      id: "project-files-tree",
-      initialExpansion: "open",
-      paths: nextPaths,
-      initialVisibleRowCount: Math.max(nextPaths.length, 8),
-      icons: PROJECT_FILES_TREE_ICONS,
-    });
-  }, [pathsKey]);
-
   useEffect(() => {
     latestStateRef.current = {
       fileActions,
-      fileByPath,
+      rows,
+      folderSummaries,
       fileSends,
       fileReceipts,
       intl,
@@ -335,7 +282,8 @@ function ProjectFilesTreeView({
     };
   }, [
     fileActions,
-    fileByPath,
+    rows,
+    folderSummaries,
     fileSends,
     fileReceipts,
     intl,
@@ -353,7 +301,7 @@ function ProjectFilesTreeView({
         return;
       }
 
-      const file = latestStateRef.current.fileByPath.get(itemPath);
+      const file = latestStateRef.current.rows.get(itemPath)?.file;
       if (!file) {
         context.close({ restoreFocus: false });
         return;
@@ -394,11 +342,10 @@ function ProjectFilesTreeView({
             node instanceof HTMLElement && typeof node.dataset.itemPath === "string",
         );
       const path = pathElement?.dataset.itemPath;
-      if (!path || !latestStateRef.current.fileByPath.has(path)) {
-        return;
+      const file = path ? latestStateRef.current.rows.get(path)?.file : undefined;
+      if (file) {
+        latestStateRef.current.onActivateFile?.(file.sourcePath);
       }
-
-      latestStateRef.current.onActivateFile?.(path);
     };
 
     container.addEventListener("dblclick", handleDoubleClick);
@@ -416,14 +363,20 @@ function ProjectFilesTreeView({
     id: "project-files-tree",
     flattenEmptyDirectories: true,
     initialExpansion: "open",
-    initialSelectedPaths: selectedPaths,
-    initialVisibleRowCount: Math.max(paths.length, 8),
-    icons: PROJECT_FILES_TREE_ICONS,
+    initialSelectedPaths: selectedTreePath ? [selectedTreePath] : [],
+    initialVisibleRowCount: Math.min(Math.max(paths.length, 8), MAX_FIRST_ROWS),
+    itemHeight: TREE_ROW_HEIGHT_PX,
+    icons,
     paths,
-    unsafeCSS: PROJECT_FILES_TREE_UNSAFE_CSS,
-    search: !hasExternalSearch,
-    searchBlurBehavior: "retain",
-    fileTreeSearchMode: "hide-non-matches",
+    unsafeCSS: TREE_CSS,
+    getRowAttributes: ({ kind, path }) => {
+      const file = kind === "file" ? latestStateRef.current.rows.get(path)?.file : undefined;
+      return {
+        // The path of a file's row leaves out folders with a single file.
+        "data-source-path": file?.sourcePath ?? path,
+        ...(file?.isHidden ? { "data-file-hidden": "" } : {}),
+      };
+    },
     composition: fileActions
       ? {
           contextMenu: {
@@ -443,80 +396,19 @@ function ProjectFilesTreeView({
           },
         }
       : undefined,
-    renderRowDecoration: (context: FileTreeRowDecorationContext) => {
-      if (context.item.kind !== "file") {
-        return null;
-      }
-
-      const {
-        fileByPath: files,
-        fileSends: sendsByPath,
-        fileReceipts: receiptsByPath,
-        intl: latestIntl,
-        progressLookup: lookup,
-        hideUploadedStatus: hideUploaded,
-        doneLabelAt,
-      } = latestStateRef.current;
-      const file = files.get(context.item.path);
-      if (!file) {
-        return null;
-      }
-
-      const doneLabel = doneLabelAt?.(file.sourcePath);
-      if (doneLabel) {
-        return {
-          text: doneLabel,
-          leadingIcon: DONE_ICON,
-          parts: [{ text: doneLabel, color: "var(--foreground)" }],
-        };
-      }
-
-      if (!file.provider && isSourceFileIngestFailed(file.ingestState)) {
-        const ingestError = file.ingestError?.trim();
-        return {
-          text: latestIntl.formatMessage(messages.extractionFailed),
-          title: ingestError
-            ? latestIntl.formatMessage(messages.extractionFailedTitle, { error: ingestError })
-            : fileListMetadata(file, latestIntl),
-        };
-      }
-
-      const progressDecoration = buildProjectFileProgressDecoration(
-        file,
-        findProjectFileProgress(lookup, file),
-        latestIntl,
-      );
-      if (progressDecoration || file.provider) {
-        return progressDecoration;
-      }
-
-      const sends = sendsByPath?.get(file.sourcePath);
-      const receipt = receiptsByPath?.get(file.sourcePath);
-      if (sends?.length || receipt) {
-        return buildTranslationAsSourceSentDecoration(
-          sends ?? [],
-          {
-            jobStatus: file.latestJob?.status ?? null,
-            metadata: fileListMetadata(file, latestIntl),
-          },
-          latestIntl,
-          receipt,
+    renderRowDecoration: ({ item, row }: FileTreeRowDecorationContext) => {
+      const state = latestStateRef.current;
+      if (item.kind !== "file") {
+        return projectFolderRowDecoration(
+          (row.flattenedSegments ?? [row]).map((segment) => segment.name),
+          state.folderSummaries.get(item.path),
+          state.intl,
         );
       }
-
-      if (!file.latestJob && hideUploaded) {
-        return null;
-      }
-
-      if (file.latestJob) {
-        const mark = projectFileJobStatusMark(file.latestJob.status, latestIntl);
-        return { text: mark.text, title: fileListMetadata(file, latestIntl), parts: [mark] };
-      }
-
-      return {
-        text: latestIntl.formatMessage(messages.uploaded),
-        title: fileListMetadata(file, latestIntl),
-      };
+      const fileRow = state.rows.get(item.path);
+      return fileRow
+        ? projectFileRowDecoration(fileRow, projectFileStatus(fileRow.file, state), state.intl)
+        : null;
     },
     onSelectionChange: (nextSelectedPaths) => {
       const [nextPath] = nextSelectedPaths;
@@ -524,45 +416,31 @@ function ProjectFilesTreeView({
         return;
       }
 
-      if (latestStateRef.current.fileByPath.has(nextPath)) {
-        latestStateRef.current.onSelectFile(nextPath);
+      const file = latestStateRef.current.rows.get(nextPath)?.file;
+      if (file) {
+        latestStateRef.current.onSelectFile(file.sourcePath);
       }
     },
   });
 
-  const isSearchEmpty = useFileTreeSelector(model, searchMatchesNothing);
+  const isSearchEmpty = query !== "" && rows.size === 0;
 
-  const { preserveCollapsedFolders, restoreCollapsedFolders } = useProjectFilesTreeCollapsedFolders(
+  const { preserveCollapsedFolders } = useProjectFilesTreeCollapsedFolders(
     model,
     collapsedFoldersStorageKey,
+    () => isSearchingRef.current,
   );
 
   // Keyed on the path set, not array identity: each reset rebuilds the tree fully expanded.
   useEffect(() => {
+    isSearchingRef.current = query !== "";
     preserveCollapsedFolders(() => model.resetPaths(pathsKey ? pathsKey.split("\0") : []));
-  }, [model, pathsKey, preserveCollapsedFolders]);
-
-  useEffect(() => {
-    if (searchQuery === undefined) {
-      return;
-    }
-
-    const query = searchQuery.trim() || null;
-    model.setSearch(query);
-    if (!query) {
-      restoreCollapsedFolders();
-    }
-  }, [model, pathsKey, searchQuery, restoreCollapsedFolders]);
-
-  // Pierre's "ignored" git status dims the row name and icon, like gitignored files.
-  useEffect(() => {
-    model.setGitStatus(hiddenGitStatus.length > 0 ? hiddenGitStatus : undefined);
-  }, [model, hiddenGitStatus]);
+  }, [model, pathsKey, preserveCollapsedFolders, query]);
 
   // Pierre has no decoration refresh API; re-setting icons re-renders every row.
   useEffect(() => {
-    model.setIcons(PROJECT_FILES_TREE_ICONS);
-  }, [model, fileByPath, progressLookup, fileSends, fileReceipts, doneLabelAt]);
+    model.setIcons(icons);
+  }, [model, icons, progressLookup, intl, fileSends, fileReceipts, doneLabelAt]);
 
   useEffect(() => {
     // No single file is open (All files): clear the rows, or a row clicked before the caller kept
@@ -573,30 +451,22 @@ function ProjectFilesTreeView({
       }
       return;
     }
-    if (!fileByPath.has(selectedSourcePath)) {
+    if (!selectedTreePath) {
       return;
     }
 
     // `select()` adds to the selection. Clear the other rows first, or a row clicked before the
     // caller kept the open file stays selected and is reported first again.
     for (const path of model.getSelectedPaths()) {
-      if (path !== selectedSourcePath) {
+      if (path !== selectedTreePath) {
         model.getItem(path)?.deselect();
       }
     }
-    model.getItem(selectedSourcePath)?.select();
-    model.scrollToPath(selectedSourcePath, { offset: "nearest" });
-  }, [fileByPath, model, selectedSourcePath, selectionRevision]);
+    model.getItem(selectedTreePath)?.select();
+    model.scrollToPath(selectedTreePath, { offset: "nearest" });
+  }, [pathsKey, model, selectedSourcePath, selectedTreePath, selectionRevision]);
 
-  useEffect(() => {
-    const host = containerRef.current?.querySelector("file-tree-container");
-    const searchInput = host?.shadowRoot?.querySelector("[data-file-tree-search-input]");
-    if (searchInput instanceof HTMLInputElement) {
-      searchInput.setAttribute("aria-label", intl.formatMessage(messages.searchFiles));
-    }
-  }, [intl, model, paths.length]);
-
-  if (paths.length === 0) {
+  if (displayFiles.length === 0) {
     return null;
   }
 
@@ -619,25 +489,32 @@ function ProjectFilesTreeView({
   return (
     <div
       ref={containerRef}
-      className={cn("relative flex w-full min-w-0 flex-col", fillHeight && "h-full min-h-0")}
+      className={cn("flex w-full min-w-0 flex-col gap-2", fillHeight && "h-full min-h-0")}
+      style={fillHeight ? undefined : { height: TREE_HEIGHT_PX }}
     >
-      <PierreFileTree
-        aria-label={resolvedAriaLabel}
-        data-search-empty={isSearchEmpty ? "true" : undefined}
-        className="w-full min-w-0 border-0 bg-transparent"
-        id="project-files-tree"
-        model={model}
-        preloadedData={preloadedData ?? undefined}
-        style={treeStyle}
-      />
+      {hasExternalSearch ? null : (
+        <SearchField
+          size="sm"
+          value={ownSearchQuery}
+          onValueChange={setOwnSearchQuery}
+          label={intl.formatMessage(messages.searchFiles)}
+          placeholder={intl.formatMessage(messages.searchFiles)}
+        />
+      )}
       {isSearchEmpty ? (
-        // Below the built-in search box, which stays in use.
-        <div className={cn("absolute inset-x-0 px-3", hasExternalSearch ? "top-4" : "top-16")}>
-          <TypographyP role="status" size="small" tone="subtle" alignment="center">
-            <FormattedMessage {...messages.searchEmpty} />
-          </TypographyP>
-        </div>
+        <TypographyP role="status" size="small" tone="subtle" alignment="center">
+          <FormattedMessage {...messages.searchEmpty} />
+        </TypographyP>
       ) : null}
+      <Box minHeight="0" width="full" flexSize="grow" hidden={isSearchEmpty}>
+        <PierreFileTree
+          aria-label={resolvedAriaLabel}
+          className="w-full min-w-0 border-0 bg-transparent"
+          id="project-files-tree"
+          model={model}
+          style={TREE_STYLE}
+        />
+      </Box>
       {activeFileContextMenu && activeMenuFile && fileActions && activeMenuCapabilities ? (
         <ProjectFileTreeContextMenu
           file={activeMenuFile}

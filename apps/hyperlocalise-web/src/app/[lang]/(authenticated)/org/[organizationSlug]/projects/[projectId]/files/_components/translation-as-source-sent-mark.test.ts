@@ -14,7 +14,7 @@ import { createIntl } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
-  buildTranslationAsSourceSentDecoration,
+  describeTranslationAsSourceSends,
   fetchTranslationAsSourceReceipts,
   fetchTranslationAsSourceSends,
   showsTranslationSourceMarks,
@@ -60,33 +60,25 @@ describe("translation as source sent mark", () => {
 
   it("marks a sent file and names the project and time in the tooltip", () => {
     expect(
-      buildTranslationAsSourceSentDecoration(
-        [send()],
-        { jobStatus: null, metadata: "12 KB" },
-        intl,
-      ),
+      describeTranslationAsSourceSends([send()], { jobStatus: null, metadata: "12 KB" }, intl),
     ).toEqual({
       text: "Sent",
-      title: `12 KB\nSent to Requests (English) on ${sentDate("2026-11-10T13:56:58.674Z")}.`,
-      parts: [{ text: "Sent" }],
+      detail: `12 KB\nSent to Requests (English) on ${sentDate("2026-11-10T13:56:58.674Z")}.`,
+      mark: undefined,
     });
   });
 
   it("keeps the file's latest job status before the mark", () => {
     expect(
-      buildTranslationAsSourceSentDecoration(
-        [send()],
-        { jobStatus: "failed", metadata: "12 KB" },
-        intl,
-      ),
+      describeTranslationAsSourceSends([send()], { jobStatus: "failed", metadata: "12 KB" }, intl),
     ).toMatchObject({
       text: "Failed · Sent",
-      parts: [{ text: "Failed · ", color: "var(--destructive)" }, { text: "Sent" }],
+      mark: "failed",
     });
   });
 
   it("marks a file changed since any of its sends, and says which project to send it to", () => {
-    const decoration = buildTranslationAsSourceSentDecoration(
+    const decoration = describeTranslationAsSourceSends(
       [
         send(),
         send({
@@ -101,32 +93,27 @@ describe("translation as source sent mark", () => {
 
     expect(decoration).toEqual({
       text: "Changed since sent",
-      title: [
+      detail: [
         "12 KB",
         `Sent to Requests (English) on ${sentDate("2026-11-10T13:56:58.674Z")}.`,
         `Sent to Requests (UK) on ${sentDate("2026-11-10T13:56:58.674Z")}. The English translation has changed since, or the file was uploaded again. Sending it again updates Requests (UK).`,
       ].join("\n"),
-      parts: [{ text: "Changed since sent", color: "var(--warning)" }],
+      mark: "problem",
     });
   });
 
   it("marks a file sent here and names the project it came from", () => {
     expect(
-      buildTranslationAsSourceSentDecoration(
-        [],
-        { jobStatus: null, metadata: "12 KB" },
-        intl,
-        receipt(),
-      ),
+      describeTranslationAsSourceSends([], { jobStatus: null, metadata: "12 KB" }, intl, receipt()),
     ).toEqual({
       text: "From Requests (Chinese)",
-      title: `12 KB\nSent here from Requests (Chinese) on ${sentDate("2026-11-11T02:15:00.000Z")}.`,
-      parts: [{ text: "From Requests (Chinese)" }],
+      detail: `12 KB\nSent here from Requests (Chinese) on ${sentDate("2026-11-11T02:15:00.000Z")}.`,
+      mark: undefined,
     });
   });
 
   it("shows where a file came from, then where it was sent, after its job status", () => {
-    const decoration = buildTranslationAsSourceSentDecoration(
+    const decoration = describeTranslationAsSourceSends(
       [send({ changedSinceSent: true })],
       { jobStatus: "failed", metadata: "12 KB" },
       intl,
@@ -135,20 +122,16 @@ describe("translation as source sent mark", () => {
 
     expect(decoration).toMatchObject({
       text: "Failed · From Customer support articl… · Changed since sent",
-      parts: [
-        { text: "Failed · ", color: "var(--destructive)" },
-        { text: "From Customer support articl… · " },
-        { text: "Changed since sent", color: "var(--warning)" },
-      ],
+      mark: "failed",
     });
-    expect(decoration.title?.split("\n")[1]).toBe(
+    expect(decoration.detail?.split("\n")[1]).toBe(
       `Sent here from Customer support articles (Simplified Chinese) on ${sentDate("2026-11-11T02:15:00.000Z")}.`,
     );
   });
 
   it("does not name a project the person cannot open", () => {
     expect(
-      buildTranslationAsSourceSentDecoration(
+      describeTranslationAsSourceSends(
         [],
         { jobStatus: null, metadata: "" },
         intl,
@@ -156,20 +139,20 @@ describe("translation as source sent mark", () => {
       ),
     ).toEqual({
       text: "From another project",
-      title: `Sent here from another project on ${sentDate("2026-11-11T02:15:00.000Z")}.`,
-      parts: [{ text: "From another project" }],
+      detail: `Sent here from another project on ${sentDate("2026-11-11T02:15:00.000Z")}.`,
+      mark: undefined,
     });
   });
 
   it("says when a workflow sent the file here", () => {
     const date = sentDate("2026-11-11T02:15:00.000Z");
     const title = (overrides: Partial<TranslationAsSourceReceipt>) =>
-      buildTranslationAsSourceSentDecoration(
+      describeTranslationAsSourceSends(
         [],
         { jobStatus: null, metadata: "" },
         intl,
         receipt({ sentAutomatically: true, ...overrides }),
-      ).title;
+      ).detail;
 
     expect(title({})).toBe(`Sent here automatically from Requests (Chinese) on ${date}.`);
     expect(title({ fromProjectName: null })).toBe(
@@ -179,28 +162,28 @@ describe("translation as source sent mark", () => {
 
   it("marks a file whose copy in the other project was replaced since", () => {
     expect(
-      buildTranslationAsSourceSentDecoration(
+      describeTranslationAsSourceSends(
         [send({ replacedInDestination: true, changedSinceSent: true })],
         { jobStatus: null, metadata: "" },
         intl,
       ),
     ).toEqual({
       text: "Replaced in Requests (English)",
-      title: `Sent to Requests (English) on ${sentDate("2026-11-10T13:56:58.674Z")}. A file added there since replaced it; Use translation as source… shows what it is.`,
-      parts: [{ text: "Replaced in Requests (English)", color: "var(--warning)" }],
+      detail: `Sent to Requests (English) on ${sentDate("2026-11-10T13:56:58.674Z")}. A file added there since replaced it; Use translation as source… shows what it is.`,
+      mark: "problem",
     });
   });
 
   it("says what a send here replaced", () => {
     expect(
-      buildTranslationAsSourceSentDecoration(
+      describeTranslationAsSourceSends(
         [],
         { jobStatus: null, metadata: "" },
         intl,
         receipt({ replaced: { addedAt: "2026-11-03T09:30:00.000Z", addedBy: "Mei Chen" } }),
       ),
     ).toMatchObject({
-      title: `Sent here from Requests (Chinese) on ${sentDate("2026-11-11T02:15:00.000Z")}. It replaced the version Mei Chen uploaded on ${sentDate("2026-11-03T09:30:00.000Z")}.`,
+      detail: `Sent here from Requests (Chinese) on ${sentDate("2026-11-11T02:15:00.000Z")}. It replaced the version Mei Chen uploaded on ${sentDate("2026-11-03T09:30:00.000Z")}.`,
     });
   });
 

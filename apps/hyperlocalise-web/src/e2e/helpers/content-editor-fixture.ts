@@ -807,7 +807,7 @@ export async function openFileFromFilesPanel(page: Page, sourcePath: string) {
 
 /** A file's row in the editor's files panel. */
 export function filesPanelRow(page: Page, sourcePath: string) {
-  return page.locator(`#${CONTENT_EDITOR_WORKSPACE_ID} [data-item-path="${sourcePath}"]`);
+  return page.locator(`#${CONTENT_EDITOR_WORKSPACE_ID} [data-source-path="${sourcePath}"]`);
 }
 
 /** Opens the editor's files panel by its tab, unless it is open, and waits for this file in it. */
