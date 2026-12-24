@@ -40,6 +40,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/file-translation-pipeline.e2e.ts",
   "src/e2e/flows/cron.e2e.ts",
   "src/e2e/flows/job-template.e2e.ts",
+  // Runs the global job-change-events and reminder jobs, and checks which steps have opened.
+  "src/e2e/flows/job-template-chains.e2e.ts",
   "src/e2e/flows/translator-task-scope.e2e.ts",
   // Runs job-change-events, which opens the next step of every project's tasks.
   "src/e2e/flows/release-end-to-end.e2e.ts",

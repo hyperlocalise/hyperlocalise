@@ -34,7 +34,7 @@ import {
 } from "../fixtures/browser";
 import type { EmulatorIdentity, PersonName } from "./emulator-identity";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { uiText } from "./ui-text";
+import { uiPattern, uiText } from "./ui-text";
 
 const PAGE_TIMEOUT_MS = 60_000;
 
@@ -137,6 +137,67 @@ export async function openNewTemplate(page: Page, organizationSlug: string, name
   return dialog;
 }
 
+/** Starts the new template over from a preset, found by its hint. This resets the name too. */
+export async function choosePreset(dialog: Locator, hint: MessageDescriptor) {
+  await dialog.getByRole("button", { name: uiPattern(hint) }).click();
+}
+
+export function startWithAiSwitch(dialog: Locator) {
+  return dialog.getByRole("switch", {
+    name: uiText(jobTemplateDialogMessages.startWithAiLabel),
+    exact: true,
+  });
+}
+
+/** Changes a step of the template dialog. What is left out stays as it is. */
+export async function editStep(
+  page: Page,
+  dialog: Locator,
+  index: number,
+  change: {
+    kind?: MessageDescriptor;
+    title?: string;
+    dueInHours?: number;
+    /** One person, or null for **Nobody yet**. */
+    person?: Teammate | null;
+  },
+) {
+  const step = templateStep(dialog, index);
+  const field = (label: MessageDescriptor) => step.getByLabel(uiText(label), { exact: true });
+  if (change.kind) {
+    await chooseOption(page, field(jobTemplateDialogMessages.stepKindLabel), uiText(change.kind));
+  }
+  if (change.title !== undefined) {
+    await field(jobTemplateDialogMessages.stepTitleLabel).fill(change.title);
+  }
+  if (change.dueInHours !== undefined) {
+    await field(jobTemplateDialogMessages.dueInHoursLabel).fill(String(change.dueInHours));
+  }
+  if (change.person) {
+    await assignStep(page, dialog, index, change.person);
+  } else if (change.person === null) {
+    await chooseOption(
+      page,
+      field(jobTemplateAssignmentFieldsMessages.modeLabel),
+      uiText(jobTemplateAssignmentFieldsMessages.modeUnassigned),
+    );
+  }
+}
+
+/** Clicks a step's button to move it up or down, or remove it. */
+export async function clickStepButton(
+  dialog: Locator,
+  action: "moveUp" | "moveDown" | "removeStep",
+  index: number,
+) {
+  await dialog
+    .getByRole("button", {
+      name: uiText(jobTemplateDialogMessages[action], { index }),
+      exact: true,
+    })
+    .click();
+}
+
 /** Has a step of the template dialog given to one of these people automatically. */
 export async function autoAssignStep(
   page: Page,
@@ -156,7 +217,32 @@ export async function autoAssignStep(
     step.getByLabel(uiText(messages.strategyLabel), { exact: true }),
     uiText(input.strategy),
   );
-  for (const [row, person] of input.people.entries()) {
+  await choosePeople(page, step, input.people);
+}
+
+/** Lets one of these people claim a step of the template dialog. */
+export async function claimStep(
+  page: Page,
+  dialog: Locator,
+  index: number,
+  input: { people: readonly Teammate[]; withinHours: number },
+) {
+  const step = templateStep(dialog, index);
+  await chooseOption(
+    page,
+    step.getByLabel(uiText(jobTemplateAssignmentFieldsMessages.modeLabel), { exact: true }),
+    uiText(jobTemplateAssignmentFieldsMessages.modeClaim),
+  );
+  await choosePeople(page, step, input.people);
+  await step
+    .getByLabel(uiText(jobTemplateDialogMessages.claimWithinHoursLabel), { exact: true })
+    .fill(String(input.withinHours));
+}
+
+/** Fills in who may claim a step or be given it. */
+async function choosePeople(page: Page, step: Locator, people: readonly Teammate[]) {
+  const messages = jobTemplateAssignmentFieldsMessages;
+  for (const [row, person] of people.entries()) {
     // The first row is there already. Each new one starts as an empty team.
     if (row > 0) {
       await step.getByRole("button", { name: uiText(messages.addRow), exact: true }).click();
@@ -216,6 +302,39 @@ export async function openCreateJobDialog(
     await dialog.getByRole("checkbox", { name: fileName, exact: true }).check({ timeout: 30_000 });
   }
   return dialog;
+}
+
+/** Opens one of the Create job dialog's pickers; its choices show outside the dialog. */
+export async function openPicker(page: Page, dialog: Locator, label: MessageDescriptor) {
+  const name = uiText(label);
+  // The button also names the current choice.
+  await dialog.getByRole("button", { name: `${name}:` }).click();
+  const list = page.getByRole("listbox", { name, exact: true });
+  await list.waitFor({ state: "visible" });
+  return list;
+}
+
+/** A picker's option, found by text it shows, such as a locale code or a person's name. */
+export function pickerOption(list: Locator, text: string) {
+  return list.getByRole("option").filter({ hasText: text });
+}
+
+export async function closePicker(page: Page, list: Locator) {
+  await page.keyboard.press("Escape");
+  await list.waitFor({ state: "hidden" });
+}
+
+/** Gives the translation to one person instead of the agent. */
+export async function pickTranslator(page: Page, dialog: Locator, person: Teammate) {
+  const list = await openPicker(page, dialog, createJobDialogMessages.assigneesLabel);
+  await pickerOption(list, person.displayName).click();
+  await closePicker(page, list);
+}
+
+export async function fillTitle(dialog: Locator, title: string) {
+  await dialog
+    .getByRole("textbox", { name: uiText(createJobDialogMessages.titleLabel), exact: true })
+    .fill(title);
 }
 
 export function templatePicker(dialog: Locator) {
@@ -285,6 +404,69 @@ export async function readChain(projectId: string) {
   expect(chains).toHaveLength(1);
   return chains[0]!;
 }
+
+/** Each file and language's tasks made from a template, in the order they come after each other. */
+export async function readTemplateChains(projectId: string) {
+  const rows = await db
+    .select({
+      id: schema.jobs.id,
+      kind: schema.jobs.kind,
+      status: schema.jobs.status,
+      ownerUserId: schema.jobs.ownerUserId,
+      createdByUserId: schema.jobs.createdByUserId,
+      afterJobId: schema.jobs.afterJobId,
+      dueAt: schema.jobs.dueAt,
+      claimWithinHours: schema.jobs.claimWithinHours,
+      inputPayload: schema.jobs.inputPayload,
+    })
+    .from(schema.jobs)
+    .where(eq(schema.jobs.projectId, projectId));
+  const chains = new Map<string, TemplateTask[]>();
+  for (const { inputPayload, ...row } of rows) {
+    const input = inputPayload as {
+      sourceFileId: string;
+      targetLocales: string[];
+      metadata: Record<string, string>;
+    };
+    const chainId = input.metadata.jobChainId;
+    // The template's AI job and the job the template comes after are in no chain.
+    if (!chainId) continue;
+    const task = {
+      ...row,
+      title: input.metadata.title!,
+      step: input.metadata.workflowTaskStep!,
+      sourceFileId: input.sourceFileId,
+      targetLocales: input.targetLocales,
+    };
+    chains.set(chainId, [...(chains.get(chainId) ?? []), task]);
+  }
+  return [...chains.values()].map((tasks) => {
+    const ids = new Set(tasks.map(({ id }) => id));
+    const ordered = tasks.filter(({ afterJobId }) => !afterJobId || !ids.has(afterJobId));
+    expect(ordered).toHaveLength(1);
+    for (const previous of ordered) {
+      ordered.push(...tasks.filter(({ afterJobId }) => afterJobId === previous.id));
+    }
+    expect(ordered).toHaveLength(tasks.length);
+    return ordered;
+  });
+}
+
+export type TemplateTask = {
+  id: string;
+  kind: string;
+  status: string;
+  ownerUserId: string | null;
+  createdByUserId: string | null;
+  afterJobId: string | null;
+  dueAt: Date | null;
+  claimWithinHours: number | null;
+  title: string;
+  /** `translate`, `edit` or `proofread`. */
+  step: string;
+  sourceFileId: string;
+  targetLocales: string[];
+};
 
 /** The template rows of the workspace with this name. */
 export async function readTemplates(organizationId: string) {

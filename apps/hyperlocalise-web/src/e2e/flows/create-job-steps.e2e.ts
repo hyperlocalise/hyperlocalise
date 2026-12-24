@@ -31,7 +31,12 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import {
   addTeammate,
+  closePicker,
+  fillTitle,
   openCreateJobDialog,
+  openPicker,
+  pickerOption,
+  pickTranslator,
   submitCreateJob,
   switchTo,
   type Teammate,
@@ -195,26 +200,6 @@ async function readOpenedNotices(projectId: string) {
     .orderBy(schema.issueNotifications.createdAt);
 }
 
-/** Opens one of the dialog's pickers; its choices show outside the dialog. */
-async function openPicker(page: Page, dialog: Locator, label: Parameters<typeof uiText>[0]) {
-  const name = uiText(label);
-  // The button also names the current choice.
-  await dialog.getByRole("button", { name: `${name}:` }).click();
-  const list = page.getByRole("listbox", { name, exact: true });
-  await list.waitFor({ state: "visible" });
-  return list;
-}
-
-/** A picker's option, found by text it shows, such as a locale code or a person's name. */
-function pickerOption(list: Locator, text: string) {
-  return list.getByRole("option").filter({ hasText: text });
-}
-
-async function closePicker(page: Page, list: Locator) {
-  await page.keyboard.press("Escape");
-  await list.waitFor({ state: "hidden" });
-}
-
 /** Leaves only these of the project's languages ticked. */
 async function pickLocales(page: Page, dialog: Locator, locales: string[]) {
   const list = await openPicker(page, dialog, createJobDialogMessages.targetLocalesLabel);
@@ -232,13 +217,6 @@ async function pickLocales(page: Page, dialog: Locator, locales: string[]) {
   await closePicker(page, list);
 }
 
-/** Gives the translation to one person instead of the agent. */
-async function pickTranslator(page: Page, dialog: Locator, person: Teammate) {
-  const list = await openPicker(page, dialog, createJobDialogMessages.assigneesLabel);
-  await pickerOption(list, person.displayName).click();
-  await closePicker(page, list);
-}
-
 /** Adds the review step, if it is not on yet, and gives it to a person or a team. */
 async function pickProofreader(page: Page, dialog: Locator, optionText: string) {
   const toggle = dialog.getByRole("button", {
@@ -252,12 +230,6 @@ async function pickProofreader(page: Page, dialog: Locator, optionText: string) 
   // One choice: picking it closes the list.
   await pickerOption(list, optionText).click();
   await list.waitFor({ state: "hidden" });
-}
-
-async function fillTitle(dialog: Locator, title: string) {
-  await dialog
-    .getByRole("textbox", { name: uiText(createJobDialogMessages.titleLabel), exact: true })
-    .fill(title);
 }
 
 function submitButton(dialog: Locator) {
