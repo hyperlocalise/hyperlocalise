@@ -59,6 +59,19 @@ export async function assertEmulatorReady() {
   }
 }
 
+/** Calls WorkOS's API for what its SDK does not offer. */
+export async function emulatorRequest(method: "POST" | "PUT", path: string, body: unknown) {
+  const apiKey = process.env.WORKOS_API_KEY?.trim() || DEFAULT_API_KEY;
+  const response = await fetch(new URL(path, getEmulatorBaseUrl()), {
+    method,
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw new Error(`${method} ${path}: ${response.status} ${await response.text()}`);
+  }
+}
+
 /** Makes a WorkOS invitation expire now, instead of days after it was sent. */
 export async function expireInvitation(invitationId: string) {
   const url = new URL(`/invitations/${invitationId}/expire`, EMULATOR_CONTROL_URL);

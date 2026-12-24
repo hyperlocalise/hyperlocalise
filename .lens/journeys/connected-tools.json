@@ -26,17 +26,37 @@
             },
             {
               "id": "connect.github.review",
-              "title": "The bot reviews a new pull request",
+              "title": "The bot reviews a new pull request, and each new commit",
               "who": "Developer",
-              "missing": "Auto-review never runs in a test.",
-              "ticket": "HL-2026"
+              "steps": [
+                {
+                  "id": "connect.github.review.which",
+                  "title": "It leaves out drafts, code-only changes and repeated or forged events",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.github.review.failed",
+                  "title": "It says so when the AI fails",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.github.review.setting",
+                  "title": "Turn Auto-review on or off",
+                  "who": "Admin"
+                }
+              ]
             },
             {
               "id": "connect.github.commands",
-              "title": "Ask the bot for a review or a change in a comment",
+              "title": "Ask the bot for a review or an answer in a comment",
               "who": "Developer",
-              "missing": "The bot's commands never run in a test.",
-              "ticket": "HL-2026"
+              "steps": [
+                {
+                  "id": "connect.github.commands.people",
+                  "title": "Only people with write access get one",
+                  "who": "System"
+                }
+              ]
             }
           ]
         },
@@ -67,8 +87,29 @@
           "id": "connect.bitbucket",
           "title": "Sync with Bitbucket",
           "who": "Developer",
-          "missing": "No test, and no stand-in for Bitbucket.",
-          "ticket": "HL-1674"
+          "steps": [
+            {
+              "id": "connect.bitbucket.push",
+              "title": "A push starts a sync, and a forged one does not",
+              "who": "System",
+              "bugs": [
+                {
+                  "ticket": "HL-2235",
+                  "title": "A push to Bitbucket during a running sync is not synced until the next push"
+                }
+              ]
+            },
+            {
+              "id": "connect.bitbucket.left",
+              "title": "The admin who connected it leaves, and another one connects again",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.bitbucket.failed",
+              "title": "The account is refused or read-only, or the repository is another one",
+              "who": "Developer"
+            }
+          ]
         },
         {
           "id": "connect.schedule",

@@ -478,7 +478,10 @@ describe("project content sync routes", () => {
             path: url.pathname,
             body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
           });
-          if (url.pathname === "/2.0/repositories") {
+          if (url.pathname === "/2.0/user/workspaces") {
+            return json({ values: [{ workspace: { slug: "acme" } }] });
+          }
+          if (url.pathname === "/2.0/repositories/acme") {
             return json({ values: [repository] });
           }
           // Bitbucket ignores the case of a repository path.

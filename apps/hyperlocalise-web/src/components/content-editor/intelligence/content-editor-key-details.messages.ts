@@ -165,6 +165,18 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     id: "7YaYNoaIOB",
     description: "Toast after removing the note that tells translators where a string is used",
   },
+  askQuestion: {
+    defaultMessage: "Ask a question",
+    id: "aTrI4Uqq3o",
+    description:
+      "Button for a string without any context. Opens the New query dialog to ask the team how the string is used",
+  },
+  openQueries: {
+    defaultMessage: "{openCount, plural, one {# open query} other {# open queries}}",
+    id: "g7E8I5uWIb",
+    description:
+      "Button for a string without any context that people already asked about. Opens the list of its queries",
+  },
   removeLimit: {
     defaultMessage: "Remove limit",
     id: "9X1i4ss+Uf",

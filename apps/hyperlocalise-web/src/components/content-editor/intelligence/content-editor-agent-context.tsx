@@ -35,6 +35,7 @@ import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { contentEditorAgentContextMessages as messages } from "./content-editor-agent-context.messages";
+import { useDetailsHeadingTag } from "./content-editor-details-sections";
 import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
 import type { AgentContextAnswer } from "./split-agent-context";
 
@@ -138,6 +139,7 @@ export function ContentEditorAgentContext({
   action?: ReactNode;
 }) {
   const intl = useIntl();
+  const headingTag = useDetailsHeadingTag();
   const rootRef = useRef<HTMLDivElement>(null);
   // The button leaves while the search runs. If it had focus, focus waits here instead of being lost.
   const wasLookingUpRef = useRef(isLookingUp);
@@ -225,7 +227,7 @@ export function ContentEditorAgentContext({
     <Rows ref={rootRef} tabIndex={-1} spacing="1u">
       <StatusPanelGroup
         title={intl.formatMessage(contentEditorIntelligencePanelMessages.agentContextTitle)}
-        titleTagName="h4"
+        titleTagName={headingTag}
         titleStrong
       >
         {answer ? (

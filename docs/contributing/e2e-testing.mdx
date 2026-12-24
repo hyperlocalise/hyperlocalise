@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -133,6 +133,7 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4220` | Webflow mock's test controls. `/sites/<site>` lists a site's collections and items, with each language. |
 | `http://localhost:4230` | Storyblok mock's test controls. `/spaces/<space>` lists a space's stories, with the text of each language. |
 | `http://localhost:4240` | Google Drive mock's test controls. `/accounts/<id>/files` lists an account's files, and `/requests` the requests it received. |
+| `http://localhost:4250` | Bitbucket mock's test controls. `/repositories/<path>` lists a repository's branches, pull requests and webhooks, and `/repositories/<path>/files?ref=<branch>` its files. Write the path as one part, such as `acme%2Fweb`. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
 | `localhost:56432` | PgBouncer. See [Connection pooler](#connection-pooler). |
@@ -181,6 +182,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Contentful | Our mock, `docker/contentful-mock-e2e/server.mjs`, at `https://api.contentful.com`, `https://upload.contentful.com` and `https://images.ctfassets.net` through the [mock gateway](#mock-gateway) | Only the Content Management API calls the app makes: a space's languages and content types, reading and updating entries and assets, uploads, and webhooks. An update needs the current version and replaces the whole entry, as on Contentful. A test loads a space for a token of its own, then edits, publishes or deletes entries as an editor, makes the token expire or Contentful too busy, and reads what the app wrote, with `helpers/contentful-fixture.ts`. Publishing sends the webhook to `web` at once. Any other call gets 404. |
 | Webflow | Our mock, `docker/webflow-mock-e2e/server.mjs`, at `https://api.webflow.com` through the [mock gateway](#mock-gateway) | Only the Data API v2 calls the app makes: sites with their languages, collections, listing and reading items, adding or updating one language of an item, and publishing. It refuses what Webflow's docs say Webflow refuses, such as a slug with spaces. It was not compared with a real site. |
 | Storyblok | Our mock, `docker/storyblok-mock-e2e/server.mjs`, at `https://mapi.storyblok.com` and `https://api-us.storyblok.com` through the [mock gateway](#mock-gateway) | Only the Management API calls the app makes: spaces with their languages, listing stories and folders, and exporting and importing a story's translatable text in one language. A space answers on the host of its region only. It was not compared with a real space. |
+| Bitbucket Cloud | Our mock, `docker/bitbucket-mock-e2e/server.mjs`, at `https://api.bitbucket.org` through the [mock gateway](#mock-gateway) | See [Bitbucket](#bitbucket). |
 | GitLab.com | Our mock, `docker/gitlab-mock-e2e/server.mjs`, at `https://gitlab.com` through the [mock gateway](#mock-gateway) | See [GitLab](#gitlab). |
 | Google Drive | Our mock, `docker/google-drive-mock-e2e/server.mjs`, at `https://www.googleapis.com` through the [mock gateway](#mock-gateway) | The Drive API v3 calls the app makes: listing folders and shared drives, reading, downloading and exporting files, making folders and uploading files. Folders, the trash and `fields` work as in Drive. A test loads an account for the token of a connected person, changes, trashes or deletes files, makes Drive fail or refuse the token, and reads what the app wrote, with `helpers/google-drive-fixture.ts`. Any other call gets 404. |
 | HubSpot API | Our mock, `docker/hubspot-mock-e2e/server.mjs` | Reached at `https://api.hubapi.com` through the [mock gateway](#mock-gateway). Every account holds the same content: one marketing email, no blog posts and no forms. It accepts any token, and nothing can be changed. Any other call gets 404. |
@@ -250,6 +252,7 @@ Most clients call a fixed HTTPS address, such as `https://api.linear.app`. Insid
 | `slack.com` | Slack mock |
 | `api.github.com`, `github.com` | GitHub mock |
 | `gitlab.com` | GitLab mock, for its API and for Git |
+| `api.bitbucket.org` | Bitbucket mock |
 | `storage.customer-bucket.test` | Floci, as a customer's own S3 storage. The bucket name goes in the path. |
 | `hooks.webhook-receiver.test` | Webhook receiver |
 | `api.contentful.com`, `upload.contentful.com`, `images.ctfassets.net` | Contentful mock, for its API, its uploads and its asset files |
@@ -331,7 +334,23 @@ Limits:
 - There are no forks, approvals, pipelines, push rules or rate limits. A merge request always merges, and fails when both sides changed the same lines.
 - A company's own GitLab server has no address here. Only `gitlab.com` leads to the mock.
 
-`docker/git-server-e2e/git-server.mjs` is the Git part. It knows nothing about GitLab, so another code host's mock can use it too.
+`docker/git-server-e2e/git-server.mjs` is the Git part. It knows nothing about GitLab, so the GitHub and Bitbucket mocks use it too.
+
+### Bitbucket
+
+A test makes its own repository with `createBitbucketRepository` in `helpers/bitbucket-fixture.ts`, and connects it on the Integrations page with `connectBitbucket`. It can then push as a colleague, merge or decline a pull request as a reviewer, make Bitbucket refuse the account or go down, and read the files on any branch.
+
+- **Signing in.** Bitbucket is a [Pipes connection](#pipes-connections), so the sign-in page is the WorkOS emulator's. `connectBitbucket` tells the emulator which access token the connection gets. A connection made by hand gets a token that the mock does not know.
+- **Permissions are checked.** Reading takes the read permission on a repository, commits and pull requests take write, and webhooks take admin. An unknown token gets 401.
+- **Pushes are signed.** With **Sync on push** on, the app adds a webhook to the repository. `pushToBitbucket` then gives the test what the app answered.
+- **The admin who connected it leaves.** The WorkOS emulator ends the connection, as WorkOS does. That is an addition in `docker/workos-emulator-e2e/server.mjs`.
+
+Limits:
+
+- The mock follows Bitbucket's published API description, and was not compared with a real account. It does not check OAuth scopes.
+- It knows only the API calls the app makes. Any other call gets 404 and a log line.
+- `bitbucket.org` has no address here, so nothing can be cloned from it.
+- There are no forks, branch restrictions, pipelines or rate limits.
 
 ### Slack
 
@@ -357,12 +376,14 @@ The repositories are real Git repositories. The sandbox clones and pushes with t
 
 - **Tokens are checked.** Each belongs to an installation, and reads or pushes only the repositories that installation covers.
 - **A run needs a push that changes something.** Commit any file to start one. After an approval in the editor, for example, change `README.md`.
+- **Pull requests of other people.** `openGithubPullRequest` in `helpers/github-review-fixture.ts` opens one as a colleague, an outsider with a fork, or another bot. `commentOnGithub` writes a comment on it, or on a line of the change. The app is told of each, and the test gets what it answered.
+- **Comment numbers start again** when `github-mock` restarts. The bot remembers the comments it handled for 10 minutes, so it ignores new ones with the same numbers until then.
 - **Installing.** The browser runs on your machine, where `github.com` is the real site. `connectGithub` sends that one page to the mock and picks the organization. By hand, change `https://github.com` in the address to `http://localhost:4140`, and add `&account=<organization>`. The page has no button: it installs the app and goes back.
 
 Limits:
 
-- Files and branches change only through Git. The API's own calls for that get 501, so a project's **content sync** with GitHub, which uses them, does not work here.
-- The app hears of `installation`, `pull_request` and `push` only. Comments and reviews send no event.
+- Files and branches change only through Git, or with the test controls for pull requests. The API's own calls for that get 501, so a project's **content sync** with GitHub, which uses them, does not work here.
+- The app hears of `installation`, `pull_request`, `push` and comments. Reviews send no event.
 - Nothing runs on a pull request, and there are no rate limits.
 
 ### Webhooks
@@ -605,10 +626,13 @@ Start from these helpers:
 | `helpers/contentful-fixture.ts` | Make a Contentful space with entries and images, connect it, add an automation that translates it, edit or publish an entry as an editor, make Contentful fail, and read the entries and what a run did. |
 | `helpers/webflow-fixture.ts` | Make a Webflow site with posts, connect it, add an automation that imports it, start an import or a push, edit or delete a post as an editor, make Webflow fail, and read the posts in each language. |
 | `helpers/storyblok-fixture.ts` | Make a Storyblok space with stories, connect it, add an automation that imports it, start an import or a push, edit, move or delete a story as an editor, make Storyblok fail, and read a story in each language. |
-| `helpers/gitlab-fixture.ts` | Make a GitLab project with files and a token for it, connect it on the Integrations page, set up and run a project's sync in the browser or through the API, act as a colleague or a reviewer, make GitLab fail, and read its branches, files, merge requests and the calls that changed something. |
+| `helpers/gitlab-fixture.ts` | Make a GitLab project with files and a token for it, connect it on the Integrations page, act as a colleague or a reviewer, make GitLab fail, and read its branches, files, merge requests and the calls that changed something. |
+| `helpers/bitbucket-fixture.ts` | Make a Bitbucket repository with files and an account for it, connect it on the Integrations page, push as a colleague, forge a push, review a pull request, make Bitbucket fail, and read its branches, files, pull requests, webhooks and calls. |
+| `helpers/content-sync-fixture.ts` | Set up a project's sync with GitLab or Bitbucket in the browser, run it there or through the API, wait for a run, and read the runs and the project's strings. |
 | `helpers/google-drive-fixture.ts` | Make a Google Drive with folders and files, connect it, add an automation that watches a folder, run the check for changed files, change or trash a file as a person in Drive, and read what the app wrote. |
 | `helpers/slack-fixture.ts` | Make a Slack workspace, connect it on the Integrations page, add the bot to a channel, post as a person, and read a thread or the Slack Connect channel. |
 | `helpers/github-fixture.ts` | Make a GitHub repository, connect it on the Integrations page and set up its sync or its localization check, push or merge as a colleague, wait for the run it starts, and read the repository's files and pull requests. |
+| `helpers/github-review-fixture.ts` | Turn Auto-review on or off, open a pull request, add commits and comments as different people, and read or wait for what the bot writes. |
 | `helpers/string-context-fixture.ts` | Connect a repository and link it to a project, open a string's Key details, press **Find context**, change its note, and read the saved answers, note and design link. |
 | `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway, and check that an outside host was blocked. |
 | `helpers/dictionary-fixture.ts` | Add a spellcheck dictionary, add a word or assign a project on its page, read what the dictionaries of a workspace hold, and check which words the editor or a QA scan flags. |
@@ -685,6 +709,7 @@ If you have Lens, run `lens journeys` to check the tags and `lens journeys --gap
 - **A new Webflow call:** add it to `docker/webflow-mock-e2e/server.mjs`, then rebuild `webflow-mock`. Until then the mock answers 404 and logs the call.
 - **A new Storyblok call:** add it to `docker/storyblok-mock-e2e/server.mjs`, then rebuild `storyblok-mock`. Until then the mock answers 404 and logs the call.
 - **A new GitLab call:** add it to `docker/gitlab-mock-e2e/server.mjs`, then rebuild `gitlab-mock`. Until then the mock answers 404 and logs the call.
+- **A new Bitbucket call:** add it to `docker/bitbucket-mock-e2e/server.mjs`, then rebuild `bitbucket-mock`. Until then the mock answers 404 and logs the call.
 - **A new Google Drive call:** add it to `docker/google-drive-mock-e2e/server.mjs`, then rebuild `google-drive-mock`. Until then the mock answers 404 and logs the call.
 - **A new HubSpot call:** add it to `docker/hubspot-mock-e2e/server.mjs`, then rebuild `hubspot-mock`. Until then the mock answers 404 and logs the call.
 - **A new Linear operation:** add it to `docker/linear-mock-e2e/server.mjs`, then rebuild `linear-mock`. Until then the mock answers 400 and logs the operation.

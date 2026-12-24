@@ -36,7 +36,14 @@ const meta = {
     tagName: { control: "select", options: ["h1", "h2", "h3", "h4", "h5", "h6"] },
     typographyRole: {
       control: "select",
-      options: ["display", "page-title", "section-title", "card-title", "label-title"],
+      options: [
+        "display",
+        "page-title",
+        "section-title",
+        "card-title",
+        "group-title",
+        "label-title",
+      ],
     },
     size: { control: false },
     tone: { control: "select", options: typographyTones },
@@ -65,6 +72,9 @@ export const Roles: Story = {
       </Title>
       <Title tagName="h3" typographyRole="card-title">
         Card title
+      </Title>
+      <Title tagName="h3" typographyRole="group-title">
+        Group title
       </Title>
       <Title tagName="h3" typographyRole="label-title" tone="subtle">
         Label title

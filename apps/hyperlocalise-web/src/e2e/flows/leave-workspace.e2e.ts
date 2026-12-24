@@ -477,11 +477,7 @@ describe("a person leaving a workspace", () => {
     TEST_TIMEOUT_MS,
   );
 
-  it.todo(
-    // The e2e stack has no Bitbucket stand-in, so an organization-owned connection cannot be set up
-    // or synced here. Needs a Bitbucket mock (like HL-1255 for GitLab).
-    "asks for a reconnect when the person who set up an organization-owned connection leaves, and syncs again once another admin reconnects",
-  );
+  // A connection of the whole workspace, whose admin leaves, is tested in bitbucket-sync.e2e.ts.
 
   // @journey people.leave.automation
   it(
