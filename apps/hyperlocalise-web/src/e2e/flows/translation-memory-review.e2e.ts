@@ -68,11 +68,13 @@ import {
 } from "../helpers/public-api";
 import {
   chooseLocale,
+  downloadSelection,
   entryButton,
   entryCheckbox,
   entryRow,
   memoryMenuButton,
   openMemoryPage,
+  readMemoryContent,
   type SeedEntry,
   seedEntries,
   snapshotEntries,
@@ -110,6 +112,16 @@ function selectionButton(page: Page, name: string) {
   return page
     .getByRole("region", { name: uiText(listMessages.selectionBarLabel), exact: true })
     .getByRole("button", { name, exact: true });
+}
+
+/** The names of the buttons in that bar. */
+async function selectionActions(page: Page) {
+  const bar = page.getByRole("region", {
+    name: uiText(listMessages.selectionBarLabel),
+    exact: true,
+  });
+  await bar.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  return (await bar.getByRole("button").allTextContents()).map((name) => name.trim());
 }
 
 /** Waits for the message the app shows after a bulk action. */
@@ -477,6 +489,125 @@ describe("translation memory entries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.review.draft
+  it(
+    "HL-1639: returns approved entries to draft, and changes nothing when one was edited meanwhile",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Log out", targetText: "Se déconnecter" },
+        { sourceText: "Log in", targetText: "Se connecter" },
+        { sourceText: "Save changes", targetText: "Enregistrer" },
+      ]);
+
+      await openMemoryPage(page, slug, memory.id);
+      await tickEntries(page, ["Log out", "Save changes"]);
+      // Someone else saves an entry after this page read it.
+      await db
+        .update(schema.memoryEntries)
+        .set({ targetText: "Quitter", version: 2 })
+        .where(eq(schema.memoryEntries.id, entryIds[0]!));
+      const edited = await snapshotEntries(memory.id);
+      const returnToDraft = selectionButton(page, uiText(listMessages.returnSelectedToDraft));
+      const refused = page.waitForResponse((response) =>
+        response.url().endsWith("/entries/bulk-review"),
+      );
+      await returnToDraft.click();
+      expect((await refused).status()).toBe(409);
+      expect(await snapshotEntries(memory.id)).toEqual(edited);
+
+      await openMemoryPage(page, slug, memory.id);
+      await tickEntries(page, ["Log out", "Save changes"]);
+      await returnToDraft.click();
+      await waitForToast(page, uiText(listMessages.bulkReturnedToDraft, { count: 2 }));
+      const after = await snapshotEntries(memory.id);
+      expect(entryIds.map((id) => after[id]?.reviewStatus)).toEqual([
+        "pending",
+        "approved",
+        "pending",
+      ]);
+      expect(after[entryIds[0]!]?.targetText).toBe("Quitter");
+      expect(after[entryIds[1]!]).toEqual(edited[entryIds[1]!]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.export.selected
+  it(
+    "HL-1639: exports the ticked entries, and before a delete every entry that matches on every page",
+    async () => {
+      const page = getE2ePage();
+      const matching = PAGE_SIZE + 5;
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        ...Array.from({ length: matching }, (_, index) => ({
+          sourceText: `Invoice line ${index + 1}`,
+          targetText: `Ligne de facture ${index + 1}`,
+          // The file holds every status, because a person chose the entries.
+          reviewStatus: index % 2 === 0 ? ("approved" as const) : ("pending" as const),
+        })),
+        { sourceText: "Receipt total", targetText: "Total du reçu" },
+        { sourceText: "Receipt date", targetText: "Date du reçu", reviewStatus: "rejected" },
+      ]);
+      const before = await snapshotEntries(memory.id);
+      const content = await readMemoryContent(memory.id);
+
+      await openMemoryPage(page, slug, memory.id);
+      await waitForShownCount(page, { shown: PAGE_SIZE, total: matching + 2 });
+      const searchLabel = uiText(listMessages.searchLabel);
+      await page.getByRole("button", { name: searchLabel, exact: true }).click();
+      const search = page.getByRole("searchbox", { name: searchLabel, exact: true });
+      await search.fill("Receipt");
+      await waitForShownCount(page, { shown: 2, total: 2 });
+      await tickEntries(page, ["Receipt date"]);
+      await selectionButton(page, uiText(listMessages.exportSelected)).click();
+      expect(await downloadSelection(page, "csv", 1)).toEqual(
+        content.filter(({ sourceText }) => sourceText === "Receipt date"),
+      );
+
+      await search.fill("Invoice line");
+      await waitForShownCount(page, { shown: PAGE_SIZE, total: matching });
+      await page
+        .getByRole("checkbox", { name: uiText(listMessages.selectAllAria), exact: true })
+        .click();
+      await selectionButton(
+        page,
+        uiText(listMessages.selectAllMatching, { count: matching }),
+      ).click();
+      await selectionButton(
+        page,
+        uiText(listMessages.deleteSelectedCount, { count: matching }),
+      ).click();
+      const deleteDialog = page.getByRole("alertdialog", {
+        name: uiText(listMessages.confirmBulkDeleteTitle, { count: matching }),
+        exact: true,
+      });
+      await deleteDialog
+        .getByText(
+          uiText(listMessages.deleteScope, {
+            count: matching,
+            total: matching,
+            locales: uiText(listMessages.deleteScopeAllLocales),
+          }),
+          { exact: true },
+        )
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await deleteDialog
+        .getByRole("button", { name: uiText(listMessages.exportSelected), exact: true })
+        .click();
+      expect(await downloadSelection(page, "tmx", matching)).toEqual(
+        content.filter(({ sourceText }) => sourceText.startsWith("Invoice line")),
+      );
+      expect(await snapshotEntries(memory.id), "an export changes nothing").toEqual(before);
+
+      // The delete dialog is back, for the same entries.
+      await confirmDelete(page, matching);
+      expect(await snapshotEntries(memory.id)).toEqual(
+        without(before, entryIds.slice(0, matching)),
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey tm.tidy
   it(
     "HL-1662: cleans up rejected entries and entries that copy the source, as many as the dialog says",
@@ -785,9 +916,13 @@ describe("translation memory entries", () => {
       };
       const before = await snapshotEntries(memory.id);
 
-      // A translator reads the list, and has nothing to tick or change.
+      // A translator reads the list. Ticked entries can be exported, and not changed.
       const translator = await signInAs("translator");
-      expect(await entryCheckbox(page, "Save changes").count()).toBe(0);
+      await tickEntries(page, ["Save changes"]);
+      expect(await selectionActions(page)).toEqual([
+        uiText(listMessages.clearSelection),
+        uiText(listMessages.exportSelected),
+      ]);
       const details = await openEntryDetails(page, "Save changes");
       await details
         .getByText(uiText(detailMessages.readOnlyNotice), { exact: true })
@@ -848,7 +983,11 @@ describe("translation memory entries", () => {
       const auth = await openMemoryPage(page, slug, memory.id);
       await entryRow(page, "Save changes").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await waitForSettledPage(page);
-      expect(await entryCheckbox(page, "Save changes").count()).toBe(0);
+      await tickEntries(page, ["Save changes"]);
+      expect(await selectionActions(page)).toEqual([
+        uiText(listMessages.clearSelection),
+        uiText(listMessages.exportSelected),
+      ]);
       expect(
         await page
           .getByRole("button", { name: uiText(pageMessages.addEntry), exact: true })

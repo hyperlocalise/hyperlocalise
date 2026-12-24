@@ -58,6 +58,7 @@ import {
 } from "@/components/ui/table";
 import { Text, TypographyP, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import type { MemoryEntryBulkReviewStatus } from "@/lib/go-svc/go-svc-memory-api";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { translationMemoryQueryKey } from "@/lib/memory/translation-memory-query";
 
@@ -94,6 +95,7 @@ import {
   tmEntryReviewSummaryQueryKey,
   type TmEntryBulkTarget,
 } from "./tm-entry-review";
+import { TmExportSelectionDialog, type TmExportSelection } from "./tm-export-selection-dialog";
 import { TmEntryReviewBadge } from "./tm-entry-review-state";
 import { useTmEntryListUrlState } from "./use-tm-entry-list-url-state";
 import { TranslationMemoryDetailStore } from "../store/translation-memory-detail-store";
@@ -136,8 +138,42 @@ function sharedLocalePair(
   return shared ? { sourceLocale, targetLocale } : null;
 }
 
+const BULK_REVIEW_MESSAGES = {
+  approved: { running: messages.bulkApproving, done: messages.bulkApproved },
+  rejected: { running: messages.bulkRejecting, done: messages.bulkRejected },
+  pending: { running: messages.bulkReturningToDraft, done: messages.bulkReturnedToDraft },
+} satisfies Record<MemoryEntryBulkReviewStatus, unknown>;
+
+/** The locales of the entries a bulk action covers, for the line in the delete dialog. */
+function bulkLocalesLabel(
+  intl: IntlShape,
+  target: TmEntryBulkTarget,
+  entries: MemoryEntryRecord[],
+): string {
+  if (target.kind === "matching") {
+    const { sourceLocale, targetLocale } = target.filters;
+    if (sourceLocale && targetLocale) {
+      return intl.formatMessage(messages.localePair, { sourceLocale, targetLocale });
+    }
+    if (sourceLocale) {
+      return intl.formatMessage(messages.deleteScopeSourceLocale, { locale: sourceLocale });
+    }
+    return targetLocale
+      ? intl.formatMessage(messages.deleteScopeTargetLocale, { locale: targetLocale })
+      : intl.formatMessage(messages.deleteScopeAllLocales);
+  }
+  const pairs = new Set(
+    entries.map(({ sourceLocale, targetLocale }) =>
+      intl.formatMessage(messages.localePair, { sourceLocale, targetLocale }),
+    ),
+  );
+  return pairs.size === 1
+    ? [...pairs][0]!
+    : intl.formatMessage(messages.deleteScopeManyPairs, { count: pairs.size });
+}
+
 type TmEntryReviewRun = {
-  reviewStatus: "approved" | "rejected";
+  reviewStatus: MemoryEntryBulkReviewStatus;
   target: TmEntryBulkTarget;
   count: number;
   totalKnown: boolean;
@@ -151,6 +187,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   canEdit,
   canReview = false,
   canBulkDelete = false,
+  canExport = false,
   onDeleteEntry,
   isDeleting = false,
   emptyActions,
@@ -163,6 +200,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   canEdit: boolean;
   canReview?: boolean;
   canBulkDelete?: boolean;
+  canExport?: boolean;
   onDeleteEntry?: (entryId: string) => void;
   isDeleting?: boolean;
   emptyActions?: ReactNode;
@@ -174,6 +212,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     useTmEntryListUrlState();
   const pageStore = useOptionalTranslationMemoryDetailStore();
   const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
+  const [exportSelection, setExportSelection] = useState<TmExportSelection | null>(null);
   // Progress of a "select all matching" action, which runs one batch per request.
   const [bulkDone, setBulkDone] = useState(0);
   const [bulkStopping, setBulkStopping] = useState(false);
@@ -309,7 +348,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const canSelectAllMatching = allVisibleSelected && !matchingScope && total > entries.length;
   const pendingDraftCount = reviewSummaryQuery.data?.pending ?? 0;
   const rejectedCount = reviewSummaryQuery.data?.rejected ?? 0;
-  const canSelectEntries = canReview || canBulkDelete;
+  const canSelectEntries = canReview || canBulkDelete || canExport;
   const localePair = sharedLocalePair(state, entries);
   const bulkTarget: TmEntryBulkTarget = matchingScope
     ? { kind: "matching", filters: tmEntryListStateToBulkFilters(state) }
@@ -393,11 +432,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       await invalidateMemoryEntries();
       toast.success(
         intl.formatMessage(
-          result.stopped
-            ? messages.bulkReviewStopped
-            : reviewStatus === "approved"
-              ? messages.bulkApproved
-              : messages.bulkRejected,
+          result.stopped ? messages.bulkReviewStopped : BULK_REVIEW_MESSAGES[reviewStatus].done,
           {
             count: result.updated,
           },
@@ -496,7 +531,47 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       }));
 
   const deleteDialogCount = cleanupRequest ? cleanupRequest.count : selectionCount;
-  const deletePreview = cleanupRequest || matchingScope ? [] : selectedVisibleEntries;
+  const cleanupPreviewQuery = useQuery({
+    // Under the entries key, so an entry change refreshes it too.
+    queryKey: [
+      TM_ENTRY_SEARCH_QUERY_KEY,
+      organizationSlug,
+      memoryId,
+      "delete-preview",
+      cleanupRequest?.filters ?? null,
+    ],
+    enabled: cleanupRequest !== null,
+    queryFn: ({ signal }) =>
+      goSvcClient.memory.entries.list(
+        organizationSlug,
+        memoryId,
+        { ...cleanupRequest?.filters, limit: DELETE_PREVIEW_LIMIT },
+        { signal },
+      ),
+  });
+  const deleteTarget: TmEntryBulkTarget = cleanupRequest
+    ? { kind: "matching", filters: cleanupRequest.filters }
+    : bulkTarget;
+  // For a selection across pages, the first entries stand for the rest.
+  const deletePreview = cleanupRequest
+    ? (cleanupPreviewQuery.data?.memoryEntries ?? [])
+    : selectedVisibleEntries;
+  const deletePreviewShown = deletePreview.slice(0, DELETE_PREVIEW_LIMIT);
+  const deletePreviewMore =
+    deletePreviewShown.length > 0 ? deleteDialogCount - deletePreviewShown.length : 0;
+  const openExport = (target: TmEntryBulkTarget, count: number) => {
+    const pairs = new Set(
+      selectedVisibleEntries.map((entry) => `${entry.sourceLocale} ${entry.targetLocale}`),
+    );
+    setExportSelection({
+      target,
+      count,
+      onePair:
+        target.kind === "matching"
+          ? Boolean(target.filters.sourceLocale && target.filters.targetLocale)
+          : pairs.size === 1,
+    });
+  };
   // Matching deletes run in batches, so they show progress and can stop between batches.
   const bulkDeleteBatched = cleanupRequest !== null || matchingScope;
   // What a review runs on is fixed when it starts: the filters can change while it is going.
@@ -611,11 +686,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           {reviewRun ? (
             <OperationProgress
               layout="inline"
-              label={intl.formatMessage(
-                reviewRun.reviewStatus === "approved"
-                  ? messages.bulkApproving
-                  : messages.bulkRejecting,
-              )}
+              label={intl.formatMessage(BULK_REVIEW_MESSAGES[reviewRun.reviewStatus].running)}
               completed={reviewRun.target.kind === "matching" ? bulkDone : undefined}
               total={
                 reviewRun.target.kind === "matching" && reviewRun.totalKnown
@@ -658,7 +729,27 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 >
                   <FormattedMessage {...messages.rejectSelected} />
                 </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={bulkBusy}
+                  onClick={() => startReview("pending")}
+                >
+                  <FormattedMessage {...messages.returnSelectedToDraft} />
+                </Button>
               </>
+            ) : null}
+            {canExport ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={bulkBusy}
+                onClick={() => openExport(bulkTarget, selectionCount)}
+              >
+                <FormattedMessage {...messages.exportSelected} />
+              </Button>
             ) : null}
             {canBulkDelete ? (
               <Button
@@ -981,7 +1072,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       />
 
       <AlertDialog
-        open={confirmBulkDeleteOpen || cleanupRequest !== null}
+        // The export opens over this dialog, which comes back when it closes.
+        open={(confirmBulkDeleteOpen || cleanupRequest !== null) && exportSelection === null}
         onOpenChange={(nextOpen) => {
           if (bulkDelete.isPending || nextOpen) {
             return;
@@ -1032,7 +1124,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               paddingX="1.5u"
               paddingY="1u"
             >
-              {deletePreview.slice(0, DELETE_PREVIEW_LIMIT).map((entry) => (
+              {deletePreviewShown.map((entry) => (
                 <TypographyP lineClamp={1} key={entry.id} size="small">
                   <FormattedMessage
                     {...messages.deletePreviewPair}
@@ -1047,15 +1139,40 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   />
                 </TypographyP>
               ))}
-              {deletePreview.length > DELETE_PREVIEW_LIMIT ? (
+              {deletePreviewMore > 0 ? (
                 <TypographyP size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...messages.deletePreviewMore}
-                    values={{ count: deletePreview.length - DELETE_PREVIEW_LIMIT }}
+                    values={{ count: deletePreviewMore }}
                   />
                 </TypographyP>
               ) : null}
             </Box>
+          ) : null}
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage
+              {...(cleanupRequest ? messages.deleteScopeWholeMemory : messages.deleteScope)}
+              values={{
+                count: deleteDialogCount,
+                total: cleanupRequest ? (entryCount ?? deleteDialogCount) : total,
+                locales: bulkLocalesLabel(intl, deleteTarget, selectedVisibleEntries),
+              }}
+            />
+          </TypographyP>
+          {canExport && !bulkDelete.isPending ? (
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+              <TypographyP size="small" tone="subtle">
+                <FormattedMessage {...messages.deleteExportHint} />
+              </TypographyP>
+              <Button
+                type="button"
+                size="sm"
+                variant="link"
+                onClick={() => openExport(deleteTarget, deleteDialogCount)}
+              >
+                <FormattedMessage {...messages.exportSelected} />
+              </Button>
+            </Row>
           ) : null}
           {bulkDelete.isPending && bulkDeleteBatched ? (
             <Box display="grid" spacing="1u">
@@ -1086,13 +1203,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 />
               }
               disabled={deleteDialogCount === 0}
-              onClick={() =>
-                bulkDelete.mutate(
-                  cleanupRequest
-                    ? { kind: "matching", filters: cleanupRequest.filters }
-                    : bulkTarget,
-                )
-              }
+              onClick={() => bulkDelete.mutate(deleteTarget)}
             >
               <TrashIcon data-icon="inline-start" />
               <FormattedMessage
@@ -1103,6 +1214,15 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {exportSelection ? (
+        <TmExportSelectionDialog
+          organizationSlug={organizationSlug}
+          memoryId={memoryId}
+          selection={exportSelection}
+          onClose={() => setExportSelection(null)}
+        />
+      ) : null}
 
       <TmEntryDetailSheet
         organizationSlug={organizationSlug}

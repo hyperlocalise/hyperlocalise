@@ -40,7 +40,13 @@ const apiMocks = vi.hoisted(() => ({
   getReviewSummary: vi.fn(),
   bulkReview: vi.fn(),
   bulkDelete: vi.fn(),
+  createSelectionExport: vi.fn(),
+  getAttempt: vi.fn(),
+  downloadUrl: vi.fn(),
+  save: vi.fn(),
 }));
+
+vi.mock("@/lib/go-svc/save-go-svc-download", () => ({ saveGoSvcDownload: apiMocks.save }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
@@ -53,6 +59,11 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
           reviewSummary: (...args: unknown[]) => apiMocks.getReviewSummary(...args),
           bulkReview: (...args: unknown[]) => apiMocks.bulkReview(...args),
           bulkDelete: (...args: unknown[]) => apiMocks.bulkDelete(...args),
+          createSelectionExport: (...args: unknown[]) => apiMocks.createSelectionExport(...args),
+        },
+        importAttempts: {
+          get: (...args: unknown[]) => apiMocks.getAttempt(...args),
+          downloadUrl: (...args: unknown[]) => apiMocks.downloadUrl(...args),
         },
       },
     },
@@ -190,6 +201,10 @@ describe("TmEntryExplorer", () => {
     apiMocks.getReviewSummary.mockReset();
     apiMocks.bulkReview.mockReset();
     apiMocks.bulkDelete.mockReset();
+    apiMocks.createSelectionExport.mockReset();
+    apiMocks.getAttempt.mockReset();
+    apiMocks.downloadUrl.mockReset();
+    apiMocks.save.mockReset();
     apiMocks.getReviewSummary.mockResolvedValue({
       reviewSummary: { pending: 0, rejected: 0, sameAsSource: 0 },
     });
@@ -690,6 +705,106 @@ describe("TmEntryExplorer", () => {
     await waitFor(() => expect(screen.queryByText("Approving entries")).not.toBeInTheDocument());
     // Stopped after the batch that was running, so the third is never sent.
     expect(apiMocks.bulkReview).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns selected entries to draft", async () => {
+    const user = userEvent.setup();
+    const entry = createEntry({ version: 3 });
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([entry])));
+    apiMocks.bulkReview.mockResolvedValue({ bulkReview: { updated: 1 } });
+
+    renderExplorer({ canReview: true });
+    await user.click(await screen.findByRole("checkbox", { name: "Select entry Checkout" }));
+    await user.click(screen.getByRole("button", { name: "Return to draft" }));
+
+    await waitFor(() =>
+      expect(apiMocks.bulkReview).toHaveBeenCalledWith("acme", "mem_1", {
+        entries: [{ id: entry.id, version: 3 }],
+        reviewStatus: "pending",
+      }),
+    );
+  });
+
+  it("exports every matching entry from the delete dialog, then returns to it", async () => {
+    const user = userEvent.setup();
+    navigation.search = "search=check&targetLocale=fr-FR";
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(
+        createPage([createEntry()], {
+          total: 60,
+          nextCursor: "next",
+          pagination: { limit: 50, returned: 1, hasMore: true },
+        }),
+      ),
+    );
+    apiMocks.createSelectionExport.mockResolvedValue({ attemptId: "export-1" });
+    apiMocks.getAttempt.mockResolvedValue({
+      memoryImportAttempt: { status: "completed", resultReady: true, counts: { entries: 60 } },
+    });
+    apiMocks.downloadUrl.mockResolvedValue({ url: "https://files.test/x", filename: "memory.tmx" });
+    const fetchFile = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("<tmx/>"));
+
+    renderExplorer({ canBulkDelete: true, canExport: true, entryCount: 90 });
+    await user.click(await screen.findByRole("checkbox", { name: "Select entry Checkout" }));
+    await user.click(screen.getByRole("button", { name: "Select all 60 matching entries" }));
+    await user.click(screen.getByRole("button", { name: "Delete 60 entries" }));
+
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete 60 entries?" });
+    expect(dialog).toHaveTextContent("60 selected · from 60 matching · to fr-FR");
+    expect(dialog).toHaveTextContent("Checkout → Paiement");
+    expect(dialog).toHaveTextContent("and 59 more");
+
+    await user.click(within(dialog).getByRole("button", { name: "Export selected" }));
+    const exportDialog = await screen.findByRole("dialog", { name: "Export selected entries" });
+    // The source locale is not fixed, so the entries can have several pairs.
+    expect(within(exportDialog).queryByRole("button", { name: "XLIFF" })).toBeNull();
+    await user.click(within(exportDialog).getByRole("button", { name: "Export 60 entries" }));
+
+    await waitFor(() => expect(apiMocks.save).toHaveBeenCalledTimes(1));
+    expect(apiMocks.createSelectionExport).toHaveBeenCalledWith(
+      "acme",
+      "mem_1",
+      { filters: { search: "check", targetLocale: "fr-FR" } },
+      { format: "tmx", metadata: "keys,context,author,dates" },
+      expect.anything(),
+    );
+    expect(
+      await screen.findByRole("alertdialog", { name: "Delete 60 entries?" }),
+    ).toBeInTheDocument();
+    expect(apiMocks.bulkDelete).not.toHaveBeenCalled();
+    fetchFile.mockRestore();
+  });
+
+  it("lets a reader export the chosen entries, and shows why an export failed", async () => {
+    const user = userEvent.setup();
+    const entry = createEntry();
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([entry])));
+    apiMocks.createSelectionExport.mockResolvedValue({ attemptId: "export-1" });
+    apiMocks.getAttempt.mockResolvedValue({
+      memoryImportAttempt: { status: "failed", resultReady: false, failureMessage: "Too large" },
+    });
+
+    renderExplorer({ canEdit: false, canExport: true });
+    await user.click(await screen.findByRole("checkbox", { name: "Select entry Checkout" }));
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete 1 entry" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Export selected" }));
+    const dialog = await screen.findByRole("dialog", { name: "Export selected entries" });
+    await user.click(within(dialog).getByRole("button", { name: "XLIFF" }));
+    await user.click(within(dialog).getByRole("button", { name: "Export 1 entry" }));
+
+    await waitFor(() => expect(apiMocks.getAttempt).toHaveBeenCalled());
+    expect(apiMocks.createSelectionExport).toHaveBeenCalledWith(
+      "acme",
+      "mem_1",
+      { entryIds: [entry.id] },
+      expect.objectContaining({ format: "xliff" }),
+      expect.anything(),
+    );
+    await waitFor(() =>
+      expect(within(dialog).getByRole("button", { name: "Export 1 entry" })).toBeEnabled(),
+    );
+    expect(apiMocks.save).not.toHaveBeenCalled();
   });
 
   it("rejects every matching entry with filters, not entry IDs", async () => {

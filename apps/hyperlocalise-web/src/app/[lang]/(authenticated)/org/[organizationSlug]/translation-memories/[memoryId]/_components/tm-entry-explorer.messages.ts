@@ -632,4 +632,65 @@ export const tmEntryExplorerMessages = defineMessages({
     description:
       "Footer of the translation memory entry list with how many entries this page shows",
   },
+  returnSelectedToDraft: {
+    defaultMessage: "Return to draft",
+    id: "bszYfy//qN",
+    description: "Bulk action that sends selected translation memory entries back to draft",
+  },
+  exportSelected: {
+    defaultMessage: "Export selected",
+    id: "nyshrvSiK1",
+    description: "Opens the dialog that exports the selected translation memory entries",
+  },
+  bulkReturningToDraft: {
+    defaultMessage: "Returning entries to draft",
+    id: "XPIZqEO1jj",
+    description:
+      "Label beside the count while translation memory entries are sent back to draft in bulk",
+  },
+  bulkReturnedToDraft: {
+    defaultMessage:
+      "{count, plural, one {Returned # entry to draft} other {Returned # entries to draft}}",
+    id: "CawJip/lh8",
+    description: "Toast after sending translation memory entries back to draft",
+  },
+  deleteScope: {
+    defaultMessage: "{count, number} selected · from {total, number} matching · {locales}",
+    id: "2JH/G2FzWU",
+    description:
+      "Line in the delete dialog: how many entries are selected, how many match the filters, and their locales",
+  },
+  deleteScopeWholeMemory: {
+    defaultMessage: "{count, number} selected · from {total, number} in this memory · {locales}",
+    id: "+IBILxzKJ7",
+    description:
+      "Line in the delete dialog of a clean up: how many entries it takes, how many the memory holds, and their locales",
+  },
+  deleteScopeAllLocales: {
+    defaultMessage: "every locale",
+    id: "XRHWke/njr",
+    description: "Part of a line in the delete dialog, when the entries can have any locale",
+  },
+  deleteScopeSourceLocale: {
+    defaultMessage: "from {locale}",
+    id: "fCxrK2NgBm",
+    description: "Part of a line in the delete dialog, when only the source locale is filtered",
+  },
+  deleteScopeTargetLocale: {
+    defaultMessage: "to {locale}",
+    id: "WoUTRJJfdW",
+    description: "Part of a line in the delete dialog, when only the target locale is filtered",
+  },
+  deleteScopeManyPairs: {
+    defaultMessage: "{count, plural, one {# locale pair} other {# locale pairs}}",
+    id: "o9itBnKoZN",
+    description:
+      "Part of a line in the delete dialog, when the selected entries have several pairs of locales",
+  },
+  deleteExportHint: {
+    defaultMessage: "Want a copy? Export the selected entries first.",
+    id: "1bXubWKojv",
+    description:
+      "Shown beside the export button in the dialog that deletes translation memory entries",
+  },
 });
