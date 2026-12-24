@@ -25,6 +25,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { createAutomationsApi } from "./automations-api";
 import type { AutomationListFilters } from "./automations-page-view-model";
 import { AUTOMATIONS_ACTION_LINK_BUTTON_PROPS, AutomationsPageView } from "./automations-page-view";
+import { AutomationsSavedViews } from "./automations-saved-views";
 import { githubAutoReviewCardMessages } from "./github-auto-review-card.messages";
 import { useAutomationAssistantStart } from "./use-automation-assistant-start";
 import { createVisualWorkflowsApi } from "./visual-workflows-api";
@@ -156,6 +157,14 @@ export function AutomationsPageContent({
       onSaveAutoReview={async (input) => {
         await saveAutoReview.mutateAsync(input);
       }}
+      renderSavedViews={(list) => (
+        <AutomationsSavedViews
+          organizationSlug={organizationSlug}
+          offersProject={!projectId}
+          offersType={workflowsListed}
+          {...list}
+        />
+      )}
       renderAutomationLink={renderProductionAutomationLink}
       renderActionLink={renderProductionActionLink}
     />
