@@ -13,8 +13,7 @@
 /**
  * The mock gateway, docker/mock-gateway-e2e: the web app and a worker Lambda each reach it at a
  * service's real HTTPS address, with the app's own address checks on. gitlab-repository.e2e.ts does
- * the same for go-svc. Zernio has no mock yet, so its calls are refused. When it gets one, use another
- * service here.
+ * the same for go-svc. No mock ever answers for no-mock.test, so its calls are refused.
  *
  * Any other outside host is blocked: its name does not exist in the stack.
  */
@@ -40,19 +39,24 @@ describe("mock gateway", () => {
   it("answers the web app for a service without a mock", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
-    const apiKey = `zernio-${randomUUID()}`;
+    const bearerToken = `no-mock-${randomUUID()}`;
 
-    const response = await page.request.post(
-      e2eUrl(`/api/orgs/${identity.organizationSlug}/zernio-connections`),
-      { data: { displayName: "Zernio", apiKey } },
-    );
-
-    // The gateway's own error, which the app passes on.
-    expect(await response.json()).toMatchObject({
-      error: "zernio_connection_validation_failed",
-      message: "mock_gateway",
+    const connections = e2eUrl(`/api/orgs/${identity.organizationSlug}/mcp-server-connections`);
+    const created = await page.request.post(connections, {
+      data: {
+        displayName: "No mock",
+        serverUrl: "https://no-mock.test/mcp",
+        authKind: "bearer",
+        bearerToken,
+      },
     });
-    const requests = await gatewayRequests("zernio.com", apiKey);
+    expect(created.status(), await created.text()).toBe(201);
+    const { mcpServerConnection } = await created.json();
+
+    // The app reaches the gateway, whose answer is not that of an MCP server.
+    const tools = await page.request.get(`${connections}/${mcpServerConnection.id}/tools`);
+    expect(tools.status(), await tools.text()).toBe(502);
+    const requests = await gatewayRequests("no-mock.test", bearerToken);
     expect(requests.length).toBeGreaterThan(0);
     expect(requests.map((request) => request.status)).toEqual(requests.map(() => NO_MOCK));
   });

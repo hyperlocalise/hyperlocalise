@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4010, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4071, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4280, 4290, 4300, 4310, 4320, 4330, 4340, 4350, 4360, 4370, 4380, 4390, 4400, 4490, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4010, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4071, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4280, 4290, 4300, 4310, 4320, 4330, 4340, 4350, 4360, 4370, 4380, 4390, 4400, 4410, 4420, 4490, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock notion-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock string-tms-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock notion-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock seo-tools-mock slack-mock smartling-mock storyblok-mock string-tms-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock zernio-mock mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -153,6 +153,8 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4320` | Iterable mock's test controls. `/projects/<key>` lists the templates and snippets of the project that an API key reaches. |
 | `http://localhost:4340` | Mailchimp mock's test controls. `/accounts/<token>` lists the campaigns and templates of the account that a token reaches. |
 | `http://localhost:4370` | Zendesk mock's test controls. `/clients/<client>` lists the categories, sections and articles that an OAuth client reaches, with each language, and what the app wrote. |
+| `http://localhost:4420` | Ahrefs and Semrush mock's test controls. `/keys/<API key>/calls` lists the tools that were called with a key. |
+| `http://localhost:4410` | Zernio mock's test controls. `/keys/<API key>/campaigns` lists the campaigns that were made with a key, with their ads. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
 | `localhost:56432` | PgBouncer. See [Connection pooler](#connection-pooler). |
@@ -232,6 +234,8 @@ E2E_BROWSER=webkit vp run test:e2e src/e2e/flows/main-flow.e2e.ts src/e2e/flows/
 | Google Drive | Our mock, `docker/google-drive-mock-e2e/server.mjs`, at `https://www.googleapis.com` through the [mock gateway](#mock-gateway) | The Drive API v3 calls the app makes: listing folders and shared drives, reading, downloading and exporting files, making folders and uploading files. Folders, the trash and `fields` work as in Drive. A test loads an account for the token of a connected person, changes, trashes or deletes files, makes Drive fail or refuse the token, and reads what the app wrote, with `helpers/google-drive-fixture.ts`. Any other call gets 404. |
 | Google Search Console | The Google Drive mock, `docker/google-drive-mock-e2e/search-console.mjs` | The sites and the queries that a test gives an account, by country. The account can also fail, or have its access taken away. Connect it with `connectSearchConsole` in `helpers/search-console-fixture.ts`. |
 | DataForSEO | Our mock, `docker/dataforseo-mock-e2e/server.mjs`, at `https://api.dataforseo.com` through the [mock gateway](#mock-gateway) | A domain has the rankings that a test gives it, by country. A search for keywords returns 25 ideas made from the word. A keyword that contains `MOCK_SEO_BUSY`, `MOCK_SEO_FAIL` or `MOCK_SEO_EMPTY` is refused, fails or finds nothing. |
+| Ahrefs, Semrush | Our mock, `docker/seo-tools-mock-e2e/server.mjs`, at `https://api.ahrefs.com` and `https://mcp.semrush.com` through the [mock gateway](#mock-gateway) | Their MCP servers, where an automation looks up keywords. Ahrefs has `keywords-explorer-overview`, and Semrush the three tools that lead to its report `phrase_this`. A key knows only the keywords a test gave it. It was not compared with the real servers. |
+| Zernio | Our mock, `docker/zernio-mock-e2e/server.mjs`, at `https://zernio.com` through the [mock gateway](#mock-gateway) | The connected ad accounts of a key, and making and reading campaigns and ads. As in the real API, an ad without a `status` starts to spend at once. It is written from the documentation, and was not compared with the real API. |
 | DeepL, Google Translate | Our mock, `docker/deepl-google-mock-e2e/server.mjs`, at `https://api.deepl.com`, `https://api-free.deepl.com` and `https://translation.googleapis.com` through the [mock gateway](#mock-gateway) | Only checking a key and translating text. It is written from their documentation, and has not been compared with the real APIs. It accepts keys that start with `e2e-`, and DeepL's keys that end in `:fx` only at `api-free.deepl.com`. A translation names the engine and the language it was asked for. `MOCK_MT_BUSY_1` in a text turns the first request for it away. |
 | Vercel BotID | Our mock, `docker/botid-mock-e2e/server.mjs`, at `https://api.vercel.com` through the [mock gateway](#mock-gateway) | A request from an open page is a person's. A request without the page's proof, such as `page.request.post`, is a bot's, and so is a browser with `MOCK_BOT` in its user agent. |
 | Customers' websites | Our mock, `docker/website-mock-e2e/server.mjs`, at every name one level below `website-mock.test` | It serves the pages that a test makes, with their status, headers and redirects. See [Websites and DNS](#websites-and-dns). |
@@ -279,8 +283,10 @@ The AI mock works out each reply from the request:
 | A message to the workflow assistant that contains `MOCK_AI_EDIT_WORKFLOW` and a JSON list | The changes in the list, in the format of the assistant's tool, are made to the workflow |
 | A question of a workflow's **Decide** step | The answer that the step's inputs, or the text of an image, give for it: `MOCK_AI_ANSWER_kind=legal@0.9` answers the question `kind` with `legal`, 90% sure. Without `@` it is 95% sure. A yes or no question takes `yes` or `no`, and a score takes the number of its level, counted from 0. A question without an answer gets an unsure one. `MOCK_AI_REFUSE` makes the model decline. |
 | A workflow's **AI Agent** step whose prompt contains `MOCK_AI_AGENT_ANSWER` | What follows it on that line |
-| A prompt for an agent that contains `MOCK_AI_CALL_TOOL <tool> <JSON input>` | A call of that tool, then an answer with what the tool returned. When the agent does not have the tool, the answer names the ones it has. |
+| A prompt for an agent that contains `MOCK_AI_CALL_TOOL <tool> <JSON input>` | A call of that tool, then an answer with what the tool returned. With several of them, one call after the other. When the agent does not have the tool, the answer names the ones it has. |
 | **Find context** in the editor, **Find string context** in a workflow, or a question to the agent in a query's comments | The mock searches the cloned repository for the string's text with the agent's own tool, and names every place: `src/cart.tsx:3`. When the text is nowhere, it answers that nothing was found. A question must hold its string in quotes, in the comment or in the query's title or description. `MOCK_AI_FAIL` and `MOCK_AI_BUSY_2` in the string or the question work as above. |
+| Chat message that asks about `the context of "<text>"`, as **Ask AI** does in the editor | The assistant's real tool searches every repository of the chat for the text, and the answer names each place. When the app asks which repository, answer with its name only, such as `harbour/shop`. |
+| An automation that reviews or summarizes the changes of a repository | The agent reads them with `git` in the clone. A review reports each new text with an unclosed `{`. A summary says how many lines each file got and lost. |
 | A guideline check, in the editor or a QA scan | A guideline whose text contains `MOCK_AI_FORBID_Vexqil` is broken by every checked string that contains `Vexqil`, in the same case. The word may have letters and digits only. Any other guideline is never broken. `MOCK_AI_FAIL` in a checked string fails the check. |
 | **Explain** on a broken guideline | `The guideline forbids "Vexqil".`, with the word marked in the string |
 | A quality estimate in a QA scan | 97 out of 100. A translation that contains `MOCK_AI_MQM_minor` gets 75, `MOCK_AI_MQM_major` 55 and `MOCK_AI_MQM_critical` 25, with one mistranslation marked on that word. `MOCK_AI_FAIL` in a translation fails the estimate of every translation asked about with it. |
@@ -340,7 +346,9 @@ Most clients call a fixed HTTPS address, such as `https://api.linear.app`. Insid
 | `api.notion.com` | Notion mock |
 | `api.iterable.com`, `api.eu.iterable.com` | Iterable mock, one host for each data center |
 | `api.sanity.io`, `harbour1.api.sanity.io` | Sanity mock, for projects and for the one project that tests have |
-| `zernio.com` | No mock yet. The call gets 400. |
+| `api.ahrefs.com`, `mcp.semrush.com` | Ahrefs and Semrush mock |
+| `zernio.com` | Zernio mock |
+| `no-mock.test` | Not a real service. The call gets 400, as a call to any host without a mock. |
 
 - **Unknown calls.** A call to a host without a mock never leaves the stack. The gateway answers 400 and logs `no mock for GET https://...`. Read it with `docker logs hyperlocalise-e2e-mock-gateway-1`, or in a test with `gatewayRequests` in `helpers/mock-gateway.ts`.
 - **Addresses.** The app refuses a name that leads to a private address, so the stack's network uses `192.88.99.0/24`, a public range that is retired. The app's checks accept every container in it.
@@ -747,7 +755,7 @@ Start from these helpers:
 | `helpers/domain-fixture.ts` | Make a website and its DNS records, link and verify a domain in the browser, seed a verified one, and give it rankings in the DataForSEO mock. |
 | `helpers/search-console-fixture.ts` | Connect a person's Search Console with sites and queries, make Google fail, or take the access away. |
 | `helpers/slack-fixture.ts` | Make a Slack workspace, connect it on the Integrations page, add the bot to a channel, post messages and files as a person, and read a thread, its files or the Slack Connect channel. |
-| `helpers/github-fixture.ts` | Make a GitHub repository, connect it on the Integrations page and set up its sync or its localization check, push or merge as a colleague, wait for the run it starts, and read the repository's files and pull requests. |
+| `helpers/github-fixture.ts` | Make one or several GitHub repositories, also with an older first commit, connect it on the Integrations page and set up its sync or its localization check, push or merge as a colleague, wait for the run it starts, and read the repository's files and pull requests. |
 | `helpers/github-review-fixture.ts` | Turn Auto-review on or off, open a pull request, add commits and comments as different people, and read or wait for what the bot writes. |
 | `helpers/string-context-fixture.ts` | Connect a repository and link it to a project, open a string's Key details, press **Find context**, change its note, and read the saved answers, note and design link. |
 | `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway, and check that an outside host was blocked. |
@@ -771,7 +779,9 @@ Start from these helpers:
 | `helpers/preferences-fixture.ts` | Open Settings → Preferences, choose a theme, time format or time zone there, and read or wait for what a person has saved. |
 | `helpers/members.ts` | Invite a person, change a role, remove a member or revoke an invitation on the Members page, call go-svc's members routes as the signed-in person, and read a membership and its teams. |
 | `helpers/activity-log-fixture.ts` | Open the activity log, find an entry by its sentence, read or wait for the stored events of one type, and add entries with chosen times. |
-| `helpers/automation-fixture.ts` | Add an automation that runs when a source file is uploaded, open an automation, turn it on or off, choose from the menus of its form, open a run in its history, read or wait for its runs, and wait until an upload has started everything it starts. |
+| `helpers/automation-fixture.ts` | Add an automation that runs when a source file is uploaded, start one from a ready-made template, open an automation, turn it on or off, choose from the menus of its form, open a run in its history, read or wait for its runs, and wait until an upload has started everything it starts. |
+| `helpers/seo-ads-fixture.ts` | Make an API key of Ahrefs or Semrush with its keywords, or one of Zernio with its ad accounts, connect it on the Integrations page, take it away, and read the keyword lookups and the campaigns that an automation made. |
+| `helpers/chat-fixture.ts` | Open a new chat with the assistant, send a message with files, wait for the answer, and read the chat's messages, runs and jobs. |
 | `helpers/marketing-email-fixture.ts` | For every marketing email service: connect with a token, add its automation and run it to import or push, read translations by their source text, approve translations, open an email in the editor, and check that a lost tag is flagged. |
 | `helpers/hubspot-content-fixture.ts` | Load the blog posts and forms of a HubSpot account, edit them as a marketer, and read their texts back. |
 | `helpers/hubspot-fixture.ts` | Load the marketing emails of a HubSpot account, edit or delete one as a marketer, make HubSpot fail, add an automation for it, and read its emails back. |
@@ -839,6 +849,8 @@ If you have Lens, run `lens journeys` to check the tags and `lens journeys --gap
 - **A new Loops call:** add it to `docker/loops-mock-e2e/server.mjs`, then rebuild `loops-mock`. Until then the mock answers 404 and logs the call.
 - **A new Mailchimp call:** add it to `docker/mailchimp-mock-e2e/server.mjs`, then rebuild `mailchimp-mock`. Until then the mock answers 404 and logs the call.
 - **A new Zendesk call:** add it to `docker/zendesk-mock-e2e/server.mjs`, then rebuild `zendesk-mock`. Until then the mock answers 404 and logs the call.
+- **A new Ahrefs or Semrush tool:** add it to `docker/seo-tools-mock-e2e/server.mjs`, then rebuild `seo-tools-mock`.
+- **A new Zernio call:** add it to `docker/zernio-mock-e2e/server.mjs`, then rebuild `zernio-mock`. Until then the mock answers 404 and logs the call.
 - **A new Notion call:** add it to `docker/notion-mock-e2e/server.mjs`, then rebuild `notion-mock`. Until then the mock answers 400 and logs the call.
 - **A new GitLab call:** add it to `docker/gitlab-mock-e2e/server.mjs`, then rebuild `gitlab-mock`. Until then the mock answers 404 and logs the call.
 - **A new Bitbucket call:** add it to `docker/bitbucket-mock-e2e/server.mjs`, then rebuild `bitbucket-mock`. Until then the mock answers 404 and logs the call.
