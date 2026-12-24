@@ -38,14 +38,19 @@ import {
   hashApiKey,
 } from "../public-jobs/public-jobs.fixture";
 
-const { renderTranslationFileMock, enqueuedBuilds, enqueuedImports } = vi.hoisted(() => ({
-  renderTranslationFileMock: vi.fn(),
-  enqueuedBuilds: [] as TranslationBuildEventData[],
-  enqueuedImports: [] as TranslationFileImportEventData[],
-}));
+const { renderTranslationFileMock, pseudoTranslateMock, enqueuedBuilds, enqueuedImports } =
+  vi.hoisted(() => ({
+    renderTranslationFileMock: vi.fn(),
+    pseudoTranslateMock: vi.fn(),
+    enqueuedBuilds: [] as TranslationBuildEventData[],
+    enqueuedImports: [] as TranslationFileImportEventData[],
+  }));
 
 vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
-  createGoSvcServerClient: () => ({ translationFile: { render: renderTranslationFileMock } }),
+  createGoSvcServerClient: () => ({
+    translationFile: { render: renderTranslationFileMock },
+    pseudo: { translate: pseudoTranslateMock },
+  }),
 }));
 
 vi.mock("@/workflows/adapters", async (importOriginal) => ({
@@ -72,6 +77,7 @@ beforeAll(async () => {
 
 afterEach(async () => {
   renderTranslationFileMock.mockReset();
+  pseudoTranslateMock.mockReset();
   enqueuedBuilds.length = 0;
   enqueuedImports.length = 0;
   await cleanupPublicApiFixture();
@@ -412,6 +418,97 @@ describe("public translation builds", () => {
   });
 });
 
+describe("pseudo-translation builds", () => {
+  const post = (apiKey: string, projectId: string, body: object) =>
+    createApp().request(`/api/v1/projects/${encodeURIComponent(projectId)}/translations/builds`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "x-api-key": apiKey, "Content-Type": "application/json" },
+    });
+
+  it("fills every string from its source text, whatever is translated or approved", async () => {
+    const { apiKey, project } = await setup([]);
+    await db
+      .update(schema.projects)
+      .set({
+        sourceLocale: "en-US",
+        deliveryRequirement: "two_reviews",
+        placeholderPatterns: ["__[A-Z]+__"],
+      })
+      .where(eq(schema.projects.id, project.id));
+    await seedSource(project, "lang/en.json");
+    await db
+      .update(schema.projectTranslationKeys)
+      .set({ isHidden: true })
+      .where(
+        and(
+          eq(schema.projectTranslationKeys.projectId, project.id),
+          eq(schema.projectTranslationKeys.key, "about"),
+        ),
+      );
+    pseudoTranslateMock.mockImplementation(async ({ texts }: { texts: string[] }) => ({
+      texts: texts.map((text) => `[${text}]`),
+    }));
+    renderTranslationFileMock.mockResolvedValue(rendered("{}"));
+
+    const created = await post(apiKey, project.id, {
+      approvedOnly: true,
+      skipUntranslatedStrings: true,
+      skipUntranslatedFiles: true,
+      pseudo: { expansionPercent: 100 },
+    });
+    expect(created.status).toBe(202);
+    await expect(created.json()).resolves.toMatchObject({
+      build: {
+        locales: ["en-XA"],
+        pseudo: { locale: "en-XA", expansionPercent: 100, accents: true, brackets: true },
+      },
+    });
+
+    await expect(runProjectTranslationBuild(enqueuedBuilds[0]!)).resolves.toBe("finished");
+    expect(pseudoTranslateMock).toHaveBeenCalledExactlyOnceWith(
+      {
+        sourcePath: "lang/en.json",
+        placeholderPatterns: ["__[A-Z]+__"],
+        expansionPercent: 100,
+        accents: true,
+        brackets: true,
+        texts: ["Orders"],
+      },
+      expect.anything(),
+    );
+    const { request } = renderTranslationFileMock.mock.calls[0]![0];
+    expect(request).toMatchObject({
+      targetLocale: "en-XA",
+      values: { title: "[Orders]", about: "About" },
+    });
+    expect(request).not.toHaveProperty("skipUntranslated");
+    const saved = await db
+      .select()
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.projectId, project.id));
+    expect(saved).toEqual([]);
+  });
+
+  it("refuses a locale of the project, real languages beside it, and options out of range", async () => {
+    const { apiKey, project } = await setup(["fr"]);
+    await seedSource(project, "lang/en.json");
+
+    const taken = await post(apiKey, project.id, { pseudo: { locale: "FR" } });
+    expect(taken.status).toBe(400);
+    await expect(taken.json()).resolves.toMatchObject({ error: "pseudo_locale_in_project" });
+
+    for (const body of [
+      { pseudo: {}, locales: ["fr"] },
+      { pseudo: { locale: "../en" } },
+      { pseudo: { expansionPercent: 301 } },
+    ]) {
+      expect((await post(apiKey, project.id, body)).status).toBe(400);
+    }
+    expect(enqueuedBuilds).toHaveLength(0);
+  });
+});
+
 describe("public translation imports", () => {
   it("queues an import of a translated file in the project's locale spelling", async () => {
     const { apiKey, project } = await setup(["pt-BR"]);
@@ -604,6 +701,11 @@ describe("a key limited to some of the project's languages", () => {
       (await download(apiKey, project.id, { sourcePath: "lang/en.json", locale: "fr" })).status,
     ).toBe(200);
     expect((await build({ locales: ["fr"] })).status).toBe(202);
+    // A pseudo-translation has only source text, which people of any language read.
+    const pseudo = await build({ pseudo: {} });
+    expect(pseudo.status).toBe(202);
+    const { build: pseudoBuild } = (await pseudo.json()) as { build: { id: string } };
+    expect((await send(`/builds/${pseudoBuild.id}`)).status).toBe(200);
     expect((await importInto("fr")).status).toBe(202);
   });
 });

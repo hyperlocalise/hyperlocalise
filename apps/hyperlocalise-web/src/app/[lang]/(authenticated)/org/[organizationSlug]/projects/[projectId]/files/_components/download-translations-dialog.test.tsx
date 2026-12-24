@@ -198,6 +198,42 @@ describe("DownloadTranslationsDialog", () => {
     );
   });
 
+  it("downloads a pseudo-translation, also in a project without languages", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: vi.fn(() => "blob:x"),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    renderDialog(
+      <DownloadTranslationsDialog
+        open
+        onOpenChange={() => undefined}
+        organizationSlug="acme"
+        projectId="proj_1"
+        sourcePaths={["home.json"]}
+        initialSourcePath="home.json"
+        targetLocales={[]}
+        deliveryRequirement="two_reviews"
+      />,
+    );
+
+    expect(screen.getByRole("radio", { name: "Pseudo-translation" })).toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: "Approved translations only" })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Extra length" })).toHaveTextContent("+35%");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Brackets around each string" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/orgs/acme/projects/proj_1/files/translations/download?sourcePath=home.json&pseudo=true&pseudoLength=35&pseudoAccents=true&pseudoBrackets=false",
+      ),
+    );
+  });
+
   it("names the files a zip leaves out, and counts those past the fifth", async () => {
     const build = {
       id: "build_1",

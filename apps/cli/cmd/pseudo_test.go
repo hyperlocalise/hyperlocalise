@@ -3,6 +3,9 @@ package cmd
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -148,5 +151,60 @@ llm: {profiles: {default: {provider: openai, model: gpt-5.2}}}
 				t.Errorf("files changed: %v", entries)
 			}
 		})
+	}
+}
+
+func TestSyncBuildAsksForAPseudoTranslation(t *testing.T) {
+	for name, tt := range map[string]struct {
+		response string
+		wantErr  string
+	}{
+		"supported":    {`{"build":{"id":"b1","status":"finished","fileCount":1,"pseudo":{"locale":"en-XA","expansionPercent":50,"accents":false,"brackets":true}}}`, ""},
+		"older server": {`{"build":{"id":"b1","status":"queued"}}`, "does not support pseudo-translation"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var body map[string]any
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodPost {
+					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+						t.Errorf("decode body: %v", err)
+					}
+				}
+				_, _ = w.Write([]byte(tt.response))
+			}))
+			t.Cleanup(server.Close)
+			rt := &hyperlocaliseSyncRuntime{projectID: "p", client: &hyperlocaliseAPIClient{baseURL: server.URL, apiKey: "k", httpClient: server.Client()}}
+			zipPath := filepath.Join(t.TempDir(), "x.zip")
+
+			_, err := runHyperlocaliseBuild(t.Context(), rt, syncBuildOptions{
+				zipPath: zipPath, pseudo: true, pseudoText: pseudoTextFlags{length: 50, noAccents: true},
+			})
+			if tt.wantErr == "" && err != nil || tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
+				t.Fatalf("err = %v, want %q", err, tt.wantErr)
+			}
+			if _, statErr := os.Stat(zipPath); (statErr == nil) != (tt.wantErr == "") {
+				t.Errorf("zip: %v", statErr)
+			}
+			want := map[string]any{"expansionPercent": 50.0, "accents": false, "brackets": true}
+			if got, _ := body["pseudo"].(map[string]any); !maps.Equal(got, want) {
+				t.Errorf("pseudo = %v, want %v", got, want)
+			}
+		})
+	}
+}
+
+func TestSyncBuildRefusesPseudoOptionsWithoutPseudo(t *testing.T) {
+	for args, want := range map[string]string{
+		"--pseudo-length=50":          "--pseudo-length needs --pseudo",
+		"--pseudo --locale=fr":        "[pseudo locale]",
+		"--pseudo --pseudo-length=-1": "between 0 and 300",
+	} {
+		cmd := newRootCmd("")
+		cmd.SetOut(&bytes.Buffer{})
+		cmd.SetErr(&bytes.Buffer{})
+		cmd.SetArgs(append([]string{"sync", "build"}, strings.Fields(args)...))
+		if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: err = %v, want %q", args, err, want)
+		}
 	}
 }

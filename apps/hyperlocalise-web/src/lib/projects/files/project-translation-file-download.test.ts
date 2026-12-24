@@ -217,6 +217,30 @@ describe("loadProjectTranslationFileDownload for documents", () => {
     expect(result.ok && (await text(result.value.content))).toBe("<p>Approuve</p>");
   });
 
+  it("writes a pseudo-translation from the strings, never the saved file or only approved text", async () => {
+    mocks.loadProjectDeliveryRequirement.mockResolvedValue("two_reviews");
+    mocks.loadProjectFileVariant.mockResolvedValue(savedVariant("<p>Bonjour</p>"));
+    mocks.loadProjectHtmlTranslationDownload.mockResolvedValue(
+      ok({ content: Buffer.from("<p>[Ĥí]</p>"), contentType: "text/html" }),
+    );
+    const pseudo = { expansionPercent: 35, accents: true, brackets: true };
+
+    const result = await loadProjectTranslationFileDownload({
+      ...input("pages/welcome.html"),
+      locale: "en-XA",
+      approvedOnly: true,
+      skipUntranslatedFiles: true,
+      pseudo,
+    });
+
+    expect(mocks.loadProjectFileVariant).not.toHaveBeenCalled();
+    expect(mocks.loadProjectHtmlTranslationDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ approvedTranslationsOnly: false, pseudo }),
+    );
+    expect(result.ok && result.value.filename).toBe("welcome-en-XA.html");
+    expect(result.ok && (await text(result.value.content))).toBe("<p>[Ĥí]</p>");
+  });
+
   it("asks for the project's reviews before it hands over a translated image", async () => {
     mocks.loadProjectDeliveryRequirement.mockResolvedValue("one_review");
     mocks.loadProjectFileVariant.mockResolvedValue(null);

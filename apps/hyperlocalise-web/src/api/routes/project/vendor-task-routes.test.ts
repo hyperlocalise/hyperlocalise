@@ -434,6 +434,20 @@ describe("the task's file", () => {
     expect(await s.errorCode(own)).toBe("translation_file_unavailable");
   });
 
+  it("gives a vendor a pseudo-translation of the task's file only", async () => {
+    const s = await setUp("vendor");
+    await s.addTask({ targetLocales: ["fr-FR"] });
+    const pseudo = (sourcePath: string) =>
+      s.request(
+        "GET",
+        `/projects/${s.project.id}/files/translations/download?sourcePath=${encodeURIComponent(sourcePath)}&pseudo=true`,
+      );
+
+    expect(await s.errorCode(await pseudo(s.otherFile.sourcePath))).toBe("project_not_found");
+    // Past the access check: no go-svc runs here to change the text.
+    expect((await pseudo(s.file.sourcePath)).status).not.toBe(404);
+  });
+
   it("does not open the default branch's file to a task on another branch of that path", async () => {
     const s = await setUp("vendor");
     const onBranch = await s.addFile(s.file.sourcePath, "release", "Hello on release");

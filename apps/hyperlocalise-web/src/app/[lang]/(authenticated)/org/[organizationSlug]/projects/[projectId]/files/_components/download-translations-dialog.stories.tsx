@@ -107,5 +107,12 @@ export const OneFileOneLanguage: Story = {
   args: { sourcePaths: ["en.json"], initialSourcePath: "en.json", targetLocales: ["fr-FR"] },
 };
 export const NoLanguages: Story = { args: { targetLocales: [] } };
+/** Accented, longer source text for testing layouts: it has options of its own. */
+export const PseudoTranslation: Story = {
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("radio", { name: "Pseudo-translation" }));
+    await expect(screen.getByRole("combobox", { name: "Extra length" })).toBeVisible();
+  },
+};
 /** The project's setting did not load, so the dialog can't promise that everything is included. */
 export const SettingNotLoaded: Story = { args: { deliveryRequirement: "unknown" } };

@@ -1,0 +1,1 @@
+ALTER TABLE "project_translation_builds" ADD COLUMN "pseudo" jsonb;
