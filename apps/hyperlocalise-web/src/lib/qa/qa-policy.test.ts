@@ -444,4 +444,18 @@ describe("per-locale levels and must fix", () => {
       { ...checks[0], status: "warn" },
     ]);
   });
+
+  it("reads custom checks as one type, and keeps the rules when it flattens a policy", () => {
+    const rules = [{ id: "a", name: "A", kind: "forbidden" as const, pattern: "x" }];
+    const policy = {
+      ...DEFAULT_QA_POLICY,
+      custom_check: { enabled: true, severity: "error" as const, rules },
+    };
+    expect(qaPolicyForLocale(policy, "fr-FR").custom_check.rules).toEqual(rules);
+    const [check] = applyEditorQaPolicy(
+      [{ id: "qa-custom-check:a", label: "A", status: "warn", message: "A: x", category: "qa" }],
+      policy,
+    );
+    expect(check?.status).toBe("fail");
+  });
 });

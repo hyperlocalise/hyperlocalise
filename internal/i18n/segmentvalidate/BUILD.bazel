@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "segmentvalidate",
     srcs = [
+        "custom_checks.go",
         "custom_placeholders.go",
         "debug.go",
         "extra_placeholders.go",
@@ -32,6 +33,7 @@ go_library(
 go_test(
     name = "segmentvalidate_test",
     srcs = [
+        "custom_checks_test.go",
         "custom_placeholders_test.go",
         "debug_test.go",
         "extra_placeholders_scout_test.go",

@@ -12,6 +12,7 @@
  */
 import { QA_MODES } from "@/lib/qa/check-catalogue";
 import {
+  activeQaCustomChecks,
   applyEditorQaPolicy,
   DEFAULT_QA_POLICY,
   qaPolicyForLocale,
@@ -120,6 +121,7 @@ export async function fetchCatSegmentValidation(
       ? availableModes
       : availableModes.filter((mode) => mode !== CAT_SEGMENT_SPELLING_MODE);
 
+  const customChecks = activeQaCustomChecks(modePolicy);
   const accepted = capAcceptedSpellcheckWords({
     words: input.acceptedWords ?? [],
     caseSensitiveWords: input.caseSensitiveWords,
@@ -145,6 +147,7 @@ export async function fetchCatSegmentValidation(
             ...(accepted.caseSensitiveWords.length > 0
               ? { caseSensitiveWords: accepted.caseSensitiveWords }
               : {}),
+            ...(customChecks.length > 0 ? { customChecks } : {}),
             modes,
           },
           { signal: input.signal },
