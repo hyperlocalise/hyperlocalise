@@ -1,0 +1,86 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAM4FEDBC8WA5XMKQPBQPKHE",
+  "strategy": "manual-commit",
+  "branch": "hl-1631-memory-view-only-access",
+  "checkpoints_count": 1,
+  "files_touched": [
+    ".lens/journeys/translation-memories.json",
+    "apps/go-svc/memory-access-request.go",
+    "apps/go-svc/memory-access-request_test.go",
+    "apps/go-svc/memory.go",
+    "apps/go-svc/notifications-mutations.go",
+    "apps/go-svc/notifications.go",
+    "apps/hyperlocalise-web/drizzle/0332_memory_access_requests.sql",
+    "apps/hyperlocalise-web/drizzle/meta/0332_snapshot.json",
+    "apps/hyperlocalise-web/drizzle/meta/_journal.json",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list-filters.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list-item-visuals.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications-api.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-page-view.stories.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-page-view.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-subject-notification-panels.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox.fixture.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-view-only-banner.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-view-only-banner.test.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-view-only-banner.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content-msw-handlers.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.stories.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.tsx",
+    "apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-bell.messages.ts",
+    "apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-bell.stories.tsx",
+    "apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-update-row.tsx",
+    "apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-updates.ts",
+    "apps/hyperlocalise-web/src/e2e/flows/translation-memory-view-only.e2e.ts",
+    "apps/hyperlocalise-web/src/emails/issue-inbox-notifications-email.test.ts",
+    "apps/hyperlocalise-web/src/emails/issue-inbox-notifications-email.tsx",
+    "apps/hyperlocalise-web/src/lib/database/schema/issue-sheet.ts",
+    "apps/hyperlocalise-web/src/lib/go-svc/go-svc-memory-api.ts",
+    "apps/hyperlocalise-web/src/lib/notifications/members-path.ts",
+    "apps/hyperlocalise-web/src/lib/notifications/workspace-operators.ts",
+    "apps/hyperlocalise-web/src/lib/projects/issue-sheet/issue-notification-email-service.test.ts",
+    "apps/hyperlocalise-web/src/lib/projects/issue-sheet/issue-notification-email-service.ts",
+    "docs/platform/knowledge/translation-memory.mdx",
+    "docs/platform/workspace/notifications.mdx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 4,
+    "cache_creation_tokens": 1085,
+    "cache_read_tokens": 591460,
+    "output_tokens": 585,
+    "api_call_count": 2,
+    "subagent_tokens": {
+      "input_tokens": 36,
+      "cache_creation_tokens": 309196,
+      "cache_read_tokens": 3724363,
+      "output_tokens": 37740,
+      "api_call_count": 18
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 371,
+    "layers": {
+      "betterleaks": 159,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 24,
+      "entropy": 232,
+      "key_context": 4,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
