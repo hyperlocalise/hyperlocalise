@@ -273,7 +273,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           <WarningCircleIcon weight="fill" />
           <AlertDescription layout="row">
             <Rows spacing="0.25u">
-              <Text tagName="span" size="small" weight="semibold" tone="critical">
+              <Text tagName="span" size="small" weight="medium" tone="critical">
                 {intl.formatMessage(messages.failedProjects, { count: failedReports.length })}
               </Text>
               <Text tagName="span" size="small" tone="content">
@@ -463,7 +463,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                         <Text
                           tagName="span"
                           size="small"
-                          weight={project.errors > 0 ? "semibold" : "regular"}
+                          weight={project.errors > 0 ? "medium" : "regular"}
                           tone={scanned && project.errors > 0 ? "critical" : "subtle"}
                         >
                           {scanned ? intl.formatNumber(project.errors) : "—"}
@@ -473,7 +473,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                         <Text
                           tagName="span"
                           size="small"
-                          weight={project.warnings > 0 ? "semibold" : "regular"}
+                          weight={project.warnings > 0 ? "medium" : "regular"}
                           tone={scanned && project.warnings > 0 ? "warn" : "subtle"}
                         >
                           {scanned ? intl.formatNumber(project.warnings) : "—"}

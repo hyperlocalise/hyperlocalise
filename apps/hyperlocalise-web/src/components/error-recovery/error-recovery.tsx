@@ -65,7 +65,9 @@ export function ErrorRecovery({
           <EmptyMedia variant="icon">
             <ShieldCheckIcon />
           </EmptyMedia>
-          <EmptyTitle typographyRole="page-title">{title}</EmptyTitle>
+          <EmptyTitle tagName="h1" typographyRole="page-title">
+            {title}
+          </EmptyTitle>
           <EmptyDescription>{description}</EmptyDescription>
         </EmptyHeader>
 

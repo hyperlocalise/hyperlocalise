@@ -145,10 +145,13 @@ export function CdnDestinationsPageContent({
             <Skeleton height={40} width="full" />
           </Box>
         ) : listQuery.isError ? (
-          <LoadError
-            title={<FormattedMessage {...messages.loadFailed} />}
-            onRetry={() => void listQuery.refetch()}
-          />
+          <>
+            <PageHeader titleVisibility="visible" title={intl.formatMessage(messages.pageTitle)} />
+            <LoadError
+              title={<FormattedMessage {...messages.loadFailed} />}
+              onRetry={() => void listQuery.refetch()}
+            />
+          </>
         ) : selected ? (
           <DestinationDetail
             key={selected.id}

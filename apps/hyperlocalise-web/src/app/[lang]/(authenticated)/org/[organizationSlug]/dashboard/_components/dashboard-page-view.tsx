@@ -222,7 +222,7 @@ function StatusPill({ status }: { status: string }) {
 
 function OverviewSectionLabel({ children }: { children: string }) {
   return (
-    <TypographyP size="small" weight="bold" tone="subtle" capitalization="uppercase">
+    <TypographyP size="small" weight="medium" tone="subtle" capitalization="uppercase">
       {children}
     </TypographyP>
   );

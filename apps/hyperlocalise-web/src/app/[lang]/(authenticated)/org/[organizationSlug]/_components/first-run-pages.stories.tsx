@@ -21,7 +21,8 @@ import { PageShell } from "@/components/ui/page-shell";
 
 const meta = {
   title: "App/Workspace/Empty states",
-  parameters: { layout: "fullscreen" },
+  // Only the empty part of each page: the page around it brings the title.
+  parameters: { layout: "fullscreen", pageText: { disable: true } },
 } satisfies Meta;
 
 export default meta;
