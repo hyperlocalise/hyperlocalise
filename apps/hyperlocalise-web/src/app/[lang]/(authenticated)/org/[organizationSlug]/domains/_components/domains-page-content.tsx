@@ -105,7 +105,7 @@ export function DomainsPageContent({
   ) : undefined;
 
   return (
-    <PageShell>
+    <PageShell data-testid="page-domains">
       <DomainPageHeader
         titleVisibility="visible"
         title={<FormattedMessage {...messages.pageTitle} />}

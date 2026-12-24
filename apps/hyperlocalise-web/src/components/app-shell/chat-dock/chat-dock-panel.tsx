@@ -295,7 +295,8 @@ export const ChatDockPanel = observer(function ChatDockPanel({
 
   const streamedAssistant: StreamedAssistantMessage | null = (() => {
     const snapshot = store.getStreamSnapshot(tab.id);
-    if (!snapshot) {
+    // The banner above the messages already says that a reply failed.
+    if (!snapshot || (snapshot.status === "error" && !snapshot.aiCreditExhausted)) {
       return null;
     }
 

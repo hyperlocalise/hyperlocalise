@@ -127,7 +127,7 @@ Upload and **Write {locale} version** labels reflect the selected locale (for ex
 1. Pick a target locale from **Translate to** (document view or bulk tool). Only tags from the [project locales list](#project-locales-list) appear there.
 2. Choose **Upload (locale)** when the label shows your locale and the control is enabled.
 
-If the source document is not in Hyperlocalise yet, Upload collects the source first, then imports the target strings. Collecting needs a key from someone who [can change source files](#connect-the-workspace). Each source document is stored at `sanity-plugin/{sanityProjectId}/{dataset}/{documentType}/…json`. Segments use stamped keys `sanity.k.*` in the JSON file (same key format as [automation imports](/platform/connections/sanity), which use the `sanity/` path prefix).
+If the source document is not in Hyperlocalise yet, Upload collects the source first, then imports the target strings. Collecting needs a key from someone who [can change source files](#connect-the-workspace). Each source document is stored at `sanity-plugin/{sanityProjectId}/{dataset}/{documentType}/…json`. Segments use stamped keys `sanity.k.*` in the JSON file (same key format as [automation imports](/platform/connections/sanity), which use the `sanity/` path prefix). A document keeps its file when its title changes.
 
 What Upload saves depends on the role of the person who created the API key:
 
@@ -142,6 +142,7 @@ Upload is also refused for a language outside that person's access to the projec
 **Translate** starts an agent job for the locale selected under **Translate to**, then writes that locale into Sanity when generation finishes. Approval is not required. Draft or review-ready strings are enough.
 
 - If the source is not collected yet, Translate sends source segments on the first run. This needs a key from someone who [can change source files](#connect-the-workspace).
+- If you changed the document since it was last translated, Translate sends the text it has now. Translations stay with their paragraphs when you add, remove or move text, and only new and changed text is translated again. A string that is **Approved** keeps its translation until someone changes it in Hyperlocalise.
 - When the job reaches **waiting for review** or **succeeded**, Hyperlocalise writes the Sanity locale draft automatically.
 - You can still review strings in the [Content Editor](/platform/cat); that review is optional for Studio write-back.
 
@@ -151,6 +152,8 @@ Upload is also refused for a language outside that person's access to the projec
 
 1. Pick the target locale under **Translate to**.
 2. Choose **Write {locale} version** when Hyperlocalise has any translation content for that locale.
+
+Only text that is still the same as when it was sent gets its translation. Text you changed in Sanity since then is left out and counted as missing. Choose **Translate** to send and translate it.
 
 Behavior depends on i18n mode:
 

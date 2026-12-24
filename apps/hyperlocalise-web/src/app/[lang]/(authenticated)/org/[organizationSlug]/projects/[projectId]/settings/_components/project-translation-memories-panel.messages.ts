@@ -23,8 +23,8 @@ export const projectTranslationMemoriesMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Working memories get translations as they're approved. A Master memory gets approved translations only when they're promoted, so unreviewed work never reaches it.",
-    id: "8bx1hHHA+x",
+      "Working memories get translations as they're approved. A Master memory gets approved translations only when they're promoted, so unreviewed work never reaches it. Set a match penalty on a memory you trust less, and its matches score lower.",
+    id: "2KZkKuAsPK",
     description: "Description of the project translation memories settings section",
   },
   loadError: {
@@ -93,14 +93,14 @@ export const projectTranslationMemoriesMessages = defineMessages({
     id: "weEWpfAqCU",
     description: "Error when promoting approved translations fails",
   },
-  roleUpdated: {
-    defaultMessage: "Memory role updated",
-    id: "DRlgqFe9LP",
+  updated: {
+    defaultMessage: "Translation memory updated",
+    id: "1tT+1QsOqA",
     description: "Toast after changing how a project uses a translation memory",
   },
-  roleUpdateFailed: {
-    defaultMessage: "Could not update the memory role.",
-    id: "zoXEbj+mib",
+  updateFailed: {
+    defaultMessage: "Could not update the translation memory.",
+    id: "KDe8go4MqA",
     description: "Error when changing how a project uses a translation memory fails",
   },
   sharedProjectsError: {

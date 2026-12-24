@@ -31,6 +31,8 @@
 // - the public chat of an automation answers "hello" with "<automation name> replies to: hello". When
 //   the automation has knowledge files it looks "hello" up in them first, and the answer ends with
 //   the files that had something: "(from returns.md)"
+// - MOCK_AI_HOLD_<name> in a chat message stops the streamed reply after its first words, until a test
+//   sends the name to POST /released, or the app hangs up. A reply that is not streamed is not held
 // - a guideline with MOCK_AI_FORBID_<word> in its text forbids that word, of letters and digits. A
 //   guideline check finds a string that contains the word, in the same case, and the explanation
 //   quotes it. Any other guideline is never broken. MOCK_AI_FAIL in a checked string fails the check
@@ -84,6 +86,8 @@
 //   several `contains`, the requests that have every one. Without any, `?key=<key>` returns the
 //   requests sent with this key.
 // - POST /rejected-keys { "key": "..." }: the providers refuse this key from now on, with 401
+// - POST /released { "name": "..." }: the replies held by MOCK_AI_HOLD_<name> go on, and later ones
+//   are not held
 import { copyFileSync, readFileSync } from "node:fs";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
@@ -145,6 +149,7 @@ const ANSWER_MARKER = /MOCK_AI_ANSWER_([a-z][a-z0-9_]*)=([\w.-]+)(?:@([\d.]+))?/
 const DEFAULT_LIKELIHOOD = 0.95;
 const AGENT_ANSWER = /MOCK_AI_AGENT_ANSWER (.+)/;
 const AGENT_TOOL_CALL = /MOCK_AI_CALL_TOOL (\S+) (\{.*\})/;
+const HOLD_MARKER = /MOCK_AI_HOLD_([A-Za-z0-9]+)/;
 const BUSY_MARKER = /MOCK_AI_BUSY_(\d+)/;
 const FAIL_MARKER = /MOCK_AI_FAIL(?:_([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?/;
 
@@ -1088,6 +1093,49 @@ await mock.start();
 
 const recorded = [];
 const rejectedKeys = new Set();
+const releasedNames = new Set();
+/** What to call when a test releases a name, by name. */
+const heldReplies = new Map();
+
+/** The name that the last message of a request holds its reply with, if a test has not released it. */
+function heldName(body) {
+  if (!body.includes("MOCK_AI_HOLD_")) {
+    return undefined;
+  }
+  const request = JSON.parse(body);
+  // Chat Completions has `messages`, and the Responses API has `input`.
+  const last = (request.messages ?? request.input ?? []).findLast(({ role }) => role === "user");
+  const name = HOLD_MARKER.exec(JSON.stringify(last ?? null))?.[1];
+  return request.stream && name && !releasedNames.has(name) ? name : undefined;
+}
+
+/** Resolves when a test releases the name, or the app hangs up. */
+function released(name, res) {
+  return new Promise((resolve) => {
+    if (releasedNames.has(name)) {
+      resolve();
+      return;
+    }
+    heldReplies.set(name, [...(heldReplies.get(name) ?? []), resolve]);
+    res.once("close", resolve);
+  });
+}
+
+/** Sends a streamed reply up to its first words, and the rest once it is released. */
+async function sendHeld(reply, res, name) {
+  let text = "";
+  for await (const chunk of reply) {
+    text += chunk;
+  }
+  // The first events only open the reply. This one has its first words.
+  const words = text.search(/"delta":\s*(?:"|\{[^}]*"content":\s*")[^"]/);
+  const end = words === -1 ? 0 : text.indexOf("\n\n", words) + 2;
+  res.write(text.slice(0, end));
+  await released(name, res);
+  if (!res.destroyed) {
+    res.end(text.slice(end));
+  }
+}
 
 async function readBody(req) {
   const chunks = [];
@@ -1216,6 +1264,11 @@ async function answer(service, req, res) {
     (reply) => {
       entry.status = reply.statusCode;
       res.writeHead(reply.statusCode, reply.headers);
+      const name = reply.statusCode === 200 ? heldName(entry.body) : undefined;
+      if (name) {
+        sendHeld(reply, res, name).catch((error) => res.destroy(error));
+        return;
+      }
       reply.pipe(res);
     },
   );
@@ -1270,6 +1323,20 @@ async function handleControl(req, res) {
     }
     rejectedKeys.add(key);
     sendJson(res, 200, { rejected: true });
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/released") {
+    const { name } = JSON.parse((await readBody(req)).toString("utf8"));
+    if (typeof name !== "string" || !name) {
+      sendJson(res, 400, { error: "name is required" });
+      return;
+    }
+    releasedNames.add(name);
+    for (const resolve of heldReplies.get(name) ?? []) {
+      resolve();
+    }
+    heldReplies.delete(name);
+    sendJson(res, 200, { released: true });
     return;
   }
   sendJson(res, 404, { error: "not_found" });
