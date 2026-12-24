@@ -69,7 +69,6 @@ function JobStatusIcon({ job, intl }: { job: JobRow; intl: IntlShape }) {
       ? intl.formatMessage(getJobDisplayStatusMessage(job))
       : job.status,
     role: "img",
-    weight: style.iconWeight,
     className: cn("size-4", style.iconClassName),
   });
 }

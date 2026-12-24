@@ -125,7 +125,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-string-questions.tsx).
   <!-- 2026-12-24: "The ui look good but a bit like comments, we need some visual clarity", approved with "write all" -->
 
-- **A feature or status has one icon, the same one everywhere. Take it from [`app-icons`](apps/hyperlocalise-web/src/components/ui/app-icons.ts): the left menu sets the icon of a feature, and the job board sets the icon of a status. Lightning means automations and nothing else. An icon must not already mean something else to most people: a question mark means help, a seal means a verified account, and signal waves mean live.**
+- **A feature or status has one icon, the same one everywhere. Take it from [`app-icons`](apps/hyperlocalise-web/src/components/ui/app-icons.ts): the left menu sets the icon of a feature. Lightning means automations and nothing else. An icon must not already mean something else to most people: a question mark means help, a seal means a verified account, and signal waves mean live.**
   Why: people learn an icon in the menu, then look for it on the page. A second icon for the same thing, or a second meaning for the same icon, sends them to the wrong place.
   Not for: icons people pick for themselves, such as project and column icons.
   Lint: `hyperlocalise/one-icon-per-meaning`. It also stops near twins, such as two gears or two padlocks, and says which one to use.
@@ -139,6 +139,24 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/one-changed-text`.
   Example: [`changed-text.stories.tsx`](apps/hyperlocalise-web/src/components/ui/changed-text.stories.tsx).
   <!-- 2026-12-24: "Work on all 5 separately", about five patterns without one shared rule; this is the third -->
+
+- **A status is a pale badge with its circle and its word: [`StatusBadge`](apps/hyperlocalise-web/src/components/ui/status-badge.tsx). Say what the status means, and the badge picks the look. The circle fills as work moves on.**
+
+  | Kind      | Looks like                 | Means                                  | Such as                              |
+  | --------- | -------------------------- | -------------------------------------- | ------------------------------------ |
+  | `queued`  | Grey, dashed circle        | Not started                            | Queued, Draft, Untranslated          |
+  | `running` | Blue, half full            | Moving by itself, or being worked on   | Running, Processing                  |
+  | `waiting` | Amber, three quarters full | Waits for a person                     | Needs review, Not verified           |
+  | `problem` | Amber, exclamation mark    | Went partly wrong                      | Partly imported, Out of date         |
+  | `failed`  | Red, cross                 | Went wrong                             | Failed, Rejected                     |
+  | `done`    | Green, check               | Went well, or is on                    | Completed, Approved, Live, Connected |
+  | `stopped` | Grey, minus                | Over or off                            | Cancelled, Skipped, Revoked          |
+
+  Where a row is too narrow for a word, such as the content editor's compact view, `StatusMark` shows the circle alone and the word on hover. Never a solid badge, and never colour alone.
+  Why: "Succeeded" was blue on one page and green on another. One look lets people read a list by colour, and the circle says the same to people who can't tell the colours apart.
+  Not for: a kind of thing, a count or a priority (`Badge`), and rows in a [`StatusPanel`](#progress-and-waiting).
+  Example: the Kinds story in [`status-badge.stories.tsx`](apps/hyperlocalise-web/src/components/ui/status-badge.stories.tsx).
+  <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384) -->
 
 - **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
   Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
