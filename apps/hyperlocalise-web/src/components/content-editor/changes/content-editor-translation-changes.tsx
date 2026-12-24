@@ -136,7 +136,7 @@ export const ContentEditorTranslationChanges = observer(function ContentEditorTr
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent align="start" alignItemWithTrigger={false} width="content">
               {CONTENT_EDITOR_CHANGES_BASELINES.map((value) => (
                 <SelectItem key={value} value={value}>
                   <FormattedMessage {...BASELINE_MESSAGES[value].option} />
