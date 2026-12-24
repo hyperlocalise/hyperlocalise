@@ -12,9 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { Rows } from "@/components/ui/layout/rows";
 import { useId, useState, type ReactNode } from "react";
-import { PlusIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -119,32 +120,26 @@ export function GlossarySettingsTab({
               </Text>
             ) : null}
             {settings.requiredLocales.map((locale) => (
-              <span
+              <RemovableChip
                 key={locale}
-                className="inline-flex h-7 items-center gap-1 rounded-full border border-border bg-muted-faint ps-2.5 pe-1 text-xs font-medium"
+                tone="neutral"
+                disabled={disabled}
+                removeLabel={intl.formatMessage(messages.removeLanguage, {
+                  language: languageName(locale),
+                })}
+                onRemove={
+                  canManage
+                    ? () =>
+                        update.mutate({
+                          requiredLocales: settings.requiredLocales.filter(
+                            (item) => item !== locale,
+                          ),
+                        })
+                    : undefined
+                }
               >
-                <span className={canManage ? undefined : "pe-1.5"}>{languageName(locale)}</span>
-                {canManage ? (
-                  <Button
-                    type="button"
-                    variant="quiet"
-                    size="icon-xs"
-                    shape="pill"
-                    className="size-5"
-                    disabled={disabled}
-                    aria-label={intl.formatMessage(messages.removeLanguage, {
-                      language: languageName(locale),
-                    })}
-                    onClick={() =>
-                      update.mutate({
-                        requiredLocales: settings.requiredLocales.filter((item) => item !== locale),
-                      })
-                    }
-                  >
-                    <XIcon weight="bold" />
-                  </Button>
-                ) : null}
-              </span>
+                {languageName(locale)}
+              </RemovableChip>
             ))}
             {canManage ? (
               <AddLanguageMenu

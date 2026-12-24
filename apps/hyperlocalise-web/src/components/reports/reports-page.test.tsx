@@ -149,6 +149,10 @@ beforeEach(() => {
   mocks.holds = {};
 });
 
+/** Finds a filter's chip, which shows the filter's name and its value as two parts. */
+const filterChip = (label: string, value: string) => (_: string, element: Element | null) =>
+  element?.tagName === "SPAN" && element.textContent === `${label}${value}`;
+
 describe("Reports page", () => {
   it("shows every tab to roles that see costs, and the period's headline numbers", async () => {
     renderPage();
@@ -898,9 +902,9 @@ describe("Reports page", () => {
       "ai-usage": { aiUsage: { ...reportsAiUsage, automationName: "Nightly" } },
     };
     renderPage();
-    expect(await screen.findByText("Model: openai/gpt-6-luna")).toBeInTheDocument();
+    expect(await screen.findByText(filterChip("Model", "openai/gpt-6-luna"))).toBeInTheDocument();
     // The automation's name comes with the usage.
-    expect(await screen.findByText("Automation: Nightly")).toBeInTheDocument();
+    expect(await screen.findByText(filterChip("Automation", "Nightly"))).toBeInTheDocument();
     expect(callsTo("ai-usage")[0]?.args.query).toMatchObject({
       model: "openai/gpt-6-luna",
       automationId: "auto_1",
@@ -1202,10 +1206,10 @@ describe("A language chosen before the project", () => {
   it("is dropped with the switch when the new project does not have it", async () => {
     mocks.search = "tab=words&project=project_web&language=de-DE";
     renderPage();
-    expect(await screen.findByText("Language: de-DE")).toBeInTheDocument();
+    expect(await screen.findByText(filterChip("Language", "de-DE"))).toBeInTheDocument();
     await chooseProject("Help centre");
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&project=project_help`));
-    expect(screen.queryByText("Language: de-DE")).not.toBeInTheDocument();
+    expect(screen.queryByText(filterChip("Language", "de-DE"))).not.toBeInTheDocument();
     await waitFor(() =>
       expect(callsTo("words").at(-1)?.args.query).toMatchObject({ projectId: "project_help" }),
     );
@@ -1365,12 +1369,12 @@ describe("Tasks chosen in a shared link", () => {
     renderPage();
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("The chosen task could not be loaded.");
-    expect(screen.getByText("Task: Unknown task")).toBeInTheDocument();
+    expect(screen.getByText(filterChip("Task", "Unknown task"))).toBeInTheDocument();
 
     mocks.statuses = {};
     mocks.bodies.jobs = jobs;
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("Task: Release 4.2 strings")).toBeInTheDocument();
+    expect(await screen.findByText(filterChip("Task", "Release 4.2 strings"))).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -1379,7 +1383,7 @@ describe("Tasks chosen in a shared link", () => {
     mocks.statuses.jobs = 503;
     mocks.bodies.jobs = busy;
     renderPage();
-    await screen.findByText("Task: Unknown task");
+    await screen.findByText(filterChip("Task", "Unknown task"));
     await userEvent.click(screen.getByRole("button", { name: "Remove Task filter" }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words`));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

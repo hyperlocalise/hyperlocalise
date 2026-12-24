@@ -12,7 +12,8 @@
  */
 "use client";
 
-import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { RemovableChip } from "@/components/ui/removable-chip";
+import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -368,26 +369,14 @@ export function ReportsFilterBar({
       {chips.length ? (
         <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => (
-            <span
+            <RemovableChip
               key={chip.key}
-              className="inline-flex h-6 max-w-72 items-center gap-1 rounded-full border border-border-faint bg-muted-faint ps-2.5 pe-0.5 text-xs"
+              label={chip.filter}
+              removeLabel={intl.formatMessage(messages.removeFilter, { filter: chip.filter })}
+              onRemove={() => onChange(chip.clear)}
             >
-              {intl.formatMessage(messages.activeFilter, {
-                filter: chip.filter,
-                value: chip.value,
-              })}
-              <Button
-                type="button"
-                variant="quiet"
-                size="icon-xs"
-                aria-label={intl.formatMessage(messages.removeFilter, { filter: chip.filter })}
-                shape="pill"
-                className="size-5 hover:bg-background"
-                onClick={() => onChange(chip.clear)}
-              >
-                <XIcon aria-hidden className="size-3" />
-              </Button>
-            </span>
+              {chip.value}
+            </RemovableChip>
           ))}
           {chips.length > 1 ? (
             <Button
