@@ -247,7 +247,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
         revealSrc={generationReveal.revealSrc}
         revealAlt={intl.formatMessage(messages.imageAlt, { language })}
         onRevealComplete={generationReveal.onRevealComplete}
-        className="rounded-lg"
+        shape="control"
       />
     );
   } else if (query.isPending) {
