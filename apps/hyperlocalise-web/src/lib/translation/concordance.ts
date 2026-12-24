@@ -41,6 +41,7 @@ import {
 import {
   EXACT_MEMORY_MATCH_SCORE,
   IN_CONTEXT_MEMORY_MATCH_SCORE,
+  penalizedMemoryMatchScore,
 } from "@/lib/translation/memory-match-score";
 import { buildTranslationMemoryTsQuery } from "@/lib/translation/translation-memory-ts-query";
 
@@ -226,6 +227,8 @@ type AttachedMemoryRecord = {
   externalMemoryId: string | null;
   externalProviderCredentialId: string | null;
   externalProjectId: string | null;
+  /** Points taken off this memory's match scores in the project. */
+  matchPenalty: number;
 };
 
 class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
@@ -263,6 +266,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         externalMemoryId: schema.memories.externalMemoryId,
         externalProviderCredentialId: schema.memories.externalProviderCredentialId,
         externalProjectId: schema.memories.externalProjectId,
+        matchPenalty: schema.projectMemories.matchPenalty,
       })
       .from(schema.projectMemories)
       .innerJoin(schema.memories, eq(schema.projectMemories.memoryId, schema.memories.id))
@@ -360,11 +364,14 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
     // The score is how close the entry's source is to this string's (`memoryMatchScore`), the
     // same scale pre-translation and Reports use, not the entry's stored quality hint.
     const contextKey = memoryEntryContextKey(query.sourceContext);
-    const scoreOf = (entry: { sourceText: string; contextKey: string }) => {
+    const scoreOf = (entry: { memoryId: string; sourceText: string; contextKey: string }) => {
       const score = memoryMatchScore(query.sourceText, entry.sourceText);
-      return score === EXACT_MEMORY_MATCH_SCORE && contextKey && entry.contextKey === contextKey
-        ? IN_CONTEXT_MEMORY_MATCH_SCORE
-        : score;
+      return penalizedMemoryMatchScore(
+        score === EXACT_MEMORY_MATCH_SCORE && contextKey && entry.contextKey === contextKey
+          ? IN_CONTEXT_MEMORY_MATCH_SCORE
+          : score,
+        memoryById.get(entry.memoryId)?.matchPenalty ?? 0,
+      );
     };
     // Equal scores rank an approved entry above one pending review. Beside an exact match, an
     // entry that shares words but scores under the lowest band (0) is only noise.

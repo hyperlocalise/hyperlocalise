@@ -57,3 +57,17 @@ func TestContextKey(t *testing.T) {
 		t.Fatal("ContextKey must keep the key and the context note apart")
 	}
 }
+
+func TestPenalizedMatchScore(t *testing.T) {
+	for _, tc := range []struct{ score, penalty, want int }{
+		{InContextMatchScore, 0, InContextMatchScore},
+		{InContextMatchScore, 1, 99},
+		{ExactMatchScore, 1, 99},
+		{85, 10, 75},
+		{30, 50, 0},
+	} {
+		if got := PenalizedMatchScore(tc.score, tc.penalty); got != tc.want {
+			t.Errorf("PenalizedMatchScore(%d, %d) = %d, want %d", tc.score, tc.penalty, got, tc.want)
+		}
+	}
+}
