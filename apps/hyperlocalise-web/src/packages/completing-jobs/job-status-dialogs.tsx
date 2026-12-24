@@ -10,13 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
-import Link from "next/link";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
 import { CancelledIcon } from "@/components/ui/app-icons";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Label } from "@/components/ui/label";
@@ -25,46 +23,38 @@ import { Row } from "@/components/ui/layout/row";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { JOB_STATUS_KINDS } from "@/packages/tracking-jobs/job-status";
-
-import {
-  getJobDisplayStatusMessage,
-  type JobStatusDisplayInput,
-} from "../../../../../jobs/_components/jobs-page-view.messages";
+import { JOB_STATUS_KINDS, type JobStatus } from "@/packages/tracking-jobs/job-status";
 
 import { jobStatusDialogsMessages as messages } from "./job-status-dialogs.messages";
-import { nativeJobDetailContentMessages } from "./native-job-detail-content.messages";
+
+/** A status, and what this kind of job calls it. */
+export type JobStatusStep = { status: JobStatus; label: string };
+
+/** The status that a job has now, and the one that it gets. */
+export type JobStatusMove = { from: JobStatusStep; to: JobStatusStep };
 
 /** The job that a dialog asks about, with the status it has now and the one it gets. */
 export function JobStatusChange({
   name,
-  job: currentJob,
-  to,
-}: {
+  from: currentFrom,
+  to: currentTo,
+}: JobStatusMove & {
   name: string;
-  job: JobStatusDisplayInput;
-  to: JobStatusDisplayInput["status"];
 }) {
-  const intl = useIntl();
   // The job changes a moment before the dialog closes, and the question is still about the old one.
-  const [job] = useState(currentJob);
-  const next = { ...job, status: to };
+  const [{ from, to }] = useState({ from: currentFrom, to: currentTo });
   return (
     <Box display="grid" spacing="1u" padding="1.5u" border="standard" borderRadius="large">
       <Text size="small" weight="medium" breakBehavior="anywhere">
         <bdi>{name}</bdi>
       </Text>
       <Row spacing="1u" alignY="center" wrap="wrap" width="auto">
-        <StatusBadge status={JOB_STATUS_KINDS[job.status]}>
-          {intl.formatMessage(getJobDisplayStatusMessage(job))}
-        </StatusBadge>
+        <StatusBadge status={JOB_STATUS_KINDS[from.status]}>{from.label}</StatusBadge>
         <ArrowRightIcon aria-hidden className="size-3.5 shrink-0 rtl:rotate-180" />
         <VisuallyHidden>
           <FormattedMessage {...messages.becomes} />
         </VisuallyHidden>
-        <StatusBadge status={JOB_STATUS_KINDS[to]}>
-          {intl.formatMessage(getJobDisplayStatusMessage(next))}
-        </StatusBadge>
+        <StatusBadge status={JOB_STATUS_KINDS[to.status]}>{to.label}</StatusBadge>
       </Row>
     </Box>
   );
@@ -74,11 +64,17 @@ type JobStatusDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   name: string;
-  job: JobStatusDisplayInput;
+  change: JobStatusMove;
   pending: boolean;
   /** Why it did not work. */
   error?: string;
 };
+
+/** A `button` takes the place of the one that was just pressed, so it takes the focus too. */
+export type UntranslatedLinkRenderer = (props: {
+  kind: "text" | "button";
+  children: ReactNode;
+}) => ReactNode;
 
 /** What keeps a task from being done, once the server has said so. */
 export type MarkDoneBlock = { kind: "untranslated" | "openQueries"; count: number };
@@ -88,83 +84,68 @@ export function MarkTaskDoneDialog({
   open,
   onOpenChange,
   name,
-  job,
+  change,
   pending,
   error,
   block,
   canCompleteUntranslated,
-  untranslatedHref,
+  renderUntranslatedLink,
   onMarkDone,
 }: JobStatusDialogProps & {
   block: MarkDoneBlock | null;
   /** Reviewers and managers may finish a task whose strings are not all translated. */
   canCompleteUntranslated: boolean;
-  /** The editor with only the strings that are not translated. */
-  untranslatedHref: string | null;
+  /** Links to the editor with only the strings that are not translated. Null when there is none. */
+  renderUntranslatedLink: UntranslatedLinkRenderer | null;
   onMarkDone: (block: MarkDoneBlock | null) => void;
 }) {
   const untranslated = block?.kind === "untranslated";
   const blocked = untranslated && !canCompleteUntranslated;
-  const link = <FormattedMessage {...nativeJobDetailContentMessages.showUntranslatedStrings} />;
+  const link = <FormattedMessage {...messages.showUntranslatedStrings} />;
   const warning = untranslated
     ? canCompleteUntranslated
-      ? nativeJobDetailContentMessages.markTaskDoneUntranslatedManager
-      : nativeJobDetailContentMessages.markTaskDoneUntranslated
-    : nativeJobDetailContentMessages.markTaskDoneOpenQueries;
+      ? messages.markTaskDoneUntranslatedManager
+      : messages.markTaskDoneUntranslated
+    : messages.markTaskDoneOpenQueries;
 
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={<FormattedMessage {...nativeJobDetailContentMessages.markTaskDoneTitle} />}
+      title={<FormattedMessage {...messages.markTaskDoneTitle} />}
       description={
-        <FormattedMessage
-          {...(blocked
-            ? messages.staysOpen
-            : nativeJobDetailContentMessages.markTaskDoneDescription)}
-        />
+        <FormattedMessage {...(blocked ? messages.staysOpen : messages.markTaskDoneDescription)} />
       }
       warning={
         block ? (
           <Box display="grid" spacing="0.5u">
             <FormattedMessage {...warning} values={{ count: block.count }} />
-            {untranslated && !blocked && untranslatedHref ? (
-              <Link
-                href={untranslatedHref}
-                className="w-fit font-medium underline underline-offset-4"
-              >
-                {link}
-              </Link>
-            ) : null}
+            {untranslated && !blocked && renderUntranslatedLink
+              ? renderUntranslatedLink({ kind: "text", children: link })
+              : null}
           </Box>
         ) : null
       }
-      cancelLabel={<FormattedMessage {...nativeJobDetailContentMessages.keepTaskOpen} />}
+      cancelLabel={<FormattedMessage {...messages.keepTaskOpen} />}
       confirmLabel={
         <FormattedMessage
           {...(untranslated
-            ? nativeJobDetailContentMessages.completeTaskAnyway
+            ? messages.completeTaskAnyway
             : block
-              ? nativeJobDetailContentMessages.markTaskDoneAnyway
-              : nativeJobDetailContentMessages.markTaskDone)}
+              ? messages.markTaskDoneAnyway
+              : messages.markTaskDone)}
         />
       }
       icon={CheckIcon}
       pending={pending}
       error={error}
       insteadOfConfirm={
-        blocked
-          ? untranslatedHref && (
-              // It takes the place of the button that was just pressed, so it takes the focus too.
-              <Button autoFocus render={<Link href={untranslatedHref} />}>
-                {link}
-              </Button>
-            )
-          : undefined
+        // Null still leaves the button out. Only undefined brings it back.
+        blocked ? (renderUntranslatedLink?.({ kind: "button", children: link }) ?? null) : undefined
       }
       onConfirm={() => onMarkDone(block)}
     >
-      {blocked ? null : <JobStatusChange name={name} job={job} to="succeeded" />}
+      {blocked ? null : <JobStatusChange name={name} {...change} />}
     </ConfirmDialog>
   );
 }
@@ -174,7 +155,7 @@ export function CancelJobDialog({
   open,
   onOpenChange,
   name,
-  job,
+  change,
   pending,
   error,
   laterCount: currentLaterCount,
@@ -201,21 +182,17 @@ export function CancelJobDialog({
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={<FormattedMessage {...nativeJobDetailContentMessages.cancelJobTitle} />}
-      description={<FormattedMessage {...nativeJobDetailContentMessages.cancelJobDescription} />}
-      cancelLabel={<FormattedMessage {...nativeJobDetailContentMessages.keepJob} />}
-      confirmLabel={
-        <FormattedMessage
-          {...(cascade ? messages.cancelAll : nativeJobDetailContentMessages.cancelJob)}
-        />
-      }
+      title={<FormattedMessage {...messages.cancelJobTitle} />}
+      description={<FormattedMessage {...messages.cancelJobDescription} />}
+      cancelLabel={<FormattedMessage {...messages.keepJob} />}
+      confirmLabel={<FormattedMessage {...(cascade ? messages.cancelAll : messages.cancelJob)} />}
       icon={CancelledIcon}
       destructive
       pending={pending}
       error={error}
       onConfirm={() => onCancelJob({ cascade })}
     >
-      <JobStatusChange name={name} job={job} to="cancelled" />
+      <JobStatusChange name={name} {...change} />
       {laterCount > 0 ? (
         <Box display="grid" spacing="0.5u">
           <Row spacing="1u" width="auto">

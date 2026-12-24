@@ -17,17 +17,18 @@ import { ListChecksIcon, UserCircleDashedIcon, UserIcon } from "@phosphor-icons/
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
+import { WORKSPACE_ROLE_ICONS } from "@/components/role-icons/role-icons";
 import {
   taskAssignmentModeOptions,
   taskAutoStrategyOptions,
-} from "@/components/task-audience/task-assignment-options";
-import { taskAssignmentOptionsMessages } from "@/components/task-audience/task-assignment-options.messages";
+} from "@/packages/completing-jobs/task-assignment-options";
+import { taskAssignmentOptionsMessages } from "@/packages/completing-jobs/task-assignment-options.messages";
 import {
   isTaskAudienceRole,
   TaskAudienceList,
   type TaskAudienceChoices,
   type TaskAudienceEntry,
-} from "@/components/task-audience/task-audience-list";
+} from "@/packages/completing-jobs/task-audience-list";
 import { OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { PropertyMenu } from "@/components/ui/property-menu";
@@ -250,6 +251,7 @@ export function JobTemplateAssignmentFields({
               roles: shownRoles(row),
             }))}
             choices={options.choices}
+            roleIcons={WORKSPACE_ROLE_ICONS}
             max={MAX_AUDIENCE_ROWS}
             loading={options.loading}
             error={loadError}

@@ -23,7 +23,7 @@ import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 import { buildJobActivity } from "./build-job-activity";
 import { jobEventsFixture, timedOutJobEvents } from "./job-activity.fixture";
 import { JobAgentStatusPanel } from "./job-agent-status-panel";
-import type { JobStatusAction } from "./job-status-control";
+import type { JobStatusAction } from "@/packages/completing-jobs/job-status-control";
 
 function renderPanel({
   events,
