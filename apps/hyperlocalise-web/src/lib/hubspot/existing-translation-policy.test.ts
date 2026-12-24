@@ -132,6 +132,7 @@ describe("hubspot existing translation policy", () => {
       decideHubspotPushLocaleAction({
         policy: "refresh_imported",
         remoteEmpty: false,
+        isOwnCopy: true,
         lastPushHash: "old",
         contentHash: "new",
       }),
@@ -140,9 +141,49 @@ describe("hubspot existing translation policy", () => {
       decideHubspotPushLocaleAction({
         policy: "refresh_imported",
         remoteEmpty: false,
+        isOwnCopy: true,
         lastPushHash: "same",
         contentHash: "same",
       }),
+    ).toBe("skip");
+  });
+
+  it("does not import the same text again under any policy", () => {
+    const presence = hubspotTranslationPresence({
+      importedHash: "same",
+      translatedKeyCount: 2,
+      provenances: ["import"],
+    });
+    for (const policy of ["seed_empty", "refresh_imported", "overwrite_all"] as const) {
+      expect(decideHubspotExistingTranslationAction({ policy, presence, incomingHash: "same" })).toBe(
+        "skip",
+      );
+    }
+    expect(
+      decideHubspotExistingTranslationAction({
+        policy: "overwrite_all",
+        presence,
+        incomingHash: "changed",
+      }),
+    ).toBe("import");
+  });
+
+  it("updates copies that a push made, and other copies only as the policy says", () => {
+    const copy = { remoteEmpty: false, remoteHash: "theirs", contentHash: "ours" };
+    const own = { ...copy, isOwnCopy: true, lastPushHash: "older" };
+    expect(decideHubspotPushLocaleAction({ ...own, policy: "seed_empty" })).toBe("push");
+    expect(
+      decideHubspotPushLocaleAction({ ...own, policy: "seed_empty", lastPushHash: "ours" }),
+    ).toBe("skip");
+    expect(decideHubspotPushLocaleAction({ ...copy, policy: "refresh_imported" })).toBe("skip");
+    expect(
+      decideHubspotPushLocaleAction({ ...copy, policy: "refresh_imported", isImportedCopy: true }),
+    ).toBe("push");
+    expect(
+      decideHubspotPushLocaleAction({ ...copy, policy: "seed_empty", isImportedCopy: true }),
+    ).toBe("skip");
+    expect(
+      decideHubspotPushLocaleAction({ ...copy, policy: "overwrite_all", remoteHash: "ours" }),
     ).toBe("skip");
   });
 
