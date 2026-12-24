@@ -180,6 +180,7 @@ export function JobDetailView({
   buildJobsListHref: buildJobsListHrefProp = buildJobsListHref,
   error,
   headerActions,
+  headerNotice,
   isLoading,
   jobId,
   metrics = [],
@@ -196,6 +197,8 @@ export function JobDetailView({
   buildJobsListHref?: typeof buildJobsListHref;
   error?: unknown;
   headerActions?: ReactNode;
+  /** What the header's buttons could not do, shown under them. */
+  headerNotice?: ReactNode;
   isLoading: boolean;
   jobId: string;
   metrics?: JobDetailViewMetric[];
@@ -269,6 +272,8 @@ export function JobDetailView({
           </Box>
         ) : null}
       </Row>
+
+      {headerNotice}
 
       {error ? renderError({ error }) : null}
 

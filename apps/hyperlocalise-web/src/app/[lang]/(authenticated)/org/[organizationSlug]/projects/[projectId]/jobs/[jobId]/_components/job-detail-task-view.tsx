@@ -66,6 +66,7 @@ export function JobDetailTaskView({
   description = "",
   error,
   headerActions,
+  headerNotice,
   isLoading,
   jobId,
   metrics = [],
@@ -90,6 +91,8 @@ export function JobDetailTaskView({
   description?: string;
   error?: unknown;
   headerActions?: ReactNode;
+  /** What the header's buttons could not do, shown under them. */
+  headerNotice?: ReactNode;
   isLoading: boolean;
   jobId: string;
   metrics?: JobDetailViewMetric[];
@@ -251,6 +254,7 @@ export function JobDetailTaskView({
       secondaryProperties={secondaryProperties}
       statusPanel={statusPanel}
       headerActions={headerActions}
+      headerNotice={headerNotice}
       isLoading={isLoading}
       error={error}
       renderBackLink={renderBackLink}

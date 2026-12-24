@@ -16,8 +16,8 @@ import { useState } from "react";
 import { DownloadSimpleIcon, PaperclipIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
@@ -57,6 +57,7 @@ export function JobReferenceFiles({
   canAdd: boolean;
 }) {
   const intl = useIntl();
+  const downloadFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [removing, setRemoving] = useState<GoSvcJobReferenceFile | null>(null);
@@ -69,6 +70,7 @@ export function JobReferenceFiles({
   const addFiles = useAddReferenceFiles(organizationSlug, projectId);
 
   const download = useMutation({
+    onMutate: downloadFailure.clear,
     mutationFn: async (file: GoSvcJobReferenceFile) => {
       const link = await goSvcClient.job.referenceFileDownloadUrl(organizationSlug, jobId, file.id);
       const response = await fetch(link.url);
@@ -76,21 +78,14 @@ export function JobReferenceFiles({
       saveGoSvcDownload({ blob: await response.blob(), filename: file.filename }, file.filename);
     },
     onError: (_, file) =>
-      toast.error(intl.formatMessage(messages.downloadFailed, { name: file.filename })),
+      downloadFailure.show(intl.formatMessage(messages.downloadFailed, { name: file.filename })),
   });
 
   const remove = useMutation({
     mutationFn: (file: GoSvcJobReferenceFile) =>
       goSvcClient.job.removeReferenceFile(organizationSlug, jobId, file.id),
-    onError: (error, file) =>
-      toast.error(
-        goSvcErrorMessage(
-          error,
-          intl.formatMessage(messages.removeFailed, { name: file.filename }),
-        ),
-      ),
+    onSuccess: () => setRemoving(null),
     onSettled: async () => {
-      setRemoving(null);
       // The other steps of the job show the same files.
       await queryClient.invalidateQueries({
         queryKey: ["job-reference-files", organizationSlug],
@@ -155,40 +150,44 @@ export function JobReferenceFiles({
       <Rows spacing="1u">
         {progress}
         {files.map((file) => (
-          <FileRow
-            key={file.id}
-            file={{ name: file.filename, size: file.byteSize }}
-            detail={
-              file.addedBy ? (
-                <FormattedMessage
-                  {...messages.addedBy}
-                  values={{
-                    size: formatFileSize(intl, file.byteSize),
-                    name: <AddedBy person={file.addedBy} />,
-                  }}
-                />
-              ) : undefined
-            }
-            disabled={remove.isPending}
-            onRemove={file.canRemove ? () => setRemoving(file) : undefined}
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              pending={download.isPending && download.variables.id === file.id}
-              aria-label={intl.formatMessage(messages.download, { name: file.filename })}
-              onClick={() => download.mutate(file)}
+          <Rows key={file.id} spacing="0.5u">
+            <FileRow
+              file={{ name: file.filename, size: file.byteSize }}
+              detail={
+                file.addedBy ? (
+                  <FormattedMessage
+                    {...messages.addedBy}
+                    values={{
+                      size: formatFileSize(intl, file.byteSize),
+                      name: <AddedBy person={file.addedBy} />,
+                    }}
+                  />
+                ) : undefined
+              }
+              disabled={remove.isPending}
+              onRemove={file.canRemove ? () => setRemoving(file) : undefined}
             >
-              <DownloadSimpleIcon />
-            </Button>
-          </FileRow>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                pending={download.isPending && download.variables.id === file.id}
+                aria-label={intl.formatMessage(messages.download, { name: file.filename })}
+                onClick={() => download.mutate(file)}
+              >
+                <DownloadSimpleIcon />
+              </Button>
+            </FileRow>
+            {download.variables?.id === file.id ? downloadFailure.notice : null}
+          </Rows>
         ))}
       </Rows>
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => {
-          if (!open) setRemoving(null);
+          if (open) return;
+          setRemoving(null);
+          remove.reset();
         }}
         title={<FormattedMessage {...messages.removeTitle} values={{ name: removing?.filename }} />}
         description={<FormattedMessage {...messages.removeDescription} />}
@@ -196,6 +195,14 @@ export function JobReferenceFiles({
         confirmLabel={<FormattedMessage {...messages.removeConfirm} />}
         destructive
         pending={remove.isPending}
+        error={
+          remove.error
+            ? goSvcErrorMessage(
+                remove.error,
+                intl.formatMessage(messages.removeFailed, { name: removing?.filename }),
+              )
+            : undefined
+        }
         onConfirm={() => {
           if (removing) remove.mutate(removing);
         }}
