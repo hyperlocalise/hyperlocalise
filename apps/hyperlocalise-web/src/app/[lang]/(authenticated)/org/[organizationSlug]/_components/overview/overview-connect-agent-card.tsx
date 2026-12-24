@@ -123,12 +123,10 @@ function ClientNextStep({ client }: { client: McpAgentClient }) {
 
 export function OverviewConnectAgentCard({
   mcpUrl: mcpUrlProp,
-  className,
   compact = false,
   showAuthMdRegistration = false,
 }: {
   mcpUrl?: string;
-  className?: string;
   compact?: boolean;
   showAuthMdRegistration?: boolean;
 }) {
@@ -143,14 +141,8 @@ export function OverviewConnectAgentCard({
   );
 
   return (
-    <Card
-      className={cn(
-        "border border-border bg-card py-0 ring-0",
-        compact ? "rounded-xl" : "rounded-2xl",
-        className,
-      )}
-    >
-      <CardContent className={cn("flex flex-col", compact ? "gap-3 px-4 py-4" : "gap-4 px-6 py-6")}>
+    <Card size={compact ? "sm" : "default"} height="fill">
+      <CardContent spacing={compact ? "1.5u" : "2u"}>
         <Tabs
           onValueChange={(value) => {
             if (isMcpAgentClient(value)) {

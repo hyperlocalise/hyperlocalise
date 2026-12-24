@@ -11,6 +11,9 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import Link from "next/link";
+import { expect } from "storybook/test";
+
 import { Badge } from "./badge";
 import { Button } from "./button";
 import {
@@ -24,6 +27,7 @@ import {
 } from "./card";
 import { Box } from "./layout/box";
 import { Grid } from "./layout/grid";
+import { Text } from "./typography";
 
 const meta = {
   title: "UI/Card",
@@ -74,4 +78,76 @@ export const Small: Story = {
       ))}
     </Grid>
   ),
+};
+
+/** `background="muted"` and `spacing` cover small cards in a set, so callers never restyle one. */
+export const MutedWithSpacing: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <Card size="sm" background="muted">
+        <CardContent spacing="1.5u">
+          <Text weight="medium">Search engines</Text>
+          <Text tone="subtle">Mentioned in 42% of answers</Text>
+        </CardContent>
+      </Card>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const first = canvas.getByText("Search engines");
+    const second = canvas.getByText("Mentioned in 42% of answers");
+    const gap = second.getBoundingClientRect().top - first.getBoundingClientRect().bottom;
+    await expect(Math.round(gap)).toBe(12);
+  },
+};
+
+/** `height="fill"` lines up the bottom edges of cards in one row. */
+export const FillHeight: Story = {
+  render: () => (
+    <Box maxWidth="article">
+      <Grid columns={2} spacing="2u">
+        <Box>
+          <Card height="fill" data-testid="short">
+            <CardHeader>
+              <CardTitle>Glossary</CardTitle>
+            </CardHeader>
+          </Card>
+        </Box>
+        <Box>
+          <Card height="fill" data-testid="tall">
+            <CardHeader>
+              <CardTitle>Translation memory</CardTitle>
+              <CardDescription>
+                Earlier translations that match a new string are suggested in the editor.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        </Box>
+      </Grid>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByTestId("short").offsetHeight).toBe(
+      canvas.getByTestId("tall").offsetHeight,
+    );
+  },
+};
+
+/** A card that is the whole content of a link shows a hover color; the link owns the focus ring. */
+export const Interactive: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <Link href="#template">
+        <Card size="sm" background="muted" interactive>
+          <CardHeader>
+            <CardTitle>Translate new strings</CardTitle>
+            <CardDescription>Runs when a pull request adds strings.</CardDescription>
+          </CardHeader>
+        </Card>
+      </Link>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const link = canvas.getByRole("link", { name: /Translate new strings/ });
+    await expect(link.querySelector('[data-slot="card"]')).toHaveClass("hover:bg-accent-muted");
+  },
 };

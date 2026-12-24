@@ -25,7 +25,6 @@ import {
 } from "@xyflow/react";
 import { defineMessages, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Card } from "@/components/ui/card";
 import {
   catalogItemByType,
   getVisualNodeDimensions,
@@ -49,6 +48,7 @@ import type {
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -609,7 +609,8 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
     : null;
 
   return (
-    <Card
+    <div
+      data-slot="step"
       aria-busy={data.runStatus === "running"}
       style={
         {
@@ -618,11 +619,14 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         } as CSSProperties
       }
       className={cn(
-        // The lift on hover says the card opens; selecting it opens its settings.
-        "group/card relative w-[280px] cursor-pointer gap-0 overflow-visible! rounded-xl p-3 shadow-resting transition-shadow hover:shadow-raised motion-reduce:transition-none",
-        data.runStatus === "running" ? "ring-2 ring-primary/70" : null,
-        data.runStatus === "succeeded" ? "border-success-border bg-success-muted" : null,
-        data.runStatus === "failed" ? "border-destructive-border bg-destructive-muted" : null,
+        // The lift on hover says the step opens; selecting it opens its settings.
+        "group/step relative flex w-[280px] cursor-pointer flex-col rounded-xl p-3 text-sm text-card-foreground shadow-resting transition-shadow hover:shadow-raised motion-reduce:transition-none",
+        data.runStatus === "running" ? "ring-2 ring-primary/70" : "ring-1 ring-border",
+        data.runStatus === "succeeded"
+          ? "bg-success-muted"
+          : data.runStatus === "failed"
+            ? "bg-destructive-muted"
+            : "bg-card",
       )}
     >
       {/* Mounted only while selected: React Flow's toolbar follows the viewport even when hidden. */}
@@ -900,9 +904,11 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         </div>
       ) : null}
       {data.runStatus && data.runStatus !== "idle" ? (
-        <p className="mt-2 text-center text-xs text-muted-foreground" role="status">
-          {intl.formatMessage(nodeStatusMessages[data.runStatus])}
-        </p>
+        <Box paddingTop="1u">
+          <Text role="status" alignment="center" size="xsmall" tone="subtle">
+            {intl.formatMessage(nodeStatusMessages[data.runStatus])}
+          </Text>
+        </Box>
       ) : null}
 
       {summary.rows.length > 0 ? (
@@ -912,7 +918,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               ? intl.formatMessage(summaryMessages.thingsToSet, { count: settingsToSet })
               : null}
           </Text>
-          <span className="inline-flex items-center gap-1 text-muted-foreground group-hover/card:text-primary">
+          <span className="inline-flex items-center gap-1 text-muted-foreground group-hover/step:text-primary">
             <PencilSimpleIcon aria-hidden className="size-3" />
             {intl.formatMessage(summaryMessages.editSettings)}
           </span>
@@ -920,7 +926,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
       ) : showPorts || data.lastOutput || (data.runStatus && data.runStatus !== "idle") ? null : (
         <span
           aria-hidden
-          className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 text-2xs text-primary opacity-0 transition-opacity group-hover/card:opacity-100 motion-reduce:transition-none"
+          className="pointer-events-none absolute right-3 bottom-2 inline-flex items-center gap-1 text-2xs text-primary opacity-0 transition-opacity group-hover/step:opacity-100 motion-reduce:transition-none"
         >
           <PencilSimpleIcon className="size-3" />
           {intl.formatMessage(summaryMessages.editSettings)}
@@ -934,6 +940,6 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
           </Text>
         </div>
       ) : null}
-    </Card>
+    </div>
   );
 }

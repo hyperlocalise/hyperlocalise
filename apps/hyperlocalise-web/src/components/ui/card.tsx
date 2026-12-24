@@ -12,6 +12,12 @@
  */
 import * as React from "react";
 
+import {
+  gapClassNames,
+  type LayoutSpace,
+  type WithoutStyling,
+  withoutLayoutOverrides,
+} from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -20,42 +26,55 @@ import {
   type TitleTypographyRole,
 } from "./typography";
 
+type CardPartProps = WithoutStyling<React.ComponentProps<"div">>;
+
+type CardProps = CardPartProps & {
+  size?: "default" | "sm";
+  /** `muted` sets the card back from the page, for a set of small cards. Defaults to `card`. */
+  background?: "card" | "muted";
+  /** `fill` matches the tallest card in the same row. */
+  height?: "fill";
+  /** Shows a hover color. Only for a card that is, as a whole, the content of a link or button. */
+  interactive?: boolean;
+};
+
 /**
  * One thing with a title, its details and its actions, set apart from the page. For a plain area with
  * a border, use `Box`. For many things of one kind, use `List` or `Table`.
  */
 function Card({
-  className,
   size = "default",
+  background = "card",
+  height,
+  interactive = false,
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+}: CardProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="card"
       data-size={size}
       className={cn(
-        "group/card flex flex-col gap-6 overflow-hidden rounded-2xl bg-card py-6 text-sm text-card-foreground ring-1 ring-border has-[>img:first-child]:pt-0 data-[size=sm]:gap-4 data-[size=sm]:py-4 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
-        className,
+        "group/card flex flex-col gap-6 overflow-hidden rounded-2xl py-6 text-sm text-card-foreground ring-1 ring-border has-[>img:first-child]:pt-0 data-[size=sm]:gap-4 data-[size=sm]:py-4 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
+        background === "muted" ? "bg-muted" : "bg-card",
+        height === "fill" && "h-full",
+        interactive && "transition-colors hover:bg-accent-muted",
       )}
-      {...props}
     />
   );
 }
 
-function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
+function CardHeader(props: CardPartProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="card-header"
-      className={cn(
-        "group/card-header @container/card-header grid auto-rows-min items-start gap-2 rounded-t-xl px-6 group-data-[size=sm]/card:px-4 has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto] [.border-b]:pb-6 group-data-[size=sm]/card:[.border-b]:pb-4",
-        className,
-      )}
-      {...props}
+      className="group/card-header @container/card-header grid auto-rows-min items-start gap-2 rounded-t-xl px-6 group-data-[size=sm]/card:px-4 has-data-[slot=card-action]:grid-cols-[1fr_auto] has-data-[slot=card-description]:grid-rows-[auto_auto]"
     />
   );
 }
 
-type CardTitleProps = React.HTMLAttributes<HTMLElement> & {
+type CardTitleProps = WithoutStyling<React.HTMLAttributes<HTMLElement>> & {
   /**
    * The element to render. Pass the heading level that fits the page outline (`h2` for a card
    * directly under the page title). Defaults to `div` for cards that are not document sections.
@@ -66,64 +85,68 @@ type CardTitleProps = React.HTMLAttributes<HTMLElement> & {
 };
 
 function CardTitle({
-  className,
   tagName: Tag = "div",
   typographyRole = "card-title",
   ...props
 }: CardTitleProps) {
   return (
     <Tag
+      {...withoutLayoutOverrides(props)}
       data-slot="card-title"
       data-typography-role={typographyRole}
       className={cn(
         titleTypographyRoleClassName(typographyRole),
         "text-balance wrap-anywhere text-foreground",
-        className,
       )}
-      {...props}
     />
   );
 }
 
-function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
+function CardDescription(props: CardPartProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="card-description"
-      className={cn("text-sm wrap-anywhere text-muted-foreground", className)}
-      {...props}
+      className="text-sm wrap-anywhere text-muted-foreground"
     />
   );
 }
 
-function CardAction({ className, ...props }: React.ComponentProps<"div">) {
+function CardAction(props: CardPartProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="card-action"
-      className={cn("col-start-2 row-span-2 row-start-1 self-start justify-self-end", className)}
-      {...props}
+      className="col-start-2 row-span-2 row-start-1 self-start justify-self-end"
     />
   );
 }
 
-function CardContent({ className, ...props }: React.ComponentProps<"div">) {
+function CardContent({
+  spacing,
+  ...props
+}: CardPartProps & {
+  /** Stacks the children with this much space between them. */
+  spacing?: LayoutSpace;
+}) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="card-content"
-      className={cn("px-6 group-data-[size=sm]/card:px-4", className)}
-      {...props}
+      className={cn(
+        "px-6 group-data-[size=sm]/card:px-4",
+        spacing && ["flex flex-col", gapClassNames[spacing]],
+      )}
     />
   );
 }
 
-function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
+function CardFooter(props: CardPartProps) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="card-footer"
-      className={cn(
-        "flex items-center rounded-b-xl px-6 group-data-[size=sm]/card:px-4 [.border-t]:pt-6 group-data-[size=sm]/card:[.border-t]:pt-4",
-        className,
-      )}
-      {...props}
+      className="flex items-center rounded-b-xl px-6 group-data-[size=sm]/card:px-4"
     />
   );
 }

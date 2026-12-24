@@ -31,6 +31,15 @@ import {
   AvatarImage,
 } from "./avatar";
 import { Badge } from "./badge";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "./card";
 import { Checkbox } from "./checkbox";
 import { Input } from "./input";
 import { InputGroupInput, InputGroupTextarea } from "./input-group";
@@ -172,6 +181,32 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a card", () => {
+    render(
+      // @ts-expect-error The card takes no className.
+      <Card className="mt-9" data-testid="card">
+        {/* @ts-expect-error The header takes no className. */}
+        <CardHeader className="mt-9">
+          {/* @ts-expect-error The title takes no className. */}
+          <CardTitle className="mt-9">Title</CardTitle>
+          {/* @ts-expect-error The description takes no style. */}
+          <CardDescription style={{ color: "red" }}>Description</CardDescription>
+          {/* @ts-expect-error The action takes no className. */}
+          <CardAction className="mt-9">Action</CardAction>
+        </CardHeader>
+        {/* @ts-expect-error The content takes no className. */}
+        <CardContent className="mt-9">Content</CardContent>
+        {/* @ts-expect-error The footer takes no className. */}
+        <CardFooter className="mt-9">Footer</CardFooter>
+      </Card>,
+    );
+
+    const card = screen.getByTestId("card");
+    expect(card).not.toHaveClass("mt-9");
+    expect(card.querySelector(".mt-9")).toBeNull();
+    expect(screen.getByText("Description")).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to the parts of an alert", () => {

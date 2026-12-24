@@ -861,7 +861,9 @@ export function DashboardPageView({
             />
           </Rows>
           <Row tagName="section" spacing="2u" collapseBelow="large">
-            <OverviewConnectAgentCard compact className="min-w-0 flex-1" />
+            <Box flexSize="fill">
+              <OverviewConnectAgentCard compact />
+            </Box>
             {slackConnectCard}
           </Row>
           <OverviewDeveloperResources />

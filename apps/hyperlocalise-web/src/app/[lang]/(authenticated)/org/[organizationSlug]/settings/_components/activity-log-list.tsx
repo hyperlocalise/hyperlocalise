@@ -33,7 +33,7 @@ import {
 } from "@phosphor-icons/react";
 
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
@@ -609,9 +609,5 @@ export function ActivityLogList({
     return list;
   }
 
-  return (
-    <Card>
-      <CardContent className="p-0">{list}</CardContent>
-    </Card>
-  );
+  return <Card>{list}</Card>;
 }

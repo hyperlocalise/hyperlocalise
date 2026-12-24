@@ -81,15 +81,10 @@ export function DomainPromptsView({ linkedDomainId }: { linkedDomainId: string }
 
       <Grid tagName="section" columns={{ medium: 2, base: 1 }} spacing="1.5u">
         {catalog.promptResults.map((result) => (
-          <Card
-            key={result.engine}
-            className="rounded-lg border border-border bg-muted py-0 ring-0"
-          >
-            <CardHeader className="px-5 py-4">
+          <Card key={result.engine} size="sm" background="muted">
+            <CardHeader>
               <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-                <CardTitle className="text-base">
-                  {formatBrandEngine(intl, result.engine)}
-                </CardTitle>
+                <CardTitle>{formatBrandEngine(intl, result.engine)}</CardTitle>
                 <Badge variant={result.mentioned ? "success" : "outline"}>
                   <FormattedMessage
                     {...(result.mentioned ? sharedMessages.mentioned : sharedMessages.notMentioned)}
@@ -97,7 +92,7 @@ export function DomainPromptsView({ linkedDomainId }: { linkedDomainId: string }
                 </Badge>
               </Row>
             </CardHeader>
-            <CardContent className="px-5 pb-5">
+            <CardContent>
               <TypographyP size="small" tone="subtle">
                 {result.excerpt}
               </TypographyP>

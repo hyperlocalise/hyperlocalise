@@ -368,8 +368,8 @@ export function DomainAuditFindings({
 
   return (
     <Grid columns={{ base: 1, large: [{ min: "18rem", max: "2fr" }, "3fr"] }} spacing="2.5u">
-      <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-        <CardContent className="grid gap-4 p-4">
+      <Card size="sm">
+        <CardContent spacing="2u">
           <TypographyH2 className="text-base">
             <FormattedMessage {...messages.checksTitle} />
           </TypographyH2>
@@ -406,8 +406,8 @@ export function DomainAuditFindings({
         </CardContent>
       </Card>
 
-      <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-        <CardContent className="grid gap-4 p-4">
+      <Card size="sm">
+        <CardContent spacing="2u">
           <Row
             spacing="1u"
             alignX="spaceBetween"
