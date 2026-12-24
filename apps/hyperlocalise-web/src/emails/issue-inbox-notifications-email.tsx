@@ -34,8 +34,10 @@ export type EmailNotificationSubjectKind =
   | "qa"
   | "job"
   | "string"
+  | "strings"
   | "glossary"
-  | "approval";
+  | "approval"
+  | "run";
 
 export type EmailNotificationItem = {
   id: string;
@@ -54,6 +56,8 @@ export type EmailNotificationItem = {
   actionHref: string;
   excerpt?: string | null;
   errorsChange?: number | null;
+  /** How many strings changed source text puts back in review. */
+  stringCount?: number | null;
   dueAt?: string | null;
   previousDueAt?: string | null;
   /** `job_marked_urgent`: its urgent files, when only those are urgent. */
@@ -141,6 +145,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "failed:";
     case "sent_back":
       return "sent you back";
+    case "source_changed":
+      return "changed the source text of";
     case "query_answered":
       return "answered your query";
     case "glossary_proposal_approved":
@@ -151,6 +157,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "waits for your approval:";
     case "approval_due_soon":
       return "still waits for your approval:";
+    case "run_failed":
+      return "failed:";
     default:
       return assertNever(type);
   }
@@ -282,8 +290,18 @@ export function approvalNotificationSummary({ type, dueAt }: EmailNotificationIt
 function eventSummary(item: EmailNotificationItem): string | null {
   if (isQaNotification(item)) return qaNotificationSummary(item);
   if (isJobNotification(item)) return jobNotificationSummary(item);
+  if (item.type === "source_changed") return sourceChangedSummary(item);
   if (isApprovalNotification(item)) return approvalNotificationSummary(item);
+  if (item.type === "run_failed") {
+    return "The latest run failed. Open it to see why. You will not hear of more failures until a run works again.";
+  }
   return null;
+}
+
+function sourceChangedSummary({ stringCount }: EmailNotificationItem): string {
+  return (stringCount ?? 1) === 1
+    ? "The source text of an approved string changed. Its translation needs another look."
+    : `The source text of ${stringCount} approved strings changed. Their translations need another look.`;
 }
 
 export function qaNotificationSummary(item: EmailNotificationItem): string {

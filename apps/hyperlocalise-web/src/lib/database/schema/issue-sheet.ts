@@ -25,7 +25,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { agentRuns } from "./agents";
+import { agentRuns, workspaceAutomations } from "./agents";
 import { jobs } from "./jobs";
 import { organizations, users } from "./organizations";
 import { projectTranslationComments, projectTranslationKeys } from "./project-strings";
@@ -33,6 +33,7 @@ import { projects } from "./projects";
 import { glossaries } from "./translation-memory";
 import { translationQaRuns } from "./translation-qa";
 import { visualWorkflowApprovalRequests } from "./visual-workflow-approvals";
+import { visualWorkflows } from "./visual-workflows";
 
 export type IssueSheetColumnConfig = {
   options?: { id: string; label: string; color?: string }[];
@@ -465,6 +466,11 @@ export type IssueNotificationType =
   | "job_failed"
   /** A reviewer sent a string back to the reader, its last translator (subject: the reason's comment). */
   | "sent_back"
+  /**
+   * The source text of approved strings the reader translated, has a task on or approved changed, so
+   * they are in review again (subject: the project, or the task they reach the strings through).
+   */
+  | "source_changed"
   /** Someone answered the reader's query about a string of their task (subject: the task). */
   | "query_answered"
   /** A manager approved or rejected terms the reader proposed (subject: the glossary). */
@@ -473,16 +479,21 @@ export type IssueNotificationType =
   /** A workflow waits for the reader, or a team they are in, to approve (subject: the request). */
   | "approval_requested"
   /** The same request, when it is about to expire. It takes the place of the first notice. */
-  | "approval_due_soon";
+  | "approval_due_soon"
+  /**
+   * Runs of a workflow or automation the reader made fail (subject: the workflow or automation). Sent
+   * once until a run works again.
+   */
+  | "run_failed";
 
 export type IssueNotificationPayload = {
   /**
    * Notification subject: the issue title, the project name for QA alerts, the job title for
-   * job notifications, the string key for string comment notifications, or the workflow name for
-   * approval requests.
+   * job notifications, the string key for string comment notifications, or the workflow or automation
+   * name for approval requests and failed runs.
    */
   issueTitle: string;
-  /** Missing for glossary notifications and approval requests, which belong to no project. */
+  /** Missing for glossary notifications, approval requests and failed runs: they have no project. */
   projectId?: string;
   /** Glossary proposal notifications: the glossary, and the proposed term's concept and language. */
   glossaryId?: string;
@@ -493,10 +504,21 @@ export type IssueNotificationPayload = {
   /** Why the terms were rejected: a preset reason and the reviewer's own words. */
   reasonCode?: string;
   reviewNote?: string;
+  /** `source_changed`: how many strings, in which files and on which branch. */
+  stringCount?: number;
+  sourcePaths?: string[];
+  branch?: string;
+  /** `source_changed`: the time of the newest change it covers; the next one starts after it. */
+  changedUntil?: string;
   /** The query a `query_answered` notification is about; its subject is the reader's task. */
   queryId?: string;
   /** The Inbox conversation an approval request is answered in. */
   interactionId?: string;
+  /** `run_failed`: the workflow or automation, the run and what went wrong. */
+  visualWorkflowId?: string;
+  automationId?: string;
+  runId?: string;
+  errorMessage?: string;
   jobKind?: string;
   /** `job_declined`: why, in the words of the person who declined. */
   declineReason?: string;
@@ -560,7 +582,8 @@ export const issueSheetSubscriptions = pgTable(
 /**
  * In-app inbox notifications for Issue Sheet activity (assignment, mentions,
  * comments, and relevant changes for subscribers), QA scan alerts, tasks, string comments and
- * glossary proposals. Every row references exactly one subject.
+ * glossary proposals. Every row references exactly one subject, except `source_changed`, which can be
+ * about its project alone.
  */
 export const issueNotifications = pgTable(
   "issue_notifications",
@@ -569,7 +592,7 @@ export const issueNotifications = pgTable(
     organizationId: uuid("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    // Null only for glossary notifications and approval requests: both belong to the organization.
+    // Null only for glossaries, approval requests and failed runs, which belong to the organization.
     projectId: text("project_id").references(() => projects.id, { onDelete: "cascade" }),
     recipientUserId: uuid("recipient_user_id")
       .notNull()
@@ -589,6 +612,12 @@ export const issueNotifications = pgTable(
       () => visualWorkflowApprovalRequests.id,
       { onDelete: "cascade" },
     ),
+    visualWorkflowId: uuid("visual_workflow_id").references(() => visualWorkflows.id, {
+      onDelete: "cascade",
+    }),
+    automationId: uuid("automation_id").references(() => workspaceAutomations.id, {
+      onDelete: "cascade",
+    }),
     type: text("type").$type<IssueNotificationType>().notNull(),
     dedupeKey: text("dedupe_key").notNull(),
     payload: jsonb("payload")
@@ -620,14 +649,16 @@ export const issueNotifications = pgTable(
     index("idx_issue_notifications_translation_comment").on(table.translationCommentId),
     check(
       "issue_notifications_single_subject",
-      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}) = 1`,
+      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}, ${table.visualWorkflowId}, ${table.automationId}) = case when ${table.type} = 'source_changed' and ${table.jobId} is null then 0 else 1 end`,
     ),
     check(
       "issue_notifications_project_or_organization_subject",
-      sql`${table.projectId} is not null or ${table.glossaryId} is not null or ${table.approvalRequestId} is not null`,
+      sql`${table.projectId} is not null or ${table.glossaryId} is not null or ${table.approvalRequestId} is not null or ${table.visualWorkflowId} is not null or ${table.automationId} is not null`,
     ),
     index("idx_issue_notifications_glossary").on(table.glossaryId),
     index("idx_issue_notifications_approval_request").on(table.approvalRequestId),
+    index("idx_issue_notifications_visual_workflow").on(table.visualWorkflowId),
+    index("idx_issue_notifications_automation").on(table.automationId),
     index("idx_issue_notifications_email_digest").on(
       table.emailedAt,
       table.readAt,

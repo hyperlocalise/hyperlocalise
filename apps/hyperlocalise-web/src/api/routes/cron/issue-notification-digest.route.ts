@@ -20,6 +20,8 @@ import {
   runJobDueReminderSweep,
   runUnclaimedTaskSweep,
 } from "@/lib/projects/jobs/job-notifications";
+import { runSourceChangeSweep } from "@/lib/projects/translations/source-change-notifications";
+import { runFailedRunSweep } from "@/lib/notifications/run-failure-notifications";
 
 const logger = createLogger("cron-issue-notification-digest");
 
@@ -49,8 +51,17 @@ export function createIssueNotificationDigestRoutes() {
     const dueReminders = await runJobDueReminderSweep();
     const unclaimedReminders = await runUnclaimedTaskSweep();
     const approvalReminders = await runApprovalReminderSweep();
+    const sourceChanges = await runSourceChangeSweep();
+    const failedRuns = await runFailedRunSweep();
     const digest = await issueNotificationEmailService.runDigestTick();
-    const results = { ...digest, dueReminders, unclaimedReminders, approvalReminders };
+    const results = {
+      ...digest,
+      dueReminders,
+      unclaimedReminders,
+      approvalReminders,
+      sourceChanges,
+      failedRuns,
+    };
     logger.info(results, "cron tick completed");
     return c.json({ results }, 200);
   });

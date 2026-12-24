@@ -36,6 +36,15 @@ export type InboxNotification = {
     urgentFiles?: { id: string; path: string }[];
     targetLocales?: string[];
     errorsChange?: number;
+    /** Changed source text: how many strings need another look, in which files. */
+    stringCount?: number;
+    sourcePaths?: string[];
+    branch?: string;
+    /** A failed run, and the workflow or automation it is of. */
+    visualWorkflowId?: string;
+    automationId?: string;
+    runId?: string;
+    errorMessage?: string;
     declineReason?: string;
     glossaryName?: string;
     proposalCount?: number;
@@ -71,6 +80,7 @@ export type InboxUpdateKind =
   | "failed"
   | "restarted"
   | "sentBack"
+  | "sourceChanged"
   | "dueSoon"
   | "dueLater"
   | "dueChanged"
@@ -101,7 +111,8 @@ export type InboxUpdateKind =
   | "rejected"
   | "changesRequested"
   | "approvalExpired"
-  | "approvalCancelled";
+  | "approvalCancelled"
+  | "runFailed";
 
 export type InboxUpdate = {
   id: string;
@@ -125,6 +136,7 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   job_available: "available",
   job_cancelled: "cancelled",
   sent_back: "sentBack",
+  source_changed: "sourceChanged",
   query_answered: "answered",
   job_due_soon: "dueSoon",
   job_overdue: "overdue",
@@ -147,6 +159,7 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   glossary_proposal_rejected: "termRejected",
   approval_requested: "approvalWaiting",
   approval_due_soon: "approvalWaiting",
+  run_failed: "runFailed",
 };
 
 export type ApprovalStatus = NonNullable<InboxNotification["approval"]>["status"];
@@ -226,9 +239,11 @@ const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "overdue",
   "urgent",
   "sentBack",
+  "sourceChanged",
   "approvalWaiting",
   "late",
   "failed",
+  "runFailed",
   "declined",
   "unclaimed",
   "dueSoon",
@@ -238,9 +253,11 @@ const NEEDS_YOU: readonly InboxUpdateKind[] = [
 const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
   "late",
   "failed",
+  "runFailed",
   "declined",
   "unclaimed",
   "mentioned",
+  "sourceChanged",
   "urgent",
 ]);
 const REPLIES: ReadonlySet<InboxUpdateKind> = new Set(["answered", "mentioned", "commented"]);

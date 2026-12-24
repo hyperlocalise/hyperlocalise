@@ -299,6 +299,13 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconAmber,
         tone: "amber",
       };
+    case "source_changed":
+      return {
+        typeIcon: NeedsReviewIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.sourceChangedType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
+      };
     case "query_answered":
       return {
         typeIcon: QueriesIcon,
@@ -338,6 +345,13 @@ export function getNotificationListItemVisual(
       return {
         typeIcon: FailedIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobFailedType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
+    case "run_failed":
+      return {
+        typeIcon: FailedIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.runFailedType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };

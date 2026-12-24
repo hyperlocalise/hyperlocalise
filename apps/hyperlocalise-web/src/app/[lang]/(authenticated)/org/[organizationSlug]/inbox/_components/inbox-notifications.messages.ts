@@ -136,6 +136,52 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Short label for the notification type where a reviewer sent a string back to its translator, in the inbox list",
   },
+  runFailedType: {
+    defaultMessage: "Run failed",
+    id: "ccsZ4Se9/y",
+    description: "Short label for the notification type about a failed workflow or automation run",
+  },
+  runFailedPanelLabel: {
+    defaultMessage: "Failed run",
+    id: "fApZ/BlSdU",
+    description: "Accessible name of the Inbox panel about a failed workflow or automation run",
+  },
+  workflowRunFailedPanel: {
+    defaultMessage:
+      "The latest run of this workflow failed. You won't hear of more failures until a run works again.",
+    id: "AVPAMihauN",
+    description: "Inbox panel for a failed run of a visual workflow",
+  },
+  automationRunFailedPanel: {
+    defaultMessage:
+      "The latest run of this automation failed. You won't hear of more failures until a run works again.",
+    id: "ql1o01JWdC",
+    description: "Inbox panel for a failed run of an automation",
+  },
+  sourceChangedType: {
+    defaultMessage: "Source text changed",
+    id: "+DrTKx64O6",
+    description:
+      "Short label for the notification type where the source text of approved strings changed, in the inbox list",
+  },
+  sourceChangedPanel: {
+    defaultMessage:
+      "{count, plural, one {The source text of # approved string changed, so its translation is in review again. Check that it still fits.} other {The source text of # approved strings changed, so their translations are in review again. Check that they still fit.}}",
+    id: "9lqA2wJ/6d",
+    description: "Inbox panel for changed source text: what happened and what the reader does next",
+  },
+  sourceChangedFiles: {
+    defaultMessage: "Files",
+    id: "cgtqy2pLzZ",
+    description:
+      "Inbox panel for changed source text: heading above the paths of the changed files",
+  },
+  openStrings: {
+    defaultMessage: "{count, plural, one {Open the string} other {Open # strings}}",
+    id: "oTc8Bgkmoc",
+    description:
+      "Inbox panel for changed source text: button that opens the changed strings in the editor",
+  },
   stringSentBack: {
     defaultMessage: "{actor} sent string {key} back to you",
     id: "ZkMc6q/dYG",

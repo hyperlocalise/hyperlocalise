@@ -232,6 +232,8 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxListMessages.filterTypeGlossary);
     case "approvals":
       return intl.formatMessage(inboxListMessages.filterTypeApprovals);
+    case "automations":
+      return intl.formatMessage(inboxListMessages.filterTypeAutomations);
     default:
       return assertNever(type);
   }
@@ -500,6 +502,10 @@ export function notificationPreviewText(
           key: notification.payload.issueTitle,
         }),
       );
+    case "source_changed":
+      return intl.formatMessage(inboxBellMessages.sourceChanged, {
+        count: notification.payload.stringCount ?? 1,
+      });
     case "query_answered":
       return notificationSecondaryText(
         notification.payload.commentExcerpt,
@@ -511,6 +517,8 @@ export function notificationPreviewText(
     case "approval_requested":
     case "approval_due_soon":
       return approvalSummary(notification, intl);
+    case "run_failed":
+      return intl.formatMessage(inboxBellMessages.runFailed);
     default:
       if (isStringComment(notification)) {
         return notificationSecondaryText(

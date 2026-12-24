@@ -429,6 +429,41 @@ export const taskNotificationsFixture: InboxIssueNotification[] = [
   ),
 ];
 
+/** An upload changed the source text of strings the reader had translated. */
+export const sourceChangedNotificationFixture = createInboxIssueNotification({
+  id: "notification_source_changed_001",
+  type: "source_changed",
+  projectId: "project_website",
+  issueId: null,
+  actor: null,
+  payload: {
+    issueTitle: "Acme Website",
+    projectId: "project_website",
+    stringCount: 12,
+    sourcePaths: ["locales/en/checkout.json", "locales/en/onboarding.json"],
+    branch: "main",
+    targetLocale: "fr-FR",
+    targetLocales: ["fr-FR"],
+  },
+  createdAt: fromNow(-0.5 * HOUR_MS),
+});
+
+/** The nightly run of a workflow the reader made failed. */
+export const runFailedNotificationFixture = createInboxIssueNotification({
+  id: "notification_run_failed_001",
+  type: "run_failed",
+  projectId: "",
+  issueId: null,
+  actor: null,
+  payload: {
+    issueTitle: "Nightly Contentful sync",
+    visualWorkflowId: "6d2c1c53-7a5e-4c44-9a53-0f6d1b8a1f11",
+    runId: "0b8f1f0e-51a5-4d0b-8a43-3f1c9f7a2c22",
+    errorMessage: "Contentful refused the request: the access token has expired.",
+  },
+  createdAt: fromNow(-0.5 * HOUR_MS),
+});
+
 const APPROVAL_INTERACTION_ID = "conversation_approval_001";
 
 export const approvalConversationFixture = createConversation({

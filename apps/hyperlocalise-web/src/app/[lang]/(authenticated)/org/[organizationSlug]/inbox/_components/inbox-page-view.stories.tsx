@@ -24,6 +24,8 @@ import {
   createStreamedAssistantMessage,
   currentUserFixture,
   issueNotificationsFixture,
+  runFailedNotificationFixture,
+  sourceChangedNotificationFixture,
   taskNotificationsFixture,
   linkedJobsFixture,
   longTranscriptFixture,
@@ -335,6 +337,49 @@ export const TaskNotificationSelected: Story = {
     await expect(within(panel).getByRole("link", { name: "Open task" })).toBeInTheDocument();
     await expect(within(panel).getByRole("heading", { name: "History" })).toBeInTheDocument();
     await expect(within(panel).getAllByRole("listitem")).toHaveLength(4);
+  },
+};
+
+export const RunFailedNotificationSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [runFailedNotificationFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: runFailedNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: runFailedNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    const { visualWorkflowId, runId } = runFailedNotificationFixture.payload;
+    await expect(await canvas.findByText(/the access token has expired/)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Open run" })).toHaveAttribute(
+      "href",
+      `/org/acme/automations/visual-workflows/${visualWorkflowId}?run=${runId}`,
+    );
+  },
+};
+
+export const SourceChangedNotificationSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [sourceChangedNotificationFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: sourceChangedNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: sourceChangedNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    const href = (await canvas.findByRole("link", { name: "Open 12 strings" })).getAttribute(
+      "href",
+    )!;
+    const { pathname, searchParams } = new URL(href, "https://app.example.com");
+    await expect(pathname).toBe("/org/acme/projects/project_website/files/content-editor");
+    await expect(searchParams.get("queueFilter")).toBe("source_changed");
+    await expect(searchParams.get("locale")).toBe("fr-FR");
   },
 };
 

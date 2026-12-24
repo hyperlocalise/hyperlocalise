@@ -22,7 +22,11 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
-import { List } from "@/components/ui/list";
+import { FailedIcon, NeedsReviewIcon } from "@/components/ui/app-icons";
+import { Alert } from "@/components/ui/alert";
+import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { failedRunPath } from "@/lib/notifications/failed-run-path";
+import { List, ListItem } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -301,6 +305,126 @@ export function InboxJobNotificationPanel({
             </List>
           </div>
         ) : null}
+      </Box>
+    </Box>
+  );
+}
+
+/** Runs of a workflow or automation the reader made fail. */
+export function InboxRunFailedNotificationPanel({
+  notification,
+  organizationSlug,
+}: {
+  notification: InboxIssueNotification;
+  organizationSlug: string;
+}) {
+  const intl = useIntl();
+  const { payload } = notification;
+  const runHref = failedRunPath(organizationSlug, payload);
+
+  return (
+    <Box
+      tagName="section"
+      aria-label={intl.formatMessage(messages.runFailedPanelLabel)}
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2u"
+    >
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
+        <PanelHeader notification={notification} icon={<FailedIcon className="size-4" />} />
+        <Text size="small" wrapStyle="pretty">
+          {intl.formatMessage(
+            payload.visualWorkflowId
+              ? messages.workflowRunFailedPanel
+              : messages.automationRunFailedPanel,
+          )}
+        </Text>
+        {payload.errorMessage ? (
+          <Alert announce="static" intent="destructive" size="compact">
+            <Text size="small" breakBehavior="anywhere">
+              <bdi>{payload.errorMessage}</bdi>
+            </Text>
+          </Alert>
+        ) : null}
+        {runHref ? (
+          <Button render={<Link href={runHref} />} size="sm" variant="outline" width="content">
+            {intl.formatMessage(inboxBellMessages.openRun)}
+          </Button>
+        ) : null}
+      </Box>
+    </Box>
+  );
+}
+
+/** The source text of approved strings changed, and the reader looks at their translations again. */
+export function InboxSourceChangedNotificationPanel({
+  notification,
+  organizationSlug,
+}: {
+  notification: InboxIssueNotification;
+  organizationSlug: string;
+}) {
+  const intl = useIntl();
+  const { payload, projectId, jobId, type } = notification;
+  const { targetLocale, sourcePaths = [], branch, translationKeyId } = payload;
+  const count = payload.stringCount ?? 1;
+  let editorHref: string;
+  if (jobId) {
+    editorHref = taskNotificationPath({ organizationSlug, projectId, jobId, type, payload });
+  } else {
+    const allFiles = buildProjectFileContentEditorAllFilesHref(
+      organizationSlug,
+      projectId,
+      targetLocale ?? null,
+      { branch, sourcePaths },
+    );
+    const segment = translationKeyId ? `&segment=${encodeURIComponent(translationKeyId)}` : "";
+    editorHref = `${allFiles}&queueFilter=source_changed${segment}`;
+  }
+
+  return (
+    <Box
+      tagName="section"
+      aria-label={intl.formatMessage(messages.stringPanelLabel)}
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2u"
+    >
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
+        <PanelHeader notification={notification} icon={<NeedsReviewIcon className="size-4" />} />
+        <Text size="small" wrapStyle="pretty">
+          {intl.formatMessage(messages.sourceChangedPanel, { count })}
+        </Text>
+        {sourcePaths.length > 1 ? (
+          <Rows spacing="0.5u">
+            <Title tagName="h3" typographyRole="label-title" tone="subtle">
+              {intl.formatMessage(messages.sourceChangedFiles)}
+            </Title>
+            <List spacing="0.5u">
+              {sourcePaths.map((path) => (
+                <ListItem key={path}>
+                  <Text size="small" breakBehavior="anywhere">
+                    <bdi>{path}</bdi>
+                  </Text>
+                </ListItem>
+              ))}
+            </List>
+          </Rows>
+        ) : null}
+        {targetLocale ? <InboxLocaleChip locale={targetLocale} /> : null}
+        <Button render={<Link href={editorHref} />} size="sm" variant="outline" width="content">
+          {intl.formatMessage(messages.openStrings, { count })}
+        </Button>
       </Box>
     </Box>
   );

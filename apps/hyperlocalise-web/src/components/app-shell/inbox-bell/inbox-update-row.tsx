@@ -50,6 +50,7 @@ import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Text } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
+import { failedRunPath } from "@/lib/notifications/failed-run-path";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 
@@ -74,8 +75,10 @@ type KindLook = { label: MessageDescriptor; icon: Icon; tone: IconTileTone };
 const KINDS: Record<InboxUpdateKind, KindLook> = {
   overdue: { label: messages.overdue, icon: OverdueIcon, tone: "destructive" },
   sentBack: { label: messages.sentBack, icon: ArrowUUpLeftIcon, tone: "warning" },
+  sourceChanged: { label: messages.sourceChanged, icon: NeedsReviewIcon, tone: "warning" },
   late: { label: messages.overdue, icon: OverdueIcon, tone: "destructive" },
   failed: { label: messages.failed, icon: FailedIcon, tone: "destructive" },
+  runFailed: { label: messages.runFailed, icon: FailedIcon, tone: "destructive" },
   restarted: { label: messages.restarted, icon: PlayIcon, tone: "subtle" },
   dueSoon: { label: messages.dueSoon, icon: CalendarBlankIcon, tone: "warning" },
   dueLater: { label: messages.dueRemoved, icon: CalendarBlankIcon, tone: "subtle" },
@@ -282,7 +285,10 @@ function UpdateStatus({
             : intl.formatMessage(kindLook(kind, audience).label, {
                 duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
                 count:
-                  payload.errorsChange ?? payload.proposalCount ?? (kind === "qaErrors" ? 0 : 1),
+                  payload.errorsChange ??
+                  payload.stringCount ??
+                  payload.proposalCount ??
+                  (kind === "qaErrors" ? 0 : 1),
               });
   const isLate = kind === "overdue" || kind === "late";
   const locales = notification.task?.targetLocales ?? payload.targetLocales ?? [];
@@ -344,10 +350,21 @@ export function InboxUpdateRow({
     audience === "member"
       ? `/org/${organizationSlug}/inbox/notifications/${notification.id}`
       : taskHref;
-  // Members get a shortcut only to a string that waits for its fix.
-  const actionHref = audience === "vendor" || kind === "sentBack" ? taskHref : null;
+  // Members get a shortcut only to a string that waits for its fix, and to a failed run.
+  const actionHref =
+    kind === "runFailed"
+      ? failedRunPath(organizationSlug, payload)
+      : audience === "vendor" || kind === "sentBack" || kind === "sourceChanged"
+        ? taskHref
+        : null;
   const action =
-    kind === "sentBack" ? messages.fix : aboutString ? messages.openString : messages.openTask;
+    kind === "sentBack"
+      ? messages.fix
+      : kind === "runFailed"
+        ? messages.openRun
+        : aboutString || kind === "sourceChanged"
+          ? messages.openString
+          : messages.openTask;
 
   return (
     <ListItem>
