@@ -72,15 +72,13 @@ export const Failed: Story = {
   },
 };
 
+/** A complete scan needs no message: the page's cards and scan picker hold its results. */
 export const Succeeded: Story = {
   args: {
     report: qaWebsiteReport,
   },
   play: async ({ canvas }) => {
-    await expect(
-      canvas.getByText("128 translations checked · 2 errors · 3 warnings"),
-    ).toBeInTheDocument();
-    await expect(canvas.getByText(/Checked /)).toBeInTheDocument();
+    await expect(canvas.queryByRole("status")).not.toBeInTheDocument();
   },
 };
 
