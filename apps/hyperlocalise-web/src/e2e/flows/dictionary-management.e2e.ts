@@ -14,6 +14,7 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { dictionaryActivityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-activity-sheet.messages";
+import { dictionaryDeleteDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-delete-dialog.messages";
 import { dictionaryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-detail-page-content.messages";
 import { dictionaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-import.messages";
 import { dictionaryWordsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-words-panel.messages";
@@ -258,6 +259,119 @@ describe("Managing a spellcheck dictionary", () => {
         .getByLabel(uiText(dictionaryDetailMessages.wordLabel), { exact: true })
         .waitFor({ state: "visible", ...UI_WAIT });
       await expectEditorFlags(page, string, [CONTROL]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary.remove > qa.dictionary.manage
+  it(
+    "says what deleting it changes, and archives it instead so it can be restored",
+    async () => {
+      const { page, project, slug, organizationId } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT },
+      ]);
+      const words = [
+        { locale: "de-DE", word: "Krandova" },
+        { locale: "fr-FR", word: "Quuxify" },
+        { locale: "fr-FR", word: PRODUCT },
+      ];
+      const dictionary = await seedDictionary(organizationId, { words, projects: [project] });
+      const dialog = page.getByRole("alertdialog", {
+        name: uiText(dictionaryDeleteDialogMessages.title),
+      });
+      const openDelete = async () => {
+        await chooseMenuItem(
+          page,
+          moreActions(page),
+          uiText(dictionaryDetailMessages.deleteDictionary),
+        );
+        await dialog.waitFor({ state: "visible", ...UI_WAIT });
+      };
+      const says = (text: string) =>
+        dialog.getByText(text).waitFor({ state: "visible", ...UI_WAIT });
+      const archiveInstead = button(dialog, uiText(dictionaryDeleteDialogMessages.archiveInstead));
+      const confirmDelete = button(dialog, uiText(dictionaryDeleteDialogMessages.confirm));
+      const isDictionary = (url: URL) => url.pathname.endsWith(`/dictionaries/${dictionary.id}`);
+      const deletes: string[] = [];
+      page.on("request", (request) => {
+        if (request.method() === "DELETE") deletes.push(request.url());
+      });
+
+      await openDictionary(page, slug, dictionary.id);
+      await openDelete();
+      // The words of both languages, and the project that uses them.
+      await says(
+        uiText(dictionaryDeleteDialogMessages.deletes, {
+          dictionaryName: dictionary.name,
+          count: 3,
+        }),
+      );
+      await says(
+        uiText(dictionaryDeleteDialogMessages.flagsAgain, {
+          projects: project.projectName,
+          count: 3,
+        }),
+      );
+      await button(dialog, uiText(dictionaryDeleteDialogMessages.cancel)).click();
+      await dialog.waitFor({ state: "hidden", ...UI_WAIT });
+      await waitForDictionary(organizationId, { status: "active" });
+
+      await openDelete();
+      const brokenArchive = await failRequests(page, "PATCH", isDictionary);
+      try {
+        await archiveInstead.click();
+        await vi.waitFor(() => expect(brokenArchive.failed()).toBe(1), UI_WAIT);
+        // The dialog stays open to try again.
+        await vi.waitFor(async () => expect(await archiveInstead.isEnabled()).toBe(true), UI_WAIT);
+        await waitForDictionary(organizationId, { status: "active" });
+        brokenArchive.recover();
+        await archiveInstead.click();
+        await dialog.waitFor({ state: "hidden", ...UI_WAIT });
+      } finally {
+        await brokenArchive.stop();
+      }
+      await waitForDictionary(organizationId, {
+        status: "archived",
+        projectIds: [project.projectId],
+      });
+      expect(await readWords(organizationId, dictionary.name)).toEqual(
+        words.map(({ locale, word }) => `${locale} ${word}`),
+      );
+      expect(deletes).toEqual([]);
+
+      // An archived dictionary changes nothing when it goes, and cannot be archived again.
+      await openDelete();
+      await says(
+        uiText(dictionaryDeleteDialogMessages.notInUseInProjects, {
+          projects: project.projectName,
+        }),
+      );
+      expect(await archiveInstead.count()).toBe(0);
+      await button(dialog, uiText(dictionaryDeleteDialogMessages.cancel)).click();
+      await dialog.waitFor({ state: "hidden", ...UI_WAIT });
+      await button(page, uiText(dictionaryStatusMessages.restore)).click();
+      await waitForDictionary(organizationId, { status: "active" });
+
+      await openDelete();
+      const brokenDelete = await failRequests(page, "DELETE", isDictionary);
+      try {
+        await confirmDelete.click();
+        await vi.waitFor(() => expect(brokenDelete.failed()).toBe(1), UI_WAIT);
+        await vi.waitFor(async () => expect(await confirmDelete.isEnabled()).toBe(true), UI_WAIT);
+        await waitForDictionary(organizationId, { status: "active" });
+        brokenDelete.recover();
+        await confirmDelete.click();
+        await waitForPathId(page, /\/dictionaries$/);
+      } finally {
+        await brokenDelete.stop();
+      }
+      expect(await readDictionaries(organizationId)).toEqual([]);
+
+      const unassigned = await seedDictionary(organizationId, { words });
+      await openDictionary(page, slug, unassigned.id);
+      await openDelete();
+      await says(uiText(dictionaryDeleteDialogMessages.noProjects));
+      await archiveInstead.waitFor({ state: "visible", ...UI_WAIT });
     },
     TEST_TIMEOUT_MS,
   );

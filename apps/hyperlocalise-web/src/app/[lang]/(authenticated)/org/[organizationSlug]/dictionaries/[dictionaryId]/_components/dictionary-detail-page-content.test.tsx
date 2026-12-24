@@ -752,7 +752,7 @@ describe("DictionaryDetailPageContent", () => {
 
     const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
     expect(dialog).toHaveTextContent(
-      "This permanently deletes Brand names and all of its accepted words. This action cannot be undone.",
+      "This permanently deletes Brand names and its 201 accepted words. Spellcheck may start flagging these words again in Marketing site. This can't be undone.",
     );
 
     await user.click(within(dialog).getByRole("button", { name: "Delete dictionary" }));
@@ -767,6 +767,54 @@ describe("DictionaryDetailPageContent", () => {
     });
     expect(apiMocks.routerPush).toHaveBeenCalledWith("/org/acme/dictionaries");
     expect(apiMocks.toastSuccess).toHaveBeenCalled();
+  });
+
+  it("archives the dictionary instead of deleting it", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.update.mockRejectedValueOnce(new Error("Insufficient permissions"));
+    apiMocks.update.mockResolvedValue({
+      dictionary: { id: "11111111-1111-4111-8111-111111111111", name: "Brand names" },
+    });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    const archive = within(dialog).getByRole("button", { name: "Archive instead" });
+
+    await user.click(archive);
+    await waitFor(() => {
+      expect(apiMocks.toastError).toHaveBeenCalledWith("Insufficient permissions");
+    });
+    expect(dialog).toBeInTheDocument();
+
+    await waitFor(() => expect(archive).toBeEnabled());
+    await user.click(archive);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("alertdialog", { name: "Delete this dictionary?" }),
+      ).not.toBeInTheDocument();
+    });
+    expect(apiMocks.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ json: { status: "archived" } }),
+    );
+    expect(apiMocks.remove).not.toHaveBeenCalled();
+    expect(apiMocks.routerPush).not.toHaveBeenCalled();
+  });
+
+  it("says so when the projects that use the dictionary are not known", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.getProjects.mockRejectedValue(new Error("Internal server error"));
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
+
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    expect(dialog).toHaveTextContent("We couldn't check which projects use it.");
+    expect(dialog).not.toHaveTextContent("No project uses it");
   });
 
   it("keeps the page open and toasts when dictionary delete fails", async () => {
