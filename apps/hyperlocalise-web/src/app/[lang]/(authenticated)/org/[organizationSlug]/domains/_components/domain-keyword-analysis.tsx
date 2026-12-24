@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useIntl } from "react-intl";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { toJS } from "mobx";
 import { Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
@@ -29,10 +29,13 @@ export function DomainKeywordAnalysis({
   keyword,
   results,
   loading = false,
+  failure,
 }: {
   keyword: KeywordIdea | null;
   results: SerpResult[];
   loading?: boolean;
+  /** Says that the search results did not load, in their place. */
+  failure?: ReactNode;
 }) {
   const intl = useIntl();
   const t = intl.formatMessage;
@@ -119,6 +122,8 @@ export function DomainKeywordAnalysis({
           <Box tagName="p" padding="2u" textSize="small" textTone="subtle">
             {t(shared.serpLoading)}
           </Box>
+        ) : failure ? (
+          <Box padding="2u">{failure}</Box>
         ) : results.length ? (
           <Box paddingX="2u">
             <Rows tagName="ol" role="list" spacing="0" dividers>

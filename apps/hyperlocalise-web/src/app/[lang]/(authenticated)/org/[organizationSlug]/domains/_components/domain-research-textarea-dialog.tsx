@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState, type ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ export function DomainResearchTextareaDialog({
   placeholder,
   submitLabel,
   pending = false,
+  failure,
   onOpenChange,
   onSubmit,
 }: {
@@ -47,6 +48,8 @@ export function DomainResearchTextareaDialog({
   placeholder: string;
   submitLabel: string;
   pending?: boolean;
+  /** Says why nothing was added. The dialog stays open. */
+  failure?: ReactNode;
   onOpenChange: (open: boolean) => void;
   onSubmit: (value: string) => void | boolean | Promise<void | boolean>;
 }) {
@@ -85,6 +88,7 @@ export function DomainResearchTextareaDialog({
               minHeight="large"
             />
           </Field>
+          {failure}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               <FormattedMessage {...sharedMessages.cancel} />

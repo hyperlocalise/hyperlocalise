@@ -351,4 +351,10 @@ export const domainAuditViewMessages = defineMessages({
     id: "/mekaAx3JX",
     description: "Label on the deep audit run that is currently shown",
   },
+  cancelFailed: {
+    defaultMessage: "Couldn't cancel the deep audit.",
+    id: "+01FncAfEu",
+    description:
+      "Title of the notice under the Cancel button of a running deep audit when it was not cancelled",
+  },
 });

@@ -70,7 +70,7 @@ import {
 } from "./hyperlab-api";
 import { hyperlabMessages as messages } from "./hyperlab.messages";
 import { hyperlabExperimentMessages as experimentMessages } from "./hyperlab-experiment.messages";
-import { useHyperlabErrorToast } from "./hyperlab-issues";
+import { useHyperlabFailure } from "./hyperlab-issues";
 import { HyperlabPackSelect } from "./hyperlab-pack-select";
 import { rolloutToPercent } from "./hyperlab-schedule";
 
@@ -80,20 +80,22 @@ import { rolloutToPercent } from "./hyperlab-schedule";
  */
 function useVariantChange(onRefresh: () => Promise<void>) {
   const intl = useIntl();
-  const showError = useHyperlabErrorToast();
-  return useMutation({
+  const failure = useHyperlabFailure();
+  const change = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (send: () => Promise<Response>) => {
       const response = await send();
       if (!response.ok) {
-        await readHyperlabJson(response, intl.formatMessage(messages.loadError));
+        await readHyperlabJson(response, "");
       }
     },
     onSuccess: async () => {
       toast.success(intl.formatMessage(messages.saveSuccess));
       await onRefresh();
     },
-    onError: showError,
+    onError: (error) => failure.show(experimentMessages.changeFailed, error),
   });
+  return { change, failure };
 }
 
 export const HyperlabVariantCard = observer(function HyperlabVariantCard({
@@ -120,7 +122,11 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
   const intl = useIntl();
   const client = useHyperlabClient();
   const { ui: uiStore } = useHyperlabWorkspace();
-  const change = useVariantChange(onRefresh);
+  const { change, failure } = useVariantChange(onRefresh);
+  // Apart from the others, so that each question shows its own failure.
+  const { change: rename, failure: renameFailure } = useVariantChange(onRefresh);
+  const { change: removal, failure: removalFailure } = useVariantChange(onRefresh);
+  const isBusy = change.isPending || rename.isPending || removal.isPending;
   const flagsById = new Map(flags.map((flag) => [flag.id, flag]));
   const { ota } = variant;
   const param = { organizationSlug, variantId: variant.id };
@@ -149,9 +155,10 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <RenameVariantDialog
                 variant={variant}
-                isPending={change.isPending}
+                isPending={isBusy}
+                failure={renameFailure}
                 onRename={(key) =>
-                  change.mutateAsync(() =>
+                  rename.mutateAsync(() =>
                     client.variants[":variantId"].$put({ param, json: { key } }),
                   )
                 }
@@ -161,7 +168,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  disabled={change.isPending}
+                  disabled={isBusy}
                   onClick={() =>
                     change.mutate(() =>
                       client.variants[":variantId"].$put({ param, json: { isControl: true } }),
@@ -190,9 +197,18 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                   confirmLabel={<FormattedMessage {...messages.deleteVariant} />}
                   icon={TrashIcon}
                   destructive
-                  pending={change.isPending}
+                  pending={removal.isPending}
+                  error={
+                    removal.isError
+                      ? removalFailure.explain(removal.error) ||
+                        intl.formatMessage(experimentMessages.removeVersionFailed)
+                      : null
+                  }
+                  onOpenChange={(open) => {
+                    if (!open) removal.reset();
+                  }}
                   onConfirm={() =>
-                    change.mutate(() => client.variants[":variantId"].$delete({ param }))
+                    removal.mutate(() => client.variants[":variantId"].$delete({ param }))
                   }
                 />
               ) : null}
@@ -202,13 +218,14 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
       </CardHeader>
       <CardContent>
         <Rows spacing="3u">
+          {failure.notice}
           <Rows spacing="1u">
             <HyperlabPackSelect
               id={`hyperlab-pack-${variant.id}`}
               distributions={distributions}
               current={ota}
               value={ota?.distributionId ?? ""}
-              disabled={!canEdit || change.isPending}
+              disabled={!canEdit || isBusy}
               onChange={(distributionId) => {
                 if (distributionId !== (ota?.distributionId ?? "")) {
                   change.mutate(() =>
@@ -310,10 +327,12 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
 function RenameVariantDialog({
   variant,
   isPending,
+  failure,
   onRename,
 }: {
   variant: HyperlabVariant;
   isPending: boolean;
+  failure: Pick<ReturnType<typeof useHyperlabFailure>, "notice" | "clear">;
   onRename: (key: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -325,6 +344,7 @@ function RenameVariantDialog({
       onOpenChange={(next) => {
         setKey(variant.key);
         setOpen(next);
+        failure.clear();
       }}
     >
       <DialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>
@@ -356,6 +376,7 @@ function RenameVariantDialog({
             </FieldLabel>
             <Input id={id} value={key} onChange={(event) => setKey(event.target.value)} required />
           </Field>
+          {failure.notice}
           <DialogFooter>
             <Button type="submit" disabled={isPending || !key.trim() || key.trim() === variant.key}>
               <FormattedMessage {...messages.save} />
@@ -393,7 +414,7 @@ const AssignmentRow = observer(function AssignmentRow({
 }) {
   const intl = useIntl();
   const client = useHyperlabClient();
-  const change = useVariantChange(onRefresh);
+  const { change, failure } = useVariantChange(onRefresh);
   const saved =
     assignment.payload === null || assignment.payload === undefined
       ? ""
@@ -406,94 +427,97 @@ const AssignmentRow = observer(function AssignmentRow({
   const id = `hyperlab-value-${assignment.id}`;
 
   return (
-    <Row
-      spacing="1.5u"
-      alignX="spaceBetween"
-      alignY="end"
-      wrap="wrap"
-      constrainChildren={false}
-      width="auto"
-    >
-      <Field width="lg">
-        <FieldLabel htmlFor={id} breakBehavior="all">
-          {name}
-        </FieldLabel>
-        <Input
-          id={id}
-          font="mono"
-          value={valueText}
-          onChange={(event) =>
-            store.setFlagValueDraft(
-              assignment.id,
-              event.target.value === saved ? null : event.target.value,
-            )
-          }
-          placeholder={intl.formatMessage(experimentMessages.flagValuePlaceholder)}
-          disabled={!canEdit}
-          aria-invalid={!parsed.ok}
-        />
-        {parsed.ok ? null : (
-          <FieldError>
-            <FormattedMessage {...experimentMessages.problemValue} />
-          </FieldError>
-        )}
-      </Field>
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        {canEdit && valueText !== saved ? (
-          <Button
-            type="button"
-            size="sm"
-            disabled={!parsed.ok || change.isPending}
-            onClick={() => {
-              if (parsed.ok) {
-                // Awaited, not a mutate callback: those are skipped once another tab is open.
-                void change
-                  .mutateAsync(() =>
-                    client.assignments[":assignmentId"].$put({
-                      param,
-                      json: { payload: parsed.value },
-                    }),
-                  )
-                  .then(
-                    () => store.markFlagValueSaved(assignment.id, valueText),
-                    () => undefined,
-                  );
-              }
-            }}
-          >
-            <FormattedMessage {...experimentMessages.saveValue} />
-          </Button>
-        ) : null}
-        <Switch
-          checked={assignment.enabled}
-          disabled={!canEdit || change.isPending}
-          aria-label={intl.formatMessage(experimentMessages.flagEnabledLabel, { flag: name })}
-          onCheckedChange={(enabled) =>
-            change.mutate(() =>
-              client.assignments[":assignmentId"].$put({ param, json: { enabled } }),
-            )
-          }
-        />
-        {canEdit ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={change.isPending}
-            onClick={() =>
-              void change
-                .mutateAsync(() => client.assignments[":assignmentId"].$delete({ param }))
-                .then(
-                  () => store.setFlagValueDraft(assignment.id, null),
-                  () => undefined,
-                )
+    <Rows spacing="1u">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
+        <Field width="lg">
+          <FieldLabel htmlFor={id} breakBehavior="all">
+            {name}
+          </FieldLabel>
+          <Input
+            id={id}
+            font="mono"
+            value={valueText}
+            onChange={(event) =>
+              store.setFlagValueDraft(
+                assignment.id,
+                event.target.value === saved ? null : event.target.value,
+              )
             }
-          >
-            <FormattedMessage {...messages.removeFlag} />
-          </Button>
-        ) : null}
+            placeholder={intl.formatMessage(experimentMessages.flagValuePlaceholder)}
+            disabled={!canEdit}
+            aria-invalid={!parsed.ok}
+          />
+          {parsed.ok ? null : (
+            <FieldError>
+              <FormattedMessage {...experimentMessages.problemValue} />
+            </FieldError>
+          )}
+        </Field>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          {canEdit && valueText !== saved ? (
+            <Button
+              type="button"
+              size="sm"
+              disabled={!parsed.ok || change.isPending}
+              onClick={() => {
+                if (parsed.ok) {
+                  // Awaited, not a mutate callback: those are skipped once another tab is open.
+                  void change
+                    .mutateAsync(() =>
+                      client.assignments[":assignmentId"].$put({
+                        param,
+                        json: { payload: parsed.value },
+                      }),
+                    )
+                    .then(
+                      () => store.markFlagValueSaved(assignment.id, valueText),
+                      () => undefined,
+                    );
+                }
+              }}
+            >
+              <FormattedMessage {...experimentMessages.saveValue} />
+            </Button>
+          ) : null}
+          <Switch
+            checked={assignment.enabled}
+            disabled={!canEdit || change.isPending}
+            aria-label={intl.formatMessage(experimentMessages.flagEnabledLabel, { flag: name })}
+            onCheckedChange={(enabled) =>
+              change.mutate(() =>
+                client.assignments[":assignmentId"].$put({ param, json: { enabled } }),
+              )
+            }
+          />
+          {canEdit ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={change.isPending}
+              onClick={() =>
+                void change
+                  .mutateAsync(() => client.assignments[":assignmentId"].$delete({ param }))
+                  .then(
+                    () => store.setFlagValueDraft(assignment.id, null),
+                    () => undefined,
+                  )
+              }
+            >
+              <FormattedMessage {...messages.removeFlag} />
+            </Button>
+          ) : null}
+        </Row>
       </Row>
-    </Row>
+      {failure.notice}
+    </Rows>
   );
 });
 
@@ -516,7 +540,8 @@ function AttachFlagSheet({
 }) {
   const intl = useIntl();
   const client = useHyperlabClient();
-  const showError = useHyperlabErrorToast();
+  const failure = useHyperlabFailure();
+  const { clear: clearFailure } = failure;
   const available = flags.filter(
     (flag) => flag.kind === "experiment" && !assignedFlagIds.has(flag.id),
   );
@@ -529,49 +554,49 @@ function AttachFlagSheet({
     if (!open) {
       return;
     }
+    clearFailure();
     setFlagId(firstAvailableId);
     setNewKey("");
     setTab(firstAvailableId ? "existing" : "new");
-  }, [open, firstAvailableId]);
+  }, [open, firstAvailableId, clearFailure]);
 
   const attachExisting = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const response = await client.assignments.$post({
         param: { organizationSlug },
         json: { flagId, variantId: variant.id, enabled: true },
       });
-      return readHyperlabJson(response, intl.formatMessage(messages.loadError));
+      return readHyperlabJson(response, "");
     },
     onSuccess: async () => {
       toast.success(intl.formatMessage(messages.createSuccess));
       onOpenChange(false);
       await onRefresh();
     },
-    onError: showError,
+    onError: (error) => failure.show(experimentMessages.attachFlagFailed, error),
   });
 
   const createAndAttach = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const createResponse = await client.flags.$post({
         param: { organizationSlug },
         json: { key: newKey, kind: "experiment" },
       });
-      const created = await readHyperlabJson<{ flag: HyperlabFlag }>(
-        createResponse,
-        intl.formatMessage(messages.loadError),
-      );
+      const created = await readHyperlabJson<{ flag: HyperlabFlag }>(createResponse, "");
       const assignResponse = await client.assignments.$post({
         param: { organizationSlug },
         json: { flagId: created.flag.id, variantId: variant.id, enabled: true },
       });
-      return readHyperlabJson(assignResponse, intl.formatMessage(messages.loadError));
+      return readHyperlabJson(assignResponse, "");
     },
     onSuccess: async () => {
       toast.success(intl.formatMessage(messages.createSuccess));
       onOpenChange(false);
       await onRefresh();
     },
-    onError: showError,
+    onError: (error) => failure.show(experimentMessages.attachFlagFailed, error),
   });
 
   const flagItems = available.map((flag) => ({ value: flag.id, label: flag.key }));
@@ -650,6 +675,7 @@ function AttachFlagSheet({
                 </Field>
               </TabsContent>
             </Tabs>
+            {failure.notice}
           </Rows>
         </SheetBody>
         <SheetFooter>
