@@ -23,6 +23,7 @@ import { loginAsAdmin } from "../fixtures/browser";
 import {
   chooseOption,
   contentSyncUrl,
+  type NewRepositoryFiles,
   PATH_TEMPLATE,
   REPOSITORY_FOLDER,
   type RepositoryFiles,
@@ -83,7 +84,7 @@ function projectControl({ projectPath }: GitLabAccount, path = "") {
  * scope the token may write, with `read_api` only read.
  */
 export async function createGitLabProject(
-  files: RepositoryFiles,
+  files: NewRepositoryFiles,
   { scopes = ["api"] }: { scopes?: string[] } = {},
 ): Promise<GitLabAccount> {
   const suffix = randomUUID().slice(0, 8);
@@ -199,8 +200,12 @@ export function syncedPath({ projectPath }: GitLabAccount, filename: string) {
  */
 export async function provisionGitLabSync(
   page: Page,
-  files: RepositoryFiles,
-  { schedule = "manual", ...options }: { scopes?: string[]; schedule?: SyncSchedule } = {},
+  files: NewRepositoryFiles,
+  {
+    schedule = "manual",
+    pathTemplate = PATH_TEMPLATE,
+    ...options
+  }: { scopes?: string[]; schedule?: SyncSchedule; pathTemplate?: string } = {},
 ): Promise<GitLabSyncWorld> {
   const identity = await loginAsAdmin(page);
   const project = await provisionNativeProjectFixture(identity, "GitLab sync");
@@ -219,7 +224,7 @@ export async function provisionGitLabSync(
         resourceKey: gitlab.projectPath,
         providerFolder: REPOSITORY_FOLDER,
         projectFolder: `gitlab/${gitlab.projectPath}`,
-        pathTemplate: PATH_TEMPLATE,
+        pathTemplate,
       },
     },
   });

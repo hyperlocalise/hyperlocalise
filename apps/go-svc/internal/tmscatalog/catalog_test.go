@@ -690,7 +690,7 @@ func asProviderError(err error, target **ProviderError) bool {
 	if err == nil {
 		return false
 	}
-	pe, ok := err.(*ProviderError)
+	pe, ok := errors.AsType[*ProviderError](err)
 	if !ok {
 		return false
 	}

@@ -21,7 +21,11 @@ import (
 )
 
 const (
-	projectRequestTimeout    = 30 * time.Second
+	projectRequestTimeout = 30 * time.Second
+	// projectBranchTimeout is for the requests that read or write all strings of a branch: about 17 s
+	// to create one with 100,000 strings. It stays below serverWriteTimeout, and below the 60 s that
+	// load balancers commonly allow.
+	projectBranchTimeout     = 55 * time.Second
 	projectFilesDefaultLimit = 500
 	projectFilesMaxLimit     = 1000
 )
@@ -163,6 +167,9 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 			api.handleWith(fn, false, projectFileUploadBodyLimit, projectWorkflowTimeout),
 		)
 	}
+	routeWholeBranch := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
+		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectBranchTimeout))
+	}
 	route("GET "+projects, bindActor(api, (*projectAPI).listHandler))
 	route("POST "+projects, bindActor(api, (*projectAPI).createHandler))
 	api.registerTemplates(route)
@@ -194,12 +201,12 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+project+"/files/use-translation-as-source", bindActor(api, (*projectAPI).useTranslationAsSourceHandler))
 	route("GET "+project+"/files/branches", bindActor(api, (*projectAPI).fileBranchesHandler))
 	route("GET "+project+"/branches", bindActor(api, (*projectAPI).listBranchesHandler))
-	route("POST "+project+"/branches", bindActor(api, (*projectAPI).createBranchHandler))
+	routeWholeBranch("POST "+project+"/branches", bindActor(api, (*projectAPI).createBranchHandler))
 	route("PATCH "+project+"/branches/{branchName}", bindActor(api, (*projectAPI).updateBranchHandler))
-	route("DELETE "+project+"/branches/{branchName}", bindActor(api, (*projectAPI).deleteBranchHandler))
-	route("GET "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).previewMergeHandler))
-	route("POST "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).mergeBranchHandler))
-	route("POST "+project+"/branches/{branchName}/sync", bindActor(api, (*projectAPI).syncBranchHandler))
+	routeWholeBranch("DELETE "+project+"/branches/{branchName}", bindActor(api, (*projectAPI).deleteBranchHandler))
+	routeWholeBranch("GET "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).previewMergeHandler))
+	routeWholeBranch("POST "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).mergeBranchHandler))
+	routeWholeBranch("POST "+project+"/branches/{branchName}/sync", bindActor(api, (*projectAPI).syncBranchHandler))
 	route("GET "+project+"/hidden-files", bindActor(api, (*projectAPI).hiddenFilesHandler))
 	route("PUT "+project+"/files/hidden", bindActor(api, (*projectAPI).setFileHiddenHandler))
 	route("GET "+project+"/file-progress", bindActor(api, (*projectAPI).fileProgressHandler))

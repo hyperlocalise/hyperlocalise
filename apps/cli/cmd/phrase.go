@@ -792,7 +792,7 @@ func executePhraseTranslationMemoryDownload(cmd *cobra.Command, o phraseTranslat
 	if writeErr != nil {
 		if tempPath != "" {
 			if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-				return fmt.Errorf("%w; also failed to remove partial output: %v", writeErr, removeErr)
+				return fmt.Errorf("%w; also failed to remove partial output: %w", writeErr, removeErr)
 			}
 		}
 		return writeErr
@@ -876,7 +876,7 @@ func executePhraseGlossaryDownload(cmd *cobra.Command, o phraseGlossaryDownloadO
 	if writeErr != nil {
 		if tempPath != "" {
 			if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-				return fmt.Errorf("%w; also failed to remove partial output: %v", writeErr, removeErr)
+				return fmt.Errorf("%w; also failed to remove partial output: %w", writeErr, removeErr)
 			}
 		}
 		return writeErr

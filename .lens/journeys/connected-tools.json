@@ -64,12 +64,6 @@
           "id": "connect.gitlab",
           "title": "Sync with GitLab",
           "who": "Developer",
-          "bugs": [
-            {
-              "ticket": "HL-1194",
-              "title": "GitLab and Bitbucket delivery reopens an empty pull request every run for .xls files"
-            }
-          ],
           "steps": [
             {
               "id": "connect.gitlab.changes",
@@ -91,13 +85,7 @@
             {
               "id": "connect.bitbucket.push",
               "title": "A push starts a sync, and a forged one does not",
-              "who": "System",
-              "bugs": [
-                {
-                  "ticket": "HL-2235",
-                  "title": "A push to Bitbucket during a running sync is not synced until the next push"
-                }
-              ]
+              "who": "System"
             },
             {
               "id": "connect.bitbucket.left",
@@ -449,15 +437,11 @@
           "id": "connect.figma",
           "title": "Send pages from Figma, and put the translations back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2042",
           "steps": [
             {
               "id": "connect.figma.signin",
               "title": "Sign in from the Figma plugin",
-              "who": "Manager",
-              "missing": "No test goes through the consent page.",
-              "ticket": "HL-1667"
+              "who": "Manager"
             }
           ]
         },
@@ -465,15 +449,11 @@
           "id": "connect.canva",
           "title": "Send designs from Canva, and put the translations back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2042",
           "steps": [
             {
               "id": "connect.canva.signin",
               "title": "Sign in from the Canva app",
-              "who": "Manager",
-              "missing": "No test goes through the consent page.",
-              "ticket": "HL-1667"
+              "who": "Manager"
             }
           ]
         },
@@ -520,8 +500,49 @@
           "id": "connect.email.hubspot",
           "title": "Translate HubSpot emails and send them back",
           "who": "Manager",
-          "missing": "Tests only connect a HubSpot account.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.hubspot.publish",
+              "title": "Import an email, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.languages",
+              "title": "Regional languages, and a language that HubSpot does not have",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.hubspot.existing",
+              "title": "Emails already have translations in HubSpot",
+              "who": "Manager",
+              "bugs": [
+                {
+                  "ticket": "HL-2288",
+                  "title": "A push can overwrite a teammate's edit in HubSpot although overwriting is off"
+                }
+              ]
+            },
+            {
+              "id": "connect.email.hubspot.again",
+              "title": "The email changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.trouble",
+              "title": "HubSpot is busy, fails half way, lost a copy or signed us out",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.hubspot.template",
+              "title": "Use the ready-made automation from start to end",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.disconnect",
+              "title": "Keep translators out, and keep the translations after disconnecting",
+              "who": "Admin"
+            }
+          ]
         },
         {
           "id": "connect.email.braze",

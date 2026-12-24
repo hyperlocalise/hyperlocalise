@@ -15,6 +15,7 @@ import (
 	_ "time/tzdata"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/dataforseo"
 	"github.com/hyperlocalise/hyperlocalise/internal/dbtrace"
 	"github.com/hyperlocalise/hyperlocalise/internal/experiment"
@@ -38,9 +39,15 @@ const (
 	serverShutdownTimeout   = 10 * time.Second
 	// telemetryShutdownReserve reserves part of the shutdown budget for flushing spans.
 	telemetryShutdownReserve = 2 * time.Second
+	// backgroundInterruptReserve is how long before the end of the shutdown budget background work
+	// is interrupted.
+	backgroundInterruptReserve = 2 * time.Second
 
 	defaultHunspellDictDir = "/usr/share/hunspell"
 )
+
+// backgroundWork is the work that goes on after its request answered. Shutdown waits for it.
+var backgroundWork = background.NewGroup()
 
 func newHTTPServer(addr string, handler http.Handler) *http.Server {
 	return &http.Server{
@@ -448,14 +455,19 @@ func main() {
 		}
 		serverShutdownCtx, serverCancel := context.WithTimeout(shutdownCtx, serverBudget)
 		defer serverCancel()
+		// Work that would not finish in time is told so, while it can still record that.
+		interrupt := time.AfterFunc(serverBudget-backgroundInterruptReserve, backgroundWork.Interrupt)
+		defer interrupt.Stop()
 		if err := server.Shutdown(serverShutdownCtx); err != nil {
 			slog.Warn("graceful shutdown failed", "error", err)
 		}
 		if err := <-serveErrCh; err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Warn("serve after shutdown failed", "error", err)
 		}
-		// Master TM promotions run after their request; let them finish within the budget.
-		waitForMasterPromotions(serverShutdownCtx)
+		// TMS imports and Master TM promotions, among others, run after their request.
+		if !backgroundWork.Wait(serverShutdownCtx) {
+			slog.Warn("background_work_shutdown_timeout")
+		}
 		waitForOutbox(serverShutdownCtx)
 
 		if shutdownTelemetry != nil {

@@ -211,7 +211,7 @@ func loadIdentityConfig(path string) (identityConfigYAML, error) {
 
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return identityConfigYAML{}, nil
+		return identityConfigYAML{}, nil //nolint:nilerr // without a home folder there is no identity file
 	}
 	defaultPath := filepath.Join(home, defaultIdentityPath)
 	if _, statErr := os.Stat(defaultPath); statErr != nil {

@@ -14,6 +14,7 @@ import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 
+import { isProjectWriteAllowed } from "@/api/auth/capability-guards";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { buildAccessibleJobsWhere, buildAccessibleProjectsWhere } from "@/api/auth/team-access";
 import { db, schema } from "@/lib/database/client";
@@ -546,6 +547,32 @@ function figmaJobSelectFields() {
   };
 }
 
+/** An uploaded page's texts by key, or null when the file is gone or damaged. */
+async function loadFigmaSourceByKey(input: {
+  organizationId: string;
+  projectId: string;
+  sourceFileId: string | null;
+}): Promise<Record<string, string> | null> {
+  if (!input.sourceFileId) {
+    return null;
+  }
+  try {
+    const { content } = await getStoredFileContent({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      fileId: input.sourceFileId,
+    });
+    const parsed = JSON.parse(content.toString("utf8")) as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.entries(parseTranslationFile(parsed)).filter(
+        ([key, value]) => isFigmaStampSegmentKey(key) && value.trim().length > 0,
+      ),
+    );
+  } catch {
+    return null;
+  }
+}
+
 async function toFigmaPageJob(input: {
   job: FigmaJobSnapshot;
   organizationId: string;
@@ -570,25 +597,12 @@ async function toFigmaPageJob(input: {
   if (figmaJobHasPullableTranslations(status)) {
     const jobSourceLocale = readJobSourceLocale(input.job.inputPayload);
     const sourceFileId = getJobInputPayloadString(input.job.inputPayload, "sourceFileId");
-    let sourceByKey: Record<string, string> = {};
-    if (sourceFileId) {
-      try {
-        const { content } = await getStoredFileContent({
-          organizationId: input.organizationId,
-          projectId,
-          fileId: sourceFileId,
-        });
-        const parsed = JSON.parse(content.toString("utf8")) as Record<string, unknown>;
-        const sourceFile = parseTranslationFile(parsed);
-        for (const [key, value] of Object.entries(sourceFile)) {
-          if (isFigmaStampSegmentKey(key) && value.trim().length > 0) {
-            sourceByKey[key] = value;
-          }
-        }
-      } catch {
-        sourceByKey = {};
-      }
-    }
+    const sourceByKey =
+      (await loadFigmaSourceByKey({
+        organizationId: input.organizationId,
+        projectId,
+        sourceFileId,
+      })) ?? {};
 
     // The job's own files hold text no one approved, and a text copied to another string with the
     // same source would skip that string's reviews.
@@ -695,6 +709,10 @@ export async function collectFigmaPage(input: {
   keepApprovedTranslations?: boolean;
   fileStorageAdapter?: FileStorageAdapter;
 }): Promise<CollectFigmaPageResult> {
+  if (!isProjectWriteAllowed(input.auth.membership.role)) {
+    throw new Error("source_upload_forbidden");
+  }
+
   const project = await getAccessibleFigmaProject(input.auth, input.projectId);
   if (!project) {
     throw new Error("figma_project_not_found");
@@ -1548,38 +1566,29 @@ export async function pullFigmaTranslationsForPage(input: {
     projectId: project.id,
     locale: requestedLocale,
   });
-  if (job) {
-    const pageJob = await toFigmaPageJob({ job, organizationId });
-    if (pickTranslationsForLocale(pageJob.translationsByLocale, requestedLocale)) {
-      return sliceFigmaPageJobForLocale(pageJob, requestedLocale);
-    }
-  }
-
   const collected = await findLatestFigmaCollectedPage({
     auth: input.auth,
     fileKey: input.fileKey,
     pageId: input.pageId,
     projectId: project.id,
   });
+  const pageJob = job ? await toFigmaPageJob({ job, organizationId }) : null;
+  const jobSourceFileId = job && getJobInputPayloadString(job.inputPayload, "sourceFileId");
+  if (pageJob && (!collected || collected.sourceFileId === jobSourceFileId)) {
+    if (pickTranslationsForLocale(pageJob.translationsByLocale, requestedLocale)) {
+      return sliceFigmaPageJobForLocale(pageJob, requestedLocale);
+    }
+  }
   if (!collected) {
     return { jobId: null, status: "not_found" };
   }
 
-  let sourceByKey: Record<string, string> = {};
-  try {
-    const { content } = await getStoredFileContent({
-      organizationId,
-      projectId: project.id,
-      fileId: collected.sourceFileId,
-    });
-    const parsed = JSON.parse(content.toString("utf8")) as Record<string, unknown>;
-    const sourceFile = parseTranslationFile(parsed);
-    for (const [key, value] of Object.entries(sourceFile)) {
-      if (isFigmaStampSegmentKey(key) && value.trim().length > 0) {
-        sourceByKey[key] = value;
-      }
-    }
-  } catch {
+  const sourceByKey = await loadFigmaSourceByKey({
+    organizationId,
+    projectId: project.id,
+    sourceFileId: collected.sourceFileId,
+  });
+  if (!sourceByKey) {
     return { jobId: null, status: "not_found" };
   }
 
@@ -1593,7 +1602,24 @@ export async function pullFigmaTranslationsForPage(input: {
   const holdsBack = requiresApproval(
     await loadProjectDeliveryRequirement({ organizationId, projectId: project.id }),
   );
-  const pulled = mergeFigmaPullTranslations(editor, {}, sourceByKey);
+  // The page was uploaded again after its last job, maybe under another name. What the job has for
+  // a string still holds while the string's source text is the same.
+  const earlier: Record<string, string> = {};
+  if (pageJob) {
+    const jobSourceByKey = await loadFigmaSourceByKey({
+      organizationId,
+      projectId: project.id,
+      sourceFileId: jobSourceFileId,
+    });
+    const jobTranslations =
+      pickTranslationsForLocale(pageJob.translationsByLocale, requestedLocale) ?? {};
+    for (const [key, text] of Object.entries(jobTranslations)) {
+      if (jobSourceByKey?.[key] !== undefined && jobSourceByKey[key] === sourceByKey[key]) {
+        earlier[key] = text;
+      }
+    }
+  }
+  const pulled = mergeFigmaPullTranslations(editor, earlier, sourceByKey);
   const merged = holdsBack ? pulled : propagateFigmaTranslationsBySharedSource(sourceByKey, pulled);
   if (countNonEmptyTranslations(merged) === 0) {
     return { jobId: null, status: "not_found" };

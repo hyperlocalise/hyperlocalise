@@ -14,7 +14,6 @@ import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import * as SDK from "@ui-sdk/react/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 
-import { cn } from "@/lib/primitives/cn";
 import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 
 const buttonGroupVariants = cva(
@@ -39,35 +38,31 @@ const buttonGroupVariants = cva(
  * `SegmentedControl`. For buttons that only stand next to each other, use `Row`.
  */
 function ButtonGroup({
-  className,
   orientation,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof buttonGroupVariants>) {
+}: WithoutStyling<React.ComponentProps<"div">> & VariantProps<typeof buttonGroupVariants>) {
   return (
     <div
       role="group"
+      {...withoutLayoutOverrides(props)}
       data-slot="button-group"
       data-orientation={orientation}
-      className={cn(buttonGroupVariants({ orientation }), className)}
-      {...props}
+      className={buttonGroupVariants({ orientation })}
     />
   );
 }
 
 function ButtonGroupText({
-  className,
   render,
   ...props
-}: React.ComponentProps<"div"> & { render?: RenderProp }) {
+}: WithoutStyling<React.ComponentProps<"div">> & { render?: RenderProp }) {
   return renderElement(
     "div",
     {
+      ...withoutLayoutOverrides(props),
       "data-slot": "button-group-text",
-      className: cn(
+      className:
         "flex items-center gap-2 rounded-lg border bg-muted px-2.5 text-sm font-medium [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
-        className,
-      ),
-      ...props,
     },
     render,
   );
@@ -87,4 +82,4 @@ function ButtonGroupSeparator({
   );
 }
 
-export { ButtonGroup, ButtonGroupSeparator, ButtonGroupText, buttonGroupVariants };
+export { ButtonGroup, ButtonGroupSeparator, ButtonGroupText };

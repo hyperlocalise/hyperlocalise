@@ -34,6 +34,9 @@ export const PATH_TEMPLATE = "{{locale}}.json";
 /** Files by path. */
 export type RepositoryFiles = Record<string, string>;
 
+/** Files to put in a repository, by path. One that is not text goes as base64. */
+export type NewRepositoryFiles = Record<string, string | { base64: string }>;
+
 export type SyncSchedule = "manual" | "hourly" | "daily";
 
 /** A sync run, as the app reports it. */

@@ -323,8 +323,12 @@ func (api *dictionaryAPI) listDictionaries(r *http.Request, actor dictionaryActo
 	// Require team access before filtering by projectId; otherwise any member could
 	// probe dictionaries attached to private team projects.
 	if projectID != "" {
-		if _, projectErr := api.ownedProject(r.Context(), actor, projectID); projectErr != nil {
-			return map[string]any{"dictionaries": []dictionaryRecord{}}, 200, nil
+		if _, err := api.ownedProject(r.Context(), actor, projectID); err != nil {
+			// Only a project the actor cannot see lists nothing; a failed lookup is an error.
+			if _, refused := errors.AsType[*dictionaryError](err); refused {
+				return map[string]any{"dictionaries": []dictionaryRecord{}}, 200, nil
+			}
+			return nil, 0, err
 		}
 	}
 	where := `d.organization_id=$1 and ($2='' or exists(select 1 from project_spellcheck_word_libraries a where a.library_id=d.id and a.organization_id=$1 and a.project_id=$2)) and d.name ilike all($3::text[])`
@@ -391,7 +395,7 @@ func (api *dictionaryAPI) withDictionaryWords(ctx context.Context, actor diction
 	// Lock the owner row as well so deleting a library cannot race a word mutation.
 	var status string
 	if err := tx.QueryRow(ctx, `select status from spellcheck_word_libraries where id=$1 and organization_id=$2 for update`, id, actor.organizationID).Scan(&status); err != nil {
-		if err == pgx.ErrNoRows {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return missingDictionary()
 		}
 		return err

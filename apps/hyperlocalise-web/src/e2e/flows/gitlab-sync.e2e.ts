@@ -16,6 +16,7 @@
  * repositories, so each test reads the files a reviewer would see.
  */
 import { describe, expect, it, vi } from "vite-plus/test";
+import * as XLSX from "xlsx";
 
 import { projectContentSyncPanelMessages as syncMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-sync-panel.messages";
 
@@ -50,6 +51,7 @@ import {
 } from "../helpers/gitlab-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { translateFileAndWait } from "../helpers/project-files";
+import { changeTranslation } from "../helpers/releases-fixture";
 import { uiText } from "../helpers/ui-text";
 
 /** The sync, the AI job and the imports each wait for background work. */
@@ -72,6 +74,14 @@ const FRENCH_FILE = "locales/fr.json";
 
 function approved(text: string) {
   return { text, status: "approved" as const };
+}
+
+/** A legacy Excel workbook, with the strings in a column named by their language. */
+function legacyWorkbook(strings: Record<string, string>) {
+  const book = XLSX.utils.book_new();
+  const rows = [["Key", "en-US"], ...Object.entries(strings)];
+  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), "Strings");
+  return { base64: XLSX.write(book, { type: "base64", bookType: "biff8" }) as string };
 }
 
 describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
@@ -264,6 +274,47 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
   }
 }
 `);
+  });
+
+  // @journey connect.gitlab
+  it("sends an .xls file's translation as .xlsx once, not again after it is merged", async () => {
+    const world = await provisionGitLabSync(
+      getE2ePage(),
+      { "README.md": "# Storefront\n", "locales/en.xls": legacyWorkbook({ signOut: "Sign out" }) },
+      { pathTemplate: "{{locale}}.xls" },
+    );
+    const { gitlab, project } = world;
+    expect(await runSync(world)).toMatchObject({ status: "succeeded", pulled: { uploaded: 1 } });
+    const [key] = Object.keys(await readStrings(project.projectId));
+    await seedTranslations(project, "fr-FR", { [key!]: approved("Se déconnecter") });
+
+    expect(await runSync(world)).toMatchObject({ status: "succeeded", written: 1 });
+    await reviewMergeRequest(gitlab, 1, "merge");
+    expect(Object.keys(await readGitLabFiles(gitlab))).toEqual([
+      "README.md",
+      "locales/en.xls",
+      "locales/fr.xlsx",
+    ]);
+
+    // Another commit, so the sync can't only see that its own branch is already up to date.
+    await commitToGitLab(gitlab, { "README.md": "# Storefront app\n" });
+    const merged = await readGitLabProject(gitlab);
+    const writes = await gitlabWrites(gitlab);
+    expect(await runSync(world)).toMatchObject({
+      status: "succeeded",
+      written: 0,
+      pushError: null,
+      pullRequestUrl: null,
+    });
+    expect(await readGitLabProject(gitlab)).toEqual(merged);
+    expect(await gitlabWrites(gitlab)).toEqual(writes);
+
+    await changeTranslation(project, key!, { text: "Quitter" });
+    expect(await runSync(world)).toMatchObject({ status: "succeeded", written: 1 });
+    expect((await readGitLabProject(gitlab)).mergeRequests).toMatchObject([
+      { iid: 1, state: "merged" },
+      { iid: 2, state: "opened" },
+    ]);
   });
 
   // @journey connect.gitlab.failed

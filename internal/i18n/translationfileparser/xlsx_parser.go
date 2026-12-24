@@ -811,11 +811,11 @@ func copyXLSXCellStyle(workbook *excelize.File, sheet string, fromColumn, toColu
 func copyXLSXColumnWidth(workbook *excelize.File, sheet string, fromColumn, toColumn int) error {
 	from, err := excelize.ColumnNumberToName(fromColumn + 1)
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // a column Excel cannot name has no width to copy
 	}
 	to, err := excelize.ColumnNumberToName(toColumn + 1)
 	if err != nil {
-		return nil
+		return nil //nolint:nilerr // a column Excel cannot name has no width to copy
 	}
 	width, err := workbook.GetColWidth(sheet, from)
 	if err != nil {

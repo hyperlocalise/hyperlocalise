@@ -42,7 +42,14 @@ const (
 )
 
 // ValidateSegment runs format, length, and optional QA checks for a CAT segment.
+//
+// A target with no text gets one check only: nothing else about it is worth reporting, and each
+// check that failed on it would be one more finding for the same problem.
 func ValidateSegment(req Request) []Check {
+	if check, blank := blankTargetCheck(req); blank {
+		return []Check{check}
+	}
+
 	// BOLT OPTIMIZATION: Reduce initial capacity to 1 because most segment validations
 	// append exactly 1 pass check in the common path (and QA checks append onto it if active).
 	// Sizing initial capacity to 1 allocates 112 bytes instead of 224 bytes.

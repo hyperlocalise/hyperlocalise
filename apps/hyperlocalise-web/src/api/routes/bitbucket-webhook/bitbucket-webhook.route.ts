@@ -28,7 +28,10 @@ import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
 import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
-import { startProjectContentSyncRun } from "@/lib/projects/content-sync/project-content-sync";
+import {
+  contentSyncRunsOnPush,
+  startProjectContentSyncRun,
+} from "@/lib/projects/content-sync/project-content-sync";
 import type { ProjectContentSyncQueue } from "@/lib/workflow/types";
 import { createProjectContentSyncQueue } from "@/workflows/adapters";
 
@@ -83,8 +86,7 @@ export function createBitbucketWebhookRoutes(
       if (
         !sync ||
         !config ||
-        config.provider !== "bitbucket" ||
-        config.syncOnPush !== true ||
+        !contentSyncRunsOnPush(config) ||
         bitbucketPayloadRepositoryUuid(payload.value) !== config.connectionId
       ) {
         log.info("bitbucket push ignored: no sync on push for this repository");
@@ -115,7 +117,7 @@ export function createBitbucketWebhookRoutes(
         queue: options.projectContentSyncQueue ?? createProjectContentSyncQueue(),
       });
       if (isErr(started)) {
-        // A run already going will read the branch as it is now; an archived project takes no files.
+        // A push during a run starts another when that one ends; an archived project takes no files.
         log.info({ reason: started.error.code }, "bitbucket push did not start a content sync run");
         return c.body(null, 202);
       }

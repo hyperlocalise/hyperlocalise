@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 /**
- * The task updates of a freelancer in a vendor team, who has no Inbox: the bell in their header.
+ * The task updates of a freelancer in a vendor team, whose Inbox is the bell in their header.
  *
  * What else a freelancer can reach is in vendor.e2e.ts.
  */
@@ -59,15 +59,26 @@ async function openUpdates(page: Page, organizationSlug: string, unread: number)
   await page.getByRole("menu").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
+/** The updates in the open menu, without its "Mark all read". */
+function updateRows(page: Page) {
+  return page.getByRole("menuitem").filter({ has: page.locator("time") });
+}
+
 /** Waits until the open menu lists exactly these updates, in this order. */
 async function expectUpdates(
   page: Page,
   updates: readonly (readonly [title: string, message: MessageDescriptor])[],
 ) {
   await vi.waitFor(async () => {
-    expect(await page.getByRole("menuitem").allTextContents()).toEqual(
-      updates.map(([title, message]) => `${title}${uiText(message)}`),
+    // Each row also says how long ago it came, which the clock decides.
+    const rows = await updateRows(page).evaluateAll((items) =>
+      items.map((item) => {
+        const row = item.cloneNode(true) as Element;
+        row.querySelector("time")?.remove();
+        return row.textContent;
+      }),
     );
+    expect(rows).toEqual(updates.map(([title, message]) => `${title}${uiText(message)}`));
   }, SAVED);
 }
 
@@ -141,7 +152,7 @@ describe("a freelancer's task updates", () => {
       await vi.waitFor(async () => expect(await readTypes()).toEqual(["job_opened"]), SAVED);
 
       await openUpdates(page, organizationSlug, 2);
-      await page.getByRole("button", { name: uiText(messages.markAllRead), exact: true }).click();
+      await page.getByRole("menuitem", { name: uiText(messages.markAllRead), exact: true }).click();
       await vi.waitFor(async () => {
         expect(await readTypes()).toEqual(
           expect.arrayContaining(["job_due_soon", "job_opened", "job_assigned"]),
@@ -180,7 +191,7 @@ describe("a freelancer's task updates", () => {
         (response) => new URL(response.url()).pathname.endsWith(`/jobs/${task.id}`),
         { timeout: 60_000 },
       );
-      await page.getByRole("menuitem").click();
+      await updateRows(page).click();
       await taskPage;
       await vi.waitFor(async () => {
         expect((await readInbox(freelancer.userId)).map(({ read }) => read)).toEqual([true]);

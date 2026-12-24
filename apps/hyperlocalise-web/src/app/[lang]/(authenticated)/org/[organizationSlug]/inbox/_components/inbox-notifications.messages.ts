@@ -142,6 +142,17 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Inbox notification preview when a reviewer sends a translated string back to the reader. {key} is the string key",
   },
+  queryAnsweredType: {
+    defaultMessage: "Query answered",
+    id: "52BpcyoYud",
+    description:
+      "Short label for the notification type where someone answered the reader's query, in the inbox list",
+  },
+  queryAnswered: {
+    defaultMessage: "{actor} answered your query",
+    id: "/pRZgcLgGL",
+    description: "Inbox notification preview when someone answers a query the reader created",
+  },
   commentType: {
     defaultMessage: "Comment",
     id: "xz22Pvfb9j",

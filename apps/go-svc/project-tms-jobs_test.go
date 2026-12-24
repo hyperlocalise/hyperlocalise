@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
@@ -324,7 +325,7 @@ func TestLiveCrowdinJobCreateForbiddenForMember(t *testing.T) {
 }
 
 func TestLiveCrowdinPartialCreate(t *testing.T) {
-	calls := 0
+	var calls atomic.Int32 // The tasks are created several at a time.
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
@@ -333,8 +334,7 @@ func TestLiveCrowdinPartialCreate(t *testing.T) {
 				"id": 7, "name": "Marketing", "sourceLanguageId": "en", "targetLanguageIds": []string{"fr", "de"},
 			}})
 		case r.URL.Path == "/projects/7/tasks" && r.Method == http.MethodPost:
-			calls++
-			if calls == 1 {
+			if calls.Add(1) == 1 {
 				_ = json.NewEncoder(w).Encode(map[string]any{"data": liveCrowdinTask(11)})
 				return
 			}

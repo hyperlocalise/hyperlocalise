@@ -15,6 +15,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"regexp"
@@ -716,7 +717,7 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 		for {
 			tt := z.Next()
 			if tt == html.ErrorToken {
-				if err := z.Err(); err != nil && err != io.EOF {
+				if err := z.Err(); err != nil && !errors.Is(err, io.EOF) {
 					return err
 				}
 				flushBuffer()

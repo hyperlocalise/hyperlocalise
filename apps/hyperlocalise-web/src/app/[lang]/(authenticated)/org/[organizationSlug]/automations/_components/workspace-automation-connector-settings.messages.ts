@@ -104,6 +104,11 @@ export const connectorSettingsMessages = defineMessages({
     id: "kNIuWia7Ls",
     description: "Shown in place of the HubSpot content tree when HubSpot is not connected",
   },
+  hubspotContentReconnect: {
+    defaultMessage: "HubSpot refused the connection. Reconnect HubSpot in Integrations.",
+    id: "1EwyrKcDo8",
+    description: "In place of the HubSpot content tree when the connection expired",
+  },
   hubspotContentLoadError: {
     defaultMessage: "Could not load HubSpot content.",
     id: "ZhAwU7laKE",

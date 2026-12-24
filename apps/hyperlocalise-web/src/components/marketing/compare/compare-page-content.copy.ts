@@ -495,8 +495,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is a full TMS with what Smartling doesn't list: version branches, signed webhooks and web OTA. Its AI reads your repository to answer translator questions. The culture and compliance work Smartling sells as services is self-serve here, including market research, live-site audits, regulated-content presets and policy checks. Run translation in Hyperlocalise, or connect Smartling and add the rest on top.",
-        id: "7G/k0sxykb",
+          "Hyperlocalise is a full TMS with what Smartling doesn't list: version branches and web OTA. Its AI reads your repository to answer translator questions. The culture and compliance work Smartling sells as services is self-serve here, including market research, live-site audits, regulated-content presets and policy checks. Run translation in Hyperlocalise, or connect Smartling and add the rest on top.",
+        id: "PeHc3EnCpy",
         description: "Compare page short answer paragraph for Hyperlocalise vs Smartling",
       }),
     ],

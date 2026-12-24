@@ -250,11 +250,22 @@ export async function deliverGitLabTranslations(
       summary.listsHeldBack += built.listsHeldBack;
       const path = built.path ?? candidate.path;
       if (path !== candidate.path) {
-        // An `.xls` source is written as `.xlsx`; the writer checks whether it is there.
+        // An `.xls` source is written as `.xlsx`, so it is compared with the `.xlsx` that is there.
         if (sourcePaths.has(path) || (sourcesByPath.get(path) ?? 0) > 0) {
           summary.conflicts += 1;
-        } else {
-          changes.push({ path, content: built.content });
+          continue;
+        }
+        let renamed: Buffer | null = null;
+        if (input.repositoryPaths.has(path)) {
+          const read = await input.reader.readFile({ commitSha: input.head.commitSha, path });
+          if (!isErr(read)) {
+            renamed = read.value;
+          } else if (read.error.code !== "content_sync_file_not_found") {
+            return withError(summary, read.error);
+          }
+        }
+        if (!renamed?.equals(built.content)) {
+          changes.push({ path, content: built.content, exists: renamed !== null });
         }
       } else if (!current || !current.equals(built.content)) {
         changes.push({ path, content: built.content, exists: current !== null });

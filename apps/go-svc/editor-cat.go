@@ -263,7 +263,7 @@ func (api *editorCatAPI) preferTaskScopeOverGrant(ctx context.Context, r *http.R
 	}
 	if checkEditorTaskScope(r, scopeRule, rawBody, scope) != nil {
 		// Not part of their task: the grants decide, and refuse it.
-		return false, nil
+		return false, nil //nolint:nilerr // not part of their task: the grants decide
 	}
 	actor.GrantScope = nil
 	actor.TaskScope = scope

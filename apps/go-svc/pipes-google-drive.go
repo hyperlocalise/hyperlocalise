@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -289,7 +288,7 @@ func (api *pipesAPI) addGoogleDriveFolderMetadata(ctx context.Context, token str
 		group.Go(func() error {
 			meta, err := api.googleGetFile(ctx, token, folder.FolderID)
 			if err != nil {
-				return nil
+				return nil //nolint:nilerr // the file type is extra detail; the list works without it
 			}
 			folder.MimeType = &meta.MimeType
 			folder.IsFolder = meta.MimeType == googleDriveFolderMIME
@@ -359,7 +358,7 @@ func (api *pipesAPI) addGoogleDriveFolder(r *http.Request, actor pipesActor) (an
         returning id, drive_id, created_at`,
 		actor.organizationID, actor.workosUserID, driveValue, folderID, meta.Name, pathLabel,
 	).Scan(&id, &storedDrive, &createdAt)
-	if isNoRows(err) || err == pgx.ErrNoRows {
+	if isNoRows(err) {
 		return map[string]any{"folder": nil, "alreadyExists": true}, http.StatusOK, nil
 	}
 	if err != nil {
