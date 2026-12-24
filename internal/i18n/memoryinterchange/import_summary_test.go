@@ -71,7 +71,7 @@ func TestSummarizeImportCountsEveryUnit(t *testing.T) {
 	summary := SummarizeImport(planned, issues, options)
 	require.Equal(t, ImportSummary{
 		New: 1, Updated: 2, Unchanged: 1, Skipped: 5,
-		SkippedReasons: []SkippedUnits{{Reason: "missing_text", Units: 4}, {Reason: "repeated_in_file", Units: 1}},
+		SkippedReasons: []SkippedUnits{{Reason: "missing_text", Units: 4, Rows: []int{6}}, {Reason: "repeated_in_file", Units: 1, Rows: []int{5}}},
 	}, summary)
 
 	samples := SampleChanges(planned, options)
@@ -80,7 +80,7 @@ func TestSummarizeImportCountsEveryUnit(t *testing.T) {
 	require.Equal(t, "Avant", samples[2].PreviousTarget)
 
 	var report strings.Builder
-	require.NoError(t, WriteImportReport(&report, planned, issues, options))
+	require.NoError(t, WriteImportReport(&report, planned, issues, options, false))
 	lines := strings.Split(strings.TrimSpace(report.String()), "\r\n")
 	require.Len(t, lines, 8)
 	require.Equal(t, "4,updated,,en,fr,Changed,Après,Avant", lines[4])
@@ -98,7 +98,7 @@ func TestSummarizeImportAddModeKeepsExistingTranslations(t *testing.T) {
 	planned := PlanImportActions([]Candidate{summaryUnit(1, "fr", "Same", "Pareil"), summaryUnit(2, "fr", "Kept", "Après")}, nil, bySource)
 	summary := SummarizeImport(planned, nil, options)
 	require.Equal(t, 1, summary.Unchanged)
-	require.Equal(t, []SkippedUnits{{Reason: "source_exists", Units: 1}}, summary.SkippedReasons)
+	require.Equal(t, []SkippedUnits{{Reason: "source_exists", Units: 1, Rows: []int{2}}}, summary.SkippedReasons)
 }
 
 func TestParsersReportUnitsWithoutText(t *testing.T) {
@@ -112,4 +112,17 @@ func TestParsersReportUnitsWithoutText(t *testing.T) {
 	candidates, issues := ParseCSV("en,fr\nOne,Un\nTwo,\n")
 	require.Len(t, candidates, 1)
 	require.Equal(t, 3, *issues[0].UnitIndex)
+}
+
+func TestSkippedRowsAreCappedAndListedOnce(t *testing.T) {
+	summary := ImportSummary{}
+	summary.Skip("missing_text", "", 1, 7)
+	summary.Skip("missing_text", "", 1, 7)
+	for row := range 200 {
+		summary.Skip("repeated_in_file", "", 1, row)
+	}
+	require.Equal(t, SkippedUnits{Reason: "missing_text", Units: 2, Rows: []int{7}}, summary.SkippedReasons[0])
+	require.Equal(t, 200, summary.SkippedReasons[1].Units)
+	require.Len(t, summary.SkippedReasons[1].Rows, maxSkippedRows)
+	require.Equal(t, 202, summary.Skipped)
 }
