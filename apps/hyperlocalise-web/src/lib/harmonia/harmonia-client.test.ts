@@ -16,6 +16,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import {
   FOCUS_INTERVAL_MS,
   HarmoniaClient,
+  STABLE_AFTER_MS,
   type EditsState,
   type ScopeView,
 } from "./harmonia-client";
@@ -145,6 +146,7 @@ afterEach(() => {
   sockets.length = 0;
   vi.unstubAllGlobals();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 async function connect(instance: HarmoniaClient) {
@@ -895,4 +897,69 @@ it("says when the connection is down, and tries again as soon as the network is 
   await vi.waitFor(() => expect(sockets).toHaveLength(3));
   sockets[2].welcome();
   await vi.waitFor(() => expect(edits.mock.lastCall![0].connection).toBe("online"));
+});
+
+it("settles an edit and stays connected when the browser cannot store the rows", async () => {
+  const full = new DOMException("Full", "QuotaExceededError");
+  vi.spyOn(IndexedDbReplica.prototype, "store").mockRejectedValue(full);
+  const instance = client();
+  const { last } = follow(instance);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [keyRecord("a"), record("a", "A", 1)]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  await instance.saveTranslation(scope, "a", "mine", BigInt(1));
+  answer(socket, { case: "applied", value: { version: BigInt(2) } });
+  await vi.waitFor(() => expect(applied).toHaveBeenCalledTimes(1));
+  expect(last().rows.get("a")).toMatchObject({ text: "mine", version: BigInt(2) });
+  expect(edits.mock.lastCall![0]).toMatchObject({ pending: [], connection: "online" });
+  expect((await new IndexedDbReplica().queue(owner)).edits).toEqual([]);
+  expect(errors).toHaveBeenCalledWith(full);
+  expect(sockets).toHaveLength(1);
+});
+
+it("goes on with the next edit when the browser cannot take a confirmed one off the queue", async () => {
+  const instance = client();
+  const { last } = follow(instance);
+  const socket = await connect(instance);
+  sendSnapshot(socket, [keyRecord("a"), record("a", "A", 1)]);
+  await vi.waitFor(() => expect(last().status).toBe("live"));
+  await instance.saveTranslation(scope, "a", "one", BigInt(1));
+  await instance.saveTranslation(scope, "a", "two", BigInt(1));
+  vi.spyOn(IndexedDbReplica.prototype, "settle").mockRejectedValue(
+    new DOMException("Full", "QuotaExceededError"),
+  );
+  answer(socket, { case: "applied", value: { version: BigInt(2) } });
+  await vi.waitFor(() => expect(socket.messages("push")).toHaveLength(2));
+  expect(socket.messages("push")[1].mutations[0]).toMatchObject({
+    baseVersion: BigInt(2),
+    intent: { value: { text: "two" } },
+  });
+  answer(socket, { case: "applied", value: { version: BigInt(3) } });
+  await vi.waitFor(() => expect(edits.mock.lastCall![0].pending).toEqual([]));
+  expect(sockets).toHaveLength(1);
+});
+
+it("waits longer each time a connection is lost right after it opened", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  vi.spyOn(Math, "random").mockReturnValue(1);
+  const instance = client();
+  follow(instance);
+  (await connect(instance)).close();
+  await vi.advanceTimersByTimeAsync(500);
+  await vi.waitFor(() => expect(sockets).toHaveLength(2));
+  await vi.waitFor(() => expect(sockets[1].messages("hello")).toHaveLength(1));
+  sockets[1].welcome();
+  await vi.waitFor(() => expect(sockets[1].messages("subscribe")).toHaveLength(1));
+  sockets[1].close();
+  expect(edits.mock.lastCall![0].connection).toBe("offline");
+
+  // One that lasted starts from the shortest wait again.
+  instance.wake();
+  await vi.waitFor(() => expect(sockets).toHaveLength(3));
+  await vi.waitFor(() => expect(sockets[2].messages("hello")).toHaveLength(1));
+  sockets[2].welcome();
+  await vi.waitFor(() => expect(sockets[2].messages("subscribe")).toHaveLength(1));
+  await vi.advanceTimersByTimeAsync(STABLE_AFTER_MS);
+  sockets[2].close();
+  expect(edits.mock.lastCall![0].connection).toBe("connecting");
 });
