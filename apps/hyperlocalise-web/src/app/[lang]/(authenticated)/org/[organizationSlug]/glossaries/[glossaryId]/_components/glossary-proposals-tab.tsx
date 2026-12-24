@@ -25,7 +25,11 @@ import { readableEnumLabel } from "@/components/glossary/glossary-term-property-
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { useRangeSelection } from "@/hooks/use-range-selection";
+import { DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -134,12 +138,21 @@ export function GlossaryProposalsTab({
     onSettled: () => invalidateGlossaryContents(queryClient, organizationSlug, glossaryId),
   });
 
-  const toggle = (termId: string) =>
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      if (!next.delete(termId)) next.add(termId);
-      return next;
-    });
+  const selectAll = () => setSelectedIds(new Set(proposals.map(({ termId }) => termId)));
+  const clearSelection = () => setSelectedIds(new Set());
+  const select = useRangeSelection({
+    ids: proposals.map(({ termId }) => termId),
+    selectedCount: selected.length,
+    onSelect: (termIds, checked) =>
+      setSelectedIds((current) => {
+        const next = new Set(current);
+        for (const termId of termIds) {
+          if (checked) next.add(termId);
+          else next.delete(termId);
+        }
+        return next;
+      }),
+  });
 
   if (proposalsQuery.isPending) {
     return (
@@ -179,58 +192,10 @@ export function GlossaryProposalsTab({
   const termIds = selected.map(({ termId }) => termId);
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="1.5u"
-      aria-labelledby="glossary-proposals-heading"
-    >
+    <Rows tagName="section" spacing="1.5u" aria-labelledby="glossary-proposals-heading">
       <VisuallyHidden tagName="h2" id="glossary-proposals-heading">
         <FormattedMessage {...messages.heading} />
       </VisuallyHidden>
-      {selected.length > 0 ? (
-        <Box
-          display="flex"
-          flexWrap="wrap"
-          alignY="center"
-          spacing="1u"
-          borderRadius="medium"
-          border="standard"
-          borderTone="primary"
-          background="primary"
-          paddingX="1.5u"
-          paddingY="1u"
-          textSize="small"
-        >
-          <Text tagName="span" weight="medium" size="inherit" role="status">
-            <FormattedMessage {...messages.selected} values={{ count: selected.length }} />
-          </Text>
-          <Button type="button" variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
-            <FormattedMessage {...messages.clearSelection} />
-          </Button>
-          <Row spacing="1u" pushToEnd alignY="center" width="auto">
-            <GlossaryProposalRejectPopover
-              count={selected.length}
-              disabled={review.isPending}
-              trigger={
-                <Button type="button" variant="outline" size="sm">
-                  <FormattedMessage {...messages.rejectSelected} />
-                </Button>
-              }
-              onReject={(rejection) => review.mutate({ termIds, decision: "reject", ...rejection })}
-            />
-            <Button
-              type="button"
-              size="sm"
-              disabled={review.isPending}
-              onClick={() => review.mutate({ termIds, decision: "approve" })}
-            >
-              <FormattedMessage {...messages.approveSelected} />
-            </Button>
-          </Row>
-        </Box>
-      ) : null}
-
       <Table minWidth="xlarge" frame="outline">
         <TableHeader>
           <TableRow>
@@ -238,11 +203,8 @@ export function GlossaryProposalsTab({
               <TableHead width="icon">
                 <Checkbox
                   checked={allSelected || (selected.length > 0 && "indeterminate")}
-                  onCheckedChange={() =>
-                    setSelectedIds(
-                      allSelected ? new Set() : new Set(proposals.map(({ termId }) => termId)),
-                    )
-                  }
+                  disabled={review.isPending}
+                  onCheckedChange={allSelected ? clearSelection : selectAll}
                   aria-label={intl.formatMessage(messages.selectAll)}
                 />
               </TableHead>
@@ -268,7 +230,10 @@ export function GlossaryProposalsTab({
                   <TableCell>
                     <Checkbox
                       checked={isSelected}
-                      onCheckedChange={() => toggle(proposal.termId)}
+                      disabled={review.isPending}
+                      onCheckedChange={(checked, { shiftKey }) =>
+                        select(proposal.termId, checked === true, shiftKey)
+                      }
                       aria-label={intl.formatMessage(messages.selectTerm, {
                         term: proposal.term,
                       })}
@@ -382,7 +347,35 @@ export function GlossaryProposalsTab({
           <FormattedMessage {...messages.loadMore} />
         </Button>
       ) : null}
-    </Box>
+      {canReview ? (
+        <SelectionBar
+          count={selected.length}
+          total={proposals.length}
+          scope={proposalsQuery.hasNextPage ? "loaded" : "list"}
+          onSelectAll={selectAll}
+          onClear={clearSelection}
+          busy={review.isPending}
+        >
+          <SelectionBarAction
+            icon={<DoneIcon />}
+            tone="success"
+            onClick={() => review.mutate({ termIds, decision: "approve" })}
+          >
+            <FormattedMessage {...messages.approveSelected} />
+          </SelectionBarAction>
+          <GlossaryProposalRejectPopover
+            count={selected.length}
+            disabled={review.isPending}
+            trigger={
+              <SelectionBarAction icon={<FailedIcon />} tone="critical" opensMenu>
+                <FormattedMessage {...messages.rejectSelected} />
+              </SelectionBarAction>
+            }
+            onReject={(rejection) => review.mutate({ termIds, decision: "reject", ...rejection })}
+          />
+        </SelectionBar>
+      ) : null}
+    </Rows>
   );
 }
 

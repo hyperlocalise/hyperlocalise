@@ -13,12 +13,11 @@
 "use client";
 
 import { useIntl } from "react-intl";
-import { CaretDownIcon } from "@phosphor-icons/react";
 
 import { LinearTeamMenu } from "@/components/linear/linear-team-menu";
 import { linearTeamMenuMessages } from "@/components/linear/linear-team-menu.messages";
 import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
-import { Button } from "@/components/ui/button";
+import { SelectionBarAction } from "@/components/ui/selection-bar";
 import type { LinearTeamOption } from "@/lib/go-svc/go-svc-dev-tools-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-limits";
@@ -62,16 +61,13 @@ export function QaSendToLinearMenu({
       }
       onSend={send}
       trigger={({ sending }) => (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
+        <SelectionBarAction
+          icon={<IssueTrackerIcon tracker="linear" />}
+          opensMenu
           disabled={disabled || sending || findingIds.length === 0}
         >
-          <IssueTrackerIcon tracker="linear" />
           {intl.formatMessage(messages.trigger)}
-          <CaretDownIcon data-icon="inline-end" />
-        </Button>
+        </SelectionBarAction>
       )}
     />
   );

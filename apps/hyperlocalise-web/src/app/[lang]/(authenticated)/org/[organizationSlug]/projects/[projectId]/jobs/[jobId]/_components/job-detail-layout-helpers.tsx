@@ -29,13 +29,14 @@ import {
 } from "@phosphor-icons/react";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { LanguageList } from "@/components/ui/language";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { isAgentAssignedJob, readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider-live";
 
+import { JOB_STATUS_KINDS } from "../../../../../jobs/_components/job-status-kind";
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import {
   formatReadinessProgress,
@@ -77,20 +78,6 @@ export type JobDetailTaskLayoutInput = {
   inputPayload?: unknown;
   ownerUserId?: string | null;
 };
-
-function statusTone(status: JobDetailRecord["status"]) {
-  switch (status) {
-    case "succeeded":
-      return "success";
-    case "failed":
-      return "destructive";
-    case "queued":
-    case "waiting_for_review":
-      return "warning";
-    default:
-      return "info";
-  }
-}
 
 const JOB_KIND_LABELS: Record<string, MessageDescriptor> = {
   translation: messages.kindTranslation,
@@ -239,9 +226,9 @@ export function jobDetailTaskProperties(
       icon: CheckCircleIcon,
       label: intl.formatMessage(messages.labelStatus),
       value: (
-        <Badge intent={statusTone(input.status)} appearance="muted">
+        <StatusBadge status={JOB_STATUS_KINDS[input.status]}>
           {intl.formatMessage(getJobDisplayStatusMessage(input))}
-        </Badge>
+        </StatusBadge>
       ),
     },
     // Without progress data or a provider status the row would only repeat Status.

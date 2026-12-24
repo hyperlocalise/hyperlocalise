@@ -77,11 +77,6 @@ export const customerIoConnectionPanelMessages = defineMessages({
     id: "7Yw00ajLfm",
     description: "Button label while the Customer.io connection is being saved",
   },
-  savedToast: {
-    defaultMessage: "Customer.io connection saved.",
-    id: "ZYJ/Beaygk",
-    description: "Toast after the Customer.io API key and region are saved",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the Customer.io connection.",
     id: "K+v64yzXqn",
@@ -101,11 +96,6 @@ export const customerIoConnectionPanelMessages = defineMessages({
     defaultMessage: "Disconnecting…",
     id: "OscDGYHTPM",
     description: "Disconnect button label while Customer.io is being disconnected",
-  },
-  disconnectedToast: {
-    defaultMessage: "Customer.io disconnected.",
-    id: "uT4xUx84dP",
-    description: "Toast after Customer.io is disconnected",
   },
   disconnectFailed: {
     defaultMessage: "Couldn't disconnect Customer.io.",

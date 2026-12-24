@@ -35,6 +35,7 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyMuted } from "@/components/ui/typography";
@@ -57,6 +58,8 @@ type IntegrationRowProps = {
   isLast?: boolean;
   loadFailed?: boolean;
   failure?: ReactNode;
+  /** The `markAt()` of `useDoneMark`, for what changes the whole row, such as Disconnected. */
+  done?: ReactNode;
   children?: ReactNode;
 };
 
@@ -73,6 +76,7 @@ export function IntegrationRowFrame({
   showPanel,
   loadFailed = false,
   failure,
+  done,
   children,
 }: {
   open: boolean;
@@ -89,6 +93,8 @@ export function IntegrationRowFrame({
   loadFailed?: boolean;
   /** The `notice` of `useFailureNotice`. Shown under the panel's buttons, or under a closed row. */
   failure?: ReactNode;
+  /** The `markAt()` of `useDoneMark`, for what changes the whole row, such as Disconnected. */
+  done?: ReactNode;
   children?: ReactNode;
 }) {
   return (
@@ -108,10 +114,14 @@ export function IntegrationRowFrame({
             </Box>
           </ItemMedia>
           <ItemContent>
-            <ItemTitle>
-              {name}
-              {nameExtra}
-            </ItemTitle>
+            {/* On a phone the mark goes under a longer name instead of squeezing it. */}
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+              <ItemTitle>
+                {name}
+                {nameExtra}
+              </ItemTitle>
+              {done}
+            </Row>
             <ItemDescription>
               {loadFailed ? (
                 <Text tagName="span" size="inherit" tone="critical">
@@ -156,6 +166,7 @@ export function IntegrationRow({
   isLoading = false,
   loadFailed,
   failure,
+  done,
   children,
 }: IntegrationRowProps) {
   const showPanel = Boolean(action === "manage" && children);
@@ -171,6 +182,7 @@ export function IntegrationRow({
       description={description}
       loadFailed={loadFailed}
       failure={failure}
+      done={done}
       showPanel={showPanel}
       action={
         isLoading && (action === "connect" || action === "manage") ? (
@@ -231,6 +243,8 @@ type CollapsibleIntegrationRowProps = {
   isLast?: boolean;
   loadFailed?: boolean;
   failure?: ReactNode;
+  /** The `markAt()` of `useDoneMark`, for what changes the whole row, such as Disconnected. */
+  done?: ReactNode;
   children?: ReactNode;
 };
 
@@ -245,6 +259,7 @@ export function CollapsibleIntegrationRow({
   isLoading = false,
   loadFailed,
   failure,
+  done,
   children,
 }: CollapsibleIntegrationRowProps) {
   const showPanel = userIsAdmin || isConnected;
@@ -260,6 +275,7 @@ export function CollapsibleIntegrationRow({
       description={description}
       loadFailed={loadFailed}
       failure={failure}
+      done={done}
       showPanel={showPanel}
       action={
         isLoading && showPanel ? (

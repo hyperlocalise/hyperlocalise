@@ -17,8 +17,9 @@ import { useMemo, useState } from "react";
 import { siGmail } from "simple-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 
 import { emailIntegrationRowMessages } from "./email-integration-row.messages";
@@ -28,6 +29,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
@@ -70,6 +72,7 @@ export function EmailIntegrationRow({
 }: EmailIntegrationRowProps) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const [expanded, setExpanded] = useState(false);
   const { data: emailAgent, isPending: isLoading, isError } = useEmailAgentState(organizationSlug);
   const updateEmailAgentState = useUpdateEmailAgentState(organizationSlug);
@@ -80,16 +83,10 @@ export function EmailIntegrationRow({
     failure.clear();
     try {
       await updateEmailAgentState.mutateAsync(enabled);
-      toast.success(
-        intl.formatMessage(
-          enabled
-            ? emailIntegrationRowMessages.enabledToast
-            : emailIntegrationRowMessages.disabledToast,
-        ),
-      );
       if (enabled) {
         setExpanded(true);
       }
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     } catch {
       failure.show(intl.formatMessage(emailIntegrationRowMessages.updateFailedToast));
     }
@@ -114,6 +111,8 @@ export function EmailIntegrationRow({
       iconMuted={!hasAddress}
       action={action}
       failure={failure.notice}
+      // Turning it off can close the row, and takes the switch away with it.
+      done={action === "manage" ? null : done.markAt()}
       expanded={expanded}
       onExpandedChange={setExpanded}
       onConnect={() => void toggleEnabled(true)}
@@ -130,14 +129,19 @@ export function EmailIntegrationRow({
               </TypographyP>
             </Column>
             <Column width="content">
-              <Switch
-                checked={emailAgent?.enabled ?? false}
-                onCheckedChange={toggleEnabled}
-                aria-label={intl.formatMessage(
-                  emailIntegrationRowMessages.enableEmailAgentAriaLabel,
-                )}
-                disabled={isLoading || isError || updateEmailAgentState.isPending || !userCanManage}
-              />
+              <Row spacing="1u" alignY="center" width="auto">
+                {done.markAt()}
+                <Switch
+                  checked={emailAgent?.enabled ?? false}
+                  onCheckedChange={toggleEnabled}
+                  aria-label={intl.formatMessage(
+                    emailIntegrationRowMessages.enableEmailAgentAriaLabel,
+                  )}
+                  disabled={
+                    isLoading || isError || updateEmailAgentState.isPending || !userCanManage
+                  }
+                />
+              </Row>
             </Column>
           </Columns>
         </Box>

@@ -107,7 +107,7 @@ export const Features: Story = {
   ),
 };
 
-/** The job board sets the icon of a status. Colour comes from the place that shows it. */
+/** The circle fills as work moves on. `StatusBadge` and `StatusMark` add the color. */
 export const Statuses: Story = {
   render: () => (
     <IconList
@@ -117,7 +117,7 @@ export const Statuses: Story = {
         named("NeedsReviewIcon", "Needs review"),
         named("DoneIcon", "Done"),
         named("FailedIcon", "Failed"),
-        named("CancelledIcon", "Cancelled"),
+        named("CancelledIcon", "Cancelled, skipped or off"),
         named("OverdueIcon", "Overdue"),
         named("UrgentIcon", "Urgent"),
         named("ProblemIcon", "A problem to fix"),

@@ -64,7 +64,7 @@ function WordsWithVariants({ words: initialWords, canEdit, loadError = null }: A
           )
         }
         matchCasePending={false}
-        moveLocales={[]}
+        moveLocales={["de-DE", "fr-FR"]}
         onBulkDelete={async () => {}}
         onBulkMove={async () => {}}
         bulkPending={null}
@@ -118,6 +118,20 @@ export const Table: Story = {
       id: `word-${index}`,
       word: `${WORDS[index % WORDS.length]!.word}${index}`,
     })),
+  },
+};
+
+export const SelectedRows: Story = {
+  args: Table.args,
+  play: async ({ canvas, userEvent }) => {
+    // The first checkbox selects every word shown.
+    const rows = await canvas.findAllByRole("checkbox");
+    await userEvent.click(rows[1]!);
+    await userEvent.keyboard("{Shift>}");
+    await userEvent.click(rows[4]!);
+    await userEvent.keyboard("{/Shift}");
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await expect(bar.getByText("4 selected")).toBeInTheDocument();
   },
 };
 

@@ -92,7 +92,7 @@ import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shar
 import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
 import {
   getSegmentStatusMessage,
-  QueueStatusDot,
+  SegmentStatusMark,
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
 } from "@/components/content-editor/segment/content-editor-segment-status";
@@ -505,7 +505,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       <TooltipTrigger
         render={<span className="flex h-(--editor-line-height) items-center justify-center" />}
       >
-        <QueueStatusDot status={segment.status} />
+        <SegmentStatusMark status={segment.status} />
       </TooltipTrigger>
       {/* Plain text: a dark tooltip around coloured pills reads as noise. */}
       <TooltipContent>

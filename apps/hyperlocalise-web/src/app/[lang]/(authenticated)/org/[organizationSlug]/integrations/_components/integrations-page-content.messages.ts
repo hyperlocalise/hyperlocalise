@@ -149,41 +149,6 @@ export const integrationsPageContentMessages = defineMessages({
     id: "tSnciLV1cq",
     description: "Tooltip when another TMS provider blocks connecting this one",
   },
-  externalTmsConnectedToast: {
-    defaultMessage: "{displayName} connected",
-    id: "V1BIkH6W+O",
-    description: "Toast after connecting an external TMS provider",
-  },
-  crowdinPatSavedConnectTokenToast: {
-    defaultMessage: "{displayName} saved. Connect your Crowdin token to continue.",
-    id: "/0FWG2SoFG",
-    description: "Toast after saving Crowdin PAT settings when user token is still required",
-  },
-  settingsSavedToast: {
-    defaultMessage: "{displayName} settings saved",
-    id: "nDPeOs1MH9",
-    description: "Toast after saving TMS OAuth or PAT settings",
-  },
-  crowdinOAuthSavedConnectAccountToast: {
-    defaultMessage: "{displayName} saved. Connect your Crowdin account to continue.",
-    id: "C+9nUAd/Jd",
-    description: "Toast after saving Crowdin OAuth app when user OAuth is still required",
-  },
-  phraseOAuthSavedConnectAccountToast: {
-    defaultMessage: "{displayName} saved. Connect your Phrase account to continue.",
-    id: "C7FCjLc6gc",
-    description: "Toast after saving Phrase OAuth app when user OAuth is still required",
-  },
-  lokaliseOAuthSavedConnectAccountToast: {
-    defaultMessage: "{displayName} saved. Connect your Lokalise account to continue.",
-    id: "4DV7znCLLI",
-    description: "Toast after saving Lokalise OAuth app when user OAuth is still required",
-  },
-  providerDisconnectedToast: {
-    defaultMessage: "Provider disconnected",
-    id: "rO3KPnsZEO",
-    description: "Toast after disconnecting an external TMS provider",
-  },
   disconnect: {
     defaultMessage: "Disconnect",
     id: "PJoDNnwjRj",

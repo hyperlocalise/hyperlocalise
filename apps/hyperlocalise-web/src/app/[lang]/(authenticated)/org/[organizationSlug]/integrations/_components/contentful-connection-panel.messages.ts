@@ -30,37 +30,6 @@ export const contentfulConnectionPanelMessages = defineMessages({
     id: "utAG9YIcrf",
     description: "Fallback error when saving a Contentful connection fails",
   },
-  connectionSavedToast: {
-    defaultMessage: "Contentful connection saved",
-    id: "V8Rg1mvKHG",
-    description: "Toast after successfully saving a Contentful connection",
-  },
-  webhookRegisteredToastTitle: {
-    defaultMessage: "Contentful webhook registered",
-    id: "IypYQDIY3f",
-    description: "Toast title when a Contentful webhook is created",
-  },
-  webhookRegisteredToastDescription: {
-    defaultMessage:
-      "Hyperlocalise created the Contentful webhook automatically. Save the secret below if you need to re-register manually.",
-    id: "ZNrsvoazsU",
-    description: "Toast description when a Contentful webhook is created",
-  },
-  webhookSyncedToastTitle: {
-    defaultMessage: "Contentful webhook synced",
-    id: "W3/qvnQA3o",
-    description: "Toast title when an existing Contentful webhook is updated",
-  },
-  webhookSyncedToastDescription: {
-    defaultMessage: "Hyperlocalise updated the Contentful webhook configuration.",
-    id: "Oiey9nLAFp",
-    description: "Toast description when an existing Contentful webhook is updated",
-  },
-  webhookNeedsAttentionToastTitle: {
-    defaultMessage: "Contentful webhook needs attention",
-    id: "dJURPyuGPM",
-    description: "Toast title when Contentful webhook registration failed",
-  },
   tokenGuidance: {
     defaultMessage:
       "Use a Content Management API personal access token from Contentful Settings → Content management tokens. Do not use Content Delivery or Preview API keys. Those are read-only and cannot write draft translations or register webhooks.",
@@ -199,6 +168,13 @@ export const contentfulConnectionPanelMessages = defineMessages({
     id: "hj7GTNbnw4",
     description: "Displays the Contentful webhook signing secret",
   },
+  webhookSecretHint: {
+    defaultMessage:
+      "Copy this secret now if you may need to register the webhook yourself. It goes away when you leave this page.",
+    id: "7+ucDbMnoM",
+    description:
+      "Note under the Contentful webhook secret, which only shows right after the first save",
+  },
   lastDeliveryAt: {
     defaultMessage: "Last delivery: {timestamp}",
     id: "5KdZWVlAAs",
@@ -245,11 +221,6 @@ export const contentfulConnectionPanelMessages = defineMessages({
     id: "CiBKr6nQgL",
     description:
       "Explains what happens after the Contentful connection is removed. The name is the display name of the connection",
-  },
-  disconnectedToast: {
-    defaultMessage: "Contentful disconnected.",
-    id: "8aMOjFzauD",
-    description: "Toast after the Contentful connection was removed",
   },
   disconnectFailed: {
     defaultMessage: "Couldn't disconnect Contentful.",

@@ -138,7 +138,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`language.stories.tsx`](apps/hyperlocalise-web/src/components/ui/language.stories.tsx).
   <!-- 2026-12-24: "Language we want flag for color cue, add tickets for disabling flag due to cultural politics later" (HL-2383, HL-2382) -->
 
-- **A feature or status has one icon, the same one everywhere. Take it from [`app-icons`](apps/hyperlocalise-web/src/components/ui/app-icons.ts): the left menu sets the icon of a feature, and the job board sets the icon of a status. Lightning means automations and nothing else. An icon must not already mean something else to most people: a question mark means help, a seal means a verified account, and signal waves mean live.**
+- **A feature or status has one icon, the same one everywhere. Take it from [`app-icons`](apps/hyperlocalise-web/src/components/ui/app-icons.ts): the left menu sets the icon of a feature. Lightning means automations and nothing else. An icon must not already mean something else to most people: a question mark means help, a seal means a verified account, and signal waves mean live.**
   Why: people learn an icon in the menu, then look for it on the page. A second icon for the same thing, or a second meaning for the same icon, sends them to the wrong place.
   Not for: icons people pick for themselves, such as project and column icons.
   Lint: `hyperlocalise/one-icon-per-meaning`. It also stops near twins, such as two gears or two padlocks, and says which one to use.
@@ -152,6 +152,24 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/one-changed-text`.
   Example: [`changed-text.stories.tsx`](apps/hyperlocalise-web/src/components/ui/changed-text.stories.tsx).
   <!-- 2026-12-24: "Work on all 5 separately", about five patterns without one shared rule; this is the third -->
+
+- **A status is a pale badge with its circle and its word: [`StatusBadge`](apps/hyperlocalise-web/src/components/ui/status-badge.tsx). Say what the status means, and the badge picks the look. The circle fills as work moves on.**
+
+  | Kind      | Looks like                 | Means                                  | Such as                              |
+  | --------- | -------------------------- | -------------------------------------- | ------------------------------------ |
+  | `queued`  | Grey, dashed circle        | Not started                            | Queued, Draft, Untranslated          |
+  | `running` | Blue, half full            | Moving by itself, or being worked on   | Running, Processing                  |
+  | `waiting` | Amber, three quarters full | Waits for a person                     | Needs review, Not verified           |
+  | `problem` | Amber, exclamation mark    | Went partly wrong                      | Partly imported, Out of date         |
+  | `failed`  | Red, cross                 | Went wrong                             | Failed, Rejected                     |
+  | `done`    | Green, check               | Went well, or is on                    | Completed, Approved, Live, Connected |
+  | `stopped` | Grey, minus                | Over or off                            | Cancelled, Skipped, Revoked          |
+
+  Where a row is too narrow for a word, such as the content editor's compact view, `StatusMark` shows the circle alone and the word on hover. Never a solid badge, and never colour alone.
+  Why: "Succeeded" was blue on one page and green on another. One look lets people read a list by colour, and the circle says the same to people who can't tell the colours apart.
+  Not for: a kind of thing, a count or a priority (`Badge`), and rows in a [`StatusPanel`](#progress-and-waiting).
+  Example: the Kinds story in [`status-badge.stories.tsx`](apps/hyperlocalise-web/src/components/ui/status-badge.stories.tsx).
+  <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384) -->
 
 - **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
   Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
@@ -199,9 +217,25 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/failure-message-opening`.
   <!-- 2026-12-24: "any more components design languages we should consider", then "Work on all 5 separately" about the five proposed -->
 
-- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it. A toast is for a success, for Undo, and for a failure whose place on the page is gone.**
+- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it.**
   Why: a toast leaves before a translator deep in a string has looked up, and takes the reason with it.
   <!-- 2026-12-24: same request -->
+
+- **A success shows where people acted, in one or two words with a green icon, and goes after two seconds.**
+  - A switch, a setting or a field that saves itself: "Saved" beside it, with [`useDoneMark`](apps/hyperlocalise-web/src/components/ui/done-mark.tsx).
+  - A Save button: the button says "Saved" itself, at the same width, with `done` on [`Button`](apps/hyperlocalise-web/src/components/ui/button.tsx).
+  - Something added to a list: its new row is tinted, says "Added" and scrolls into view.
+  - Something removed: "Removed" in the place it was, with Undo when it can come back. Undo has no timer: it stays until people leave or change the list.
+  - Work that goes on after the click: its own line in the list or history straight away, with a `Spinner`, which then becomes the result.
+
+  A next step, a warning or a value to copy is not a success message. Keep it on the page until it is no longer needed.
+  Why: people are looking at the control they pressed. A message in the corner makes them look away, and is gone if they don't.
+  Example: [`email-integration-row.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/email-integration-row.tsx) for a switch, and [`semrush-connection-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/semrush-connection-panel.tsx) for a list.
+  <!-- 2026-12-24: "it's anti pattern to have toast appear elsewhere rather at the action", then "Build as proposed" -->
+
+- **Use a toast only when the place is gone: Undo after its page closed, a result people need now on another page, or a shortcut that changed something out of view. Show one at a time, with a button or a link, and never make it the only place for the news.**
+  Why: when toasts are rare, the one that appears gets read.
+  <!-- 2026-12-24: "Use toast sparely" -->
 
 - **In the content editor, show everything a translator needs to decide without a click: QA results, glossary terms and definitions, TM matches, context. What they read is dark text, and what they press for every string ("Use", "Fix") looks like a button.**
   Why: translators have these panels open all day, and a hidden or faint detail costs them time on every string.
@@ -229,6 +263,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: people learn one place and one order for every list. A bar above the list would push the rows down under the pointer, just as people go for the next checkbox.
   Not for: the content editor, where selecting is a mode of its own toolbar.
   Example: the Under A List story in [`selection-bar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/selection-bar.stories.tsx).
+  Lint: `hyperlocalise/no-hand-made-selection-bar`.
   <!-- 2026-12-24: "Work on all 5 separately", about five suggestions, the fourth being one bar for selected rows; and "we almost always want to have color cue, icon/emoji with text to provide quick glance" -->
 - **Offer dates as Today, Last 7 days and Last 30 days before custom dates. Keep the period itself in the link, and turn it into a day with [`firstDayOf`](apps/hyperlocalise-web/src/lib/time-zone/date-periods.ts) only when asking the server.**
   Why: a link or a saved view with "Last 7 days" should still mean the last 7 days next week.

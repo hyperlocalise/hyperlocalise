@@ -175,16 +175,6 @@ export const glossaryFindTermsMessages = defineMessages({
     id: "pNQ9rWa6y2",
     description: "Checkbox that selects one found term",
   },
-  selected: {
-    defaultMessage: "{count, plural, one {# term selected} other {# terms selected}}",
-    id: "tewL334ELF",
-    description: "How many found terms are selected",
-  },
-  clearSelection: {
-    defaultMessage: "Clear",
-    id: "cjyed4Yduw",
-    description: "Button that clears the selection",
-  },
   add: {
     defaultMessage: "Add",
     id: "g7Kovm0Omc",
@@ -196,8 +186,8 @@ export const glossaryFindTermsMessages = defineMessages({
     description: "Screen reader label of the button that adds a found term to the glossary",
   },
   addSelected: {
-    defaultMessage: "Add selected",
-    id: "Y4SHx+rOl8",
+    defaultMessage: "Add",
+    id: "XEngb/tkBl",
     description: "Button that adds the selected terms to the glossary",
   },
   ignore: {
@@ -211,8 +201,8 @@ export const glossaryFindTermsMessages = defineMessages({
     description: "Screen reader label of the button that hides a found term from later searches",
   },
   ignoreSelected: {
-    defaultMessage: "Ignore selected",
-    id: "2a9c5Jhpla",
+    defaultMessage: "Ignore",
+    id: "6uCVCfQ6me",
     description: "Button that hides the selected terms from later searches",
   },
   added: {

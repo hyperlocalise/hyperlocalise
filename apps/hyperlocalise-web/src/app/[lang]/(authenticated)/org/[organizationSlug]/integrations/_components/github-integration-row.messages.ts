@@ -152,26 +152,6 @@ export const githubIntegrationRowMessages = defineMessages({
     id: "Co6OZgcHjk",
     description: "Empty state when repository search returns no results",
   },
-  repositoryListRefreshedToast: {
-    defaultMessage: "GitHub repository list refreshed",
-    id: "YfETsADG9Z",
-    description: "Toast after syncing the GitHub repository list",
-  },
-  enabledRepositoriesUpdatedToast: {
-    defaultMessage: "Enabled repositories updated",
-    id: "zM/fYyJiHY",
-    description: "Toast after updating enabled GitHub repositories",
-  },
-  disconnectedToast: {
-    defaultMessage: "GitHub disconnected",
-    id: "3ml8Juvu7i",
-    description: "Toast after disconnecting GitHub",
-  },
-  connectedToast: {
-    defaultMessage: "GitHub connected",
-    id: "pj6HuYI/BY",
-    description: "Toast after returning from successful GitHub App installation",
-  },
   installUrlFailedToast: {
     defaultMessage: "Couldn't create the GitHub install link",
     id: "YcIlBenYq8",

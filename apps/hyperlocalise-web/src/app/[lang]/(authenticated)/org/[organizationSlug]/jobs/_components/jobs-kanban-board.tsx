@@ -12,16 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  CancelledIcon,
-  DoneIcon,
-  FailedIcon,
-  InProgressIcon,
-  NeedsReviewIcon,
-  OverdueIcon,
-  ProblemIcon,
-  QueuedIcon,
-} from "@/components/ui/app-icons";
+import { OverdueIcon, ProblemIcon } from "@/components/ui/app-icons";
+import { STATUS_STYLES } from "@/components/ui/status-badge";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +23,6 @@ import {
   ClockIcon,
   DotsThreeCircleIcon,
   type IconProps,
-  type IconWeight,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -56,6 +47,7 @@ import {
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
+import { JOB_STATUS_KINDS } from "./job-status-kind";
 import {
   formatJobKind,
   formatJobTime,
@@ -83,62 +75,32 @@ export type ColumnKey = KanbanStatus | "other";
 
 type ColumnStyle = {
   icon: ComponentType<IconProps>;
-  iconWeight: IconWeight;
   iconClassName: string;
   accentClassName: string;
   countIntent: SemanticIntent;
 };
+
+function jobStatusStyle(status: KanbanStatus) {
+  const { icon, iconClassName, intent } = STATUS_STYLES[JOB_STATUS_KINDS[status]];
+  return { icon, iconClassName, countIntent: intent };
+}
 
 /*
  * Only the columns that need a person (review, failed) get a tinted surface, so attention
  * lands there first. Every status also carries a distinct icon so color is never the only cue.
  */
 export const columnStyles: Record<ColumnKey, ColumnStyle> = {
-  queued: {
-    icon: QueuedIcon,
-    iconWeight: "bold",
-    iconClassName: "text-neutral",
-    accentClassName: "border-t-neutral",
-    countIntent: "neutral",
-  },
-  running: {
-    icon: InProgressIcon,
-    iconWeight: "fill",
-    iconClassName: "text-info",
-    accentClassName: "border-t-info",
-    countIntent: "info",
-  },
+  queued: { ...jobStatusStyle("queued"), accentClassName: "border-t-neutral" },
+  running: { ...jobStatusStyle("running"), accentClassName: "border-t-info" },
   waiting_for_review: {
-    icon: NeedsReviewIcon,
-    iconWeight: "bold",
-    iconClassName: "text-warning",
+    ...jobStatusStyle("waiting_for_review"),
     accentClassName: "border-t-warning",
-    countIntent: "warning",
   },
-  failed: {
-    icon: FailedIcon,
-    iconWeight: "fill",
-    iconClassName: "text-destructive",
-    accentClassName: "border-t-destructive",
-    countIntent: "destructive",
-  },
-  succeeded: {
-    icon: DoneIcon,
-    iconWeight: "fill",
-    iconClassName: "text-success",
-    accentClassName: "border-t-success",
-    countIntent: "success",
-  },
-  cancelled: {
-    icon: CancelledIcon,
-    iconWeight: "bold",
-    iconClassName: "text-subtle-foreground",
-    accentClassName: "border-t-neutral-border",
-    countIntent: "neutral",
-  },
+  failed: { ...jobStatusStyle("failed"), accentClassName: "border-t-destructive" },
+  succeeded: { ...jobStatusStyle("succeeded"), accentClassName: "border-t-success" },
+  cancelled: { ...jobStatusStyle("cancelled"), accentClassName: "border-t-neutral-border" },
   other: {
     icon: DotsThreeCircleIcon,
-    iconWeight: "bold",
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
     countIntent: "neutral",
@@ -490,7 +452,7 @@ function CollapsedColumnRail({
         style.accentClassName,
       )}
     >
-      <Icon className={cn("size-4", style.iconClassName)} weight={style.iconWeight} />
+      <Icon className={cn("size-4", style.iconClassName)} />
       <Badge intent={style.countIntent} appearance="muted" size="sm" numeric="tabular">
         {count}
       </Badge>
@@ -545,7 +507,7 @@ function BoardColumn({
         paddingTop="1u"
         paddingBottom="1u"
       >
-        <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
+        <Icon className={cn("size-4 shrink-0", style.iconClassName)} />
         <Title tagName="h2" lineClamp={1} typographyRole="group-title" tone="content">
           {label}
         </Title>
@@ -615,7 +577,7 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
           style.accentClassName,
         )}
       >
-        <Icon className={cn("size-4", style.iconClassName)} weight={style.iconWeight} />
+        <Icon className={cn("size-4", style.iconClassName)} />
         <Skeleton shape="round" height={4} width={5} />
       </div>
     );
@@ -637,7 +599,7 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
         paddingTop="1u"
         paddingBottom="1u"
       >
-        <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
+        <Icon className={cn("size-4 shrink-0", style.iconClassName)} />
         <Text tagName="span" size="small" weight="medium" tone="content">
           {label}
         </Text>

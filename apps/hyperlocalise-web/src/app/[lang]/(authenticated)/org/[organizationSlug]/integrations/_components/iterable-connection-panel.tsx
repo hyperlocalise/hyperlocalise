@@ -16,8 +16,9 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Box } from "@/components/ui/layout/box";
@@ -54,6 +55,7 @@ export function IterableConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const apiKeyFieldId = useId();
@@ -114,7 +116,7 @@ export function IterableConnectionPanel({
       setApiKey("");
       setSelectedRegion(null);
       setExpanded(false);
-      toast.success(intl.formatMessage(iterableConnectionPanelMessages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(iterableConnectionPanelMessages.disconnectFailed), error);
@@ -142,7 +144,7 @@ export function IterableConnectionPanel({
           queryKey: ["iterable", organizationSlug],
         }),
       ]);
-      toast.success(intl.formatMessage(iterableConnectionPanelMessages.savedToast));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => {
       failure.show(intl.formatMessage(iterableConnectionPanelMessages.saveFailed), error);
@@ -170,6 +172,7 @@ export function IterableConnectionPanel({
       }
       loadFailed={statusQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/iterable-logo.png"} />}
       isConnected={isConnected}
       userIsAdmin={userCanManage}
@@ -259,6 +262,7 @@ export function IterableConnectionPanel({
             <Button
               type="button"
               pending={saveConnection.isPending}
+              done={done.labelAt("save")}
               pendingLabel={<FormattedMessage {...iterableConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {

@@ -17,8 +17,9 @@ import { TrashIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { siSemrush } from "simple-icons";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -77,6 +78,7 @@ export function SemrushConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const connectionsQuery = useSemrushConnections(organizationSlug);
   const [expanded, setExpanded] = useState(false);
@@ -111,11 +113,11 @@ export function SemrushConnectionPanel({
       }
       return response.json();
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(semrushConnectionPanelMessages.saveSucceeded));
+    onSuccess: async ({ semrushConnection }) => {
       setAdding(false);
       setForm(emptyForm());
       await queryClient.invalidateQueries({ queryKey: ["semrush-connections", organizationSlug] });
+      done.show(intl.formatMessage(doneMarkMessages.added), semrushConnection.id);
     },
     onError: (error) => {
       failure.show(intl.formatMessage(semrushConnectionPanelMessages.saveFailed), error);
@@ -144,8 +146,8 @@ export function SemrushConnectionPanel({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(semrushConnectionPanelMessages.deleteSucceeded));
       await queryClient.invalidateQueries({ queryKey: ["semrush-connections", organizationSlug] });
+      done.show(intl.formatMessage(doneMarkMessages.removed));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(semrushConnectionPanelMessages.deleteFailed), error);
@@ -178,6 +180,7 @@ export function SemrushConnectionPanel({
       }
       loadFailed={connectionsQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<SimpleBrandIcon icon={siSemrush} colored={isConnected} />}
       isConnected={isConnected}
       userIsAdmin={!disabled}
@@ -193,6 +196,7 @@ export function SemrushConnectionPanel({
               <Box
                 tagName="li"
                 key={connection.id}
+                background={done.labelAt(connection.id) ? "positive" : undefined}
                 display="flex"
                 flexWrap="wrap"
                 alignY="center"
@@ -214,6 +218,7 @@ export function SemrushConnectionPanel({
                   </Text>
                 </Box>
                 <Row spacing="1u" alignY="center" width="auto">
+                  {done.markAt(connection.id)}
                   {connection.enabled ? (
                     <Badge variant="secondary">
                       <FormattedMessage {...semrushConnectionPanelMessages.enabled} />

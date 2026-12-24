@@ -16,8 +16,9 @@ import { useState } from "react";
 import { TrashIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -76,6 +77,7 @@ export function ZernioConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const connectionsQuery = useZernioConnections(organizationSlug);
   const [expanded, setExpanded] = useState(false);
@@ -110,11 +112,11 @@ export function ZernioConnectionPanel({
       }
       return response.json();
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(zernioConnectionPanelMessages.saveSucceeded));
+    onSuccess: async ({ zernioConnection }) => {
       setAdding(false);
       setForm(emptyForm());
       await queryClient.invalidateQueries({ queryKey: ["zernio-connections", organizationSlug] });
+      done.show(intl.formatMessage(doneMarkMessages.added), zernioConnection.id);
     },
     onError: (error) => {
       failure.show(intl.formatMessage(zernioConnectionPanelMessages.saveFailed), error);
@@ -143,8 +145,8 @@ export function ZernioConnectionPanel({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(zernioConnectionPanelMessages.deleteSucceeded));
       await queryClient.invalidateQueries({ queryKey: ["zernio-connections", organizationSlug] });
+      done.show(intl.formatMessage(doneMarkMessages.removed));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(zernioConnectionPanelMessages.deleteFailed), error);
@@ -177,6 +179,7 @@ export function ZernioConnectionPanel({
       }
       loadFailed={connectionsQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<IntegrationLogo src="/images/zernio-logo.svg" muted={!isConnected} />}
       isConnected={isConnected}
       userIsAdmin={!disabled}
@@ -192,6 +195,7 @@ export function ZernioConnectionPanel({
               <Box
                 tagName="li"
                 key={connection.id}
+                background={done.labelAt(connection.id) ? "positive" : undefined}
                 display="flex"
                 flexWrap="wrap"
                 alignY="center"
@@ -213,6 +217,7 @@ export function ZernioConnectionPanel({
                   </Text>
                 </Box>
                 <Row spacing="1u" alignY="center" width="auto">
+                  {done.markAt(connection.id)}
                   {connection.enabled ? (
                     <Badge variant="secondary">
                       <FormattedMessage {...zernioConnectionPanelMessages.enabled} />

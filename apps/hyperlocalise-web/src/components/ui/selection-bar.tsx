@@ -16,6 +16,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button, ButtonChevron } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
 import { OperationProgress, type OperationProgressProps } from "@/components/ui/operation-progress";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
@@ -40,6 +41,8 @@ export type SelectionBarProps = {
   total: number;
   /** What `total` counts, when that is not the whole list. */
   scope?: keyof typeof selectAllMessages;
+  /** For a selection that also holds rows from other pages: whether the rows here are all in it. */
+  allSelected?: boolean;
   onSelectAll: () => void;
   /** Also runs on Escape. */
   onClear: () => void;
@@ -64,6 +67,7 @@ export function SelectionBar({
   count,
   total,
   scope = "list",
+  allSelected = count >= total,
   onSelectAll,
   onClear,
   progress = null,
@@ -76,7 +80,6 @@ export function SelectionBar({
   const barRef = useRef<HTMLDivElement>(null);
   const cameFromRef = useRef<HTMLElement | null>(null);
   const locked = busy || progress !== null;
-  const allSelected = count >= total;
 
   const clear = () => {
     // The bar goes away, so focus goes back to the row it came from instead of the top of the page.
@@ -167,9 +170,9 @@ export function SelectionBar({
                 <FormattedMessage {...messages.clear} />
               </Button>
               {note ? (
-                <Text tagName="span" size="xsmall" tone="subtle">
+                <Box textSize="xsmall" textTone="subtle">
                   {note}
-                </Text>
+                </Box>
               ) : null}
             </div>
           ) : null}
