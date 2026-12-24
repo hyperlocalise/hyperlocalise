@@ -1,0 +1,128 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { defineMessages } from "react-intl";
+
+export const jobReferenceFilesMessages = defineMessages({
+  title: {
+    defaultMessage: "Reference files",
+    id: "q6yNOB5/af",
+    description:
+      "Heading over the files a manager gives the people doing a job to read, such as a brief. They are not translated",
+  },
+  description: {
+    defaultMessage: "To read, not to translate. Every step of this job has them.",
+    id: "LP/K+ove4E",
+    description:
+      "Under the Reference files heading on a job's page. Steps are the tasks that follow each other, such as translate and proofread",
+  },
+  add: {
+    defaultMessage: "Add reference files",
+    id: "hZ/OUgolgG",
+    description: "Button that opens the file picker to add files for people to read with a job",
+  },
+  adding: {
+    defaultMessage: "Adding files",
+    id: "9eIM8pkDxq",
+    description: "On the button while reference files upload to a job",
+  },
+  addedBy: {
+    defaultMessage: "{size}, added by {name}",
+    id: "AGXXbHojvR",
+    description: "Under a reference file's name: its size and who added it",
+  },
+  download: {
+    defaultMessage: "Download {name}",
+    id: "N1zj2mLZCT",
+    description: "Label for screen readers on the button that downloads a reference file",
+  },
+  loadFailed: {
+    defaultMessage: "Couldn't load the reference files.",
+    id: "qZMsPFUR9r",
+    description: "Error on a job's page",
+  },
+  uploadFailed: {
+    defaultMessage: "Couldn't upload {name}. Try again.",
+    id: "D+CaMRx8rL",
+    description: "Error after a reference file did not upload. {name} is the file's name",
+  },
+  addFailed: {
+    defaultMessage: "Couldn't add {name} to the job. Try again.",
+    id: "X6wb+esaBQ",
+    description: "Error after a reference file uploaded but was not added to the job",
+  },
+  downloadFailed: {
+    defaultMessage: "Couldn't download {name}. Try again.",
+    id: "xAKpfDQs87",
+    description: "Error after a reference file did not download",
+  },
+  removeFailed: {
+    defaultMessage: "Couldn't remove {name}. Try again.",
+    id: "QQBMXvNFOw",
+    description: "Error after a reference file was not removed from a job",
+  },
+  removeTitle: {
+    defaultMessage: "Remove {name}?",
+    id: "K3ljAqYY/a",
+    description: "Title of the dialog that confirms removing a reference file from a job",
+  },
+  removeDescription: {
+    defaultMessage: "It's removed from every step of this job. You can't undo this.",
+    id: "zIWA2UOkMP",
+    description: "Text of the dialog that confirms removing a reference file from a job",
+  },
+  removeConfirm: {
+    defaultMessage: "Remove file",
+    id: "ULbw4vbSFq",
+    description: "Button that confirms removing a reference file from a job",
+  },
+  cancel: {
+    defaultMessage: "Cancel",
+    id: "JdvmgT8lUQ",
+    description: "Button that closes the dialog and keeps the reference file",
+  },
+  notAttached: {
+    defaultMessage:
+      "{count, plural, one {{name} was not added to the jobs. Add it on each job's page.} other {# reference files were not added to the jobs. Add them on each job's page.}}",
+    id: "8BGyKmSttR",
+    description:
+      "Warning after New job made the jobs but could not add some of the reference files. {name} is the name of the only one",
+  },
+  added: {
+    defaultMessage: "{count, plural, one {Reference file added} other {# reference files added}}",
+    id: "1GceDZJe9e",
+    description: "Toast after reference files were added to a job",
+  },
+  addedSome: {
+    defaultMessage: "{succeeded} of {total} reference files added.",
+    id: "3SlJpMZ5JU",
+    description: "Toast when some reference files were not added. A Try again button follows",
+  },
+  addedNone: {
+    defaultMessage:
+      "Couldn't add {count, plural, one {the reference file} other {# reference files}}.",
+    id: "jdHFOoiZJ8",
+    description: "Toast when no reference file was added. A Try again button follows",
+  },
+  addStopped: {
+    defaultMessage: "Stopped. {succeeded} of {total} reference files added.",
+    id: "93/nUXn/Nz",
+    description: "Toast after the person stops adding reference files part way",
+  },
+  uploadStopped: {
+    defaultMessage: "Stopped. No jobs were created.",
+    id: "03pVSV+psv",
+    description: "Toast after the person stops while New job still uploads the reference files",
+  },
+});

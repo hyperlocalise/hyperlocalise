@@ -25,11 +25,16 @@ const MAX_SEARCH_LOCALES = 50;
 /** A single letter starts the name of too many languages to mean one. */
 const MIN_LANGUAGE_NAME_LENGTH = 2;
 
+/** The common languages, also without a region: a TMS often says only `de`. */
+const SEARCHABLE_LOCALES = [
+  ...new Set(COMMON_LOCALES.flatMap((locale) => [locale.split("-")[0]!, locale])),
+];
+
 /** The languages whose name has a word that starts with this text, such as "germ" for German. */
 export function localesNamed(
   search: string,
   displayName: (locale: string) => string,
-  locales: readonly string[] = COMMON_LOCALES,
+  locales: readonly string[] = SEARCHABLE_LOCALES,
 ) {
   const text = search.trim().toLocaleLowerCase();
   if (text.length < MIN_LANGUAGE_NAME_LENGTH) return [];

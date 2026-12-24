@@ -81,31 +81,36 @@ export const RowMenu: Story = {
 };
 
 /** Every filter can be combined with the others, and with the search. */
-export const Filters: Story = {
+export const Filtered: Story = {
   args: {
     memories: translationMemoriesFixture.slice(1, 2),
     sourceCounts: { native: 0, external_tms: 1 },
     filters: {
       ...memoryLibraryFixture.filters,
       searchQuery: "french",
-      providerFilter: "phrase",
+      projectFilter: "project-1",
       syncFilter: "synced",
       accessFilter: "view",
     },
     hasActiveFilters: true,
-    activeFilterCount: 3,
   },
   play: async ({ canvas, args, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Filters" }));
-    const popover = within(await screen.findByRole("dialog"));
-    for (const name of ["Used in project", "Provider", "Sync", "Your access"]) {
-      await expect(popover.getByRole("combobox", { name })).toBeInTheDocument();
-    }
-    await expect(popover.getByText("1 memory matches")).toBeInTheDocument();
-    await userEvent.click(popover.getByRole("switch", { name: "Has drafts to review" }));
+    await expect(canvas.getByText("1 memory matches")).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", { name: "Used in project: Product website. Change" }),
+    ).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Sync filter" }));
+    await expect(args.onFiltersChange).toHaveBeenCalledWith({ syncFilter: "all" });
+
+    await userEvent.click(canvas.getByRole("button", { name: "Filter 3" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /^Provider/ }));
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "Phrase" }));
+    await expect(args.onFiltersChange).toHaveBeenCalledWith({ providerFilter: "phrase" });
+    await userEvent.click(await screen.findByRole("menuitem", { name: /^Drafts/ }));
+    await userEvent.click(
+      await screen.findByRole("menuitemradio", { name: "Has drafts to review" }),
+    );
     await expect(args.onFiltersChange).toHaveBeenCalledWith({ draftsOnly: true });
-    await userEvent.click(popover.getByRole("button", { name: "Clear filters" }));
-    await expect(args.onClearFilters).toHaveBeenCalledTimes(1);
   },
 };
 
@@ -229,6 +234,7 @@ export const TmsProjectNeeded: Story = {
     totals: { ...memoryLibraryFixture.totals, leavesOutProvider: true },
     liveProviderKind: "lokalise",
     providerKinds: ["lokalise"],
+    tmsProjects: { options: [{ id: "tms-1", name: "Mobile app" }], loading: false },
     needsTmsProject: true,
   },
   play: async ({ canvas }) => {

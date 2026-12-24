@@ -103,6 +103,40 @@ func TestCreateMemoryExportQueuesAttempt(t *testing.T) {
 	require.Equal(t, "csv", stored["format"])
 }
 
+func TestCreateMemorySelectionExport(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	publisher := &recordingMemoryInterchangePublisher{}
+	api.interchange = publisher
+	id := scope.MustMemory(t, "", "Product TM")
+	path := scope.OrgPath("/translation-memories/" + id + "/entries/export/selection")
+	entryID := "11111111-1111-4111-8111-11111111111a"
+
+	for _, body := range []string{
+		`{}`, `{"entryIds":[]}`, `{"entryIds":["x"]}`, `{"filters":{"unknown":"x"}}`, `{"filters":{"reviewStatus":"x"}}`,
+		`{"entryIds":["` + entryID + `"],"filters":{}}`,
+	} {
+		rec := memoryRequest(api, scope, "POST", path+"?format=csv", body)
+		require.Equal(t, http.StatusBadRequest, rec.Code, body)
+	}
+	require.Empty(t, publisher.messages)
+
+	export := func(query, body string) map[string]any {
+		t.Helper()
+		rec := memoryRequest(api, scope, "POST", path+query, body)
+		require.Equal(t, http.StatusAccepted, rec.Code, rec.Body.String())
+		message := publisher.messages[len(publisher.messages)-1]
+		// An older worker refuses this version instead of exporting the whole memory.
+		require.Equal(t, 2, message.SchemaVersion)
+		var options map[string]any
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select options from memory_import_attempts where id=$1`, message.AttemptID).Scan(&options))
+		return options
+	}
+	options := export("?format=xliff&reviewStatus=approved&targetLocale=ja&filters=x", `{"entryIds":["`+strings.ToUpper(entryID)+`","`+entryID+`"]}`)
+	require.Equal(t, map[string]any{"format": "xliff", "reviewStatus": "all", "entryIds": []any{entryID}}, options)
+	options = export("?format=csv", `{"filters":{"search":" sign in ","targetLocale":"fr-FR"}}`)
+	require.Equal(t, map[string]any{"format": "csv", "reviewStatus": "all", "filters": map[string]any{"search": "sign in", "targetLocale": "fr-FR"}}, options)
+}
+
 func TestCreateMemoryExportRejectsInvalidFormat(t *testing.T) {
 	api, scope := memoryTestAPI(t, "admin")
 	api.interchange = &recordingMemoryInterchangePublisher{}

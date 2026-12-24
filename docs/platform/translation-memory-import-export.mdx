@@ -39,12 +39,14 @@ With a header row that has the four required columns, columns can be in any orde
 You can upload a file when you create a workspace memory, or import into an existing memory you can edit.
 
 1. Open **Translation Memories**.
-2. Choose **Import file** to create a memory from a file, or open a memory and choose **Import**. When you import into an existing memory, choose:
+2. Choose **Import file** to create a memory from a file, or open a memory and choose **Import**. Hyperlocalise reads the file and opens the import's page. Nothing is saved until step 5.
+3. Under **Languages in this file**, check each language with its number of units, and choose:
+   - **Save as**: the locale its units are saved in, or **Skip this language**. A language without a region, such as `fr`, starts with the locale the memory or your projects already use.
    - **Imported entries**: **Need review** (default) or **Approved**. A unit whose file marks it pending or rejected keeps that stricter status. Entries that need review show up straight away as matches in the content editor, marked **Needs review**, so translators can reuse them. Pre-translation, automatic approval and AI suggestions use approved entries only.
-   - **When an entry already exists**: **Keep existing** (default) skips units whose source the memory already has, unless the unit's `tuid` identifies that entry. **Overwrite** replaces the existing translation. Overwritten entries get the import's review status again. With **Keep existing**, each unit skipped because the memory has a different translation of its source is listed as a `source_exists_with_different_translation` warning in the import report, so you can re-import with **Overwrite**.
-3. The import runs a background **preview** and opens a report with counts, sample entries, and diagnostics.
-4. Review the report, then choose **Import entries** to write the segments into the memory. Until you confirm, nothing is applied.
-5. If the report shows a size or entry limit, split the file into smaller batches and import each batch separately.
+   - **When an entry already exists**, for a memory with entries: **Keep existing** (default) skips units whose source the memory already has, unless the unit's `tuid` identifies that entry. **Overwrite** replaces the existing translation. Overwritten entries get the import's review status again.
+4. Choose **Preview import**. The page shows how many units are new, updated, unchanged and skipped, why units are skipped, and sample changes. **Download full report** gives a CSV file with every change. To choose again, use **Back to languages**.
+5. Choose **Import entries** to save the changes, or **Cancel import** to save nothing. If you cancel the import of a memory that you made from the file, the empty memory is removed too.
+6. If the report shows a size or entry limit, split the file into smaller batches and import each batch separately.
 
 ### Problems the import report explains
 
@@ -70,7 +72,7 @@ If past translations exist only as files, such as a manual in English and in Fre
    - Use **Join with the pair below** where one file splits a text that the other keeps together.
    - Pairs marked **Check** may not belong together, or have text on one side only. They start unselected. Choose **To check** to see only those.
 5. Choose **Imported entries** and **When an entry already exists**, as for any import, then choose **Import entries**.
-6. Review the import report, and choose **Import entries** there to save them.
+6. Review the changes, and choose **Import entries** there to save them.
 
 | Files | How they are paired |
 | ----- | ------------------- |
@@ -105,6 +107,8 @@ The workspace uses the most recently updated TMS credential; the request must na
 4. Pick a **source** and **target** locale.
 5. Under **Include**, choose the optional details: **Keys**, **Context**, **Project**, **Author**, and **Dates**. Keep **Keys** and **Context** if you plan to import the file again, so entries are recognized instead of duplicated.
 6. Check the estimated number of entries, then choose **Download locale pair** or **Download all locales**. XLIFF is available for a locale pair only.
+
+To export some entries, select them in the entry list and choose **Export selected**. After **Select all matching entries**, the file holds every match, also on other pages. The file has the entries' own status, and downloads by itself. The delete dialog offers the same export, so you can keep a copy first.
 
 Limits to know about:
 

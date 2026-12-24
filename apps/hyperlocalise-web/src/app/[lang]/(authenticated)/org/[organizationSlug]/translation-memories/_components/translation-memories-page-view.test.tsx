@@ -121,7 +121,7 @@ describe("TranslationMemoriesPageView", () => {
       "aria-pressed",
       "true",
     );
-    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
     expect(screen.getByText("No translation memories match your filters.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clear filters" })).toBeInTheDocument();
     expect(screen.getByText("1 workspace · 2 provider-managed")).toBeInTheDocument();

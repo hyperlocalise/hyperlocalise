@@ -17,7 +17,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -72,11 +72,13 @@ import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.message
 import { chooseListFilter } from "../helpers/list-filters";
 import {
   chooseLocale,
+  downloadSelection,
   entryButton,
   entryCheckbox,
   entryRow,
   memoryMenuButton,
   openMemoryPage,
+  readMemoryContent,
   type SeedEntry,
   seedEntries,
   snapshotEntries,
@@ -114,6 +116,16 @@ function selectionButton(page: Page, name: string) {
   return page
     .getByRole("region", { name: uiText(listMessages.selectionBarLabel), exact: true })
     .getByRole("button", { name, exact: true });
+}
+
+/** The names of the buttons in that bar. */
+async function selectionActions(page: Page) {
+  const bar = page.getByRole("region", {
+    name: uiText(listMessages.selectionBarLabel),
+    exact: true,
+  });
+  await bar.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  return (await bar.getByRole("button").allTextContents()).map((name) => name.trim());
 }
 
 /** Waits for the message the app shows after a bulk action. */
@@ -477,6 +489,125 @@ describe("translation memory entries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.review.draft
+  it(
+    "HL-1639: returns approved entries to draft, and changes nothing when one was edited meanwhile",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Log out", targetText: "Se déconnecter" },
+        { sourceText: "Log in", targetText: "Se connecter" },
+        { sourceText: "Save changes", targetText: "Enregistrer" },
+      ]);
+
+      await openMemoryPage(page, slug, memory.id);
+      await tickEntries(page, ["Log out", "Save changes"]);
+      // Someone else saves an entry after this page read it.
+      await db
+        .update(schema.memoryEntries)
+        .set({ targetText: "Quitter", version: 2 })
+        .where(eq(schema.memoryEntries.id, entryIds[0]!));
+      const edited = await snapshotEntries(memory.id);
+      const returnToDraft = selectionButton(page, uiText(listMessages.returnSelectedToDraft));
+      const refused = page.waitForResponse((response) =>
+        response.url().endsWith("/entries/bulk-review"),
+      );
+      await returnToDraft.click();
+      expect((await refused).status()).toBe(409);
+      expect(await snapshotEntries(memory.id)).toEqual(edited);
+
+      await openMemoryPage(page, slug, memory.id);
+      await tickEntries(page, ["Log out", "Save changes"]);
+      await returnToDraft.click();
+      await waitForToast(page, uiText(listMessages.bulkReturnedToDraft, { count: 2 }));
+      const after = await snapshotEntries(memory.id);
+      expect(entryIds.map((id) => after[id]?.reviewStatus)).toEqual([
+        "pending",
+        "approved",
+        "pending",
+      ]);
+      expect(after[entryIds[0]!]?.targetText).toBe("Quitter");
+      expect(after[entryIds[1]!]).toEqual(edited[entryIds[1]!]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.export.selected
+  it(
+    "HL-1639: exports the ticked entries, and before a delete every entry that matches on every page",
+    async () => {
+      const page = getE2ePage();
+      const matching = PAGE_SIZE + 5;
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        ...Array.from({ length: matching }, (_, index) => ({
+          sourceText: `Invoice line ${index + 1}`,
+          targetText: `Ligne de facture ${index + 1}`,
+          // The file holds every status, because a person chose the entries.
+          reviewStatus: index % 2 === 0 ? ("approved" as const) : ("pending" as const),
+        })),
+        { sourceText: "Receipt total", targetText: "Total du reçu" },
+        { sourceText: "Receipt date", targetText: "Date du reçu", reviewStatus: "rejected" },
+      ]);
+      const before = await snapshotEntries(memory.id);
+      const content = await readMemoryContent(memory.id);
+
+      await openMemoryPage(page, slug, memory.id);
+      await waitForShownCount(page, { shown: PAGE_SIZE, total: matching + 2 });
+      const searchLabel = uiText(listMessages.searchLabel);
+      await page.getByRole("button", { name: searchLabel, exact: true }).click();
+      const search = page.getByRole("searchbox", { name: searchLabel, exact: true });
+      await search.fill("Receipt");
+      await waitForShownCount(page, { shown: 2, total: 2 });
+      await tickEntries(page, ["Receipt date"]);
+      await selectionButton(page, uiText(listMessages.exportSelected)).click();
+      expect(await downloadSelection(page, "csv", 1)).toEqual(
+        content.filter(({ sourceText }) => sourceText === "Receipt date"),
+      );
+
+      await search.fill("Invoice line");
+      await waitForShownCount(page, { shown: PAGE_SIZE, total: matching });
+      await page
+        .getByRole("checkbox", { name: uiText(listMessages.selectAllAria), exact: true })
+        .click();
+      await selectionButton(
+        page,
+        uiText(listMessages.selectAllMatching, { count: matching }),
+      ).click();
+      await selectionButton(
+        page,
+        uiText(listMessages.deleteSelectedCount, { count: matching }),
+      ).click();
+      const deleteDialog = page.getByRole("alertdialog", {
+        name: uiText(listMessages.confirmBulkDeleteTitle, { count: matching }),
+        exact: true,
+      });
+      await deleteDialog
+        .getByText(
+          uiText(listMessages.deleteScope, {
+            count: matching,
+            total: matching,
+            locales: uiText(listMessages.deleteScopeAllLocales),
+          }),
+          { exact: true },
+        )
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await deleteDialog
+        .getByRole("button", { name: uiText(listMessages.exportSelected), exact: true })
+        .click();
+      expect(await downloadSelection(page, "tmx", matching)).toEqual(
+        content.filter(({ sourceText }) => sourceText.startsWith("Invoice line")),
+      );
+      expect(await snapshotEntries(memory.id), "an export changes nothing").toEqual(before);
+
+      // The delete dialog is back, for the same entries.
+      await confirmDelete(page, matching);
+      expect(await snapshotEntries(memory.id)).toEqual(
+        without(before, entryIds.slice(0, matching)),
+      );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey tm.tidy
   it(
     "HL-1662: cleans up rejected entries and entries that copy the source, as many as the dialog says",
@@ -601,15 +732,98 @@ describe("translation memory entries", () => {
 
       const after = await snapshotEntries(memory.id);
       expect(entryIds.map((id) => [after[id]?.targetText, after[id]?.reviewStatus])).toEqual([
-        ["Ouvrir votre sac", "approved"],
+        // Changed wording waits for a review, whatever the state was.
+        ["Ouvrir votre sac", "pending"],
         ["sac vide", "pending"],
         ["Panieriste", "approved"],
         ["Enregistrer", "approved"],
-        ["Ancien sac", "rejected"],
+        ["Ancien sac", "pending"],
       ]);
       expect(entryIds.slice(2, 4).map((id) => after[id])).toEqual(
         entryIds.slice(2, 4).map((id) => before[id]),
       );
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.replace.both
+  it(
+    "HL-1640: replaces a name in both texts of one language, and leaves placeholders and newer edits alone",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Open Acme", targetText: "Ouvrir Acme" },
+        // The name is in a placeholder too, so the entry stays as it is.
+        { sourceText: "Acme: {Acme}", targetText: "Acme : {Acme}" },
+        { sourceText: "Pay with Acme", targetText: "Payer avec Acme" },
+        { sourceText: "Open Acme", targetText: "Acme öffnen", targetLocale: "de-DE" },
+        { sourceText: "Save changes", targetText: "Enregistrer" },
+      ]);
+      const before = await snapshotEntries(memory.id);
+
+      await openMemoryPage(page, slug, memory.id);
+      const openPreview = async () => {
+        await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.findReplaceAction));
+        const dialog = page.getByRole("dialog", {
+          name: uiText(replaceMessages.title),
+          exact: true,
+        });
+        await textField(dialog, uiText(replaceMessages.findLabel)).fill("Acme");
+        await textField(dialog, uiText(replaceMessages.replaceLabel)).fill("Nova");
+        await dialog
+          .getByRole("button", { name: uiText(replaceMessages.fieldBoth), exact: true })
+          .click();
+        await chooseLocale(dialog, uiText(replaceMessages.localeLabel), "fr-FR");
+        await dialog
+          .getByRole("button", { name: uiText(replaceMessages.find), exact: true })
+          .click();
+        for (const text of ["Open Nova", "Ouvrir Nova"]) {
+          await dialog.getByText(text, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+        }
+        await dialog
+          .getByText(uiText(replaceMessages.previewSkippedMarkup, { count: 1 }), { exact: true })
+          .waitFor({ state: "visible" });
+        return dialog;
+      };
+
+      let dialog = await openPreview();
+      await dialog
+        .getByRole("button", { name: uiText(replaceMessages.cancel), exact: true })
+        .click();
+      await dialog.waitFor({ state: "hidden" });
+      await waitForSettledPage(page);
+      expect(await snapshotEntries(memory.id), "cancelling changes nothing").toEqual(before);
+
+      dialog = await openPreview();
+      // Someone else saves one of the two entries after the preview.
+      await db
+        .update(schema.memoryEntries)
+        .set({ targetText: "Régler avec Acme", version: 2, updatedAt: sql`clock_timestamp()` })
+        .where(eq(schema.memoryEntries.id, entryIds[2]!));
+      const edited = await snapshotEntries(memory.id);
+      await dialog
+        .getByRole("button", { name: uiText(replaceMessages.replace, { count: 2 }), exact: true })
+        .click();
+      await waitForToast(page, uiText(replaceMessages.replaced, { count: 1 }));
+
+      const after = await snapshotEntries(memory.id);
+      expect(after[entryIds[0]!]).toMatchObject({
+        sourceText: "Open Nova",
+        targetText: "Ouvrir Nova",
+        reviewStatus: "pending",
+        version: 2,
+      });
+      expect(without(after, [entryIds[0]!])).toEqual(without(edited, [entryIds[0]!]));
+      const events = await db
+        .select({
+          eventType: schema.memoryEntryEvents.eventType,
+          changedFields: schema.memoryEntryEvents.changedFields,
+        })
+        .from(schema.memoryEntryEvents)
+        .where(eq(schema.memoryEntryEvents.memoryId, memory.id));
+      expect(events).toEqual([
+        { eventType: "updated", changedFields: ["sourceText", "targetText", "reviewStatus"] },
+      ]);
     },
     TEST_TIMEOUT_MS,
   );
@@ -785,9 +999,13 @@ describe("translation memory entries", () => {
       };
       const before = await snapshotEntries(memory.id);
 
-      // A translator reads the list, and has nothing to tick or change.
+      // A translator reads the list. Ticked entries can be exported, and not changed.
       const translator = await signInAs("translator");
-      expect(await entryCheckbox(page, "Save changes").count()).toBe(0);
+      await tickEntries(page, ["Save changes"]);
+      expect(await selectionActions(page)).toEqual([
+        uiText(listMessages.clearSelection),
+        uiText(listMessages.exportSelected),
+      ]);
       const details = await openEntryDetails(page, "Save changes");
       await details
         .getByText(uiText(detailMessages.readOnlyNotice), { exact: true })
@@ -848,7 +1066,11 @@ describe("translation memory entries", () => {
       const auth = await openMemoryPage(page, slug, memory.id);
       await entryRow(page, "Save changes").waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await waitForSettledPage(page);
-      expect(await entryCheckbox(page, "Save changes").count()).toBe(0);
+      await tickEntries(page, ["Save changes"]);
+      expect(await selectionActions(page)).toEqual([
+        uiText(listMessages.clearSelection),
+        uiText(listMessages.exportSelected),
+      ]);
       expect(
         await page
           .getByRole("button", { name: uiText(pageMessages.addEntry), exact: true })

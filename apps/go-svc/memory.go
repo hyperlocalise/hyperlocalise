@@ -144,6 +144,7 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+m+"/{memoryId}/entries", owned((*memoryAPI).createMemoryEntryHandler))
 	route("GET "+m+"/{memoryId}/entries/export", owned((*memoryAPI).exportMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries/export", owned((*memoryAPI).createMemoryExportHandler))
+	route("POST "+m+"/{memoryId}/entries/export/selection", owned((*memoryAPI).createMemorySelectionExportHandler))
 	route("POST "+m+"/{memoryId}/entries/import/uploads", owned((*memoryAPI).createMemoryImportUploadHandler))
 	registerAuthenticated(mux, verifier, "POST "+m+"/{memoryId}/entries/align", api.handleWithBodyLimit(memoryAlignBodyLimit, owned((*memoryAPI).alignMemoryFilesHandler)))
 	route("POST "+m+"/{memoryId}/entries/import/from-tms", owned((*memoryAPI).importMemoryFromTMSHandler))

@@ -243,7 +243,10 @@ func recordMemoryImportAttempt(ctx context.Context, tx pgx.Tx, actor principal, 
 	}
 	issues := make([]memoryinterchange.Issue, 0, len(result.Issues))
 	for _, issue := range result.Issues {
-		issues = append(issues, memoryinterchange.Issue(issue))
+		issues = append(issues, memoryinterchange.Issue{
+			Severity: issue.Severity, Code: issue.Code, Message: issue.Message,
+			UnitIndex: issue.UnitIndex, Tuid: issue.Tuid,
+		})
 	}
 	if err := memoryimport.RecordIssues(ctx, tx, attemptID, issues); err != nil {
 		return "", fmt.Errorf("record import diagnostics: %w", err)

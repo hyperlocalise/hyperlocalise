@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import { type JobRow } from "./job-row";
 import { JobsPageView } from "./jobs-page-view";
@@ -125,16 +125,12 @@ export const WorkspaceJobs: Story = {
     const filter = await canvas.findByRole("button", { name: "Filter" });
     await userEvent.click(filter);
     const body = within(canvasElement.ownerDocument.body);
-    const status = await body.findByRole("combobox", { name: "Status" });
-    await expect(status).toHaveTextContent("All status");
-    status.focus();
-    await userEvent.keyboard("{ArrowDown}");
-    await userEvent.click(await body.findByRole("option", { name: "Running" }));
-    await expect(await body.findByRole("combobox", { name: "Status" })).toHaveTextContent(
-      "Running",
-    );
-    await expect(status).toHaveFocus();
-    await userEvent.keyboard("{Escape}");
+    await userEvent.click(await body.findByRole("menuitem", { name: "Status" }));
+    await userEvent.click(await body.findByRole("menuitemradio", { name: "Running" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Status: Running. Change" }),
+    ).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}{Escape}");
     await expect(filter).toHaveFocus();
   },
 };
@@ -162,6 +158,20 @@ function nativeFileJob(id: string, locale: string, overrides: Partial<JobRow> = 
     ...overrides,
   });
 }
+
+export const FilteredJobs: Story = {
+  args: { ...WorkspaceJobs.args, statusFilter: "waiting_for_review", onStatusFilterChange: fn() },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "TMS" }));
+    await expect(
+      await canvas.findByRole("button", { name: /^Status: .*Change$/ }),
+    ).toBeInTheDocument();
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Filter 1" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: /^Status/ }));
+    await expect(await page.findByRole("menuitemradio", { name: "Failed" })).toBeInTheDocument();
+  },
+};
 
 export const MyJobs: Story = {
   args: {

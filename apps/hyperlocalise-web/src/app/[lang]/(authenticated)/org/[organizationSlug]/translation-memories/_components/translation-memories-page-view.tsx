@@ -46,7 +46,12 @@ import {
   type MemoryCreateForm,
   type MemoryLibraryFilters as Filters,
 } from "../store/translation-memories-page-store";
-import { MemoryLibraryFilters } from "./memory-library-filters";
+import {
+  MemoryLibraryActiveFilters,
+  MemoryLibraryFilterMenu,
+  type MemoryLibraryFilterOptions,
+} from "./memory-library-filters";
+import { memoryLibraryFiltersMessages } from "./memory-library-filters.messages";
 import { MemoryLibraryTotals, type MemoryLibraryTotalsState } from "./memory-library-totals";
 import { providerLabel, type MemoryListRow } from "./memory-list";
 import { TranslationMemoriesEmptyState } from "./translation-memories-empty-state";
@@ -70,8 +75,8 @@ export function TranslationMemoriesPageView({
   onFiltersChange,
   onClearFilters,
   hasActiveFilters,
-  activeFilterCount,
   projects,
+  tmsProjects,
   providerKinds,
   allowCreateMemories,
   hasConnectedProvider,
@@ -103,9 +108,9 @@ export function TranslationMemoriesPageView({
   onFiltersChange: (changes: Partial<Filters>) => void;
   onClearFilters: () => void;
   hasActiveFilters: boolean;
-  activeFilterCount: number;
-  projects: readonly { id: string; name: string }[];
-  providerKinds: readonly string[];
+  projects: MemoryLibraryFilterOptions["projects"];
+  tmsProjects: MemoryLibraryFilterOptions["tmsProjects"];
+  providerKinds: MemoryLibraryFilterOptions["providerKinds"];
   allowCreateMemories: boolean;
   hasConnectedProvider: boolean;
   /** The TMS whose memories are read live, or null when none is. */
@@ -129,6 +134,13 @@ export function TranslationMemoriesPageView({
     onRename: onRenameMemory,
     onDelete: onDeleteMemory,
   });
+  const filterOptions: MemoryLibraryFilterOptions = {
+    filters,
+    onChange: onFiltersChange,
+    projects,
+    tmsProjects,
+    providerKinds,
+  };
   const { native, external_tms: external } = sourceCounts;
   const allCount = native === undefined || external === undefined ? undefined : native + external;
   const matchCount =
@@ -207,21 +219,14 @@ export function TranslationMemoriesPageView({
           onChange: (searchQuery) => onFiltersChange({ searchQuery }),
           placeholder: intl.formatMessage(translationMemoriesPageViewMessages.searchPlaceholder),
         }}
-        activeFilterCount={activeFilterCount}
-        filters={
-          <MemoryLibraryFilters
-            organizationSlug={organizationSlug}
-            filters={filters}
-            onChange={onFiltersChange}
-            onClear={onClearFilters}
-            canClear={hasActiveFilters}
-            matchCount={matchCount}
-            projects={projects}
-            providerKinds={providerKinds}
-            live={liveProviderKind !== null}
-          />
+        statusLabel={
+          hasActiveFilters && query.isSuccess && matchCount !== undefined
+            ? intl.formatMessage(memoryLibraryFiltersMessages.matchCount, { count: matchCount })
+            : undefined
         }
+        filters={<MemoryLibraryFilterMenu {...filterOptions} />}
       />
+      <MemoryLibraryActiveFilters {...filterOptions} />
 
       {showFirstRunExplainer ? null : (
         <MemoryLibraryTotals

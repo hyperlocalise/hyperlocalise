@@ -61,18 +61,8 @@ describe("TranslationMemoriesPageStore", () => {
     expect(new TranslationMemoriesPageStore().hasActiveFilters(false)).toBe(false);
   });
 
-  it("counts each filter once, and ignores the sync filter for lists read live", () => {
+  it("ignores the sync filter for lists read live", () => {
     const store = new TranslationMemoriesPageStore();
-    store.changeFilters({
-      sourceFilter: "external_tms",
-      providerFilter: "phrase",
-      syncFilter: "error",
-      accessFilter: "view",
-    });
-    expect(store.activeFilterCount(false)).toBe(3);
-    expect(store.activeFilterCount(true)).toBe(2);
-
-    store.clearFilters();
     store.changeFilters({ syncFilter: "error" });
     expect(store.hasActiveFilters(true)).toBe(false);
     expect(store.hasActiveFilters(false)).toBe(true);

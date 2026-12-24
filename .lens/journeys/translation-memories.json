@@ -61,6 +61,30 @@
           ]
         },
         {
+          "id": "tm.library.find",
+          "title": "Find a memory by language, project, access or drafts",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.library.failed",
+              "title": "The library does not load, and is tried again",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.library.provider",
+          "title": "See the memories of the connected TMS beside your own",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.library.provider.down",
+              "title": "The TMS does not answer",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
           "id": "tm.details",
           "title": "Change a memory's name and description",
           "who": "Manager",
@@ -130,6 +154,21 @@
           "who": "Manager",
           "steps": [
             {
+              "id": "tm.import.languages",
+              "title": "Map or skip each language of the file",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.preview",
+              "title": "See what changes, and go back to the languages",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.cancel",
+              "title": "Cancel before anything is saved",
+              "who": "Manager"
+            },
+            {
               "id": "tm.import.review",
               "title": "Imported entries wait for review",
               "who": "Manager"
@@ -164,6 +203,11 @@
             {
               "id": "tm.export.private",
               "title": "Names of closed projects stay out",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.export.selected",
+              "title": "Export only the selected entries, also before a delete",
               "who": "Manager"
             }
           ]
@@ -214,6 +258,11 @@
               "who": "Reviewer"
             },
             {
+              "id": "tm.review.draft",
+              "title": "Return approved entries to draft",
+              "who": "Reviewer"
+            },
+            {
               "id": "tm.review.roles",
               "title": "Who may review, and who may delete",
               "who": "Reviewer"
@@ -241,7 +290,14 @@
         {
           "id": "tm.replace",
           "title": "Find and replace in many entries",
-          "who": "Manager"
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.replace.both",
+              "title": "In both texts, without touching placeholders or newer edits",
+              "who": "Manager"
+            }
+          ]
         },
         {
           "id": "tm.synced",

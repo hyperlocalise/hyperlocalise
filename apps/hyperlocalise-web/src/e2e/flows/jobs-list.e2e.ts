@@ -18,6 +18,7 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
 import { jobsKanbanBoardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-kanban-board.messages";
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
+import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { jobsListToolbarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-list-toolbar.messages";
 import {
   getJobStatusMessage,
@@ -44,11 +45,11 @@ import {
 } from "../helpers/jobs-list-fixture";
 import {
   chooseStatus,
-  openFilters,
+  toggleFilter,
   searchBox,
   waitForListQuery,
 } from "../helpers/jobs-list-toolbar";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { uiText } from "../helpers/ui-text";
 
 /** Time for the first jobs to arrive from go-svc after the page opens. */
 const LIST_LOAD_TIMEOUT_MS = 30_000;
@@ -99,37 +100,39 @@ function jobsWhere(predicate: (job: SeededListJob) => boolean) {
   return world.jobs.filter(predicate);
 }
 
-async function setAvailableToMe(page: Page, checked: boolean) {
-  const popover = await openFilters(page);
-  await popover
-    .getByRole("checkbox", { name: uiText(jobsListToolbarMessages.availableToMe) })
-    .setChecked(checked);
-  await page.keyboard.press("Escape");
-  await popover.waitFor({ state: "hidden" });
+function toggleAvailableToMe(page: Page) {
+  return toggleFilter(
+    page,
+    uiText(jobsListToolbarMessages.availabilityLabel),
+    uiText(jobsListToolbarMessages.availableToMe),
+  );
 }
 
-function statusChipLabel(status: JobsListStatus) {
-  return uiText(jobsListToolbarMessages.chipStatus, {
-    value: uiText(getJobsStatusFilterMessage(status)),
+/** An active filter below the search. Its button's name holds the field and the value. */
+function activeFilter(page: Page, field: string, value: string) {
+  return page.getByRole("button", {
+    name: uiText(viewToolbarMessages.changeFilter, { field, value }),
+    exact: true,
   });
 }
 
-function searchChipLabel(search: string) {
-  return uiText(jobsListToolbarMessages.chipSearch, { value: search });
+function activeStatus(page: Page, status: JobsListStatus) {
+  return activeFilter(
+    page,
+    uiText(jobsListToolbarMessages.statusLabel),
+    uiText(getJobsStatusFilterMessage(status)),
+  );
 }
 
-function removeChipButton(page: Page, label: string) {
+function removeFilterButton(page: Page, field: string) {
   return page.getByRole("button", {
-    name: uiText(jobsListToolbarMessages.removeChipAriaLabel, { label }),
+    name: uiText(viewToolbarMessages.removeFilter, { field }),
     exact: true,
   });
 }
 
 function clearFiltersButton(page: Page) {
-  return page.getByRole("button", {
-    name: uiText(jobsListToolbarMessages.clearFilters),
-    exact: true,
-  });
+  return page.getByRole("button", { name: uiText(viewToolbarMessages.clearFilters), exact: true });
 }
 
 async function openWorkspaceJobs(page: Page) {
@@ -167,7 +170,7 @@ describe("finding jobs on the jobs list", () => {
     await expectShownJobs(page, [world.titledFileJob]);
     await waitForListQuery(page, { search: world.titledFileName });
 
-    await removeChipButton(page, searchChipLabel(world.titledFileName)).click();
+    await searchBox(page).fill("");
     await expectShownJobs(page, world.jobs);
     await waitForListQuery(page, {});
   }, 120_000);
@@ -182,23 +185,21 @@ describe("finding jobs on the jobs list", () => {
       page,
       jobsWhere((job) => job.status === "failed"),
     );
-    await page.getByText(statusChipLabel("failed"), { exact: true }).waitFor();
+    await activeStatus(page, "failed").waitFor();
 
     await searchBox(page).fill(world.projectB.name);
     await expectShownJobs(
       page,
       jobsWhere((job) => job.status === "failed" && job.project === "b"),
     );
-    await page.getByText(searchChipLabel(world.projectB.name), { exact: true }).waitFor();
     await waitForListQuery(page, { status: "failed", search: world.projectB.name });
 
-    await removeChipButton(page, statusChipLabel("failed")).click();
+    await removeFilterButton(page, uiText(jobsListToolbarMessages.statusLabel)).click();
     await expectShownJobs(
       page,
       jobsWhere((job) => job.project === "b"),
     );
-    await page.getByText(statusChipLabel("failed"), { exact: true }).waitFor({ state: "hidden" });
-    await page.getByText(searchChipLabel(world.projectB.name), { exact: true }).waitFor();
+    await activeStatus(page, "failed").waitFor({ state: "hidden" });
 
     await chooseStatus(page, "succeeded");
     await expectShownJobs(
@@ -216,13 +217,13 @@ describe("finding jobs on the jobs list", () => {
     const page = getE2ePage();
     await openWorkspaceJobs(page);
 
-    await setAvailableToMe(page, true);
+    await toggleAvailableToMe(page);
     await expectShownJobs(page, [world.openTask]);
-    const availableLabel = uiText(jobsListToolbarMessages.availableToMe);
-    await removeChipButton(page, availableLabel).waitFor();
+    const availability = uiText(jobsListToolbarMessages.availabilityLabel);
+    await activeFilter(page, availability, uiText(jobsListToolbarMessages.availableToMe)).waitFor();
     await waitForListQuery(page, { available: "1" });
 
-    await removeChipButton(page, availableLabel).click();
+    await removeFilterButton(page, availability).click();
     await expectShownJobs(page, world.jobs);
     await waitForListQuery(page, {});
   }, 120_000);
@@ -344,8 +345,8 @@ describe("finding jobs on the jobs list", () => {
       await target.getByTestId("page-jobs").waitFor({ state: "visible" });
       await expectShownJobs(target, failed);
       await expect(searchBox(target).inputValue()).resolves.toBe(world.projectA.name);
-      await target.getByText(statusChipLabel("failed"), { exact: true }).waitFor();
-      await target.getByText(searchChipLabel(world.projectA.name), { exact: true }).waitFor();
+      await activeStatus(target, "failed").waitFor();
+      await expect(searchBox(target).inputValue()).resolves.toBe(world.projectA.name);
     }
 
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -376,7 +377,7 @@ describe("finding jobs on the jobs list", () => {
       page.getByText(uiText(jobsPageContentMessages.loadJobsFailed)).count(),
     ).resolves.toBe(0);
 
-    await clearFiltersButton(page).click();
+    await searchBox(page).fill("");
     await expectShownJobs(page, world.jobs);
   }, 120_000);
 

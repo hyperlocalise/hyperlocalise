@@ -106,25 +106,20 @@ export class TranslationMemoriesPageStore {
   }
 
   /**
-   * How many filters are on, without the search and the source, which the page always shows. Lists
-   * read live from a TMS have no sync state, so they ignore that filter.
+   * Whether the search or a filter is on. Lists read live from a TMS have no sync state, so they
+   * ignore that filter.
    */
-  activeFilterCount(ignoreSyncFilter: boolean) {
-    const { filters } = this;
-    return [
-      filters.providerFilter !== "all",
-      !ignoreSyncFilter && filters.syncFilter !== "all",
-      filters.projectFilter !== "all" || filters.tmsProjectFilter !== "",
-      filters.accessFilter !== "all",
-      filters.draftsOnly,
-    ].filter(Boolean).length;
-  }
-
   hasActiveFilters(ignoreSyncFilter: boolean) {
+    const { filters } = this;
     return (
-      this.filters.searchQuery.trim().length > 0 ||
-      this.filters.sourceFilter !== "all" ||
-      this.activeFilterCount(ignoreSyncFilter) > 0
+      filters.searchQuery.trim() !== "" ||
+      filters.sourceFilter !== "all" ||
+      filters.providerFilter !== "all" ||
+      (!ignoreSyncFilter && filters.syncFilter !== "all") ||
+      filters.projectFilter !== "all" ||
+      filters.tmsProjectFilter !== "" ||
+      filters.accessFilter !== "all" ||
+      filters.draftsOnly
     );
   }
 

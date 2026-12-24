@@ -24,11 +24,6 @@ export const memoryLibraryFiltersMessages = defineMessages({
     description:
       "Label of the filter that keeps the translation memories the person can edit, or only view",
   },
-  accessAll: {
-    id: "DHI+IDcrcJ",
-    defaultMessage: "Any access",
-    description: "Access filter option for all translation memories",
-  },
   accessEdit: {
     id: "758w4Gldje",
     defaultMessage: "Can edit",
@@ -39,10 +34,16 @@ export const memoryLibraryFiltersMessages = defineMessages({
     defaultMessage: "View only",
     description: "Access filter option for the translation memories the person can only read",
   },
-  draftsOnly: {
-    id: "YQUsdIL17P",
+  draftsLabel: {
+    id: "TODO",
+    defaultMessage: "Drafts",
+    description: "Label of the filter that keeps the translation memories with draft entries",
+  },
+  draftsToReview: {
+    id: "TODO",
     defaultMessage: "Has drafts to review",
-    description: "Switch that keeps the translation memories with entries that wait for a review",
+    description:
+      "The option of the drafts filter: translation memories with entries that wait for a review",
   },
   matchCount: {
     id: "wctSI/xmDV",
