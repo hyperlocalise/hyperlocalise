@@ -46,14 +46,15 @@ The choice applies to **Download translations** and zip downloads, `hl sync pull
 ### Which reviews count
 
 - A review counts when a person finishes a **Proofread** task that covers the string in that language. A task on a whole file covers every string in the file, and a task on part of a file covers only its own strings.
-- Post-edit tasks, tasks done by an agent, tasks in a connected TMS and tasks without an owner do not count. Two tasks finished by one person count once.
+- A **Post-edit** task counts when it comes after a **Translate** task that a different person finished, as in translate, edit, proofread (TEP). A post-edit of AI translation does not count.
+- Tasks done by an agent, tasks in a connected TMS and tasks without an owner do not count. Two tasks finished by one person count once.
 - The latest review must be finished after the last approval. If someone changes a reviewed translation and approves it again, it needs one more review task before it is delivered.
 - When a string's source text changes and its translation is approved again, its reviews start over. Translations you keep approved through a source change keep their reviews.
 - Images, videos and documents saved as whole files follow the same rules. A new source file starts their reviews over.
 - Reopening or deleting a review task takes its review away.
 - Strings merged from a [version branch](/platform/projects/branches) need review tasks on the main branch's file.
 
-To give each language two reviews by different people, use the **Two-step review** [job template](/platform/translation/job-templates) or [workflow template](/platform/visual-workflows). A **TEP** chain counts as one review, because its first check is a post-edit. With **After two reviews**, add a second proofread step to it, or its text is never delivered.
+To give each language two reviews by different people, use the **Two-step review** [job template](/platform/translation/job-templates) or [workflow template](/platform/visual-workflows). If people translate, use the **TEP** workflow template: its edit and its proofread are two reviews. A TEP job template needs a **Translate** step first. Without one, its edit does not count, because Hyperlocalise can't tell who translated the text, and **After two reviews** then never delivers it. **MTPE** gives one review.
 
 ### What the setting does not hold back
 

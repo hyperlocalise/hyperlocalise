@@ -67,7 +67,9 @@ type ReviewTask = {
   owner: string | null;
   finishedAt: Date;
   status?: "succeeded" | "running" | "cancelled";
-  step?: "edit";
+  /** `ai_translation` is a job AI did, with a person as its owner. */
+  step?: "edit" | "translate" | "ai_translation";
+  afterJobId?: string;
   locales?: string[];
   assigneeType?: "user" | "agent";
   /** The strings of a task on part of a file; the whole file when left out. */
@@ -155,14 +157,18 @@ async function setUp(requirement: DeliveryRequirement = "two_reviews") {
     await db.insert(schema.jobs).values({
       ...scope,
       id,
-      kind: "proofread",
+      kind:
+        task.step === "translate" || task.step === "ai_translation" ? "translation" : "proofread",
+      afterJobId: task.afterJobId,
       status: task.status ?? "succeeded",
       ownerUserId: task.owner,
       assigneeType: task.assigneeType ?? (task.owner ? "user" : null),
       completedAt: task.finishedAt,
       inputPayload: {
         targetLocales: task.locales ?? [FRENCH],
-        ...(task.step ? { metadata: { workflowTaskStep: task.step } } : {}),
+        ...(task.step && task.step !== "ai_translation"
+          ? { metadata: { workflowTaskStep: task.step } }
+          : {}),
       },
     });
     await db.insert(schema.translationJobDetails).values({
@@ -246,8 +252,9 @@ describe("findDeliverableTranslationIds", () => {
   // The chains of the workflow and job templates "Two-step review" and "TEP".
   it.each([
     { template: "Two-step review", steps: ["proofread", "proofread"], delivers: true },
-    { template: "TEP", steps: ["edit", "proofread"], delivers: false },
-  ] as const)("after both people of a $template chain are done: $delivers", async (chain) => {
+    { template: "TEP", steps: ["translate", "edit", "proofread"], delivers: true },
+    { template: "Edit and proofread", steps: ["edit", "proofread"], delivers: false },
+  ] as const)("after everyone in a $template chain is done: $delivers", async (chain) => {
     const project = await setUp("two_reviews");
     const jobIds: string[] = [];
     for (const step of chain.steps) {
@@ -282,6 +289,40 @@ describe("findDeliverableTranslationIds", () => {
       expect(done).toMatchObject({ ok: true });
     }
     expect(await project.deliverable()).toEqual([chain.delivers]);
+  });
+
+  it("counts a post-edit only when it checks another person's finished translation", async () => {
+    const translator = await addPerson();
+    const editor = await addPerson();
+    const afterEditOf = async (
+      translation: Partial<ReviewTask>,
+      between: Array<Partial<ReviewTask>> = [],
+    ) => {
+      const project = await setUp("one_review");
+      let afterJobId = await project.addReview({
+        owner: translator,
+        finishedAt: at(5),
+        step: "translate",
+        ...translation,
+      });
+      for (const task of between) {
+        afterJobId = await project.addReview({
+          owner: null,
+          finishedAt: at(6),
+          afterJobId,
+          ...task,
+        });
+      }
+      await project.addReview({ owner: editor, finishedAt: at(20), step: "edit", afterJobId });
+      return (await project.deliverable())[0];
+    };
+    expect(await afterEditOf({})).toBe(true);
+    expect(await afterEditOf({}, [{ step: "edit" }, { step: "edit" }])).toBe(true);
+    expect(await afterEditOf({ owner: editor })).toBe(false);
+    expect(await afterEditOf({ owner: null })).toBe(false);
+    expect(await afterEditOf({ status: "cancelled" })).toBe(false);
+    expect(await afterEditOf({ assigneeType: "agent" })).toBe(false);
+    expect(await afterEditOf({ step: "ai_translation" })).toBe(false);
   });
 
   it("does not count one person twice", async () => {
