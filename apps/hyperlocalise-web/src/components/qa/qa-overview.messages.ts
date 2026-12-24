@@ -47,49 +47,4 @@ export const qaOverviewMessages = defineMessages({
     id: "gTlvQnnMVi",
     description: "QA overview metric label for translations checked",
   },
-  byLanguageTitle: {
-    defaultMessage: "Findings by language",
-    id: "LLFDy0yT5w",
-    description: "QA overview chart title for findings per target language",
-  },
-  byCheckTitle: {
-    defaultMessage: "Findings by check",
-    id: "zPcYYvfPoo",
-    description: "QA overview chart title for findings per QA check",
-  },
-  trendTitle: {
-    defaultMessage: "Errors and warnings over time",
-    id: "gFvQ/JVP4A",
-    description: "QA overview chart title for errors and warnings across recent scans",
-  },
-  trendEmpty: {
-    defaultMessage: "Run more scans to see a trend.",
-    id: "H+qcGyZlrJ",
-    description: "QA overview trend chart empty state when fewer than two scans completed",
-  },
-  topRows: {
-    defaultMessage: "Top {shown} of {total}",
-    id: "pCIZGjBgS+",
-    description: "QA overview chart note when only the largest rows are shown",
-  },
-  chartEmpty: {
-    defaultMessage: "No findings to chart.",
-    id: "YIzAW7VJBY",
-    description: "QA overview chart empty state",
-  },
-  findingsSeries: {
-    defaultMessage: "Findings",
-    id: "YW2bfmVhJb",
-    description: "QA overview chart series label for finding counts",
-  },
-  chartAriaLabel: {
-    defaultMessage: "{title}: {values}",
-    id: "wRNSisg87G",
-    description: "Accessible summary of a QA overview chart and its values",
-  },
-  chartValue: {
-    defaultMessage: "{label} {count}",
-    id: "yruH9NStXi",
-    description: "Accessible label and count for one QA overview chart bar",
-  },
 });

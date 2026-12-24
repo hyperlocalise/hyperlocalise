@@ -144,9 +144,6 @@
   "src/components/marketing/product/visual-workflow-playground.tsx": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor"
   ],
-  "src/components/qa/qa-overview-cards.tsx": [
-    "src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-mesh-stage"
-  ],
   "src/lib/seo/llms-content.ts": [
     "src/app/[lang]/(marketing)/localisation-audit/localisation-audit-route-metadata",
     "src/app/[lang]/(marketing)/product/[slug]/product-route-metadata",

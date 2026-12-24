@@ -44,7 +44,7 @@ import {
   seedGuideline,
 } from "../helpers/guideline-fixture";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expandFindingRow, openProjectQa, runScan } from "../helpers/qa-findings-fixture";
+import { openFinding, openProjectQa, runScan } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -231,14 +231,14 @@ describe("Guideline checks", () => {
       await seedCheckedFile(project, word);
       const run = await runScan(page, project);
 
-      const row = await expandFindingRow(page, BROKEN_KEY);
-      await row
+      const panel = await openFinding(page, BROKEN_KEY);
+      await panel
         .getByRole("button", {
           name: uiText(contentEditorGuidelineCheckMessages.explain),
           exact: true,
         })
         .click();
-      await row.getByText(world.content, { exact: true }).waitFor(VISIBLE);
+      await panel.getByText(world.content, { exact: true }).waitFor(VISIBLE);
 
       const findings = schema.translationQaFindings;
       expect(
@@ -249,7 +249,7 @@ describe("Guideline checks", () => {
       ).toEqual([{ message: `The guideline forbids "${word}".`, passageText: world.content }]);
 
       await openProjectQa(page, project);
-      const reopened = await expandFindingRow(page, BROKEN_KEY);
+      const reopened = await openFinding(page, BROKEN_KEY);
       await reopened.getByText(world.content, { exact: true }).waitFor(VISIBLE);
     },
     TEST_TIMEOUT_MS,
