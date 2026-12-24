@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
@@ -102,13 +103,13 @@ export const ContentEditorPresenceHeaderAvatars = observer(
           <PresenceAvatarGroup people={people} limit={HEADER_AVATARS} />
         </TooltipTrigger>
         <TooltipContent side="bottom">
-          <ul>
+          <List spacing="0">
             {people.map((person) => (
               <Box tagName="li" key={person.userId} dir="auto">
                 {nameOf(person)}
               </Box>
             ))}
-          </ul>
+          </List>
         </TooltipContent>
       </Tooltip>
     );

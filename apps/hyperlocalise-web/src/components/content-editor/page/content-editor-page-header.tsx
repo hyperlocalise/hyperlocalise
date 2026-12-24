@@ -163,13 +163,22 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         ) : null}
       </div>
 
-      <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+      <Box
+        display="flex"
+        minHeight="control"
+        minWidth="0"
+        flexSize="grow"
+        flexWrap="wrap"
+        alignX="end"
+        alignY="center"
+        spacing="1u"
+      >
         <ContentEditorSyncStatus />
         <ContentEditorPresenceHeaderAvatars />
         {headerTrailing}
         {/* On phones the search field and actions occupy separate rows once the portal mounts. */}
         <ContentEditorQueueToolbarHost className="max-sm:empty:min-h-18" />
-      </div>
+      </Box>
     </Box>
   );
 });

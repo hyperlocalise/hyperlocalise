@@ -392,6 +392,8 @@ function reviewDoneQa(options: VisualWorkflowTemplateOptions) {
           projectId: "{{ trigger.projectId }}",
           sourceFileId: "{{ trigger.sourceFileId }}",
           targetLocales: "{{ trigger.targetLocales }}",
+          // A task that covered several files comes back as one task, not one per file.
+          split: "all",
           step: "edit",
           assigneeWorkosUserId: "{{ trigger.assigneeId }}",
           title: "Fix {{ nodes.run_qa.errorCount }} QA errors",

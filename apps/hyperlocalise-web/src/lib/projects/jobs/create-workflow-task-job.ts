@@ -68,6 +68,8 @@ export type CreateWorkflowTaskJobInput = {
   /** With no title: what goes before the file's title, instead of the step's name. */
   titlePrefix?: string;
   dueAt?: Date;
+  /** Who made it: told when it is done, cancelled or left unclaimed. */
+  createdByUserId?: string | null;
   /** The job this task comes after: the task waits until that job is marked done. */
   afterJobId?: string;
   metadata?: Record<string, string>;
@@ -365,6 +367,7 @@ export async function insertPreparedWorkflowTask(
       id: jobId,
       organizationId: input.organizationId,
       projectId: input.projectId,
+      createdByUserId: input.createdByUserId ?? null,
       ownerUserId,
       assigneeType: ownerUserId ? "user" : null,
       dueAt: input.dueAt ?? null,

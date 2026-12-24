@@ -21,10 +21,18 @@ const MEGABYTE = 1024 * 1024;
 const meta = {
   title: "UI/File Drop Area",
   component: FileDropArea,
-  args: { onFiles: fn() },
+  subcomponents: { FileRow, FilePickerButton },
+  tags: ["autodocs"],
+  args: { onFiles: fn(), size: "default", multiple: false, disabled: false, busy: false },
+  argTypes: {
+    title: { control: "text" },
+    hint: { control: "text" },
+    error: { control: "text" },
+    accept: { control: "text" },
+  },
   decorators: [
     (Story) => (
-      <div className="flex max-w-md flex-col gap-4 p-6">
+      <div className="flex max-w-md flex-col gap-4">
         <Story />
       </div>
     ),
@@ -34,14 +42,28 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: (args) => (
+/** `hint` says which types and sizes it takes, and `accept` and `maxSize` check them. */
+export const Default: Story = {
+  args: { hint: "CSV, up to 2 MB", accept: ".csv", maxSize: 2 * 1024 * 1024 },
+};
+
+/** `size="compact"` is one row, for use above a list of files. */
+export const Compact: Story = {
+  args: { size: "compact", multiple: true, hint: "Up to 20 files", maxFiles: 20 },
+};
+
+/** `busy` while it reads or uploads. Say what is happening in the title. */
+export const Busy: Story = { args: { busy: true, title: "Reading brand-terms.csv" } };
+
+/** `error` is for a failed upload. It explains refused files by itself. */
+export const WithError: Story = { args: { size: "compact", error: "The file has no rows." } };
+
+export const Disabled: Story = { args: { size: "compact", disabled: true } };
+
+/** `FileRow` shows a chosen file. Its children go before the remove button. */
+export const Rows: Story = {
+  render: () => (
     <>
-      <FileDropArea {...args} hint="CSV, up to 2 MB" accept=".csv" maxSize={2 * MEGABYTE} />
-      <FileDropArea {...args} size="compact" multiple hint="Up to 20 files" maxFiles={20} />
-      <FileDropArea {...args} size="compact" disabled />
-      <FileDropArea {...args} busy title="Reading brand-terms.csv" />
-      <FileDropArea {...args} size="compact" error="The file has no rows." />
       <FileRow file={{ name: "brand-terms.csv", size: 48_200 }} onRemove={fn()} />
       <FileRow
         file={{
@@ -79,6 +101,7 @@ function ChosenFiles() {
   );
 }
 
+/** The component does not keep files, so hold them yourself and list them below. */
 export const ChooseAndRemove: Story = {
   render: () => <ChosenFiles />,
   play: async ({ canvasElement }) => {

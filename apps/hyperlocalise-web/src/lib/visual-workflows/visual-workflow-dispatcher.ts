@@ -12,7 +12,7 @@
  */
 import { isAutumnBooleanFeatureEnabled } from "@/lib/billing/autumn-boolean-feature-access";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import type { JobChangeEventRecord } from "@/lib/job-change-events/job-change-events-contract";
@@ -495,12 +495,52 @@ async function countRecentJobChangedRuns(input: {
   return row?.count ?? 0;
 }
 
+/** One file of a changed job, as `{{ trigger.files }}` gives it. */
+type JobChangedTriggerFile = { sourceFileId: string; path: string; name: string };
+
+/**
+ * The files whose strings a job on chosen strings holds, such as a task that covers every file of
+ * a sync, by path. Such a job names no file of its own. Each file is given as its latest upload,
+ * which is what a step that takes a file works on.
+ */
+async function readFilesOfStringsJob(event: JobChangeEventRecord) {
+  const versions = schema.repositorySourceFileVersions;
+  const fileIds = db
+    .selectDistinct({ id: schema.projectTranslationKeys.repositorySourceFileId })
+    .from(schema.translationJobKeys)
+    .innerJoin(
+      schema.projectTranslationKeys,
+      eq(schema.projectTranslationKeys.id, schema.translationJobKeys.translationKeyId),
+    )
+    .where(eq(schema.translationJobKeys.jobId, event.jobId));
+  const rows = await db
+    .selectDistinctOn([versions.repositorySourceFileId], {
+      sourceFileId: versions.storedFileId,
+      path: schema.repositorySourceFiles.sourcePath,
+    })
+    .from(versions)
+    .innerJoin(
+      schema.repositorySourceFiles,
+      eq(schema.repositorySourceFiles.id, versions.repositorySourceFileId),
+    )
+    .where(
+      and(
+        eq(versions.organizationId, event.organizationId),
+        inArray(versions.repositorySourceFileId, fileIds),
+      ),
+    )
+    .orderBy(versions.repositorySourceFileId, desc(versions.createdAt), desc(versions.id));
+  return rows
+    .map((row): JobChangedTriggerFile => ({ ...row, name: row.path.split("/").at(-1) ?? "" }))
+    .toSorted((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
+}
+
 /**
  * What the change record does not hold about its job, read from the job as it is when the run
  * starts: whether it is a post-edit task (by its stored step alone, whoever holds it), which the
  * trigger's Job kinds tell apart from other proofread jobs, and what a run is told beyond the
- * change (its step as a task for people, file, languages, owner and due date; one the job lacks
- * is left out).
+ * change (its step as a task for people, files, branch, languages, owner and due date; one the job
+ * lacks is left out). `sourceFileId` is the job's file, or the first of `files`.
  */
 async function readJobChangedJobFields(event: JobChangeEventRecord) {
   const [job] = await db
@@ -509,6 +549,8 @@ async function readJobChangedJobFields(event: JobChangeEventRecord) {
         string | null
       >`${schema.jobs.inputPayload} -> 'metadata' ->> 'workflowTaskStep'`,
       sourceFileId: sql<string | null>`${schema.jobs.inputPayload} ->> 'sourceFileId'`,
+      branchName: sql<string | null>`${schema.jobs.inputPayload} ->> 'branch'`,
+      detailType: schema.translationJobDetails.type,
       targetLocales: sql<unknown>`${schema.jobs.inputPayload} -> 'targetLocales'`,
       assigneeId: schema.users.workosUserId,
       dueAt: schema.jobs.dueAt,
@@ -517,6 +559,7 @@ async function readJobChangedJobFields(event: JobChangeEventRecord) {
     .from(schema.jobs)
     .leftJoin(schema.users, eq(schema.users.id, schema.jobs.ownerUserId))
     .leftJoin(schema.externalJobDetails, eq(schema.externalJobDetails.jobId, schema.jobs.id))
+    .leftJoin(schema.translationJobDetails, eq(schema.translationJobDetails.jobId, schema.jobs.id))
     .where(
       and(eq(schema.jobs.id, event.jobId), eq(schema.jobs.organizationId, event.organizationId)),
     )
@@ -533,11 +576,16 @@ async function readJobChangedJobFields(event: JobChangeEventRecord) {
   const targetLocales = Array.isArray(job?.targetLocales)
     ? job.targetLocales.filter((locale): locale is string => typeof locale === "string")
     : [];
+  const files =
+    job && !job.sourceFileId && job.detailType === "keys" ? await readFilesOfStringsJob(event) : [];
+  const sourceFileId = job?.sourceFileId || files[0]?.sourceFileId;
   return {
     postEdit: event.kind === "proofread" && job?.workflowTaskStep === POST_EDIT_WORKFLOW_TASK_STEP,
     outputs: {
       ...(taskStep ? { taskStep } : {}),
-      ...(job?.sourceFileId ? { sourceFileId: job.sourceFileId } : {}),
+      ...(sourceFileId ? { sourceFileId } : {}),
+      ...(files.length > 0 ? { files } : {}),
+      ...(job?.branchName ? { branchName: job.branchName } : {}),
       ...(targetLocales.length > 0 ? { targetLocales } : {}),
       ...(job?.assigneeId ? { assigneeId: job.assigneeId } : {}),
       ...(job?.dueAt ? { dueAt: job.dueAt.toISOString() } : {}),

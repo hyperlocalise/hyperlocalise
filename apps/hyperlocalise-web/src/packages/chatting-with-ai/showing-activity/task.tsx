@@ -14,36 +14,38 @@
  */
 import { CaretDownIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { cn } from "@/lib/primitives/cn";
 import type { ComponentProps } from "react";
+import { Box } from "@/components/ui/layout/box";
 import { TypographyP } from "@/components/ui/typography";
 
 export type TaskProps = ComponentProps<typeof Collapsible>;
 
-export const Task = ({ defaultOpen = true, className, ...props }: TaskProps) => (
-  <Collapsible className={cn(className)} defaultOpen={defaultOpen} {...props} />
+export const Task = ({ defaultOpen = true, ...props }: TaskProps) => (
+  <Box width="full" paddingBottom="0.5u">
+    <Collapsible defaultOpen={defaultOpen} {...props} />
+  </Box>
 );
 
 export type TaskTriggerProps = ComponentProps<typeof CollapsibleTrigger> & {
   title: string;
 };
 
-export const TaskTrigger = ({ children, className, title, ...props }: TaskTriggerProps) => (
-  <CollapsibleTrigger className={cn("group", className)} {...props}>
+export const TaskTrigger = ({ children, title, ...props }: TaskTriggerProps) => (
+  <CollapsibleTrigger variant="text" width="full" {...props}>
     {children ?? (
-      <div className="flex w-full cursor-pointer items-center gap-2 text-muted-foreground text-sm transition-colors hover:text-foreground">
+      <>
         <MagnifyingGlassIcon className="size-4" />
         <TypographyP size="small">{title}</TypographyP>
         <CaretDownIcon className="size-4 transition-transform group-aria-expanded:rotate-180" />
-      </div>
+      </>
     )}
   </CollapsibleTrigger>
 );
 
 export type TaskContentProps = ComponentProps<typeof CollapsibleContent>;
 
-export const TaskContent = ({ children, className, ...props }: TaskContentProps) => (
-  <CollapsibleContent className={cn("text-popover-foreground", className)} {...props}>
-    <div className="mt-4 space-y-2 border-muted border-s-2 ps-4">{children}</div>
+export const TaskContent = ({ children, ...props }: TaskContentProps) => (
+  <CollapsibleContent paddingTop="1u" {...props}>
+    <div className="border-muted border-s-2 ps-4 text-sm text-foreground">{children}</div>
   </CollapsibleContent>
 );

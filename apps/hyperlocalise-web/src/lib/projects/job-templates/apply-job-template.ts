@@ -60,7 +60,7 @@ export type ApplyJobTemplateInput = {
   organizationId: string;
   templateId: string;
   body: JobTemplateApplyBody;
-  /** Who applied it, kept on the AI jobs. */
+  /** Who applied it, kept as the maker of its tasks and AI jobs. */
   userId?: string | null;
   apiKeyId?: string | null;
   /** The same key and request returns the first apply's chains instead of making new ones. */
@@ -203,6 +203,7 @@ export async function applyJobTemplate(
         taskInput({
           organizationId: input.organizationId,
           projectId: input.body.projectId,
+          createdByUserId: input.userId ?? null,
           sourceLocale,
           branch: input.body.branch,
           chain,
@@ -380,6 +381,7 @@ class ApplicationRaceError extends Error {}
 function taskInput(input: {
   organizationId: string;
   projectId: string;
+  createdByUserId: string | null;
   sourceLocale: string;
   branch?: string;
   chain: ExpandedJobTemplateChain;
@@ -393,6 +395,7 @@ function taskInput(input: {
   return {
     organizationId: input.organizationId,
     projectId: input.projectId,
+    createdByUserId: input.createdByUserId,
     sourceFileId: chain.sourceFileId,
     sourceLocale: input.sourceLocale,
     targetLocales: [chain.targetLocale],

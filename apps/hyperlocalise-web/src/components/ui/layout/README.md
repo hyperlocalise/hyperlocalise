@@ -69,7 +69,8 @@ Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`roun
 status (`info`, `positive`, `warn`, `critical`) and `primary` for a selection.
 
 `hideBelow` leaves a box out on narrow screens and `hideAbove` on wide ones. `minHeight="bar"`
-(40px) and `minHeight="header"` (48px) are for the strips at the edge of a panel. `minHeight="section"`
+(40px) and `minHeight="header"` (48px) are for the strips at the edge of a panel.
+`minHeight="control"` (32px) keeps a row as tall as a button when none is showing. `minHeight="section"`
 keeps room for a loading, empty or error state, and `minHeight="frame"` for one that stands in for a
 file or picture, usually with `borderStyle="dashed"`. In a flex row, `pushToEnd` on Box or Row moves
 the last group to the far side and keeps it there when the row wraps.

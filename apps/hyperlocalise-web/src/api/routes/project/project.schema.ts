@@ -245,6 +245,11 @@ export const projectFileRecordSchema = z.object({
       type: z.enum(["string", "file"]),
     })
     .nullable(),
+  /**
+   * Any open job covers the native file or some of its strings. `latestJob` is only the newest job
+   * on the file's latest upload.
+   */
+  inOpenJob: z.boolean().optional(),
   localeReadiness: z.record(z.string(), z.unknown()).optional(),
   /**
    * Hidden from the content editor's files panel: a TMS hides it, every string in it is hidden,

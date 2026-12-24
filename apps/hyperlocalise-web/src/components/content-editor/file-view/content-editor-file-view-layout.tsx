@@ -170,11 +170,19 @@ export function FileViewPage({ toolbar, children }: { toolbar?: ReactNode; child
 
 export function FileViewPaneState({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-full min-h-[16rem] flex-1 items-center justify-center p-8">
+    <Box
+      display="flex"
+      height="full"
+      minHeight="frame"
+      flexSize="grow"
+      alignX="center"
+      alignY="center"
+      padding="4u"
+    >
       <Text size="small" tone="subtle" alignment="center">
         {children}
       </Text>
-    </div>
+    </Box>
   );
 }
 

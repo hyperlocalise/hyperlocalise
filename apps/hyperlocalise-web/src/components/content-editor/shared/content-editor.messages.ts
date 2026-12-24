@@ -762,6 +762,11 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "+qqz/QE1GR",
     description: "Button label to save a native segment max length",
   },
+  maxLengthHint: {
+    defaultMessage: "Enter to save, Esc to cancel.",
+    id: "iP/dpEyskF",
+    description: "Keyboard hint under the inline field for a string's character limit",
+  },
   maxLengthClear: {
     defaultMessage: "Clear",
     id: "DbdjwrPI01",

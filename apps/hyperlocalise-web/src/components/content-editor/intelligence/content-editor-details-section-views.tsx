@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { DatabaseIcon, ImagesIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
+import { useMemo, useState } from "react";
+import { DatabaseIcon, ImagesIcon, RulerIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -29,7 +29,11 @@ import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusPanelTitle } from "@/components/ui/status-panel";
+import {
+  StatusPanelProperties,
+  StatusPanelProperty,
+  StatusPanelTitle,
+} from "@/components/ui/status-panel";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
@@ -64,11 +68,13 @@ import { useContentEditorTmMatchUse } from "./content-editor-tm-match-shortcuts"
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import {
   ContentEditorKeyDetails,
+  hasKeyPlaces,
   useContentEditorKeyDetailsVisible,
 } from "./content-editor-key-details";
 import { contentEditorKeyDetailsMessages } from "./content-editor-key-details.messages";
 import { ContentEditorKeyContextEditor } from "./content-editor-key-context-editor";
 import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
+import { splitAgentContext } from "./split-agent-context";
 import {
   ContentEditorHtmlPreview,
   hasContentEditorHtmlPreview,
@@ -253,9 +259,10 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
   );
 }
 
-function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps) {
+/** The note that came with the string's file. */
+function ContentEditorFileNote(props: ContentEditorDetailsSectionProps) {
   const intl = useIntl();
-  const hasFileContext = Boolean(props.intelligence.productMeaning?.trim());
+  const note = props.intelligence.productMeaning?.trim() ?? "";
 
   // The note's editor sits outside the clipped area, so its field and buttons are never cut off.
   return (
@@ -264,7 +271,7 @@ function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps
       segmentId={props.segmentId}
       context={props.intelligence.productMeaning}
       title={
-        <StatusPanelTitle tagName="h4">
+        <StatusPanelTitle tagName="h4" strong>
           <FormattedMessage {...contentEditorIntelligencePanelMessages.fileContextTitle} />
         </StatusPanelTitle>
       }
@@ -275,16 +282,16 @@ function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps
           occurrenceCount={props.occurrenceCount}
           locale={props.targetLocale}
           note={
-            hasFileContext ? (
+            note ? (
               <MarkdownContent
-                value={props.intelligence.productMeaning ?? ""}
-                contentClassName="px-0 py-0 text-sm leading-relaxed text-foreground"
+                value={note}
+                contentClassName="wrap-anywhere px-0 py-0 text-sm leading-relaxed text-foreground"
                 ariaLabel={intl.formatMessage(
                   contentEditorIntelligencePanelMessages.fileContextAria,
                 )}
               />
             ) : (
-              <Text size="small" lineHeight="relaxed" tone="subtlest">
+              <Text size="small" lineHeight="relaxed" tone="subtle">
                 <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
               </Text>
             )
@@ -304,7 +311,10 @@ export type ContentEditorDetailsKeySectionProps = ContentEditorDetailsSectionPro
   showFindContextButton?: boolean;
 };
 
-/** The key's file context, the context an agent found, and its tags, design link and limit. */
+/**
+ * What a translator needs to know about the key: the note that came with it, how long it may be,
+ * what an agent found out, then where it is used and its design link and tags.
+ */
 export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySectionProps) {
   const intl = useIntl();
   const {
@@ -327,7 +337,6 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
     designUrl: intelligence.designUrl,
   });
   const showLimit = Boolean(props.showMaxLengthEditor);
-  const showProperties = showKeyDetails || showLimit;
   const canEditMaxLength = canEditTranslations && !isTranslationLocked && Boolean(onSetMaxLength);
   const hasLimit = intelligence.maxLength != null && intelligence.maxLength > 0;
   const limit = showLimit ? (
@@ -345,6 +354,29 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
   ) : undefined;
   const showCodeContext =
     Boolean(props.showAgentContext) || Boolean(showFindContextButton && onFindContext);
+  const places = showCodeContext
+    ? {
+        location: intelligence.locationBreadcrumb,
+        component: intelligence.componentName,
+        filePath: intelligence.filePath,
+      }
+    : {};
+  const showProperties = showKeyDetails || hasKeyPlaces(places);
+  const answer = useMemo(
+    () => (showCodeContext ? splitAgentContext(intelligence.agentContext) : null),
+    [showCodeContext, intelligence.agentContext],
+  );
+
+  const limitRow = limit ? (
+    <StatusPanelProperties labelWidth="fit">
+      <StatusPanelProperty
+        icon={RulerIcon}
+        label={<FormattedMessage {...contentEditorKeyDetailsMessages.limitLabel} />}
+      >
+        {limit}
+      </StatusPanelProperty>
+    </StatusPanelProperties>
+  ) : null;
 
   return (
     <ContentEditorDetailsSection
@@ -353,7 +385,10 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
       icon={TagIcon}
     >
       <Rows spacing="3u">
-        <ContentEditorDetailsContextBody {...props} />
+        <Rows spacing="1u">
+          <ContentEditorFileNote {...props} />
+          {limitRow}
+        </Rows>
 
         {showCodeContext ? (
           <ContentEditorAgentContext
@@ -361,6 +396,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
             intelligence={intelligence}
             isLookingUp={props.isLookingUpContext}
             error={props.contextLookupError}
+            answer={answer}
             action={
               showFindContextButton && onFindContext ? (
                 <ContentEditorFindContextButton
@@ -387,14 +423,14 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
 
         {showProperties ? (
           <Box tagName="section">
-            <StatusPanelTitle tagName="h4">
+            <StatusPanelTitle tagName="h4" strong>
               <FormattedMessage {...contentEditorKeyDetailsMessages.propertiesTitle} />
             </StatusPanelTitle>
             <ContentEditorKeyDetails
               segmentId={props.segmentId}
               tags={keyTags}
               designUrl={intelligence.designUrl}
-              limit={limit}
+              places={places}
             />
           </Box>
         ) : null}

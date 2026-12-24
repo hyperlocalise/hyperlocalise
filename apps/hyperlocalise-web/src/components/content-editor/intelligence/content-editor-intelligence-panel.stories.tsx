@@ -160,9 +160,9 @@ export const CharacterLimit: Story = {
   },
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Set character limit" }));
-    const input = canvas.getByRole("spinbutton", { name: "Character limit" });
-    await expect(input).toHaveValue(32);
-    await expect(canvas.getByText("11 used")).toBeInTheDocument();
+    const input = canvas.getByRole("textbox", { name: "Character limit" });
+    await expect(input).toHaveValue("32");
+    await expect(canvas.getByText("11 /")).toBeInTheDocument();
 
     await userEvent.clear(input);
     await userEvent.type(input, "24");

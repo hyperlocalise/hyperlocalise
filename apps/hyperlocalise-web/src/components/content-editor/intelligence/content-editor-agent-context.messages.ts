@@ -50,19 +50,21 @@ export const contentEditorAgentContextMessages = defineMessages({
     description:
       "Status in the context panel when the repository search ended with an error; the reason is written below",
   },
-  location: {
-    defaultMessage: "Location",
-    id: "V8e3oUfMyb",
-    description: "Label of the row that says which screen or page a string appears on",
+  guidanceTitle: {
+    defaultMessage: "Translation guidance",
+    id: "ezJW802vPU",
+    description:
+      "Label in the context panel above the advice an agent wrote on translating the string",
   },
-  component: {
-    defaultMessage: "Component",
-    id: "4tI5nbgQZu",
-    description: "Label of the row that names the code component a string appears in",
+  whatItIs: {
+    defaultMessage: "What it is",
+    id: "Q2Br0pIuO4",
+    description: "Label in the context panel above the text that says what the string is",
   },
-  file: {
-    defaultMessage: "File",
-    id: "+rWV8tBWeo",
-    description: "Label of the row that holds the path of the code file a string appears in",
+  whereItShows: {
+    defaultMessage: "Where it shows",
+    id: "E3EoP/Q/HZ",
+    description:
+      "Label in the context panel above the text that says where in the product the string shows",
   },
 });
