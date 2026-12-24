@@ -67,8 +67,8 @@ export const semrushConnectionPanelMessages = defineMessages({
     description: "Error when Semrush connection save fails",
   },
   deleteInUse: {
-    defaultMessage: "Remove this Semrush connection from automations before deleting it.",
-    id: "h2M/vw0KN9",
+    defaultMessage: "Remove this Semrush connection from automations before disconnecting it.",
+    id: "ZsgF85SauK",
     description: "Error when deleting a Semrush connection still used by automations",
   },
   emptyState: {

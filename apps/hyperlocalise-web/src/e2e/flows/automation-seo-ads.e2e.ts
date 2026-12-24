@@ -21,6 +21,7 @@ import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
+import { connectionDisconnectDialogMessages as disconnectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/connection-disconnect-dialog.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
 import { semrushConnectionPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/semrush-connection-panel.messages";
 
@@ -157,9 +158,13 @@ describe("looking up keywords in an automation", () => {
         .getByRole("button", { name: uiText(integrationRowMessages.manage) })
         .click({ timeout: UI_TIMEOUT_MS });
       await row
-        .getByRole("button", { name: uiText(semrushConnectionPanelMessages.delete), exact: true })
+        .getByRole("button", { name: uiText(disconnectMessages.label, { name: "Team Semrush" }) })
         .click();
-      await row
+      const question = page.getByRole("alertdialog");
+      await question
+        .getByRole("button", { name: uiText(disconnectMessages.confirm, { service: "Semrush" }) })
+        .click();
+      await question
         .getByText(uiText(semrushConnectionPanelMessages.deleteInUse))
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 

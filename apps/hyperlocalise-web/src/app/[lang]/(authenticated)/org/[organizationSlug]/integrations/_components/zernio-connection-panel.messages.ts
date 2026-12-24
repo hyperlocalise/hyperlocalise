@@ -68,8 +68,8 @@ export const zernioConnectionPanelMessages = defineMessages({
     description: "Error when Zernio connection save fails",
   },
   deleteInUse: {
-    defaultMessage: "Remove this Zernio connection from automations before deleting it.",
-    id: "VGmQfcA1bL",
+    defaultMessage: "Remove this Zernio connection from automations before disconnecting it.",
+    id: "2++aQtgqm2",
     description: "Error when deleting a Zernio connection still used by automations",
   },
   tokenConfigured: {
