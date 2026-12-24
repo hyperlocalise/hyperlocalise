@@ -12,9 +12,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { firstDayOf } from "@/lib/time-zone/date-periods";
+
 import {
   activeFiltersOf,
-  calendarDay,
   CUSTOM_DATES_VALUE,
   selectedDatePeriod,
   toggleDatePeriod,
@@ -37,23 +38,17 @@ describe("activeFiltersOf", () => {
 });
 
 describe("date periods", () => {
-  it("counts days in the person's own calendar, across months", () => {
-    expect(calendarDay(6, new Date(2026, 2, 3))).toBe("2026-02-25");
-  });
-
-  it("names a period that ends today, and any other days as chosen ones", () => {
+  it("names a period, and any days as chosen ones", () => {
     expect(selectedDatePeriod({})).toEqual([]);
-    expect(selectedDatePeriod({ from: calendarDay(6) })).toEqual(["last_7_days"]);
-    expect(selectedDatePeriod({ from: calendarDay(6), to: calendarDay() })).toEqual([
-      CUSTOM_DATES_VALUE,
-    ]);
+    expect(selectedDatePeriod({ from: "last_7_days" })).toEqual(["last_7_days"]);
+    expect(selectedDatePeriod({ from: firstDayOf("last_7_days") })).toEqual([CUSTOM_DATES_VALUE]);
     expect(selectedDatePeriod({ to: "2020-01-01" })).toEqual([CUSTOM_DATES_VALUE]);
   });
 
   it("clears the days when the value that is on is picked again", () => {
     const week = toggleDatePeriod({}, "last_7_days");
-    expect(week).toEqual({ from: calendarDay(6) });
-    expect(toggleDatePeriod(week, "today")).toEqual({ from: calendarDay() });
+    expect(week).toEqual({ from: "last_7_days" });
+    expect(toggleDatePeriod(week, "today")).toEqual({ from: "today" });
     expect(toggleDatePeriod(week, "last_7_days")).toEqual({});
     expect(toggleDatePeriod({ to: "2020-01-01" }, CUSTOM_DATES_VALUE)).toEqual({});
   });

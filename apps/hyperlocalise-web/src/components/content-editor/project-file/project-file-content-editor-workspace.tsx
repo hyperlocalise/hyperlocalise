@@ -127,7 +127,7 @@ import {
   type ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
 import {
-  serializeAdvancedQueueFilter,
+  advancedQueueFilterRequestParam,
   withIncludedTag,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -2506,7 +2506,7 @@ export function ProjectFileContentEditorWorkspace({
         search: debouncedSearch,
         queueFilter: toServerQueueFilterForExport(queueFilter),
         queueFilterQualifier,
-        queueAdvanced: serializeAdvancedQueueFilter(queueAdvanced) ?? undefined,
+        queueAdvanced: advancedQueueFilterRequestParam(queueAdvanced) ?? undefined,
       });
     const options = withCatBranch(branch);
     return {
