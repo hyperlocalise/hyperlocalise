@@ -16,12 +16,17 @@ import type {
 } from "@/lib/database/schema/issue-sheet";
 
 /** The notifications about one string of a task. */
-const STRING_TYPES: ReadonlySet<string> = new Set(["query_answered", "sent_back"]);
+const STRING_TYPES: ReadonlySet<string> = new Set([
+  "query_answered",
+  "sent_back",
+  "comment",
+  "mentioned",
+]);
 
 /**
- * The page a notification about a task opens: the task, or for an answered query and a string sent
- * back that string, in the task's editor. That is where someone who has only the task reads the
- * answer or fixes the string.
+ * The page a notification about a task opens: the task, or for an answered query, a string sent back
+ * and a comment on a string that string, in the task's editor. That is where someone who has only the
+ * task reads the answer or fixes the string.
  */
 export function taskNotificationPath(input: {
   organizationSlug: string;

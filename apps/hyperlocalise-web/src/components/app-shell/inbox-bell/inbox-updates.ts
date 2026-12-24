@@ -159,6 +159,18 @@ const KIND_BY_APPROVAL: Record<ApprovalStatus, InboxUpdateKind> = {
 /** News about words, which stays what it is when the task it came from moves on. */
 const ABOUT_WORDS = new Set(["query_answered", "mentioned", "comment"]);
 
+/**
+ * A comment on a string, or a mention in one. For someone who reaches the string only through their
+ * task it is about that task. A comment on a query is about neither.
+ */
+export function isStringComment({
+  type,
+  jobId,
+  translationCommentId,
+}: Pick<InboxNotification, "type" | "jobId" | "translationCommentId">): boolean {
+  return Boolean(translationCommentId || (jobId && (type === "comment" || type === "mentioned")));
+}
+
 const DUE_TYPES = new Set(["job_due_soon", "job_overdue", "job_due_changed", "job_late"]);
 /** Whether a notification is about when its task is due. Only the newest of a task matters. */
 export const isDueType = (type: string) => DUE_TYPES.has(type);

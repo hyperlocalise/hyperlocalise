@@ -300,7 +300,7 @@ export function InboxJobNotificationPanel({
   );
 }
 
-/** Someone mentioned the reader in a string comment, or replied in a thread they are in. */
+/** Someone mentioned the reader in a string comment, or commented on their string or in their thread. */
 export function InboxStringCommentNotificationPanel({
   notification,
   organizationSlug,
@@ -312,16 +312,22 @@ export function InboxStringCommentNotificationPanel({
 }) {
   const intl = useIntl();
   const { targetLocale, translationKeyId, commentExcerpt } = notification.payload;
-  const editorHref = translationKeyId
-    ? (() => {
-        const href = buildProjectFileContentEditorAllFilesHref(
+  const { jobId, projectId, type } = notification;
+  const editorHref = jobId
+    ? taskNotificationPath({
+        organizationSlug,
+        projectId,
+        jobId,
+        type,
+        payload: notification.payload,
+      })
+    : translationKeyId
+      ? `${buildProjectFileContentEditorAllFilesHref(
           organizationSlug,
-          notification.projectId,
+          projectId,
           targetLocale ?? null,
-        );
-        return `${href}&segment=${encodeURIComponent(translationKeyId)}`;
-      })()
-    : null;
+        )}&segment=${encodeURIComponent(translationKeyId)}`
+      : null;
 
   return (
     <Box

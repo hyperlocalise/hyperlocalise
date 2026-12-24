@@ -95,6 +95,17 @@ describe("issue inbox notifications email strings sent back", () => {
     },
   );
 
+  it.each(["comment", "mentioned"] as const)(
+    "names the string of a %s that is about its reader's task",
+    async (type) => {
+      const item = qaItem({ type, subjectKind: "job", issueTitle: "checkout.cta" });
+      const html = await render(IssueInboxNotificationsEmail(props([item])));
+
+      expect(html).toContain("the string");
+      expect(html).not.toContain("the issue");
+    },
+  );
+
   it("says a query was answered, with the answer", async () => {
     const item = qaItem({
       type: "query_answered",
