@@ -70,24 +70,29 @@ export function DoneMark({
 /**
  * Keeps what just worked for two seconds, and tells screen readers. Call `show` once the page has
  * the new value. When one hook serves several places, name the place: `show("Added", glossary.id)`
- * and `markAt(glossary.id)` in each row. `labelAt` is for `done` on `Button`.
+ * and `markAt(glossary.id)` in each row. Several rows can be new at once: give all their places. `labelAt` is for `done` on `Button`.
  */
 export function useDoneMark() {
-  const [done, setDone] = useState<{ label: string; place: string; count: number } | null>(null);
+  const [done, setDone] = useState<{
+    label: string;
+    places: readonly string[];
+    count: number;
+  } | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const show = useCallback((label: string, place = "") => {
+  const show = useCallback((label: string, place: string | readonly string[] = "") => {
     window.clearTimeout(timer.current);
-    setDone((last) => ({ label, place, count: (last?.count ?? 0) + 1 }));
+    const places = typeof place === "string" ? [place] : place;
+    setDone((last) => ({ label, places, count: (last?.count ?? 0) + 1 }));
     announce(label);
     timer.current = window.setTimeout(() => setDone(null), DONE_MARK_SHOWN_MS);
   }, []);
 
   // One object until the mark changes, so callbacks can depend on it.
   return useMemo(() => {
-    const labelAt = (place = "") => (done?.place === place ? done.label : null);
+    const labelAt = (place = "") => (done?.places.includes(place) ? done.label : null);
     return {
       show,
       labelAt,

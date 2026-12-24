@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -20,13 +20,15 @@ import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useRemovedRow } from "@/hooks/use-removed-row";
 
-import { hasCapability } from "@/api/auth/policy";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+
 import { createTeamsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-api";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { DEFAULT_WORKSPACE_TEAM_SLUG } from "@/lib/teams/default-workspace-team-constants";
 
+import type { InviteMemberInput } from "./invite-member-dialog";
 import { membersPageContentMessages } from "./members-page-content.messages";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { LeaveWorkspaceDialog } from "./leave-workspace-dialog";
@@ -65,9 +67,6 @@ export function MembersPageContent({
   const { client: goSvcClient } = useGoSvcClient();
   const teamsApi = useMemo(() => createTeamsApi(goSvcClient), [goSvcClient]);
   const [isInviteOpen, setIsInviteOpen] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<OrganizationMembershipRole>("member");
-  const [inviteTeamId, setInviteTeamId] = useState("");
   const [removingMember, setRemovingMember] = useState<MembersListMember | null>(null);
   const [editingMember, setEditingMember] = useState<MembersListMember | null>(null);
   const [isLeaveOpen, setIsLeaveOpen] = useState(false);
@@ -116,51 +115,21 @@ export function MembersPageContent({
   const [projectAccessMember, setProjectAccessMember] = useState<MembersListMember | null>(null);
   const inviteTeams = useMemo(() => teamsQuery.data ?? [], [teamsQuery.data]);
   const defaultInviteTeamId = resolveDefaultTeamId(inviteTeams);
-  const inviteRequiresTeam = !hasCapability(inviteRole, "teams:write");
 
-  useEffect(() => {
-    if (!isInviteOpen || inviteTeams.length === 0) {
-      return;
+  const inviteMember = async (input: InviteMemberInput) => {
+    try {
+      await goSvcClient.member.invite(organizationSlug, input);
+    } catch (error) {
+      throw new Error(
+        goSvcErrorMessage(error, intl.formatMessage(membersPageContentMessages.inviteFailed)),
+        { cause: error },
+      );
     }
+  };
 
-    setInviteTeamId((currentTeamId) => {
-      if (currentTeamId && inviteTeams.some((team) => team.id === currentTeamId)) {
-        return currentTeamId;
-      }
-
-      return defaultInviteTeamId;
-    });
-  }, [defaultInviteTeamId, inviteTeams, isInviteOpen]);
-
-  const inviteMember = useMutation({
-    mutationFn: async (input: {
-      email: string;
-      role: OrganizationMembershipRole;
-      teamId?: string;
-    }) => {
-      try {
-        return await goSvcClient.member.invite(organizationSlug, input);
-      } catch (error) {
-        throw new Error(
-          goSvcErrorMessage(error, intl.formatMessage(membersPageContentMessages.inviteFailed)),
-          { cause: error },
-        );
-      }
-    },
-    onSuccess: async (_data, { email }) => {
-      setInviteEmail("");
-      setInviteRole("member");
-      setInviteTeamId(defaultInviteTeamId);
-      setIsInviteOpen(false);
-      await queryClient.invalidateQueries({ queryKey: membersQueryKey(organizationSlug) });
-      done.show(intl.formatMessage(membersPageContentMessages.invitationSent), memberPlace(email));
-    },
-    onError: (error) => {
-      toast.error(error.message);
-    },
-  });
-
+  const roleFailure = useFailureNotice();
   const updateRole = useMutation({
+    onMutate: roleFailure.clear,
     mutationFn: async (input: { workosUserId: string; role: OrganizationMembershipRole }) => {
       try {
         return await goSvcClient.member.update(organizationSlug, input.workosUserId, {
@@ -180,7 +149,10 @@ export function MembersPageContent({
       done.show(intl.formatMessage(doneMarkMessages.saved), memberPlace(email, "role"));
     },
     onError: (error) => {
-      toast.error(error.message);
+      roleFailure.show(
+        intl.formatMessage(membersPageContentMessages.updateRoleFailed),
+        error.message,
+      );
     },
   });
 
@@ -222,26 +194,6 @@ export function MembersPageContent({
       }
     },
   });
-
-  function handleInviteSubmit(e: React.SyntheticEvent) {
-    e.preventDefault();
-    if (!inviteEmail.trim()) {
-      return;
-    }
-
-    inviteMember.mutate({
-      email: inviteEmail.trim(),
-      role: inviteRole,
-      ...(inviteRequiresTeam && inviteTeamId ? { teamId: inviteTeamId } : {}),
-    });
-  }
-
-  function handleInviteOpenChange(open: boolean) {
-    setIsInviteOpen(open);
-    if (open && defaultInviteTeamId) {
-      setInviteTeamId(defaultInviteTeamId);
-    }
-  }
 
   return (
     <>
@@ -293,11 +245,8 @@ export function MembersPageContent({
             : null
         }
         isInviteOpen={isInviteOpen}
-        inviteEmail={inviteEmail}
-        inviteRole={inviteRole}
         inviteTeams={inviteTeams}
-        inviteTeamId={inviteTeamId}
-        inviteRequiresTeam={inviteRequiresTeam}
+        defaultInviteTeamId={defaultInviteTeamId}
         isLoadingTeams={teamsQuery.isLoading}
         teamsLoadError={
           teamsQuery.isError
@@ -306,19 +255,26 @@ export function MembersPageContent({
               : intl.formatMessage(membersPageContentMessages.teamsLoadFailed)
             : null
         }
-        isInviting={inviteMember.isPending}
         removingMember={removingMember}
         isRemoving={removeMember.isPending}
         editingMember={editingMember}
         isUpdatingRole={updateRole.isPending}
-        onInviteOpenChange={handleInviteOpenChange}
-        onInviteEmailChange={setInviteEmail}
-        onInviteRoleChange={setInviteRole}
-        onInviteTeamIdChange={setInviteTeamId}
-        onInviteSubmit={handleInviteSubmit}
+        roleFailure={roleFailure.notice}
+        onInviteOpenChange={setIsInviteOpen}
+        onInvite={inviteMember}
+        onInvited={async (emails) => {
+          await queryClient.invalidateQueries({ queryKey: membersQueryKey(organizationSlug) });
+          done.show(
+            intl.formatMessage(membersPageContentMessages.invitationSent),
+            emails.map((email) => memberPlace(email)),
+          );
+        }}
         onRemovingMemberChange={setRemovingMember}
         onRemoveMember={(workosUserId) => removeMember.mutate(workosUserId)}
-        onEditingMemberChange={setEditingMember}
+        onEditingMemberChange={(member) => {
+          roleFailure.clear();
+          setEditingMember(member);
+        }}
         onUpdateRole={(input) => updateRole.mutate(input)}
         onLeaveWorkspace={() => setIsLeaveOpen(true)}
       />

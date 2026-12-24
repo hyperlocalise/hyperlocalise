@@ -42,7 +42,6 @@ function renderTeamDetail(overrides: Partial<Parameters<typeof TeamDetailPageVie
     memberDirectory: memberDirectoryFixture,
     isLoading: false,
     isAddMemberOpen: false,
-    isAddingMember: false,
     isEditOpen: false,
     isSavingTeam: false,
     isRemovingMember: false,
@@ -51,7 +50,8 @@ function renderTeamDetail(overrides: Partial<Parameters<typeof TeamDetailPageVie
     removingMember: null,
     onAddMemberOpenChange: vi.fn(),
     onEditOpenChange: vi.fn(),
-    onAddMember: vi.fn(),
+    onAddMember: vi.fn(async () => {}),
+    onMembersAdded: vi.fn(),
     onUpdateTeam: vi.fn(),
     onUpdateMemberRole: vi.fn(),
     onEditingMemberChange: vi.fn(),
@@ -109,12 +109,14 @@ describe("TeamDetailPageView", () => {
     const dialog = screen.getByRole("dialog", { name: "Add team member" });
     expect(within(dialog).getByText("Role")).toBeInTheDocument();
     expect(within(dialog).getByText("Sees only the tasks given to them.")).toBeInTheDocument();
-    await user.click(within(dialog).getAllByRole("combobox").at(-1)!);
-    await user.click(await screen.findByRole("option", { name: "Manager" }));
+    await user.click(within(dialog).getByRole("checkbox", { name: /sam@example.com/ }));
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: /^Manager/ }));
+    // The list says it too, until it has closed.
     expect(
-      within(dialog).getByText(
+      within(dialog).getAllByText(
         "Sees all of the team's tasks and hands each one to a person in the team.",
-      ),
+      )[0],
     ).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: "Add member" }));
     expect(props.onAddMember).toHaveBeenCalledWith(expect.objectContaining({ role: "manager" }));
@@ -138,7 +140,7 @@ describe("TeamDetailPageView", () => {
     expect(screen.getByRole("button", { name: "Update role" })).toBeDisabled();
 
     await user.click(screen.getByRole("combobox"));
-    await user.click(await screen.findByRole("option", { name: "Manager" }));
+    await user.click(await screen.findByRole("option", { name: /^Manager/ }));
     await user.click(screen.getByRole("button", { name: "Update role" }));
 
     expect(props.onUpdateMemberRole).toHaveBeenCalledWith({
@@ -160,7 +162,7 @@ describe("TeamDetailPageView", () => {
     renderTeamDetail({ team, editingMember: manager });
     expect(screen.queryByText(warning)).not.toBeInTheDocument();
     await user.click(screen.getByRole("combobox"));
-    await user.click(await screen.findByRole("option", { name: "Member" }));
+    await user.click(await screen.findByRole("option", { name: /^Member/ }));
     expect(screen.getByText(warning)).toBeInTheDocument();
     cleanup();
 

@@ -12,9 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type FormEvent, useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { CheckIcon, DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
+import { DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { TeamRole } from "@/lib/teams/team.schema";
@@ -40,17 +40,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { DoneMarkState } from "@/components/ui/done-mark";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Table,
@@ -68,6 +60,9 @@ import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
+
+import { ChangeRoleDialog } from "../../_components/change-role-dialog";
+import { TeamRoleSelect } from "../../_components/role-selects";
 
 import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
@@ -107,8 +102,6 @@ function MembersTableHeader({ showActions }: { showActions: boolean }) {
     </TableHeader>
   );
 }
-
-const teamRoles: TeamRole[] = ["manager", "member"];
 
 function MemberRowActions({
   member,
@@ -173,121 +166,6 @@ function MemberRowActions({
   );
 }
 
-function ChangeTeamMemberRoleDialog({
-  member,
-  isSaving,
-  isVendorTeam,
-  isLastManager,
-  onOpenChange,
-  onSubmit,
-}: {
-  member: TeamMemberRow | null;
-  isVendorTeam: boolean;
-  /** The vendor team's only manager: making them a member leaves its tasks unseen. */
-  isLastManager: boolean;
-  isSaving: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSubmit: (input: { workosUserId: string; role: TeamRole }) => void;
-}) {
-  const intl = useIntl();
-  const [role, setRole] = useState<TeamRole>(member?.role ?? "member");
-
-  useEffect(() => {
-    if (member) {
-      setRole(member.role);
-    }
-  }, [member]);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!member || role === member.role) {
-      return;
-    }
-
-    onSubmit({ workosUserId: member.workosUserId, role });
-  }
-
-  return (
-    <Dialog
-      open={member !== null}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen && isSaving) {
-          return;
-        }
-
-        onOpenChange(nextOpen);
-      }}
-    >
-      <DialogContent>
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...teamDetailPageViewMessages.changeRoleTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              {member
-                ? intl.formatMessage(teamDetailPageViewMessages.changeRoleDescription, {
-                    email: member.email,
-                  })
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel>
-              <FormattedMessage {...teamDetailPageViewMessages.roleLabel} />
-            </FieldLabel>
-            <Select
-              value={role}
-              onValueChange={(value) => setRole(value as TeamRole)}
-              disabled={isSaving}
-            >
-              <SelectTrigger>
-                <SelectValue>{getTeamRoleLabel(role, intl)}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {teamRoles.map((teamRole) => (
-                  <SelectItem
-                    key={teamRole}
-                    value={teamRole}
-                    label={getTeamRoleLabel(teamRole, intl)}
-                  >
-                    {getTeamRoleLabel(teamRole, intl)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldDescription>{getTeamRoleDescription(role, intl, isVendorTeam)}</FieldDescription>
-            {isLastManager && role !== "manager" ? (
-              <FieldDescription tone="critical">
-                <FormattedMessage {...teamDetailPageViewMessages.lastVendorManagerWarning} />
-              </FieldDescription>
-            ) : null}
-          </Field>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSaving}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...teamDetailPageViewMessages.cancel} />
-            </Button>
-            <Button
-              type="submit"
-              pending={isSaving}
-              pendingLabel={<FormattedMessage {...teamDetailPageViewMessages.updatingRole} />}
-              disabled={!member || role === member.role}
-            >
-              <CheckIcon data-icon="inline-start" />
-              <FormattedMessage {...teamDetailPageViewMessages.updateRole} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 /** Where a `DoneMark` shows in the list: beside a member's name, or beside their role. */
 export function teamMemberPlace(workosUserId: string, part: "name" | "role" = "name") {
   return `${part}:${workosUserId}`;
@@ -304,10 +182,12 @@ export function TeamDetailPageView({
   isLoading,
   error,
   isAddMemberOpen,
-  isAddingMember,
+  isLoadingDirectory = false,
+  directoryError = null,
   isEditOpen,
   isSavingTeam,
   teamFailure,
+  roleFailure,
   isRemovingMember,
   isUpdatingMemberRole,
   editingMember,
@@ -315,6 +195,8 @@ export function TeamDetailPageView({
   onAddMemberOpenChange,
   onEditOpenChange,
   onAddMember,
+  onMembersAdded,
+  onRetryDirectory,
   onUpdateTeam,
   onUpdateMemberRole,
   onEditingMemberChange,
@@ -345,18 +227,24 @@ export function TeamDetailPageView({
   isLoading: boolean;
   error?: unknown;
   isAddMemberOpen: boolean;
-  isAddingMember: boolean;
+  /** The people who can be added are on their way. */
+  isLoadingDirectory?: boolean;
+  directoryError?: string | null;
   isEditOpen: boolean;
   isSavingTeam: boolean;
   /** Why the last save of the team dialog didn't work. */
   teamFailure?: ReactNode;
+  /** Why the role of `editingMember` couldn't change. */
+  roleFailure?: ReactNode;
   isRemovingMember: boolean;
   isUpdatingMemberRole: boolean;
   editingMember: TeamMemberRow | null;
   removingMember: TeamMemberRow | null;
   onAddMemberOpenChange: (open: boolean) => void;
   onEditOpenChange: (open: boolean) => void;
-  onAddMember: (input: { workosUserId: string; role: TeamRole }) => void;
+  onAddMember: (input: { workosUserId: string; role: TeamRole }) => Promise<unknown>;
+  onMembersAdded: (workosUserIds: string[]) => void;
+  onRetryDirectory?: () => void;
   onUpdateTeam: (values: { name: string; slug: string }) => void;
   onUpdateMemberRole: (input: { workosUserId: string; role: TeamRole }) => void;
   onEditingMemberChange: (member: TeamMemberRow | null) => void;
@@ -369,6 +257,8 @@ export function TeamDetailPageView({
     canManageTeams,
     currentUserWorkosId,
   });
+  const isVendorTeam = team?.isVendor === true;
+  const roleLabel = intl.formatMessage(teamDetailPageViewMessages.roleLabel);
   const assignableMembers = listAssignableMembers({
     directory: memberDirectory,
     members: pageState.members,
@@ -441,7 +331,6 @@ export function TeamDetailPageView({
               type="button"
               onClick={() => onAddMemberOpenChange(true)}
               width="full-on-mobile"
-              disabled={isAddingMember}
             >
               <PlusIcon />
               <FormattedMessage {...teamDetailPageViewMessages.addMember} />
@@ -658,30 +547,53 @@ export function TeamDetailPageView({
       <AddTeamMemberDialog
         open={isAddMemberOpen}
         assignableMembers={assignableMembers}
-        isSaving={isAddingMember}
-        isVendorTeam={team?.isVendor === true}
+        isLoading={isLoadingDirectory}
+        loadError={directoryError}
+        isVendorTeam={isVendorTeam}
         onOpenChange={onAddMemberOpenChange}
-        onSubmit={onAddMember}
+        onRetry={onRetryDirectory}
+        onAdd={onAddMember}
+        onAdded={onMembersAdded}
       />
 
-      <ChangeTeamMemberRoleDialog
-        member={editingMember}
-        isSaving={isUpdatingMemberRole}
-        isVendorTeam={team?.isVendor === true}
-        isLastManager={
+      <ChangeRoleDialog<TeamRole>
+        person={
+          editingMember ? { name: editingMember.email, userId: editingMember.workosUserId } : null
+        }
+        role={editingMember?.role ?? "member"}
+        title={<FormattedMessage {...teamDetailPageViewMessages.changeRoleTitle} />}
+        description={intl.formatMessage(teamDetailPageViewMessages.changeRoleDescription, {
+          email: editingMember?.email ?? "",
+        })}
+        roleLabel={roleLabel}
+        roleHelp={(role) => getTeamRoleDescription(role, intl, isVendorTeam)}
+        roleSelect={(props) => (
+          <TeamRoleSelect {...props} label={roleLabel} isVendorTeam={isVendorTeam} />
+        )}
+        warning={(role) =>
+          role !== "manager" &&
           editingMember !== null &&
           isLastVendorTeamManager({
             member: editingMember,
             members: pageState.members,
-            isVendorTeam: team?.isVendor === true,
-          })
+            isVendorTeam,
+          }) ? (
+            <FormattedMessage {...teamDetailPageViewMessages.lastVendorManagerWarning} />
+          ) : null
         }
+        submitLabel={<FormattedMessage {...teamDetailPageViewMessages.updateRole} />}
+        isSaving={isUpdatingMemberRole}
+        failure={roleFailure}
         onOpenChange={(open) => {
           if (!open) {
             onEditingMemberChange(null);
           }
         }}
-        onSubmit={onUpdateMemberRole}
+        onSubmit={(role) => {
+          if (editingMember) {
+            onUpdateMemberRole({ workosUserId: editingMember.workosUserId, role });
+          }
+        }}
       />
 
       <Dialog

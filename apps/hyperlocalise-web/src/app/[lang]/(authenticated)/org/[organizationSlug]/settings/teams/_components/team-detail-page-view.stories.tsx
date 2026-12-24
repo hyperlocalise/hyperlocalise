@@ -37,7 +37,6 @@ const meta = {
     memberDirectory: memberDirectoryFixture,
     isLoading: false,
     isAddMemberOpen: false,
-    isAddingMember: false,
     isEditOpen: false,
     isSavingTeam: false,
     isRemovingMember: false,
@@ -46,7 +45,8 @@ const meta = {
     removingMember: null,
     onAddMemberOpenChange: fn(),
     onEditOpenChange: fn(),
-    onAddMember: fn(),
+    onAddMember: fn(async () => {}),
+    onMembersAdded: fn(),
     onUpdateTeam: fn(),
     onUpdateMemberRole: fn(),
     onEditingMemberChange: fn(),
@@ -98,9 +98,9 @@ export const AddMemberDialogOpen: Story = {
     await expect(
       await screen.findByRole("dialog", { name: "Add team member" }),
     ).toBeInTheDocument();
-    await expect(await screen.findByRole("combobox", { name: "Member" })).toHaveTextContent(
-      "sam@example.com",
-    );
+    await expect(
+      await screen.findByRole("checkbox", { name: /sam@example.com/ }),
+    ).not.toBeChecked();
   },
 };
 
