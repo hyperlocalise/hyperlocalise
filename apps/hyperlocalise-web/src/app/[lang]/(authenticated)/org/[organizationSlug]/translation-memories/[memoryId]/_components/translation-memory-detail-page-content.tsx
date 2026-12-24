@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Grid } from "@/components/ui/layout/grid";
 import { List } from "@/components/ui/list";
 import { PageHeader } from "@/components/ui/page-header";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -46,11 +45,9 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -68,7 +65,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -79,17 +75,16 @@ import {
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
 
+import { TmAddEntryDialog } from "./tm-add-entry-dialog";
 import { TmEntryCleanupSubmenu } from "./tm-entry-cleanup-menu";
 import { TmEntryExplorer } from "./tm-entry-explorer";
-import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { TmFindReplaceDialog } from "./tm-find-replace-dialog";
 import { TmImportHistory, tmImportAttemptsQueryKey } from "./tm-import-history";
 import { TmImportExportPanel } from "./tm-import-export-panel";
-import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmEntryReviewSummaryQueryKey } from "./tm-entry-review";
 import { translationMemoryDetailPageContentMessages as messages } from "./translation-memory-detail-page-content.messages";
-import type { TmEntryForm } from "../store/translation-memory-detail-store";
+import { newTmEntryLocales } from "../store/translation-memory-detail-store";
 import {
   TranslationMemoryDetailStoreProvider,
   useTranslationMemoryDetailStore,
@@ -126,9 +121,7 @@ const TranslationMemoryDetailPageContentView = observer(
     const router = useRouter();
     const { client: goSvcClient } = useGoSvcClient();
     const pageStore = useTranslationMemoryDetailStore();
-    const entryForm = pageStore.entryForm;
     const selectedProjectId = pageStore.selectedProjectId;
-    const addEntryOpen = pageStore.addEntryOpen;
     const projectsOpen = pageStore.projectsOpen;
     const importHistoryOpen = pageStore.importHistoryOpen;
     const importActionRef = useRef<(() => void) | null>(null);
@@ -202,31 +195,6 @@ const TranslationMemoryDetailPageContentView = observer(
         // The memories list shows how many projects use each memory.
         queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] }),
       ]);
-
-    const saveEntry = useMutation({
-      mutationFn: async (values: TmEntryForm) => {
-        const payload = {
-          sourceLocale: values.sourceLocale.trim(),
-          targetLocale: values.targetLocale.trim(),
-          sourceText: values.sourceText.trim(),
-          targetText: values.targetText.trim(),
-          matchScore: 100,
-        };
-        try {
-          return await goSvcClient.memory.entries.create(organizationSlug, memoryId, payload);
-        } catch (error) {
-          throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.saveEntryFailed)), {
-            cause: error,
-          });
-        }
-      },
-      onSuccess: async () => {
-        await invalidateEntries();
-        pageStore.setAddEntryOpen(false);
-        toast.success(intl.formatMessage(messages.entryAdded));
-      },
-      onError: (error) => toast.error(error.message),
-    });
 
     const deleteEntry = useMutation({
       mutationFn: async (entryId: string) => {
@@ -339,7 +307,6 @@ const TranslationMemoryDetailPageContentView = observer(
     const alignHref = `/org/${organizationSlug}/translation-memories/${memoryId}/align`;
     const canFindReplace = memory?.capabilities?.bulk_mutation?.allowed ?? false;
     const canReview = memory?.capabilities?.review.allowed ?? false;
-    const canManageMemoryEntries = canEdit || canReview;
     const canDeleteMemory = memory?.capabilities?.delete.allowed ?? false;
     const projectCount = attachedProjectsQuery.data?.length ?? memory?.projectCount ?? 0;
     const attachedProjectIds = useMemo(
@@ -368,6 +335,15 @@ const TranslationMemoryDetailPageContentView = observer(
         </Box>
       );
     }
+
+    const openAddEntry = () =>
+      pageStore.openAddEntry(
+        newTmEntryLocales({
+          sourceLocale: memory.sourceLocale,
+          localeCoverage: memory.localeCoverage,
+          projects: attachedProjectsQuery.data ?? [],
+        }),
+      );
 
     return (
       <main
@@ -529,7 +505,7 @@ const TranslationMemoryDetailPageContentView = observer(
                   </DropdownMenuContent>
                 </DropdownMenu>
                 {canEdit ? (
-                  <Button type="button" size="sm" onClick={() => pageStore.openAddEntry()}>
+                  <Button type="button" size="sm" onClick={openAddEntry}>
                     <PlusIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.addEntry} />
                   </Button>
@@ -567,13 +543,12 @@ const TranslationMemoryDetailPageContentView = observer(
           canEdit={canEdit}
           canReview={canReview}
           canBulkDelete={canEdit}
-          canManageMemories={canManageMemoryEntries}
           isDeleting={deleteEntry.isPending}
           onDeleteEntry={(entryId) => deleteEntry.mutate(entryId)}
           emptyActions={
             canEdit ? (
               <>
-                <Button type="button" size="sm" onClick={() => pageStore.openAddEntry()}>
+                <Button type="button" size="sm" onClick={openAddEntry}>
                   <FormattedMessage {...messages.addEntry} />
                 </Button>
                 <Button
@@ -603,73 +578,13 @@ const TranslationMemoryDetailPageContentView = observer(
           />
         ) : null}
 
-        <Dialog open={addEntryOpen} onOpenChange={(open) => pageStore.setAddEntryOpen(open)}>
-          <DialogContent size="2xl">
-            <DialogHeader>
-              <DialogTitle>
-                <FormattedMessage {...messages.addEntryDialogTitle} />
-              </DialogTitle>
-              <DialogDescription>
-                <FormattedMessage {...messages.addEntryDialogDescription} />
-              </DialogDescription>
-            </DialogHeader>
-            <Grid columns={{ medium: 2, base: 1 }} spacing="1.5u">
-              <TmEntryLocaleField
-                label={intl.formatMessage(messages.sourceLocaleLabel)}
-                value={entryForm.sourceLocale}
-                locales={buildTmEntryLocaleOptions({
-                  localeCoverage: memory.localeCoverage,
-                  selected: entryForm.sourceLocale,
-                })}
-                onValueChange={(locale) => pageStore.patchEntryForm({ sourceLocale: locale })}
-              />
-              <TmEntryLocaleField
-                label={intl.formatMessage(messages.targetLocaleLabel)}
-                value={entryForm.targetLocale}
-                locales={buildTmEntryLocaleOptions({
-                  localeCoverage: memory.localeCoverage,
-                  selected: entryForm.targetLocale,
-                })}
-                onValueChange={(locale) => pageStore.patchEntryForm({ targetLocale: locale })}
-              />
-              <Field density="compact">
-                <FieldLabel>
-                  <FormattedMessage {...messages.sourceTextLabel} />
-                </FieldLabel>
-                <Textarea
-                  value={entryForm.sourceText}
-                  onChange={(event) => pageStore.patchEntryForm({ sourceText: event.target.value })}
-                />
-              </Field>
-              <Field density="compact">
-                <FieldLabel>
-                  <FormattedMessage {...messages.targetTextLabel} />
-                </FieldLabel>
-                <Textarea
-                  value={entryForm.targetText}
-                  onChange={(event) => pageStore.patchEntryForm({ targetText: event.target.value })}
-                />
-              </Field>
-            </Grid>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => pageStore.setAddEntryOpen(false)}
-              >
-                <FormattedMessage {...messages.cancelAddEntry} />
-              </Button>
-              <Button
-                type="button"
-                disabled={!pageStore.canSubmitEntry || saveEntry.isPending}
-                onClick={() => saveEntry.mutate(entryForm)}
-              >
-                <PlusIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.addEntry} />
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <TmAddEntryDialog
+          organizationSlug={organizationSlug}
+          memoryId={memoryId}
+          localeCoverage={memory.localeCoverage}
+          canReview={canReview}
+          onAdded={invalidateEntries}
+        />
 
         <ConfirmDialog
           open={pageStore.deleteMemoryOpen}

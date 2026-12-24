@@ -225,6 +225,8 @@ export function createTranslationMemoryDetailMswHandlers({
           targetLocale: string;
           sourceText: string;
           targetText: string;
+          reviewStatus?: MemoryEntryRecord["reviewStatus"];
+          key?: string;
         };
         const created: MemoryEntryRecord = {
           id: crypto.randomUUID(),
@@ -235,14 +237,14 @@ export function createTranslationMemoryDetailMswHandlers({
           targetText: body.targetText,
           matchScore: 100,
           provenance: "manual",
-          reviewStatus: "approved",
+          reviewStatus: body.reviewStatus ?? "approved",
           version: 1,
           externalKey: null,
           createdByUserId: null,
           modifiedByUserId: null,
           reviewedByUserId: null,
           importBatchId: null,
-          metadata: {},
+          metadata: body.key ? { segmentKey: body.key } : {},
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           reviewedAt: null,
