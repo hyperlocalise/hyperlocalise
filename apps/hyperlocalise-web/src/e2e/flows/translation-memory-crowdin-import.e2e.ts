@@ -18,6 +18,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { describe, expect, it } from "vite-plus/test";
 
 import { tmImportAttemptDetailMessages as reportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
+import { tmImportOutcomeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-outcome.messages";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -45,7 +46,6 @@ import {
   copyTmsMemory,
   listTmsMemories,
   openImportReport,
-  readReportCount,
   startTmsMemoryCopy,
 } from "../helpers/tms-memory-fixture";
 import {
@@ -212,8 +212,11 @@ describe("copying a Crowdin translation memory into a native one (HL-2106)", () 
         memoryId,
         workspace.filename,
       );
-      expect(await readReportCount(report, "totalRead")).toBe(6);
-      expect(await readReportCount(report, "created")).toBe(6);
+      await report
+        .getByText(uiText(tmImportOutcomeMessages.completeDescription, { saved: 6 }), {
+          exact: true,
+        })
+        .waitFor({ state: "visible", timeout: 30_000 });
       expect(
         await report.getByRole("button", { name: uiText(reportMessages.importEntries) }).count(),
       ).toBe(0);

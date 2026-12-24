@@ -74,6 +74,12 @@ export function TmImportOutcome({
   const review = attempt.status === "failed" ? null : readMemoryImportReview(attempt.counts);
   const summary = review?.summary;
   const saved = readMemoryImportSaved(attempt.counts);
+  // A copy from a TMS has no file that a person could correct.
+  const fromTms = attempt.options.regionalLocales === true;
+  const canCorrect =
+    canImport &&
+    !fromTms &&
+    (outcome === "failed" || outcome === "nothing" || outcome === "partial");
   const reviewStates = (
     [
       [messages.statePending, saved.pending],
@@ -138,7 +144,7 @@ export function TmImportOutcome({
       ) : null}
       {outcome === "cancelled" ? null : <TmImportIssues issues={issues} format={attempt.format} />}
       <Row spacing="1u" wrap="wrap" constrainChildren={false}>
-        {canImport && outcome !== "complete" && outcome !== "unchanged" ? (
+        {canCorrect ? (
           <FilePickerButton
             size="default"
             accept={MEMORY_IMPORT_ACCEPT}
