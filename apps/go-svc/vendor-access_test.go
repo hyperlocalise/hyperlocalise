@@ -1101,7 +1101,10 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"../../internal/harmoniaservice/access.go",
 		"issue-sheet-issues.go",
 		"member-handlers.go", "project-access-members.go", "project-grants.go",
-		"project-job-create.go", "project-jobs.go", "project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
+		"project-job-create.go", "project-jobs.go",
+		// A declined task's notice leaves out localization managers who are vendors.
+		"project-org-job-answers.go",
+		"project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
 		"vendor-team-members.go",
 	}, keys(naming), "vendor teams are read only where a vendor is refused or held to a task, and by the team rules")
 	// The two helpers above are the only ways a route is opened: nothing else may ask a wrapper
@@ -1177,7 +1180,9 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST m/leave",
 		// Claim a task given to a group the vendor is in, or give back one they claimed
 		// (project-org-job-tasks.go).
+		"POST orgRoutePrefix/jobs/{jobId}/accept",
 		"POST orgRoutePrefix/jobs/{jobId}/claim",
+		"POST orgRoutePrefix/jobs/{jobId}/decline",
 		// A vendor team's manager handing a task of the team to a person in it.
 		"POST orgRoutePrefix/jobs/{jobId}/hand-out",
 		// Finish an open task job the vendor owns (web mark-done parity).

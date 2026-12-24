@@ -1,10 +1,13 @@
 package memorymatch
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"runtime"
+	"slices"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -32,6 +35,31 @@ type Scope struct {
 	TargetLocale string
 	AfterID      string
 	ThroughID    string
+	// Penalties are the points taken off the scores of a memory's entries, by memory id. A memory
+	// without one keeps its scores.
+	Penalties map[string]int
+}
+
+// penaltyGroup is the memories of a scope that share a match penalty.
+type penaltyGroup struct {
+	penalty   int
+	memoryIDs []string
+}
+
+// byPenalty groups the scope's memories by penalty, lowest first.
+func (s Scope) byPenalty() []penaltyGroup {
+	groups := []penaltyGroup{}
+	for _, id := range s.MemoryIDs {
+		penalty := s.Penalties[id]
+		at := slices.IndexFunc(groups, func(group penaltyGroup) bool { return group.penalty == penalty })
+		if at < 0 {
+			groups = append(groups, penaltyGroup{penalty: penalty})
+			at = len(groups) - 1
+		}
+		groups[at].memoryIDs = append(groups[at].memoryIDs, id)
+	}
+	slices.SortFunc(groups, func(left, right penaltyGroup) int { return cmp.Compare(left.penalty, right.penalty) })
+	return groups
 }
 
 // ScopeOptions tunes MatchScope; the zero value uses SliceEntries and every core.
@@ -50,8 +78,46 @@ type ScopeResult struct {
 // Postgres in id order a slice at a time and keeping each text's best match, so a large memory is
 // never held whole. The next slice is read while the current one is matched. It scores exactly as
 // the web app's findBestMemoryMatches does.
+//
+// Memories with a match penalty are matched after the others, one group per penalty, and their
+// scores lowered by it. On a tie the lower penalty wins.
 func MatchScope(ctx context.Context, db Querier, scope Scope, texts []string, options ScopeOptions) (ScopeResult, error) {
 	texts = distinctTexts(texts)
+	result := ScopeResult{Matches: make(map[string]Match, len(texts))}
+	for _, text := range texts {
+		result.Matches[text] = Match{}
+	}
+	for _, group := range scope.byPenalty() {
+		// A text whose match already beats an exact one from this group cannot improve.
+		highest := memoryinterchange.PenalizedMatchScore(exactScore, group.penalty)
+		open := make([]string, 0, len(texts))
+		for _, text := range texts {
+			if result.Matches[text].Score < highest {
+				open = append(open, text)
+			}
+		}
+		if len(open) == 0 {
+			break
+		}
+		groupScope := scope
+		groupScope.MemoryIDs, groupScope.Penalties = group.memoryIDs, nil
+		matched, err := matchUnpenalized(ctx, db, groupScope, open, options)
+		result.Entries += matched.Entries
+		if err != nil {
+			return result, err
+		}
+		for text, match := range matched.Matches {
+			match.Score = memoryinterchange.PenalizedMatchScore(match.Score, group.penalty)
+			if match.Score > result.Matches[text].Score {
+				result.Matches[text] = match
+			}
+		}
+	}
+	return result, nil
+}
+
+// matchUnpenalized is MatchScope for memories that share one penalty, before it is taken off.
+func matchUnpenalized(ctx context.Context, db Querier, scope Scope, texts []string, options ScopeOptions) (ScopeResult, error) {
 	result := ScopeResult{Matches: make(map[string]Match, len(texts))}
 	for _, text := range texts {
 		result.Matches[text] = Match{}
@@ -69,9 +135,9 @@ func MatchScope(ctx context.Context, db Querier, scope Scope, texts []string, op
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	slices := make(chan scopeSlice, 1)
-	go readScope(ctx, db, scope, sliceEntries, slices)
-	for slice := range slices {
+	read := make(chan scopeSlice, 1)
+	go readScope(ctx, db, scope, sliceEntries, read)
+	for slice := range read {
 		if slice.err != nil {
 			return result, slice.err
 		}

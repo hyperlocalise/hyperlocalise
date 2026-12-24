@@ -276,6 +276,47 @@ describe("task audiences", () => {
     });
   });
 
+  it("does not offer a task again to someone who declined it, until its audience changes", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const entries = [
+      { kind: "user" as const, userId: ana },
+      { kind: "user" as const, userId: ben },
+    ];
+    const jobId = await t.task(entries);
+    await db
+      .insert(schema.jobTaskAnswers)
+      .values({ jobId, userId: ana, organizationId: t.organizationId, answer: "declined" });
+    const task = { organizationId: t.organizationId, jobId };
+
+    expect(await listEligibleTaskOwnerIds(task)).toEqual([ben]);
+    expect(await findAvailableTask({ ...task, userId: ana })).toBe(null);
+    const refused = await claimTask({ ...task, userId: ana });
+    expect(isErr(refused) && refused.error).toEqual({ code: "not_in_task_audience" });
+
+    await replaceTaskAudience(db, { ...task, entries });
+    expect(await listEligibleTaskOwnerIds(task)).toEqual([ana, ben].toSorted());
+    expect(isOk(await claimTask({ ...task, userId: ana }))).toBe(true);
+  });
+
+  it("counts a claim as a yes, and forgets it once the task is given back", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const jobId = await t.task([{ kind: "user", userId: ana }]);
+    const task = { organizationId: t.organizationId, jobId, userId: ana };
+    const answers = () =>
+      db
+        .select({ userId: schema.jobTaskAnswers.userId, answer: schema.jobTaskAnswers.answer })
+        .from(schema.jobTaskAnswers)
+        .where(eq(schema.jobTaskAnswers.jobId, jobId));
+
+    await claimTask(task);
+    expect(await answers()).toEqual([{ userId: ana, answer: "accepted" }]);
+    await releaseTask(task);
+    expect(await answers()).toEqual([]);
+  });
+
   it("checks an audience against the workspace", async () => {
     const t = await setup();
     const ana = await t.member("reviewer");

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useId, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -78,6 +79,7 @@ export function TmEntryLocaleField({
                 setCustomError(undefined);
               }}
               onKeyDown={(event) => {
+                if (isComposing(event)) return;
                 if (event.key === "Enter") {
                   event.preventDefault();
                   applyCustomLocale();

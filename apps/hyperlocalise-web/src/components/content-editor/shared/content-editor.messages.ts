@@ -1065,6 +1065,12 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     description:
       "Chip on a translation memory match showing how close it is, coloured by band; {matchPercent} is a whole number",
   },
+  matchPenalty: {
+    defaultMessage: "{penalty}% penalty",
+    id: "1KwlJj3f8R",
+    description:
+      "Beside a translation memory match's score, when the project's match penalty for the memory lowered it; {penalty} is the percentage points taken off",
+  },
   tmMatchShowMore: {
     defaultMessage: "Show more",
     id: "MO6eEwVkO9",

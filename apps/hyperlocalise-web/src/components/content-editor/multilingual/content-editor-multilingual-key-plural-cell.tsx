@@ -14,6 +14,7 @@
  */
 import { Column } from "@/components/ui/layout/column";
 import { useQueries } from "@tanstack/react-query";
+import { isComposing } from "@ui-sdk/core";
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
@@ -269,7 +270,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
             cancelled.current = false;
           }}
           onKeyDownCapture={(event) => {
-            if (event.nativeEvent.isComposing) return;
+            if (isComposing(event)) return;
             if (event.key === "Escape") {
               event.preventDefault();
               event.stopPropagation();

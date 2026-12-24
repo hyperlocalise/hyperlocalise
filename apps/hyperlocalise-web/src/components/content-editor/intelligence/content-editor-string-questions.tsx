@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useId, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { ChatCircleDotsIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -318,6 +319,7 @@ function QuestionForm({
           onKeyDown={(event) => {
             // Keep the editor's own shortcuts from acting on this field's keys.
             event.stopPropagation();
+            if (isComposing(event)) return;
             if (event.key === "Escape" && !isPending) {
               event.preventDefault();
               onCancel();

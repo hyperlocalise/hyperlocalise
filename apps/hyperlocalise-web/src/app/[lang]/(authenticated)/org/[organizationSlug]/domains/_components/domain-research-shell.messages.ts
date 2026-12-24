@@ -40,17 +40,6 @@ export const domainResearchShellMessages = defineMessages({
     id: "3bYYLdUKAu",
     description: "Research locale scope help",
   },
-  localeEmptyTitle: {
-    defaultMessage: "No research for this locale yet",
-    id: "HaSJjDRAg0",
-    description: "Missing locale research title",
-  },
-  localeEmptyDescription: {
-    defaultMessage:
-      "There is no preview research for {locale}. Choose another locale to explore available data.",
-    id: "Zln5rf1e7d",
-    description: "Missing locale research explanation",
-  },
   loading: {
     defaultMessage: "Loading domain research…",
     id: "x0FiVbjynu",

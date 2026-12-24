@@ -152,6 +152,7 @@ async function rememberPush(input: {
   localeCopyIds: Record<string, string>;
   lastPushContentHash: Record<string, string>;
   importedTranslationHashes: Record<string, string>;
+  localeCopyUpdatedAt: Record<string, string>;
 }): Promise<void> {
   await db
     .update(schema.hubspotContentSyncStates)
@@ -159,6 +160,7 @@ async function rememberPush(input: {
       localeCopyIds: input.localeCopyIds,
       lastPushContentHash: input.lastPushContentHash,
       importedTranslationHashes: input.importedTranslationHashes,
+      localeCopyUpdatedAt: input.localeCopyUpdatedAt,
       lastPushedAt: new Date(),
       status: "active",
       lastError: null,
@@ -223,6 +225,10 @@ async function readRemoteCopy(
     }
     throw error;
   }
+}
+
+function copyUpdatedAt(copy: RemoteCopy | null): string | null {
+  return (copy?.email ?? copy?.form ?? copy?.blog)?.updatedAt ?? null;
 }
 
 function translatedEmailPayload(input: {
@@ -456,6 +462,7 @@ export async function runPushHubspotContent(input: {
     const localeCopyIds = { ...mapping.localeCopyIds };
     const pushHashes = { ...mapping.lastPushContentHash };
     const importedHashes = { ...mapping.importedTranslationHashes };
+    const copyUpdatedTimes = { ...mapping.localeCopyUpdatedAt };
     const blogSummaries = mapping.resourceKind === "blog" ? await client.listBlogPosts() : [];
 
     for (const { locale, code } of assignment.mapped) {
@@ -499,18 +506,6 @@ export async function runPushHubspotContent(input: {
           copyId = null;
         }
         const { email: remoteEmail, form: remoteForm, blog: remoteBlog } = remote ?? NO_REMOTE_COPY;
-        if (
-          remote &&
-          shouldSkipHubspotRemoteNewerCopy({
-            hasCopy: true,
-            overwriteWhenRemoteNewer: hubspot.overwriteWhenRemoteNewer !== false,
-            lastPushedAt: mapping.lastPushedAt,
-            copyUpdatedAt: (remoteEmail ?? remoteForm ?? remoteBlog)?.updatedAt ?? null,
-          })
-        ) {
-          result.skippedLocales += 1;
-          continue;
-        }
         const remoteEmpty =
           copyId == null
             ? true
@@ -572,6 +567,21 @@ export async function runPushHubspotContent(input: {
         });
         if (action === "skip") {
           result.skippedLocales += 1;
+          continue;
+        }
+        if (
+          shouldSkipHubspotRemoteNewerCopy({
+            hasCopy: !remoteEmpty,
+            overwriteWhenRemoteNewer: hubspot.overwriteWhenRemoteNewer !== false,
+            lastPushedAt: mapping.lastPushedAt,
+            copyUpdatedAt: copyUpdatedAt(remote),
+            pushedCopyUpdatedAt: copyId === ownCopyId ? copyUpdatedTimes[locale] : null,
+          })
+        ) {
+          result.skippedLocales += 1;
+          pushWarning(
+            `${label} [${locale}]: left as it is, because the copy was changed in HubSpot after the last push.`,
+          );
           continue;
         }
         const rememberCreated = async (createdId: string) => {
@@ -724,6 +734,14 @@ export async function runPushHubspotContent(input: {
           throw new Error("hubspot_locale_copy_missing");
         }
         localeCopyIds[locale] = copyId;
+        // The push itself worked, so failing to read the time must not count as a failed push.
+        const pushed = await readRemoteCopy(client, mapping.resourceKind, copyId).catch(() => null);
+        const pushedAt = copyUpdatedAt(pushed);
+        if (pushedAt) {
+          copyUpdatedTimes[locale] = pushedAt;
+        } else {
+          delete copyUpdatedTimes[locale];
+        }
         if (isComplete) {
           pushHashes[locale] = contentHash;
         } else {
@@ -738,6 +756,7 @@ export async function runPushHubspotContent(input: {
           localeCopyIds,
           lastPushContentHash: pushHashes,
           importedTranslationHashes: importedHashes,
+          localeCopyUpdatedAt: copyUpdatedTimes,
         });
         result.pushedLocales += 1;
       } catch (error) {

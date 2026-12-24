@@ -13,6 +13,12 @@
 import { defineMessages } from "react-intl";
 
 export const myJobsViewMessages = defineMessages({
+  acceptOrDecline: {
+    defaultMessage: "Accept or decline",
+    id: "hXDgeZ13d0",
+    description:
+      "Badge on a row in My jobs: the task was given to the reader, who has not said yet whether they will do it",
+  },
   availableTitle: {
     defaultMessage: "Available to claim",
     id: "TDnJD6OhnM",

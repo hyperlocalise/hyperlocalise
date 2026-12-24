@@ -241,8 +241,8 @@ const m = defineMessages({
     description: "Lokalise alternative page: comparison row 7, Lokalise cell",
   },
   row6Hyperlocalise: {
-    defaultMessage: "Keywords, AI visibility, live audit",
-    id: "QtL4xs083I",
+    defaultMessage: "Keywords, rankings, live audit",
+    id: "umL7IVZ+SQ",
     description: "Lokalise alternative page: comparison row 7, Hyperlocalise cell",
   },
   migrationTitle: {
@@ -470,8 +470,8 @@ const m = defineMessages({
   },
   gain3Body: {
     defaultMessage:
-      "Keyword research, rank tracking, Search Console and AI visibility per market, feeding terms back into your glossary.",
-    id: "DQXzv/j07R",
+      "Keyword research, rank tracking and Search Console per market, feeding terms back into your glossary.",
+    id: "0BKL6fY0aU",
     description: "Lokalise alternative page: gain card body",
   },
   gain4Title: {

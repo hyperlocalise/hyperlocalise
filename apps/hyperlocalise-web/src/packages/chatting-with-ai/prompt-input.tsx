@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { XIcon, ArrowElbowDownLeftIcon, SquareIcon } from "@phosphor-icons/react";
+import { isComposing } from "@ui-sdk/core";
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@/components/ui/input-group";
 import { Row } from "@/components/ui/layout/row";
@@ -652,7 +653,6 @@ export const PromptInputTextarea = ({
   const controller = useOptionalPromptInputController();
   const attachments = usePromptInputAttachments();
   const intl = useIntl();
-  const [isComposing, setIsComposing] = useState(false);
   const resolvedPlaceholder = placeholder ?? intl.formatMessage(promptInputMessages.placeholder);
 
   const handleKeyDown: KeyboardEventHandler<HTMLTextAreaElement> = useCallback(
@@ -666,7 +666,7 @@ export const PromptInputTextarea = ({
       }
 
       if (e.key === "Enter") {
-        if (isComposing || e.nativeEvent.isComposing) {
+        if (isComposing(e)) {
           return;
         }
         if (e.shiftKey) {
@@ -695,7 +695,7 @@ export const PromptInputTextarea = ({
         }
       }
     },
-    [onKeyDown, isComposing, attachments],
+    [onKeyDown, attachments],
   );
 
   const handlePaste: ClipboardEventHandler<HTMLTextAreaElement> = useCallback(
@@ -725,9 +725,6 @@ export const PromptInputTextarea = ({
     [attachments],
   );
 
-  const handleCompositionEnd = useCallback(() => setIsComposing(false), []);
-  const handleCompositionStart = useCallback(() => setIsComposing(true), []);
-
   const controlledProps = controller
     ? {
         onChange: (e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -744,8 +741,6 @@ export const PromptInputTextarea = ({
     <InputGroupTextarea
       maxHeight="medium"
       name="message"
-      onCompositionEnd={handleCompositionEnd}
-      onCompositionStart={handleCompositionStart}
       onKeyDown={handleKeyDown}
       onPaste={handlePaste}
       placeholder={resolvedPlaceholder}

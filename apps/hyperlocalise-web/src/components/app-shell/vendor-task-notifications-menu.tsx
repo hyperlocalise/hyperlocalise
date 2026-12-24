@@ -13,89 +13,51 @@
  * Version 2.0 or later.
  */
 
-import { useEffect, useState } from "react";
-import {
-  AlarmIcon,
-  ArrowUUpLeftIcon,
-  BellIcon,
-  BriefcaseIcon,
-  CalendarIcon,
-  ChatTextIcon,
-  EyeIcon,
-  PlayIcon,
-  UsersIcon,
-  XCircleIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import { useEffect, useId, useState } from "react";
+import { BellIcon, CheckIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { VENDOR_TASK_UPDATES_HASH } from "@/api/auth/vendor-access";
 import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
+import { Rows } from "@/components/ui/layout/rows";
+import { List } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
+import { Text, Title } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { UserNotificationPreferences } from "@/lib/notifications/user-notification-preferences";
-import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
-import { cn } from "@/lib/primitives/cn";
-import { RelativeTime } from "@/components/ui/relative-time";
-import { StatusDot } from "@/components/ui/status-dot";
-import { Text } from "@/components/ui/typography";
 
+import { VendorInboxRow } from "./vendor-inbox-row";
+import {
+  arrangeVendorUpdates,
+  type VendorNotification,
+  type VendorUpdateSection,
+} from "./vendor-inbox-updates";
 import { vendorTaskNotificationsMessages as messages } from "./vendor-task-notifications.messages";
 
-/** The fields of an Inbox notification this menu reads. go-svc limits vendors to their tasks. */
-type VendorTaskNotification = {
-  id: string;
-  projectId: string;
-  jobId?: string | null;
-  type: string;
-  payload: {
-    issueTitle: string;
-    commentExcerpt?: string;
-    translationKeyId?: string;
-    targetLocale?: string | null;
-  };
-  readAt: string | null;
-  createdAt: string;
-};
-
 const REFRESH_MS = 60_000;
+const LIMIT = 50;
 
-type UpdateKind = { label: MessageDescriptor; icon: Icon; tone: IconTileTone };
-
-/**
- * How each kind of update looks: the icons and colours of the workspace's Inbox. Red and amber are
- * for work that is late or waits for the vendor. A cancelled task asks nothing of them, so it is grey.
- */
-const UPDATE_KINDS: Record<string, UpdateKind | undefined> = {
-  job_assigned: { label: messages.assigned, icon: BriefcaseIcon, tone: "info" },
-  job_ready_for_review: { label: messages.readyForReview, icon: EyeIcon, tone: "success" },
-  job_opened: { label: messages.opened, icon: PlayIcon, tone: "info" },
-  job_available: { label: messages.available, icon: UsersIcon, tone: "category-2" },
-  sent_back: { label: messages.sentBack, icon: ArrowUUpLeftIcon, tone: "warning" },
-  query_answered: { label: messages.queryAnswered, icon: ChatTextIcon, tone: "success" },
-  job_due_soon: { label: messages.dueSoon, icon: CalendarIcon, tone: "warning" },
-  job_overdue: { label: messages.overdue, icon: AlarmIcon, tone: "destructive" },
-  job_cancelled: { label: messages.cancelled, icon: XCircleIcon, tone: "subtle" },
-};
+const SECTIONS: readonly { section: VendorUpdateSection; title: MessageDescriptor }[] = [
+  { section: "needsYou", title: messages.needsYou },
+  { section: "answers", title: messages.answers },
+  { section: "tasks", title: messages.tasks },
+];
 
 /** Turns emails about their tasks on or off. The account settings are closed to vendors. */
-function VendorTaskEmailItem({ organizationSlug }: { organizationSlug: string }) {
+function VendorTaskEmailField({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
+  const id = useId();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const queryKey = ["vendor-task-emails", organizationSlug] as const;
@@ -114,41 +76,69 @@ function VendorTaskEmailItem({ organizationSlug }: { organizationSlug: string })
 
   if (query.isLoadingError) {
     return (
-      <Box paddingX="1u">
-        <LoadError
-          size="compact"
-          frame="none"
-          title={<FormattedMessage {...messages.emailLoadError} />}
-          onRetry={() => void query.refetch()}
-          retrying={query.isFetching}
-        />
-      </Box>
+      <LoadError
+        size="compact"
+        frame="none"
+        title={<FormattedMessage {...messages.emailLoadError} />}
+        onRetry={() => void query.refetch()}
+        retrying={query.isFetching}
+      />
     );
   }
 
   const preferences = query.data;
   const shown = save.isPending ? save.variables : preferences;
   return (
-    <DropdownMenuCheckboxItem
-      checked={shown?.emailEnabled ?? false}
-      disabled={!preferences || save.isPending}
-      onCheckedChange={(emailEnabled) => {
-        if (preferences) save.mutate({ ...preferences, emailEnabled });
-      }}
-    >
-      <FormattedMessage {...messages.emailMe} />
-    </DropdownMenuCheckboxItem>
+    <Field orientation="horizontal">
+      <FieldContent>
+        <FieldLabel htmlFor={id}>
+          <FormattedMessage {...messages.emailMe} />
+        </FieldLabel>
+      </FieldContent>
+      <Switch
+        id={id}
+        checked={shown?.emailEnabled ?? false}
+        disabled={!preferences}
+        readOnly={save.isPending}
+        onCheckedChange={(emailEnabled) => {
+          if (preferences) save.mutate({ ...preferences, emailEnabled });
+        }}
+      />
+    </Field>
+  );
+}
+
+function LoadingRows() {
+  return (
+    <Box role="status" padding="2u">
+      <VisuallyHidden>
+        <FormattedMessage {...messages.loading} />
+      </VisuallyHidden>
+      <Rows spacing="3u">
+        {[0, 1, 2].map((row) => (
+          <Box key={row} display="flex" spacing="1.5u">
+            <Skeleton shape="round" height={8} width={8} />
+            <Box flexSize="fill">
+              <Rows spacing="1u">
+                <Skeleton height={4} width="60%" />
+                <Skeleton height={3} width="40%" />
+              </Rows>
+            </Box>
+          </Box>
+        ))}
+      </Rows>
+    </Box>
   );
 }
 
 /**
- * A vendor's Inbox, a menu since the Inbox page is closed to them: tasks given to them, opened,
- * ready for review, due soon, overdue or cancelled, strings of their tasks sent back to them, and
- * answers to their queries. An answer opens its string in the editor; the rest open the task's page.
+ * A vendor's Inbox, a panel under the bell since the Inbox page is closed to them. It puts what
+ * waits for them first: late tasks, strings sent back, tasks due soon. Then answers to their
+ * queries, then other news about their tasks. An answer and a string sent back open the string in
+ * the editor; the rest open the task's page.
  */
 export function VendorTaskNotificationsMenu({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
-  const router = useRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const queryKey = ["vendor-task-notifications", organizationSlug] as const;
@@ -158,29 +148,43 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
     refetchInterval: REFRESH_MS,
     retry: false,
     queryFn: async () => {
-      const body = await goSvcClient.inbox.listNotifications<VendorTaskNotification>(
-        organizationSlug,
-        { limit: 20 },
-      );
+      const body = await goSvcClient.inbox.listNotifications<VendorNotification>(organizationSlug, {
+        limit: LIMIT,
+      });
       return body.notifications.filter((notification) => notification.jobId);
     },
   });
 
+  /** Shows updates as read at once. The refetch that follows puts back what was not saved. */
+  const showAsRead = async (isRead: (id: string) => boolean) => {
+    await queryClient.cancelQueries({ queryKey });
+    const readAt = new Date().toISOString();
+    queryClient.setQueryData<VendorNotification[]>(queryKey, (current) =>
+      current?.map((item) => (!item.readAt && isRead(item.id) ? { ...item, readAt } : item)),
+    );
+  };
   const markRead = useMutation({
-    mutationFn: (notificationId: string) =>
-      goSvcClient.inbox.markNotificationRead(organizationSlug, notificationId),
+    mutationFn: (ids: readonly string[]) =>
+      Promise.all(ids.map((id) => goSvcClient.inbox.markNotificationRead(organizationSlug, id))),
+    onMutate: (ids) => showAsRead((id) => ids.includes(id)),
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
   const markAllRead = useMutation({
     mutationFn: () => goSvcClient.inbox.markAllNotificationsRead(organizationSlug),
+    onMutate: () => showAsRead(() => true),
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 
-  const items = notifications.data ?? [];
-  const unread = items.filter((item) => !item.readAt).length;
+  // Due dates count from the last refresh, at most a minute ago.
+  const now = notifications.dataUpdatedAt;
+  const updates = arrangeVendorUpdates(notifications.data ?? [], now);
+  const all = SECTIONS.flatMap(({ section }) => updates[section]);
+  const unread = all.filter((update) => update.unread).length;
 
   // The "Unsubscribe" link of their emails.
   const [open, setOpen] = useState(false);
+  // Opened or closed from the keyboard, or by the link, it doesn't animate.
+  const [byPointer, setByPointer] = useState(false);
   useEffect(() => {
     if (window.location.hash === VENDOR_TASK_UPDATES_HASH) {
       setOpen(true);
@@ -188,130 +192,137 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
   }, []);
 
   return (
-    <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger
+    <Popover
+      open={open}
+      onOpenChange={(nextOpen, { event }) => {
+        // A press from the keyboard is a click with no count.
+        setByPointer(event instanceof MouseEvent && event.detail > 0);
+        setOpen(nextOpen);
+      }}
+    >
+      <PopoverTrigger
         render={
           <Button
             variant="outline"
             size="icon-sm"
-
             aria-label={intl.formatMessage(messages.open, { count: unread })}
           >
             <BellIcon className="size-4" />
             {unread > 0 ? (
               <span className="absolute -top-1 -end-1 flex min-w-4 items-center justify-center rounded-full bg-primary-solid px-1 text-2xs leading-4 font-medium text-primary-foreground tabular-nums">
-                {unread > 9 ? "9+" : unread}
+                {intl.formatNumber(unread)}
               </span>
             ) : null}
           </Button>
         }
       />
-      <DropdownMenuContent width="lg" side="bottom" align="end" sideOffset={4}>
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>
+      <PopoverContent
+        width="2xl"
+        align="end"
+        padding="0"
+        spacing="0"
+        overflow="hidden"
+        animated={byPointer}
+        // Not on "Mark all read", where Enter would clear every update unseen.
+        initialFocus="content"
+      >
+        <Box
+          display="flex"
+          flexSize="fixed"
+          alignX="spaceBetween"
+          alignY="center"
+          spacing="1u"
+          paddingY="1u"
+          paddingStart="2u"
+          paddingEnd="1u"
+        >
+          <PopoverTitle>
             <FormattedMessage {...messages.title} />
-          </DropdownMenuLabel>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        {items.length === 0 ? (
-          <Box tagName="p" paddingX="1u" paddingY="1.5u" textSize="small" textTone="subtle">
-            <FormattedMessage {...messages.empty} />
-          </Box>
-        ) : (
-          items.map((item) => {
-            const kind = UPDATE_KINDS[item.type];
-            const KindIcon = kind?.icon ?? BellIcon;
-            return (
-              <DropdownMenuItem
-                key={item.id}
-                onClick={() => {
-                  if (!item.readAt) {
-                    markRead.mutate(item.id);
-                  }
-                  router.push(
-                    taskNotificationPath({
-                      organizationSlug,
-                      projectId: item.projectId,
-                      jobId: item.jobId!,
-                      type: item.type,
-                      payload: item.payload,
-                    }),
-                  );
-                }}
-              >
-                <Box
-                  tagName="span"
-                  display="flex"
-                  minWidth="0"
-                  flexSize="grow"
-                  alignY="start"
-                  spacing="1u"
-                >
-                  <IconTile tone={kind?.tone} shape="circle">
-                    <KindIcon className="size-4" />
-                  </IconTile>
-                  <Box
-                    tagName="span"
-                    display="flex"
-                    minWidth="0"
-                    flexSize="grow"
-                    flexDirection="column"
-                    spacing="0.25u"
-                  >
-                    <Box tagName="span" display="flex" alignY="baseline" spacing="1u">
-                      <span
-                        className={cn(
-                          "min-w-0 grow truncate text-sm",
-                          !item.readAt && "font-medium",
-                        )}
-                      >
-                        {item.payload.issueTitle}
-                      </span>
-                      <Box tagName="span" display="flex" alignY="center" spacing="0.5u">
-                        <Text tagName="span" size="xsmall" tone="subtle">
-                          <RelativeTime
-                            value={item.createdAt}
-                            format="compact"
-                            showTooltip={false}
-                          />
-                        </Text>
-                        {item.readAt ? null : (
-                          <StatusDot
-                            tone="primary"
-                            size="small"
-                            label={intl.formatMessage(messages.unread)}
-                          />
-                        )}
-                      </Box>
-                    </Box>
-                    {kind ? (
-                      <Text tagName="span" size="xsmall" tone={item.readAt ? "subtle" : "content"}>
-                        <FormattedMessage {...kind.label} />
-                      </Text>
-                    ) : null}
-                    {item.type === "query_answered" && item.payload.commentExcerpt ? (
-                      <Text tagName="span" size="small" tone="content" lineClamp={2}>
-                        {item.payload.commentExcerpt}
-                      </Text>
-                    ) : null}
-                  </Box>
-                </Box>
-              </DropdownMenuItem>
-            );
-          })
-        )}
-        <DropdownMenuSeparator />
-        {unread > 0 ? (
-          <DropdownMenuItem
-            closeOnSelect={false}
-            disabled={markAllRead.isPending}
+          </PopoverTitle>
+          <Button
+            variant="quiet"
+            size="compact"
+            disabled={unread === 0}
+            focusableWhenDisabled
             onClick={() => markAllRead.mutate()}
           >
+            <CheckIcon data-icon="inline-start" />
             <FormattedMessage {...messages.markAllRead} />
-          </DropdownMenuItem>
-        ) : null}
-        <VendorTaskEmailItem organizationSlug={organizationSlug} />
-      </DropdownMenuContent>
-    </DropdownMenu>
+          </Button>
+        </Box>
+        <Separator />
+        {notifications.isPending ? (
+          <LoadingRows />
+        ) : notifications.isLoadingError ? (
+          <Box paddingX="2u" paddingY="1u">
+            <LoadError
+              size="compact"
+              frame="none"
+              title={<FormattedMessage {...messages.loadError} />}
+              onRetry={() => void notifications.refetch()}
+              retrying={notifications.isFetching}
+            />
+          </Box>
+        ) : all.length === 0 ? (
+          <Empty size="compact">
+            <EmptyHeader>
+              <EmptyDescription>
+                <FormattedMessage {...messages.empty} />
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ScrollArea overscroll="contain" tabStop={false}>
+            <Box display="flex" flexDirection="column" spacing="1.5u" padding="0.5u">
+              {SECTIONS.map(({ section, title }) =>
+                updates[section].length > 0 ? (
+                  <Box key={section} tagName="section" aria-labelledby={`vendor-inbox-${section}`}>
+                    <Box
+                      display="flex"
+                      alignY="baseline"
+                      spacing="0.5u"
+                      paddingX="1.5u"
+                      paddingTop="1u"
+                      paddingBottom="0.5u"
+                    >
+                      <Title id={`vendor-inbox-${section}`} tagName="h3" typographyRole="row-title">
+                        <FormattedMessage {...title} />
+                      </Title>
+                      <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
+                        {intl.formatNumber(updates[section].length)}
+                      </Text>
+                    </Box>
+                    <List variant="rows">
+                      {updates[section].map((update) => {
+                        const read = () => {
+                          if (update.unread) markRead.mutate(update.notificationIds);
+                        };
+                        return (
+                          <VendorInboxRow
+                            key={update.id}
+                            update={update}
+                            organizationSlug={organizationSlug}
+                            now={now}
+                            onRead={read}
+                            onOpen={() => {
+                              read();
+                              setOpen(false);
+                            }}
+                          />
+                        );
+                      })}
+                    </List>
+                  </Box>
+                ) : null,
+              )}
+            </Box>
+          </ScrollArea>
+        )}
+        <Separator />
+        <Box flexSize="fixed" paddingX="2u" paddingY="1.5u">
+          <VendorTaskEmailField organizationSlug={organizationSlug} />
+        </Box>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -145,3 +145,35 @@ it("sends a queued message with the string focused when it was typed", async () 
     body: { pageContext: focusedString("a") },
   });
 });
+
+it("keeps saying that a reply failed until the next message", async () => {
+  sendMessagesMock.mockRejectedValueOnce(new Error("The provider failed"));
+  readUIMessageStreamMock.mockReturnValueOnce(
+    (async function* () {
+      yield reply("stream-msg_2");
+    })(),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <IntlProvider locale="en" messages={{}}>
+        <AppShellStoreProvider defaultNavigationGroups={[]}>
+          <CaptureStore />
+          <ChatDockBridge organizationSlug="acme" />
+        </AppShellStoreProvider>
+      </IntlProvider>
+    </QueryClientProvider>,
+  );
+  const manager = getChatStreamController("acme", chatDock);
+  vi.spyOn(manager["runApi"], "getRun").mockResolvedValue(null);
+
+  await act(() =>
+    manager.start({ conversationId: "conv_1", responseToMessageId: "msg_1", text: "Hi" }),
+  );
+  expect(chatDock.getStreamSnapshot("conv_1")?.status).toBe("error");
+
+  sendMessagesMock.mockResolvedValueOnce(new ReadableStream());
+  await act(() =>
+    manager.start({ conversationId: "conv_1", responseToMessageId: "msg_2", text: "Again" }),
+  );
+  expect(chatDock.getStreamSnapshot("conv_1")).toBeNull();
+});
