@@ -14,6 +14,7 @@
  */
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 
+import { useProjectDeliveryRequirement } from "../../_components/use-project-delivery-requirement";
 import { CreateTranslationJobDialog } from "./create-translation-job-dialog";
 import { DownloadTranslationsDialog } from "./download-translations-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
@@ -31,6 +32,11 @@ export function ProjectFileActionDialogs({
   actions: ReturnType<typeof useProjectFileActions>;
   canApproveImports?: boolean;
 }) {
+  const deliveryRequirement = useProjectDeliveryRequirement({
+    organizationSlug: actions.organizationSlug,
+    projectId: actions.projectId,
+    enabled: actions.isNativeFile && actions.downloadDialogOpen,
+  });
   if (!actions.isNativeFile) {
     return null;
   }
@@ -71,6 +77,7 @@ export function ProjectFileActionDialogs({
         initialSourcePath={file.sourcePath}
         targetLocales={actions.targetLocales}
         branch={actions.branch}
+        deliveryRequirement={deliveryRequirement}
       />
       {actions.segmentationDialogOpen ? (
         <ProjectFileSegmentationDialog

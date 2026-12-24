@@ -63,6 +63,7 @@ Hyperlocalise saves the entry but never publishes it. Review the draft in Conten
 | Publishing starts no run | The webhook status on the connection, the automation's content types, and that the automation is active. |
 | A field was not translated | The field is localized in the content model, its type is supported, and the target locale was empty (or **Overwrite targets** is on). |
 | A locale was skipped | The locale exists in the space. The run names the ones that do not. Also check that the run's QA results show no error for that field. |
+| The run fails with `contentful_project_delivers_after_review` | The project [delivers only after approval or reviews](/platform/projects/settings#choose-when-translations-are-delivered), and this automation writes new translations no one has reviewed. Set **Deliver translations** to **Any time**, or turn off **Write drafts**. |
 | The run says the connection is disabled | Turn the connection back on in **Integrations**, or replace an expired token. |
 
 See [Automations troubleshooting](/platform/help/automations) for run history and retries.

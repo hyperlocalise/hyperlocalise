@@ -36,6 +36,10 @@ import {
   extractI18nBucketFilePatternsFromConfigJson,
   pathMatchesPattern,
 } from "./github-repository-automation-localisation-paths";
+import {
+  findDeliverableTranslationIds,
+  loadProjectDeliveryRequirement,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 const logger = createLogger("github-repo-automation-pull-translations-export");
 
@@ -199,8 +203,9 @@ function approvedCountKey(sourcePath: string, locale: string): string {
 }
 
 /**
- * Approved, non-empty translations per file and locale on the default branch, the same rows
- * the file writers read with `approvedTranslationsOnly`. A pair left out has none.
+ * Approved, non-empty translations per file and locale on the default branch that the project's
+ * delivery requirement lets out: the same rows the file writers read with
+ * `approvedTranslationsOnly`. A pair left out has none.
  */
 async function countApprovedTranslations(input: {
   organizationId: string;
@@ -208,12 +213,16 @@ async function countApprovedTranslations(input: {
   sourcePaths: string[];
   locales: string[];
 }): Promise<Map<string, number>> {
-  const approvedCount = sql<number>`count(*)::int`;
+  const requirement = await loadProjectDeliveryRequirement(input);
+  const asksForReviews = requirement === "one_review" || requirement === "two_reviews";
   const rows = await db
     .select({
       sourcePath: schema.repositorySourceFiles.sourcePath,
       locale: schema.projectTranslations.targetLocale,
-      approvedCount,
+      approvedCount: sql<number>`count(*)::int`,
+      ids: asksForReviews
+        ? sql<string[]>`array_agg(${schema.projectTranslations.id}::text)`
+        : sql<string[]>`array[]::text[]`,
     })
     .from(schema.projectTranslations)
     .innerJoin(
@@ -239,8 +248,21 @@ async function countApprovedTranslations(input: {
     )
     .groupBy(schema.repositorySourceFiles.sourcePath, schema.projectTranslations.targetLocale);
 
+  if (!asksForReviews) {
+    return new Map(
+      rows.map((row) => [approvedCountKey(row.sourcePath, row.locale), Number(row.approvedCount)]),
+    );
+  }
+  const deliverable = await findDeliverableTranslationIds({
+    ...input,
+    requirement,
+    translations: rows.flatMap((row) => row.ids.map((id) => ({ id, status: "approved" }))),
+  });
   return new Map(
-    rows.map((row) => [approvedCountKey(row.sourcePath, row.locale), Number(row.approvedCount)]),
+    rows.map((row) => [
+      approvedCountKey(row.sourcePath, row.locale),
+      row.ids.filter((id) => deliverable.has(id)).length,
+    ]),
   );
 }
 

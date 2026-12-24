@@ -499,10 +499,10 @@ func TestEditorCatQueueKindAndDownloadPath(t *testing.T) {
 	require.Equal(t, "text", editorCatQueueKind("locales/en.json"))
 
 	path := editorCatGeneratedDownloadPath("acme/prod", "proj 1", "a b.json", "pt-BR", "")
-	require.Equal(t, "/api/orgs/acme%2Fprod/projects/proj%201/files/translations/download?sourcePath=a+b.json&locale=pt-BR", path)
+	require.Equal(t, "/api/orgs/acme%2Fprod/projects/proj%201/files/translations/download?sourcePath=a+b.json&locale=pt-BR&preview=true", path)
 	require.Equal(t, path, editorCatGeneratedDownloadPath("acme/prod", "proj 1", "a b.json", "pt-BR", "main"))
 	require.Equal(t,
-		path+"&branch=release%2F2.0",
+		strings.TrimSuffix(path, "&preview=true")+"&branch=release%2F2.0&preview=true",
 		editorCatGeneratedDownloadPath("acme/prod", "proj 1", "a b.json", "pt-BR", "release/2.0"))
 }
 

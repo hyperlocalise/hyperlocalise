@@ -34,6 +34,7 @@ go_library(
         "cors.go",
         "database_pool.go",
         "delegated-user-token.go",
+        "delivery-requirement.go",
         "dictionary.go",
         "dictionary-cache.go",
         "dictionary-handlers.go",

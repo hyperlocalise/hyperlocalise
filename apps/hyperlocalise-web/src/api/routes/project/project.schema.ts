@@ -264,6 +264,11 @@ export const projectFileTranslationDownloadQuerySchema = z
   .object({
     sourcePath: z.string().trim().min(1).max(2048),
     locale: z.string().trim().min(1).max(32),
+    /** The editor shows the file to a reviewer, so the project's delivery requirement waits. */
+    preview: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
   })
   .extend(translationExportOptionsQuerySchema.shape);
 

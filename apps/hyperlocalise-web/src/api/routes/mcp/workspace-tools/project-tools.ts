@@ -83,6 +83,7 @@ function behaviorOf(behavior: ProjectContentEditorBehavior) {
   return {
     mergeIdenticalStrings: behavior.automaticallyGroupIdenticalStrings,
     approvedOnSourceChange: behavior.approvedTranslationsOnSourceChange,
+    deliverAfter: behavior.deliveryRequirement ?? "any",
     sourceTextEditable: behavior.sourceTextEditable,
     pretranslation: behavior.pretranslation,
     canManage: behavior.canManage,
@@ -278,7 +279,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Read editor settings",
       description:
-        "Read a native project's editor settings: grouping of identical strings, what happens to approved translations when source text changes, whether source text can be edited, and the pre-translation settings that translation jobs start from.",
+        "Read a native project's editor settings: grouping of identical strings, what happens to approved translations when source text changes, whether source text can be edited, what a translation needs before it is delivered, and the pre-translation settings that translation jobs start from.",
       annotations: READ_TOOL,
       input: z.object({ project: projectField }),
     },
@@ -307,6 +308,12 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
           .enum(["stay_approved", "needs_review"])
           .optional()
           .describe("What happens to an approved translation when its source text changes."),
+        deliverAfter: z
+          .enum(["any", "approved", "one_review", "two_reviews"])
+          .optional()
+          .describe(
+            "What a translation needs before downloads, syncs, integrations and releases send it: nothing more, an approval, or an approval and one or two finished review tasks by different people.",
+          ),
         sourceTextEditable: z.boolean().optional().describe("Allow editing source text."),
         pretranslation: z
           .object({
@@ -341,6 +348,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
         project,
         mergeIdenticalStrings,
         approvedOnSourceChange,
+        deliverAfter,
         sourceTextEditable,
         pretranslation,
       },
@@ -349,6 +357,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
       if (
         mergeIdenticalStrings === undefined &&
         approvedOnSourceChange === undefined &&
+        deliverAfter === undefined &&
         sourceTextEditable === undefined &&
         Object.values(pretranslation ?? {}).every((value) => value === undefined)
       ) {
@@ -376,6 +385,10 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
       ) {
         body.approvedTranslationsOnSourceChange = approvedOnSourceChange;
         changed.push("approvedOnSourceChange");
+      }
+      if (deliverAfter !== undefined && deliverAfter !== (current.deliveryRequirement ?? "any")) {
+        body.deliveryRequirement = deliverAfter;
+        changed.push("deliverAfter");
       }
       if (sourceTextEditable !== undefined && sourceTextEditable !== current.sourceTextEditable) {
         body.sourceTextEditable = sourceTextEditable;

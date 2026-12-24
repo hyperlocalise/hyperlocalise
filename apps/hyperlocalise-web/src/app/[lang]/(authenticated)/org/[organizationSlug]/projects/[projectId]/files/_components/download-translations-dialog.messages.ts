@@ -96,6 +96,24 @@ export const downloadTranslationsDialogMessages = defineMessages({
     id: "nHBg8n7axN",
     description: "Download option that exports only approved translations",
   },
+  deliveryApprovedHint: {
+    defaultMessage:
+      "This project delivers approved translations only. Other strings count as untranslated.",
+    id: "FnNv0xVHdC",
+    description: "Why the approved-only download option is fixed: the project requires approval",
+  },
+  deliveryOneReviewHint: {
+    defaultMessage:
+      "This project delivers a translation once it is approved and one review task is finished. Other strings count as untranslated.",
+    id: "0C/sMt13RU",
+    description: "Why the approved-only download option is fixed: the project requires one review",
+  },
+  deliveryTwoReviewsHint: {
+    defaultMessage:
+      "This project delivers a translation once it is approved and two people have finished a review task. Other strings count as untranslated.",
+    id: "sCYgL0ynNE",
+    description: "Why the approved-only download option is fixed: the project requires two reviews",
+  },
   skipUntranslatedStrings: {
     defaultMessage: "Leave out untranslated strings (JSON and YAML)",
     id: "R3LGW0E72R",

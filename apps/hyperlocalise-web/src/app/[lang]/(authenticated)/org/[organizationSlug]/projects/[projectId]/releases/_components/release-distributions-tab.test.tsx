@@ -171,7 +171,12 @@ function reviewBody(overrides: Record<string, unknown> = {}) {
             empty: false,
             emptied: false,
             removedFromRelease: false,
-            excluded: { untranslated: 1, not_approved: 2, source_outdated: 0 },
+            excluded: {
+              untranslated: 1,
+              not_approved: 1,
+              waiting_for_reviews: 1,
+              source_outdated: 0,
+            },
           },
         ],
         changes: [
@@ -658,7 +663,12 @@ describe("release review", () => {
             empty: true,
             emptied: true,
             removedFromRelease: false,
-            excluded: { untranslated: 1, not_approved: 2, source_outdated: 0 },
+            excluded: {
+              untranslated: 1,
+              not_approved: 1,
+              waiting_for_reviews: 1,
+              source_outdated: 0,
+            },
           },
         ],
       }),
