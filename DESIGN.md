@@ -29,6 +29,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **A page uses at most six text styles, counting each size and weight together.**
   Why: with more, nothing stands out. Colour and space can still tell two texts of one style apart.
+  Check: `vp run test:stories` counts the styles on every whole page in Storybook, and checks that the page has one 24px `h1`. Pages that broke this before are listed in [`page-text-known-problems.json`](apps/hyperlocalise-web/.storybook/page-text-known-problems.json), and that list only gets shorter.
   <!-- 2026-12-24: same request as the type pairs -->
 
 - **What a translator reads is dark. Grey is only for text that supports something dark beside it, and 11px only for badges and counts.**
