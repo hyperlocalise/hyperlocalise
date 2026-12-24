@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import { Grid } from "@/components/ui/layout/grid";
 import { useDomainResearchCatalog } from "./domain-research-context";
 import { useEffect, useState } from "react";
@@ -100,11 +101,16 @@ const KeywordScreen = observer(function KeywordScreen({
   live: boolean;
 }) {
   const intl = useIntl();
+  const searchFailure = useFailureNotice();
+  const serpFailure = useFailureNotice();
+  const saveFailure = useFailureNotice();
   const t = intl.formatMessage;
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const researchKey = liveDomainResearchQueryKey(organizationSlug ?? "", linkedDomainId);
   const { domains } = goSvcClient;
+  const showFailure = (place: FailureNoticeState, title: string, error: unknown) =>
+    place.show(title, goSvcErrorMessage(error, title));
   const ports: DomainKeywordsPorts = {
     api:
       organizationSlug && live
@@ -119,16 +125,15 @@ const KeywordScreen = observer(function KeywordScreen({
           }
         : null,
     onExpanded: () => toast.success(t(shared.seedSuccess)),
-    onExpandFailed: (error) => toast.error(goSvcErrorMessage(error, t(shared.seedError))),
-    onSerpFailed: (error) => toast.error(goSvcErrorMessage(error, t(shared.serpError))),
+    onExpandFailed: (error) => showFailure(searchFailure, t(shared.seedError), error),
+    onSerpFailed: (error) => showFailure(serpFailure, t(shared.serpError), error),
     onSaved: (destination) =>
       toast.success(t(destination === "keywords" ? shared.saved : shared.sentToRanks)),
     onSaveFailed: (destination, error) =>
-      toast.error(
-        goSvcErrorMessage(
-          error,
-          t(destination === "keywords" ? shared.saveError : shared.ranksError),
-        ),
+      showFailure(
+        saveFailure,
+        t(destination === "keywords" ? shared.saveError : shared.ranksError),
+        error,
       ),
   };
   // The page mounts this again for another locale, so the store starts fresh there.
@@ -186,6 +191,8 @@ const KeywordScreen = observer(function KeywordScreen({
         className="flex flex-wrap items-end gap-3 rounded-lg border border-border p-4"
         onSubmit={(event) => {
           event.preventDefault();
+          searchFailure.clear();
+          serpFailure.clear();
           void controller.search(catalog);
         }}
       >
@@ -203,6 +210,7 @@ const KeywordScreen = observer(function KeywordScreen({
           {t(messages.search)}
         </Button>
       </form>
+      {searchFailure.notice}
       <Text size="xsmall" tone="subtle">
         {t(live ? messages.live : messages.preview)}
       </Text>
@@ -423,6 +431,7 @@ const KeywordScreen = observer(function KeywordScreen({
                         type="button"
                         aria-pressed={active?.id === row.id}
                         onClick={() => {
+                          serpFailure.clear();
                           void controller.showKeyword(catalog, row);
                         }}
                         className="min-w-40 text-start font-medium underline-offset-4 hover:underline"
@@ -465,10 +474,12 @@ const KeywordScreen = observer(function KeywordScreen({
             onSelectAll={() => store.setSelectedIds(rows.map((row) => row.id))}
             onClear={() => store.clearSelection()}
             busy={store.isSaving}
+            failure={saveFailure.notice}
           >
             <SelectionBarAction
               icon={<BookmarkIcon />}
               onClick={() => {
+                saveFailure.clear();
                 void controller.saveSelected(catalog, "keywords");
               }}
             >
@@ -478,6 +489,7 @@ const KeywordScreen = observer(function KeywordScreen({
               icon={<ChartLineUpIcon />}
               tone="success"
               onClick={() => {
+                saveFailure.clear();
                 void controller.saveSelected(catalog, "ranks");
               }}
             >
@@ -495,6 +507,7 @@ const KeywordScreen = observer(function KeywordScreen({
           keyword={active}
           results={serpResults}
           loading={store.isLoadingSerp}
+          failure={serpFailure.notice}
         />
       </Grid>
     </Rows>

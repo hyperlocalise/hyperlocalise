@@ -18,6 +18,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -74,7 +75,11 @@ export function DomainRanksView({
     });
   }
 
+  const addFailure = useFailureNotice();
+  const refreshFailure = useFailureNotice();
+
   const addKeywordsMutation = useMutation({
+    onMutate: addFailure.clear,
     mutationFn: async (keywords: { keyword: string }[]) => {
       await goSvcClient.domains.trackRanks(organizationSlug!, linkedDomainId, {
         marketId: marketId!,
@@ -83,17 +88,22 @@ export function DomainRanksView({
       await reloadResearch();
     },
     onSuccess: () => toast.success(intl.formatMessage(messages.addSuccess)),
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.addError))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.addError);
+      addFailure.show(title, goSvcErrorMessage(error, title));
+    },
   });
   const refreshMutation = useMutation({
+    onMutate: refreshFailure.clear,
     mutationFn: async () => {
       await goSvcClient.domains.refreshRanks(organizationSlug!, linkedDomainId);
       await reloadResearch();
     },
     onSuccess: () => toast.success(intl.formatMessage(messages.refreshSuccess)),
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.refreshError))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.refreshError);
+      refreshFailure.show(title, goSvcErrorMessage(error, title));
+    },
   });
 
   if (!catalog) {
@@ -141,6 +151,7 @@ export function DomainRanksView({
           <FormattedMessage {...messages.addCta} />
         </Button>
       </Row>
+      {refreshFailure.notice}
 
       {ranks.length === 0 ? (
         <DomainResearchEmpty
@@ -252,7 +263,11 @@ export function DomainRanksView({
         placeholder={intl.formatMessage(messages.addPlaceholder)}
         submitLabel={intl.formatMessage(messages.addSubmit)}
         pending={addKeywordsMutation.isPending}
-        onOpenChange={setAddOpen}
+        failure={addFailure.notice}
+        onOpenChange={(open) => {
+          setAddOpen(open);
+          addFailure.clear();
+        }}
         onSubmit={addKeywords}
       />
     </Box>

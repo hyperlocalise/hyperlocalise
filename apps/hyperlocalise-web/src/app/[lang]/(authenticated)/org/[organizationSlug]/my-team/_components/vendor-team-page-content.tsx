@@ -12,9 +12,10 @@
  */
 "use client";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { List } from "@/components/ui/list";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useState, type ReactNode } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -88,7 +89,9 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
     },
   });
 
+  const inviteFailure = useFailureNotice();
   const invite = useMutation({
+    onMutate: inviteFailure.clear,
     mutationFn: (input: { email: string; role: VendorTeamRole }) =>
       client.member.inviteToVendorTeam(organizationSlug, input),
     onSuccess: async () => {
@@ -97,7 +100,8 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
       toast.success(intl.formatMessage(messages.invitedToast));
     },
     onError: (error) => {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.inviteFailed)));
+      const title = intl.formatMessage(messages.inviteFailed);
+      inviteFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -108,9 +112,6 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
       setRemoving(null);
       await queryClient.invalidateQueries({ queryKey });
       toast.success(intl.formatMessage(messages.removed));
-    },
-    onError: (error) => {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.removeFailed)));
     },
   });
 
@@ -206,7 +207,11 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
       {isInviteOpen ? (
         <VendorTeamInviteDialog
           isSaving={invite.isPending}
-          onOpenChange={setIsInviteOpen}
+          failure={inviteFailure.notice}
+          onOpenChange={(open) => {
+            setIsInviteOpen(open);
+            inviteFailure.clear();
+          }}
           onSubmit={(input) => invite.mutate(input)}
         />
       ) : null}
@@ -214,7 +219,9 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
       <ConfirmDialog
         open={removing !== null}
         onOpenChange={(open) => {
-          if (!open) setRemoving(null);
+          if (open) return;
+          setRemoving(null);
+          remove.reset();
         }}
         title={
           <FormattedMessage
@@ -227,6 +234,11 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
         confirmLabel={<FormattedMessage {...messages.remove} />}
         destructive
         pending={remove.isPending}
+        error={
+          remove.isError
+            ? goSvcErrorMessage(remove.error, intl.formatMessage(messages.removeFailed))
+            : null
+        }
         onConfirm={() => {
           if (removing) remove.mutate(removing);
         }}
@@ -237,10 +249,13 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
 
 function VendorTeamInviteDialog({
   isSaving,
+  failure,
   onOpenChange,
   onSubmit,
 }: {
   isSaving: boolean;
+  /** Says why no invitation was sent. */
+  failure: ReactNode;
   onOpenChange: (open: boolean) => void;
   onSubmit: (input: { email: string; role: VendorTeamRole }) => void;
 }) {
@@ -320,6 +335,7 @@ function VendorTeamInviteDialog({
               <FormattedMessage {...messages.roleHint} />
             </FieldDescription>
           </Field>
+          {failure}
           <DialogFooter>
             <Button
               type="button"

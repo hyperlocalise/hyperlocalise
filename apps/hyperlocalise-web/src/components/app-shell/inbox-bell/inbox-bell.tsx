@@ -13,13 +13,14 @@
  * Version 2.0 or later.
  */
 
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { InboxIcon } from "@/components/ui/app-icons";
 import { useEffect, useId, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { CheckIcon, GearIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
 import { VENDOR_TASK_UPDATES_HASH } from "@/api/auth/vendor-access";
 import { Button } from "@/components/ui/button";
@@ -74,12 +75,15 @@ function VendorTaskEmailField({ organizationSlug }: { organizationSlug: string }
     queryKey,
     queryFn: async () => (await goSvcClient.inbox.getPreferences(organizationSlug)).preferences,
   });
+  const failure = useFailureNotice();
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (next: UserNotificationPreferences) =>
       (await goSvcClient.inbox.updatePreferences(organizationSlug, next)).preferences,
     onSuccess: (saved) => queryClient.setQueryData(queryKey, saved),
-    onError: () => {
-      toast.error(intl.formatMessage(messages.emailSaveError));
+    onError: (error) => {
+      const title = intl.formatMessage(messages.emailSaveError);
+      failure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -98,22 +102,25 @@ function VendorTaskEmailField({ organizationSlug }: { organizationSlug: string }
   const preferences = query.data;
   const shown = save.isPending ? save.variables : preferences;
   return (
-    <Field orientation="horizontal">
-      <FieldContent>
-        <FieldLabel htmlFor={id}>
-          <FormattedMessage {...messages.emailMe} />
-        </FieldLabel>
-      </FieldContent>
-      <Switch
-        id={id}
-        checked={shown?.emailEnabled ?? false}
-        disabled={!preferences}
-        readOnly={save.isPending}
-        onCheckedChange={(emailEnabled) => {
-          if (preferences) save.mutate({ ...preferences, emailEnabled });
-        }}
-      />
-    </Field>
+    <Rows spacing="1u">
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldLabel htmlFor={id}>
+            <FormattedMessage {...messages.emailMe} />
+          </FieldLabel>
+        </FieldContent>
+        <Switch
+          id={id}
+          checked={shown?.emailEnabled ?? false}
+          disabled={!preferences}
+          readOnly={save.isPending}
+          onCheckedChange={(emailEnabled) => {
+            if (preferences) save.mutate({ ...preferences, emailEnabled });
+          }}
+        />
+      </Field>
+      {failure.notice}
+    </Rows>
   );
 }
 

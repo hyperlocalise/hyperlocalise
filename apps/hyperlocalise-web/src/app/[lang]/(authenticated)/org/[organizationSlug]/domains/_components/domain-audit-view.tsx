@@ -13,8 +13,8 @@
  */
 import { useId, useState } from "react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
@@ -234,6 +234,8 @@ export function DomainAuditView({
   canRun: boolean;
 }) {
   const intl = useIntl();
+  const startFailure = useFailureNotice();
+  const cancelFailure = useFailureNotice();
   const live = isLiveDomainResearchId(linkedDomainId);
   const runsQuery = useDomainDeepAudits({ organizationSlug, linkedDomainId, enabled: live });
   const { start, cancel } = useDeepAuditActions({ organizationSlug, linkedDomainId });
@@ -267,10 +269,18 @@ export function DomainAuditView({
     runs.find((run) => run.status === "succeeded") ??
     null;
 
-  const runAudit = () =>
+  const runAudit = () => {
+    startFailure.clear();
     start.mutate(undefined, {
-      onError: (error) => toast.error(error.message || intl.formatMessage(messages.startFailed)),
+      onError: (error) => startFailure.show(intl.formatMessage(messages.startFailed), error),
     });
+  };
+  const cancelRun = (runId: string) => {
+    cancelFailure.clear();
+    cancel.mutate(runId, {
+      onError: (error) => cancelFailure.show(intl.formatMessage(messages.cancelFailed), error),
+    });
+  };
 
   const runButton = canRun ? (
     <Button size="sm" onClick={runAudit} disabled={start.isPending || inFlight !== null}>
@@ -303,6 +313,7 @@ export function DomainAuditView({
         </Box>
         {runs.length > 0 ? runButton : null}
       </Row>
+      {startFailure.notice}
 
       {inFlight ? (
         <Card size="sm">
@@ -321,12 +332,13 @@ export function DomainAuditView({
                   size="sm"
                   variant="outline"
                   disabled={cancel.isPending}
-                  onClick={() => cancel.mutate(inFlight.id)}
+                  onClick={() => cancelRun(inFlight.id)}
                 >
                   <FormattedMessage {...messages.cancelRun} />
                 </Button>
               ) : null}
             </Row>
+            {cancelFailure.notice}
             <RunProgress run={inFlight} />
           </CardContent>
         </Card>
