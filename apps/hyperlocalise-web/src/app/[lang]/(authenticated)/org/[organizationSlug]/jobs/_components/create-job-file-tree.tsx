@@ -15,12 +15,20 @@
 import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { ArrowRightIcon, FileIcon, FolderIcon, FolderOpenIcon } from "@phosphor-icons/react";
+import {
+  CaretRightIcon,
+  FileIcon,
+  FolderIcon,
+  FolderOpenIcon,
+  MagnifyingGlassIcon,
+} from "@phosphor-icons/react";
 
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Box } from "@/components/ui/layout/box";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -49,8 +57,10 @@ export type CreateJobFileTreeMeta = {
 };
 
 const ROW_CLASS =
-  "flex min-h-7 w-full items-center gap-1.5 rounded-md px-1.5 text-xs hover:bg-accent-muted";
-
+  "flex min-h-8 w-full items-center gap-2 rounded-md px-1.5 text-sm hover:bg-accent-muted";
+/** How far a folder's files are moved in, and the space before the first checkbox. */
+const INDENT = 22;
+const FIRST_INDENT = 6;
 function toggleIds(selectedIds: string[], ids: string[], shouldSelect: boolean) {
   if (shouldSelect) {
     return [...new Set([...selectedIds, ...ids])].toSorted((left, right) =>
@@ -87,7 +97,7 @@ function FolderCheckbox({
       checked={state === "all"}
       disabled={disabled}
       aria-label={label}
-      className="size-3.5 shrink-0 rounded-sm border border-input accent-primary"
+      className="size-4 shrink-0 rounded-sm border border-input accent-primary"
       onChange={onToggle}
       onClick={(event) => event.stopPropagation()}
     />
@@ -127,42 +137,35 @@ function FileTreeFolder({
 
   return (
     <Collapsible open={open} onOpenChange={(nextOpen) => onExpandedChange(folder.path, nextOpen)}>
-      <div style={{ paddingInlineStart: depth * 12 }} className={ROW_CLASS}>
-        <CollapsibleTrigger
-          render={
-            <Button
-              type="button"
-              variant="quiet"
-              size="icon-2xs"
-              aria-label={intl.formatMessage(
-                open
-                  ? createJobDialogMessages.collapseFolder
-                  : createJobDialogMessages.expandFolder,
-                { folder: folder.name },
-              )}
-            />
-          }
-        >
-          <ArrowRightIcon
-            data-icon
-            className={cn(
-              "size-3.5 transition-transform rtl:rotate-180",
-              open && "rotate-90 rtl:rotate-90",
-            )}
-          />
-        </CollapsibleTrigger>
+      <div style={{ paddingInlineStart: FIRST_INDENT + depth * INDENT }} className={ROW_CLASS}>
         <FolderCheckbox
           state={state}
           label={selectFolderLabel}
           disabled={disabled}
           onToggle={() => onToggleIds(fileIds, state !== "all")}
         />
-        {createElement(open ? FolderOpenIcon : FolderIcon, {
-          className: "size-3.5 shrink-0 text-muted-foreground",
-        })}
-        <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
-          {folder.name}
-        </Text>
+        <CollapsibleTrigger
+          variant="text"
+          aria-label={intl.formatMessage(
+            open ? createJobDialogMessages.collapseFolder : createJobDialogMessages.expandFolder,
+            { folder: folder.name },
+          )}
+        >
+          <Row tagName="span" spacing="1u" alignY="center" minWidth="0">
+            {createElement(open ? FolderOpenIcon : FolderIcon, {
+              className: "size-4 shrink-0 text-muted-foreground",
+            })}
+            <Text tagName="span" minWidth="0" size="inherit" tone="content" weight="medium">
+              <MiddleCutText>{folder.name}</MiddleCutText>
+            </Text>
+            <CaretRightIcon
+              className={cn(
+                "size-3.5 shrink-0 text-muted-foreground transition-transform rtl:rotate-180",
+                open && "rotate-90 rtl:rotate-90",
+              )}
+            />
+          </Row>
+        </CollapsibleTrigger>
       </div>
       <CollapsibleContent>
         <Rows role="group" spacing="0">
@@ -229,7 +232,7 @@ function FileTreeNode({
   const meta = fileMeta?.get(node.id);
   return (
     <label
-      style={{ paddingInlineStart: 20 + depth * 12 }}
+      style={{ paddingInlineStart: FIRST_INDENT + depth * INDENT }}
       className={cn(
         ROW_CLASS,
         "cursor-pointer",
@@ -241,20 +244,14 @@ function FileTreeNode({
         checked={checked}
         disabled={disabled}
         aria-label={node.path}
-        className="size-3.5 shrink-0 rounded-sm border border-input accent-primary"
+        className="size-4 shrink-0 rounded-sm border border-input accent-primary"
         onChange={() => onToggleIds([node.id], !checked)}
       />
-      <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
-      <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-        {node.name}
-      </Text>
+      <FileIcon className="size-4 shrink-0 text-muted-foreground" />
+      <MiddleCutText>{node.name}</MiddleCutText>
       {meta?.inOpenJob ? (
         <Tooltip>
-          <TooltipTrigger
-            render={
-              <span className="shrink-0 rounded-sm bg-warning-muted px-1.5 py-0.5 text-2xs leading-none text-warning" />
-            }
-          >
+          <TooltipTrigger render={<Badge intent="warning" appearance="muted" size="sm" />}>
             {intl.formatMessage(createJobDialogMessages.fileInOpenJob)}
           </TooltipTrigger>
           <TooltipContent>
@@ -263,9 +260,12 @@ function FileTreeNode({
         </Tooltip>
       ) : null}
       {meta?.strings != null ? (
-        <Text tagName="span" flexSize="fixed" size="xxsmall" tone="subtle" numeric="tabular">
-          {intl.formatMessage(createJobDialogMessages.fileStringCount, { count: meta.strings })}
-        </Text>
+        <>
+          <Box tagName="span" flexSize="grow" />
+          <Text tagName="span" flexSize="fixed" size="inherit" tone="subtle" numeric="tabular">
+            {intl.formatMessage(createJobDialogMessages.fileStringCount, { count: meta.strings })}
+          </Text>
+        </>
       ) : null}
     </label>
   );
@@ -276,6 +276,8 @@ export function CreateJobFileTree({
   selectedIds,
   onSelectedIdsChange,
   isLoading,
+  loadError,
+  onRetry,
   disabled,
   fileMeta,
 }: {
@@ -283,12 +285,16 @@ export function CreateJobFileTree({
   selectedIds: string[];
   onSelectedIdsChange: (ids: string[]) => void;
   isLoading?: boolean;
+  /** Why the files are not here. */
+  loadError?: string | null;
+  onRetry?: () => void;
   disabled?: boolean;
   /** Per file id: its string count in the picked scope and whether it is in an open job. */
   fileMeta?: ReadonlyMap<string, CreateJobFileTreeMeta>;
 }) {
   const intl = useIntl();
   const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
   const tree = useMemo(() => buildCreateJobFileTree(files), [files]);
   const folderIdsByPath = useMemo(() => folderFileIdsByPath(tree), [tree]);
   const filteredTree = useMemo(() => filterCreateJobFileTree(tree, query), [query, tree]);
@@ -326,112 +332,127 @@ export function CreateJobFileTree({
   const filesLabel = intl.formatMessage(createJobDialogMessages.filesLabel);
 
   return (
-    <Box
-      display="flex"
-      flexSize="fixed"
-      flexDirection="column"
-      spacing="1u"
-      borderRadius="medium"
-      border="standard"
-      borderTone="faint"
-      background="faint"
-      padding="1u"
-    >
-      <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1u" paddingX="0.25u">
-        <Row spacing="1u" alignY="center" width="auto" minWidth="0">
-          <Text size="xsmall" weight="medium" tone="subtle">
-            {filesLabel}
+    <Rows spacing="0.5u">
+      <Row spacing="0.5u" alignY="center">
+        <Box flexSize="grow" minWidth="0">
+          <Text size="small">
+            <Text tagName="span" size="inherit" weight="medium">
+              {filesLabel}
+            </Text>{" "}
+            {files.length > 0 ? (
+              <Text tagName="span" size="inherit" tone="subtle" numeric="tabular">
+                {intl.formatMessage(createJobDialogMessages.filesSelectedCount, {
+                  count: selectedIds.length,
+                  total: files.length,
+                })}
+              </Text>
+            ) : null}
           </Text>
-          {selectedIds.length > 0 ? (
-            <Badge intent="primary" appearance="muted" numeric="tabular">
-              {intl.formatMessage(createJobDialogMessages.filesSelectedCount, {
-                count: selectedIds.length,
-              })}
-            </Badge>
-          ) : null}
-        </Row>
+        </Box>
         {files.length > 0 ? (
-          <Row spacing="0.5u" alignY="center" width="auto">
+          <>
+            {selectedIds.length < files.length ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="compact"
+                disabled={disabled}
+                onClick={() => onSelectedIdsChange(files.map((file) => file.id))}
+              >
+                <FormattedMessage {...createJobDialogMessages.selectAll} />
+              </Button>
+            ) : null}
+            {selectedIds.length > 0 ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="compact"
+                disabled={disabled}
+                onClick={() => onSelectedIdsChange([])}
+              >
+                <FormattedMessage {...createJobDialogMessages.clear} />
+              </Button>
+            ) : null}
             <Button
               type="button"
               variant="ghost"
-              size="xs"
-              disabled={disabled || isLoading || selectedIds.length === files.length}
-              onClick={() => onSelectedIdsChange(files.map((file) => file.id))}
+              size="icon-compact"
+              aria-label={intl.formatMessage(createJobDialogMessages.searchFiles)}
+              aria-pressed={searching}
+              disabled={disabled}
+              onClick={() => {
+                setSearching(!searching);
+                setQuery("");
+              }}
             >
-              <FormattedMessage {...createJobDialogMessages.selectAll} />
+              <MagnifyingGlassIcon />
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              disabled={disabled || isLoading || selectedIds.length === 0}
-              onClick={() => onSelectedIdsChange([])}
-            >
-              <FormattedMessage {...createJobDialogMessages.clear} />
-            </Button>
-          </Row>
+          </>
         ) : null}
-      </Box>
+      </Row>
+
+      {searching && files.length > 0 ? (
+        <SearchField
+          autoFocus
+          value={query}
+          onValueChange={setQuery}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+            }
+          }}
+          placeholder={intl.formatMessage(createJobDialogMessages.searchFiles)}
+          label={intl.formatMessage(createJobDialogMessages.searchFiles)}
+          disabled={disabled}
+          size="sm"
+        />
+      ) : null}
 
       {isLoading ? (
-        <Box
-          display="flex"
-          alignY="center"
-          spacing="1u"
-          paddingX="0.25u"
-          paddingY="1.5u"
-          textSize="xsmall"
-          textTone="subtle"
-        >
+        <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
           <Spinner />
           <FormattedMessage {...createJobDialogMessages.loading} />
-        </Box>
-      ) : files.length === 0 ? (
-        <Box tagName="p" paddingX="0.25u" paddingY="1.5u" textSize="xsmall" textTone="subtle">
-          <FormattedMessage {...createJobDialogMessages.noFilesAvailable} />
-        </Box>
-      ) : (
-        <>
-          <SearchField
-            value={query}
-            onValueChange={setQuery}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-              }
-            }}
-            placeholder={intl.formatMessage(createJobDialogMessages.searchFiles)}
-            label={intl.formatMessage(createJobDialogMessages.searchFiles)}
-            disabled={disabled}
-            size="sm"
+        </Row>
+      ) : loadError ? (
+        <FailureNotice
+          title={intl.formatMessage(createJobDialogMessages.loadFilesFailed)}
+          reason={loadError}
+          action={
+            onRetry ? (
+              <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+                <FormattedMessage {...createJobDialogMessages.retryFiles} />
+              </Button>
+            ) : null
+          }
+        />
+      ) : filteredTree.length === 0 ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage
+            {...(files.length === 0
+              ? createJobDialogMessages.noFilesAvailable
+              : createJobDialogMessages.filesSearchEmpty)}
           />
-          {filteredTree.length === 0 ? (
-            <Box tagName="p" paddingX="0.25u" paddingY="1.5u" textSize="xsmall" textTone="subtle">
-              <FormattedMessage {...createJobDialogMessages.filesSearchEmpty} />
-            </Box>
-          ) : (
-            <ScrollArea maxHeight="medium">
-              <Rows spacing="0" role="group" aria-label={filesLabel}>
-                {filteredTree.map((node) => (
-                  <FileTreeNode
-                    key={node.type === "folder" ? `folder:${node.path}` : node.id}
-                    node={node}
-                    depth={0}
-                    selectedIds={selectedIds}
-                    expandedPaths={visibleExpandedPaths}
-                    disabled={disabled}
-                    onToggleIds={handleToggleIds}
-                    onExpandedChange={handleExpandedChange}
-                    folderIdsByPath={folderIdsByPath}
-                    fileMeta={fileMeta}
-                  />
-                ))}
-              </Rows>
-            </ScrollArea>
-          )}
-        </>
+        </Text>
+      ) : (
+        <ScrollArea maxHeight="medium">
+          <Rows spacing="0" role="group" aria-label={filesLabel}>
+            {filteredTree.map((node) => (
+              <FileTreeNode
+                key={node.type === "folder" ? `folder:${node.path}` : node.id}
+                node={node}
+                depth={0}
+                selectedIds={selectedIds}
+                expandedPaths={visibleExpandedPaths}
+                disabled={disabled}
+                onToggleIds={handleToggleIds}
+                onExpandedChange={handleExpandedChange}
+                folderIdsByPath={folderIdsByPath}
+                fileMeta={fileMeta}
+              />
+            ))}
+          </Rows>
+        </ScrollArea>
       )}
-    </Box>
+    </Rows>
   );
 }

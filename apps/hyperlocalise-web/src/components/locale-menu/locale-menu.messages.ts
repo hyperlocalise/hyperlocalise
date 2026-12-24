@@ -18,6 +18,12 @@ export const localeMenuMessages = defineMessages({
     id: "6E9FNz7MWA",
     description: "Search field above a list of locales to choose one from",
   },
+  all: {
+    defaultMessage: "{count, plural, one {# locale} other {All # locales}}",
+    id: "nu82g7S5il",
+    description:
+      "The value of a field that holds locales, when all of a project's locales are chosen",
+  },
   searchOrCode: {
     defaultMessage: "Search, or type a code such as sw-KE",
     id: "M+cYgki+SL",
