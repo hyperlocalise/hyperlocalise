@@ -558,6 +558,7 @@ async function recordScoredSaves(
         step: segment.step,
         savedAt: segment.occurredAt,
         byPerson: !segment.automated,
+        actorUserId: segment.actorUserId,
       },
       tasksFor,
     );
