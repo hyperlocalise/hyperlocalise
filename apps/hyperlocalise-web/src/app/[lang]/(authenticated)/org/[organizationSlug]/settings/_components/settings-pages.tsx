@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { PageHeader } from "@/components/ui/page-header";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
@@ -88,7 +89,10 @@ export async function AccountSettingsPageContent({
           })}
         />
         <AccountProfileForm email={userEmail} firstName={firstName} lastName={lastName} />
-        <NotificationPreferencesSection organizationSlug={organizationSlug} />
+        {/* Notification emails link here to change or stop them. */}
+        <Box id="notifications">
+          <NotificationPreferencesSection organizationSlug={organizationSlug} />
+        </Box>
       </Rows>
     </SettingsPageBody>
   );

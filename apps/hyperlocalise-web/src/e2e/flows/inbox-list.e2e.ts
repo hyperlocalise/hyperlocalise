@@ -23,10 +23,14 @@ import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
 import { inboxListMessages as listMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.messages";
 import { inboxNotificationsMessages as noticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
+import { replyComposerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.messages";
+import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { issueNotificationService } from "@/lib/projects/issue-sheet/issue-notification-service";
 
+import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { ACCESS_CHANGE, REFUSED_STATUSES } from "../helpers/access-fixture";
 import {
@@ -39,6 +43,7 @@ import {
   readFilters,
   readInbox,
   readNotice,
+  seedNotices,
 } from "../helpers/inbox-fixture";
 import {
   provisionNativeProjectFixture,
@@ -56,6 +61,7 @@ const UI_TIMEOUT_MS = 30_000;
 /** Several people sign in in turn. */
 const TEST_TIMEOUT_MS = 300_000;
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 /** A signed-in admin with a project, and two people of its team. */
 async function signInWithReaders() {
@@ -97,6 +103,29 @@ async function giveTaskDueSoon(project: NativeProjectFixture, person: Teammate, 
     });
     expect(ids).toHaveLength(1);
   }
+}
+
+/** Waits until the list has exactly these sections, each with a row for each title, in order. */
+async function expectSections(
+  page: Page,
+  sections: readonly (readonly [heading: MessageDescriptor, titles: readonly string[]])[],
+) {
+  await vi.waitFor(async () => {
+    const shown = await page
+      .locator('[role="group"][aria-labelledby^="inbox-section-"]')
+      .evaluateAll((groups) =>
+        groups.map((group) => ({
+          heading: document.getElementById(group.getAttribute("aria-labelledby")!)?.textContent,
+          rows: [...group.querySelectorAll("[data-inbox-row]")].map((row) => row.textContent),
+        })),
+      );
+    expect(shown).toEqual(
+      sections.map(([heading, titles]) => ({
+        heading: expect.stringContaining(uiText(heading)),
+        rows: titles.map((title) => expect.stringContaining(title)),
+      })),
+    );
+  }, SAVED);
 }
 
 async function chooseReadFilter(page: Page, message: MessageDescriptor) {
@@ -278,6 +307,217 @@ describe("inbox list", () => {
       });
       await expectReadTitles(reader, [kept.title]);
       await expectUnreadBadge(page, organizationSlug, 0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.inbox.order
+  it(
+    "puts overdue work first and the rest under its day, until the overdue task was opened",
+    async () => {
+      const { page, project, reader } = await signInWithReaders();
+      const { organizationSlug } = project;
+      const [task] = (await seedPersonTasks(project, project.userId, [
+        { title: "Late proofread", ownerUserId: reader.userId },
+      ])) as [PersonTask];
+      await seedNotices(project, reader, [
+        { title: task.title, jobId: task.id, type: "job_assigned", ageMs: 9 * DAY_MS },
+        { title: task.title, jobId: task.id, type: "job_overdue", ageMs: 5 * DAY_MS },
+      ]);
+      const query = await addQuery(project, { title: "What does this mean?" });
+      await seedNotices(project, reader, [
+        { title: "Asked last week", issueId: query.id, ageMs: 4 * DAY_MS },
+        { title: "Asked yesterday", issueId: query.id, ageMs: DAY_MS },
+        { title: "Asked just now", issueId: query.id, ageMs: 0 },
+      ]);
+
+      await switchTo(page, reader);
+      await openInbox(page, organizationSlug);
+      await expectSections(page, [
+        [listMessages.sectionAttention, [task.title]],
+        [listMessages.sectionToday, ["Asked just now"]],
+        [listMessages.sectionYesterday, ["Asked yesterday"]],
+        [listMessages.sectionEarlier, ["Asked last week"]],
+      ]);
+
+      await openRow(page, task.title);
+      await expectReadTitles(reader, [task.title, task.title]);
+      await expectSections(page, [
+        [listMessages.sectionToday, ["Asked just now"]],
+        [listMessages.sectionYesterday, ["Asked yesterday"]],
+        [listMessages.sectionEarlier, ["Asked last week", task.title]],
+      ]);
+
+      // The panel tells what happened, newest first, and leads to the task.
+      const panel = page.getByRole("region", { name: uiText(noticeMessages.jobPanelLabel) });
+      await panel.getByText(uiText(noticeMessages.jobHistory), { exact: true }).waitFor();
+      const history = await panel.getByRole("listitem").allTextContents();
+      expect(history).toEqual([
+        expect.stringContaining(uiText(noticeMessages.jobOverdueType)),
+        expect.stringContaining(uiText(noticeMessages.jobAssignedType)),
+      ]);
+      await panel.getByRole("link", { name: uiText(noticeMessages.openTask), exact: true }).click();
+      await page.waitForURL((url) => url.pathname.includes(`/jobs/${task.id}`), {
+        timeout: UI_TIMEOUT_MS,
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.inbox.more
+  it(
+    "loads older notifications on request or for a filter, each once, also when one arrives",
+    async () => {
+      const { page, project, reader } = await signInWithReaders();
+      const { organizationSlug } = project;
+      const query = await addQuery(project, { title: "A long discussion" });
+      // Newest first. The list loads 50 at a time.
+      const titles = Array.from({ length: 53 }, (_, index) => `Update ${100 + index}`);
+      await seedNotices(
+        project,
+        reader,
+        titles.map((title, index) => ({
+          title,
+          issueId: query.id,
+          type: index === 52 ? "mentioned" : "comment",
+          ageMs: (index + 1) * 60_000,
+        })),
+      );
+      const loadMore = page.getByRole("button", {
+        name: uiText(noticeMessages.loadMore),
+        exact: true,
+      });
+
+      await switchTo(page, reader);
+      await openInbox(page, organizationSlug);
+      await expectInboxRows(page, titles.slice(0, 50));
+      await expectUnreadBadge(page, organizationSlug, 53);
+
+      // The only mention is on the second page: the filter finds it without a click.
+      await chooseTypeFilter(page, noticeMessages.mentionedType);
+      await expectInboxRows(page, [titles[52]!]);
+
+      await openInbox(page, organizationSlug);
+      await expectInboxRows(page, titles.slice(0, 50));
+      // One more arrives while the list is open, so the second page starts one later.
+      await seedNotices(project, reader, [
+        { title: "Just arrived", issueId: query.id, type: "comment", ageMs: 0 },
+      ]);
+      await loadMore.click();
+      await loadMore.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      await vi.waitFor(async () => {
+        const rows = await page.locator('a[data-inbox-row^="notification:"]').allTextContents();
+        const shown = titles.map((title) => rows.filter((row) => row.includes(title)).length);
+        expect(shown).toEqual(titles.map(() => 1));
+      }, SAVED);
+      await openInbox(page, organizationSlug);
+      await expectInboxRows(page, ["Just arrived", ...titles.slice(0, 49)]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.inbox.keys
+  it(
+    "filters by a query's priority, and moves through the list with j and k",
+    async () => {
+      const { page, project, reader } = await signInWithReaders();
+      const { organizationSlug } = project;
+      const forReader = { assigneeUserId: reader.userId };
+      await addQuery(project, { title: "Whenever you can", ...forReader });
+      await addQuery(project, { title: "Quite important", priority: "P1", ...forReader });
+      await addQuery(project, { title: "Stops the release", priority: "P0", ...forReader });
+      const all = ["Stops the release", "Quite important", "Whenever you can"];
+
+      await switchTo(page, reader);
+      await openInbox(page, organizationSlug);
+      await expectInboxRows(page, all);
+      const choosePriority = async (name: string) => {
+        const prefix = uiText(listMessages.filterPriorityAria);
+        await page.getByRole("button", { name: `${prefix}:` }).click();
+        await page.getByRole("menuitemradio", { name, exact: true }).click();
+        await page.keyboard.press("Escape");
+        await page.getByRole("menu").waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      };
+      await choosePriority("P0");
+      await expectInboxRows(page, ["Stops the release"]);
+      await choosePriority(uiText(listMessages.filterPriorityNone));
+      await expectInboxRows(page, ["Whenever you can"]);
+      await choosePriority(uiText(listMessages.filterPriorityAll));
+      await expectInboxRows(page, all);
+      await expectReadTitles(reader, []);
+
+      // The newest is open. Each key opens the row beside it, which reads it.
+      const expectOpen = async (title: string) => {
+        const { id } = await readNotice(reader.userId, title);
+        await page.waitForURL((url) => url.pathname.endsWith(`/notifications/${id}`), {
+          timeout: UI_TIMEOUT_MS,
+        });
+      };
+      await page.keyboard.press("j");
+      await expectOpen("Quite important");
+      await expectReadTitles(reader, ["Quite important"]);
+      await page.keyboard.press("j");
+      await expectOpen("Whenever you can");
+      // The last row: there is nothing further down.
+      await page.keyboard.press("j");
+      await page.keyboard.press("k");
+      await expectOpen("Quite important");
+      await page.keyboard.press("k");
+      await expectOpen("Stops the release");
+      await expectReadTitles(reader, all);
+      await expectUnreadBadge(page, organizationSlug, 0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.inbox.chat
+  it(
+    "keeps a request to the assistant in the list, where its own person can go on with it",
+    async () => {
+      const { page, project, reader, teammate } = await signInWithReaders();
+      const { organizationSlug } = project;
+      await addQuery(project, { title: "About a button", assigneeUserId: reader.userId });
+      const request = `Prepare the spring release ${randomUUID().slice(0, 8)}`;
+      const conversations = page.locator('a[data-inbox-row^="conversation:"]');
+
+      await switchTo(page, reader);
+      await page.goto(e2eUrl(organizationPath(organizationSlug, "/inbox/new")), {
+        waitUntil: "domcontentloaded",
+      });
+      await page
+        .getByPlaceholder(uiText(chatDockMessages.emptyComposer))
+        .fill(request, { timeout: 60_000 });
+      await page.getByRole("button", { name: uiText(replyComposerMessages.sendReply) }).click();
+      await page.getByText(`Mock reply to: ${request}`).first().waitFor({ timeout: 60_000 });
+
+      await openInbox(page, organizationSlug);
+      await expectInboxRows(page, ["About a button"]);
+      await vi.waitFor(async () => {
+        expect(await conversations.count()).toBe(1);
+      }, SAVED);
+      await chooseTypeFilter(page, listMessages.filterTypeConversations);
+      await expectInboxRows(page, []);
+      await conversations.click();
+      await page.waitForURL((url) => /\/inbox\/[0-9a-f-]{36}$/.test(url.pathname), {
+        timeout: UI_TIMEOUT_MS,
+      });
+      await page.getByText(`Mock reply to: ${request}`).first().waitFor({ timeout: 60_000 });
+      const composer = page.getByPlaceholder(uiText(replyComposerMessages.defaultPlaceholder));
+      await composer.fill("And the summer one");
+      await page.getByRole("button", { name: uiText(replyComposerMessages.sendReply) }).click();
+      await page.getByText("Mock reply to: And the summer one").first().waitFor({
+        timeout: 60_000,
+      });
+
+      // Someone else's Inbox does not have it, and the link tells them nothing.
+      const chatUrl = page.url();
+      await switchTo(page, teammate);
+      await page.goto(chatUrl, { waitUntil: "domcontentloaded" });
+      await page
+        .getByText(uiText(conversationPanelMessages.conversationNotFoundTitle), { exact: true })
+        .waitFor({ state: "visible", timeout: 60_000 });
+      expect(await conversations.count()).toBe(0);
+      expect(await page.getByText(request).count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );

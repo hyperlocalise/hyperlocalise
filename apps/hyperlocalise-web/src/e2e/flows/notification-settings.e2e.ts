@@ -20,15 +20,17 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { notificationPreferencesFormMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/notification-preferences-form.messages";
+import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { issueInboxNotificationsSubject } from "@/emails/issue-inbox-notifications-email";
 import { db, schema } from "@/lib/database/client";
 
-import { organizationPath } from "../constants";
+import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import { runCron } from "../helpers/cron";
-import { notificationEmailsTo } from "../helpers/emails";
+import { notificationEmailsTo, type SentEmail } from "../helpers/emails";
 import { ageNotices, readInbox, readNotice } from "../helpers/inbox-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { expectToast } from "../helpers/job-page-fixture";
 import {
   addTeammate,
   chooseOption,
@@ -129,6 +131,16 @@ async function readEmailed(person: Teammate) {
 /** Emails every person who wants a digest. It has sent them all when it answers. */
 async function sendDigests() {
   await runCron("issue-notification-digest");
+}
+
+/** The link of an email that ends in `path`, on this app. */
+function linkIn(email: SentEmail, path: string) {
+  const link = [...email.html.matchAll(/href="([^"]+)"/g)]
+    .map(([, href]) => href!)
+    .find((href) => href.endsWith(path));
+  expect(link, `a link to ${path}`).toBeDefined();
+  const { pathname, hash } = new URL(link!);
+  return e2eUrl(`${pathname}${hash}`);
 }
 
 describe("notification settings", () => {
@@ -317,6 +329,114 @@ describe("notification settings", () => {
       expect((await readEmailed(ana)).toSorted()).toEqual(oneEach);
       // Ben kept the defaults.
       expect(await readEmailed(ben)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.settings.off
+  it(
+    "lead from an email to its task and to the settings, where turning emails off stops them",
+    async () => {
+      const { page, admin, project, ana } = await signInWithPeople();
+      const announce = async (title: string) => {
+        const [task] = (await seedPersonTasks(project, admin.userId, [
+          { title, ownerUserId: ana.userId },
+        ])) as [PersonTask];
+        await announceChanges([task]);
+        return readNotice(ana.userId, title);
+      };
+      await switchTo(page, ana);
+      await openNotificationSettings(page, project.organizationSlug);
+      await expectSwitch(page, messages.emailEnabledLabel, false);
+      await saveSetting(page, () => settingSwitch(page, messages.emailEnabledLabel).click());
+      await saveSetting(page, () =>
+        chooseOption(page, emailFormat(page), uiText(messages.formatImmediate)),
+      );
+      const emailed = await announce("Emailed task");
+      await vi.waitFor(async () => {
+        expect(await readEmailed(ana)).toEqual([[emailed.id]]);
+      }, SAVED);
+      const [email] = await notificationEmailsTo(ana.identity.email);
+
+      await page.goto(linkIn(email!, `/inbox/notifications/${emailed.id}`), {
+        waitUntil: "domcontentloaded",
+      });
+      await page
+        .getByRole("heading", { name: "Emailed task" })
+        .first()
+        .waitFor({ state: "visible", timeout: SAVED.timeout });
+
+      // A low window, so that the settings start below what it shows.
+      const viewport = page.viewportSize()!;
+      await page.setViewportSize({ width: viewport.width, height: 360 });
+      const toggle = settingSwitch(page, messages.emailEnabledLabel);
+      await openNotificationSettings(page, project.organizationSlug);
+      await expectSwitch(page, messages.emailEnabledLabel, true);
+      expect((await toggle.boundingBox())!.y).toBeGreaterThan(360);
+      await page.goto(linkIn(email!, "/settings/account#notifications"), {
+        waitUntil: "domcontentloaded",
+      });
+      await vi.waitFor(async () => {
+        const box = await toggle.boundingBox();
+        expect(box && box.y >= 0 && box.y + box.height <= 360).toBe(true);
+      }, SAVED);
+      await page.setViewportSize(viewport);
+
+      // A digest would wait for the next run: turning emails off stops that one too.
+      await saveSetting(page, () =>
+        chooseOption(page, emailFormat(page), uiText(messages.formatDigest)),
+      );
+      const waiting = await announce("Waiting for a digest");
+      await ageNotices([waiting]);
+      await saveSetting(page, () => toggle.click());
+      await openNotificationSettings(page, project.organizationSlug);
+      await expectSwitch(page, messages.emailEnabledLabel, false);
+      expect(await emailFormat(page).isDisabled()).toBe(true);
+      await ageNotices([await announce("After emails were off")]);
+      await sendDigests();
+      expect(await readEmailed(ana)).toEqual([[emailed.id]]);
+      // The Inbox still has them.
+      expect((await readInbox(ana.userId)).map(({ title }) => title).toSorted()).toEqual([
+        "After emails were off",
+        "Emailed task",
+        "Waiting for a digest",
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey home.settings.unsaved
+  it(
+    "say when they did not load or a change was not saved, and keep what was saved",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const identity = await loginAsAdmin(page);
+      const isSettings = (url: URL) => url.pathname.endsWith("/notification-preferences");
+      const accountPage = page.getByTestId("page-settings-account");
+
+      await page.route(isSettings, (route) => route.abort());
+      await openNotificationSettings(page, identity.organizationSlug);
+      const alert = accountPage.getByRole("alert").filter({ hasText: uiText(messages.loadError) });
+      await alert.waitFor({ state: "visible", timeout: 60_000 });
+      // The defaults would say that emails are off.
+      expect(await settingSwitch(page, messages.emailEnabledLabel).count()).toBe(0);
+      await page.unroute(isSettings);
+      await alert.getByRole("button", { name: uiText(loadErrorMessages.retry) }).click();
+      await expectSwitch(page, messages.emailEnabledLabel, false);
+
+      await page.route(isSettings, (route) =>
+        route.request().method() === "PUT"
+          ? route.fulfill({ status: 500, json: { error: "internal_error" } })
+          : route.fallback(),
+      );
+      await settingSwitch(page, messages.emailEnabledLabel).click();
+      await expectToast(page, uiText(messages.saveError));
+      await expectSwitch(page, messages.emailEnabledLabel, false);
+      await page.unroute(isSettings);
+      await saveSetting(page, () => settingSwitch(page, messages.emailEnabledLabel).click());
+      await openNotificationSettings(page, identity.organizationSlug);
+      await expectSwitch(page, messages.emailEnabledLabel, true);
     },
     TEST_TIMEOUT_MS,
   );

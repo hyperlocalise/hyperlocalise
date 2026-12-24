@@ -19,6 +19,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 
 import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db, schema } from "@/lib/database/client";
+import { insertJobs } from "@/lib/job-change-events/job-writes";
 import { userNotificationPreferencesService } from "@/lib/notifications/user-notification-preferences-service";
 import {
   ISSUE_NOTIFICATION_DIGEST_MIN_AGE_MS,
@@ -189,6 +190,60 @@ describe("IssueNotificationEmailService", () => {
       .where(eq(schema.issueNotifications.id, notification!.id))
       .limit(1);
     expect(updated?.emailedAt).toBeNull();
+  });
+
+  it("links a vendor to the task and My jobs, since the Inbox is closed to them", async () => {
+    const { actor, assigneeUserId, organization, project } = await createAssignedNotification();
+    const [team] = await db
+      .insert(schema.teams)
+      .values({
+        organizationId: organization.id,
+        slug: `vendor-${randomUUID().slice(0, 8)}`,
+        name: "Vendor",
+        isVendor: true,
+      })
+      .returning();
+    await db
+      .insert(schema.teamMemberships)
+      .values({ teamId: team!.id, userId: assigneeUserId, role: "member" });
+    const jobId = `job_${randomUUID()}`;
+    await insertJobs(db, {
+      values: {
+        id: jobId,
+        organizationId: organization.id,
+        projectId: project!.id,
+        createdByUserId: actor.id,
+        kind: "proofread",
+        status: "queued",
+        assigneeType: "user",
+        ownerUserId: assigneeUserId,
+        inputPayload: {},
+      },
+    });
+    await userNotificationPreferencesService.upsertForUser(assigneeUserId, {
+      emailEnabled: true,
+      emailFormat: "immediate",
+    });
+    const ids = await notificationService.notifyJob({
+      organizationId: organization.id,
+      projectId: project!.id,
+      jobId,
+      actorUserId: actor.id,
+      recipientUserIds: [assigneeUserId],
+      type: "job_assigned",
+      dedupeKeyFor: (recipientUserId) => `${jobId}:${recipientUserId}`,
+      payload: { issueTitle: "Vendor task" },
+      deferEmail: true,
+    });
+    enqueueMock.mockClear();
+
+    await emailService.deliverImmediate(ids);
+    expect(enqueueMock).toHaveBeenCalledOnce();
+    const { html, text } = enqueueMock.mock.calls[0]![0];
+    const workspaceUrl = `https://app.example.com/org/${organization.slug}`;
+    expect(html).toContain(`${workspaceUrl}/projects/${project!.id}/jobs/${jobId}"`);
+    expect(text).toContain(`Open My jobs: ${workspaceUrl}/my-jobs`);
+    expect(html).not.toContain("/inbox");
   });
 
   it("skips enqueue when the inbox item is already read", async () => {
