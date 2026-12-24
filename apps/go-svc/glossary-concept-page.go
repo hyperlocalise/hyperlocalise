@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -348,11 +349,11 @@ func parseGlossaryTermPageFilters(query url.Values) (glossaryTermPageFilters, er
 	if filters.SortDir != "asc" && filters.SortDir != "desc" {
 		return filters, invalidGlossary()
 	}
-	modifiedFrom, ok := parseMemoryEntryListTime(filters.ModifiedFrom)
+	modifiedFrom, ok := memoryentries.ParseTime(filters.ModifiedFrom)
 	if !ok {
 		return filters, invalidGlossary()
 	}
-	modifiedTo, ok := parseMemoryEntryListTime(filters.ModifiedTo)
+	modifiedTo, ok := memoryentries.ParseTime(filters.ModifiedTo)
 	if !ok {
 		return filters, invalidGlossary()
 	}
@@ -541,7 +542,7 @@ func glossaryTermPageWhere(g glossaryRecord, conceptID string, filters glossaryT
 			`t.metadata::text ilike ?`,
 		}
 		searchArgs := []any{pattern, pattern, pattern, pattern}
-		if tsQuery := buildMemoryEntryTsQuery(filters.Search); tsQuery != "" {
+		if tsQuery := memoryentries.TsQuery(filters.Search); tsQuery != "" {
 			searchClauses = append(searchClauses, `t.search_vector @@ to_tsquery('simple', ?)`)
 			searchArgs = append(searchArgs, tsQuery)
 		}

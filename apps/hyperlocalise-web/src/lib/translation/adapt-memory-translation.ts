@@ -31,7 +31,7 @@ const PIECE_PATTERN = new RegExp(
 const PIECE_KINDS = ["markup", "tag", "placeholder", "link", "number"] as const;
 
 /** A message with plural or select branches, whose numbers and braces are syntax. */
-const ICU_PATTERN = /,[\t\n\f\r ]*(?:plural|select|selectordinal)[\t\n\f\r ]*,/;
+export const ICU_PATTERN = /,[\t\n\f\r ]*(?:plural|select|selectordinal)[\t\n\f\r ]*,/;
 
 /** A tag taken apart: its closing slash, its name, and the slash of an empty element. */
 const TAG_PATTERN = /^<(\/?)([A-Za-z0-9:_-]+)[^<>]*?(\/?)>$/;
@@ -44,7 +44,7 @@ const MARKUP_FAMILY_LENGTH = `${String.fromCharCode(0x1e)}HLXXPH`.length;
 /** The HTML elements that have no closing tag. */
 const VOID_TAGS = new Set("area br col embed hr img input link meta source track wbr".split(" "));
 
-type Piece = {
+export type Piece = {
   kind: (typeof PIECE_KINDS)[number];
   text: string;
   start: number;
@@ -58,7 +58,7 @@ type Piece = {
 
 type TagPair = [open: string, close: string];
 
-function piecesOf(text: string): Piece[] {
+export function piecesOf(text: string): Piece[] {
   return Array.from(text.matchAll(PIECE_PATTERN), (match) => {
     const kind = PIECE_KINDS.find((name) => match.groups?.[name] !== undefined) ?? "number";
     const piece = match[0];
@@ -112,7 +112,7 @@ function tagShape(tag: string): number {
   return VOID_TAGS.has(parts[2]!.toLowerCase()) ? 0 : 1;
 }
 
-function tagName(tag: string): string {
+export function tagName(tag: string): string {
   return TAG_PATTERN.exec(tag)?.[2]?.toLowerCase() ?? "";
 }
 
@@ -172,7 +172,7 @@ function replacementOf(piece: Piece, next: string): string {
   return piece.text.replace(DIGITS_PATTERN, () => digits[index++] ?? "");
 }
 
-function countKeys(pieces: Piece[]): Map<string, number> {
+export function countKeys(pieces: Piece[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const { key } of pieces) counts.set(key, (counts.get(key) ?? 0) + 1);
   return counts;

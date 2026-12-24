@@ -23,7 +23,6 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
-	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/text/unicode/norm"
@@ -217,18 +216,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 	if !isValidEditorCatQueueSort(queueSort) {
 		return editorCatQueueQuery{}, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
-	queueFilterQualifier := parseEditorCatQueueFilterQualifier(values.Get("queueFilterQualifier"))
-	if queueFilter == "origin" {
-		// Origin values are qualifiers of this filter only, so the shared allowlist (also used
-		// for QA issue types) does not hold them.
-		queueFilterQualifier = ""
-		if origin := trimEditorCat(values.Get("queueFilterQualifier")); translationorigin.Valid(origin) {
-			queueFilterQualifier = origin
-		}
-	}
-	if queueFilter == "translated_by" {
-		queueFilterQualifier = parseEditorCatTranslatedByQualifier(values.Get("queueFilterQualifier"))
-	}
+	queueFilterQualifier := parseEditorCatQuickFilterQualifier(queueFilter, values.Get("queueFilterQualifier"))
 	advancedFilter, err := parseEditorCatAdvancedFilter(values.Get("queueAdvanced"))
 	if err != nil {
 		return editorCatQueueQuery{}, err

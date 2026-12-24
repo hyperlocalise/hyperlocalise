@@ -15,9 +15,10 @@ import { sql, type SQL } from "drizzle-orm";
 
 import type { ProjectFileContentEditorQueueFilter } from "@/api/routes/project/project.schema";
 import { schema } from "@/lib/database/client";
-import type {
-  ContentEditorAdvancedQueueFilter,
-  ContentEditorScreenshotFilter,
+import {
+  ANY_QUEUE_FILTER_QUALIFIER,
+  type ContentEditorAdvancedQueueFilter,
+  type ContentEditorScreenshotFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
@@ -524,6 +525,19 @@ export function nativeQueueFilterCondition(input: {
 
   const advanced = input.advancedFilter;
   if (advanced) {
+    const qualifier = (value: string) => (value === ANY_QUEUE_FILTER_QUALIFIER ? undefined : value);
+    if (advanced.queries) {
+      fragments.push(nativeHasIssuesSql(input, qualifier(advanced.queries)));
+    }
+    if (advanced.translatedBy) {
+      fragments.push(nativeTranslatedBySql(input, qualifier(advanced.translatedBy)));
+    }
+    if (advanced.origin) {
+      fragments.push(nativeOriginSql(input, qualifier(advanced.origin)));
+    }
+    if (advanced.machineTranslated) {
+      fragments.push(nativeMachineTranslatedSql(input, qualifier(advanced.machineTranslated)));
+    }
     const timeZone = nativeQueueFilterTimeZone(input.timeZone);
     const added = nativeDateBoundSql(
       schema.projectTranslationKeys.createdAt,

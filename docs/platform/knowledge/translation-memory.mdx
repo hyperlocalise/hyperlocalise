@@ -62,6 +62,8 @@ Very long segments, such as a whole rich-text article in one field, are not stor
 
 The memory page shows how many draft entries need review. Open **Review drafts** to filter them, check each pair, and **Approve**, **Reject**, or **Delete** in bulk. You need the **Reviewer**, **Localization manager**, or **Admin** role.
 
+To find other entries, open **Filter** and pick a source or target locale, origin, creator, modified date, or provider. Filters apply as soon as you pick them.
+
 Use **Cleanup** to find entries worth removing: rejected entries, translations that only copy the source, and entries written by jobs. Open an entry to see where it came from, its variants, and its change history before you edit it.
 
 ### Find and replace in a memory
@@ -69,11 +71,11 @@ Use **Cleanup** to find entries worth removing: rejected entries, translations t
 When a term or product name changes, correct it in every entry at once, so old wording doesn't come back as a match. You need the **Admin** or **Localization manager** role.
 
 1. Open the memory, open its menu, and choose **Find and replace**.
-2. Enter the text to **Find** and what to **Replace with**, and choose whether to look in **Translations** or **Source**. **Match case** and **Whole word** narrow the search.
+2. Enter the text to **Find** and what to **Replace with**, and choose whether to look in **Translations**, **Source**, or **Both**. **Target locale**, **Match case**, and **Whole word** narrow the search.
 3. If the entry list is filtered, only the entries it matches change. Clear the checkbox to change the whole memory.
 4. Choose **Find** and check the entries that would change, each with its text before and after. Then choose **Replace in … entries**.
 
-You can't undo a replace, but each entry's change history records it. Entries keep their review status. An entry stays as it is when it would become empty or too long, when another entry already has the new source text, or when someone changed it after you chose **Find**.
+You can't undo a replace, but each entry's change history records it. Changed entries go back to **draft**, so jobs and matches use them again only after someone approves them. An entry stays as it is when it would become empty or too long, when a placeholder or tag in it would change, when another entry already has the new source text, or when someone changed it after you chose **Find**.
 
 ## How matches are scored
 

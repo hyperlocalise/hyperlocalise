@@ -35,11 +35,74 @@ type editorCatAdvancedFilter struct {
 	ExcludeLabelIDs  []string `json:"excludeLabelIds"`
 	// Only keys with no tags (labels) at all.
 	WithoutLabels bool `json:"withoutLabels"`
+	// The quick filters that would otherwise take the place of a status, so any of them can be
+	// on together with it: open queries, the author, how the text came about and machine
+	// translation. Each is editorCatAnyQualifier or one qualifier of its quick filter.
+	Queries           string `json:"queries"`
+	TranslatedBy      string `json:"translatedBy"`
+	Origin            string `json:"origin"`
+	MachineTranslated string `json:"machineTranslated"`
 	// Only the keys of this key job.
 	JobID string `json:"jobId"`
 	// The IANA time zone whose days the date ranges count, from the queue's timeZone
 	// parameter. Not part of the JSON filter: a shared link is read in the reader's zone.
 	TimeZone string `json:"-"`
+}
+
+// editorCatAnyQualifier asks for any value of a quick filter that an advanced field holds.
+const editorCatAnyQualifier = "any"
+
+type editorCatQuickFilter struct {
+	name      string
+	qualifier string
+}
+
+// quickFilters are the quick filters the advanced fields hold.
+func (filter *editorCatAdvancedFilter) quickFilters() []editorCatQuickFilter {
+	if filter == nil {
+		return nil
+	}
+	var quick []editorCatQuickFilter
+	for _, field := range []editorCatQuickFilter{
+		{"has_issues", filter.Queries},
+		{"translated_by", filter.TranslatedBy},
+		{"origin", filter.Origin},
+		{"machine_translated", filter.MachineTranslated},
+	} {
+		if field.qualifier == "" {
+			continue
+		}
+		if field.qualifier == editorCatAnyQualifier {
+			field.qualifier = ""
+		}
+		quick = append(quick, field)
+	}
+	return quick
+}
+
+// compactEditorCatQuickField keeps "any" and the qualifiers its quick filter knows.
+func compactEditorCatQuickField(quickFilter, value string) string {
+	if trimEditorCat(value) == editorCatAnyQualifier {
+		return editorCatAnyQualifier
+	}
+	return parseEditorCatQuickFilterQualifier(quickFilter, value)
+}
+
+// parseEditorCatQuickFilterQualifier returns the qualifier a quick filter reads, or "" when it
+// does not know the value. Origins and authors are qualifiers of one filter only, so the shared
+// allowlist, which also holds QA issue types, does not have them.
+func parseEditorCatQuickFilterQualifier(quickFilter, value string) string {
+	switch quickFilter {
+	case "origin":
+		if origin := trimEditorCat(value); translationorigin.Valid(origin) {
+			return origin
+		}
+		return ""
+	case "translated_by":
+		return parseEditorCatTranslatedByQualifier(value)
+	default:
+		return parseEditorCatQueueFilterQualifier(value)
+	}
 }
 
 var editorCatTagPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
@@ -187,6 +250,19 @@ func compactEditorCatAdvancedFilter(filter editorCatAdvancedFilter) *editorCatAd
 		out.WithoutLabels = true
 		has = true
 	}
+	for _, field := range []struct {
+		quickFilter, value string
+		out                *string
+	}{
+		{"has_issues", filter.Queries, &out.Queries},
+		{"translated_by", filter.TranslatedBy, &out.TranslatedBy},
+		{"origin", filter.Origin, &out.Origin},
+		{"machine_translated", filter.MachineTranslated, &out.MachineTranslated},
+	} {
+		if *field.out = compactEditorCatQuickField(field.quickFilter, field.value); *field.out != "" {
+			has = true
+		}
+	}
 	if jobID := trimEditorCat(filter.JobID); jobID != "" && len(jobID) <= 128 {
 		out.JobID = jobID
 		has = true
@@ -244,7 +320,8 @@ func editorCatQueueNeedsLocale(query editorCatQueueQuery) bool {
 	// The partial statuses look at every target language of the project, not the open one.
 	perLocaleTranslation := advanced.TranslationStatus != "" && advanced.TranslationStatus != "partially_translated"
 	perLocaleApproval := advanced.ApprovalStatus != "" && advanced.ApprovalStatus != "partially_approved"
-	return perLocaleTranslation || perLocaleApproval || advanced.QaIssues != "" || advanced.Comments != ""
+	return perLocaleTranslation || perLocaleApproval || advanced.QaIssues != "" || advanced.Comments != "" ||
+		len(advanced.quickFilters()) > 0
 }
 
 const editorCatDefaultTimeZone = "UTC"
@@ -607,6 +684,11 @@ func appendEditorCatQueueFilterSQL(where string, args []any, query editorCatQueu
 		localeN = len(args)
 	}
 	where += editorCatPresetFilterSQL(query, orgN, projectN, localeN, &args)
+	for _, quick := range query.advancedFilter.quickFilters() {
+		also := query
+		also.queueFilter, also.queueFilterQualifier = quick.name, quick.qualifier
+		where += editorCatPresetFilterSQL(also, orgN, projectN, localeN, &args)
+	}
 	where += editorCatAdvancedFilterSQL(query.advancedFilter, orgN, projectN, localeN, &args)
 	// Key jobs and the untranslated filter leave out hidden strings, as progress does,
 	// unless hidden strings are explicitly asked for.
@@ -653,6 +735,10 @@ func editorCatWholeFileMatchesAdvanced(subject editorCatWholeFileSubject, filter
 		return false
 	}
 	if filter.QaIssues == "with" || filter.QaIssueType != "" {
+		return false
+	}
+	// Queries, authors and origins are kept for strings.
+	if len(filter.quickFilters()) > 0 {
 		return false
 	}
 	if (filter.Comments == "with" && !subject.hasComments) || (filter.Comments == "without" && subject.hasComments) {

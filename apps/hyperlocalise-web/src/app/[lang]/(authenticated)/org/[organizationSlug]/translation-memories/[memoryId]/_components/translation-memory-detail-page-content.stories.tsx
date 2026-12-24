@@ -185,6 +185,7 @@ function createDetailStoryParameters(input: {
   memoryLoading?: boolean;
   memoryMissing?: boolean;
   entriesLoading?: boolean;
+  search?: Record<string, string>;
 }) {
   return {
     msw: {
@@ -202,6 +203,7 @@ function createDetailStoryParameters(input: {
       appDirectory: true,
       navigation: {
         pathname: `/org/acme/translation-memories/${input.memory.id}`,
+        query: input.search,
       },
     },
   };
@@ -232,6 +234,24 @@ export const Default: Story = {
   },
 };
 
+/** Every filter is in the Filter menu, and those that are on stay in a row above the entries. */
+export const FilteredEntries: Story = {
+  parameters: createDetailStoryParameters({
+    memory: memoryFixture,
+    search: { targetLocale: "fr-FR", origin: "manual" },
+  }),
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("button", { name: "Origin: Manual. Change" }),
+    ).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Filter 2" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Creator" }));
+    await expect(
+      await screen.findByRole("menuitemradio", { name: "Ada Lovelace" }),
+    ).toBeInTheDocument();
+  },
+};
+
 export const ExportDialog: Story = {
   parameters: createDetailStoryParameters({ memory: memoryFixture }),
   play: async ({ canvas }) => {
@@ -248,15 +268,86 @@ export const ExportDialog: Story = {
   },
 };
 
+export const AddEntry: Story = {
+  parameters: createDetailStoryParameters({
+    memory: createMemory({ sourceLocale: "en-US" }),
+  }),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Add entry" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Add entry" }));
+    await userEvent.type(
+      dialog.getByRole("textbox", { name: "Source text" }),
+      "<b>Hi {{name}</b>, you have {{count} files",
+    );
+    const target = dialog.getByRole("textbox", { name: "Target text" });
+    await userEvent.type(target, "<b>Bonjour {{name}</b>, vous avez fichiers");
+    await userEvent.type(dialog.getByRole("textbox", { name: "Key (optional)" }), "home.greeting");
+    await userEvent.click(dialog.getByRole("radio", { name: "Draft" }));
+    await expect(dialog.getByRole("button", { name: "Insert {count}" })).toBeEnabled();
+    await expect(dialog.getByRole("button", { name: "Add entry" })).toBeEnabled();
+  },
+};
+
+export const EditApprovedEntry: Story = {
+  parameters: createDetailStoryParameters({
+    memory: memoryFixture,
+    entries: [
+      createEntry({
+        sourceText: "<b>Hi {name}</b>, you have {count} files",
+        targetText: "<b>Bonjour {name}</b>, vous avez {count} fichiers",
+      }),
+    ],
+  }),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByText("<b>Hi {name}</b>, you have {count} files"));
+    const sheet = within(await screen.findByRole("dialog", { name: "Translation memory entry" }));
+    await userEvent.click(await sheet.findByRole("button", { name: "Edit" }));
+    await expect(
+      sheet.getByText("All 4 placeholders and tags match the source"),
+    ).toBeInTheDocument();
+    await userEvent.click(sheet.getByRole("radio", { name: "Draft" }));
+    await expect(sheet.getByText(/Saving sends it back to draft/)).toBeInTheDocument();
+  },
+};
+
+export const DeleteSelected: Story = {
+  parameters: createDetailStoryParameters({ memory: memoryFixture }),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      (await canvas.findAllByRole("checkbox", { name: "Select all visible entries" }))[0]!,
+    );
+    await expect(canvas.getByRole("button", { name: "Return to draft" })).toBeEnabled();
+    await userEvent.click(canvas.getByRole("button", { name: "Delete 2 entries" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete 2 entries?" }));
+    await expect(
+      dialog.getByText("2 selected · from 2 matching · en-US → fr-FR"),
+    ).toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: "Export selected" })).toBeEnabled();
+  },
+};
+
+export const ExportSelected: Story = {
+  parameters: createDetailStoryParameters({ memory: memoryFixture }),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      (await canvas.findAllByRole("checkbox", { name: "Select all visible entries" }))[0]!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Export selected" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Export selected entries" }));
+    await userEvent.click(dialog.getByRole("button", { name: "XLIFF" }));
+    await expect(dialog.getByRole("button", { name: "Export 2 entries" })).toBeEnabled();
+  },
+};
+
 export const FindAndReplace: Story = {
   parameters: createDetailStoryParameters({
     memory: memoryFixture,
     entries: [
-      createEntry({ sourceText: "Open your basket", targetText: "Ouvrir votre panier" }),
+      createEntry({ sourceText: "Open Acme Pay", targetText: "Ouvrir Acme Pay" }),
       createEntry({
         id: "44444444-4444-4444-8444-444444444444",
-        sourceText: "Your basket is empty",
-        targetText: "Votre panier est vide",
+        sourceText: "Your wallet is empty",
+        targetText: "Votre compte Acme Pay est vide",
       }),
       createEntry({ id: "55555555-5555-4555-8555-555555555556" }),
     ],
@@ -267,10 +358,11 @@ export const FindAndReplace: Story = {
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Find and replace" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Find and replace" }));
-    await userEvent.type(dialog.getByLabelText("Find"), "panier");
-    await userEvent.type(dialog.getByLabelText("Replace with"), "sac");
+    await userEvent.type(dialog.getByLabelText("Find"), "Acme Pay");
+    await userEvent.type(dialog.getByLabelText("Replace with"), "Nova");
+    await userEvent.click(dialog.getByRole("button", { name: "Both" }));
     await userEvent.click(dialog.getByRole("button", { name: "Find" }));
-    await expect(await dialog.findByText("Votre sac est vide")).toBeInTheDocument();
+    await expect(await dialog.findByText("Votre compte Nova est vide")).toBeInTheDocument();
     await expect(dialog.getByRole("button", { name: "Replace in 2 entries" })).toBeEnabled();
   },
 };

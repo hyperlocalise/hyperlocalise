@@ -224,34 +224,19 @@ export const ConceptList: Story = {
     ).toBeInTheDocument();
     await expect(await canvas.findByText("Agency")).toBeInTheDocument();
     await expect(await canvas.findByRole("button", { name: "Add term" })).toBeInTheDocument();
-    await userEvent.click(await canvas.findByRole("button", { name: /^Filters/ }));
-    const filtersDialog = await within(document.body).findByRole("dialog", {
-      name: "Filter concepts",
-    });
-    await expect(within(filtersDialog).getByLabelText("Languages")).toHaveTextContent(
-      "Languages: All",
-    );
-    await expect(within(filtersDialog).getByLabelText("Last modified")).toHaveTextContent(
-      "Last modified: All",
-    );
-    await expect(within(filtersDialog).getByLabelText("Part of speech")).toHaveTextContent(
-      "Part of speech: All",
-    );
-    await expect(within(filtersDialog).getByLabelText("Type")).toHaveTextContent("Type: All");
-    await expect(within(filtersDialog).getByLabelText("Status")).toHaveTextContent("Status: All");
-    await expect(within(filtersDialog).getByLabelText("Gender")).toHaveTextContent("Gender: All");
-    await expect(within(filtersDialog).getByLabelText("Author")).toHaveTextContent("Author: All");
-    await userEvent.click(within(filtersDialog).getByLabelText("Author"));
-    await expect(await within(document.body).findByText("Ada Lovelace")).toBeInTheDocument();
-    await expect(await within(document.body).findByText("Grace Hopper")).toBeInTheDocument();
-    await userEvent.keyboard("{Escape}");
-    await userEvent.click(within(filtersDialog).getByLabelText("Gender"));
-    await userEvent.click(await within(document.body).findByRole("option", { name: "Feminine" }));
-    await expect(within(filtersDialog).getByLabelText("Gender")).toHaveTextContent(
-      "Gender: Feminine",
-    );
-    await userEvent.click(within(filtersDialog).getByRole("button", { name: "Apply" }));
-    await expect(await canvas.findByRole("button", { name: /^Filters \(1\)/ })).toBeInTheDocument();
+    const page = within(document.body);
+    await userEvent.click(await canvas.findByRole("button", { name: "Filter" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: "Author" }));
+    await expect(
+      await page.findByRole("menuitemradio", { name: "Ada Lovelace" }),
+    ).toBeInTheDocument();
+    await expect(page.getByRole("menuitemradio", { name: "Grace Hopper" })).toBeInTheDocument();
+    await userEvent.click(page.getByRole("menuitem", { name: "Gender" }));
+    await userEvent.click(await page.findByRole("menuitemradio", { name: "Feminine" }));
+    await userEvent.keyboard("{Escape}{Escape}");
+    await expect(
+      await canvas.findByRole("button", { name: "Gender: Feminine. Change" }),
+    ).toBeInTheDocument();
   },
 };
 

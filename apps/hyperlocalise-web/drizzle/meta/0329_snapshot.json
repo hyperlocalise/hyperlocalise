@@ -1,5 +1,5 @@
 {
-  "id": "89d7be11-cc2f-4ad8-a075-5d31ec18f727",
+  "id": "ffb043e0-9c17-427b-b6de-9bb2e08f2636",
   "prevId": "ad1987ea-4f1a-4e83-a237-588ad1a2f032",
   "version": "7",
   "dialect": "postgresql",
@@ -4383,13 +4383,6 @@
           "notNull": true,
           "default": false
         },
-        "source_review_required": {
-          "name": "source_review_required",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
           "type": "integer",
@@ -8618,13 +8611,6 @@
         },
         "source_text_editable": {
           "name": "source_text_editable",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "source_review_required": {
-          "name": "source_review_required",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -28099,6 +28085,157 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.job_reference_files": {
+      "name": "job_reference_files",
+      "schema": "",
+      "columns": {
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "job_id": {
+          "name": "job_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stored_file_id": {
+          "name": "stored_file_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "added_by_user_id": {
+          "name": "added_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "idx_job_reference_files_stored_file": {
+          "name": "idx_job_reference_files_stored_file",
+          "columns": [
+            {
+              "expression": "stored_file_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_job_reference_files_organization": {
+          "name": "idx_job_reference_files_organization",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_job_reference_files_added_by_user": {
+          "name": "idx_job_reference_files_added_by_user",
+          "columns": [
+            {
+              "expression": "added_by_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "job_reference_files_organization_id_organizations_id_fk": {
+          "name": "job_reference_files_organization_id_organizations_id_fk",
+          "tableFrom": "job_reference_files",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "job_reference_files_job_id_jobs_id_fk": {
+          "name": "job_reference_files_job_id_jobs_id_fk",
+          "tableFrom": "job_reference_files",
+          "tableTo": "jobs",
+          "columnsFrom": [
+            "job_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "job_reference_files_stored_file_id_stored_files_id_fk": {
+          "name": "job_reference_files_stored_file_id_stored_files_id_fk",
+          "tableFrom": "job_reference_files",
+          "tableTo": "stored_files",
+          "columnsFrom": [
+            "stored_file_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "job_reference_files_added_by_user_id_users_id_fk": {
+          "name": "job_reference_files_added_by_user_id_users_id_fk",
+          "tableFrom": "job_reference_files",
+          "tableTo": "users",
+          "columnsFrom": [
+            "added_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "job_reference_files_job_id_stored_file_id_pk": {
+          "name": "job_reference_files_job_id_stored_file_id_pk",
+          "columns": [
+            "job_id",
+            "stored_file_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.public_file_upload_idempotency_keys": {
       "name": "public_file_upload_idempotency_keys",
       "schema": "",
@@ -28341,12 +28478,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "source_review_hold": {
-          "name": "source_review_hold",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "sync_report": {
           "name": "sync_report",
           "type": "jsonb",
@@ -28500,22 +28631,6 @@
           ],
           "isUnique": false,
           "where": "\"repository_source_file_versions\".\"automation_batch_dispatched_at\" is null and \"repository_source_file_versions\".\"automation_batch_claim_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_repository_source_file_versions_source_review_hold": {
-          "name": "idx_repository_source_file_versions_source_review_hold",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"repository_source_file_versions\".\"source_review_hold\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -29746,18 +29861,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "source_approved_at": {
-          "name": "source_approved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_approved_by_user_id": {
-          "name": "source_approved_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "imported_source_text": {
           "name": "imported_source_text",
           "type": "text",
@@ -30046,22 +30149,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "idx_project_translation_keys_source_approved_by": {
-          "name": "idx_project_translation_keys_source_approved_by",
-          "columns": [
-            {
-              "expression": "source_approved_by_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"project_translation_keys\".\"source_approved_by_user_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -30102,19 +30189,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "project_translation_keys_source_approved_by_user_id_users_id_fk": {
-          "name": "project_translation_keys_source_approved_by_user_id_users_id_fk",
-          "tableFrom": "project_translation_keys",
-          "tableTo": "users",
-          "columnsFrom": [
-            "source_approved_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "project_translation_keys_source_file_version_id_repository_source_file_versions_id_fk": {

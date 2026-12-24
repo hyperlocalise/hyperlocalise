@@ -1943,6 +1943,10 @@
     "defaultMessage": "Error banner",
     "description": "Segment context label for error banner strings in the CAT mock"
   },
+  "/Ut+1JZN4d": {
+    "defaultMessage": "Spellcheck may start flagging {count, plural, one {this word} other {these words}} again in the projects that use it.",
+    "description": "What deleting an active dictionary does, while the projects that use it are still loading"
+  },
   "/Ux7ySj4AD": {
     "defaultMessage": "Approved copy is written as a locale on the source template, so campaigns keep using the template they already reference.",
     "description": "Iterable capability description"
@@ -8359,6 +8363,10 @@
     "defaultMessage": "Could not remove them.",
     "description": "Error removing someone from the vendor team"
   },
+  "4VMpbjlnKQ": {
+    "defaultMessage": "Delete dictionary",
+    "description": "Button that deletes the dictionary for good"
+  },
   "4VTLV8pbMt": {
     "defaultMessage": "First to claim it",
     "description": "Job template step assignment option: the first of some people and teams to claim"
@@ -9630,6 +9638,10 @@
   "5RB8hHHDoS": {
     "defaultMessage": "Check a new locale is indexed",
     "description": "Google Search Console workflow example title"
+  },
+  "5RQFoH2exR": {
+    "defaultMessage": "Couldn't load assigned projects.",
+    "description": "Shown instead of the projects a dictionary is assigned to when they failed to load"
   },
   "5RYXpxJmvr": {
     "defaultMessage": "Workspace",
@@ -11610,6 +11622,10 @@
   "75yt3gKUlh": {
     "defaultMessage": "Activity logs",
     "description": "Settings nav item for workspace activity logs"
+  },
+  "75zTshWfQ+": {
+    "defaultMessage": "Spellcheck only uses active dictionaries, so results won't change.",
+    "description": "What deleting a draft or archived dictionary does, when its projects are not known"
   },
   "76/g24/Q69": {
     "defaultMessage": "Turn repeatable work into workflows. Take approved content to your markets.",
@@ -14179,6 +14195,10 @@
     "defaultMessage": "Personal access tokens",
     "description": "API keys view with personal access tokens only"
   },
+  "97jHIbn5LH": {
+    "defaultMessage": "Couldn't load words for {locale}.",
+    "description": "Shown instead of a dictionary's words when they failed to load"
+  },
   "97zYrnJtL8": {
     "defaultMessage": "{translated} of {total} strings",
     "description": "Project overview sheet: file progress"
@@ -15954,6 +15974,10 @@
   "AWDYKHksqH": {
     "defaultMessage": "Assignee changed",
     "description": "Event type checkbox for job.assignee_changed webhooks"
+  },
+  "AWJf6KdKSn": {
+    "defaultMessage": "This can't be undone.",
+    "description": "Last sentence of the dialog that confirms deleting a dictionary"
   },
   "AWOgw3sak3": {
     "defaultMessage": "Reports",
@@ -17806,6 +17830,10 @@
   "C2LMJrTr1L": {
     "defaultMessage": "{email} will no longer be limited to their tasks: they get back what their role allows in the workspace, in no team.",
     "description": "Confirmation when removing someone from a vendor team"
+  },
+  "C2iu08RHFt": {
+    "defaultMessage": "Delete this dictionary?",
+    "description": "Title of the dialog that confirms deleting a dictionary"
   },
   "C2p8A96Oc/": {
     "defaultMessage": "Cross-platform ads creation for localized campaigns.",
@@ -22515,6 +22543,10 @@
     "defaultMessage": "Band shares by",
     "description": "Column heading on a rate card: whether band shares go by memory match or by how much the person edited"
   },
+  "FgTlkeqxec": {
+    "defaultMessage": "Couldn't load more words for {locale}.",
+    "description": "Shown under the loaded words when the next page of words failed to load"
+  },
   "FgVNCZ5B0F": {
     "defaultMessage": "{name} failed",
     "description": "Project overview focus panel: attention row title for a failed job"
@@ -22642,6 +22674,10 @@
   "Fkgfxe1y6x": {
     "defaultMessage": "translation",
     "description": "Job kind label for translation jobs"
+  },
+  "Fl3JDmzEU/": {
+    "defaultMessage": "Archive instead",
+    "description": "Button that archives the dictionary, so it can be restored, instead of deleting it"
   },
   "Fl6k6C/K/M": {
     "defaultMessage": "Automation Bitbucket steps",
@@ -24038,10 +24074,6 @@
   "GugDSmWOZM": {
     "defaultMessage": "All",
     "description": "List view with every experiment"
-  },
-  "GutPXDHoRd": {
-    "defaultMessage": "Delete this dictionary?",
-    "description": "Title of the dictionary deletion confirmation dialog"
   },
   "Gv6iu0IyHF": {
     "defaultMessage": "Works with the TMS and tools you already use",
@@ -34439,6 +34471,10 @@
     "defaultMessage": "Name it and pick its languages.",
     "description": "Muted second line of the create project step headline"
   },
+  "PQt8l1+GdY": {
+    "defaultMessage": "We couldn't check which projects use it. Spellcheck may start flagging {count, plural, one {this word} other {these words}} again in those projects.",
+    "description": "What deleting an active dictionary does, when the projects that use it failed to load"
+  },
   "PQxesQZh6i": {
     "defaultMessage": "Dubbing Studio edits transcripts, timing and clips, but its docs say it's in maintenance mode. On the newer model, editing is an Enterprise API feature.",
     "description": "Compare table ElevenLabs cell for sign-off before export"
@@ -37547,6 +37583,10 @@
     "defaultMessage": "Save template",
     "description": "Button that saves the project as a template"
   },
+  "S+UJGzL8AS": {
+    "defaultMessage": "Couldn't check these words.",
+    "description": "Add many preview: checking the pasted words failed"
+  },
   "S+glJURN8d": {
     "defaultMessage": "Connect Canva",
     "description": "Title for the Canva claim authorization page"
@@ -38622,6 +38662,10 @@
   "SxRnDLyExq": {
     "defaultMessage": "Which Loops emails are supported?",
     "description": "Loops integration FAQ question"
+  },
+  "SxcHe3p7qe": {
+    "defaultMessage": "{count, plural, =0 {This permanently deletes {dictionaryName}, which has no words.} one {This permanently deletes {dictionaryName} and its # accepted word.} other {This permanently deletes {dictionaryName} and its # accepted words.}}",
+    "description": "What deleting a dictionary removes. The count covers the words of every locale"
   },
   "SxrwNdB+r9": {
     "defaultMessage": "Consistent review process",
@@ -44399,6 +44443,10 @@
     "defaultMessage": "Live project browsing",
     "description": "Crowdin capability title"
   },
+  "XUP9dN293B": {
+    "defaultMessage": "No project uses it, so spellcheck results won't change.",
+    "description": "What deleting a dictionary that is not assigned to any project does"
+  },
   "XUoJ5U7t3P": {
     "defaultMessage": "Bring the knowledge you already have",
     "description": "Compare page title of a decision consideration on machine translation pages"
@@ -46303,6 +46351,10 @@
     "defaultMessage": "Applies to",
     "description": "Column with the variants that use an audience"
   },
+  "Z3/83bAila": {
+    "defaultMessage": "It's assigned to {projects}, but spellcheck only uses active dictionaries, so results there won't change.",
+    "description": "What deleting a draft or archived dictionary does. {projects} is a list of project names"
+  },
   "Z31HMariwl": {
     "defaultMessage": "An admin, localization manager or developer can create one.",
     "description": "Empty state description for Hyperlab API keys for members who cannot create one"
@@ -48035,6 +48087,10 @@
     "defaultMessage": "SERP analysis",
     "description": "Keyword research screen: serp"
   },
+  "aKw2VjeAS4": {
+    "defaultMessage": "Cancel",
+    "description": "Closes the dialog and keeps the dictionary as it is"
+  },
   "aKysXi8qyT": {
     "defaultMessage": "Return an optional value",
     "description": "Select Path optional missing value option"
@@ -49074,10 +49130,6 @@
   "bAOcwldO3V": {
     "defaultMessage": "Hyperlocalise",
     "description": "Product name shown next to the logo in the app shell sidebar"
-  },
-  "bAcsTcwDMg": {
-    "defaultMessage": "Cancel",
-    "description": "Button to dismiss the dictionary deletion confirmation dialog"
   },
   "bAkdHjBiWF": {
     "defaultMessage": "Technical details",
@@ -61243,10 +61295,6 @@
     "defaultMessage": "Members",
     "description": "Heading above the team members list"
   },
-  "keB6ISfBZ6": {
-    "defaultMessage": "This permanently deletes {dictionaryName} and all of its accepted words. This action cannot be undone.",
-    "description": "Description of the dictionary deletion confirmation dialog"
-  },
   "keLfuoYZXy": {
     "defaultMessage": "Track every locale live",
     "description": "localisation-operations use case page: guide › steps › #3 › title"
@@ -63482,6 +63530,10 @@
   "mTFS3bx9ZS": {
     "defaultMessage": "Delete this translation memory?",
     "description": "Title of the dialog that confirms deleting a translation memory"
+  },
+  "mTGFuAS/YG": {
+    "defaultMessage": "Spellcheck may start flagging {count, plural, one {this word} other {these words}} again in {projects}.",
+    "description": "What deleting an active dictionary does to the projects that use it. {projects} is a list of project names"
   },
   "mTTUgqB18+": {
     "defaultMessage": "Guideline retrieval failed.",
@@ -67135,6 +67187,10 @@
     "defaultMessage": "Content briefs created per locale",
     "description": "Semrush workflow step label"
   },
+  "pOZnb11dIj": {
+    "defaultMessage": "No projects yet",
+    "description": "Assign menu title when the workspace has no projects"
+  },
   "pOc5aVf8Xb": {
     "defaultMessage": "Give to",
     "description": "Part of a Pick assignee rule before the people it gives work to, and the label of that people picker"
@@ -67386,6 +67442,10 @@
   "pZ15PcsoJr": {
     "defaultMessage": "Hide skipped",
     "description": "Hides the lines an import skipped"
+  },
+  "pZ1ltD7Opw": {
+    "defaultMessage": "{count, plural, one {# more project} other {# more projects}}",
+    "description": "Last item of a list of project names, for the projects not named"
   },
   "pZ59Fsnn9/": {
     "defaultMessage": "Japanese",
@@ -71110,6 +71170,10 @@
   "sS4BY2Ed4d": {
     "defaultMessage": "We couldn't import this glossary. Check the file and try again.",
     "description": "Error when importing a glossary file during workspace setup fails"
+  },
+  "sSLj6mw+AL": {
+    "defaultMessage": "Loading projects…",
+    "description": "Shown in the assign menu while the projects load"
   },
   "sSY+d6FNII": {
     "defaultMessage": "{count, plural, one {# object} other {# objects}}",
@@ -75139,6 +75203,10 @@
     "defaultMessage": "Push and pull sync",
     "description": "localisation-cli-and-api use case page: capabilities › items › #3 › title"
   },
+  "vgDrw2RJEu": {
+    "defaultMessage": "Check the list before adding words.",
+    "description": "Footnote in the Add many dialog after checking the pasted words failed"
+  },
   "vgEORG2zYO": {
     "defaultMessage": "Create a Crowdin translate or proofread task for each language.",
     "description": "Catalog description for the Crowdin task node"
@@ -76250,6 +76318,10 @@
   "wcIfg0QreP": {
     "defaultMessage": "Can agents use our Lokalise glossary?",
     "description": "Lokalise integration FAQ about glossary"
+  },
+  "wcQy9m9wkp": {
+    "defaultMessage": "Couldn't load the projects you can assign.",
+    "description": "Shown instead of the Assign project button when the workspace's projects failed to load"
   },
   "wcbeQ6Ps3U": {
     "defaultMessage": "Add",

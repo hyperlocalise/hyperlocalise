@@ -249,7 +249,14 @@ function selectedSummary(
 ) {
   if (selected.length === 0) return null;
   if (selected.length > 1) return formatNumber(selected.length);
-  return category.options.find((option) => option.value === selected[0])?.label ?? formatNumber(1);
+  const option = category.options.find(({ value }) => value === selected[0]);
+  if (!option) return formatNumber(1);
+  return (
+    <>
+      {option.icon ? <span className="shrink-0">{option.icon}</span> : null}
+      <span className="truncate">{option.label}</span>
+    </>
+  );
 }
 
 function CategoryRow<TField extends string>({
@@ -260,7 +267,7 @@ function CategoryRow<TField extends string>({
   onOpen,
 }: {
   category: ViewToolbarFilterCategory<TField>;
-  summary: string | null;
+  summary: ReactNode;
   open: boolean;
   onHover?: (row: HTMLElement) => void;
   onOpen: (row: HTMLElement) => void;
@@ -291,7 +298,13 @@ function CategoryRow<TField extends string>({
         </span>
       ) : null}
       <span className="shrink-0">{category.label}</span>
-      <span className="ms-auto min-w-0 truncate ps-2 text-xs font-medium text-primary tabular-nums">
+      <span
+        className={cn(
+          "ms-auto inline-flex min-w-0 items-center gap-1 ps-2 text-xs font-medium tabular-nums",
+          // Blue is too faint on the open row's background in dark mode.
+          open ? "text-foreground" : "text-primary",
+        )}
+      >
         {summary}
       </span>
       <CaretRightIcon
@@ -769,6 +782,12 @@ function FilterChip<TField extends string>({
         ) : (
           <span className="shrink-0 px-1 text-foreground">{operatorLabel}</span>
         )
+      ) : null}
+      {filter.valueIcon ? (
+        // Outside the button, so the initials of an avatar are not read as part of its text.
+        <span className={cn("shrink-0", category?.operator !== "none" && "ps-0.5")}>
+          {filter.valueIcon}
+        </span>
       ) : null}
       {category && onToggleValue ? (
         <Popover

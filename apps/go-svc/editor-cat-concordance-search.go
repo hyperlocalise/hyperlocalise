@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"golang.org/x/text/unicode/norm"
 )
 
@@ -167,7 +168,7 @@ func (api *editorCatAPI) searchConcordanceMemoryText(ctx context.Context, actor 
 	args := []any{actor.OrganizationID, project.ID, input.sourceLocale, input.targetLocale, input.pattern}
 	fullText := ""
 	if editorCatTmSearchUsesFullText(input.query) {
-		if tsQuery := buildMemoryEntryTsQuery(input.query); tsQuery != "" {
+		if tsQuery := memoryentries.TsQuery(input.query); tsQuery != "" {
 			args = append(args, tsQuery)
 			fullText = `and e.search_vector @@ to_tsquery('simple', $6)`
 		}

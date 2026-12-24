@@ -363,6 +363,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
           sourceFilename: file.name,
           contentType: file.type || "application/octet-stream",
           byteSize: importUploadBytes.byteLength,
+          newMemory: true,
         });
       } catch (error) {
         throw new CreateMemoryImportError(
@@ -377,12 +378,17 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
       for (const [headerName, headerValues] of Object.entries(upload.upload.headers)) {
         headers.set(headerName, headerValues.join(","));
       }
-      // Fail the upload session if the PUT or the queue request fails, so a
-      // stale upload_pending attempt does not linger in import history.
-      const cancelUploadSession = () => {
-        void goSvcClient.memory.entries
+      // Cancel the import if the PUT or the queue request fails. The server then deletes the new
+      // memory too, so a failed upload does not leave an empty one behind.
+      const cancelNewMemory = async () => {
+        const cancelled = await goSvcClient.memory.entries
           .cancelImport(organizationSlug, memoryId, { attemptId: upload.attemptId })
           .catch(() => undefined);
+        if (cancelled?.memoryDeleted) {
+          throw new Error(
+            intl.formatMessage(translationMemoriesPageContentMessages.importUploadFailed),
+          );
+        }
       };
       let uploaded;
       try {
@@ -393,7 +399,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
           body: importUploadBytes.slice().buffer,
         });
       } catch (error) {
-        cancelUploadSession();
+        await cancelNewMemory();
         throw new CreateMemoryImportError(
           memoryId,
           goSvcErrorMessage(
@@ -403,7 +409,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         );
       }
       if (!uploaded.ok) {
-        cancelUploadSession();
+        await cancelNewMemory();
         throw new CreateMemoryImportError(
           memoryId,
           intl.formatMessage(translationMemoriesPageContentMessages.importAfterCreateFailed),
@@ -416,7 +422,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
         });
         return { memoryId, importAttemptId: queued.attemptId };
       } catch (error) {
-        cancelUploadSession();
+        await cancelNewMemory();
         throw new CreateMemoryImportError(
           memoryId,
           goSvcErrorMessage(

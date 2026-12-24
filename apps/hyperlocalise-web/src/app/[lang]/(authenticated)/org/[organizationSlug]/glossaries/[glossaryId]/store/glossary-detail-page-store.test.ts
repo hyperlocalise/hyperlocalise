@@ -12,12 +12,11 @@
  */
 // @vitest-environment happy-dom
 
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
-  EMPTY_CONCEPT_FILTER_DRAFT,
+  EMPTY_CONCEPT_FILTERS,
   GlossaryDetailPageStore,
-  modifiedFromIso,
   parseGlossaryDetailTab,
 } from "./glossary-detail-page-store";
 
@@ -63,25 +62,22 @@ describe("GlossaryDetailPageStore", () => {
     expect(store.conceptCursor).toBeUndefined();
   });
 
-  it("applies filter-dialog drafts and counts active filters", () => {
-    const now = Date.parse("2026-10-17T00:00:00.000Z");
+  it("applies each filter as it is picked, and counts the ones that are on", () => {
+    vi.useFakeTimers({ now: Date.parse("2026-10-17T00:00:00.000Z") });
     const store = createStore();
-    store.openFilterDialog();
-    store.updateFilterDraft("locale", "fr-FR");
-    store.updateFilterDraft("modified", "24h");
-    store.updateFilterDraft("linguisticStatus", "preferred");
-    store.updateFilterDraft("author", "all");
-    expect(store.filterDraftIsEmpty).toBe(false);
-
-    store.applyConceptFilters(now);
-    expect(store.filterDialogOpen).toBe(false);
-    expect(store.conceptLocale).toBe("fr-FR");
-    expect(store.conceptModified).toBe("24h");
-    expect(store.conceptLinguisticStatus).toBe("preferred");
-    expect(store.conceptAuthor).toBe("");
-    expect(store.conceptModifiedFrom).toBe(modifiedFromIso("24h", now));
-    expect(store.activeDropdownFilterCount).toBe(3);
-    expect(store.activeFilterCount).toBe(3);
+    store.goToNextConceptPage("page-2");
+    store.toggleConceptFilter("locale", "fr-FR");
+    expect(store.conceptCursor).toBeUndefined();
+    store.toggleConceptFilter("modified", "24h");
+    store.toggleConceptFilter("linguisticStatus", "preferred");
+    expect(store.conceptFilters).toEqual({
+      ...EMPTY_CONCEPT_FILTERS,
+      locale: "fr-FR",
+      modified: "24h",
+      linguisticStatus: "preferred",
+    });
+    expect(store.conceptModifiedFrom).toBe("2026-10-16T00:00:00.000Z");
+    expect(store.activeMenuFilterCount).toBe(3);
     expect(store.canExportFiltered).toBe(true);
     expect(store.filteredExportLocales).toEqual(["fr-FR"]);
 
@@ -90,23 +86,24 @@ describe("GlossaryDetailPageStore", () => {
 
     store.clearAllConceptFilters();
     expect(store.conceptSearch).toBe("");
-    expect(store.conceptLocale).toBe("");
+    expect(store.conceptFilters).toEqual(EMPTY_CONCEPT_FILTERS);
     expect(store.conceptModifiedFrom).toBeUndefined();
     expect(store.activeFilterCount).toBe(0);
     expect(store.canExportFiltered).toBe(false);
+    vi.useRealTimers();
   });
 
-  it("resets only the draft when clearing the filter dialog", () => {
+  it("takes a filter off when its value is picked again or its chip is removed", () => {
     const store = createStore();
-    store.openFilterDialog();
-    store.updateFilterDraft("locale", "de-DE");
-    store.applyConceptFilters();
-    store.openFilterDialog();
-    store.updateFilterDraft("partOfSpeech", "noun");
-    store.clearFilterDraft();
+    store.toggleConceptFilter("partOfSpeech", "noun");
+    store.toggleConceptFilter("partOfSpeech", "verb");
+    expect(store.conceptFilters.partOfSpeech).toBe("verb");
+    store.toggleConceptFilter("partOfSpeech", "verb");
+    expect(store.conceptFilters.partOfSpeech).toBe("");
 
-    expect(store.filterDraft).toEqual(EMPTY_CONCEPT_FILTER_DRAFT);
-    expect(store.conceptLocale).toBe("de-DE");
+    store.toggleConceptFilter("modified", "7d");
+    store.clearConceptFilter("modified");
+    expect(store.conceptModifiedFrom).toBeUndefined();
   });
 
   it("opens export on the filtered scope when filters are active", () => {

@@ -143,6 +143,7 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+m+"/{memoryId}/entries", owned((*memoryAPI).createMemoryEntryHandler))
 	route("GET "+m+"/{memoryId}/entries/export", owned((*memoryAPI).exportMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries/export", owned((*memoryAPI).createMemoryExportHandler))
+	route("POST "+m+"/{memoryId}/entries/export/selection", owned((*memoryAPI).createMemorySelectionExportHandler))
 	route("POST "+m+"/{memoryId}/entries/import/uploads", owned((*memoryAPI).createMemoryImportUploadHandler))
 	registerAuthenticated(mux, verifier, "POST "+m+"/{memoryId}/entries/align", api.handleWithBodyLimit(memoryAlignBodyLimit, owned((*memoryAPI).alignMemoryFilesHandler)))
 	route("POST "+m+"/{memoryId}/entries/import/from-tms", owned((*memoryAPI).importMemoryFromTMSHandler))
@@ -302,6 +303,8 @@ type memoryRecord struct {
 	ProjectCount         int                `json:"projectCount"`
 	ResourceKind         string             `json:"resourceKind"`
 	Capabilities         memoryCapabilities `json:"capabilities"`
+	// SourceLocale is the source language most entries have, or nil when it is not known.
+	SourceLocale *string `json:"sourceLocale"`
 	// readLocales are the only target languages the reader may see, or nil for every language.
 	readLocales []string
 }

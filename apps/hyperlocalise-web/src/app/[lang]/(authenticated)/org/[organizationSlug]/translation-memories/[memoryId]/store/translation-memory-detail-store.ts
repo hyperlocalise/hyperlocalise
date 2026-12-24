@@ -30,19 +30,48 @@ export type TmEntryForm = {
   targetLocale: string;
   sourceText: string;
   targetText: string;
+  /** The key of the string the entry belongs to, or empty. */
+  key: string;
+  reviewStatus: "approved" | "pending";
 };
 
 export function emptyTmEntryForm(): TmEntryForm {
   return {
     sourceLocale: "en-US",
-    targetLocale: "fr-FR",
+    targetLocale: "",
     sourceText: "",
     targetText: "",
+    key: "",
+    reviewStatus: "approved",
+  };
+}
+
+/** Where the preselected source language of a new entry comes from. */
+export type TmEntrySourceLocaleOrigin = "memory" | "project";
+
+/**
+ * The languages a new entry starts with: the source language most entries of the memory have, or
+ * that of a project that uses it, and the memory's other language when it has only one.
+ */
+export function newTmEntryLocales(input: {
+  sourceLocale?: string | null;
+  localeCoverage: string[];
+  projects: { sourceLocale: string | null; targetLocales: string[] }[];
+}): { sourceLocale?: string; targetLocale?: string; origin: TmEntrySourceLocaleOrigin | null } {
+  const project = input.projects.find((item) => item.sourceLocale);
+  const sourceLocale = input.sourceLocale ?? project?.sourceLocale ?? undefined;
+  const covered = input.localeCoverage.filter((locale) => locale !== sourceLocale);
+  const targets = covered.length > 0 ? covered : (project?.targetLocales ?? []);
+  return {
+    ...(sourceLocale ? { sourceLocale } : {}),
+    ...(targets.length === 1 ? { targetLocale: targets[0] } : {}),
+    origin: input.sourceLocale ? "memory" : sourceLocale ? "project" : null,
   };
 }
 
 export class TranslationMemoryDetailStore {
   entryForm: TmEntryForm = emptyTmEntryForm();
+  sourceLocaleOrigin: TmEntrySourceLocaleOrigin | null = null;
   selectedProjectId = "";
   addEntryOpen = false;
   projectsOpen = false;
@@ -77,6 +106,9 @@ export class TranslationMemoryDetailStore {
 
   patchEntryForm(patch: Partial<TmEntryForm>) {
     this.entryForm = { ...this.entryForm, ...patch };
+    if (patch.sourceLocale !== undefined) {
+      this.sourceLocaleOrigin = null;
+    }
   }
 
   resetEntryForm() {
@@ -90,7 +122,12 @@ export class TranslationMemoryDetailStore {
     }
   }
 
-  openAddEntry() {
+  openAddEntry(locales?: ReturnType<typeof newTmEntryLocales>) {
+    if (locales) {
+      const { origin, ...values } = locales;
+      this.entryForm = { ...this.entryForm, ...values };
+      this.sourceLocaleOrigin = origin;
+    }
     this.addEntryOpen = true;
   }
 

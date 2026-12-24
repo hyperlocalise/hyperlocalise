@@ -62,7 +62,7 @@
             },
             {
               "id": "editor.find.advanced",
-              "title": "Combine fields in the advanced filter",
+              "title": "Narrow the list with the other fields of the Filter menu",
               "who": "Manager",
               "steps": [
                 {
@@ -76,6 +76,16 @@
                   "who": "Manager"
                 }
               ]
+            },
+            {
+              "id": "editor.find.combine",
+              "title": "Combine any filters, such as status, queries and who translated it",
+              "who": "Manager"
+            },
+            {
+              "id": "editor.find.exclude",
+              "title": "Leave out strings that have a label",
+              "who": "Manager"
             },
             {
               "id": "editor.find.stay",

@@ -130,7 +130,8 @@ func (api *memoryAPI) bulkReviewMemoryEntriesHandler(r *http.Request, actor memo
 	if err := readMemoryBody(r, []string{"entries", "filters", "limit", "reviewStatus"}, &payload); err != nil {
 		return nil, 0, err
 	}
-	if payload.ReviewStatus != "approved" && payload.ReviewStatus != "rejected" {
+	// Pending sends entries back to draft.
+	if payload.ReviewStatus != "approved" && payload.ReviewStatus != "rejected" && payload.ReviewStatus != "pending" {
 		return nil, 0, invalidMemory()
 	}
 	limit, err := memoryEntryFilterLimit(payload.Limit, payload.Filters != nil)
@@ -248,7 +249,7 @@ func (api *memoryAPI) bulkDeleteMemoryEntriesHandler(r *http.Request, actor memo
 	if err != nil {
 		return nil, 0, err
 	}
-	deleted, err = deleteMemoryEntriesAudited(ctx, api.pool, m.ID, ids, actor.userID)
+	deleted, err = deleteMemoryEntriesAudited(ctx, api.pool, m.ID, ids, m.readLocales, actor.userID)
 	if err != nil {
 		return nil, 0, err
 	}

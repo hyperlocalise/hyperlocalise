@@ -18,6 +18,7 @@ import type {
   MemoryProjectRecord,
   MemoryRecord,
 } from "@/api/routes/memory/memory.schema";
+import type { MemoryEntryReplaceRequest } from "@/lib/go-svc/go-svc-client.types";
 import type { ProjectRecord } from "@/api/routes/project/project.schema";
 
 function createEntryDetail(entry: MemoryEntryRecord): MemoryEntryDetailResponse {
@@ -161,6 +162,14 @@ export function createTranslationMemoryDetailMswHandlers({
         return new HttpResponse(null, { status: 204 });
       },
     ),
+    http.get("*/v1/orgs/:organizationSlug/members", () =>
+      HttpResponse.json({
+        members: [
+          { userId: "user-ada", displayName: "Ada Lovelace", status: "active" },
+          { userId: "user-grace", displayName: "Grace Hopper", status: "active" },
+        ],
+      }),
+    ),
     http.get("*/v1/orgs/:organizationSlug/projects", () =>
       HttpResponse.json({
         projects: projects.map((project) => ({
@@ -225,6 +234,8 @@ export function createTranslationMemoryDetailMswHandlers({
           targetLocale: string;
           sourceText: string;
           targetText: string;
+          reviewStatus?: MemoryEntryRecord["reviewStatus"];
+          key?: string;
         };
         const created: MemoryEntryRecord = {
           id: crypto.randomUUID(),
@@ -235,14 +246,14 @@ export function createTranslationMemoryDetailMswHandlers({
           targetText: body.targetText,
           matchScore: 100,
           provenance: "manual",
-          reviewStatus: "approved",
+          reviewStatus: body.reviewStatus ?? "approved",
           version: 1,
           externalKey: null,
           createdByUserId: null,
           modifiedByUserId: null,
           reviewedByUserId: null,
           importBatchId: null,
-          metadata: {},
+          metadata: body.key ? { segmentKey: body.key } : {},
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           reviewedAt: null,
@@ -254,18 +265,25 @@ export function createTranslationMemoryDetailMswHandlers({
     http.post(
       "*/v1/orgs/:organizationSlug/translation-memories/:memoryId/entries/replace/preview",
       async ({ request }) => {
-        const { find, replace } = (await request.json()) as { find: string; replace: string };
-        const matching = currentEntries.filter((entry) => entry.targetText.includes(find));
+        const { find, replace, field } = (await request.json()) as MemoryEntryReplaceRequest;
+        const change = (text: string, searched: boolean) =>
+          searched && text.includes(find) ? text.replaceAll(find, replace) : null;
+        const samples = currentEntries.flatMap((entry) => {
+          const replacedSource = change(entry.sourceText, field !== "target");
+          const replacedTarget = change(entry.targetText, field !== "source");
+          const replacedText = replacedTarget ?? replacedSource;
+          return replacedText === null
+            ? []
+            : [{ ...entry, replacedText, replacedSource, replacedTarget }];
+        });
         return HttpResponse.json({
           replacePreview: {
-            matching: matching.length,
-            skipped: 0,
+            matching: samples.length,
+            skipped: 1,
+            skippedMarkup: 1,
             truncated: false,
             asOf: new Date().toISOString(),
-            samples: matching.map((entry) => ({
-              ...entry,
-              replacedText: entry.targetText.replaceAll(find, replace),
-            })),
+            samples,
           },
         });
       },

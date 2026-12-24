@@ -128,6 +128,34 @@ export const storedFiles = pgTable(
 );
 
 /**
+ * Files that go with a job for the people who do it to read, such as a brief or a layout. They are
+ * not translated. One file can be on several jobs, such as every step of the work.
+ */
+export const jobReferenceFiles = pgTable(
+  "job_reference_files",
+  {
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    storedFileId: text("stored_file_id")
+      .notNull()
+      .references(() => storedFiles.id, { onDelete: "cascade" }),
+    // Who added it. They may remove it again.
+    addedByUserId: uuid("added_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.jobId, table.storedFileId] }),
+    index("idx_job_reference_files_stored_file").on(table.storedFileId),
+    index("idx_job_reference_files_organization").on(table.organizationId),
+    index("idx_job_reference_files_added_by_user").on(table.addedByUserId),
+  ],
+);
+
+/**
  * Stores source file paths tracked for repository-backed projects. Each row represents the stable file identity within a project.
  */
 export const repositorySourceFiles = pgTable(
