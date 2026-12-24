@@ -294,6 +294,11 @@ export const glossaryFindTermsMessages = defineMessages({
     id: "PRjAk0tVwU",
     description: "Shown in the dialog when no term is ignored",
   },
+  ignoredClose: {
+    defaultMessage: "Close",
+    id: "asJ3f6Mh9A",
+    description: "Button that closes the list of ignored terms",
+  },
   ignoredLoadFailed: {
     defaultMessage: "Couldn't load ignored terms",
     id: "MPoemZQlt/",

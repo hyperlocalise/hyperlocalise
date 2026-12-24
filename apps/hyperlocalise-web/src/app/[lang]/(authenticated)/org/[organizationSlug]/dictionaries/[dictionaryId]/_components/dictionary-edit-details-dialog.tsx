@@ -12,145 +12,86 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useState } from "react";
+import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
-import { Textarea } from "@/components/ui/textarea";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 
 import { dictionaryEditDetailsMessages as messages } from "./dictionary-edit-details-dialog.messages";
 
-export function DictionaryEditDetailsDialog({
-  open,
-  onOpenChange,
-  name,
-  description,
-  pending,
-  error,
-  onSave,
-}: {
+type DictionaryEditDetailsDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   name: string;
   description: string;
   pending: boolean;
+  /** Why it was not saved. */
   error?: string | null;
   onSave: (values: { name: string; description: string }) => void;
-}) {
-  return (
-    <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <DialogContent size="lg">
-        {open ? (
-          <DictionaryEditDetailsForm
-            name={name}
-            description={description}
-            pending={pending}
-            error={error}
-            onCancel={() => onOpenChange(false)}
-            onSave={onSave}
-          />
-        ) : null}
-      </DialogContent>
-    </Dialog>
-  );
+};
+
+export function DictionaryEditDetailsDialog(props: DictionaryEditDetailsDialogProps) {
+  // Each time it opens it starts afresh, and keeps what it shows while it fades out.
+  const [opened, setOpened] = useState({ open: props.open, count: 0 });
+  if (opened.open !== props.open) {
+    setOpened({ open: props.open, count: opened.count + (props.open ? 1 : 0) });
+  }
+  return <DictionaryEditDetailsForm key={opened.count} {...props} />;
 }
 
 function DictionaryEditDetailsForm({
+  open,
+  onOpenChange,
   name: initialName,
   description: initialDescription,
   pending,
   error,
-  onCancel,
   onSave,
-}: {
-  name: string;
-  description: string;
-  pending: boolean;
-  error?: string | null;
-  onCancel: () => void;
-  onSave: (values: { name: string; description: string }) => void;
-}) {
+}: DictionaryEditDetailsDialogProps) {
   const intl = useIntl();
-  const nameId = useId();
-  const nameHelpId = useId();
-  const descriptionId = useId();
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription);
   const [submitted, setSubmitted] = useState(false);
   const nameMissing = !name.trim();
 
   return (
-    <form
-      className="grid gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
+    <FormDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!pending) onOpenChange(next);
+      }}
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      failure={
+        error ? (
+          <FailureNotice title={intl.formatMessage(messages.saveFailed)} reason={error} />
+        ) : null
+      }
+      submitLabel={<FormattedMessage {...messages.save} />}
+      pending={pending}
+      onSubmit={() => {
         setSubmitted(true);
-        if (nameMissing) return;
-        onSave({ name: name.trim(), description: description.trim() });
+        if (!nameMissing) onSave({ name: name.trim(), description: description.trim() });
       }}
     >
-      <DialogHeader>
-        <DialogTitle>
-          <FormattedMessage {...messages.title} />
-        </DialogTitle>
-        <DialogDescription>
-          <FormattedMessage {...messages.description} />
-        </DialogDescription>
-      </DialogHeader>
-      <Box display="grid" spacing="1u">
-        <Label htmlFor={nameId}>
-          <FormattedMessage {...messages.nameLabel} />
-        </Label>
-        <Input
-          id={nameId}
-          value={name}
-          autoFocus
-          maxLength={200}
-          aria-describedby={nameHelpId}
-          aria-invalid={submitted && nameMissing}
-          onChange={(event) => setName(event.target.value)}
-        />
-        <Text id={nameHelpId} size="xsmall" tone={submitted && nameMissing ? "critical" : "subtle"}>
-          {intl.formatMessage(submitted && nameMissing ? messages.nameRequired : messages.nameHelp)}
-        </Text>
-      </Box>
-      <Box display="grid" spacing="1u">
-        <Label htmlFor={descriptionId}>
-          <FormattedMessage {...messages.descriptionLabel} />
-        </Label>
-        <Textarea
-          id={descriptionId}
-          value={description}
-          rows={3}
-          maxLength={10000}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </Box>
-      {error ? (
-        <Text size="small" tone="critical">
-          {error}
-        </Text>
-      ) : null}
-      <DialogFooter>
-        <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
-          <FormattedMessage {...messages.cancel} />
-        </Button>
-        <Button type="submit" pending={pending}>
-          <FormattedMessage {...messages.save} />
-        </Button>
-      </DialogFooter>
-    </form>
+      <FormDialogName
+        label={intl.formatMessage(messages.nameLabel)}
+        placeholder={intl.formatMessage(messages.namePlaceholder)}
+        value={name}
+        maxLength={200}
+        disabled={pending}
+        error={submitted && nameMissing ? intl.formatMessage(messages.nameRequired) : undefined}
+        onValueChange={setName}
+      />
+      <FormDialogText
+        label={intl.formatMessage(messages.descriptionLabel)}
+        placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
+        value={description}
+        maxLength={10000}
+        disabled={pending}
+        onValueChange={setDescription}
+      />
+    </FormDialog>
   );
 }

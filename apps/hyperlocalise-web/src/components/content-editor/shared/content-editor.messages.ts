@@ -1035,11 +1035,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "2hGlbn4iZa",
     description: "Button that creates a team glossary from CAT",
   },
-  addToGlossaryCreateCancel: {
-    defaultMessage: "Cancel",
-    id: "520zX1ohk1",
-    description: "Button that closes the CAT create-team-glossary field",
-  },
   addToGlossaryCreateSuccess: {
     defaultMessage: "Team glossary created",
     id: "MqGC1CaGM9",
