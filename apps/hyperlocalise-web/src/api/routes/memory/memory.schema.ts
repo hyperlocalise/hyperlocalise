@@ -184,6 +184,9 @@ export const memoryRecordSchema = z.object({
   externalProjectId: z.string().nullable(),
   externalMemoryId: z.string().nullable(),
   localeCoverage: z.array(z.string()),
+  sourceLocales: z.array(z.string()).optional(),
+  /** The source language most entries have; null when it is not known. */
+  sourceLocale: z.string().nullable().optional(),
   segmentCount: z.number().int().nullable(),
   syncState: z.string().nullable(),
   capabilityMode: z.enum(["live_search", "synced_import", "reference_only"]).nullable(),

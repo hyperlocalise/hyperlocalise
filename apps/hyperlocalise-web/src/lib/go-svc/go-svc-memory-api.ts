@@ -214,6 +214,10 @@ export class GoSvcMemoryEntriesApi {
       sourceText: string;
       targetText: string;
       matchScore?: number;
+      /** Approved when left out. */
+      reviewStatus?: "approved" | "pending";
+      /** The key of the string the entry belongs to. */
+      key?: string;
     },
     options: GoSvcRequestOptions = {},
   ) {

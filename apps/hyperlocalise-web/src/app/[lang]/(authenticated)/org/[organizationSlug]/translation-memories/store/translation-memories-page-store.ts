@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, observableRef } from "mobx";
 
 import { suggestedMemoryNameFromFilename } from "@/lib/memory/decode-import-file";
 
@@ -19,6 +19,24 @@ export type MemoryCreateForm = {
   description: string;
   importFile: File | null;
 };
+
+/** What the dialog that edits a memory's name and description needs. */
+export type MemoryDetails = {
+  id: string;
+  name: string;
+  description: string;
+  /** The languages its entries are translated from. Empty while it has no entries. */
+  sourceLocales: readonly string[];
+};
+
+/** What the dialog that confirms a deletion needs. */
+export type MemoryToDelete = { id: string; name: string; entryCount: number };
+
+/** The dialog of the library that is open. */
+export type MemoriesPageDialog =
+  | { kind: "create" }
+  | { kind: "edit"; memory: MemoryDetails }
+  | { kind: "delete"; memory: MemoryToDelete };
 
 export type MemoryCreateErrors = {
   name?: string;
@@ -57,7 +75,7 @@ export class TranslationMemoriesPageStore {
   syncFilter = "all";
   projectFilter = "all";
   selectedExternalProjectId = "";
-  createDialogOpen = false;
+  dialog: MemoriesPageDialog | null = null;
   createForm: MemoryCreateForm = emptyMemoryCreateForm();
   createErrors: MemoryCreateErrors = {};
 
@@ -67,7 +85,7 @@ export class TranslationMemoriesPageStore {
       this.providerFilter = filters.providerFilter;
       this.syncFilter = filters.syncFilter;
     }
-    makeAutoObservable(this, {}, { autoBind: true });
+    makeAutoObservable(this, { dialog: observableRef }, { autoBind: true });
   }
 
   /** Lists read live from a provider have no sync state, so they ignore that filter. */
@@ -137,16 +155,41 @@ export class TranslationMemoriesPageStore {
     this.projectFilter = "all";
   }
 
-  setCreateDialogOpen(open: boolean) {
-    this.createDialogOpen = open;
-    if (!open) {
-      this.createErrors = {};
-    }
+  get createDialogOpen() {
+    return this.dialog?.kind === "create";
+  }
+
+  /** The memory whose name and description are being edited. */
+  get editingMemory() {
+    return this.dialog?.kind === "edit" ? this.dialog.memory : null;
+  }
+
+  /** The memory waiting for its deletion to be confirmed. */
+  get deletingMemory() {
+    return this.dialog?.kind === "delete" ? this.dialog.memory : null;
   }
 
   openCreateDialog() {
     this.createErrors = {};
-    this.createDialogOpen = true;
+    this.dialog = { kind: "create" };
+  }
+
+  openEditDialog(memory: MemoryDetails) {
+    this.dialog = { kind: "edit", memory };
+  }
+
+  openDeleteDialog(memory: MemoryToDelete) {
+    this.dialog = { kind: "delete", memory };
+  }
+
+  /** Closes this dialog. Another one that has opened since stays open. */
+  closeDialog(kind: MemoriesPageDialog["kind"]) {
+    if (this.dialog?.kind === kind) {
+      this.dialog = null;
+    }
+    if (kind === "create") {
+      this.createErrors = {};
+    }
   }
 
   setCreateForm(form: MemoryCreateForm) {
@@ -158,8 +201,7 @@ export class TranslationMemoriesPageStore {
   }
 
   resetCreateDialog() {
-    this.createDialogOpen = false;
+    this.closeDialog("create");
     this.createForm = emptyMemoryCreateForm();
-    this.createErrors = {};
   }
 }

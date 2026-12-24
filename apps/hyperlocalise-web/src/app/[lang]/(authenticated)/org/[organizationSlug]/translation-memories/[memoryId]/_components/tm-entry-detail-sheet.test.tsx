@@ -117,7 +117,11 @@ function createDetail(overrides?: Partial<MemoryEntryDetailResponse>): MemoryEnt
   };
 }
 
-function renderSheet(props?: { canManageMemories?: boolean; startInEditMode?: boolean }) {
+function renderSheet(props?: {
+  canEdit?: boolean;
+  canReview?: boolean;
+  startInEditMode?: boolean;
+}) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: 0 } },
   });
@@ -129,7 +133,8 @@ function renderSheet(props?: { canManageMemories?: boolean; startInEditMode?: bo
           memoryId="mem_1"
           entryId="33333333-3333-4333-8333-333333333333"
           localeCoverage={["en-US", "fr-FR"]}
-          canManageMemories={props?.canManageMemories ?? true}
+          canEdit={props?.canEdit ?? true}
+          canReview={props?.canReview ?? true}
           open
           onOpenChange={vi.fn()}
           onOpenVariant={vi.fn()}
@@ -205,5 +210,61 @@ describe("TmEntryDetailSheet", () => {
       ).toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: "Load latest" })).toBeInTheDocument();
+  });
+
+  it("warns about a missing placeholder and puts it in at the caret", async () => {
+    const user = userEvent.setup();
+    const detail = createDetail();
+    apiMocks.getEntry.mockResolvedValue({
+      ...detail,
+      memoryEntry: { ...detail.memoryEntry, sourceText: "Hi {name}", targetText: "Salut !" },
+    });
+
+    renderSheet({ startInEditMode: true });
+
+    const target = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Target" });
+    target.setSelectionRange(6, 6);
+    await user.click(screen.getByRole("button", { name: "Insert {name}" }));
+    expect(target).toHaveValue("Salut {name}!");
+    expect(screen.getByText("The placeholder or tag matches the source")).toBeInTheDocument();
+  });
+
+  it("says that an approved entry goes back to draft, and saves it as one", async () => {
+    const user = userEvent.setup();
+    const detail = createDetail();
+    apiMocks.getEntry.mockResolvedValue(detail);
+    apiMocks.patchEntry.mockResolvedValue(detail);
+
+    renderSheet({ startInEditMode: true });
+
+    expect(await screen.findByText(/is approved and stays approved/)).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Draft" }));
+    expect(screen.getByText(/Saving sends it back to draft/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(apiMocks.patchEntry).toHaveBeenCalledOnce());
+    expect(apiMocks.patchEntry.mock.calls[0]?.[3]).toMatchObject({
+      expectedVersion: 1,
+      reviewStatus: "pending",
+      targetText: "Paiement",
+    });
+  });
+
+  it("lets a reviewer change the review state only", async () => {
+    const user = userEvent.setup();
+    const detail = createDetail();
+    apiMocks.getEntry.mockResolvedValue(detail);
+    apiMocks.patchEntry.mockResolvedValue(detail);
+
+    renderSheet({ canEdit: false });
+
+    await user.click(await screen.findByRole("button", { name: "Change review state" }));
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: "Rejected" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    await waitFor(() => expect(apiMocks.patchEntry).toHaveBeenCalledOnce());
+    expect(apiMocks.patchEntry.mock.calls[0]?.[3]).toEqual({
+      expectedVersion: 1,
+      reviewStatus: "rejected",
+    });
   });
 });

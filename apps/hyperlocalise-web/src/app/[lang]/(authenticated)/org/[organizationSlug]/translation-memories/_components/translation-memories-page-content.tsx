@@ -37,6 +37,8 @@ import {
 
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 
+import { DeleteMemoryDialog } from "./delete-memory-dialog";
+import { MemoryDetailsDialog } from "./memory-details-dialog";
 import {
   buildProjectIdByExternalKey,
   filterMemoryListRows,
@@ -150,7 +152,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const { data: activeTmsProvider } = useActiveTmsProvider(organizationSlug);
   const useLiveProviderMemories = Boolean(activeTmsProvider);
   const allowCreateMemories = canCreateMemories;
-  useOpenCreateFromUrl(() => pageStore.setCreateDialogOpen(true), { ready: allowCreateMemories });
+  useOpenCreateFromUrl(() => pageStore.openCreateDialog(), { ready: allowCreateMemories });
   const searchQuery = pageStore.searchQuery;
   const sourceFilter = pageStore.sourceFilter;
   const providerFilter = pageStore.providerFilter;
@@ -606,61 +608,91 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   }
 
   return (
-    <TranslationMemoriesPageView
-      organizationSlug={organizationSlug}
-      nativeMemories={nativeMemories}
-      externalMemories={externalMemories}
-      nativeTotal={nativeTotal}
-      externalTotal={externalTotal}
-      nativeQuery={nativeQueryState}
-      externalQuery={externalQueryState}
-      allowCreateMemories={allowCreateMemories}
-      hasConnectedProvider={hasConnectedProvider}
-      useLiveProviderMemories={useLiveProviderMemories}
-      connectedProviderKinds={
-        useLiveProviderMemories && activeTmsProvider
-          ? [activeTmsProvider.providerKind]
-          : [...new Set(connectedCredentials.map((credential) => credential.providerKind))]
-      }
-      selectedExternalProjectId={selectedExternalProjectId}
-      onSelectedExternalProjectIdChange={(value) => pageStore.setSelectedExternalProjectId(value)}
-      searchQuery={searchQuery}
-      onSearchQueryChange={(value) => pageStore.setSearchQuery(value)}
-      sourceFilter={sourceFilter}
-      onSourceFilterChange={(value) => pageStore.setSourceFilter(value)}
-      projectFilter={projectFilter}
-      onProjectFilterChange={(value) => pageStore.setProjectFilter(value)}
-      projects={filterProjects}
-      providerFilter={providerFilter}
-      onProviderFilterChange={(value) => pageStore.setProviderFilter(value)}
-      syncFilter={syncFilter}
-      onSyncFilterChange={(value) => pageStore.setSyncFilter(value)}
-      providerKinds={providerKinds}
-      hasExternalMemories={hasExternalMemories}
-      hasMemories={hasLoadedMemories}
-      showNoFilterMatches={showNoFilterMatches}
-      hasActiveFilters={hasActiveFilters}
-      onClearFilters={() => pageStore.clearFilters()}
-      nativeHasMore={Boolean(nativeMemoriesQuery.hasNextPage)}
-      nativeIsLoadingMore={nativeMemoriesQuery.isFetchingNextPage}
-      onNativeLoadMore={() => {
-        void nativeMemoriesQuery.fetchNextPage();
-      }}
-      externalHasMore={
-        useLiveProviderMemories ? false : Boolean(persistedExternalMemoriesQuery.hasNextPage)
-      }
-      externalIsLoadingMore={persistedExternalMemoriesQuery.isFetchingNextPage}
-      onExternalLoadMore={() => {
-        void persistedExternalMemoriesQuery.fetchNextPage();
-      }}
-      createDialogOpen={createDialogOpen}
-      onCreateDialogOpenChange={(open) => pageStore.setCreateDialogOpen(open)}
-      createForm={createForm}
-      onCreateFormChange={(form) => pageStore.setCreateForm(form)}
-      createErrors={createErrors}
-      isCreating={createMemory.isPending}
-      onSubmitCreateMemory={submitCreateMemory}
-      onImportMemory={() => pageStore.openCreateDialog()}
-    />
+    <>
+      <TranslationMemoriesPageView
+        organizationSlug={organizationSlug}
+        nativeMemories={nativeMemories}
+        externalMemories={externalMemories}
+        nativeTotal={nativeTotal}
+        externalTotal={externalTotal}
+        nativeQuery={nativeQueryState}
+        externalQuery={externalQueryState}
+        allowCreateMemories={allowCreateMemories}
+        hasConnectedProvider={hasConnectedProvider}
+        useLiveProviderMemories={useLiveProviderMemories}
+        connectedProviderKinds={
+          useLiveProviderMemories && activeTmsProvider
+            ? [activeTmsProvider.providerKind]
+            : [...new Set(connectedCredentials.map((credential) => credential.providerKind))]
+        }
+        selectedExternalProjectId={selectedExternalProjectId}
+        onSelectedExternalProjectIdChange={(value) => pageStore.setSelectedExternalProjectId(value)}
+        searchQuery={searchQuery}
+        onSearchQueryChange={(value) => pageStore.setSearchQuery(value)}
+        sourceFilter={sourceFilter}
+        onSourceFilterChange={(value) => pageStore.setSourceFilter(value)}
+        projectFilter={projectFilter}
+        onProjectFilterChange={(value) => pageStore.setProjectFilter(value)}
+        projects={filterProjects}
+        providerFilter={providerFilter}
+        onProviderFilterChange={(value) => pageStore.setProviderFilter(value)}
+        syncFilter={syncFilter}
+        onSyncFilterChange={(value) => pageStore.setSyncFilter(value)}
+        providerKinds={providerKinds}
+        hasExternalMemories={hasExternalMemories}
+        hasMemories={hasLoadedMemories}
+        showNoFilterMatches={showNoFilterMatches}
+        hasActiveFilters={hasActiveFilters}
+        onClearFilters={() => pageStore.clearFilters()}
+        nativeHasMore={Boolean(nativeMemoriesQuery.hasNextPage)}
+        nativeIsLoadingMore={nativeMemoriesQuery.isFetchingNextPage}
+        onNativeLoadMore={() => {
+          void nativeMemoriesQuery.fetchNextPage();
+        }}
+        externalHasMore={
+          useLiveProviderMemories ? false : Boolean(persistedExternalMemoriesQuery.hasNextPage)
+        }
+        externalIsLoadingMore={persistedExternalMemoriesQuery.isFetchingNextPage}
+        onExternalLoadMore={() => {
+          void persistedExternalMemoriesQuery.fetchNextPage();
+        }}
+        createDialogOpen={createDialogOpen}
+        onCreateDialogOpenChange={(open) => {
+          if (open) pageStore.openCreateDialog();
+          else pageStore.closeDialog("create");
+        }}
+        createForm={createForm}
+        onCreateFormChange={(form) => pageStore.setCreateForm(form)}
+        createErrors={createErrors}
+        isCreating={createMemory.isPending}
+        onSubmitCreateMemory={submitCreateMemory}
+        onImportMemory={() => pageStore.openCreateDialog()}
+        onRenameMemory={(memory) =>
+          pageStore.openEditDialog({
+            id: memory.id,
+            name: memory.name,
+            description: memory.descriptionValue,
+            sourceLocales: memory.sourceLocales,
+          })
+        }
+        onDeleteMemory={(memory) =>
+          pageStore.openDeleteDialog({
+            id: memory.id,
+            name: memory.name,
+            entryCount: memory.segmentCount ?? 0,
+          })
+        }
+      />
+      <MemoryDetailsDialog
+        organizationSlug={organizationSlug}
+        memory={pageStore.editingMemory}
+        onClose={() => pageStore.closeDialog("edit")}
+      />
+      <DeleteMemoryDialog
+        organizationSlug={organizationSlug}
+        memory={pageStore.deletingMemory}
+        onClose={() => pageStore.closeDialog("delete")}
+      />
+    </>
   );
 });

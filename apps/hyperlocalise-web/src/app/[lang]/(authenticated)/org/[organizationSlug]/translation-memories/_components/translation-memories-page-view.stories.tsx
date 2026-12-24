@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, screen, within } from "storybook/test";
 
 import {
   createEmptyMemoryFormFixture,
@@ -75,6 +75,8 @@ const meta = {
     isCreating: false,
     onSubmitCreateMemory: fn(),
     onImportMemory: fn(),
+    onRenameMemory: fn(),
+    onDeleteMemory: fn(),
   },
 } satisfies Meta<typeof TranslationMemoriesPageView>;
 
@@ -98,6 +100,15 @@ export const Default: Story = {
     await expect(canvas.getByText("Phrase TM")).toBeInTheDocument();
     await expect(canvas.getByText("Crowdin Memory")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Import file" })).toBeInTheDocument();
+  },
+};
+
+export const RowMenu: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Actions for Product UI" }));
+    for (const name of ["Open", "Rename", "Export", "Import history", "Delete memory"]) {
+      await expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
+    }
   },
 };
 

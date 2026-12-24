@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { http, HttpResponse } from "msw";
 import { segmentKeyText } from "@/components/content-editor/segment/segment-key-text.story-helpers";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState, type ComponentProps, type ReactNode } from "react";
@@ -380,14 +381,34 @@ function StoryFilteredQueue(props: ComponentProps<typeof ContentEditorPageShellS
  */
 export const FilteredQueue: Story = {
   decorators: Docked.decorators,
+  parameters: {
+    msw: {
+      handlers: [
+        // Who "Translated by" lists.
+        http.get("*/v1/orgs/:organizationSlug/members", () =>
+          HttpResponse.json({
+            members: [
+              { userId: "user-linh", displayName: "Linh Tran", status: "active" },
+              { userId: "user-sam", displayName: "Sam Keller", status: "active" },
+            ],
+          }),
+        ),
+        http.get("*/v1/orgs/:organizationSlug/projects/:projectId/jobs", () =>
+          HttpResponse.json({
+            jobs: [{ id: "job-1", inputPayload: { metadata: { title: "Dashboard to French" } } }],
+          }),
+        ),
+      ],
+    },
+  },
   render: (args) => <StoryFilteredQueue {...args} />,
   args: {
     ...Docked.args,
     queueFilter: "needs_review",
     queueAdvanced: {
-      qaIssues: "with",
-      includeLabelMode: "include_any",
-      includeLabelIds: ["dashboard", "high-impact"],
+      translatedBy: "user:user-linh",
+      excludeLabelMode: "exclude_any",
+      excludeLabelIds: ["high-impact"],
     },
     queuePagination: {
       offset: 0,
@@ -408,9 +429,13 @@ export const FilteredQueue: Story = {
     // It joins the filters that are on: nothing is replaced and there is no Apply button.
     await expect(canvas.getByRole("button", { name: "Filter queue 4" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}{Escape}");
-    await expect(
-      await canvas.findByRole("button", { name: "Status: Not approved. Change" }),
-    ).toBeInTheDocument();
+    for (const name of [
+      "Status: Not approved. Change",
+      "Translated by: Linh Tran. Change",
+      "Excluded labels: high-impact. Change",
+    ]) {
+      await expect(await canvas.findByRole("button", { name })).toBeInTheDocument();
+    }
   },
 };
 

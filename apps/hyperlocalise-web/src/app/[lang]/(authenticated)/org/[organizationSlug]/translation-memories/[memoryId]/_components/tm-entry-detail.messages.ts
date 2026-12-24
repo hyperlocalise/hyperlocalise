@@ -55,11 +55,6 @@ export const tmEntryDetailMessages = defineMessages({
     id: "4zerueK9Yh",
     description: "Label for the target locale field on a translation memory entry",
   },
-  reviewStatusLabel: {
-    defaultMessage: "Review state",
-    id: "Ulwytenhu/",
-    description: "Label for the review status field on a translation memory entry",
-  },
   contextLabel: {
     defaultMessage: "Context",
     id: "mJvrZmGJKT",
@@ -179,6 +174,16 @@ export const tmEntryDetailMessages = defineMessages({
     defaultMessage: "This entry is read-only.",
     id: "rsXJHUa4+k",
     description: "Notice shown when a translation memory entry cannot be edited",
+  },
+  reviewOnlyNotice: {
+    defaultMessage: "You can change the review state of this entry, but not its text.",
+    id: "fM10mD2S8t",
+    description: "Notice shown to a reviewer who cannot edit a translation memory entry",
+  },
+  changeReviewState: {
+    defaultMessage: "Change review state",
+    id: "duNvN9m0rO",
+    description: "Button that lets a reviewer change the state of a translation memory entry",
   },
   edit: {
     defaultMessage: "Edit",
