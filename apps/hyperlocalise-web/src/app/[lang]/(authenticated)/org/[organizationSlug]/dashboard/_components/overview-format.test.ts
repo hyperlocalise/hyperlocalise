@@ -13,7 +13,12 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { calendarDaysUntil, formatDueLabel, formatNextDelivery } from "./overview-format";
+import {
+  calendarDaysUntil,
+  formatDueLabel,
+  formatNextDelivery,
+  overviewProjectDueAt,
+} from "./overview-format";
 import { overviewStateMessages as messages } from "./overview-state.messages";
 
 const now = Date.parse("2031-01-05T20:00:00Z");
@@ -46,5 +51,23 @@ describe("overview days", () => {
     expect(formatDueLabel(past, now, tokyo)).toBe(
       tokyo.formatMessage(messages.daysOverdue, { count: 1 }),
     );
+  });
+});
+
+describe("overviewProjectDueAt", () => {
+  const past = "2031-01-04T00:00:00Z";
+  const soon = "2031-01-07T00:00:00Z";
+  const later = "2031-01-09T00:00:00Z";
+
+  it("shows the soonest of the project's date and its jobs' dates", () => {
+    expect(overviewProjectDueAt({ dueAt: later, nextDueAt: soon, openCount: 1 }, now)).toBe(soon);
+    expect(overviewProjectDueAt({ dueAt: soon, nextDueAt: later, openCount: 1 }, now)).toBe(soon);
+    expect(overviewProjectDueAt({ dueAt: later, nextDueAt: null, openCount: 0 }, now)).toBe(later);
+    expect(overviewProjectDueAt({ dueAt: null, nextDueAt: later, openCount: 1 }, now)).toBe(later);
+  });
+
+  it("shows a date that has passed only while jobs are open", () => {
+    expect(overviewProjectDueAt({ dueAt: past, nextDueAt: soon, openCount: 1 }, now)).toBe(past);
+    expect(overviewProjectDueAt({ dueAt: past, nextDueAt: null, openCount: 0 }, now)).toBeNull();
   });
 });

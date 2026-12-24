@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   applyProjectSettingsSection,
   applyProjectTemplate,
+  createProjectCopyForm,
   createProjectFormFromRow,
   projectFormHasErrors,
   projectSettingsSectionIsDirty,
@@ -46,6 +47,7 @@ describe("project form helpers", () => {
     const values = createProjectFormFromRow(mapProjectToListRow(createProject()));
 
     expect(values).toEqual({
+      dueAt: null,
       name: "Website Launch",
       identifier: "WL",
       description: "Marketing site refresh",
@@ -327,5 +329,16 @@ describe("applyProjectTemplate", () => {
 
     expect(blank.templateId).toBeUndefined();
     expect(toProjectPayload(blank, { mode: "create" })).not.toHaveProperty("templateId");
+  });
+
+  it("sends a due date only where the form has the field", () => {
+    const row = mapProjectToListRow(createProject({ dueAt: "2031-03-15T12:59:59.000Z" }));
+    const values = createProjectFormFromRow(row);
+    expect(toProjectPayload(values, { mode: "edit" })).not.toHaveProperty("dueAt");
+    expect(toProjectPayload(values, { mode: "edit", includeDueAt: true })).toMatchObject({
+      dueAt: "2031-03-15T12:59:59.000Z",
+    });
+    const copy = createProjectCopyForm(row, { name: "Copy", copyAccess: false });
+    expect(toProjectPayload(copy, { mode: "create" })).not.toHaveProperty("dueAt");
   });
 });

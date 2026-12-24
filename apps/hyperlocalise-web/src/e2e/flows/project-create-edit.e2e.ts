@@ -19,10 +19,13 @@ import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
 import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
 import { projectDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-dialog.messages";
+import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
+import { projectDueDateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-due-date.messages";
 import { projectFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-form.messages";
 import { projectLocalePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/project-locale-picker.messages";
 import { projectsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-page-content.messages";
 import { projectsTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/_components/projects-table.messages";
+import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
@@ -36,7 +39,13 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
-import { provisionEditorFixture, signInMember } from "../helpers/content-editor-fixture";
+import {
+  provisionEditorFixture,
+  seedSourceFile,
+  signInMember,
+} from "../helpers/content-editor-fixture";
+import { fillTitle, pickLocales } from "../helpers/create-job-dialog";
+import { openCreateJobDialog, submitCreateJob } from "../helpers/job-template-fixture";
 import { attachGlossary } from "../helpers/glossary-access-fixture";
 import {
   provisionNativeProjectFixture,
@@ -728,6 +737,94 @@ describe("creating, editing and finding projects", () => {
         }),
       ).toMatchObject(forbidden);
       expect(await readProjectNames(organizationId)).toEqual([...expectedNames].sort());
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey project.due > project.due.jobs
+  it(
+    "sets a due date for the whole project, which new jobs start with and open jobs follow",
+    async () => {
+      const { page, identity, slug } = await signInNewAdmin();
+      const project = await provisionNativeProjectFixture(identity, "Due E2E", {
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR"],
+      });
+      const { projectId } = project;
+      await seedSourceFile(project, "app.json", [{ key: "hello", sourceText: "Hello", text: "" }]);
+      const year = new Date().getUTCFullYear() + 1;
+      const readDates = async () => {
+        const [row] = await db
+          .select({ dueAt: schema.projects.dueAt })
+          .from(schema.projects)
+          .where(eq(schema.projects.id, projectId));
+        const jobs = await db
+          .select({ dueAt: schema.jobs.dueAt })
+          .from(schema.jobs)
+          .where(eq(schema.jobs.projectId, projectId));
+        return { project: row!.dueAt, jobs: jobs.map(({ dueAt }) => dueAt) };
+      };
+      const setDate = async (current: RegExp, day: string, jobsMoved: number) => {
+        await openPage(
+          page,
+          `${organizationProjectsPath(slug)}/${projectId}`,
+          "page-project-overview",
+        );
+        await waitForSettledPage(page);
+        await page.getByRole("button", { name: current }).click();
+        const field = page.getByRole("textbox", {
+          name: uiText(projectDueDateMessages.label),
+          exact: true,
+        });
+        await field.fill(day);
+        await field.press("Enter");
+        await page
+          .getByText(uiText(projectDueDateMessages.saved, { count: jobsMoved }))
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      };
+
+      await setDate(new RegExp(uiText(projectDueDateMessages.set)), `${year}-03-15`, 0);
+      const first = (await readDates()).project;
+      expect(first).not.toBeNull();
+
+      const dialog = await openCreateJobDialog(page, project, ["app.json"]);
+      await fillTitle(dialog, "Follows the project");
+      await pickLocales(page, dialog, ["fr-FR"]);
+      await submitCreateJob(dialog);
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect((await readDates()).jobs).toEqual([first]);
+      const next = await openCreateJobDialog(page, project, ["app.json"]);
+      const due = next.getByRole("button", { name: uiText(createJobDialogMessages.dueDateLabel) });
+      expect(await due.textContent()).toContain("15");
+      await due.click();
+      await page
+        .getByRole("dialog", { name: uiText(dateInputMessages.chooseDate) })
+        .getByRole("button", { name: uiText(dateInputMessages.clear), exact: true })
+        .click();
+      await next
+        .getByRole("button", { name: uiText(createJobDialogMessages.noDueDate), exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+
+      // The job is finished or still open, depending on how fast the agent is: keep it open.
+      await db
+        .update(schema.jobs)
+        .set({ status: "waiting_for_review" })
+        .where(eq(schema.jobs.projectId, projectId));
+      await setDate(new RegExp(uiText(projectDueDateMessages.label)), `${year}-04-20`, 1);
+      const moved = await readDates();
+      expect(moved.project!.getTime()).toBeGreaterThan(first!.getTime());
+      expect(moved.jobs).toEqual([moved.project]);
+
+      await db
+        .update(schema.projects)
+        .set({ dueAt: new Date("2025-01-10T12:00:00Z") })
+        .where(eq(schema.projects.id, projectId));
+      await openProjects(page, slug);
+      await projectsTable(page)
+        .getByRole("row")
+        .filter({ hasText: project.projectName })
+        .getByText(uiText(projectsTableMessages.overdue))
+        .waitFor({ state: "attached", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );

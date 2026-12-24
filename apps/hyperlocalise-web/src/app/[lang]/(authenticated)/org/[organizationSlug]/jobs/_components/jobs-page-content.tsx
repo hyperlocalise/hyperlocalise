@@ -366,6 +366,7 @@ export const JobsPageContent = observer(function JobsPageContent({
           sourceLocale={sourceLocale}
           targetLocales={targetLocales}
           defaultJobTemplateId={projectQuery.data?.defaultJobTemplateId ?? null}
+          projectDueAt={projectQuery.data?.dueAt ?? null}
           onCreated={async () => {
             await Promise.all([nativeJobsQuery.refetch(), tmsJobsQuery.refetch()]);
           }}

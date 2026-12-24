@@ -1201,6 +1201,8 @@ export type ProjectRecord = {
   defaultJobTemplateId?: string | null;
   /** The icon people picked. Null shows one picked from the project ID. */
   icon?: ProjectIcon | null;
+  /** When the whole project is due. Null for no date. */
+  dueAt?: string | null;
   /** True once the project has strings, translations or source files; the source locale is fixed. */
   sourceLocaleLocked?: boolean;
 } & GoSvcRecord;
@@ -1218,6 +1220,8 @@ export type CreateProjectBody = {
   copyFromProjectId?: string;
   /** Also shares the copy with the teams and people that project is shared with. */
   copyAccess?: boolean;
+  /** When the whole project is due. */
+  dueAt?: string;
 };
 
 /** A saved starting point for native projects. */
@@ -1280,6 +1284,8 @@ export type UpdateProjectBody = {
   defaultJobTemplateId?: string | null;
   /** The project icon, or null to go back to the one picked from the project ID. */
   icon?: ProjectIcon | null;
+  /** When the whole project is due, or null for no date. Open jobs due with it move along. */
+  dueAt?: string | null;
 };
 
 export type ProjectLocaleProgressCounts = {

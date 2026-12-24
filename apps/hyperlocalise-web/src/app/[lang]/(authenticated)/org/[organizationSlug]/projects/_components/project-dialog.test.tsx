@@ -162,4 +162,20 @@ describe("ProjectDialog", () => {
     await screen.findByRole("textbox", { name: "Name" });
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
+
+  it("sends the end of the day a project is due", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderDialog({ values: { ...initialValues, name: "Launch" }, onSubmit });
+    const due = await screen.findByRole("textbox", { name: "Due date (optional)" });
+    await user.type(due, "2031-03-15");
+    await user.tab();
+    await user.click(screen.getByRole("button", { name: "Save project" }));
+
+    expect(onSubmit).toHaveBeenCalledOnce();
+    const { dueAt } = onSubmit.mock.calls[0]![0] as ProjectFormValues;
+    const day = new Date(dueAt!);
+    expect([day.getFullYear(), day.getMonth(), day.getDate()]).toEqual([2031, 2, 15]);
+    expect([day.getHours(), day.getMinutes()]).toEqual([23, 59]);
+  });
 });
