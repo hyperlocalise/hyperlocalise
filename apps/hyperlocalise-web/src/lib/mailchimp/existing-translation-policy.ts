@@ -17,28 +17,6 @@ export {
   type BrazeExistingTranslationPolicy as MailchimpExistingTranslationPolicy,
 } from "@/lib/braze/existing-translation-policy";
 
-import type { BrazeExistingTranslationPolicy } from "@/lib/braze/existing-translation-policy";
-
-/** Whether the translations of a locale copy in Mailchimp replace those of the project. */
-export function decideMailchimpExistingTranslationAction(input: {
-  policy: BrazeExistingTranslationPolicy;
-  hasExistingTranslation: boolean;
-  /** Whether every translation came from an import, so nobody worked on them here. */
-  importProvenanceOnly: boolean;
-  /** Hash of the copy's text at the last import or push. */
-  importedHash: string | undefined;
-  incomingHash: string;
-}): "import" | "skip" {
-  if (!input.hasExistingTranslation) {
-    return "import";
-  }
-  // The same text again is not news: people may have changed it here since.
-  if (input.policy === "seed_empty" || input.importedHash === input.incomingHash) {
-    return "skip";
-  }
-  return input.policy === "overwrite_all" || input.importProvenanceOnly ? "import" : "skip";
-}
-
 const REMOTE_NEWER_SKEW_MS = 60_000;
 
 export function isMailchimpRemoteCopyNewer(input: {

@@ -12,16 +12,17 @@
  */
 import { createLogger } from "@/lib/log";
 import {
+  decideExistingTranslationAction,
+  loadTranslationPresence,
+} from "@/lib/marketing-emails/existing-translations";
+import {
   importApprovedProjectTranslationsFromEntries,
   ProjectTranslationService,
 } from "@/lib/projects/translations/project-translation-service";
 
 import { isMailchimpNotFound, type MailchimpClient } from "./client";
 import type { MailchimpResourceKind } from "./constants";
-import {
-  decideMailchimpExistingTranslationAction,
-  type MailchimpExistingTranslationPolicy,
-} from "./existing-translation-policy";
+import type { MailchimpExistingTranslationPolicy } from "./existing-translation-policy";
 import {
   hashMailchimpCopyText,
   mailchimpCopyTranslations,
@@ -31,44 +32,6 @@ import { mailchimpCopyName } from "./locale";
 import { loadMailchimpCopyRemoteFields } from "./remote-html";
 
 const logger = createLogger("seed-mailchimp-locale-copies");
-
-async function loadLocalePresence(input: {
-  translationService: ProjectTranslationService;
-  organizationId: string;
-  projectId: string;
-  sourcePath: string;
-  targetLocale: string;
-}) {
-  const scope = { organizationId: input.organizationId, projectId: input.projectId };
-  const sourceFile = await input.translationService.getRepositorySourceFileByPath({
-    ...scope,
-    sourcePath: input.sourcePath,
-  });
-  if (!sourceFile) {
-    return { hasExistingTranslation: false, importProvenanceOnly: false, isComplete: false };
-  }
-  const allKeys = await input.translationService.listKeysForFile({
-    ...scope,
-    repositorySourceFileId: sourceFile.id,
-    targetLocale: input.targetLocale,
-  });
-  const keys = allKeys.filter((key) => !key.isHidden);
-  const rows = await input.translationService.getTranslationsByKeyIds({
-    ...scope,
-    translationKeyIds: keys.map((key) => key.id),
-    targetLocale: input.targetLocale,
-  });
-  const translated = rows.filter((row) => (row.text ?? "").trim().length > 0);
-  const approvedKeyIds = new Set(
-    translated.filter((row) => row.status === "approved").map((row) => row.translationKeyId),
-  );
-  return {
-    hasExistingTranslation: translated.length > 0,
-    importProvenanceOnly:
-      translated.length > 0 && translated.every((row) => row.provenance === "import"),
-    isComplete: keys.length > 0 && keys.every((key) => approvedKeyIds.has(key.id)),
-  };
-}
 
 /**
  * Takes over the translations of the locale copies that Mailchimp has, as the automation's policy says.
@@ -105,7 +68,7 @@ export async function seedMailchimpLocaleCopies(input: {
     const copyName = mailchimpCopyName(input.sourceName, locale);
     try {
       const loadPresence = () =>
-        loadLocalePresence({
+        loadTranslationPresence({
           translationService,
           organizationId: input.organizationId,
           projectId: input.projectId,
@@ -150,7 +113,7 @@ export async function seedMailchimpLocaleCopies(input: {
       }
       const { html } = serializeMailchimpEnvelope({ ...remote, html: remote.html });
       const incomingHash = hashMailchimpCopyText(html);
-      const action = decideMailchimpExistingTranslationAction({
+      const action = decideExistingTranslationAction({
         policy: input.policy,
         ...presence,
         importedHash: importedHashes[locale],
