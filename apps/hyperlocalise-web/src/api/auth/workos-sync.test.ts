@@ -130,6 +130,64 @@ describe("syncWorkosIdentity activity", () => {
   });
 });
 
+async function savedEmailSettings(userId: string) {
+  const [row] = await db
+    .select({
+      emailEnabled: schema.userNotificationPreferences.emailEnabled,
+      emailFormat: schema.userNotificationPreferences.emailFormat,
+    })
+    .from(schema.userNotificationPreferences)
+    .where(eq(schema.userNotificationPreferences.userId, userId));
+  return row ?? null;
+}
+
+describe("notification emails of a new account", () => {
+  const digest = { emailEnabled: true, emailFormat: "digest" };
+
+  it("start as a digest, also when several requests create the account", async () => {
+    const { user } = createWorkosIdentity();
+    const [saved] = await Promise.all(Array.from({ length: 4 }, () => syncWorkosUser(db, user)));
+    expect(await savedEmailSettings(saved!.id)).toEqual(digest);
+  });
+
+  it("stay off for an account from before, even when its profile changes", async () => {
+    const { user } = createWorkosIdentity();
+    const { id } = await syncWorkosUser(db, user);
+    await db
+      .delete(schema.userNotificationPreferences)
+      .where(eq(schema.userNotificationPreferences.userId, id));
+
+    await syncWorkosUser(db, { ...user, firstName: "Renamed" });
+    expect(await savedEmailSettings(id)).toBeNull();
+  });
+
+  it("stay off after the person turned them off", async () => {
+    const { user } = createWorkosIdentity();
+    const { id } = await syncWorkosUser(db, user);
+    await db
+      .update(schema.userNotificationPreferences)
+      .set({ emailEnabled: false })
+      .where(eq(schema.userNotificationPreferences.userId, id));
+
+    await syncWorkosUser(db, { ...user, firstName: "Renamed" });
+    expect(await savedEmailSettings(id)).toEqual({ ...digest, emailEnabled: false });
+  });
+
+  it("start for an invited person when they sign up, not when they are invited", async () => {
+    const { user } = createWorkosIdentity();
+    const invited = await syncWorkosUser(db, {
+      ...user,
+      workosUserId: `${INVITED_WORKOS_USER_ID_PREFIX}${randomUUID()}`,
+    });
+    expect(await savedEmailSettings(invited.id)).toBeNull();
+
+    await promoteInvitedPlaceholderUser(db, user);
+    const joined = await syncWorkosUser(db, user);
+    expect(joined.id).toBe(invited.id);
+    expect(await savedEmailSettings(joined.id)).toEqual(digest);
+  });
+});
+
 describe("first sign-in on several requests at once", () => {
   it("saves one user, workspace and membership, whichever request is first", async () => {
     for (let round = 0; round < 10; round += 1) {
