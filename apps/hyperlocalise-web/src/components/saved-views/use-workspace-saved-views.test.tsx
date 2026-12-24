@@ -13,12 +13,13 @@
  * Version 2.0 or later.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { IntlProvider } from "react-intl";
 import { toast } from "sonner";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
 import type { SavedViewFormat } from "@/packages/saving-views/saved-view";
 import { saveViewDraft } from "@/packages/saving-views/saved-views-store";
@@ -105,7 +106,9 @@ it("shows the old name again when a rename fails", async () => {
   savedView.list.mockRejectedValue(new Error("offline"));
   act(() => answer.reject(new Error("offline")));
   await waitFor(() => expect(names()).toEqual(["Urgent"]));
-  expect(toast.error).toHaveBeenCalledWith("Your view wasn't saved. Try again.");
+  render(<IntlProvider locale="en">{result.current.failure}</IntlProvider>);
+  expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save the view");
+  expect(toast.error).not.toHaveBeenCalled();
 });
 
 it("keeps the form open when a new view isn't saved", async () => {
@@ -118,7 +121,27 @@ it("keeps the form open when a new view isn't saved", async () => {
   });
   await act(() => saveViewDraft(result.current));
   expect(result.current.draft?.details.name).toBe("Done");
-  expect(toast.error).toHaveBeenCalledWith("Your view wasn't saved. Try again.");
+  render(<IntlProvider locale="en">{result.current.failure}</IntlProvider>);
+  expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save the view");
+  expect(toast.error).not.toHaveBeenCalled();
+});
+
+it("says why a new view wasn't saved, until the form is closed", async () => {
+  savedView.create.mockRejectedValue(
+    new GoSvcClientError({ code: "saved_view_limit_reached", message: "Limit", status: 409 }),
+  );
+  const { result, names } = setup();
+  await waitFor(() => expect(names()).toEqual(["Urgent"]));
+  act(() => {
+    result.current.startView();
+    result.current.setDetails({ name: "Done" });
+  });
+  await act(() => saveViewDraft(result.current));
+  const { container } = render(<IntlProvider locale="en">{result.current.failure}</IntlProvider>);
+  expect(container).toHaveTextContent("This list holds 50 saved views.");
+
+  act(() => result.current.cancelDraft());
+  await waitFor(() => expect(result.current.failure).toBeNull());
 });
 
 it("brings a deleted view back with Undo", async () => {

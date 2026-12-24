@@ -35,6 +35,11 @@ export const fileDropAreaMessages = defineMessages({
     id: "s//6EFebd7",
     description: "Button that opens the file picker for several files",
   },
+  chooseFolder: {
+    defaultMessage: "Choose folder",
+    id: "u5IAh7M8S8",
+    description: "Button that opens the file picker for a folder and adds every file in it",
+  },
   unsupportedType: {
     defaultMessage: "{name} isn’t a supported file type.",
     id: "ryph7hxoVt",

@@ -836,9 +836,43 @@ export const hyperlabExperimentMessages = defineMessages({
     id: "MtRwVasWZA",
     description: "Button that loads older activity",
   },
-  refusedTitle: {
-    defaultMessage: "This change would break the running experiment",
-    id: "BC5j/cubiO",
-    description: "Toast title when a change to a running experiment is refused. The reasons follow",
+  refusedReason: {
+    defaultMessage: "This change would break the running experiment. {reasons}",
+    id: "SKteh2ZvmC",
+    description:
+      "Reason in a failure notice when a change to a running experiment is refused. {reasons} is one or more whole sentences",
+  },
+  changeFailed: {
+    defaultMessage: "Couldn't save the change",
+    id: "KaDNOHQg1Z",
+    description:
+      "Title of the notice when a change to an experiment, one of its versions or a flag was not saved",
+  },
+  addVersionFailed: {
+    defaultMessage: "Couldn't add the version",
+    id: "3T5J51f8kd",
+    description: "Title of the notice in the dialog that adds a version to an experiment",
+  },
+  removeVersionFailed: {
+    defaultMessage: "Couldn't remove the version",
+    id: "9zkAIaoFVZ",
+    description: "Shown in the question that removes a version of an experiment when it failed",
+  },
+  attachFlagFailed: {
+    defaultMessage: "Couldn't add the flag",
+    id: "+9BBoesKYg",
+    description:
+      "Title of the notice in the side panel that adds a flag to a version of an experiment",
+  },
+  createExperimentFailed: {
+    defaultMessage: "Couldn't save the experiment",
+    id: "0KXj1upUIR",
+    description: "Title of the notice above the buttons of the new experiment page",
+  },
+  lifecycleFailed: {
+    defaultMessage: "Couldn't change the experiment",
+    id: "ZthvURBDHk",
+    description:
+      "Title of the notice in the question that starts, pauses, ends, archives or deletes an experiment",
   },
 });

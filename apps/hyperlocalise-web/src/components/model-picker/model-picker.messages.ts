@@ -175,9 +175,14 @@ export const modelMessages = defineMessages({
     description: "AI engine and job model selection · retry",
   },
   saveFailed: {
-    defaultMessage: "Couldn't save this model. Check the connection and try again.",
-    id: "6dt/ditboq",
-    description: "AI engine and job model selection · saveFailed",
+    defaultMessage: "Couldn't save this model",
+    id: "eEATy4zy1q",
+    description: "Title of the message under a model preference that was not saved",
+  },
+  saveFailedFix: {
+    defaultMessage: "Check the connection and try again.",
+    id: "qyIBJyBrar",
+    description: "What to do about a model preference that was not saved",
   },
   saved: {
     defaultMessage: "Model updated",

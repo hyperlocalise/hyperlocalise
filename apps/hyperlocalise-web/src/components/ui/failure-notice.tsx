@@ -155,15 +155,21 @@ export type FailureNoticeState = ReturnType<typeof useFailureNotice>;
 /** A small control, such as a field of a side panel, with its failure under it. */
 export function WithFailureNotice({
   notice,
+  done,
   children,
 }: {
   /** The `notice` of `useFailureNotice`. */
   notice: ReactNode;
+  /** The `markAt()` of `useDoneMark`, shown beside the control after a change was saved. */
+  done?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="flex w-full min-w-0 flex-col gap-1.5">
-      <div className="flex min-w-0 items-center">{children}</div>
+      <div className="flex min-w-0 items-center gap-2">
+        {children}
+        {done}
+      </div>
       {notice ? <div data-slot="control-failure">{notice}</div> : null}
     </div>
   );

@@ -24,7 +24,6 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 const mocks = vi.hoisted(() => ({
   getJob: vi.fn(),
   setUrgent: vi.fn(),
-  toastSuccess: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -48,7 +47,6 @@ vi.mock("next/link", () => ({
     <a href={href} {...props} />
   ),
 }));
-vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess } }));
 vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
   useAppShellBreadcrumbAppend: () => undefined,
 }));
@@ -122,7 +120,7 @@ describe("urgent jobs and files", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Mark as urgent" }));
     expect(mocks.setUrgent).toHaveBeenCalledWith("acme", "job_1", { urgent: true });
     expect(await screen.findByRole("button", { name: "Urgent, remove the mark" })).toBeTruthy();
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("Marked as urgent");
+    expect(await screen.findByText("Saved")).toBeVisible();
   });
 
   it("lets a manager mark one file, and counts it beside the job", async () => {

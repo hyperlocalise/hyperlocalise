@@ -53,7 +53,7 @@ export function isReportEmailReport(report: string): report is ReportEmailReport
 }
 
 /** The state each report reads besides the dates, which follow from when its email comes. */
-const VIEW_KEYS: Record<ReportEmailReport, readonly (keyof ReportsUrlState)[]> = {
+export const REPORT_EMAIL_KEYS: Record<ReportEmailReport, readonly (keyof ReportsUrlState)[]> = {
   activity: ["projectId", "jobId", "targetLocale", "step"],
   words: ["projectId", "jobId", "targetLocale", "step", "unit", "mode", "groupBy"],
   contributors: ["projectId", "jobId", "targetLocale", "step", "unit", "person"],
@@ -68,7 +68,7 @@ const VIEW_KEYS: Record<ReportEmailReport, readonly (keyof ReportsUrlState)[]> =
  * the same report with the same filters is always the same email.
  */
 export function reportEmailView(report: ReportEmailReport, state: ReportsUrlState): string {
-  const kept = Object.fromEntries(VIEW_KEYS[report].map((key) => [key, state[key]]));
+  const kept = Object.fromEntries(REPORT_EMAIL_KEYS[report].map((key) => [key, state[key]]));
   return buildReportsSearchParams({ ...DEFAULT_REPORTS_STATE, ...kept }).toString();
 }
 

@@ -25,7 +25,6 @@ import {
   UserCircleIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import {
   AlertDialog,
@@ -62,6 +61,8 @@ import { Text } from "@/components/ui/typography";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { useSelectionResult } from "@/components/ui/selection-result";
+import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import type { GoSvcBulkJobActionResult } from "@/lib/go-svc/go-svc-job-api";
@@ -87,12 +88,12 @@ type BulkAction =
 type ConfirmKind = "cancel" | "delete";
 
 type SkippedMessage =
-  | typeof messages.notFoundSkippedToast
-  | typeof messages.cancelSkippedToast
-  | typeof messages.ownerSkippedToast
-  | typeof messages.tmsSkippedToast
-  | typeof messages.updateSkippedToast
-  | typeof messages.deleteSkippedToast;
+  | typeof messages.notFoundSkipped
+  | typeof messages.cancelSkipped
+  | typeof messages.ownerSkipped
+  | typeof messages.tmsSkipped
+  | typeof messages.updateSkipped
+  | typeof messages.deleteSkipped;
 
 const OWNER_FAILURES = new Set([
   "owner_not_found",
@@ -105,16 +106,16 @@ const OWNER_FAILURES = new Set([
 
 /** Why one job could not take a bulk action, in words for the person who ran it. */
 function skippedMessage(action: BulkAction["action"], error: string | undefined): SkippedMessage {
-  if (error === "job_not_found") return messages.notFoundSkippedToast;
-  if (error === "job_finished") return messages.cancelSkippedToast;
-  if (error === "provider_job_not_updatable") return messages.tmsSkippedToast;
-  if (error && OWNER_FAILURES.has(error)) return messages.ownerSkippedToast;
+  if (error === "job_not_found") return messages.notFoundSkipped;
+  if (error === "job_finished") return messages.cancelSkipped;
+  if (error === "provider_job_not_updatable") return messages.tmsSkipped;
+  if (error && OWNER_FAILURES.has(error)) return messages.ownerSkipped;
   if (error === "job_action_unavailable") {
     // A cancel refuses a job that is not open; a delete one that is running or from a TMS.
-    if (action === "cancel") return messages.cancelSkippedToast;
-    if (action === "delete") return messages.deleteSkippedToast;
+    if (action === "cancel") return messages.cancelSkipped;
+    if (action === "delete") return messages.deleteSkipped;
   }
-  return messages.updateSkippedToast;
+  return messages.updateSkipped;
 }
 
 /**
@@ -168,6 +169,7 @@ export function JobsBulkActionBar({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const actionResult = useSelectionResult();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [assignOpen, setAssignOpen] = useState(false);
@@ -195,14 +197,18 @@ export function JobsBulkActionBar({
   const members = (membersQuery.data?.members ?? []).filter((member) => member.status === "active");
 
   const bulkRun = useBulkRun<BulkAction["action"]>();
-  const runBulkAction = async (input: BulkAction) => {
+  const runBulkAction = async (
+    input: BulkAction,
+    actionJobIds: readonly string[] = selectedJobIds,
+  ) => {
     const { action } = input;
     failure.clear();
+    actionResult.clear();
     const results: GoSvcBulkJobActionResult[] = [];
     // Jobs that a cascading cancel took along in an earlier request count as cancelled.
     const cancelledLater = new Set<string>();
     const result = await bulkRun.run(action, {
-      items: selectedJobIds,
+      items: actionJobIds,
       batchSize: action === "delete" ? DELETED_JOBS_PER_REQUEST : JOBS_PER_REQUEST,
       run: async (batch) => {
         const jobIds = batch.filter((id) => !cancelledLater.has(id));
@@ -226,29 +232,44 @@ export function JobsBulkActionBar({
     const { changedIds, laterCount, skipped } = summarizeBulkJobResults(action, results);
     // A cascade's count includes the later tasks it cancelled.
     const changedCount = changedIds.length + laterCount;
+    const reasons = skipped.map(([message, count]) => intl.formatMessage(message, { count }));
+    let title: string | undefined;
     if (result.skipped.length > 0) {
-      toast.info(intl.formatMessage(messages.stoppedToast, { count: changedCount }));
+      reasons.unshift(intl.formatMessage(messages.stopped, { count: changedCount }));
     } else if (changedIds.length > 0) {
       const successMessage =
         action === "delete"
-          ? messages.deletedToast
+          ? messages.deleted
           : action === "cancel"
             ? laterCount > 0
-              ? messages.cancelledWithLaterToast
-              : messages.cancelledToast
-            : messages.updatedToast;
-      toast.success(intl.formatMessage(successMessage, { count: changedCount }));
-    }
-    for (const [message, count] of skipped) {
-      toast.warning(intl.formatMessage(message, { count }));
-    }
-    if (result.firstError !== undefined) {
-      const title = intl.formatMessage(messages.actionFailed);
-      failure.show(title, goSvcErrorMessage(result.firstError, title));
+              ? messages.cancelledWithLater
+              : messages.cancelled
+            : messages.updated;
+      title = intl.formatMessage(successMessage, { count: changedCount });
     }
     onJobsSettled(changedIds);
     // When no request went through, the dialog stays open to try again.
     if (results.length > 0) setConfirm(null);
+    if (title || reasons.length > 0) actionResult.show({ title, reasons });
+    if (result.firstError !== undefined) {
+      const failedTitle = intl.formatMessage(messages.actionFailed);
+      const answered = new Set(results.map((job) => job.id));
+      failure.show(
+        failedTitle,
+        goSvcErrorMessage(result.firstError, failedTitle),
+        // The dialog that is still open has its own button for this.
+        results.length > 0 || action === "update"
+          ? {
+              label: intl.formatMessage(operationProgressMessages.retryFailed),
+              onClick: () =>
+                void runBulkAction(
+                  input,
+                  result.failed.filter((id) => !answered.has(id)),
+                ),
+            }
+          : undefined,
+      );
+    }
     await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
   };
   const isPending = bulkRun.isRunning;
@@ -288,6 +309,7 @@ export function JobsBulkActionBar({
         onClear={onClearSelection}
         busy={isPending}
         failure={confirm === null ? failure.notice : null}
+        result={actionResult}
         progress={
           isPending && confirm === null
             ? {

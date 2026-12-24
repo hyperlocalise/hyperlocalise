@@ -163,11 +163,6 @@ export const taskAudienceDialogMessages = defineMessages({
     id: "wt1W7lOL90",
     description: "Button that saves who a task is for",
   },
-  saved: {
-    defaultMessage: "Saved who does this task",
-    id: "jhU2hC9G6o",
-    description: "Toast after a manager changes who a task is for",
-  },
   saveFailed: {
     defaultMessage: "Couldn't change who does this task",
     id: "FRTo89s47a",

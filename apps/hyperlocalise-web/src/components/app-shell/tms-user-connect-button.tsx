@@ -17,6 +17,7 @@ import { KeyIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { CrowdinUserPatConnectDialog } from "@/components/app-shell/crowdin-user-pat-connect-dialog";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
@@ -64,11 +65,17 @@ export function TmsUserConnectButton({
   providerKind,
   providerDisplayName,
   connectMethod = "oauth",
+  failure,
 }: {
   organizationSlug: string;
   providerKind: TmsUserConnectProviderKind;
   providerDisplayName?: string;
   connectMethod?: "oauth" | "pat";
+  /**
+   * Where the page has room under the button, its `useFailureNotice`. The app bar has none, so there
+   * a toast says that the sign-in did not start.
+   */
+  failure?: FailureNoticeState;
 }) {
   const intl = useIntl();
   const label = providerDisplayName ?? formatTmsUserConnectProviderLabel(providerKind);
@@ -79,6 +86,7 @@ export function TmsUserConnectButton({
     if (isPending) return;
 
     setIsPending(true);
+    failure?.clear();
     try {
       window.location.assign(
         await startTmsUserOAuth({
@@ -91,11 +99,14 @@ export function TmsUserConnectButton({
       );
     } catch (error) {
       setIsPending(false);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(tmsUserConnectButtonMessages.startFailed, { provider: label }),
-      );
+      const title = intl.formatMessage(tmsUserConnectButtonMessages.startFailed, {
+        provider: label,
+      });
+      if (failure) {
+        failure.show(title, error);
+      } else {
+        toast.error(error instanceof Error ? error.message : title);
+      }
     }
   }
 

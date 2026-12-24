@@ -18,6 +18,7 @@
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
@@ -25,13 +26,13 @@ import { jobUrgentFieldMessages } from "@/app/[lang]/(authenticated)/org/[organi
 import { urgentBadgeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/urgent-badge.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 
+import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { editorRow, seedSourceFile, seedStringsTask } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   chooseJobAction,
   confirmInDialog,
-  expectToast,
   jobButton,
   readJob,
   readStatuses,
@@ -90,7 +91,7 @@ async function assignOnPage(page: Page, task: PersonTask, person: Teammate) {
     .or(page.getByRole("option").filter({ hasText: person.identity.email }))
     .first()
     .click({ timeout: UI_TIMEOUT_MS });
-  await expectToast(page, uiText(jobDetailAssigneeFieldMessages.saveSuccess));
+  await waitForDone(page, doneMarkMessages.saved);
   await vi.waitFor(async () => {
     expect((await readJob(task.id)).ownerUserId).toBe(person.userId);
   }, SAVED);
@@ -120,7 +121,7 @@ describe("job notifications", () => {
       await openTask(page, project, task);
       await chooseJobAction(page, jobMessages.cancelJob);
       await confirmInDialog(page, jobMessages.cancelJob);
-      await expectToast(page, uiText(jobMessages.jobCancelled));
+      await waitForDone(page, jobMessages.jobCancelled);
       await announceChanges([task]);
       await expectNotices(project, task, [
         ["job_assigned", editor.userId],
@@ -177,7 +178,7 @@ describe("job notifications", () => {
         button: "startTask",
       });
       await markDone(page);
-      await expectToast(page, uiText(jobMessages.taskMarkedDone));
+      await waitForDoneOrToast(page, jobMessages.taskMarkedDone);
       await announceChanges([edit, proofread]);
       expect(await readStatuses([edit.id, proofread.id])).toEqual([
         "succeeded",
@@ -202,7 +203,7 @@ describe("job notifications", () => {
         button: "startTask",
       });
       await markDone(page);
-      await expectToast(page, uiText(jobMessages.taskMarkedDone));
+      await waitForDoneOrToast(page, jobMessages.taskMarkedDone);
       await announceChanges([edit, proofread]);
       await expectNotices(project, proofread, [
         ["job_assigned", reviewer.userId],
@@ -331,7 +332,7 @@ describe("job notifications", () => {
       // The whole job, from its page.
       await openTask(page, project, later);
       await jobButton(page, jobUrgentFieldMessages.mark).click();
-      await expectToast(page, uiText(jobUrgentFieldMessages.marked));
+      await waitForDone(page, doneMarkMessages.saved);
       await announceChanges([later, soon, task]);
       const urgentNotices = (of: PersonTask) => readNoticesOf(of, "job_marked_urgent");
       expect(await urgentNotices(later)).toMatchObject([{ recipientUserId: editor.userId }]);

@@ -32,8 +32,8 @@ export const nativeJobDetailContentMessages = defineMessages({
   },
   jobQueuedForRetry: {
     defaultMessage: "Job queued for retry",
-    id: "0Qa7RnRI7o",
-    description: "Success toast after queuing a job retry",
+    id: "3TEUeysSDq",
+    description: "Shown for two seconds under the page's buttons, after queuing a job retry",
   },
   failedToMarkJobFailed: {
     defaultMessage: "Couldn't mark the job as failed",
@@ -42,8 +42,8 @@ export const nativeJobDetailContentMessages = defineMessages({
   },
   jobMarkedAsFailed: {
     defaultMessage: "Job marked as failed",
-    id: "WjVOOBdiGx",
-    description: "Success toast after marking a job as failed",
+    id: "Zj8eJSZNIM",
+    description: "Shown for two seconds under the page's buttons, after marking a job as failed",
   },
   failedToCancelJob: {
     defaultMessage: "Couldn't cancel the job",
@@ -52,8 +52,8 @@ export const nativeJobDetailContentMessages = defineMessages({
   },
   jobCancelled: {
     defaultMessage: "Job cancelled",
-    id: "Bb2DHr7bXd",
-    description: "Success toast after cancelling a job",
+    id: "M3wqQPQgQP",
+    description: "Shown for two seconds under the page's buttons, after cancelling a job",
   },
   openInProvider: {
     defaultMessage: "Open in {providerKind}",
@@ -143,8 +143,9 @@ export const nativeJobDetailContentMessages = defineMessages({
   },
   cancelledWithLaterSteps: {
     defaultMessage: "Job cancelled, with {count, plural, one {# later task} other {# later tasks}}",
-    id: "nCVc1+288U",
-    description: "Toast after cancelling a job and the tasks that came after it",
+    id: "RFntD5qvHr",
+    description:
+      "Shown for two seconds under the page's buttons, after cancelling a job and the tasks that came after it",
   },
   cancelling: {
     defaultMessage: "Cancelling…",
@@ -234,15 +235,16 @@ export const nativeJobDetailContentMessages = defineMessages({
   },
   taskReopened: {
     defaultMessage: "Task reopened",
-    id: "Ip++sRXEBz",
-    description: "Success toast after reopening a task that was marked done",
+    id: "QjloklQIJP",
+    description:
+      "Shown for two seconds under the page's buttons, after reopening a task that was marked done",
   },
   taskReopenedWithLaterSteps: {
     defaultMessage:
-      "{count, plural, one {Task reopened. The step after it waits until it is done again.} other {Task reopened. The # steps after it wait until it is done again.}}",
-    id: "WsTvZUT5m4",
+      "{count, plural, one {Task reopened, # later task waits} other {Task reopened, # later tasks wait}}",
+    id: "Ecpzp1nMIU",
     description:
-      "Success toast after reopening a task whose next steps had already opened and now wait again",
+      "Shown for two seconds under the page's buttons, after reopening a task whose next steps had already opened and now wait again",
   },
   laterStepFinished: {
     defaultMessage:
@@ -258,8 +260,9 @@ export const nativeJobDetailContentMessages = defineMessages({
   },
   taskMarkedDone: {
     defaultMessage: "Task marked done",
-    id: "K3x5cISuVg",
-    description: "Success toast after marking a task for people done",
+    id: "SP9ujGb95V",
+    description:
+      "Shown for two seconds under the page's buttons, after marking a task for people done",
   },
   failedToMarkTaskDone: {
     defaultMessage: "Couldn't mark the task done",
@@ -290,14 +293,15 @@ export const nativeJobDetailContentMessages = defineMessages({
       "Button on a task the reader claimed: give it back so someone else in the group can claim it",
   },
   taskClaimed: {
-    defaultMessage: "Task claimed. It is yours now",
-    id: "6KPZRIj5Mb",
-    description: "Toast after the reader claims a task",
+    defaultMessage: "Task claimed",
+    id: "RoPxYu2M3T",
+    description: "Shown for two seconds under the page's buttons, after the reader claims a task",
   },
   taskReleased: {
-    defaultMessage: "Task given back. Everyone who can claim it was told",
-    id: "h86SY1tHlA",
-    description: "Toast after the reader gives a claimed task back to its group",
+    defaultMessage: "Task given back",
+    id: "HO8ZU2hVqZ",
+    description:
+      "Shown for two seconds under the page's buttons, after the reader gives a claimed task back to its group",
   },
   taskAlreadyClaimed: {
     defaultMessage: "Someone else claimed this task first",

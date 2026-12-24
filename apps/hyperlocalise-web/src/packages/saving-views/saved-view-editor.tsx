@@ -14,6 +14,7 @@ import { observer } from "mobx-react-lite";
 import { useId, type FormEvent } from "react";
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
@@ -33,7 +34,7 @@ const DESCRIPTION_MAX_LENGTH = 200;
 /**
  * The form for a new view, or for one that someone edits. Put it between the `ViewToolbar` and its
  * active filters: the filters there are what the view saves, and they stay in use while it is open.
- * It shows nothing while no view is being made.
+ * While no view is being made it shows only that one could not be renamed, updated or deleted.
  */
 export const SavedViewEditor = observer(function SavedViewEditor({
   savedViews,
@@ -44,6 +45,8 @@ export const SavedViewEditor = observer(function SavedViewEditor({
   // A new form for each view, so that the name has the focus again.
   return draft ? (
     <SavedViewForm key={draft.viewId ?? "new"} savedViews={savedViews} draft={draft} />
+  ) : savedViews.failure ? (
+    <Box paddingY="1u">{savedViews.failure}</Box>
   ) : null;
 });
 
@@ -137,6 +140,7 @@ const SavedViewForm = observer(function SavedViewForm({
               : messages.savesFilters,
         )}
       </Text>
+      {savedViews.failure}
     </form>
   );
 });

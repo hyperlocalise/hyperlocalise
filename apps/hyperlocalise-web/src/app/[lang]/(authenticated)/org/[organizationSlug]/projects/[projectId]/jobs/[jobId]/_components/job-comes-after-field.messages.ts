@@ -83,11 +83,6 @@ export const jobComesAfterFieldMessages = defineMessages({
     id: "BifGzaPdX7",
     description: "Heading of the list of tasks a task can come after",
   },
-  saveSuccess: {
-    defaultMessage: "Updated what this task comes after",
-    id: "6xMs3kfcje",
-    description: "Toast after a manager changed or cleared the task a task comes after",
-  },
   saveFailed: {
     defaultMessage: "Couldn't change what this task comes after",
     id: "ZbJa1+jSxu",

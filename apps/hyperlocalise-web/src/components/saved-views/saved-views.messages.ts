@@ -39,13 +39,13 @@ export const savedViewsMessages = defineMessages({
     description: "Error when someone saves one more view of a list than it can hold",
   },
   saveFailed: {
-    id: "H5yxKNyCpl",
-    defaultMessage: "Your view wasn't saved. Try again.",
+    id: "eC1dsY9oLl",
+    defaultMessage: "Couldn't save the view",
     description: "Error when saving, renaming or updating a saved view fails",
   },
   deleteFailed: {
-    id: "Jml8b76Ur3",
-    defaultMessage: "Your view wasn't deleted. Try again.",
+    id: "k5OgYTZaqD",
+    defaultMessage: "Couldn't delete the view",
     description: "Error when deleting a saved view fails",
   },
 });

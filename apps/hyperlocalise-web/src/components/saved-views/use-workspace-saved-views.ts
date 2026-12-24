@@ -14,6 +14,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import type { SavedViewRecord, SavedViewUpdateBody } from "@/lib/go-svc/go-svc-saved-view-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
@@ -23,15 +25,16 @@ import { useSavedViews } from "@/packages/saving-views/use-saved-views";
 
 import { savedViewsMessages as messages } from "./saved-views.messages";
 
-function saveErrorMessage(error: unknown) {
+/** Why a view was not saved, when go-svc says so. */
+function saveErrorReason(error: unknown) {
   if (error instanceof GoSvcClientError) {
     if (error.code === "saved_view_name_taken") return messages.nameTaken;
     if (error.code === "saved_view_limit_reached") return messages.limitReached;
   }
-  return messages.saveFailed;
+  return null;
 }
 
-// The mutations say themselves that something failed.
+// `failure` says that something failed.
 const saved = () => true;
 const notSaved = () => false;
 
@@ -59,6 +62,12 @@ export function useWorkspaceSavedViews<TState>({
   enabled?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const showNotSaved = (error: unknown) => {
+    const title = intl.formatMessage(messages.saveFailed);
+    const reason = saveErrorReason(error);
+    failure.show(title, reason ? intl.formatMessage(reason) : goSvcErrorMessage(error, title));
+  };
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const isVendor = useOptionalAppShellSession()?.isVendor ?? false;
@@ -85,11 +94,12 @@ export function useWorkspaceSavedViews<TState>({
   };
 
   const create = useMutation({
+    onMutate: failure.clear,
     mutationFn: (body: NewSavedView) =>
       client.savedView.create(organizationSlug, { list, projectId, ...body }),
     onSuccess: (view) => change((views) => [...views, view]),
     onError: (error) => {
-      toast.error(intl.formatMessage(saveErrorMessage(error)));
+      showNotSaved(error);
       readAgain();
     },
   });
@@ -98,23 +108,28 @@ export function useWorkspaceSavedViews<TState>({
     mutationFn: ({ viewId, body }: { viewId: string; body: SavedViewUpdateBody }) =>
       client.savedView.update(organizationSlug, viewId, body),
     // Shown right away, so the old name doesn't flash after a rename.
-    onMutate: ({ viewId, body }) =>
-      changeEarly((views) =>
+    onMutate: ({ viewId, body }) => {
+      failure.clear();
+      return changeEarly((views) =>
         views.map((view) => (view.id === viewId ? { ...view, ...body } : view)),
-      ),
+      );
+    },
     onSuccess: (view, { body }) => {
       change((views) => views.map((item) => (item.id === view.id ? view : item)));
       if (body.state) toast.success(intl.formatMessage(messages.updated, { name: view.name }));
     },
     onError: (error, _, before) => {
-      toast.error(intl.formatMessage(saveErrorMessage(error)));
+      showNotSaved(error);
       undoChange(before);
     },
   });
 
   const remove = useMutation({
     mutationFn: (view: SavedViewRecord) => client.savedView.delete(organizationSlug, view.id),
-    onMutate: ({ id }) => changeEarly((views) => views.filter((view) => view.id !== id)),
+    onMutate: ({ id }) => {
+      failure.clear();
+      return changeEarly((views) => views.filter((view) => view.id !== id));
+    },
     onSuccess: (_, { name, description, icon, state: deleted }) => {
       toast(intl.formatMessage(messages.deleted, { name }), {
         action: {
@@ -123,8 +138,9 @@ export function useWorkspaceSavedViews<TState>({
         },
       });
     },
-    onError: (_error, _view, before) => {
-      toast.error(intl.formatMessage(messages.deleteFailed));
+    onError: (error, _view, before) => {
+      const title = intl.formatMessage(messages.deleteFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
       undoChange(before);
     },
   });
@@ -141,6 +157,7 @@ export function useWorkspaceSavedViews<TState>({
         const view = views.find((item) => item.id === viewId);
         if (view) remove.mutate(view);
       },
+      failure,
     },
     format,
     state,
