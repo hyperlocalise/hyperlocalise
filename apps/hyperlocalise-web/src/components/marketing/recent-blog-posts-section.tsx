@@ -40,12 +40,7 @@ export function RecentBlogPostsSection({ posts, lang }: RecentBlogPostsSectionPr
         <Columns spacing="3u" alignY="end" collapseBelow="small">
           <Column width="fluid">
             <Rows spacing="1u">
-              <TypographyP
-                className="text-[0.68rem] tracking-[0.22em]"
-                weight="bold"
-                capitalization="uppercase"
-                tone="subtle"
-              >
+              <TypographyP size="xsmall" capitalization="label" weight="bold" tone="subtle">
                 <FormattedMessage {...recentBlogPostsSectionMessages.eyebrow} />
               </TypographyP>
               <TypographyH2
@@ -56,8 +51,8 @@ export function RecentBlogPostsSection({ posts, lang }: RecentBlogPostsSectionPr
                 <FormattedMessage {...recentBlogPostsSectionMessages.heading} />
               </TypographyH2>
               <TypographyP
+                maxWidth="36rem"
                 lineHeight="loose"
-                className="max-w-xl sm:text-[0.95rem]"
                 wrapStyle="pretty"
                 size="small"
                 tone="subtle"

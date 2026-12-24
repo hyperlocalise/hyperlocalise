@@ -134,6 +134,9 @@ async function htmlFromCampaignsUsingTemplate(
   return "";
 }
 
+/** The campaigns that import makes to read a template. One may stay behind when deleting it fails. */
+export const MAILCHIMP_PREVIEW_CAMPAIGN_TITLE = "HL template preview";
+
 /** Mailchimp 3.0 does not return raw HTML for most templates. Render onto a draft, then delete it. */
 async function htmlFromTemporaryCampaign(
   client: MailchimpClient,
@@ -151,7 +154,7 @@ async function htmlFromTemporaryCampaign(
   const created = await client
     .createCampaign({
       listId: audience.listId,
-      title: `HL template preview ${templateId}`,
+      title: `${MAILCHIMP_PREVIEW_CAMPAIGN_TITLE} ${templateId}`,
       subjectLine: "HL template preview",
       fromName: audience.defaults.from_name?.trim() || "Hyperlocalise",
       replyTo,
@@ -195,15 +198,9 @@ export async function loadMailchimpCopyRemoteFields(input: {
     };
   }
 
-  const template = await input.client.getTemplate(input.copyId);
-  const html = template.html?.trim() ?? "";
-  if (!html) {
-    return null;
-  }
-  return {
-    subject: template.name,
-    html,
-  };
+  // A template has no subject or preview text, and its name is not one of its strings.
+  const html = await resolveTemplateHtml(input.client, input.copyId);
+  return html ? { html } : null;
 }
 
 export async function resolveTemplateHtml(
@@ -213,23 +210,18 @@ export async function resolveTemplateHtml(
   campaigns: readonly MailchimpCampaignSummary[] = [],
 ): Promise<string> {
   const meta = detail ?? (await client.getTemplate(templateId));
-  const fromMeta = firstNonEmptyHtml(meta.html, htmlFromTemplateSections(meta.sections));
-  if (fromMeta) {
-    return fromMeta;
+  if (meta.html?.trim()) {
+    return meta.html.trim();
   }
   const defaults = await client.getTemplateDefaultContent(templateId).catch(() => null);
-  const fromDefaults = firstNonEmptyHtml(
-    defaults?.html,
-    defaults?.archive_html,
-    htmlFromTemplateSections(defaults?.sections),
-    htmlFromTemplateSections(defaults),
+  // Sections are only the parts that people can edit, so they come last: the layout is not in them.
+  return (
+    firstNonEmptyHtml(defaults?.html, defaults?.archive_html) ||
+    (await htmlFromCampaignsUsingTemplate(client, templateId, campaigns)) ||
+    (await htmlFromTemporaryCampaign(client, templateId)) ||
+    firstNonEmptyHtml(
+      htmlFromTemplateSections(meta.sections),
+      htmlFromTemplateSections(defaults?.sections),
+    )
   );
-  if (fromDefaults) {
-    return fromDefaults;
-  }
-  const fromExistingCampaign = await htmlFromCampaignsUsingTemplate(client, templateId, campaigns);
-  if (fromExistingCampaign) {
-    return fromExistingCampaign;
-  }
-  return htmlFromTemporaryCampaign(client, templateId);
 }

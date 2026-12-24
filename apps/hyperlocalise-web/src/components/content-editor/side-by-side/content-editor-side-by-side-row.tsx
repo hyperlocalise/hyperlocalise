@@ -79,6 +79,7 @@ import {
   ContentEditorPluralSourceForms,
   PLURAL_FORM_FIELD_ATTRIBUTE,
 } from "@/components/content-editor/editor/content-editor-plural-forms-condensed";
+import { useWordCompletionSource } from "@/components/content-editor/editor/word-completion/use-word-completion-source";
 import { ContentEditorPluralFormsGate } from "@/components/content-editor/editor/content-editor-plural-forms-gate";
 import {
   ContentEditorKeyPluralSourceForms,
@@ -343,6 +344,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
   const workspace = useOptionalCatWorkspace();
+  const completion = useWordCompletionSource({
+    segmentId: segment.id,
+    targetLocale: segment.targetLocale,
+  });
   const openActivity = useSegmentActivityOpener();
   const [isPointerHovered, setIsPointerHovered] = useState(false);
   // The person pressed the translation to open the row, or went on to it from the row before with
@@ -935,7 +940,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     <Rows spacing="1.5u">
       <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
         {segment.targetText.trim() ? (
-          <Text size="small" wrapStyle="pretty" className={CELL_TEXT_CLASS_NAME}>
+          <Text size="editor" wrapStyle="pretty">
             <ContentEditorMessagePreview
               message={segment.targetText}
               placeholderPatterns={segment.placeholderPatterns}
@@ -1100,10 +1105,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               <Tooltip>
                 <TooltipTrigger render={<Row spacing="1u" alignY="start" />}>
                   <Text
-                    size="small"
+                    size="editor"
+                    minWidth="0"
+                    flexSize="grow"
                     dir={pluralSourceForms ? undefined : "auto"}
                     wrapStyle="pretty"
-                    className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
                     data-slot={SEGMENT_TEXT_SLOT}
                   >
                     {pluralSourceForms ?? (
@@ -1135,10 +1141,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               {/* oxlint-disable-next-line hyperlocalise/spacing-steps */}
               <Box paddingX="1.5u" paddingY="0.75u">
                 <Text
-                  size="small"
+                  size="editor"
                   dir={pluralSourceForms ? undefined : "auto"}
                   wrapStyle="pretty"
-                  className={CELL_TEXT_CLASS_NAME}
                   data-slot={SEGMENT_TEXT_SLOT}
                 >
                   {pluralSourceForms ?? (
@@ -1370,6 +1375,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             highlightTokens={highlightTokens}
                             highlightStatus={highlightStatus}
                             highlightWholeTerm={highlightWholeTerm}
+                            completion={completion}
                             onChange={onTargetChange}
                           />
                         )}
@@ -1405,6 +1411,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                                 highlightTokens={highlightTokens}
                                 highlightStatus={highlightStatus}
                                 highlightWholeTerm={highlightWholeTerm}
+                                completion={completion}
                                 onChange={onTargetChange}
                               />
                             )}
@@ -1532,13 +1539,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   />
                 ) : segment.targetText.trim() ? (
                   <div className={cellBoxClassName}>
-                    <Text
-                      size="small"
-                      dir="auto"
-                      wrapStyle="pretty"
-                      className={CELL_TEXT_CLASS_NAME}
-                      data-slot={SEGMENT_TEXT_SLOT}
-                    >
+                    <Text size="editor" dir="auto" wrapStyle="pretty" data-slot={SEGMENT_TEXT_SLOT}>
                       <ContentEditorMessagePreview
                         message={segment.targetText}
                         placeholderPatterns={segment.placeholderPatterns}
@@ -1553,7 +1554,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   <div className={cn(cellBoxClassName, !isCompact && "border-dashed")}>
                     <Row spacing="1u" alignY="center">
                       <TranslateIcon className="size-4" aria-hidden />
-                      <Text size="small" tone="subtle" className={CELL_TEXT_CLASS_NAME}>
+                      <Text size="editor" tone="subtle">
                         <FormattedMessage
                           defaultMessage="Click to translate"
                           id="G3IbmWT2r1"

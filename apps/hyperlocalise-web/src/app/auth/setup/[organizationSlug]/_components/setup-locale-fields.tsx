@@ -283,7 +283,7 @@ export function SetupTargetLocalesField({
       <FieldError>{error}</FieldError>
       {suggestions.length > 0 ? (
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <Text tagName="span" size="xsmall" tone="subtle" weight="medium" className="me-1">
+          <Text tagName="span" size="xsmall" tone="subtle" weight="medium">
             <FormattedMessage {...messages.popularNext} />
           </Text>
           {suggestions.map((code) => {

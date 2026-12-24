@@ -81,6 +81,8 @@ import {
 } from "../side-by-side/content-editor-side-by-side-plural-groups";
 
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
+import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
+import { wordCompletionTakesKey } from "../editor/word-completion/word-completion-extension";
 import { ContentEditorPluralFormsGate } from "../editor/content-editor-plural-forms-gate";
 import { MultilingualDrafts } from "./store/content-editor-multilingual-drafts-store";
 import { saveMultilingualDraft } from "./store/save-multilingual-draft";
@@ -259,6 +261,13 @@ const TranslationCell = observer(function TranslationCell({
     priority: active,
   });
   const draft = drafts.cells.get(cellKey);
+  const completion = useWordCompletionSource({
+    organizationSlug: config.organizationSlug,
+    projectId: config.projectId,
+    segmentId: segment.id,
+    targetLocale: locale,
+    queueLocale: segment.targetLocale,
+  });
   useEffect(() => {
     if (!active && draft && !draft.dirty && !draft.error) drafts.release(cellKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a draft is one object that changes in place
@@ -335,7 +344,7 @@ const TranslationCell = observer(function TranslationCell({
           cancelled.current = false;
         }}
         onKeyDownCapture={(event) => {
-          if (isComposing(event)) return;
+          if (isComposing(event) || wordCompletionTakesKey(event)) return;
           if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
@@ -371,6 +380,7 @@ const TranslationCell = observer(function TranslationCell({
                 maxLength={segment.maxLength}
                 messageFormat={segment.messageFormat}
                 placeholderPatterns={segment.placeholderPatterns}
+                completion={completion}
                 onChange={(text) => draft.change(text)}
                 compact
                 inline

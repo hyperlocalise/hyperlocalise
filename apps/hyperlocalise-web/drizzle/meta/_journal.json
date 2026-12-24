@@ -2210,8 +2210,22 @@
     {
       "idx": 315,
       "version": "7",
-      "when": 1798103904944,
-      "tag": "0315_project_translation_build_pseudo",
+      "when": 1798103760805,
+      "tag": "0315_mailchimp_imported_translation_hashes",
+      "breakpoints": true
+    },
+    {
+      "idx": 316,
+      "version": "7",
+      "when": 1798104495585,
+      "tag": "0316_glossary_ignored_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 317,
+      "version": "7",
+      "when": 1798104890086,
+      "tag": "0317_project_translation_build_pseudo",
       "breakpoints": true
     }
   ]

@@ -97,7 +97,7 @@ function FeaturedCampaign() {
       className="group relative isolate flex flex-col overflow-hidden rounded-2xl bg-[#dfebff] md:min-h-[380px] md:justify-center dark:bg-primary-muted"
     >
       <div className="flex flex-col items-start gap-5 p-6 sm:p-10 md:w-[44%] md:pe-0 lg:ps-12">
-        <TypographyP weight="medium" className="text-primary">
+        <TypographyP tone="primary" weight="medium">
           <FormattedMessage {...shared[page.labelKey]} />
         </TypographyP>
         <TypographyH2
@@ -106,13 +106,11 @@ function FeaturedCampaign() {
         >
           <FormattedMessage {...story.guide.title} />
         </TypographyH2>
-        <TypographyP
-          weight="medium"
-          size="large"
-          className="inline-flex items-center gap-2 text-primary group-hover:underline"
-        >
-          <FormattedMessage {...shared.guideSectionLabel} />
-          <ArrowRightIcon aria-hidden className="size-5 shrink-0 rtl:rotate-180" />
+        <TypographyP weight="medium" size="large" tone="primary">
+          <span className="inline-flex items-center gap-2 group-hover:underline">
+            <FormattedMessage {...shared.guideSectionLabel} />
+            <ArrowRightIcon aria-hidden className="size-5 shrink-0 rtl:rotate-180" />
+          </span>
         </TypographyP>
       </div>
       <div className="relative aspect-video md:absolute md:inset-y-0 md:end-0 md:aspect-auto md:w-[60%] md:[clip-path:polygon(25%_0,100%_0,100%_100%,8%_100%)] rtl:md:-scale-x-100">
@@ -141,7 +139,7 @@ export function UseCaseDirectory() {
           >
             <FormattedMessage {...marketingPageMessages.footerUseCasesTitle} />
           </TypographyH1>
-          <TypographyLead tone="subtlest" className="max-w-[495px] lg:text-[1.3125rem]">
+          <TypographyLead maxWidth="31rem" tone="subtlest">
             <FormattedMessage {...homepageMessages.useCasesBody} />
           </TypographyLead>
         </header>
@@ -175,13 +173,11 @@ export function UseCaseDirectory() {
                       >
                         <FormattedMessage {...shared[page.labelKey]} />
                       </TypographyH3>
-                      <TypographyP
-                        tone="subtlest"
-                        lineHeight="snug"
-                        className="col-start-2 row-start-2 sm:col-auto sm:row-auto sm:text-[1.0625rem]"
-                      >
-                        <FormattedMessage {...story.hero.headline} />
-                      </TypographyP>
+                      <div className="col-start-2 row-start-2 sm:col-auto sm:row-auto">
+                        <TypographyP tone="subtlest" lineHeight="snug">
+                          <FormattedMessage {...story.hero.headline} />
+                        </TypographyP>
+                      </div>
                       <ArrowRightIcon
                         aria-hidden
                         className="col-start-3 row-start-1 size-6 text-primary sm:col-start-4 rtl:rotate-180"

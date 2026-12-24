@@ -18,12 +18,11 @@ import {
 } from "@/lib/projects/files/html-ingest-entries";
 
 import {
-  applyApprovedMailchimpEnvelope,
   buildMailchimpPushEnvelope,
+  mailchimpCopyTranslations,
   parseMailchimpEnvelope,
   restoreMailchimpEnvelopeForPush,
   serializeMailchimpEnvelope,
-  serializeMailchimpRemoteEnvelope,
 } from "./html-envelope";
 
 describe("mailchimp html envelope", () => {
@@ -39,8 +38,6 @@ describe("mailchimp html envelope", () => {
     const parsed = parseMailchimpEnvelope(serialized.html);
     expect(parsed.fromName).toBe("Hyperlocalise");
     expect(parsed.htmlBody).toContain('<div class="mceColumn">');
-    expect(parsed.htmlBody).toContain("<!--HL_MC_VAR_");
-    expect(parsed.subject).toContain("<!--HL_MC_VAR_");
     const restored = restoreMailchimpEnvelopeForPush(parsed, serialized.htmlTokens);
     expect(restored.subject).toBe("Subject *|LNAME|*");
     expect(restored.htmlBody).toContain("*|FNAME|*");
@@ -126,19 +123,17 @@ describe("mailchimp html envelope", () => {
       fromName: "Brand",
       html: "<p>Shop the sale</p><p>Ends Friday</p>",
     });
-    const remote = serializeMailchimpRemoteEnvelope({
-      storedEnvelopeHtml: stored.html,
-      remote: {
-        subject: "Soldes de printemps",
-        previewText: "Aperçu",
-        fromName: "Marque",
-        html: "<p>Profitez des soldes</p><p>Jusqu'à vendredi</p>",
-      },
+    const remote = serializeMailchimpEnvelope({
+      subject: "Soldes de printemps",
+      previewText: "Aperçu",
+      fromName: "Marque",
+      html: "<p>Profitez des soldes</p><p>Jusqu'à vendredi</p>",
     });
-    const merged = applyApprovedMailchimpEnvelope({
+    const merged = buildMailchimpPushEnvelope({
       storedEnvelopeHtml: stored.html,
-      remoteEnvelopeHtml: remote.html,
+      remoteEnvelope: remote,
       approved: { "html.head.title": "Soldes" },
+      sourceMergeTokens: stored.htmlTokens,
     });
 
     expect(merged.subject).toBe("Soldes");
@@ -161,19 +156,17 @@ describe("mailchimp html envelope", () => {
     const helloKey = Object.keys(entries).find((key) => entries[key] === "Hello");
     expect(helloKey).toBeDefined();
 
-    const remote = serializeMailchimpRemoteEnvelope({
-      storedEnvelopeHtml: stored.html,
-      remote: {
-        subject: "Bienvenue",
-        previewText: "Aperçu",
-        fromName: "Marque",
-        html: "<p>Bonjour</p><p>Monde</p>",
-      },
+    const remote = serializeMailchimpEnvelope({
+      subject: "Bienvenue",
+      previewText: "Aperçu",
+      fromName: "Marque",
+      html: "<p>Bonjour</p><p>Monde</p>",
     });
-    const merged = applyApprovedMailchimpEnvelope({
+    const merged = buildMailchimpPushEnvelope({
       storedEnvelopeHtml: stored.html,
-      remoteEnvelopeHtml: remote.html,
+      remoteEnvelope: remote,
       approved: { [helloKey!]: "Salut" },
+      sourceMergeTokens: stored.htmlTokens,
     });
 
     expect(merged.subject).toBe("Bienvenue");
@@ -194,9 +187,10 @@ describe("mailchimp html envelope", () => {
     const helloKey = Object.keys(entries).find((key) => entries[key] === "Hello");
     expect(helloKey).toBeDefined();
 
-    const merged = applyApprovedMailchimpEnvelope({
+    const merged = buildMailchimpPushEnvelope({
       storedEnvelopeHtml: stored.html,
       approved: { [helloKey!]: "Salut" },
+      sourceMergeTokens: stored.htmlTokens,
     });
 
     expect(merged.subject).toBe("Welcome");
@@ -212,12 +206,9 @@ describe("mailchimp html envelope", () => {
     const subjectKey = Object.keys(entries).find((key) => entries[key].includes("Hello"));
     expect(subjectKey).toBeDefined();
 
-    const remote = serializeMailchimpRemoteEnvelope({
-      storedEnvelopeHtml: stored.html,
-      remote: {
-        subject: "Bonjour *|FNAME|*",
-        html: "<p>Achetez *|LIST:NAME|*</p><p>Monde</p>",
-      },
+    const remote = serializeMailchimpEnvelope({
+      subject: "Bonjour *|FNAME|*",
+      html: "<p>Achetez *|LIST:NAME|*</p><p>Monde</p>",
     });
     const merged = buildMailchimpPushEnvelope({
       storedEnvelopeHtml: stored.html,
@@ -232,5 +223,96 @@ describe("mailchimp html envelope", () => {
     expect(merged.htmlBody).not.toContain("World");
     expect(merged.subject).not.toContain("<!--HL_MC_VAR_");
     expect(merged.htmlBody).not.toContain("<!--HL_MC_VAR_");
+  });
+
+  it("keeps a merge tag inside a sentence, so that translators can place it", () => {
+    const { html, htmlTokens } = serializeMailchimpEnvelope({
+      subject: "Hello *|FNAME|*",
+      html: "<p>Hello *|FNAME|*, your <a href='https://a.test/?u=*|UNIQID|*'>seat</a> is booked.</p><p>*|LIST:ADDRESS|*</p>",
+    });
+    const texts = Object.values(extractHtmlIngestEntries(html));
+    expect(texts).toHaveLength(2);
+    expect(texts[0]).toBe("Hello *|FNAME|*");
+    expect(texts[1]).toMatch(/^Hello \*\|FNAME\|\*, your .* is booked\.$/);
+    expect(htmlTokens).toEqual(["*|LIST:ADDRESS|*"]);
+  });
+
+  it("keeps the whole email when its tags are not balanced", () => {
+    const email = "<table><tr><td></div><p>Hello</p></td></tr></table><!-- </div> --><p>Bye</p>";
+    const { html, htmlTokens } = serializeMailchimpEnvelope({ subject: "Hi", html: email });
+    const pushed = restoreMailchimpEnvelopeForPush(parseMailchimpEnvelope(html), htmlTokens);
+    expect(pushed.htmlBody).toBe(email);
+  });
+
+  describe("when the source changed after the copy was made", () => {
+    const bookLink = (href: string, text: string) => `<p><a href="${href}">${text}</a> now.</p>`;
+    const copy = serializeMailchimpEnvelope({
+      subject: "Bienvenue",
+      html: `<p>Bonjour</p>${bookLink("https://a.test/old", "Réservez")}`,
+    });
+
+    it("takes the body from the source when it has another block", () => {
+      const source = serializeMailchimpEnvelope({
+        subject: "Welcome",
+        html: "<p>News</p><p>Hello</p><p>Bye</p>",
+      });
+      const merged = buildMailchimpPushEnvelope({
+        storedEnvelopeHtml: source.html,
+        remoteEnvelope: copy,
+        approved: { "html.body.div.p.2": "Salut" },
+        sourceMergeTokens: [],
+      });
+      expect(merged.subject).toBe("Bienvenue");
+      expect(merged.htmlBody).toBe("<p>News</p><p>Salut</p><p>Bye</p>");
+    });
+
+    it("takes the body from the source when an approved sentence has another link", () => {
+      const source = serializeMailchimpEnvelope({
+        subject: "Welcome",
+        html: `<p>Hello</p>${bookLink("https://a.test/new", "Book")}`,
+      });
+      const key = "html.body.div.p.2";
+      const text = extractHtmlIngestEntries(source.html)[key]!.replace("Book", "Achetez");
+      const merged = buildMailchimpPushEnvelope({
+        storedEnvelopeHtml: source.html,
+        remoteEnvelope: copy,
+        approved: { [key]: text, "html.body.div.p": "Bonjour" },
+        sourceMergeTokens: [],
+      });
+      expect(merged.htmlBody).toBe(`<p>Bonjour</p>${bookLink("https://a.test/new", "Achetez")}`);
+    });
+  });
+});
+
+describe("mailchimpCopyTranslations", () => {
+  const source = serializeMailchimpEnvelope({
+    subject: "Welcome",
+    previewText: "Your ticket",
+    html: '<p>Hello</p><p><a href="https://a.test/en">Book</a></p>',
+  }).html;
+
+  it("gives a copy's link the tags of the source, and leaves out what is not translated", () => {
+    const copy = serializeMailchimpEnvelope({
+      subject: "Bienvenue",
+      previewText: "Your ticket",
+      html: '<p>Hello</p><p><a href="https://a.test/fr">Réservez</a></p>',
+    }).html;
+    const link = extractHtmlIngestEntries(source)["html.body.div.p.2"]!;
+    expect(mailchimpCopyTranslations(source, copy)).toEqual({
+      "html.head.title": "Bienvenue",
+      "html.body.div.p.2": link.replace("Book", "Réservez"),
+    });
+  });
+
+  it("takes only the subject and preview text of a copy with other blocks", () => {
+    const copy = serializeMailchimpEnvelope({
+      subject: "Bienvenue",
+      previewText: "Votre billet",
+      html: "<p>Promo</p><p>Bonjour</p><p>Réservez</p>",
+    }).html;
+    expect(mailchimpCopyTranslations(source, copy)).toEqual({
+      "html.head.title": "Bienvenue",
+      "html.head.meta.description": "Votre billet",
+    });
   });
 });

@@ -307,6 +307,27 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };
+    case "job_due_changed":
+      return {
+        typeIcon: CalendarIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDueChangedType),
+        badgeClassName: inboxBadgeIconBlue,
+        tone: "blue",
+      };
+    case "job_late":
+      return {
+        typeIcon: AlarmIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobLateType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
+    case "job_failed":
+      return {
+        typeIcon: XCircleIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobFailedType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
     case "glossary_proposal_approved":
       return {
         typeIcon: CheckCircleIcon,

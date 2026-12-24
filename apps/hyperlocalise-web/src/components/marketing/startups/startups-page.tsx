@@ -191,7 +191,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                     </li>
                   ))}
                 </ul>
-                <TypographyP className="max-w-2xl" size="large" tone="subtle">
+                <TypographyP maxWidth="42rem" size="large" tone="subtle">
                   {copy.tourfinderResult}
                 </TypographyP>
               </div>
@@ -261,7 +261,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
               >
                 {copy.programHeading}
               </TypographyH2>
-              <TypographyP className="max-w-xl" size="large" tone="subtle">
+              <TypographyP maxWidth="36rem" size="large" tone="subtle">
                 {copy.programSubcopy}
               </TypographyP>
               <Box paddingTop="1u">
@@ -310,9 +310,11 @@ export function StartupsPage({ locale }: StartupsPageProps) {
             >
               {copy.finalHeading}
             </TypographyH2>
-            <TypographyP className="mx-auto mt-4 max-w-xl" size="large" tone="subtle">
-              {copy.finalSubcopy}
-            </TypographyP>
+            <Box display="flex" justifyContent="center" paddingTop="2u">
+              <TypographyP maxWidth="36rem" size="large" tone="subtle">
+                {copy.finalSubcopy}
+              </TypographyP>
+            </Box>
             <div className="mt-8 flex justify-center">
               <Button
                 size="lg"

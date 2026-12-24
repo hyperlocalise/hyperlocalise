@@ -27,13 +27,14 @@ type notificationsAPI struct {
 type notificationsActor struct {
 	userID, organizationID, role string
 	// vendor is set for a person in a vendor team. They see only notifications about tasks they
-	// own (vendor-access.go), never project or query notifications.
+	// own or may claim (vendor-access.go), never project or query notifications.
 	vendor bool
 }
 
 // notificationAccessSQL limits issue_notifications (aliased n, joined to projects as p) to what
 // the person may read: notifications on projects they can open, through their team or a grant, and notifications about
-// tasks they own whatever the project's team. A vendor gets only the latter. The arguments are
+// tasks they own whatever the project's team, or may claim. A vendor gets only those two. That a task
+// can be claimed is shown while it can: it goes once someone else has the task. The arguments are
 // the positions of the org-wide flag, the person's user id and the organization id.
 func notificationAccessSQL(vendor bool, orgWideParam, userParam, orgParam int) string {
 	project := formatProjectReadAccessSQL(orgWideParam, userParam, orgParam)
@@ -41,14 +42,17 @@ func notificationAccessSQL(vendor bool, orgWideParam, userParam, orgParam int) s
             select 1 from jobs oj
             where oj.id = n.job_id and oj.organization_id = $%d and oj.owner_user_id = $%d
         ))`, orgParam, userParam)
+	claimableTask := fmt.Sprintf(`(n.type = 'job_available' and exists (
+            select 1 from jobs j where j.id = n.job_id and %s
+        ))`, availableTaskSQL(orgParam, userParam))
 	if vendor {
 		// Keep the project clause so every argument is still referenced, but never let it match.
-		return fmt.Sprintf("((false and %s) or %s)", project, ownedTask)
+		return fmt.Sprintf("((false and %s) or %s or %s)", project, ownedTask, claimableTask)
 	}
 	glossary := fmt.Sprintf(`(n.glossary_id is not null and exists (
             select 1 from glossaries ng where ng.id = n.glossary_id and %s
         ))`, glossaryAccessPredicate("ng", orgParam, userParam, orgWideParam))
-	return fmt.Sprintf("(%s or %s or %s)", project, ownedTask, glossary)
+	return fmt.Sprintf("(%s or %s or %s or %s)", project, ownedTask, claimableTask, glossary)
 }
 
 func (a notificationsActor) canReadAllTeams() bool {
@@ -94,7 +98,7 @@ func writeNotificationsError(w http.ResponseWriter, r *http.Request, phase strin
 }
 
 func (api *notificationsAPI) actor(ctx context.Context, claims AuthClaims, slug string) (notificationsActor, error) {
-	// Vendors may read the Inbox, limited by notificationAccessSQL to their own tasks.
+	// Vendors may read the Inbox, limited by notificationAccessSQL to tasks they own or may claim.
 	resolved, vendor, err := resolveOrganizationActorAllowingVendorIf(ctx, api.pool, api.membership, claims, slug, true)
 	if err != nil {
 		return notificationsActor{}, mapOrganizationAccessError(err, notificationsFailure)

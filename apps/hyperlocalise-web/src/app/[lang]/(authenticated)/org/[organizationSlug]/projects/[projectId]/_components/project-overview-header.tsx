@@ -167,27 +167,22 @@ function BranchSwitcher({
                       {branch.title ?? branch.name}
                     </Text>
                     {isCurrent ? (
-                      <Text
-                        tagName="span"
-                        size="xsmall"
-                        weight="medium"
-                        tone="info"
-                        className="inline-flex items-center gap-1"
-                      >
-                        <FormattedMessage {...messages.currentBranch} />
-                        <CheckIcon className="size-3.5" />
+                      <Text tagName="span" size="xsmall" weight="medium" tone="info">
+                        <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+                          <FormattedMessage {...messages.currentBranch} />
+                          <CheckIcon className="size-3.5" />
+                        </Row>
                       </Text>
                     ) : (
-                      <Text
-                        tagName="span"
-                        size="xsmall"
-                        weight="medium"
-                        tone="info"
-                        className="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-                      >
-                        <FormattedMessage {...messages.switchBranch} />
-                        <ArrowRightIcon className="size-3" />
-                      </Text>
+                      // oxlint-disable-next-line hyperlocalise/no-raw-html -- shows on the row under the pointer
+                      <span className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">
+                        <Text tagName="span" size="xsmall" weight="medium" tone="info">
+                          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+                            <FormattedMessage {...messages.switchBranch} />
+                            <ArrowRightIcon className="size-3" />
+                          </Row>
+                        </Text>
+                      </span>
                     )}
                   </button>
                 </Box>
@@ -287,11 +282,14 @@ export function ProjectOverviewHeader({
   const showBranch = !isTms && currentBranch !== null && branches.length > 0;
 
   const meta = project ? (
-    <Text
-      tagName="div"
-      size="small"
-      tone="subtle"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1"
+    <Row
+      spacing="1u"
+      spacingY="0.5u"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      textSize="small"
+      textTone="subtle"
     >
       {isTms ? (
         <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
@@ -340,7 +338,7 @@ export function ProjectOverviewHeader({
           ) : null}
         </>
       )}
-    </Text>
+    </Row>
   ) : null;
 
   const desktopActions = project ? (
@@ -427,9 +425,11 @@ export function ProjectOverviewHeader({
               sideOffset={6}
               aria-label={intl.formatMessage(messages.projectActions)}
             >
-              <Text weight="bold" className="px-3 pt-2 pb-1">
-                <FormattedMessage {...messages.projectActions} />
-              </Text>
+              <Box paddingX="1.5u" paddingTop="1u" paddingBottom="0.5u">
+                <Text weight="bold">
+                  <FormattedMessage {...messages.projectActions} />
+                </Text>
+              </Box>
               {canCreateJob ? (
                 <DropdownMenuItem onSelect={onCreateJob}>
                   <PlusCircleIcon />

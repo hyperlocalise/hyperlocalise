@@ -253,9 +253,11 @@ export function TeamsPageView({
         minWidth="0"
       >
         {isLoading ? (
-          <Text className="py-8" size="small" tone="subtle">
-            <FormattedMessage {...teamsPageViewMessages.loading} />
-          </Text>
+          <Box paddingY="4u">
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...teamsPageViewMessages.loading} />
+            </Text>
+          </Box>
         ) : error ? (
           <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
