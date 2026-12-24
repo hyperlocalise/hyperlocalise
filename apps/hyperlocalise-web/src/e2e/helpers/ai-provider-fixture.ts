@@ -206,7 +206,14 @@ export async function disconnectProvider(page: Page, provider: KeyProvider) {
   const confirm = page.getByRole("alertdialog", {
     name: uiText(providerDialogMessages.removeTitle, { provider: choiceProviderLabel(provider) }),
   });
-  await confirm.getByRole("button", remove).click();
+  await confirm
+    .getByRole("button", {
+      name: uiText(providerDialogMessages.removeConfirm, {
+        provider: choiceProviderLabel(provider),
+      }),
+      exact: true,
+    })
+    .click();
   await confirm.waitFor({ state: "hidden", timeout: PROVIDER_TIMEOUT_MS });
 }
 

@@ -317,13 +317,23 @@ export const cdnDestinationsPageContentMessages = defineMessages({
   },
   removeDescription: {
     defaultMessage:
-      "This removes the saved connection from the workspace. The S3 bucket and its contents stay in your account.",
-    id: "k8FvbArJtp",
+      "The connection is removed from the workspace. The S3 bucket and its files stay in your account.",
+    id: "Uv9snoBEZv",
     description: "Explains what removing a saved S3 destination does",
   },
+  removeWarning: {
+    defaultMessage: "To connect it again, you need its access keys.",
+    id: "8xigeEQ2JY",
+    description: "Warning in the dialog that removes a saved S3 destination",
+  },
+  removeFailed: {
+    defaultMessage: "Couldn't remove {name}",
+    id: "Jlnt2Sy1LN",
+    description: "Error in the dialog that removes a saved S3 destination",
+  },
   removeBlockedTitle: {
-    defaultMessage: "This destination is in use",
-    id: "qXYxz/YJ7H",
+    defaultMessage: "{name} is still in use",
+    id: "xJkNeeW74k",
     description: "Title shown when an S3 destination cannot be removed yet",
   },
   leftovers: {
@@ -331,11 +341,6 @@ export const cdnDestinationsPageContentMessages = defineMessages({
       "{count, plural, one {# old copy of a distribution is} other {# old copies of distributions are}} still in this bucket. After you remove the connection, only you can delete them from the bucket.",
     id: "6jxk4msyPw",
     description: "Warns that old files stay in the bucket after its connection is removed",
-  },
-  remove: {
-    defaultMessage: "Remove",
-    id: "6Uo4DWnIGe",
-    description: "Button that removes a saved S3 destination",
   },
   impactTitle: {
     defaultMessage:
