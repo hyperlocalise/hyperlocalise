@@ -30,6 +30,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { LoadError } from "@/components/ui/load-error";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
@@ -153,13 +154,15 @@ function AddManyForm({
     queryFn: () => previewChunks(chunks, run),
   });
 
-  const summary = chunks.length > 0 ? preview.data : undefined;
+  const pending = text !== debounced || preview.isFetching;
+  const previewFailed = chunks.length > 0 && !pending && preview.isError;
+  // An earlier result doesn't count once checking the same words again has failed.
+  const summary = chunks.length > 0 && !preview.isError ? preview.data : undefined;
   const alreadyCount = summary?.duplicates ?? 0;
   const invalidLines =
     summary?.skippedLines.filter(
       (entry) => entry.reason !== "already_in_dictionary" && entry.reason !== "duplicate_in_file",
     ) ?? [];
-  const pending = text !== debounced || preview.isFetching;
   const addCount = summary?.imported ?? 0;
 
   async function submit() {
@@ -228,7 +231,13 @@ function AddManyForm({
         </Text>
       </Box>
 
-      {chunks.length > 0 ? (
+      {previewFailed ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.previewFailed} />}
+          onRetry={() => void preview.refetch()}
+        />
+      ) : chunks.length > 0 ? (
         <Box overflow="hidden" borderRadius="medium" border="standard" aria-live="polite">
           <Box
             display="flex"
@@ -310,7 +319,7 @@ function AddManyForm({
       ) : null}
       <DialogFooter align="spaceBetween">
         <Text size="xsmall" tone="subtle">
-          <FormattedMessage {...messages.invalidSkipped} />
+          <FormattedMessage {...(previewFailed ? messages.checkFirst : messages.invalidSkipped)} />
         </Text>
         <Row spacing="1u" width="auto">
           <Button type="button" variant="outline" disabled={submitting} onClick={onCancel}>

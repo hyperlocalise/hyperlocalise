@@ -15,7 +15,8 @@
 import { IconTile } from "@/components/ui/icon-tile";
 import { useRef, useState } from "react";
 import { FileTextIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { toast } from "sonner";
 
 import { Box } from "@/components/ui/layout/box";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -114,6 +115,7 @@ function ImportForm({
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<ChosenFile | null>(null);
   const [useFileLocales, setUseFileLocales] = useState(true);
+  /** Why the chosen file can't be imported. */
   const [error, setError] = useState<string | null>(null);
   const [stoppedMessage, setStoppedMessage] = useState<string | null>(null);
   /** What the import in progress sends. */
@@ -123,27 +125,34 @@ function ImportForm({
     ? countEntriesByLocale(file.parsed.entries, locale)
     : [];
 
+  /** A file that can't be imported replaces the last one, so that one is not submitted by mistake. */
+  function refuse(reason: MessageDescriptor) {
+    setFile(null);
+    setError(intl.formatMessage(reason));
+  }
+
   async function choose(selected: File) {
     setError(null);
+    setStoppedMessage(null);
     const format = importFileFormat(selected.name);
     if (!format) {
-      setError(intl.formatMessage(messages.unsupportedFile));
+      refuse(messages.unsupportedFile);
       return;
     }
     if (selected.size > DICTIONARY_IMPORT_MAX_BYTES) {
-      setError(intl.formatMessage(messages.fileTooLarge));
+      refuse(messages.fileTooLarge);
       return;
     }
     try {
       const parsed = parseDictionaryImportFile(format, await selected.text());
       if (parsed.entries.length === 0) {
-        setError(intl.formatMessage(messages.emptyFile));
+        refuse(messages.emptyFile);
         return;
       }
       setFile({ name: selected.name, parsed });
       setUseFileLocales(parsed.hasLocaleColumn);
     } catch {
-      setError(intl.formatMessage(messages.fileUnreadable));
+      refuse(messages.fileUnreadable);
     }
   }
 
@@ -168,8 +177,14 @@ function ImportForm({
       onDone(summary, file.name);
       return;
     }
-    if (unfinished.isError) setError(unfinished.message);
-    else setStoppedMessage(unfinished.message);
+    if (unfinished.isError) {
+      // The file is fine, so this is a notification. The form keeps the file and locale choice.
+      const title = intl.formatMessage(messages.importFailed);
+      if (summary.imported > 0 || unfinished.message === title) toast.error(unfinished.message);
+      else toast.error(title, { description: unfinished.message });
+    } else {
+      setStoppedMessage(unfinished.message);
+    }
     if (summary.imported > 0) onPartlySaved();
   }
 

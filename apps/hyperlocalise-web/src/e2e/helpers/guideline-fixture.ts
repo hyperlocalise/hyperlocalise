@@ -220,14 +220,8 @@ async function translateString(
   return finished.id;
 }
 
-/** What a translation of the world's string in the project used of the guideline, if anything. */
-export async function guidelineUse(
-  world: GuidelineWorld,
-  project: NativeProjectFixture,
-  documentId: string,
-  targetLocale = "fr-FR",
-) {
-  const jobId = await translateString(world, project, targetLocale);
+/** What a translation job used of the guideline, if anything. */
+export async function jobGuidelineUse(jobId: string, documentId: string) {
   const [job] = await db
     .select({ provenance: schema.jobs.generationProvenance })
     .from(schema.jobs)
@@ -237,6 +231,16 @@ export async function guidelineUse(
   return provenance!.guidelines.documents.find((document) =>
     sameDocument(document.documentId, documentId),
   );
+}
+
+/** What a translation of the world's string in the project used of the guideline, if anything. */
+export async function guidelineUse(
+  world: GuidelineWorld,
+  project: NativeProjectFixture,
+  documentId: string,
+  targetLocale = "fr-FR",
+) {
+  return jobGuidelineUse(await translateString(world, project, targetLocale), documentId);
 }
 
 /** Whether a translation of the world's string in the project used the guideline. */

@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"reflect"
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -21,7 +23,13 @@ type memoryEntryPayload struct {
 	ReviewStatus    *string         `json:"reviewStatus"`
 	ExpectedVersion *int            `json:"expectedVersion"`
 	Metadata        json.RawMessage `json:"metadata"`
+	// Key is the string key a new entry was translated under. It is kept as metadata.segmentKey, so
+	// a string with the same key gets an in-context match.
+	Key *string `json:"key"`
 }
+
+// memoryEntryKeyMaxLength is the longest string key a new entry may have, in UTF-16 units.
+const memoryEntryKeyMaxLength = 1000
 
 type memoryEntryRecord struct {
 	ID               string          `json:"id"`
@@ -137,7 +145,7 @@ func (api *memoryAPI) createMemoryEntry(r *http.Request, actor memoryActor, m me
 		return nil, 0, err
 	}
 	var payload memoryEntryPayload
-	if err := readMemoryBody(r, []string{"sourceLocale", "targetLocale", "sourceText", "targetText", "matchScore"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"sourceLocale", "targetLocale", "sourceText", "targetText", "matchScore", "reviewStatus", "key"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	if payload.SourceLocale == nil || payload.TargetLocale == nil || payload.SourceText == nil || payload.TargetText == nil {
@@ -157,6 +165,28 @@ func (api *memoryAPI) createMemoryEntry(r *http.Request, actor memoryActor, m me
 		}
 		matchScore = *payload.MatchScore
 	}
+	// An entry without a review status is approved, as clients that do not send one expect.
+	reviewStatus := "approved"
+	if payload.ReviewStatus != nil {
+		if *payload.ReviewStatus != "approved" && *payload.ReviewStatus != "pending" {
+			return nil, 0, invalidMemory()
+		}
+		if *payload.ReviewStatus == "approved" && !actor.canReviewMemories() {
+			return nil, 0, memoryFailure(403, "forbidden", "Insufficient permissions")
+		}
+		reviewStatus = *payload.ReviewStatus
+	}
+	metadata := map[string]string{}
+	if payload.Key != nil {
+		key := trimMemoryInput(*payload.Key)
+		if utf16Length(key) > memoryEntryKeyMaxLength {
+			return nil, 0, invalidMemory()
+		}
+		if key != "" {
+			metadata["segmentKey"] = key
+		}
+	}
+	metadataJSON := mustMemoryEventJSON(metadata)
 	normalized := normalizeMemorySourceText(sourceText)
 	ctx := r.Context()
 	tx, err := api.pool.Begin(ctx)
@@ -165,8 +195,8 @@ func (api *memoryAPI) createMemoryEntry(r *http.Request, actor memoryActor, m me
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	var existing string
-	// A manual entry has no key or context, so only the context-free unit is a duplicate.
-	err = tx.QueryRow(ctx, `select id from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4 and context_key=''`, m.ID, sourceLocale, targetLocale, normalized).Scan(&existing)
+	// An entry with another key is a different unit, so only the one with the same key is a duplicate.
+	err = tx.QueryRow(ctx, `select id from memory_entries where memory_id=$1 and source_locale=$2 and target_locale=$3 and normalized_source_text=$4 and context_key=$5`, m.ID, sourceLocale, targetLocale, normalized, memoryinterchange.ContextKey(metadata["segmentKey"], "")).Scan(&existing)
 	if err == nil {
 		return nil, 0, duplicateMemoryEntry()
 	}
@@ -175,7 +205,7 @@ func (api *memoryAPI) createMemoryEntry(r *http.Request, actor memoryActor, m me
 	}
 	// The lookup above takes no lock, so a concurrent create can still win the
 	// race; the unique index is the source of truth.
-	entry, err := scanMemoryEntry(tx.QueryRow(ctx, `insert into memory_entries as e (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, match_score, provenance, created_by_user_id) values ($1,$2,$3,$4,$5,$6,$7,'manual',$8) returning `+memoryEntryColumns, m.ID, sourceLocale, targetLocale, sourceText, normalized, targetText, matchScore, actor.userID))
+	entry, err := scanMemoryEntry(tx.QueryRow(ctx, `insert into memory_entries as e (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, match_score, provenance, created_by_user_id, review_status, metadata) values ($1,$2,$3,$4,$5,$6,$7,'manual',$8,$9,$10::jsonb) returning `+memoryEntryColumns, m.ID, sourceLocale, targetLocale, sourceText, normalized, targetText, matchScore, actor.userID, reviewStatus, metadataJSON))
 	if isUniqueViolation(err) {
 		return nil, 0, duplicateMemoryEntry()
 	}
@@ -187,8 +217,9 @@ func (api *memoryAPI) createMemoryEntry(r *http.Request, actor memoryActor, m me
 	if _, err := tx.Exec(ctx, "savepoint memory_entry_created_event"); err != nil {
 		return nil, 0, err
 	}
-	_, eventErr := tx.Exec(ctx, `insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version, changed_fields, attributes) values ($1,$2,'created','user',$3,$4,'["sourceLocale","targetLocale","sourceText","targetText"]'::jsonb, jsonb_build_object('provenance','manual','reviewStatus',$5))`, entry.ID, m.ID, actor.userID, entry.Version, entry.ReviewStatus)
+	_, eventErr := tx.Exec(ctx, `insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version, changed_fields, attributes) values ($1,$2,'created','user',$3,$4,'["sourceLocale","targetLocale","sourceText","targetText"]'::jsonb, jsonb_build_object('provenance','manual','reviewStatus',$5::text))`, entry.ID, m.ID, actor.userID, entry.Version, entry.ReviewStatus)
 	if eventErr != nil {
+		slog.WarnContext(ctx, "memory_entry_created_event_skipped", "memory_id", m.ID, "error", eventErr)
 		if _, err := tx.Exec(ctx, "rollback to savepoint memory_entry_created_event"); err != nil {
 			return nil, 0, err
 		}
