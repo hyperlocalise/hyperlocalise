@@ -323,13 +323,20 @@ func (s *postgresStore) listJobStrings(ctx context.Context, actor principal, job
 }
 
 // addJobStrings adds the selected visible strings in the files of the job's project and
-// returns how many were new to the job.
+// returns how many were new to the job. A key job holds strings of one branch only, so strings
+// of another branch are left out. Strings already in another unfinished task of the same step and
+// language are refused, as they are when the job is made.
 func (s *postgresStore) addJobStrings(ctx context.Context, actor principal, jobID string, sel stringSelector) (int, error) {
 	added := 0
 	err := s.withKeyJob(ctx, actor, jobID, true, func(tx pgx.Tx, scope keyJobScope) error {
 		// Hidden strings and strings in no file are left out; the content editor can't show them.
 		where := newSQLFilter("k.organization_id = $1 AND k.project_id = $2 AND NOT k.is_hidden AND k.repository_source_file_id IS NOT NULL",
 			actor.OrganizationID, scope.ProjectID)
+		branch, err := keyJobBranch(ctx, tx, scope.JobID)
+		if err != nil {
+			return err
+		}
+		where.add("k.branch_name = ?", branch)
 		sel.apply(where)
 		if err := requireSelectionWithin(ctx, tx, where, maxJobStrings); err != nil {
 			if errors.Is(err, errTooManyStringsSelected) {
@@ -353,9 +360,28 @@ func (s *postgresStore) addJobStrings(ctx context.Context, actor principal, jobI
 		if total > maxJobStrings {
 			return errKeyJobTooManyStrings
 		}
+		if err := nativejob.RefuseTaskSharingStrings(ctx, tx, actor.OrganizationID, scope.ProjectID, scope.JobID); err != nil {
+			return err
+		}
 		return touchJob(ctx, tx, scope.JobID)
 	})
 	return added, err
+}
+
+// keyJobBranch is the branch whose strings a key job holds. A job that records none, or main, may
+// predate the recorded branch, so the strings it holds decide.
+func keyJobBranch(ctx context.Context, tx pgx.Tx, jobID string) (string, error) {
+	var branch string
+	if err := tx.QueryRow(ctx, `SELECT coalesce(
+			nullif(nullif(btrim(j.input_payload->>'branch'), ''), $2),
+			(SELECT k.branch_name FROM translation_job_keys jk
+				JOIN project_translation_keys k ON k.id = jk.translation_key_id
+				WHERE jk.job_id = j.id LIMIT 1),
+			$2)
+		FROM jobs j WHERE j.id = $1`, jobID, defaultProjectBranch).Scan(&branch); err != nil {
+		return "", fmt.Errorf("read key job branch: %w", err)
+	}
+	return branch, nil
 }
 
 func (s *postgresStore) removeJobStrings(ctx context.Context, actor principal, jobID string, sel stringSelector) (int, error) {
@@ -500,6 +526,12 @@ func (s *postgresStore) changeJobLocales(ctx context.Context, actor principal, j
 					'{targetLocales}', to_jsonb($2::text[])), updated_at = now()
 				WHERE id = $1`, scope.JobID, next); err != nil {
 				return fmt.Errorf("update job locales: %w", err)
+			}
+			// Only an added language can clash with another task; a removed one never does.
+			if len(next) > len(scope.TargetLocales) {
+				if err := nativejob.RefuseTaskSharingStrings(ctx, tx, actor.OrganizationID, scope.ProjectID, scope.JobID); err != nil {
+					return err
+				}
 			}
 			scope.TargetLocales = next
 		}

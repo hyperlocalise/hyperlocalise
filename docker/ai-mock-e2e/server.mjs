@@ -2,6 +2,9 @@
 // knows what to expect:
 //
 // - a translation is the source text after its target language: "[fr-FR] Welcome back"
+// - a block of a document, or a selected passage, keeps its Markdown. Each line gets the language
+//   after its heading, list or quote marks, and each table cell its own: "- [fr-FR] First item"
+// - "Use glossary" on a passage puts each glossary term's translation in place of the term
 // - a chat message "hello" is answered "Mock reply to: hello"
 // - a file's string that contains MOCK_AI_DROP_TAGS comes back without its inline tags, every time
 // - MOCK_AI_DROP_TAGS_ONCE does so until `hl` says the reply failed its checks
@@ -98,6 +101,48 @@ function textOf(message) {
 
 const translate = (locale, source) =>
   source.includes("MOCK_AI_KEEP") ? source : `[${locale}] ${source}`;
+/** The heading, list and quote marks that a line of Markdown starts with, and its text. */
+const MARKDOWN_LINE = /^(\s*(?:(?:#{1,6}|[-*+]|\d+[.)]|>)\s+)*)(.*)$/;
+
+/** Translates Markdown line by line, and leaves its structure as it is. */
+function translateMarkdown(locale, source) {
+  return source
+    .split("\n")
+    .map((text) => {
+      // An empty line, a divider, or the line under a table's header.
+      if (/^[\s|:-]*$/.test(text)) {
+        return text;
+      }
+      if (text.startsWith("|")) {
+        const cells = text.split("|").slice(1, -1);
+        return `|${cells.map((cell) => ` ${translate(locale, cell.trim())} `).join("|")}|`;
+      }
+      const [, marks, rest] = MARKDOWN_LINE.exec(text);
+      return `${marks}${translate(locale, rest)}`;
+    })
+    .join("\n");
+}
+
+/** Puts the prompt's glossary terms in a passage: "- workspace -> espace de travail (fr-FR)". */
+function withGlossaryTerms(passage, prompt) {
+  const terms = /^Glossary terms:\n((?:- .+\n?)+)/m.exec(prompt)?.[1] ?? "";
+  return [...terms.matchAll(/^- (.+?) -> (.+?) \([^()]+\)$/gm)].reduce(
+    (text, [, term, translation]) => text.replaceAll(term, translation),
+    passage,
+  );
+}
+
+/** The suggestion for one string, one block of a document, or a passage selected in it. */
+function suggest(locale, source, system) {
+  if (system.includes("Reviewer action: Align the selected passage")) {
+    return withGlossaryTerms(source, system);
+  }
+  // `translateBlock` and `selectionAi` in content-editor-file-preview-view.tsx.
+  return /Translate this one Markdown block|Reviewer action: /.test(system)
+    ? translateMarkdown(locale, source)
+    : translate(locale, source);
+}
+
 const json = (value) => ({ content: JSON.stringify(value) });
 const line = (text, label) => new RegExp(`^${label}: (.+)$`, "m").exec(text)?.[1].trim();
 
@@ -500,7 +545,7 @@ function reply(request) {
   const targetLocale = line(prompt, "Target locale");
   if (source && targetLocale) {
     return json({
-      suggestion: translate(targetLocale, source),
+      suggestion: suggest(targetLocale, source, textOf(system)),
       reasoning: "Suggested by the AI mock.",
     });
   }
