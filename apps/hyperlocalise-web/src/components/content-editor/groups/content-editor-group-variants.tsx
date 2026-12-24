@@ -731,11 +731,7 @@ const VariantEditor = observer(function VariantEditor({
             >
               <FormattedMessage {...m.approve} />
               {compact ? null : (
-                <ContentEditorEditorShortcutKbd
-                  shortcut="approve"
-                  isMac={isMac}
-                  className="bg-primary-foreground/15 text-primary-foreground"
-                />
+                <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
               )}
             </Button>
           ) : null}
