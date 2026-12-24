@@ -142,7 +142,7 @@ export const Narrow: Story = {
                   <TrayIcon weight="fill" />
                   <span>Inbox</span>
                 </SidebarMenuButton>
-                <SidebarMenuBadge>4</SidebarMenuBadge>
+                <SidebarMenuBadge appearance="dot" />
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton tooltip="Projects">

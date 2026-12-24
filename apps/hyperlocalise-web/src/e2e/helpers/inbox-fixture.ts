@@ -18,6 +18,7 @@ import { expect, vi } from "vite-plus/test";
 
 import { inboxListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.messages";
 import { inboxNotificationsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-notifications.messages";
+import { appShellNavigationMessages } from "@/components/app-shell/app-shell-navigation.messages";
 import { db, schema } from "@/lib/database/client";
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 
@@ -76,14 +77,13 @@ export async function expectUnreadRows(page: Page, titles: readonly string[]) {
   }, SHOWN);
 }
 
-/** Waits until the sidebar counts this many unread notifications: "9+" from ten. No zero. */
+/** Waits until the dot on the sidebar's Inbox item stands for this many. No dot for none. */
 export async function expectUnreadBadge(page: Page, organizationSlug: string, count: number) {
-  // The sidebar's labels are not exported, so its Inbox item is found by where it leads.
   const badge = page
     .getByRole("listitem")
     .filter({ has: page.locator(`a[href$="/org/${organizationSlug}/inbox"]`) })
     .locator('[data-slot="sidebar-menu-badge"]');
-  const shown = count === 0 ? [] : [count > 9 ? "9+" : String(count)];
+  const shown = count === 0 ? [] : [uiText(appShellNavigationMessages.unreadBadge, { count })];
   await vi.waitFor(async () => {
     expect(await badge.allTextContents()).toEqual(shown);
   }, SHOWN);
