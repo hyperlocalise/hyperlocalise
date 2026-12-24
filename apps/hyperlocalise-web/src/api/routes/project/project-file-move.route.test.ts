@@ -246,6 +246,7 @@ describe("moving a project file", () => {
     const headers = await projectFixture.authHeadersFor(identity);
     const scope = { organizationId: organization.id, projectId: project.id };
     const fileId = await sourceFile(scope, "gdrive/Doc.docx.json");
+    await sourceFile(scope, "webflow/site/posts/harbour.json");
     await sourceFile(scope, "locales/plain.json");
     const [automation] = await db
       .insert(schema.workspaceAutomations)
@@ -266,6 +267,15 @@ describe("moving a project file", () => {
       ingestFormat: "json",
       sourcePath: "gdrive/Doc.docx.json",
       sourceContentHash: "hash",
+    });
+    await db.insert(schema.webflowItemSyncStates).values({
+      organizationId: organization.id,
+      automationId: automation!.id,
+      siteId: "site",
+      collectionId: "posts",
+      itemId: "item",
+      slug: "harbour",
+      sourceHash: "hash",
     });
 
     const move = (sourcePath: string, newSourcePath: string) =>
@@ -288,6 +298,9 @@ describe("moving a project file", () => {
       .from(schema.repositorySourceFiles)
       .where(eq(schema.repositorySourceFiles.id, fileId));
     expect(file).toMatchObject({ sourcePath: "gdrive/Doc.docx.json" });
+
+    const webflow = await move("webflow/site/posts/harbour.json", "posts/harbour.json");
+    expect(webflow.status).toBe(409);
 
     const plain = await move("locales/plain.json", "locales/renamed.json");
     expect(plain.status).toBe(200);
