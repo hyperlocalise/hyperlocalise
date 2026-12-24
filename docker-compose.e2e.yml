@@ -1,13 +1,14 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, harmonia, the WorkOS
-# emulator, AI, Autumn, Bitbucket, Vercel Blob, Crowdin, GitHub, GitLab, HubSpot, Lara, Linear, Resend, Slack and
-# turbopuffer mocks, a webhook receiver, a gateway for services with a fixed HTTPS address, Postgres
-# behind PgBouncer, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
+# emulator, AI, Autumn, Bitbucket, Vercel Blob, BotID, Crowdin, DataForSEO, GitHub, GitLab, HubSpot, Lara,
+# Linear, Resend, Slack and turbopuffer mocks, a webhook receiver, the websites that tests make, a gateway
+# for services with a fixed HTTPS address, Postgres behind PgBouncer, Valkey and Floci (local AWS: S3, SQS
+# and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock contentful-mock crowdin-mock dataforseo-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -134,9 +135,13 @@ x-app: &app
       condition: service_healthy
     blob-mock:
       condition: service_healthy
+    botid-mock:
+      condition: service_healthy
     contentful-mock:
       condition: service_healthy
     crowdin-mock:
+      condition: service_healthy
+    dataforseo-mock:
       condition: service_healthy
     github-mock:
       condition: service_healthy
@@ -171,6 +176,8 @@ x-app: &app
     webflow-mock:
       condition: service_healthy
     webhook-receiver:
+      condition: service_healthy
+    website-mock:
       condition: service_healthy
     mock-gateway:
       condition: service_healthy
@@ -428,6 +435,50 @@ services:
       - "127.0.0.1:4240:4240"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4240/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for Vercel BotID, behind mock-gateway at https://api.vercel.com, for web.
+  # docker/botid-mock-e2e/server.mjs says who is a bot.
+  botid-mock:
+    build:
+      context: .
+      dockerfile: docker/botid-mock-e2e/Dockerfile
+    init: true
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4280/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for DataForSEO, behind mock-gateway at https://api.dataforseo.com, for go-svc.
+  # docker/dataforseo-mock-e2e/server.mjs says how it answers. Tests give a domain its rankings on the
+  # published control port.
+  dataforseo-mock:
+    build:
+      context: .
+      dockerfile: docker/dataforseo-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4290:4290"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4290/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # The websites that tests make, at https://<name>.website-mock.test through mock-gateway, for go-svc
+  # and web. Tests make a site on the published control port. Its DNS records are at mock-gateway.
+  website-mock:
+    build:
+      context: .
+      dockerfile: docker/website-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4300:4300"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4300/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -702,6 +753,9 @@ services:
           - ai-gateway-mock.test
           - api.hubapi.com
           - www.googleapis.com
+          - searchconsole.googleapis.com
+          - api.dataforseo.com
+          - api.vercel.com
           - e2e.turbopuffer.com
           - api.linear.app
           - api.laratranslate.com
@@ -859,6 +913,8 @@ services:
       # Decisions use the gateway's own protocol. Without this they would go to the real service.
       AI_GATEWAY_EVALUATE_BASE_URL: https://ai-gateway-mock.test/v1
       WORKOS_API_HOSTNAME: workos-emulator
+      # Not a real key: dataforseo-mock takes any. It wins over a real key in .env.e2e.
+      DATAFORSEO_API_KEY: e2e-mock
       ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
       GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange
       GUIDELINE_INGEST_SQS_QUEUE_URL: http://floci:4566/000000000000/guideline-ingest
@@ -965,7 +1021,8 @@ services:
         socat TCP-LISTEN:4100,bind=127.0.0.1,fork,reuseaddr TCP:workos-emulator:4100 &
         socat TCP-LISTEN:4010,bind=127.0.0.1,fork,reuseaddr TCP:ai-mock:4010 &
         socat TCP-LISTEN:8080,bind=127.0.0.1,fork,reuseaddr TCP:go-svc:8080 &
-        NODE_OPTIONS=--import=/app/src/e2e/ai/default-provider.mjs exec node_modules/.bin/next start
+        NODE_OPTIONS="--import=/app/src/e2e/ai/default-provider.mjs --import=/app/src/e2e/ai/request-context.mjs"
+        exec node_modules/.bin/next start
     ports:
       - "127.0.0.1:3000:3000"
     healthcheck:

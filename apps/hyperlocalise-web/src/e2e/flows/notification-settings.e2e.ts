@@ -444,14 +444,14 @@ describe("notification settings", () => {
       await page.goto(linkIn(email!, `/org/${organizationSlug}/my-jobs#task-updates`), {
         waitUntil: "domcontentloaded",
       });
-      const toggle = page.getByRole("menuitemcheckbox", {
+      const toggle = page.getByRole("switch", {
         name: uiText(vendorTaskNotificationsMessages.emailMe),
         exact: true,
       });
       await toggle.waitFor({ state: "visible", timeout: SAVED.timeout });
       await vi.waitFor(async () => expect(await toggle.isChecked()).toBe(true), SAVED);
       await saveSetting(page, () => toggle.click());
-      // The settings the menu does not show stay as they were.
+      // The settings the Inbox does not show stay as they were.
       expect(await readSettings(ana)).toEqual({
         emailEnabled: false,
         emailFormat: "immediate",

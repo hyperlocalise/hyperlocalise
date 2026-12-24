@@ -135,6 +135,41 @@ describe("My jobs", () => {
     expect(within(completed).queryByText("job_it")).toBeNull();
   });
 
+  it("marks the tasks given to the reader that wait for a yes or a no", () => {
+    const given = {
+      kind: "proofread" as const,
+      status: "waiting_for_review" as const,
+      ownerUserId: "user_me",
+      createdByUserId: "user_manager",
+    };
+    const payload = (title: string) => ({
+      sourceFileId: `file_${title}`,
+      metadata: { title, workflowTaskStep: "proofread" },
+    });
+    renderMyJobs({
+      assigned: [
+        job({ ...given, id: "job_new", ownerAcceptedAt: null, inputPayload: payload("New") }),
+        job({
+          ...given,
+          id: "job_yes",
+          ownerAcceptedAt: "2026-11-28T10:00:00.000Z",
+          inputPayload: payload("Accepted"),
+        }),
+        job({
+          ...given,
+          id: "job_own",
+          createdByUserId: "user_me",
+          ownerAcceptedAt: null,
+          inputPayload: payload("Own"),
+        }),
+      ],
+    });
+
+    expect(screen.getAllByText("Accept or decline")).toHaveLength(1);
+    const row = screen.getByText("Accept or decline").closest("[data-job-id]");
+    expect(row?.getAttribute("data-job-id")).toBe("job_new");
+  });
+
   it("lists provider tasks with your own on the Assigned tab", () => {
     renderMyJobs({
       assigned: [job({ id: "job_native", status: "waiting_for_review" })],

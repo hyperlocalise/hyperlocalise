@@ -137,8 +137,8 @@ const m = defineMessages({
     description: "Crowdin alternative page: after list item 3",
   },
   shiftAfter3: {
-    defaultMessage: "Keyword research, AI visibility and a live-site audit for each market.",
-    id: "1Vsz+kUrDn",
+    defaultMessage: "Keyword research, rank tracking and a live-site audit for each market.",
+    id: "f4Zih3l+Nf",
     description: "Crowdin alternative page: after list item 4",
   },
   rowTmsLabel: {
@@ -227,8 +227,8 @@ const m = defineMessages({
     description: "Crowdin alternative page: comparison cell for Crowdin, market research",
   },
   rowResearchHyperlocalise: {
-    defaultMessage: "Keywords, AI visibility, live audit",
-    id: "dLM0vpjoVn",
+    defaultMessage: "Keywords, rankings, live audit",
+    id: "iJ8Gofd99v",
     description: "Crowdin alternative page: comparison cell for Hyperlocalise, market research",
   },
   rowCommunityLabel: {
@@ -483,8 +483,8 @@ const m = defineMessages({
   },
   gain4Body: {
     defaultMessage:
-      "See what each market searches for, where you rank, and how AI assistants answer about you, then feed those terms into your glossary.",
-    id: "OfMapgDkzn",
+      "See what each market searches for and where you rank, then feed those terms into your glossary.",
+    id: "D6WFhFNxFt",
     description: "Crowdin alternative page: gain card body",
   },
   gain5Title: {

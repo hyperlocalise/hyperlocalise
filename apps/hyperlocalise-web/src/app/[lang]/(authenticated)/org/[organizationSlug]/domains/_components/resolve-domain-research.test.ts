@@ -34,12 +34,17 @@ describe("resolveDomainResearch", () => {
     expect(research.catalog?.keywords.length).toBeGreaterThan(0);
   });
 
-  it("has a domain and a locale but no catalog when only other locales have research", () => {
+  it("starts a locale empty when only other locales have research", () => {
     const research = resolveDomainResearch({ catalog, requestedLocaleId: "germany-de" });
 
     expect(research.domain).not.toBeNull();
     expect(research.locale?.id).toBe("germany-de");
-    expect(research.catalog).toBeNull();
+    expect(research.catalog).toMatchObject({
+      market: { id: "germany-de" },
+      keywords: [],
+      ranks: [],
+      overviewKeywords: [],
+    });
   });
 
   it("uses the linked domain's saved locales and status instead of the catalog's", () => {

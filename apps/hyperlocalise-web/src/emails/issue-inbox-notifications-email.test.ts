@@ -113,3 +113,27 @@ describe("issue inbox notifications email strings sent back", () => {
     );
   });
 });
+
+describe("issue inbox notifications email declined tasks", () => {
+  const declined = qaItem({
+    type: "job_declined",
+    issueLabel: "Task",
+    issueTitle: "Proofread the cart",
+    actorName: "Ana Ruiz",
+    errorsChange: null,
+  });
+
+  it("says who declined and why", () => {
+    const text = issueInboxNotificationsPlainText(
+      props([{ ...declined, excerpt: "On holiday until Monday" }]),
+    );
+    expect(text).toContain("Proofread the cart");
+    expect(text).toContain("Ana Ruiz declined this task: On holiday until Monday");
+  });
+
+  it("asks for someone else when no reason was given", () => {
+    expect(issueInboxNotificationsPlainText(props([declined]))).toContain(
+      "Ana Ruiz declined this task. Give it to someone else.",
+    );
+  });
+});

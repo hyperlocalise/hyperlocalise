@@ -82,3 +82,29 @@ export function isMarkableTask(job: {
 export function isWaitingTask(job: { status?: string; afterJobId?: string | null }): boolean {
   return Boolean(job.afterJobId) && job.status === "queued";
 }
+
+/**
+ * Whether someone was given this open or waiting task and has not said yet whether they will do it.
+ * A task its maker gave themselves asks nothing. `ownerAcceptedAt` is null until they accept; a job
+ * read without it (not from go-svc) is never an open offer.
+ */
+export function isUnansweredTask(job: {
+  kind: string;
+  status: string;
+  ownerUserId?: string | null;
+  createdByUserId?: string | null;
+  ownerAcceptedAt?: string | null;
+  afterJobId?: string | null;
+  assigneeType?: string | null;
+  inputPayload?: unknown;
+  externalProviderKind?: string | null;
+}): boolean {
+  return (
+    Boolean(job.ownerUserId) &&
+    job.ownerUserId !== job.createdByUserId &&
+    job.ownerAcceptedAt === null &&
+    !job.externalProviderKind &&
+    (job.status === "waiting_for_review" || isWaitingTask(job)) &&
+    taskStepOfJob(job) !== null
+  );
+}

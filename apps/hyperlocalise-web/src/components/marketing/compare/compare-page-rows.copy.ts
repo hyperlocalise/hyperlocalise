@@ -45,7 +45,6 @@ export type CompareTextRowKey =
   | "worksOnTop"
   | "guidelines"
   | "marketResearch"
-  | "aiVisibility"
   | "siteAudit"
   | "experiments"
   | "creative"
@@ -68,7 +67,7 @@ const COMPARE_TEXT_PILLAR_ROWS: Record<ComparePillarKey, readonly CompareTextRow
     "developerDelivery",
     "worksOnTop",
   ],
-  culture: ["guidelines", "marketResearch", "aiVisibility", "siteAudit", "experiments", "creative"],
+  culture: ["guidelines", "marketResearch", "siteAudit", "experiments", "creative"],
   regulation: ["domainPresets", "policyChecks", "scheduledAudits", "approvalGates", "auditTrail"],
 };
 
@@ -221,19 +220,6 @@ export const compareRowCopy: Record<
         "Keyword research, rank tracking and Search Console for every target market. Use the words people actually search for in your glossary.",
       id: "slo7A5XdiF",
       description: "Compare table Hyperlocalise cell for search research for each market",
-    }),
-  },
-  aiVisibility: {
-    label: defineMessage({
-      defaultMessage: "AI visibility in each market",
-      id: "fNEwAIoRFl",
-      description: "Compare table row label under Culture",
-    }),
-    hyperlocalise: defineMessage({
-      defaultMessage:
-        "See how AI assistants answer questions about you in each market, and turn the gaps into guidance.",
-      id: "sILRUvEv5r",
-      description: "Compare table Hyperlocalise cell for AI visibility in each market",
     }),
   },
   siteAudit: {
@@ -431,14 +417,6 @@ const compareTextCompetitorCells: Record<
         description: "Compare table Crowdin cell for search research for each market",
       }),
     },
-    aiVisibility: {
-      support: "no",
-      note: defineMessage({
-        defaultMessage: "Not listed.",
-        id: "BdxNK9Z6Ta",
-        description: "Compare table Crowdin cell for AI visibility in each market",
-      }),
-    },
     siteAudit: {
       support: "no",
       note: defineMessage({
@@ -587,14 +565,6 @@ const compareTextCompetitorCells: Record<
         description: "Compare table Lokalise cell for search research for each market",
       }),
     },
-    aiVisibility: {
-      support: "no",
-      note: defineMessage({
-        defaultMessage: "Not listed.",
-        id: "PWCNw/zCAk",
-        description: "Compare table Lokalise cell for AI visibility in each market",
-      }),
-    },
     siteAudit: {
       support: "no",
       note: defineMessage({
@@ -741,14 +711,6 @@ const compareTextCompetitorCells: Record<
         defaultMessage: "Not listed.",
         id: "BikZtX8jpt",
         description: "Compare table Phrase cell for search research for each market",
-      }),
-    },
-    aiVisibility: {
-      support: "no",
-      note: defineMessage({
-        defaultMessage: "Not listed.",
-        id: "g5NhKKeEVm",
-        description: "Compare table Phrase cell for AI visibility in each market",
       }),
     },
     siteAudit: {
@@ -901,14 +863,6 @@ const compareTextCompetitorCells: Record<
         description: "Compare table Smartling cell for search research for each market",
       }),
     },
-    aiVisibility: {
-      support: "no",
-      note: defineMessage({
-        defaultMessage: "Not listed.",
-        id: "mDXBFEUSHi",
-        description: "Compare table Smartling cell for AI visibility in each market",
-      }),
-    },
     siteAudit: {
       support: "no",
       note: defineMessage({
@@ -1055,14 +1009,6 @@ const compareTextCompetitorCells: Record<
         defaultMessage: "Not listed.",
         id: "Vlzz9eu5Qq",
         description: "Compare table DeepL cell for search research for each market",
-      }),
-    },
-    aiVisibility: {
-      support: "no",
-      note: defineMessage({
-        defaultMessage: "Not listed.",
-        id: "GsAIULtxKF",
-        description: "Compare table DeepL cell for AI visibility in each market",
       }),
     },
     siteAudit: {

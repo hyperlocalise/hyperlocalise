@@ -1,0 +1,143 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { describe, expect, it } from "vite-plus/test";
+
+import { arrangeVendorUpdates, type VendorNotification } from "./vendor-inbox-updates";
+
+const NOW = Date.parse("2026-12-24T12:00:00Z");
+const hoursFromNow = (hours: number) => new Date(NOW + hours * 3_600_000).toISOString();
+
+function notification(
+  id: string,
+  type: string,
+  overrides: Partial<Omit<VendorNotification, "task">> & {
+    task?: Partial<NonNullable<VendorNotification["task"]>> | null;
+  } = {},
+): VendorNotification {
+  const { task, ...rest } = overrides;
+  return {
+    id,
+    projectId: "project_1",
+    jobId: `job_${id}`,
+    type,
+    payload: { issueTitle: id },
+    readAt: null,
+    createdAt: hoursFromNow(-1),
+    ...rest,
+    task:
+      task === null
+        ? null
+        : {
+            title: null,
+            status: "waiting_for_review",
+            dueAt: null,
+            targetLocales: ["fr-FR"],
+            isReaders: true,
+            ...task,
+          },
+  };
+}
+
+/** Each section as "id kind", in order. */
+function arrange(...notifications: VendorNotification[]) {
+  const { needsYou, answers, tasks } = arrangeVendorUpdates(notifications, NOW);
+  const names = (updates: typeof tasks) => updates.map(({ id, kind }) => `${id} ${kind}`);
+  return { needsYou: names(needsYou), answers: names(answers), tasks: names(tasks) };
+}
+
+describe("arrangeVendorUpdates", () => {
+  it("puts late work first, then strings sent back, then work due soon", () => {
+    expect(
+      arrange(
+        notification("given", "job_assigned"),
+        notification("soon", "job_due_soon", { task: { dueAt: hoursFromNow(3) } }),
+        notification("back", "sent_back", { needsFix: true }),
+        notification("late", "job_overdue", { task: { dueAt: hoursFromNow(-2) } }),
+        notification("later", "job_overdue", { task: { dueAt: hoursFromNow(-30) } }),
+        notification("reply", "query_answered"),
+      ),
+    ).toEqual({
+      needsYou: ["later overdue", "late overdue", "back sentBack", "soon dueSoon"],
+      answers: ["reply answered"],
+      tasks: ["given assigned"],
+    });
+  });
+
+  it("stops asking for work that is done, fixed, cancelled or due later", () => {
+    expect(
+      arrange(
+        notification("done", "job_overdue", { task: { status: "succeeded" } }),
+        notification("off", "job_due_soon", { task: { status: "cancelled" } }),
+        notification("moved", "job_overdue", { task: { dueAt: hoursFromNow(72) } }),
+        notification("undated", "job_due_soon"),
+        notification("fixed", "sent_back", { needsFix: false }),
+        notification("mine", "job_available"),
+      ),
+    ).toEqual({
+      needsYou: [],
+      answers: [],
+      tasks: [
+        "done done",
+        "off cancelled",
+        "moved dueLater",
+        "undated dueLater",
+        "fixed changedSince",
+        "mine claimed",
+      ],
+    });
+  });
+
+  it("says a task is overdue once its date has passed", () => {
+    expect(
+      arrange(notification("a", "job_due_soon", { task: { dueAt: hoursFromNow(-1) } })).needsYou,
+    ).toEqual(["a overdue"]);
+  });
+
+  it("shows one due date update per task, which stands for the older ones", () => {
+    const task = { dueAt: hoursFromNow(-1) };
+    const { needsYou } = arrangeVendorUpdates(
+      [
+        notification("overdue", "job_overdue", { jobId: "job", task, readAt: hoursFromNow(0) }),
+        notification("soon", "job_due_soon", { jobId: "job", task }),
+      ],
+      NOW,
+    );
+    expect(needsYou).toHaveLength(1);
+    expect(needsYou[0]).toMatchObject({ notificationIds: ["overdue", "soon"], unread: true });
+  });
+
+  it("opens nothing once the task has ended", () => {
+    const { answers } = arrangeVendorUpdates(
+      [
+        notification("open", "query_answered"),
+        notification("ended", "query_answered", { task: { status: "succeeded" } }),
+      ],
+      NOW,
+    );
+    expect(answers.map(({ opens }) => opens)).toEqual([true, false]);
+  });
+
+  it("goes by the kind of update when the server does not send the task", () => {
+    expect(
+      arrange(
+        notification("late", "job_overdue", { task: null }),
+        notification("back", "sent_back", { task: null }),
+        notification("off", "job_cancelled", { task: null }),
+      ),
+    ).toEqual({
+      needsYou: ["late overdue", "back sentBack"],
+      answers: [],
+      tasks: ["off cancelled"],
+    });
+  });
+});

@@ -215,6 +215,56 @@ func TestVendorIsToldOfAnAnswer(t *testing.T) {
 	require.Len(t, list, 2)
 }
 
+// An update names its task as it is now, not as it was when the update was sent.
+func TestUpdatesCarryTheirTask(t *testing.T) {
+	f := newQuestionFixture(t, vendorRole)
+	taskID := f.mustTask(t, taskSeed{})
+	f.askAndAnswer(t, f.mustOtherMember(t))
+	task := func() any {
+		list, _ := f.notifications(t, "reviewer")
+		require.Len(t, list, 1)
+		require.Nil(t, list[0]["needsFix"], "only a string that was sent back can need a fix")
+		return list[0]["task"]
+	}
+	require.Equal(t, map[string]any{
+		"title": nil, "status": "waiting_for_review", "dueAt": nil, "targetLocales": []any{"fr"}, "isReaders": true,
+	}, task())
+
+	_, err := f.scope.Pool.Exec(t.Context(), `
+        update jobs set status = 'succeeded', due_at = '2026-12-24T09:00:00Z',
+            input_payload = jsonb_set(input_payload, '{metadata}', '{"title":" Proofread checkout.json "}')
+        where id = $1`, taskID)
+	require.NoError(t, err)
+	require.Equal(t, map[string]any{
+		"title": "Proofread checkout.json", "status": "succeeded", "dueAt": "2026-12-24T09:00:00Z", "targetLocales": []any{"fr"}, "isReaders": true,
+	}, task())
+}
+
+// A string sent back asks for a fix until its translation changes.
+func TestASentBackStringSaysWhetherItNeedsAFix(t *testing.T) {
+	f := newTaskFixture(t, vendorRole)
+	f.mustTask(t, taskSeed{step: "edit"})
+	f.mustTranslationBy(t, f.keyID, f.scope.UserID)
+	_, err := f.scope.Pool.Exec(t.Context(), `
+        insert into issue_notifications (organization_id, project_id, job_id, recipient_user_id, type, payload, dedupe_key)
+        select organization_id, project_id, id, owner_user_id, 'sent_back',
+            jsonb_build_object('issueTitle', 'cta', 'translationKeyId', $2::text, 'targetLocale', 'fr'), $2::text
+        from jobs where project_id = $1`, f.scope.ProjectID, f.keyID)
+	require.NoError(t, err)
+	for status, needsFix := range map[string]bool{"rejected": true, "needs_review": false, "approved": false} {
+		_, err := f.scope.Pool.Exec(t.Context(), `update project_translations set status = $2::project_translation_status where translation_key_id = $1`, f.keyID, status)
+		require.NoError(t, err)
+		list, _ := f.notifications(t, "reviewer")
+		require.Len(t, list, 1)
+		require.Equal(t, needsFix, list[0]["needsFix"], status)
+
+		api := &notificationsAPI{pool: f.scope.Pool, membership: f.scope.Membership("reviewer")}
+		one, err := api.loadOwnedNotification(t.Context(), notificationsActor{userID: f.scope.UserID, organizationID: f.scope.OrganizationID, role: "reviewer", vendor: true}, list[0]["id"].(string))
+		require.NoError(t, err)
+		require.Equal(t, &needsFix, one["needsFix"], status)
+	}
+}
+
 func TestVendorIsNotToldOfAnAnswer(t *testing.T) {
 	count := func(t *testing.T, f taskFixture) (n int) {
 		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `

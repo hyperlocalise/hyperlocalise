@@ -112,6 +112,8 @@ const eventActions = {
   job_reopened: messages.jobReopenedAction,
   job_claimed: messages.jobClaimedAction,
   job_released: messages.jobReleasedAction,
+  job_accepted: messages.jobAcceptedAction,
+  job_declined: messages.jobDeclinedAction,
   automation_created: messages.automationCreatedAction,
   automation_deleted: messages.automationDeletedAction,
   automation_run_started: messages.automationRunStartedAction,

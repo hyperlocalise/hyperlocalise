@@ -443,6 +443,44 @@ describe("HubSpot emails", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.email.hubspot > connect.email.hubspot.teammate
+  it(
+    "leaves a copy alone that a teammate changed in HubSpot, also after a push of another language",
+    async () => {
+      const page = getE2ePage();
+      const { project, token, run } = await provisionHubspot(page, [ferryEmail()], {
+        targetLocales: ["fr-FR", "de-DE"],
+        overwriteWhenRemoteNewer: false,
+      });
+      await run();
+      for (const locale of ["fr-FR", "de-DE"]) {
+        await writeApprovedTranslations(project, locale, FRENCH_TEXTS);
+      }
+      expect((await run(push)).output).toMatchObject({ pushHubspotContent: { pushedLocales: 2 } });
+
+      const { id } = (await readHubspotEmails(token))[FERRY_FR]!;
+      await editHubspotEmail(token, id, { preview: "Votre billet, enfin" });
+      await writeApprovedTranslations(project, "de-DE", { [ENGLISH.preview]: "Ihr Ticket" });
+      expect((await run(push)).output).toMatchObject({
+        pushHubspotContent: { pushedLocales: 1, warnings: [] },
+      });
+
+      await writeApprovedTranslations(project, "fr-FR", { [ENGLISH.preview]: "Billet inclus" });
+      const pushed = await run(push);
+      expect(pushed.output, JSON.stringify(pushed)).toMatchObject({
+        pushHubspotContent: {
+          pushedLocales: 0,
+          failedLocales: 0,
+          warnings: [expect.stringContaining("[fr-FR]: left as it is")],
+        },
+      });
+      const emails = await readHubspotEmails(token);
+      expect(hubspotTexts(emails[FERRY_FR]!).preview).toBe("Votre billet, enfin");
+      expect(hubspotTexts(emails["Ferry welcome [de-DE]"]!).preview).toBe("Ihr Ticket");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey connect.email.hubspot > connect.email.hubspot.trouble
   it(
     "waits while HubSpot is busy, finishes a push that failed half way, and says what went wrong",

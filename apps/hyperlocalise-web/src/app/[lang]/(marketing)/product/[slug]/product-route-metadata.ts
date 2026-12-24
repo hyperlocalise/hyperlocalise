@@ -65,8 +65,8 @@ export function getProductRouteMetadata(slug: string, intl: IntlShape) {
         }),
         description: intl.formatMessage({
           defaultMessage:
-            "Publish multilingual pages, then check localisation, search, and AI answers so people can find them in every market.",
-          id: "HdHkhWUK6b",
+            "Publish multilingual pages, then check localisation, search, and AI answer readiness so people can find them in every market.",
+          id: "GcFhI4cHbi",
           description: "Meta description for the Domains product page",
         }),
       };

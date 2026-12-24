@@ -149,7 +149,7 @@ export function DomainResearchShell({
   const showNoLocalesState = isVerified && domain.locales.length === 0 && needsResearch;
 
   return (
-    <PageShell spacing="3u">
+    <PageShell spacing="3u" data-testid="page-domain">
       <DomainPageHeader
         titleVisibility="visible"
         title={domain.domainKey}
@@ -224,16 +224,6 @@ export function DomainResearchShell({
         <DomainResearchContext value={context} key={`${linkedDomainId}-${locale.id}`}>
           {children}
         </DomainResearchContext>
-      ) : locale ? (
-        <DomainResearchEmpty
-          title={<FormattedMessage {...messages.localeEmptyTitle} />}
-          description={
-            <FormattedMessage
-              {...messages.localeEmptyDescription}
-              values={{ locale: locale.label }}
-            />
-          }
-        />
       ) : null}
 
       {canOpenEditLocales && linkedDomain ? (
