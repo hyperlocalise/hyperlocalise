@@ -36,6 +36,10 @@ jobs:
             exit 1
           fi
 
+      - name: Use JDK 21
+        # The runner's default is 17, and Robolectric needs 21 to test Android 16.
+        run: echo "JAVA_HOME=${JAVA_HOME_21_X64}" >> "${GITHUB_ENV}"
+
       - name: Test
         run: ./gradlew testDebugUnitTest
 

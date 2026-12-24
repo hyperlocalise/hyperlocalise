@@ -15,7 +15,7 @@ How to use it: [Android OTA SDK](https://hyperlocalise.dev/platform/developers/o
 
 ## Develop
 
-Needs JDK 17 or later and the Android SDK.
+Needs JDK 21 or later, for the Android 16 tests, and the Android SDK.
 
 ```bash
 ./gradlew testDebugUnitTest      # all tests
