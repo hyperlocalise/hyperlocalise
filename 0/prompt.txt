@@ -1,0 +1,15 @@
+work on hl-1624 tickets and open prs with e2e tests, don't need to run the suites
+
+---
+
+we have mcp
+
+---
+
+<task-notification>
+<task-id>kxafdslnr</task-id>
+<tool-use-id>toolu_01MXn56WQryRsriLQPhVdJj6</tool-use-id>
+<status>killed</status>
+<summary>Task "Claude Browser/browser_batch" was stopped by the user or by the app connected to this session. No result will follow. The MCP server may already have done some of the work, or may still finish it.</summary>
+<note>When told to continue, leave this one off, even if no other work is left. Start it again for a new request that needs it.</note>
+</task-notification>
