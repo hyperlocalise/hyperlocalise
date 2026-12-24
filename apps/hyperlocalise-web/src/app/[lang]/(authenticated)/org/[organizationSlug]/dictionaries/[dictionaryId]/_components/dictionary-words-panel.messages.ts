@@ -15,6 +15,16 @@
 import { defineMessages } from "react-intl";
 
 export const dictionaryWordsPanelMessages = defineMessages({
+  loadFailed: {
+    defaultMessage: "Couldn't load words for {locale}.",
+    id: "97jHIbn5LH",
+    description: "Shown instead of a dictionary's words when they failed to load",
+  },
+  loadMoreFailed: {
+    defaultMessage: "Couldn't load more words for {locale}.",
+    id: "FgTlkeqxec",
+    description: "Shown under the loaded words when the next page of words failed to load",
+  },
   search: {
     defaultMessage: "Search {count, plural, one {# word} other {# words}}",
     id: "lZgRwap7W4",

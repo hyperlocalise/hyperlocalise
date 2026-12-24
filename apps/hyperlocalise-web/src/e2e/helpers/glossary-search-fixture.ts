@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import type { Locator, Page } from "playwright";
+import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
@@ -24,7 +24,6 @@ import {
   type GlossaryTermUsageStatus,
 } from "@/lib/glossary/glossary";
 
-import { openDialog } from "../fixtures/browser";
 import { uiText } from "./ui-text";
 
 /** Results settle after go-svc answers; the first query of a run can be slow. */
@@ -238,41 +237,6 @@ export async function chooseStatusChip(page: Page, status: GlossaryTermUsageStat
     }
     expect(await chip.getAttribute("aria-pressed")).toBe("true");
   }, SETTLED);
-}
-
-/** The Filters toolbar button, whose name gains a count once a filter applies. */
-export function filtersButton(page: Page) {
-  return page
-    .getByTestId("page-glossary")
-    .getByRole("button", { name: new RegExp(`^${escapeRegExp(uiText(messages.filtersButton))}`) });
-}
-
-/** Opens the Filters dialog. */
-export async function openFiltersDialog(page: Page) {
-  return openDialog(page, filtersButton(page), uiText(messages.filtersTitle));
-}
-
-/** Picks a value in one of the Filters dialog's selects, by its label and the option's name. */
-export async function pickFilter(dialog: Locator, label: MessageDescriptor, option: string) {
-  const page = dialog.page();
-  await dialog.getByRole("combobox", { name: uiText(label) }).click();
-  const item = page.getByRole("option", { name: option, exact: true });
-  await item.waitFor({ state: "visible", timeout: 10_000 });
-  await item.click();
-  await item.waitFor({ state: "hidden", timeout: 10_000 });
-}
-
-/** Opens the Filters dialog, picks these values, and applies them. */
-export async function applyFilters(
-  page: Page,
-  choices: readonly { label: MessageDescriptor; option: string }[],
-) {
-  const dialog = await openFiltersDialog(page);
-  for (const { label, option } of choices) {
-    await pickFilter(dialog, label, option);
-  }
-  await dialog.getByRole("button", { name: uiText(messages.filtersApply), exact: true }).click();
-  await dialog.waitFor({ state: "hidden", timeout: 10_000 });
 }
 
 /** The concept search box, opened from its toolbar button if it is closed. */

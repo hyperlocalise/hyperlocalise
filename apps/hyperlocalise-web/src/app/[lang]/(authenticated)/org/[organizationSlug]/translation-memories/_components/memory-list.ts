@@ -37,12 +37,16 @@ export type MemoryListRow = {
   id: string;
   name: string;
   description: string;
+  /** The stored description, empty when there is none. `description` is what the table shows. */
+  descriptionValue: string;
   source: "native" | "external_tms";
   externalProviderKind: ApiMemory["externalProviderKind"];
   externalProjectId: string | null;
   externalMemoryId: string | null;
   localeCoverage: string[];
   localeSummary: string;
+  /** The languages the entries are translated from. Empty for memories of a TMS. */
+  sourceLocales: string[];
   segmentCount: number | null;
   segmentCountLabel: string;
   syncState: string | null;
@@ -131,12 +135,14 @@ export function mapMemoryToListRow(
     name: memory.name,
     description:
       memory.description.trim() || resolveMessage(intl, memoryListMessages.noDescription),
+    descriptionValue: memory.description,
     source: memory.source,
     externalProviderKind: memory.externalProviderKind,
     externalProjectId: memory.externalProjectId,
     externalMemoryId: memory.externalMemoryId,
     localeCoverage: memory.localeCoverage,
     localeSummary: formatLocaleCoverage(memory.localeCoverage, intl),
+    sourceLocales: memory.sourceLocales ?? [],
     segmentCount: memory.segmentCount,
     segmentCountLabel: formatSegmentCount(memory.segmentCount, intl),
     syncState: memory.syncState,
@@ -166,12 +172,14 @@ export function mapLiveTmsProviderMemoryToListRow(
     name: memory.name,
     description:
       memory.description?.trim() || resolveMessage(intl, memoryListMessages.noDescription),
+    descriptionValue: memory.description ?? "",
     source: "external_tms",
     externalProviderKind: providerKind,
     externalProjectId: memory.externalProjectId,
     externalMemoryId: memory.id.split(":").at(-1) ?? memory.id,
     localeCoverage: memory.localeCoverage,
     localeSummary: formatLocaleCoverage(memory.localeCoverage, intl),
+    sourceLocales: [],
     segmentCount: memory.segmentCount,
     segmentCountLabel: formatSegmentCount(memory.segmentCount, intl),
     syncState: null,

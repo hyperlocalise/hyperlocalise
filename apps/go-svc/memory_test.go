@@ -102,6 +102,7 @@ func TestNativeMemoryListEntryDerivedStats(t *testing.T) {
 			ID             string   `json:"id"`
 			SegmentCount   int      `json:"segmentCount"`
 			LocaleCoverage []string `json:"localeCoverage"`
+			SourceLocales  []string `json:"sourceLocales"`
 		} `json:"memories"`
 	}
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
@@ -109,18 +110,22 @@ func TestNativeMemoryListEntryDerivedStats(t *testing.T) {
 	byID := map[string]struct {
 		SegmentCount   int
 		LocaleCoverage []string
+		SourceLocales  []string
 	}{}
 	for _, memory := range body.Memories {
 		byID[memory.ID] = struct {
 			SegmentCount   int
 			LocaleCoverage []string
-		}{memory.SegmentCount, memory.LocaleCoverage}
+			SourceLocales  []string
+		}{memory.SegmentCount, memory.LocaleCoverage, memory.SourceLocales}
 	}
 
 	require.Equal(t, 0, byID[emptyID].SegmentCount)
 	require.Empty(t, byID[emptyID].LocaleCoverage)
+	require.Equal(t, []string{}, byID[emptyID].SourceLocales)
 	require.Equal(t, 5, byID[withEntriesID].SegmentCount)
 	require.Equal(t, []string{"de-DE", "en-US", "fr-FR"}, byID[withEntriesID].LocaleCoverage)
+	require.Equal(t, []string{"en-US", "fr-FR"}, byID[withEntriesID].SourceLocales)
 
 	get := memoryRequest(api, scope, "GET", scope.OrgPath("/translation-memories/"+withEntriesID), "")
 	require.Equal(t, 200, get.Code, get.Body.String())
@@ -585,4 +590,50 @@ func TestMemoryListSearchesNames(t *testing.T) {
 	require.Zero(t, total)
 	_, total = search("?search=")
 	require.Equal(t, 2, total)
+}
+
+func TestPatchMemoryDetails(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	memoryID := scope.MustMemory(t, "", "Product UI")
+	path := scope.OrgPath("/translation-memories/" + memoryID)
+	stored := func() (name, description string) {
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `select name, description from memories where id=$1`, memoryID).Scan(&name, &description))
+		return name, description
+	}
+
+	rec := memoryRequest(api, scope, http.MethodPatch, path, `{"name":"  Product UI strings ","description":"Web app"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	name, description := stored()
+	require.Equal(t, "Product UI strings", name)
+	require.Equal(t, "Web app", description)
+
+	// A field left out keeps its value, and an empty description clears it.
+	rec = memoryRequest(api, scope, http.MethodPatch, path, `{"description":""}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	name, description = stored()
+	require.Equal(t, "Product UI strings", name)
+	require.Empty(t, description)
+
+	rec = memoryRequest(api, scope, http.MethodPatch, path, `{"name":"   "}`)
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+
+	_, err := scope.Pool.Exec(t.Context(), `update memories set source='external_tms' where id=$1`, memoryID)
+	require.NoError(t, err)
+	rec = memoryRequest(api, scope, http.MethodPatch, path, `{"name":"Renamed"}`)
+	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+	name, _ = stored()
+	require.Equal(t, "Product UI strings", name)
+}
+
+func TestPatchMemoryNeedsWriteAccess(t *testing.T) {
+	api, scope := memoryTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product UI")
+	path := scope.OrgPath("/translation-memories/" + memoryID)
+	for _, method := range []string{http.MethodPatch, http.MethodDelete} {
+		rec := memoryRequest(api, scope, method, path, `{"name":"Renamed"}`)
+		require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
+	}
+	var name string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select name from memories where id=$1`, memoryID).Scan(&name))
+	require.Equal(t, "Product UI", name)
 }

@@ -82,6 +82,8 @@ function renderPage(overrides: Partial<Parameters<typeof TranslationMemoriesPage
         isCreating={false}
         onSubmitCreateMemory={vi.fn()}
         onImportMemory={vi.fn()}
+        onRenameMemory={vi.fn()}
+        onDeleteMemory={vi.fn()}
         {...overrides}
       />
     </IntlProvider>

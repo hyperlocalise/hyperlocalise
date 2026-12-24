@@ -172,7 +172,10 @@ func (p *memoryProjectsPayload) normalize() ([]string, error) {
 		}
 		p.Detach[i] = id
 	}
-	ids := make([]string, 0, len(changed)+len(p.Orders))
+	if len(changed) > memoryMaxProjectBatch || len(p.Orders) > memoryMaxProjectBatch {
+		return nil, invalidMemory()
+	}
+	ids := make([]string, 0, memoryMaxProjectBatch)
 	for id := range changed {
 		ids = append(ids, id)
 	}

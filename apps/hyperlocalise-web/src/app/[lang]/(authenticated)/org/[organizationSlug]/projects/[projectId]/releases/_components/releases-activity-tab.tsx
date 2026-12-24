@@ -30,6 +30,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -161,6 +162,9 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
   const dateLabel = formatDateRange(intl, filters.dates);
   const distributionLabel = intl.formatMessage(messages.distributionFilter);
   const personLabel = intl.formatMessage(messages.personFilter);
+  const personOptions = people.map((person) =>
+    personFilterOption({ userId: person.id, name: personName(intl, person) }),
+  );
   const activeFilters: ViewToolbarActiveFilter<FilterField>[] = [
     ...(filters.distributionId
       ? [
@@ -184,6 +188,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
               intl,
               people.find((person) => person.id === filters.actorId) ?? null,
             ),
+            valueIcon: personOptions.find(({ value }) => value === filters.actorId)?.icon,
           },
         ]
       : []),
@@ -244,10 +249,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
                 {
                   id: "actorId",
                   label: personLabel,
-                  options: people.map((person) => ({
-                    value: person.id,
-                    label: personName(intl, person),
-                  })),
+                  options: personOptions,
                 },
               ]}
               selectedValues={{

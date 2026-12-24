@@ -29,6 +29,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
+import { LoadError } from "@/components/ui/load-error";
+import { Rows } from "@/components/ui/layout/rows";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
@@ -58,6 +60,7 @@ export function DictionaryWordsPanel({
   total,
   localeTotal,
   loading,
+  loadError,
   canEdit,
   query,
   sort,
@@ -84,6 +87,13 @@ export function DictionaryWordsPanel({
   /** All words in the locale, ignoring the search. */
   localeTotal: number;
   loading: boolean;
+  /** The last request for words failed. Words that did load stay on show. */
+  loadError: {
+    /** Only a later page failed. */
+    more: boolean;
+    retrying: boolean;
+    onRetry: () => void;
+  } | null;
   canEdit: boolean;
   query: string;
   sort: DictionaryWordSort;
@@ -133,7 +143,24 @@ export function DictionaryWordsPanel({
     setSelected(new Set());
   }
 
-  if (loading) {
+  const errorRow = (frame: "none" | "outline") =>
+    loadError ? (
+      <LoadError
+        size="compact"
+        frame={frame}
+        title={
+          <FormattedMessage
+            {...(loadError.more ? messages.loadMoreFailed : messages.loadFailed)}
+            values={{ locale }}
+          />
+        }
+        retrying={loadError.retrying}
+        onRetry={loadError.onRetry}
+      />
+    ) : null;
+
+  // A long list keeps its search and sort while it loads, so typing is not interrupted.
+  if (loading && !showTable) {
     return (
       <Box overflow="hidden" borderRadius="panel" border="standard">
         <Box border="bottom" background="muted" paddingX="1.5u" paddingY="1u">
@@ -148,6 +175,10 @@ export function DictionaryWordsPanel({
         </div>
       </Box>
     );
+  }
+
+  if (loadError && words.length === 0 && !showTable) {
+    return errorRow("outline");
   }
 
   if (localeTotal === 0 && !searching) {
@@ -213,7 +244,7 @@ export function DictionaryWordsPanel({
         textSize="xsmall"
         textTone="subtle"
       >
-        {hasMore ? (
+        {hasMore && !loadError?.more ? (
           <Button
             type="button"
             variant="link"
@@ -231,6 +262,13 @@ export function DictionaryWordsPanel({
           {...messages.showing}
           values={{ shown: intl.formatNumber(words.length), total: intl.formatNumber(total) }}
         />
+      </Box>
+    ) : null;
+
+  const errorFooter =
+    loadError && words.length > 0 ? (
+      <Box border="top" paddingX="1.5u">
+        {errorRow("none")}
       </Box>
     ) : null;
 
@@ -262,6 +300,7 @@ export function DictionaryWordsPanel({
           ))}
         </ul>
         {footer}
+        {errorFooter}
       </Box>
     );
   }
@@ -311,7 +350,9 @@ export function DictionaryWordsPanel({
         </DropdownMenu>
         <Text tagName="span" size="xsmall" tone="subtle">
           {searching
-            ? intl.formatMessage(messages.matchCount, { count: total })
+            ? loading || (loadError && words.length === 0)
+              ? null
+              : intl.formatMessage(messages.matchCount, { count: total })
             : intl.formatMessage(messages.localeWordCount, { count: localeTotal, locale })}
         </Text>
       </Box>
@@ -393,7 +434,19 @@ export function DictionaryWordsPanel({
         </Box>
       ) : null}
 
-      {words.length === 0 ? (
+      {loading ? (
+        <Rows spacing="0" dividers>
+          {Array.from({ length: 6 }, (_, index) => (
+            <Box key={index} paddingX="1.5u" paddingY="1.5u">
+              <Skeleton height={3.5} width={32} />
+            </Box>
+          ))}
+        </Rows>
+      ) : loadError && words.length === 0 ? (
+        <Box paddingX="1.5u" paddingY="1u">
+          {errorRow("none")}
+        </Box>
+      ) : words.length === 0 ? (
         <Box
           tagName="p"
           paddingX="2u"
@@ -498,6 +551,7 @@ export function DictionaryWordsPanel({
       )}
 
       {footer}
+      {errorFooter}
     </Box>
   );
 }

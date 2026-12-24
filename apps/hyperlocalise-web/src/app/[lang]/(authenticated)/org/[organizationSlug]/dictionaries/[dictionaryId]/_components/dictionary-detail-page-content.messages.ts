@@ -86,17 +86,6 @@ export const dictionaryDetailMessages = defineMessages({
     id: "iDirbS65Em",
     description: "Button to delete the current dictionary",
   },
-  confirmDeleteDictionaryTitle: {
-    defaultMessage: "Delete this dictionary?",
-    id: "GutPXDHoRd",
-    description: "Title of the dictionary deletion confirmation dialog",
-  },
-  confirmDeleteDictionaryDescription: {
-    defaultMessage:
-      "This permanently deletes {dictionaryName} and all of its accepted words. This action cannot be undone.",
-    id: "keB6ISfBZ6",
-    description: "Description of the dictionary deletion confirmation dialog",
-  },
   deleteDictionaryFailed: {
     defaultMessage: "Unable to delete dictionary",
     id: "46YLTYWLk2",
@@ -106,11 +95,6 @@ export const dictionaryDetailMessages = defineMessages({
     defaultMessage: "Dictionary deleted",
     id: "Nfgyq1HnJz",
     description: "Toast after a dictionary is deleted successfully",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "bAcsTcwDMg",
-    description: "Button to dismiss the dictionary deletion confirmation dialog",
   },
   localeHelp: {
     defaultMessage: "Choose the locale to view or manage its words.",

@@ -33,7 +33,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -69,7 +68,7 @@ import { TmEntryListToolbar } from "./tm-entry-list-toolbar";
 import {
   buildTmEntryLocaleOptions,
   canGoToPreviousTmEntryPage,
-  getActiveTmEntryFilterChips,
+  hasTmEntryListFilters,
   readTmEntryScrollOffset,
   tmEntryCursorStackStorageKey,
   tmEntryListFilterKey,
@@ -95,35 +94,13 @@ import {
   tmEntryReviewSummaryQueryKey,
   type TmEntryBulkTarget,
 } from "./tm-entry-review";
+import { TmEntryReviewBadge } from "./tm-entry-review-state";
 import { useTmEntryListUrlState } from "./use-tm-entry-list-url-state";
 import { TranslationMemoryDetailStore } from "../store/translation-memory-detail-store";
 import { useOptionalTranslationMemoryDetailStore } from "../store/translation-memory-detail-store-context";
 
 // How many selected entries the delete dialog lists before summarising the rest.
 const DELETE_PREVIEW_LIMIT = 3;
-
-function reviewBadge(intl: IntlShape, status: MemoryEntryRecord["reviewStatus"]) {
-  switch (status) {
-    case "approved":
-      return (
-        <Badge intent="success" appearance="muted">
-          {intl.formatMessage(messages.reviewApproved)}
-        </Badge>
-      );
-    case "rejected":
-      return (
-        <Badge intent="destructive" appearance="muted">
-          {intl.formatMessage(messages.reviewRejected)}
-        </Badge>
-      );
-    default:
-      return (
-        <Badge intent="neutral" appearance="muted">
-          {intl.formatMessage(messages.reviewPending)}
-        </Badge>
-      );
-  }
-}
 
 function originLabel(intl: IntlShape, provenance: MemoryEntryRecord["provenance"]) {
   switch (provenance) {
@@ -174,7 +151,6 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   canEdit,
   canReview = false,
   canBulkDelete = false,
-  canManageMemories = false,
   onDeleteEntry,
   isDeleting = false,
   emptyActions,
@@ -187,7 +163,6 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   canEdit: boolean;
   canReview?: boolean;
   canBulkDelete?: boolean;
-  canManageMemories?: boolean;
   onDeleteEntry?: (entryId: string) => void;
   isDeleting?: boolean;
   emptyActions?: ReactNode;
@@ -322,7 +297,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const total = entriesQuery.data?.total ?? 0;
   const hasMore = entriesQuery.data?.pagination.hasMore ?? Boolean(entriesQuery.data?.nextCursor);
   const selectedEntry = entries.find((entry) => entry.id === state.entry) ?? null;
-  const hasFilters = getActiveTmEntryFilterChips(state).length > 0;
+  const hasFilters = hasTmEntryListFilters(state);
   const visibleEntryIds = entries.map((entry) => entry.id);
   const selectedVisibleEntries = entries.filter((entry) => selectedEntryIds.includes(entry.id));
   const selectedVisibleIds = selectedVisibleEntries.map((entry) => entry.id);
@@ -565,6 +540,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       </Row>
 
       <TmEntryListToolbar
+        organizationSlug={organizationSlug}
         state={state}
         searchDraft={searchDraft}
         localeOptions={localeOptions}
@@ -897,7 +873,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                     <TableCell overflow="anywhere">{entry.targetText}</TableCell>
                     <TableCell>
                       <Rows spacing="0.25u" alignX="start">
-                        {reviewBadge(intl, entry.reviewStatus)}
+                        <TmEntryReviewBadge status={entry.reviewStatus} />
                         <TypographyP size="xsmall" tone="subtle">
                           {originLabel(intl, entry.provenance)}
                         </TypographyP>
@@ -1134,7 +1110,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         memoryId={memoryId}
         entryId={state.entry ?? null}
         localeCoverage={localeCoverage}
-        canManageMemories={canManageMemories}
+        canEdit={canEdit}
+        canReview={canReview}
         open={Boolean(state.entry)}
         startInEditMode={startInEditMode}
         onOpenChange={(nextOpen) => {

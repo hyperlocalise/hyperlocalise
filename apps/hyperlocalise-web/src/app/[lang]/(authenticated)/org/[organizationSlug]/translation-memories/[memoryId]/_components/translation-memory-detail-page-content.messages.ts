@@ -243,35 +243,14 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "lZst8aPnNu",
     description: "Menu item that opens the projects using a translation memory",
   },
+  editDetails: {
+    defaultMessage: "Edit details",
+    id: "LXuBg5ynr7",
+    description: "Menu item that edits the name and description of a translation memory",
+  },
   deleteMemory: {
     defaultMessage: "Delete memory",
-    id: "E7y8jtjVUR",
-    description: "Menu item and confirm button that delete a translation memory",
-  },
-  confirmDeleteMemoryTitle: {
-    defaultMessage: "Delete this translation memory?",
-    id: "mTFS3bx9ZS",
-    description: "Title of the dialog that confirms deleting a translation memory",
-  },
-  confirmDeleteMemoryDescription: {
-    defaultMessage:
-      "{memoryName} and its {count, plural, one {# entry} other {# entries}} will be deleted, and projects will stop using it. This cannot be undone.",
-    id: "YDCJe/+V44",
-    description: "Body of the dialog that confirms deleting a translation memory",
-  },
-  cancelDeleteMemory: {
-    defaultMessage: "Cancel",
-    id: "JxDIcADEGb",
-    description: "Button that closes the delete translation memory dialog without deleting",
-  },
-  memoryDeleted: {
-    defaultMessage: "Translation memory deleted",
-    id: "dTpPiEXj9E",
-    description: "Toast after a translation memory is deleted",
-  },
-  deleteMemoryFailed: {
-    defaultMessage: "Unable to delete translation memory",
-    id: "NgR2pR+0+a",
-    description: "Fallback error when deleting a translation memory fails",
+    id: "ChQpbSVpIW",
+    description: "Menu item that deletes a translation memory",
   },
 });

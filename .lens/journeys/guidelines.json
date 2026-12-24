@@ -85,8 +85,7 @@
             {
               "id": "guide.follow.image",
               "title": "Also the text in an image",
-              "who": "Manager",
-              "missing": "No test translates an image with a guideline."
+              "who": "Manager"
             }
           ]
         },

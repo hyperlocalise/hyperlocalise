@@ -542,9 +542,9 @@ func (api *memoryAPI) rejectMemoryAction(ctx context.Context, actor memoryActor,
 	return err
 }
 
-// attachNativeMemoryEntryStats sets the entry count and languages of each native memory. A memory can
-// have millions of entries but few language pairs, so it reads the entries once, grouped by pair, and
-// takes both from the pairs.
+// attachNativeMemoryEntryStats sets the entry count, languages, source languages and main source
+// language of each native memory. A memory can have millions of entries but few language pairs, so
+// it reads the entries once, grouped by pair, and takes them all from the pairs.
 func (api *memoryAPI) attachNativeMemoryEntryStats(ctx context.Context, records []memoryRecord) error {
 	nativeIDs := make([]string, 0, len(records))
 	limits := map[string][]string{}
@@ -562,8 +562,11 @@ func (api *memoryAPI) attachNativeMemoryEntryStats(ctx context.Context, records 
 
 	countByMemory := make(map[string]int, len(nativeIDs))
 	localeCoverageByMemory := make(map[string][]string, len(nativeIDs))
+	sourceLocalesByMemory := make(map[string][]string, len(nativeIDs))
+	sourceLocaleByMemory := make(map[string]string, len(nativeIDs))
 	for _, id := range nativeIDs {
 		countByMemory[id] = 0
+		sourceLocalesByMemory[id] = []string{}
 		localeCoverageByMemory[id] = []string{}
 	}
 
@@ -576,7 +579,9 @@ func (api *memoryAPI) attachNativeMemoryEntryStats(ctx context.Context, records 
 		)
 		select p.memory_id,
 			(sum(p.entries) filter (where l.is_source))::int,
-			coalesce(array_agg(distinct l.locale order by l.locale) filter (where l.locale <> ''), '{}'::text[])
+			coalesce(array_agg(distinct l.locale order by l.locale) filter (where l.locale <> ''), '{}'::text[]),
+			coalesce(array_agg(distinct l.locale order by l.locale) filter (where l.is_source and l.locale <> ''), '{}'::text[]),
+			(array_agg(p.source_locale order by p.entries desc, p.source_locale) filter (where l.is_source))[1]
 		from locale_pairs p
 		cross join lateral (values (p.source_locale, true), (p.target_locale, false)) l(locale, is_source)
 		where not $2::jsonb ? p.memory_id::text or $2::jsonb->(p.memory_id::text) ? p.target_locale
@@ -588,15 +593,18 @@ func (api *memoryAPI) attachNativeMemoryEntryStats(ctx context.Context, records 
 	for rows.Next() {
 		var memoryID string
 		var count int
-		var localeCoverage []string
-		if scanErr := rows.Scan(&memoryID, &count, &localeCoverage); scanErr != nil {
+		var localeCoverage, sourceLocales []string
+		var sourceLocale string
+		if scanErr := rows.Scan(&memoryID, &count, &localeCoverage, &sourceLocales, &sourceLocale); scanErr != nil {
 			return scanErr
 		}
 		countByMemory[memoryID] = count
+		sourceLocaleByMemory[memoryID] = sourceLocale
 		if localeCoverage == nil {
 			localeCoverage = []string{}
 		}
 		localeCoverageByMemory[memoryID] = localeCoverage
+		sourceLocalesByMemory[memoryID] = sourceLocales
 	}
 	if err := rows.Err(); err != nil {
 		return err
@@ -609,6 +617,8 @@ func (api *memoryAPI) attachNativeMemoryEntryStats(ctx context.Context, records 
 		count := countByMemory[records[i].ID]
 		records[i].SegmentCount = &count
 		records[i].LocaleCoverage = localeCoverageByMemory[records[i].ID]
+		records[i].SourceLocales = sourceLocalesByMemory[records[i].ID]
+		records[i].SourceLocale = optionalNonEmpty(sourceLocaleByMemory[records[i].ID])
 	}
 	return nil
 }
