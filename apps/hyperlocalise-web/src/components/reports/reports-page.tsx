@@ -39,6 +39,7 @@ import { CostsTab } from "./costs-tab";
 import { ManageRatesSheet } from "./manage-rates-sheet";
 import { ReportEmailsButton } from "./report-emails-dialog";
 import { isReportEmailReport } from "./report-email-view";
+import { ReportSavedViews } from "./report-saved-views";
 import { ReportLoadFailed } from "./report-section";
 import { ReportsFilterBar } from "./reports-filter-bar";
 import { chosenRateCard } from "./use-reports-filters";
@@ -223,28 +224,37 @@ export function ReportsPage({
           ) : null}
         </Rows>
         <TabsContent value={group} spacing="3u">
-          <ReportsFilterBar
-            organizationSlug={organizationSlug}
-            tab={tab}
-            state={effective}
-            settings={data}
-            fixedProjectId={projectId}
-            onChange={update}
-            onOpenRates={() => setRatesOpen(true)}
-            leading={
-              groupTabs.length > 1 ? (
-                <ReportViewPills
-                  label={intl.formatMessage(messages.viewsLabel)}
-                  value={tab}
-                  options={groupTabs.map((value) => ({
-                    value,
-                    label: intl.formatMessage(TAB_LABELS[value]),
-                  }))}
-                  onChange={(value) => update({ tab: value })}
-                />
-              ) : null
-            }
-          />
+          <Rows spacing="1.5u">
+            <ReportSavedViews
+              organizationSlug={organizationSlug}
+              tabs={tabs}
+              fixedProjectId={projectId}
+              state={effective}
+              onOpen={updateUrl}
+            />
+            <ReportsFilterBar
+              organizationSlug={organizationSlug}
+              tab={tab}
+              state={effective}
+              settings={data}
+              fixedProjectId={projectId}
+              onChange={update}
+              onOpenRates={() => setRatesOpen(true)}
+              leading={
+                groupTabs.length > 1 ? (
+                  <ReportViewPills
+                    label={intl.formatMessage(messages.viewsLabel)}
+                    value={tab}
+                    options={groupTabs.map((value) => ({
+                      value,
+                      label: intl.formatMessage(TAB_LABELS[value]),
+                    }))}
+                    onChange={(value) => update({ tab: value })}
+                  />
+                ) : null
+              }
+            />
+          </Rows>
           <Box key={tab}>{report(tab)}</Box>
         </TabsContent>
       </Tabs>

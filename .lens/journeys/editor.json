@@ -412,20 +412,17 @@
             {
               "id": "editor.offline.approve",
               "title": "Approve and comment without a connection",
-              "who": "Translator",
-              "missing": "No test. Only its parts are tested on their own."
+              "who": "Translator"
             },
             {
               "id": "editor.offline.closed",
               "title": "Close the tab before it is sent, and open the file again",
-              "who": "Translator",
-              "missing": "No test. Only its parts are tested on their own."
+              "who": "Translator"
             },
             {
               "id": "editor.offline.clash",
               "title": "Someone else changed the same string meanwhile",
-              "who": "Translator",
-              "missing": "No test. Only its parts are tested on their own."
+              "who": "Translator"
             },
             {
               "id": "editor.offline.refused",

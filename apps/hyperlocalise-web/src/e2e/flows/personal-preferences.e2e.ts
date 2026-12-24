@@ -15,6 +15,7 @@ import type { Locator, Page, Route } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
 import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
 import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
@@ -32,6 +33,7 @@ import type { AppLocale } from "@/lib/app-i18n/locales";
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -257,7 +259,7 @@ describe("personal preferences", () => {
       });
       await typedDate.fill("2031-01-08");
       await typedDate.press("Enter");
-      await expectToast(page, uiText(nativeJobDueDateFieldMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect((await readJob(jobId)).dueAt?.toISOString()).toBe("2031-01-09T10:59:59.000Z");
       }, SAVED);

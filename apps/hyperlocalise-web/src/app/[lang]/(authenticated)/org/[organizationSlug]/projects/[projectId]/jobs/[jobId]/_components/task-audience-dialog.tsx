@@ -85,6 +85,7 @@ export function TaskAudienceDialog({
   jobId,
   initial,
   queryKey,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -97,6 +98,8 @@ export function TaskAudienceDialog({
     audience: Array<{ kind: "user" | "team"; id: string; roles: string[] | null }>;
   };
   queryKey: readonly unknown[];
+  /** Runs once the page has the new audience. */
+  onSaved: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -160,10 +163,10 @@ export function TaskAudienceDialog({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.saved));
       onOpenChange(false);
       await queryClient.invalidateQueries({ queryKey });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      onSaved();
     },
     onError: (error) => {
       toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));

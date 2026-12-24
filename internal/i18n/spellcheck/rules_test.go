@@ -55,6 +55,9 @@ func TestIsCorrect(t *testing.T) {
 		{name: "Portuguese variant spelling", locale: "pt-PT", target: "registro API", source: "registro API", lists: map[string][]string{"pt-PT": {"registo"}, "pt-BR": {"registro", "API"}, "en-US": {"API"}}, want: []string{"registro"}},
 		{name: "typographic apostrophe", locale: "it-IT", target: "dell’area dell’arae", lists: map[string][]string{"it-IT": {"dell'area"}}, want: []string{"dell’arae"}},
 		{name: "article before a source word", locale: "it-IT", target: "l’app Dell'app dell’appp del'app", source: "App", want: []string{"dell’appp", "del'app"}},
+		{name: "Catalan article before a source word", locale: "ca-ES", target: "l'app D’API x'app l'appp", source: "App API", want: []string{"x'app", "l'appp"}},
+		{name: "Catalan l·l", locale: "ca-ES", target: "instal·lació COL·LECCIÓ instaŀlació instal·lacio", lists: map[string][]string{"ca-ES": {"instal·lació", "COL·LECCIÓ"}}, want: []string{"instal·lacio"}},
+		{name: "list of a language for a tag without a region", locale: "sr", target: "курзор kurzor kurzorr", want: []string{"kurzorr"}},
 		{name: "apostrophe without a source word", locale: "en-US", target: "wouldn'd", lists: map[string][]string{"en-US": {"wouldn", "d"}}, want: []string{"wouldn'd"}},
 		{name: "hyphenated words", locale: "de-DE", target: "API-Zugriff API-Zugrif Glossar-Import", source: "API", lists: map[string][]string{"de-DE": {"Zugriff", "Glossar", "Import"}}, want: []string{"API-Zugrif"}},
 		{name: "Vietnamese tone styles", locale: "vi-VN", target: "hóa Khóa HỦY hoá", lists: map[string][]string{"vi-VN": {"hoá", "Khoá", "HUỶ"}}},
@@ -110,6 +113,7 @@ func TestIsCorrectLooksUpTheSameWordsForEveryAnswer(t *testing.T) {
 		{"it-IT", "dell’add-on", "Add-on"},
 		{"vi-VN", "tự-hóa", ""},
 		{"id-ID", "Masukkan-API", "API"},
+		{"ca-ES", "l'instaŀlador-API", "API"},
 		{"tr-TR", "Docker'daki", "Docker"},
 		{"ms-MY", "Padamkannya", ""},
 		{"hi-IN", "अनुमतियाँ", ""},
@@ -149,4 +153,6 @@ func TestRegistrySiblings(t *testing.T) {
 	require.Equal(t, []string{"en-AU", "en-US"}, registry.Siblings("en-IN"))
 	require.Equal(t, []string{"en-AU", "en-GB"}, registry.Siblings("en"))
 	require.Equal(t, []string{"es-AR", "es-ES"}, registry.Siblings("es-419"))
+	require.Empty(t, registry.Siblings("sr-RS"), "Latin letters are no spelling variant of Cyrillic")
+	require.Empty(t, registry.Siblings("sr-Latn-RS"))
 }

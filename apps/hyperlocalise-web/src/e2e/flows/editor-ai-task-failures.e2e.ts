@@ -34,6 +34,7 @@ import { AI_FEATURES_REQUIRED_CODE, AI_FEATURES_REQUIRED_MESSAGE } from "@/lib/b
 import { db, schema } from "@/lib/database/client";
 import { keyJobSelectionMessages } from "@/lib/projects/jobs/key-job";
 
+import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, loginWithRole, useE2eBrowser } from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { setWorkspacePlan } from "../helpers/billing";
@@ -318,7 +319,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
         await openJobPage(page, project, jobId);
         await expectFailureNotice(page, jobFailureCodeMessages.modelRateLimited);
         await jobButton(page, nativeJobDetailContentMessages.retryJob).first().click();
-        await expectToast(page, uiText(nativeJobDetailContentMessages.jobQueuedForRetry));
+        await waitForDone(page, nativeJobDetailContentMessages.jobQueuedForRetry);
 
         await vi.waitFor(async () => {
           expect(await readJob(jobId)).toMatchObject({ status: "succeeded", lastError: null });

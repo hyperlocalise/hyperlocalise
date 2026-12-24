@@ -15,6 +15,7 @@ import { CalendarBlankIcon, UserIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { UrgentIcon } from "@/components/ui/app-icons";
+import { WithFailureNotice } from "@/components/ui/failure-notice";
 import {
   StatusIcon,
   StatusPanelControl,
@@ -41,6 +42,8 @@ export type JobPropertiesGroupProps = {
   statusLabel: string;
   /** What the person may do to change the status. Without any, it is plain text. */
   statusActions?: readonly JobStatusAction[];
+  /** The `markAt()` of `useDoneMark`, for what those actions did. */
+  statusDone?: ReactNode;
   assignee: JobPanelField | null;
   /** What the assignee does right now, such as "Translating". */
   assigneeDetail?: ReactNode;
@@ -72,6 +75,7 @@ export function JobPropertiesGroup({
   statusIcon,
   statusLabel,
   statusActions = [],
+  statusDone,
   assignee,
   assigneeDetail,
   dueDate,
@@ -83,15 +87,17 @@ export function JobPropertiesGroup({
     <StatusPanelGroup title={intl.formatMessage(jobDetailViewMessages.propertiesHeading)}>
       {statusActions.length > 0 ? (
         <StatusPanelControl>
-          <JobStatusControl
-            statusLabel={statusLabel}
-            icon={<StatusIcon status={statusIcon} size="small" />}
-            actions={statusActions}
-            disabled={disabled}
-          />
+          <WithFailureNotice notice={null} done={statusDone}>
+            <JobStatusControl
+              statusLabel={statusLabel}
+              icon={<StatusIcon status={statusIcon} size="small" />}
+              actions={statusActions}
+              disabled={disabled}
+            />
+          </WithFailureNotice>
         </StatusPanelControl>
       ) : (
-        <StatusPanelRow status={statusIcon} label={statusLabel} />
+        <StatusPanelRow status={statusIcon} label={statusLabel} detail={statusDone} />
       )}
       <FieldRow
         field={assignee}

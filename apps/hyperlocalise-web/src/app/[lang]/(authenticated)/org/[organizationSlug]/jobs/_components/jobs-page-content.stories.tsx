@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { http, HttpResponse } from "msw";
-import { expect, fn, screen, within } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { type JobRow } from "./job-row";
 import { JobsPageStore } from "./jobs-page-store";
@@ -494,5 +494,36 @@ export const SelectedRowsNotUpdated: Story = {
     await expect(await bar.findByRole("alert")).toHaveTextContent(
       "Couldn't update the selected jobs",
     );
+  },
+};
+
+/** Two jobs changed and one could not: the bar says so, and the one left stays selected. */
+export const SelectedRowsPartlyUpdated: Story = {
+  ...SelectedRows,
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("*/v1/orgs/:organizationSlug/jobs/bulk", async ({ request }) => {
+          const { jobIds } = (await request.json()) as { jobIds: string[] };
+          return HttpResponse.json({
+            jobs: jobIds.map((id, index) =>
+              index === 0
+                ? { id, outcome: "failed", error: "job_action_unavailable" }
+                : { id, outcome: "updated" },
+            ),
+          });
+        }),
+      ],
+    },
+  },
+  play: async (context) => {
+    await SelectedRows.play?.(context);
+    const { canvas, userEvent } = context;
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await userEvent.click(bar.getByRole("button", { name: "Urgent" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Mark as urgent" }));
+    await waitFor(() => expect(bar.getByText("2 jobs updated")).toBeVisible());
+    await expect(bar.getByText(/couldn't take this change and is still selected/)).toBeVisible();
+    await expect(bar.getByText("1 selected")).toBeVisible();
   },
 };

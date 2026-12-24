@@ -171,30 +171,20 @@ export const contentEditorImportDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Re-import a CSV, DOCX, TMX, XLF, XLIFF, or XLSX file exported from this queue to apply tag and translation fixes for {locale}. Matching keys are updated. Empty targets are skipped.",
-    id: "FVkhHLajcl",
+      "Updates the {locale} translations of this queue from a file you exported here. Keys are matched, and empty translations are skipped.",
+    id: "Xx9Wvvdjm9",
     description:
       "Description of the Content Editor bilingual import dialog. {locale} is the current target locale",
   },
-  fileLabel: {
-    defaultMessage: "Bilingual file",
-    id: "EOTMIMF/c9",
-    description: "Label for the bilingual file picker in the import dialog",
+  fileTypes: {
+    defaultMessage: "CSV, DOCX, TMX, XLIFF or XLSX",
+    id: "uMrQhlHLOT",
+    description: "Hint in the drop area of the bilingual import dialog: the file types it takes",
   },
-  chooseFile: {
-    defaultMessage: "Choose file",
-    id: "MyCHJKVL+S",
-    description: "Button that opens the bilingual file picker",
-  },
-  noFileSelected: {
-    defaultMessage: "No file selected",
-    id: "14fjm7KS5p",
-    description: "Placeholder when no bilingual file has been chosen",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "/846Cme9F7",
-    description: "Closes the bilingual import dialog without uploading",
+  done: {
+    defaultMessage: "Done",
+    id: "+JINYR1SI1",
+    description: "Button that closes the bilingual import dialog once it lists what was imported",
   },
   import: {
     defaultMessage: "Import",

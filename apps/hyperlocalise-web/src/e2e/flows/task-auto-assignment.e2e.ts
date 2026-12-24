@@ -18,6 +18,7 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
@@ -27,19 +28,14 @@ import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
+import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
 import { shareProjectWithPerson } from "../helpers/access-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import {
-  expectToast,
-  jobButton,
-  readJob,
-  uploadSources,
-  type SourceFile,
-} from "../helpers/job-page-fixture";
+import { jobButton, readJob, uploadSources, type SourceFile } from "../helpers/job-page-fixture";
 import {
   addTeammate,
   applyTemplate,
@@ -365,9 +361,9 @@ describe("a task given out automatically", () => {
       await switchTo(page, ana);
       await openTask(page, project, task);
       await jobButton(page, taskAnswerMessages.accept).click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(taskAnswerMessages.accepted));
+      await waitForDone(page, taskAnswerMessages.accepted);
       await jobButton(page, jobMessages.releaseTask).click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(jobMessages.taskReleased));
+      await waitForDoneOrToast(page, jobMessages.taskReleased);
       await expectOwner(task, ben);
       await announceChanges([task]);
       await expectNotices(project, task, [assigned(ana), assigned(ben)]);
@@ -499,7 +495,7 @@ describe("who a task is offered to", () => {
       await dialog
         .getByRole("button", { name: uiText(taskAudienceDialogMessages.save), exact: true })
         .click();
-      await expectToast(page, uiText(taskAudienceDialogMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
 
       await announceChanges([task]);
       await expectNotices(project, task, [available(ana)]);

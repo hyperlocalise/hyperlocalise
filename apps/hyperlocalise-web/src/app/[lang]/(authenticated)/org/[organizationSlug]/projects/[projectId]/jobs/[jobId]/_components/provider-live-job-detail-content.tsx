@@ -132,13 +132,14 @@ export function ProviderLiveJobDetailContent({
         onDelete={canDeleteJob ? () => setDeleteDialogOpen(true) : undefined}
         isDeleting={deleteJob.isPending}
         showComments={showComments}
-        renderDescriptionField={({ description, editable }) => (
+        renderDescriptionField={({ description, editable, onSaved }) => (
           <ProviderJobDescriptionField
             organizationSlug={organizationSlug}
             encodedJobId={jobId}
             description={description}
             editable={editable}
             queryKey={jobQueryKey}
+            onSaved={onSaved}
           />
         )}
         renderFilesSection={({

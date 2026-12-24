@@ -625,7 +625,6 @@ describe("CreateJobDialog", () => {
     });
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    expect(apiMocks.toastSuccess).toHaveBeenCalledWith("Job created");
   });
 
   it("carries on after a file fails and keeps only that file selected", async () => {
@@ -676,9 +675,9 @@ describe("CreateJobDialog", () => {
     finishFirst(jsonResponse({ job: { id: "job_home" } }, 201));
 
     await waitFor(() =>
-      expect(apiMocks.toastInfo).toHaveBeenCalledWith(
-        "Stopped. 1 of 2 jobs created. 1 file without a job is still selected.",
-      ),
+      expect(
+        screen.getByText("Stopped. 1 of 2 jobs created. 1 file without a job is still selected."),
+      ).toBeVisible(),
     );
     expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(1);
   });
@@ -725,7 +724,6 @@ describe("CreateJobDialog", () => {
       kind: "translation",
       description: "Ship the homepage first.",
     });
-    await waitFor(() => expect(apiMocks.toastSuccess).toHaveBeenCalledWith("2 jobs created"));
   });
 
   it("says so when Crowdin made only some of the jobs", async () => {
@@ -884,7 +882,6 @@ describe("CreateJobDialog", () => {
         "2 strings were left out: they are already in open tasks.",
       ),
     );
-    expect(apiMocks.toastSuccess).toHaveBeenCalledWith("Job created");
   });
 
   it("refuses a proofreader who also translates the files, before making anything", async () => {
@@ -1113,7 +1110,6 @@ describe("CreateJobDialog", () => {
     expect(applyCall?.[3]).toEqual({
       idempotencyKey: expect.stringMatching(/^create-job:/),
     });
-    expect(apiMocks.toastSuccess).toHaveBeenCalledWith("2 jobs created");
   });
 
   it("makes every job for the branch it was opened on", async () => {
@@ -1191,7 +1187,6 @@ describe("CreateJobDialog", () => {
       after: "job_native_1",
       revision: 2,
     });
-    expect(apiMocks.toastSuccess).toHaveBeenCalledWith("3 jobs created");
   });
 
   it("starts with the project's due date only while that is ahead", async () => {

@@ -41,7 +41,8 @@ import {
   type TranslationImportCase,
   UNFINISHED_PO,
 } from "../helpers/translation-import-files";
-import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
+import { chooseProperty, propertyField } from "../helpers/property-menu";
+import { languageNameText, uiPattern, uiText } from "../helpers/ui-text";
 
 /**
  * Imports finished translations from another tool with **Import translations**, one case for each
@@ -101,7 +102,7 @@ async function openImportDialog(
   await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.importTranslations);
   const dialog = page.getByRole("dialog", { name: uiText(importTranslationsDialogMessages.title) });
   await dialog.waitFor({ state: "visible" });
-  await dialog.locator('input[type="file"]').setInputFiles({
+  await dialog.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
     name: filename,
     mimeType: "application/octet-stream",
     buffer: Buffer.from(content),
@@ -111,26 +112,25 @@ async function openImportDialog(
 }
 
 function localeSelect(dialog: Locator) {
-  return dialog.getByRole("combobox", {
-    name: uiText(importTranslationsDialogMessages.targetLocaleLabel),
-  });
+  return propertyField(dialog, uiText(importTranslationsDialogMessages.targetLocaleLabel));
 }
 
 async function chooseLocale(dialog: Locator, locale: string) {
-  await localeSelect(dialog).click();
-  await dialog
-    .page()
-    .getByRole("option", { name: languageOptionText(locale), exact: true })
-    .click();
-  await localeSelect(dialog).filter({ hasText: locale }).waitFor({ state: "visible" });
+  await chooseProperty(
+    dialog,
+    uiText(importTranslationsDialogMessages.targetLocaleLabel),
+    languageNameText(locale),
+  );
+}
+
+function importButton(dialog: Locator) {
+  return dialog.getByRole("button", {
+    name: uiText(importTranslationsDialogMessages.importFiles, { count: 1 }),
+  });
 }
 
 async function startImport(dialog: Locator) {
-  await dialog
-    .getByRole("button", {
-      name: uiText(importTranslationsDialogMessages.importFiles, { count: 1 }),
-    })
-    .click();
+  await importButton(dialog).click();
 }
 
 /** Waits for the dialog to say how the import ended and returns it. */
@@ -258,10 +258,10 @@ describe("choosing the language and format of a translated file", () => {
         .filter({ hasText: uiText(importTranslationsDialogMessages.chooseLocale) })
         .waitFor({ state: "visible" });
 
-      await startImport(dialog);
       await dialog
-        .getByText(uiText(importTranslationsDialogMessages.fixRowsFirst))
+        .getByText(uiText(importTranslationsDialogMessages.needsLocale))
         .waitFor({ state: "visible" });
+      expect(await importButton(dialog).isDisabled()).toBe(true);
       expect(await readTranslations(project.projectId, FRENCH)).toEqual({});
 
       await chooseLocale(dialog, FRENCH);
@@ -286,7 +286,7 @@ describe("choosing the language and format of a translated file", () => {
       });
       await localeSelect(dialog)
         .filter({
-          hasText: uiText(importTranslationsDialogMessages.localeFromFile, { locale: FRENCH }),
+          hasText: languageNameText(FRENCH),
         })
         .waitFor({ state: "visible" });
     },
@@ -308,10 +308,7 @@ describe("choosing the language and format of a translated file", () => {
         .getByText(uiPattern(importTranslationsDialogMessages.formatMismatch))
         .waitFor({ state: "visible" });
       await chooseLocale(dialog, FRENCH);
-      await startImport(dialog);
-      await dialog
-        .getByText(uiText(importTranslationsDialogMessages.fixFormatFirst))
-        .waitFor({ state: "visible" });
+      expect(await importButton(dialog).isDisabled()).toBe(true);
 
       const auth = await captureGoSvcAuth(
         page,

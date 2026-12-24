@@ -102,7 +102,7 @@ describe("Translated by queue filter", () => {
     await openTranslatedBy();
 
     expect(await screen.findByRole("menuitemradio", { name: "Ada Lovelace" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitemradio", { name: "Agent" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitemradio", { name: "AI" })).toBeInTheDocument();
     expect(screen.getByRole("menuitemradio", { name: "Any" })).toBeInTheDocument();
     expect(screen.getByRole("menuitemradio", { name: "Spring launch" })).toBeInTheDocument();
     expect(screen.getByRole("menuitemradio", { name: "Job abcdef" })).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe("Translated by queue filter", () => {
   it("filters by the agent", async () => {
     const { choose, onQueueFilterChange, onQueueFilterQualifierChange } = await openTranslatedBy();
 
-    await choose(screen.getByRole("menuitemradio", { name: "Agent" }));
+    await choose(screen.getByRole("menuitemradio", { name: "AI" }));
 
     expect(onQueueFilterChange).toHaveBeenCalledWith("translated_by");
     expect(onQueueFilterQualifierChange).toHaveBeenCalledWith("agent");

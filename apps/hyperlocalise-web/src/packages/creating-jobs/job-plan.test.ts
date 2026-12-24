@@ -14,14 +14,14 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   fileCountsFromProgress,
-  planCreateJobGroups,
+  planJobGroups,
   plannedSplitJobCount,
   plannedJobCount,
-  type CreateJobPlanFile,
-} from "./create-job-plan";
+  type JobPlanFile,
+} from "./job-plan";
 
-function file(label: string): CreateJobPlanFile {
-  return { id: `id_${label}`, label, storedFileId: `stored_${label}`, fileFormat: "json" };
+function file(label: string): JobPlanFile {
+  return { id: `id_${label}`, label };
 }
 
 describe("fileCountsFromProgress", () => {
@@ -35,7 +35,7 @@ describe("fileCountsFromProgress", () => {
   });
 });
 
-describe("planCreateJobGroups", () => {
+describe("planJobGroups", () => {
   const countsByPath = fileCountsFromProgress([
     [
       { sourcePath: "big.json", phrases: { total: 100, translated: 0, approved: 0 } },
@@ -46,7 +46,7 @@ describe("planCreateJobGroups", () => {
   const files = [file("small.json"), file("mid.json"), file("big.json")];
 
   it("puts every file in one group without a second assignee", () => {
-    const groups = planCreateJobGroups({ files, assigneeIds: [], scope: "all", countsByPath });
+    const groups = planJobGroups({ files, assigneeIds: [], scope: "all", countsByPath });
 
     expect(groups).toHaveLength(1);
     expect(groups[0]?.assigneeId).toBeNull();
@@ -54,7 +54,7 @@ describe("planCreateJobGroups", () => {
   });
 
   it("balances files between assignees by string count", () => {
-    const groups = planCreateJobGroups({
+    const groups = planJobGroups({
       files,
       assigneeIds: ["ana", "ben"],
       scope: "all",
@@ -68,7 +68,7 @@ describe("planCreateJobGroups", () => {
   });
 
   it("leaves out files with nothing left to do in a narrowed scope", () => {
-    const groups = planCreateJobGroups({
+    const groups = planJobGroups({
       files,
       assigneeIds: [],
       scope: "untranslated",
@@ -80,7 +80,7 @@ describe("planCreateJobGroups", () => {
   });
 
   it("still hands out files whose counts are unknown", () => {
-    const groups = planCreateJobGroups({
+    const groups = planJobGroups({
       files: [file("new.json")],
       assigneeIds: [],
       scope: "untranslated",

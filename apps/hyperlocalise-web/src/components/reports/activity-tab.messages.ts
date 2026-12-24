@@ -85,21 +85,6 @@ export const activityTabMessages = defineMessages({
     defaultMessage: "{step} step · by where the text came from",
     description: "Subtitle of the finished words chart",
   },
-  fromMemory: {
-    id: "HqGUF6r5uP",
-    defaultMessage: "Translation memory",
-    description: "Chart series: finished text taken from the translation memory",
-  },
-  fromAi: {
-    id: "AR6134JvR2",
-    defaultMessage: "AI",
-    description: "Chart series: finished text written by an AI model",
-  },
-  fromImport: {
-    id: "hDeWLLJPZV",
-    defaultMessage: "Imported",
-    description: "Chart series: finished text that was imported",
-  },
   fromUnknown: {
     id: "3cKXuel9Qg",
     defaultMessage: "Not recorded",
@@ -111,11 +96,6 @@ export const activityTabMessages = defineMessages({
       "People finished {people, plural, one {# word} other {# words}} at the {step} step; {share} of those kept the text they were given as it was.",
     description:
       "Note under the finished words chart: how much of what people finished was kept as given",
-  },
-  people: {
-    id: "WvlADP+aHH",
-    defaultMessage: "Written by people",
-    description: "Chart series: finished text that people wrote themselves",
   },
   automatic: {
     id: "jVog1L+ji6",

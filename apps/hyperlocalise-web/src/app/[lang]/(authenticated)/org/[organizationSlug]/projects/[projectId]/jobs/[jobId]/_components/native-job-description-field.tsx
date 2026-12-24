@@ -14,7 +14,6 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { ProviderJobDescriptionFieldView } from "../../../../../jobs/_components/provider-job-description-field";
 import { apiClient } from "@/lib/api-client-instance";
@@ -30,6 +29,7 @@ export function NativeJobDescriptionField({
   queryKey,
   startEditing = false,
   onCancel,
+  onSaved,
 }: {
   organizationSlug: string;
   jobId: string;
@@ -38,6 +38,7 @@ export function NativeJobDescriptionField({
   queryKey: readonly unknown[];
   startEditing?: boolean;
   onCancel?: () => void;
+  onSaved?: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -77,9 +78,7 @@ export function NativeJobDescriptionField({
 
       return nextDraft;
     },
-    onSuccess: () => {
-      toast.success(intl.formatMessage(providerJobDescriptionFieldMessages.saveSuccess));
-    },
+    onSuccess: onSaved,
   });
 
   return (

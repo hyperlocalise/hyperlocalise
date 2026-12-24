@@ -172,6 +172,21 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the Kinds story in [`status-badge.stories.tsx`](apps/hyperlocalise-web/src/components/ui/status-badge.stories.tsx).
   <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384); 2026-12-25: "Let do the linear way, more subtle", which took the box away -->
 
+- **Who wrote a translation is an icon and a word: [`WrittenBy`](apps/hyperlocalise-web/src/components/ui/written-by.tsx). There are four writers, with the same icon, color and word on every screen.**
+
+  | Writer             | Looks like           | Means                                                       |
+  | ------------------ | -------------------- | ----------------------------------------------------------- |
+  | AI                 | The unicorn          | An AI model wrote it, whether a job or the agent ran it     |
+  | Translation memory | Teal, the menu icon  | It was filled in from the translation memory                |
+  | Person             | Blue, a person       | A person wrote it                                           |
+  | Import             | Pink, an upload      | It came with a file that doesn't say who wrote it           |
+
+  AI text that a person then changed is "AI, edited". Never "Machine", "Human", "Manual" or "Unknown". In a chart, each writer keeps its color.
+  Who saved or approved a translation is another question. Show that person's avatar and name beside it, or `AgentAvatar` for the agent.
+  Why: a reviewer reads AI text differently from a colleague's, and has to see which one it is without learning a new word on each screen.
+  Example: the Versions story in [`content-editor-segment-revisions.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/activity-log/content-editor-segment-revisions.stories.tsx).
+  <!-- 2026-12-24: "work on all 5", about five suggested rules; this is the fourth (HL-2404) -->
+
 - **AI features carry the unicorn, never a sparkle. Use [`UnicornIcon`](apps/hyperlocalise-web/src/components/unicorn-icon/unicorn-icon.tsx), or an icon for the action itself when AI is not the point. The unicorn keeps its own colours, so when colour also carries meaning, such as severity, put it next to the coloured icon instead of replacing it.**
   Why: a sparkle says "AI" the way every other product does, and the unicorn is ours in both the web app and Iris.
   Lint: `hyperlocalise/no-sparkles-icon`. Icons people pick for themselves, such as project and column icons, may still offer a sparkle.
@@ -225,6 +240,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 - **A success shows where people acted, in one or two words with a green icon, and goes after two seconds.**
   - A switch, a setting or a field that saves itself: "Saved" beside it, with [`useDoneMark`](apps/hyperlocalise-web/src/components/ui/done-mark.tsx).
   - A Save button: the button says "Saved" itself, at the same width, with `done` on [`Button`](apps/hyperlocalise-web/src/components/ui/button.tsx).
+  - Rows changed together: the [`SelectionBar`](apps/hyperlocalise-web/src/components/ui/selection-bar.tsx) says what changed, with [`useSelectionResult`](apps/hyperlocalise-web/src/components/ui/selection-result.tsx).
   - Something added to a list: its new row says "Added" and scrolls into view. In a table or a divided list it also flashes once, with `flash` on `TableRow` or `ListItem`.
   - Something removed: "Removed" in the place it was, with [`useRemovedRow`](apps/hyperlocalise-web/src/hooks/use-removed-row.tsx), and with Undo when it can come back. Undo has no timer: it stays until people leave or change the list. The row fades and the rows below slide into its place; the hook does this.
   - Work that goes on after the click: its own line in the list or history straight away, with a `Spinner`, which then becomes the result.
@@ -233,6 +249,16 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: people are looking at the control they pressed. A message in the corner makes them look away, and is gone if they don't.
   Example: [`email-integration-row.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/email-integration-row.tsx) for a switch, and [`semrush-connection-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/semrush-connection-panel.tsx) for a list.
   <!-- 2026-12-24: "it's anti pattern to have toast appear elsewhere rather at the action", then "Build as proposed" -->
+
+- **Deleting works one way. If it can come back, do it at once and offer Undo where it was. If it can't, ask first with [`DeleteDialog`](apps/hyperlocalise-web/src/components/ui/delete-dialog.tsx). Only a whole project, translation memory or glossary asks people to type its name.**
+  - The title is the question with its name: "Delete Brand names?". The button repeats the verb and the kind of thing: "Delete dictionary", never only "Delete" or "Yes".
+  - The description says what goes with it, with numbers. The dialog adds "You can't undo this." beside an amber icon. Set `warning` when something more exact is true, such as "To connect again, you need the API key".
+  - What stops working, such as the projects that use it, is a list with icons (`DeleteDialogAffected`). The button stays off until that list has loaded.
+  - A way to keep it, such as Archive instead or Export first, is in the dialog too.
+
+  Why: a question before everything is a question nobody reads. When it is rare and names what is lost, people stop at it.
+  Example: [`delete-glossary-dialog.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/delete-glossary-dialog.tsx).
+  <!-- 2026-12-24: "work on all 5", about "Asking before deleting: offer Undo when it can come back and a question when it can't. Typing the name is only for a whole project, memory or glossary" -->
 
 - **Use a toast only when the place is gone: Undo after its page closed, a result people need now on another page, or a shortcut that changed something out of view. Show one at a time, with a button or a link, and never make it the only place for the news.**
   Why: when toasts are rare, the one that appears gets read.
@@ -331,8 +357,8 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-agent-context.tsx) for one agent action inside a slim tool panel.
   <!-- 2026-12-23: "we want to have a design pattern for multiplayer and agents collaboration", then "the design accent, color cue and spacing" and "i like the mock"; 2026-12-24: the grey check for a finished agent became green, "work on all 5" -->
 
-- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one message where it started, such as `failure` on [`SelectionBar`](apps/hyperlocalise-web/src/components/ui/selection-bar.tsx). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the message says "48 of 50" and offers "Try again" for just those. `toastBulkResult` is only on older screens; don't add it to new ones.**
-  Why: two messages, or a cleared selection, leave people to work out for themselves which items still need doing.
+- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one result in the bar people pressed it in, with [`useSelectionResult`](apps/hyperlocalise-web/src/components/ui/selection-result.tsx). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the bar says why, and offers "Try again" when trying again can work. A result without problems goes away by itself.** `toastBulkResult` is only on older screens; don't add it to new ones.
+  Why: people look at the bar when they press its button, and two messages, or a cleared selection, leave people to work out for themselves which items still need doing.
   Example: [`project-screenshots-page-content.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.tsx).
   <!-- 2026-12-22: same request; 2026-12-24: the toast went, after "Use toast sparely" and "work on all 5" -->
 

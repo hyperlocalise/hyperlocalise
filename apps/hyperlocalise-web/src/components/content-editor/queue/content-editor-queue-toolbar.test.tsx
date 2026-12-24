@@ -88,7 +88,7 @@ describe("ContentEditorQueueToolbar", () => {
     await openFilterCategory(user, "Status");
     expect(screen.getByRole("menuitemradio", { name: "Unsaved translations" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "QA issues" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Machine translations" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Pre-translated" })).toBeInTheDocument();
     await user.click(screen.getByRole("menuitem", { name: "Comments" }));
     expect(screen.getByRole("menuitemradio", { name: "With comments" })).toBeInTheDocument();
 
