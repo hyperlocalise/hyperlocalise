@@ -361,7 +361,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
           >
             <InfoIcon className="size-3.5" aria-hidden />
           </TooltipTrigger>
-          <TooltipContent className="max-w-64">{hint}</TooltipContent>
+          <TooltipContent>{hint}</TooltipContent>
         </Tooltip>
         <div className={cn("ms-auto flex items-center gap-0.5", compact && "-my-1")}>
           {ai ? <GroupVariantsAiTrigger controller={controller} ai={ai} /> : null}
@@ -639,10 +639,12 @@ const VariantEditor = observer(function VariantEditor({
           <TooltipTrigger render={<Text lineClamp={1} font="mono" size="xxsmall" tone="subtle" />}>
             {occurrences.map((occurrence) => occurrence.key).join(", ")}
           </TooltipTrigger>
-          <TooltipContent className="whitespace-pre-line">
-            {occurrences
-              .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
-              .join("\n")}
+          <TooltipContent>
+            <Text size="inherit" preserveWhitespace>
+              {occurrences
+                .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
+                .join("\n")}
+            </Text>
           </TooltipContent>
         </Tooltip>
       ) : (
