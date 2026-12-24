@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { hasCapability } from "@/api/auth/policy";
+import { normalizeProjectId } from "@/lib/projects/identity/project-id";
 import { requireAppAuthContext } from "@/lib/workos/app-auth";
 import { generateAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
 
@@ -33,7 +34,9 @@ async function ProjectFilesPageLoader({
 }: {
   params: Promise<{ organizationSlug: string; projectId: string }>;
 }) {
-  const { organizationSlug, projectId } = await params;
+  const { organizationSlug, projectId: rawProjectId } = await params;
+  // Next.js leaves the colons of a TMS project's id encoded, and go-svc knows no such project.
+  const projectId = normalizeProjectId(rawProjectId);
   const auth = await requireAppAuthContext({ organizationSlug });
   // The server still checks the locale's approve grant; this only hides choices the role lacks.
   const canApproveImports = hasCapability(auth.membership.role, "reviews:approve");
