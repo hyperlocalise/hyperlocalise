@@ -548,8 +548,6 @@ const IssueDetailPanelView = observer(
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        // Small screens stack the properties under the query, where they always show.
-                        className="hidden aria-expanded:bg-transparent aria-expanded:hover:bg-muted lg:inline-flex"
                         aria-label={sidebarToggleLabel}
                         aria-expanded={sidebarOpen}
                         aria-controls={sidebarId}

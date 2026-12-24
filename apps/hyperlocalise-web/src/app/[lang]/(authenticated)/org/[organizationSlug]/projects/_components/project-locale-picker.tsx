@@ -321,8 +321,8 @@ export function ProjectTargetLocalesPicker({
         <Button
           type="button"
           variant="outline"
-          size="sm"
-          className="h-7 w-7 px-0"
+          size="icon-compact"
+
           disabled={disabled}
           aria-label={intl.formatMessage(projectLocalePickerMessages.addOtherTargetLocale)}
           onClick={() => setShowCustomInput(true)}

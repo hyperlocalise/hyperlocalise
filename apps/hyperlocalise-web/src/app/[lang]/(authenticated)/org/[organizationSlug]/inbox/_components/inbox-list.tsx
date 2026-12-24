@@ -320,7 +320,7 @@ function InboxListFiltersToolbar({
                 variant="ghost"
                 size="xs"
                 aria-pressed={isActive}
-                className={cn(isActive && "bg-muted text-foreground")}
+
                 onClick={() => onFiltersChange({ ...filters, read })}
               >
                 <FormattedMessage {...readFilterMessage[read]} />
@@ -343,7 +343,8 @@ function InboxListFiltersToolbar({
                   type="button"
                   variant="outline"
                   size="xs"
-                  className={cn("gap-1 font-normal", typeActive && "border-success-border")}
+                  weight="regular"
+                  data-active={typeActive ? "" : undefined}
                   aria-label={`${intl.formatMessage(inboxListMessages.filterTypeAria)}: ${inboxTypeFilterLabel(filters.type, intl)}`}
                 />
               }
@@ -395,7 +396,8 @@ function InboxListFiltersToolbar({
                   type="button"
                   variant="outline"
                   size="xs"
-                  className={cn("gap-1 font-normal", priorityActive && "border-success-border")}
+                  weight="regular"
+                  data-active={priorityActive ? "" : undefined}
                   aria-label={`${intl.formatMessage(inboxListMessages.filterPriorityAria)}: ${inboxPriorityFilterLabel(filters.priority, intl)}`}
                 />
               }

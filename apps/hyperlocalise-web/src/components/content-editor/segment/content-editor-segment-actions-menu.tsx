@@ -42,7 +42,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/primitives/cn";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import {
   ContentEditorShowChangesMenuItem,
@@ -64,7 +63,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
   activity,
   leadingItems,
   segment,
-  className,
+  size = "icon-sm",
 }: {
   segmentShareUrl?: string | null;
   onAddToIssueSheet?: () => void;
@@ -74,7 +73,8 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
   leadingItems?: ReactNode;
   /** The string the menu is for, so it can offer split and join where they apply. */
   segment?: ContentEditorSegment;
-  className?: string;
+  /** `icon-2xs` for a condensed row. */
+  size?: "icon-sm" | "icon-2xs";
 }) {
   const intl = useIntl();
   const { copy: copyLink } = useCopy({ successToast: intl.formatMessage(messages.linkCopied) });
@@ -107,8 +107,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-sm"
-                  className={cn("shrink-0", className)}
+                  size={size}
                   aria-label={intl.formatMessage(messages.triggerAria)}
                 />
               }

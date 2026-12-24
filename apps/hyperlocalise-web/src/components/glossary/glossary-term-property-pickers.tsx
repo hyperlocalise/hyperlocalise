@@ -137,9 +137,6 @@ export function termTypeMark(value: string) {
   return termTypeMarks[value.trim().toLowerCase() as GlossaryTermType] ?? "VAR";
 }
 
-const termPropertyTriggerClassName =
-  "h-8 w-[100px] shrink-0 border-transparent bg-transparent px-2.5 text-sm font-normal shadow-none hover:bg-accent-muted focus-visible:bg-accent-muted";
-
 /** The badge color of a term's status. */
 export const GLOSSARY_TERM_STATUS_INTENTS = {
   preferred: "success",
@@ -318,12 +315,10 @@ export function PartOfSpeechPicker({
   value,
   onValueChange,
   disabled = false,
-  className,
 }: {
   value: string;
   onValueChange: (value: string) => void;
   disabled?: boolean;
-  className?: string;
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
@@ -354,11 +349,9 @@ export function PartOfSpeechPicker({
             aria-label={`${intl.formatMessage(messages.partOfSpeechLabel)}: ${
               value ? readableEnumLabel(value) : "—"
             }`}
-            className={cn(
-              termPropertyTriggerClassName,
-              "w-auto max-w-44 justify-start gap-2 text-start",
-              className,
-            )}
+            size="sm"
+            width="shrink"
+            weight="regular"
           />
         }
       >

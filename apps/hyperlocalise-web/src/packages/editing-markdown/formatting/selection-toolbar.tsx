@@ -29,7 +29,6 @@ import {
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/primitives/cn";
 
 import { getMarkdownEditorLinkLabels, promptMarkdownEditorLink } from "../link-dialog";
 import { formattingMessages } from "./formatting.messages";
@@ -48,14 +47,11 @@ function BubbleMenuButton({
   return (
     <Button
       type="button"
-      size="xs"
-      variant="ghost"
+      size="icon-compact"
+      variant="quiet"
       aria-label={label}
       aria-pressed={active}
-      className={cn(
-        "size-7 rounded-md p-0 text-muted-foreground hover:text-foreground",
-        active && "bg-muted text-foreground",
-      )}
+
       onMouseDown={(event) => {
         // Keep the editor selection while clicking the bubble control.
         event.preventDefault();

@@ -28,8 +28,6 @@ import { ContentEditorIntelligenceStore } from "@/components/content-editor/work
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { GlossaryPartOfSpeech } from "@/lib/glossary/glossary";
-import { cn } from "@/lib/primitives/cn";
-import { badgeVariants } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -364,7 +362,10 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
               render={
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="field"
+                  size="xs"
+                  shape="pill"
+                  width="shrink"
                   disabled={isBusy}
                   role="combobox"
                   aria-expanded={pickerOpen}
@@ -372,10 +373,6 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                   aria-haspopup="listbox"
                   aria-label={intl.formatMessage(
                     contentEditorIntelligencePanelMessages.addToGlossaryPickerLabel,
-                  )}
-                  className={cn(
-                    badgeVariants({ variant: "outline" }),
-                    "h-5 max-w-[min(100%,12rem)] cursor-pointer gap-1 px-2 py-0.5 text-xs font-medium",
                   )}
                 />
               }

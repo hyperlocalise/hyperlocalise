@@ -111,7 +111,7 @@ export function TmEntryLocaleField({
           variant="quiet"
           size="compact"
           align="start"
-          className="px-0"
+          flushStart
           onClick={() => setShowCustomInput(true)}
         >
           <FormattedMessage {...messages.useCustomLocale} />

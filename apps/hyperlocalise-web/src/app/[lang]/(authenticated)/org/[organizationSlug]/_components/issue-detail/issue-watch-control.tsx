@@ -90,10 +90,11 @@ export function IssueWatchControl({
     <Row spacing="1u" alignX="end" alignY="center" width="auto">
       <Button
         type="button"
-        variant="quiet"
-        size="sm"
+        variant="link"
+        size="xs"
         disabled={disabled || isPending}
-        className="h-auto px-0 text-xs font-normal hover:bg-transparent"
+        tone="muted"
+        weight="regular"
         onClick={() => {
           if (isWatching) {
             unwatch.mutate();

@@ -483,7 +483,7 @@ function CaptureGroupCard({
             size="sm"
             variant="outline"
             align="start"
-            className="border-warning-border bg-warning-muted text-warning hover:bg-warning-muted-hover"
+            tone="warning"
             onClick={() => onOpenBindings(capture)}
           >
             <WarningCircleIcon />

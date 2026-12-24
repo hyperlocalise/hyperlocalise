@@ -863,7 +863,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     showLockToggle &&
     onToggleLocked ? (
     <ContentEditorSegmentLockToggle
-      className="size-5"
+      size="icon-2xs"
       isLocked
       onToggle={onToggleLocked}
       disabled={isActionBlocked}
@@ -875,8 +875,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           <Button
             type="button"
             variant="ghost"
-            size="icon-xs"
-            className="size-5"
+            size="icon-2xs"
+
             aria-label={intl.formatMessage(lockedReason)}
           />
         }
@@ -899,8 +899,8 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               <Button
                 type="button"
                 variant="default"
-                size="icon-xs"
-                className="size-5"
+                size="icon-2xs"
+
                 onClick={onApprove}
                 disabled={!canTriggerApprove}
                 aria-label={resolvedPrimaryActionLabel}
@@ -920,7 +920,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </Tooltip>
       ) : null}
       <ContentEditorSegmentActionsMenu
-        className="size-5"
+        size="icon-2xs"
         segment={segment}
         segmentShareUrl={segmentShareUrl}
         onAddToIssueSheet={showIssueSheetAction ? onAddToIssueSheet : undefined}

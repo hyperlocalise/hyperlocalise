@@ -64,7 +64,6 @@ import {
   type ContentEditorMessageToken,
 } from "@/components/content-editor/message-format/content-editor-message-format";
 import {
-  contentEditorMessageTokenMissingClass,
   contentEditorMessageTokenToneClass,
   type ContentEditorMessageTokenVisualKind,
 } from "@/components/content-editor/message-format/content-editor-message-token-styles";
@@ -1169,11 +1168,9 @@ export function ContentEditorTargetEditor({
                 size="xs"
                 onClick={() => insertToken(token)}
                 disabled={disabled}
-                className={cn(
-                  "rounded-full font-mono",
-                  isMissing && contentEditorMessageTokenMissingClass,
-                  isPresent && !isMissing && "text-muted-foreground",
-                )}
+                shape="pill"
+                font="mono"
+                tone={isMissing ? "warning" : isPresent ? "muted" : undefined}
               >
                 {tokenLabel(token)}
               </Button>

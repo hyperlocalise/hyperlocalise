@@ -232,8 +232,6 @@ export function ContentEditorKeyDetails({
 }
 
 // 20px high, the line height of the property rows, and lined up with the other values.
-const addButtonClassName = "-ms-1.5 h-5 px-1.5 text-sm font-normal";
-
 const chipClassName =
   "inline-flex h-5 max-w-full items-center gap-1 rounded-md border border-border bg-muted-faint px-1.5 text-xs font-medium text-foreground";
 
@@ -351,8 +349,8 @@ function KeyTags({
             {editing ? (
               <Button
                 variant="quiet"
-                size="icon-xs"
-                className="-me-1 size-4 rounded-sm"
+                size="icon-2xs"
+
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 disabled={isSaving}
                 onClick={() => void remove(tag)}
@@ -410,8 +408,9 @@ function KeyTags({
               render={
                 <Button
                   variant="quiet"
-                  size="xs"
-                  className={tags.length > 0 ? "size-5 p-0" : addButtonClassName}
+                  size={tags.length > 0 ? "icon-2xs" : "xs"}
+                  flushStart={tags.length === 0}
+                  weight="regular"
                   aria-label={intl.formatMessage(messages.addTag)}
                   disabled={isSaving}
                   onClick={startAdding}
@@ -575,7 +574,8 @@ function DesignLink({
       <Button
         variant="quiet"
         size="xs"
-        className={addButtonClassName}
+        flushStart
+        weight="regular"
         disabled={isSaving}
         onClick={startEditing}
       >

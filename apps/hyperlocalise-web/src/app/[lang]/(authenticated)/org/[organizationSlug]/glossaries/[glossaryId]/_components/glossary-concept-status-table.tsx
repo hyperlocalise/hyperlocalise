@@ -93,10 +93,10 @@ const USAGE_STATUS_DOT_TONE: Record<GlossaryTermUsageStatus, StatusDotTone> = {
 };
 
 /** Deprecated and forbidden terms are the ones QA flags, so they stand out. */
-const flaggedChipClass: Partial<Record<GlossaryTermUsageStatus, string>> = {
-  deprecated: "border-warning-border bg-warning-muted text-warning",
-  forbidden: "border-destructive-border bg-destructive-muted text-destructive",
-};
+const flaggedChipLook = {
+  deprecated: { variant: "outline", tone: "warning" },
+  forbidden: { variant: "destructive" },
+} as const;
 
 const flaggedTermClass: Partial<Record<GlossaryTermUsageStatus, string>> = {
   deprecated: "bg-warning-muted text-warning",
@@ -152,7 +152,9 @@ export function GlossaryTermStatusChips({
         <StatusChip
           key={status}
           pressed={active === status}
-          flaggedClassName={flaggedChipClass[status]}
+          flaggedLook={
+            status === "deprecated" || status === "forbidden" ? flaggedChipLook[status] : undefined
+          }
           onClick={() => onSelect(active === status ? "" : status)}
           count={counts[status] ?? 0}
         >
@@ -172,32 +174,29 @@ export function GlossaryTermStatusChips({
 function StatusChip({
   pressed,
   count,
-  flaggedClassName,
+  flaggedLook,
   onClick,
   children,
 }: {
   pressed: boolean;
   /** Left out when it is not known. */
   count?: number;
-  flaggedClassName?: string;
+  flaggedLook?: (typeof flaggedChipLook)[keyof typeof flaggedChipLook];
   onClick: () => void;
   children: ReactNode;
 }) {
   // Deprecated and forbidden chips keep their warning colour whenever they hold
   // terms, so people notice them before filtering.
-  const flagged = Boolean(flaggedClassName) && (count ?? 0) > 0;
+  const flagged = Boolean(flaggedLook) && (count ?? 0) > 0;
   return (
     <Button
       type="button"
       variant="pill"
       size="compact"
+      shape="pill"
       aria-pressed={pressed}
       onClick={onClick}
-      className={cn(
-        "gap-1.5 text-sm",
-        flagged && cn(flaggedClassName, "hover:text-current"),
-        pressed && flagged && "ring-1 ring-current",
-      )}
+      {...(flagged ? flaggedLook : null)}
     >
       {children}
       {count === undefined ? null : (
@@ -491,8 +490,8 @@ export function GlossaryConceptStatusTable({
                         <Button
                           type="button"
                           variant="quiet"
-                          size="icon-compact"
-                          className="-my-1"
+                          size="icon-xs"
+
                           aria-label={intl.formatMessage(messages.rowActions, {
                             term: concept.primaryTerm,
                           })}

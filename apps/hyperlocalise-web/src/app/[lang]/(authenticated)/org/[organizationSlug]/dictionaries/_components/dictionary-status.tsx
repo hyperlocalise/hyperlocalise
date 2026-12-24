@@ -131,9 +131,9 @@ export function DictionaryStatusMenu({
         render={
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="compact"
-            className={cn(badgeClass, "hover:opacity-90")}
+
             aria-label={intl.formatMessage(dictionaryStatusMessages.changeStatus, {
               status: label,
             })}

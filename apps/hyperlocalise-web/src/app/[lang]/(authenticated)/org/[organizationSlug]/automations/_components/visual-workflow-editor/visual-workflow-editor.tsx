@@ -1487,9 +1487,9 @@ export function VisualWorkflowEditor({
                             render={
                               <Button
                                 type="button"
-                                variant="outline"
+                                variant="floating"
                                 size="icon"
-                                className="bg-background shadow-resting"
+
                                 aria-label={intl.formatMessage(messages.testSettings)}
                               />
                             }

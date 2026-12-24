@@ -41,7 +41,7 @@ export function ContentEditorFindContextButton({
   onRefreshContext,
   variant = "outline",
   size = "sm",
-  className,
+  width,
   showShortcut = true,
 }: {
   isLookingUpContext?: boolean;
@@ -55,7 +55,7 @@ export function ContentEditorFindContextButton({
   onRefreshContext?: () => void;
   variant?: ComponentProps<typeof Button>["variant"];
   size?: ComponentProps<typeof Button>["size"];
-  className?: string;
+  width?: ComponentProps<typeof Button>["width"];
   /** Turn off where there is no room for it. */
   showShortcut?: boolean;
 }) {
@@ -77,7 +77,7 @@ export function ContentEditorFindContextButton({
             type="button"
             variant={variant}
             size={size}
-            className={className}
+            width={width}
             onClick={isRefreshMode ? onRefreshContext : onFindContext}
             pending={isLookingUpContext}
             pendingLabel={<FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />}

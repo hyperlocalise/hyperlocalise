@@ -84,9 +84,8 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
               </button>
               <Button
                 type="button"
-                variant="ghost"
-                size="icon-xs"
-                className="size-5 opacity-70 group-hover:opacity-100 focus-visible:opacity-100"
+                variant="quiet"
+                size="icon-2xs"
                 aria-label={intl.formatMessage(chatDockMessages.closeTab)}
                 onClick={(event) => {
                   event.stopPropagation();

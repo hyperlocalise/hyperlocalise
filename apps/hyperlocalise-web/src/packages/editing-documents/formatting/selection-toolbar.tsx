@@ -43,7 +43,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -71,14 +70,11 @@ function ToolbarButton({
         render={
           <Button
             type="button"
-            size="xs"
-            variant="ghost"
+            size="icon-compact"
+            variant="quiet"
             aria-label={label}
             aria-pressed={active}
-            className={cn(
-              "size-7 rounded-md p-0 text-muted-foreground hover:text-foreground",
-              active && "bg-muted text-foreground",
-            )}
+
             onMouseDown={keepSelection}
             onClick={onClick}
           />
@@ -161,9 +157,9 @@ export function DocumentEditorBubbleToolbar({
             render={
               <Button
                 type="button"
-                size="xs"
+                size="compact"
                 variant="quiet"
-                className="h-7 gap-1 rounded-md px-2"
+
                 onMouseDown={keepSelection}
                 aria-label={intl.formatMessage(messages.blockTypePicker)}
               />

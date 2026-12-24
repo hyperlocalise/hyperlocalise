@@ -83,7 +83,7 @@ function NativeEmptyState({
                   variant="link"
                   onClick={onCreateProject}
                   underline="always"
-                  className="text-subtle-foreground hover:text-foreground"
+                  tone="muted"
                 >
                   {chunks}
                 </Button>

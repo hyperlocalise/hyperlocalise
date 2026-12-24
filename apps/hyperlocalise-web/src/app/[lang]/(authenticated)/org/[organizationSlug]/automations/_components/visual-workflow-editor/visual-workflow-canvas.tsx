@@ -544,10 +544,10 @@ export function VisualWorkflowCanvas({
                 render={
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="floating"
                     size="sm"
                     aria-pressed={showWiring}
-                    className="bg-background"
+
                     onClick={toggleWiring}
                   >
                     <FlowArrowIcon aria-hidden data-icon="inline-start" />

@@ -331,7 +331,7 @@ export function ReportsFilterBar({
                   <Button
                     variant="pill"
                     size="compact"
-                    className={chips.length > 0 ? "text-foreground" : undefined}
+                    tone={chips.length > 0 ? "content" : undefined}
                   />
                 }
               >
