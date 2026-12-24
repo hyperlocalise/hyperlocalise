@@ -13,12 +13,14 @@
  * Version 2.0 or later.
  */
 import { useEffect, useState } from "react";
-import { CheckIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, CheckIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -101,6 +103,7 @@ export function CanvaConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const connectionsQuery = useCanvaConnections(organizationSlug);
@@ -170,7 +173,6 @@ export function CanvaConnectionPanel({
       }>;
     },
     onSuccess: async (result) => {
-      toast.success(intl.formatMessage(canvaConnectionPanelMessages.saveSucceeded));
       setAdding(false);
       setForm(emptyForm());
       if (isLocalHostName(window.location.hostname)) {
@@ -179,6 +181,7 @@ export function CanvaConnectionPanel({
       await queryClient.invalidateQueries({
         queryKey: ["canva-connections", organizationSlug],
       });
+      done.show(intl.formatMessage(doneMarkMessages.added), result.canvaConnection.id);
     },
     onError: (error) => {
       failure.show(intl.formatMessage(canvaConnectionPanelMessages.saveFailed), error);
@@ -204,10 +207,10 @@ export function CanvaConnectionPanel({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(canvaConnectionPanelMessages.deleteSucceeded));
       await queryClient.invalidateQueries({
         queryKey: ["canva-connections", organizationSlug],
       });
+      done.show(intl.formatMessage(doneMarkMessages.removed));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(canvaConnectionPanelMessages.deleteFailed), error);
@@ -271,7 +274,6 @@ export function CanvaConnectionPanel({
       return response.json();
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(canvaConnectionPanelMessages.authorizeSucceeded));
       await queryClient.invalidateQueries({
         queryKey: ["canva-connections", organizationSlug],
       });
@@ -313,6 +315,7 @@ export function CanvaConnectionPanel({
         }
         loadFailed={connectionsQuery.isError}
         failure={failure.notice}
+        done={done.markAt()}
         icon={<IntegrationLogo src="/images/canva-logo.svg" />}
         isConnected={isConnected}
         userIsAdmin={!disabled}
@@ -322,12 +325,21 @@ export function CanvaConnectionPanel({
         isLast={isLast}
       >
         <Rows spacing="3u">
+          {authorizeMutation.isSuccess ? (
+            <Alert intent="success" size="compact" announce="polite">
+              <CheckCircleIcon weight="fill" aria-hidden />
+              <AlertDescription>
+                <FormattedMessage {...canvaConnectionPanelMessages.authorizeSucceeded} />
+              </AlertDescription>
+            </Alert>
+          ) : null}
           {connections.length > 0 ? (
             <List spacing="1u">
               {connections.map((connection) => (
                 <Box
                   tagName="li"
                   key={connection.id}
+                  background={done.labelAt(connection.id) ? "positive" : undefined}
                   display="flex"
                   flexWrap="wrap"
                   alignY="center"
@@ -358,6 +370,7 @@ export function CanvaConnectionPanel({
                     ) : null}
                   </Box>
                   <Row spacing="1u" alignY="center" width="auto">
+                    {done.markAt(connection.id)}
                     {connection.enabled ? (
                       <Badge variant="secondary">
                         <FormattedMessage {...canvaConnectionPanelMessages.enabled} />

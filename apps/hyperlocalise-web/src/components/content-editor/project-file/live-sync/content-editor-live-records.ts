@@ -128,5 +128,6 @@ export function liveRowFromRecord(key: Key, isLocked: boolean): ContentEditorLiv
     designUrl: key.designUrl,
     isHidden: key.hidden,
     isLocked,
+    sourceReviewPending: key.sourceReviewPending,
   };
 }

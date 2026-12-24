@@ -31,11 +31,6 @@ export const googleDriveConnectionPanelMessages = defineMessages({
     defaultMessage: "Couldn't disconnect Google Drive.",
     description: "Toast when Google Drive disconnect fails",
   },
-  disconnectedToast: {
-    id: "fyJXZt85Ww",
-    defaultMessage: "Google Drive disconnected.",
-    description: "Toast after Google Drive disconnect succeeds",
-  },
   loadErrorDescription: {
     id: "SWpEPuuQ0N",
     defaultMessage: "Couldn't load Google Drive connection status.",

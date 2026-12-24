@@ -283,6 +283,18 @@
               "who": "Manager"
             }
           ]
+        },
+        {
+          "id": "files.review",
+          "title": "Review the source text before it is translated",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "files.review.again",
+              "title": "A new file changes an approved text",
+              "who": "Manager"
+            }
+          ]
         }
       ]
     },

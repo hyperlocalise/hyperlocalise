@@ -376,8 +376,8 @@ export const FindTerms: Story = {
     await expect(await canvas.findByRole("checkbox", { name: "Select Learn more" })).toBeVisible();
 
     await userEvent.click(canvas.getByRole("checkbox", { name: "Select workspace" }));
-    await expect(canvas.getByText("1 term selected")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Add selected" }));
+    await expect(canvas.getByText("1 selected")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Add" }));
     await waitFor(() => expect(onAcceptTerms).toHaveBeenCalledWith(["workspace"]));
     await expect(await canvas.findByText("2 terms found")).toBeInTheDocument();
   },
@@ -782,7 +782,7 @@ export const Proposals: Story = {
     );
     await waitFor(() => expect(canvas.queryByText("Revendeur")).not.toBeInTheDocument());
     await userEvent.click(canvas.getByRole("checkbox", { name: "Select all proposals" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Approve selected" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Approve" }));
     await waitFor(() =>
       expect(onReview).toHaveBeenLastCalledWith({
         termIds: ["proposal-1", "proposal-3"],

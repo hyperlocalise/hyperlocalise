@@ -31,20 +31,10 @@ export const storyblokConnectionPanelMessages = defineMessages({
       "Your plan's integration limit is reached. Remove another integration or upgrade to connect Storyblok.",
     description: "Error when saving a Storyblok connection hits the workspace integration limit",
   },
-  saveSuccess: {
-    id: "toTUd2mhoh",
-    defaultMessage: "Storyblok connection saved.",
-    description: "Toast after a Storyblok connection is saved",
-  },
   deleteFailed: {
     id: "6VMblwky6N",
     defaultMessage: "Couldn't remove the Storyblok connection.",
     description: "Error when removing a Storyblok connection fails",
-  },
-  deleteSuccess: {
-    id: "3VvnGM3Q62",
-    defaultMessage: "Storyblok connection removed.",
-    description: "Toast after a Storyblok connection is removed",
   },
   discoverFailed: {
     id: "X8awrc1QW9",

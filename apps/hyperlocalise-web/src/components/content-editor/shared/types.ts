@@ -117,6 +117,11 @@ export interface ContentEditorQueueSegment {
    */
   outsideTask?: boolean;
   /**
+   * The project reviews source text first and this string's is not approved yet: nobody can
+   * translate it until it is.
+   */
+  sourceReviewPending?: boolean;
+  /**
    * Native targets: the source text changed after the translation was written or approved, so
    * it needs re-confirming before approved-only exports ship it.
    */
@@ -214,6 +219,11 @@ export interface ContentEditorSegment {
    * read it but not change it.
    */
   outsideTask?: boolean;
+  /**
+   * The project reviews source text first and this string's is not approved yet: nobody can
+   * translate it until it is.
+   */
+  sourceReviewPending?: boolean;
   /** Native targets: the source changed after this translation, so it needs re-confirming. */
   sourceOutdated?: boolean;
   tags?: string[];

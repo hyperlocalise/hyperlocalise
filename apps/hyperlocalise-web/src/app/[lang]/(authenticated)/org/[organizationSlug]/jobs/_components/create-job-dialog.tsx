@@ -14,64 +14,39 @@
  */
 import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
-import type { MachineTranslationEstimateJob } from "@/components/model-picker/machine-translation-estimate";
-import { JobModelField } from "@/components/model-picker/job-model-field";
-import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import {
-  createElement,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-} from "react";
-import { isComposing } from "@ui-sdk/core";
+  MachineTranslationCost,
+  type MachineTranslationEstimateJob,
+} from "@/components/model-picker/machine-translation-estimate";
+import { engineNote } from "@/components/model-picker/engine-note";
+import { JobModelProperty } from "@/components/model-picker/job-model-property";
+import { modelMessages } from "@/components/model-picker/model-picker.messages";
+import { useModelSettings } from "@/components/model-picker/use-model-settings";
+import {
+  isMachineTranslationChoice,
+  type ModelChoice,
+} from "@/lib/providers/shared/model-preferences";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, type IntlShape, useIntl } from "react-intl";
-import {
-  ArrowsInSimpleIcon,
-  ArrowsOutSimpleIcon,
-  CalendarBlankIcon,
-  FunnelSimpleIcon,
-  type Icon,
-  ListChecksIcon,
-  PlusIcon,
-  ScissorsIcon,
-  TranslateIcon,
-  UserIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
+import { ArrowsOutSimpleIcon, CalendarBlankIcon, PlusIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
-import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandItems,
-  CommandList,
-  CommandSeparator,
-} from "@/components/ui/command";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FieldError } from "@/components/ui/field";
+import { FormDialog, FormDialogName } from "@/components/ui/form-dialog";
+import { LocalesMenu } from "@/components/locale-menu/locales-menu";
+import { PeopleMenu, type PeopleMenuChoice } from "@/components/people-menu/people-menu";
+import { PropertyPill } from "@/components/ui/property-menu";
+import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import {
@@ -80,16 +55,6 @@ import {
 } from "@/lib/projects/jobs/job-description-limits";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -98,10 +63,6 @@ import type { JobTemplateApplication } from "@/lib/go-svc/go-svc-job-template-ap
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { taskCreateErrorMessage } from "@/lib/projects/jobs/task-overlap-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import {
-  formatLocaleDisplayName,
-  formatLocaleOptionLabel,
-} from "@/lib/i18n/locale-display-names.messages";
 import { newDraftKey } from "@/lib/projects/job-templates/job-template-assignment-draft";
 import type {
   JobTemplateApplyBody,
@@ -113,7 +74,6 @@ import {
   inferSupportedTranslationFileFormat,
   type SupportedTranslationFileFormat,
 } from "@/lib/translation/file-formats";
-import { cn } from "@/lib/primitives/cn";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import { jobReferenceFilesMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
@@ -130,7 +90,18 @@ import {
   stepOverrides,
   totalPlannedJobCount,
 } from "./create-job-human-steps";
-import { CreateJobHumanStepsSection } from "./create-job-human-steps-section";
+import {
+  CreateJobHumanStepsSection,
+  CreateJobTemplateProperty,
+} from "./create-job-human-steps-section";
+import {
+  type CreateJobKind,
+  type CreateJobReviewer,
+  ReviewerProperty,
+  SplitProperty,
+  StringScopeProperty,
+  TaskTypeProperty,
+} from "./create-job-properties";
 import { CreateJobReferenceFiles } from "./create-job-reference-files";
 import {
   fileCountsFromProgress,
@@ -185,11 +156,7 @@ type CreateJobDialogProps = {
   onCreated?: (jobIds: readonly string[]) => void;
 };
 
-type AssigneeOption = {
-  id: string;
-  label: string;
-  secondary?: string | null;
-};
+type AssigneeOption = PeopleMenuChoice;
 
 type FileOption = {
   id: string;
@@ -199,18 +166,6 @@ type FileOption = {
   /** The file's latest job is still open. */
   inOpenJob?: boolean;
 };
-
-type PropertyPickerItem = {
-  id: string;
-  label: string;
-  secondary?: string | null;
-  searchValue?: string;
-};
-
-const KIND_ICON_CLASS_NAMES = {
-  translation: "text-info",
-  proofread: "text-category-2",
-} as const;
 
 const scopeNeeding = {
   untranslated: "translation",
@@ -255,194 +210,6 @@ const REVIEW_TEAM_PREFIX = "team:";
 /** The assignee picker's id for the agent. WorkOS user ids never take this form. */
 const AGENT_ASSIGNEE_ID = "agent";
 
-function toggleValue(values: string[], value: string) {
-  return values.includes(value)
-    ? values.filter((entry) => entry !== value)
-    : [...values, value].toSorted((a, b) => a.localeCompare(b));
-}
-
-function CreateJobPropertyPicker({
-  icon: Icon,
-  ariaLabel,
-  triggerLabel,
-  items,
-  selectedIds,
-  onToggle,
-  onSelectAll,
-  onClear,
-  emptyLabel,
-  searchPlaceholder,
-  isLoading,
-  loadError = null,
-  disabled,
-  multiple = true,
-}: {
-  icon: Icon;
-  ariaLabel: string;
-  triggerLabel: string;
-  items: PropertyPickerItem[];
-  selectedIds: string[];
-  onToggle: (id: string) => void;
-  onSelectAll?: () => void;
-  onClear?: () => void;
-  emptyLabel: string;
-  searchPlaceholder: string;
-  isLoading?: boolean;
-  /**
-   * Why the items could not all be loaded. Shown even when some items are listed (a
-   * translation always offers the agent), so a failed load never looks like an empty one.
-   */
-  loadError?: string | null;
-  disabled?: boolean;
-  multiple?: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
-
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="quiet"
-            disabled={disabled || isLoading}
-            aria-label={`${ariaLabel}: ${triggerLabel}`}
-            size="compact"
-            weight="regular"
-            width="shrink"
-          />
-        }
-      >
-        {isLoading ? <Spinner data-icon="inline-start" /> : <Icon data-icon="inline-start" />}
-        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-          {triggerLabel}
-        </Text>
-      </PopoverTrigger>
-      <PopoverContent align="start" width="lg" padding="0" sideOffset={6}>
-        {loadError && items.length > 0 ? (
-          <Box
-            tagName="p"
-            role="alert"
-            border="bottom"
-            paddingX="1.5u"
-            paddingY="1u"
-            textSize="xsmall"
-            textTone="critical"
-          >
-            {loadError}
-          </Box>
-        ) : null}
-        <Command>
-          <CommandInput placeholder={searchPlaceholder} />
-          <CommandList aria-label={ariaLabel} aria-multiselectable={multiple ? true : undefined}>
-            {multiple && items.length > 0 ? (
-              <>
-                <CommandGroup>
-                  {onSelectAll ? (
-                    <CommandItem
-                      value="select-all"
-                      onSelect={() => {
-                        onSelectAll();
-                      }}
-                    >
-                      <FormattedMessage {...createJobDialogMessages.selectAll} />
-                    </CommandItem>
-                  ) : null}
-                  {onClear && selectedIds.length > 0 ? (
-                    <CommandItem
-                      value="clear-all"
-                      onSelect={() => {
-                        onClear();
-                      }}
-                    >
-                      <FormattedMessage {...createJobDialogMessages.clear} />
-                    </CommandItem>
-                  ) : null}
-                </CommandGroup>
-                <CommandSeparator />
-              </>
-            ) : null}
-            {!multiple ? (
-              <>
-                <CommandGroup>
-                  <CommandItem
-                    value="unassigned"
-                    checked={selectedIds.length === 0}
-                    onSelect={() => {
-                      onClear?.();
-                      setOpen(false);
-                    }}
-                  >
-                    <FormattedMessage {...createJobDialogMessages.unassigned} />
-                  </CommandItem>
-                </CommandGroup>
-                <CommandSeparator />
-              </>
-            ) : null}
-            <CommandGroup>
-              <CommandItems
-                items={items}
-                search={(item) => ({
-                  label: item.label,
-                  keywords: [item.secondary, item.searchValue].filter((text) => text != null),
-                })}
-              >
-                {(item) => {
-                  const checked = selectedSet.has(item.id);
-                  return (
-                    <CommandItem
-                      key={item.id}
-                      value={item.id}
-                      checked={checked}
-                      onSelect={() => {
-                        onToggle(item.id);
-                        if (!multiple) {
-                          setOpen(false);
-                        }
-                      }}
-                    >
-                      <Text
-                        tagName="span"
-                        minWidth="0"
-                        flexSize="grow"
-                        lineClamp={1}
-                        size="inherit"
-                      >
-                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                          {item.label}
-                        </Text>
-                        {item.secondary ? (
-                          <Text
-                            tagName="span"
-                            display="block"
-                            lineClamp={1}
-                            size="xsmall"
-                            tone="subtle"
-                          >
-                            {item.secondary}
-                          </Text>
-                        ) : null}
-                      </Text>
-                    </CommandItem>
-                  );
-                }}
-              </CommandItems>
-            </CommandGroup>
-          </CommandList>
-          <CommandEmpty>
-            {isLoading ? (
-              <FormattedMessage {...createJobDialogMessages.loading} />
-            ) : (
-              (loadError ?? emptyLabel)
-            )}
-          </CommandEmpty>
-        </Command>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
 export function CreateJobDialog({
   open,
   onOpenChange,
@@ -483,7 +250,7 @@ export function CreateJobDialog({
   // A translation is the agent's only when the agent is its assignee; otherwise people do it.
   const [model, setModel] = useState<ModelChoice | null>(null);
   const [agentAssigned, setAgentAssigned] = useState(true);
-  const [kind, setKind] = useState<"translation" | "proofread">("translation");
+  const [kind, setKind] = useState<CreateJobKind>("translation");
   const [dueDate, setDueDate] = useState("");
   const timeZone = displayTimeZone(intl);
   const projectDueDay = projectDueAt ? calendarDay(projectDueAt, timeZone) : "";
@@ -492,7 +259,7 @@ export function CreateJobDialog({
   const [scope, setScope] = useState<CreateJobStringScope>("all");
   const [withReviewStep, setWithReviewStep] = useState(false);
   const [withSplitByWords, setWithSplitByWords] = useState(false);
-  const [reviewerIds, setReviewerIds] = useState<string[]>([]);
+  const [reviewerId, setReviewerId] = useState<string | null>(null);
   // Human steps: a job template applied with the job, and who does its "choose when applying" steps.
   const [templateChoice, setTemplateChoice] = useState<{ id: string | null } | null>(null);
   const [atApplyDrafts, setAtApplyDrafts] = useState<ReturnType<typeof initialAtApplyDrafts>>({});
@@ -519,7 +286,7 @@ export function CreateJobDialog({
     setScope("all");
     setWithReviewStep(false);
     setWithSplitByWords(false);
-    setReviewerIds([]);
+    setReviewerId(null);
     setTemplateChoice(null);
     setAtApplyDrafts({});
     setAtApplyErrors({});
@@ -682,15 +449,18 @@ export function CreateJobDialog({
     if (isProviderProject) {
       return (providerAssigneesQuery.data ?? []).map((member) => ({
         id: member.externalUserId,
-        label: member.displayName || member.username,
-        secondary: member.role ? `${member.username} · ${member.role}` : member.username,
+        name: member.displayName || member.username,
+        userId: member.externalUserId,
+        description: member.role ? `${member.username} · ${member.role}` : member.username,
       }));
     }
 
     return (nativeAssigneesQuery.data ?? []).map((member) => ({
       id: member.workosUserId,
-      label: member.displayName,
-      secondary: member.email,
+      name: member.displayName || member.email,
+      description: member.email,
+      userId: member.userId,
+      avatarUrl: member.avatarUrl,
     }));
   }, [isProviderProject, nativeAssigneesQuery.data, providerAssigneesQuery.data]);
 
@@ -703,7 +473,7 @@ export function CreateJobDialog({
   const splitByWords = canSplitByWords && withSplitByWords;
 
   // A review of whole files can also go to a team: the first of them to claim it does it.
-  const reviewerOptions = useMemo((): AssigneeOption[] => {
+  const reviewerOptions = useMemo((): CreateJobReviewer[] => {
     if (scope !== "all" || splitByWords) {
       return assigneeOptions;
     }
@@ -711,15 +481,14 @@ export function CreateJobDialog({
       ...assigneeOptions,
       ...(reviewTeamsQuery.data ?? []).map((team) => ({
         id: `${REVIEW_TEAM_PREFIX}${team.id}`,
-        label: intl.formatMessage(createJobDialogMessages.reviewTeamOption, { team: team.name }),
-        secondary: intl.formatMessage(createJobDialogMessages.reviewTeamOptionHint),
+        name: intl.formatMessage(createJobDialogMessages.reviewTeamOption, { team: team.name }),
+        isTeam: true,
+        description: intl.formatMessage(createJobDialogMessages.reviewTeamOptionHint),
       })),
     ];
   }, [assigneeOptions, intl, reviewTeamsQuery.data, scope, splitByWords]);
 
-  const filesLoading = isProviderProject
-    ? providerFilesQuery.isLoading
-    : nativeFilesQuery.isLoading;
+  const filesQuery = isProviderProject ? providerFilesQuery : nativeFilesQuery;
   const assigneesLoading = isProviderProject
     ? providerAssigneesQuery.isLoading
     : nativeAssigneesQuery.isLoading;
@@ -802,68 +571,6 @@ export function CreateJobDialog({
   const nothingToDo =
     !isProviderProject && scope !== "all" && selectedFiles.length > 0 && planGroups.length === 0;
 
-  const kindItems = useMemo(
-    () => [
-      {
-        value: "translation",
-        label: intl.formatMessage(createJobDialogMessages.taskTypeTranslation),
-      },
-      {
-        value: "proofread",
-        label: intl.formatMessage(createJobDialogMessages.taskTypeProofread),
-      },
-    ],
-    [intl],
-  );
-
-  const scopeItems = useMemo(
-    () =>
-      [
-        {
-          value: "all",
-          label: intl.formatMessage(createJobDialogMessages.scopeAll),
-          hint: intl.formatMessage(createJobDialogMessages.scopeAllHint),
-        },
-        {
-          value: "untranslated",
-          label: intl.formatMessage(createJobDialogMessages.scopeUntranslated),
-          hint: intl.formatMessage(createJobDialogMessages.scopeFilteredHint),
-        },
-        {
-          value: "unapproved",
-          label: intl.formatMessage(createJobDialogMessages.scopeUnapproved),
-          hint: intl.formatMessage(createJobDialogMessages.scopeFilteredHint),
-        },
-      ] satisfies Array<{ value: CreateJobStringScope; label: string; hint: string }>,
-    [intl],
-  );
-
-  const localeItems = useMemo(
-    () =>
-      targetLocales.map((locale) => ({
-        id: locale,
-        label: formatLocaleDisplayName(intl, locale),
-        secondary: locale,
-        searchValue: formatLocaleOptionLabel(intl, locale),
-      })),
-    [intl, targetLocales],
-  );
-
-  const localeTriggerLabel = useMemo(() => {
-    if (selectedLocales.length === 0) {
-      return intl.formatMessage(createJobDialogMessages.localesPlaceholder);
-    }
-    if (targetLocales.length > 0 && selectedLocales.length === targetLocales.length) {
-      return intl.formatMessage(createJobDialogMessages.allLocales);
-    }
-    if (selectedLocales.length === 1) {
-      return formatLocaleDisplayName(intl, selectedLocales[0]);
-    }
-    return intl.formatMessage(createJobDialogMessages.localeCount, {
-      count: selectedLocales.length,
-    });
-  }, [intl, selectedLocales, targetLocales.length]);
-
   const aiDisabledBy = useProjectAiDisabledBy({
     organizationSlug,
     projectId,
@@ -874,43 +581,22 @@ export function CreateJobDialog({
   const agentAvailable =
     !isProviderProject && kind === "translation" && aiAccess !== "switched_off";
   const agentOnJob = agentAvailable && agentAssigned;
-  const assigneePickerItems = useMemo(
-    () => [
+  const assigneeChoices = useMemo(
+    (): AssigneeOption[] => [
       ...(agentAvailable
         ? [
             {
               id: AGENT_ASSIGNEE_ID,
-              label: intl.formatMessage(createJobDialogMessages.agentAssignee),
-              secondary: intl.formatMessage(createJobDialogMessages.agentAssigneeHint),
+              name: intl.formatMessage(createJobDialogMessages.agentAssignee),
+              description: intl.formatMessage(createJobDialogMessages.agentAssigneeHint),
+              icon: <AgentAvatar size="xs" />,
             },
           ]
         : []),
-      ...assigneeOptions.map((assignee) => ({
-        id: assignee.id,
-        label: assignee.label,
-        secondary: assignee.secondary,
-      })),
+      ...assigneeOptions,
     ],
     [agentAvailable, assigneeOptions, intl],
   );
-
-  const assigneeTriggerLabel = useMemo(() => {
-    if (agentOnJob) {
-      return intl.formatMessage(createJobDialogMessages.agentAssignee);
-    }
-    if (selectedAssignees.length === 0) {
-      return intl.formatMessage(createJobDialogMessages.unassigned);
-    }
-    if (selectedAssignees.length === 1) {
-      return (
-        assigneeOptions.find((assignee) => assignee.id === selectedAssignees[0])?.label ??
-        intl.formatMessage(createJobDialogMessages.assigneeCount, { count: 1 })
-      );
-    }
-    return intl.formatMessage(createJobDialogMessages.assigneeCount, {
-      count: selectedAssignees.length,
-    });
-  }, [agentOnJob, assigneeOptions, intl, selectedAssignees]);
 
   const fileInputOf = (file: CreateJobPlanFile) => ({
     sourceFileId: file.storedFileId,
@@ -943,6 +629,19 @@ export function CreateJobDialog({
             : [{ type: "keys", keysInput: agentKeysInputOf(group.files, scopeNeeding[scope]) }],
         );
 
+  const reviewer = reviewStep ? reviewerId : null;
+  const reviewerIsTeam = Boolean(reviewer?.startsWith(REVIEW_TEAM_PREFIX));
+  // Nothing is made until this is right, so no translation is left without its review. Only people
+  // given a file translate: an assignee left without one may still proofread.
+  const reviewerTranslates =
+    reviewer !== null &&
+    !reviewerIsTeam &&
+    !agentOnJob &&
+    (splitByWords
+      ? selectedAssignees.includes(reviewer)
+      : planGroups.some((group) => group.assigneeId === reviewer));
+
+  const failure = useFailureNotice();
   const createRun = useBulkRun<"upload" | "create" | "attach">();
   const addReferenceFiles = useAddReferenceFiles(organizationSlug, projectId);
   type CreateResult = {
@@ -1061,20 +760,6 @@ export function CreateJobDialog({
       ...(trimmedDescription ? { description: trimmedDescription } : {}),
       ...(dueAt ? { dueAt } : {}),
     };
-    const reviewer = reviewStep ? reviewerIds[0] : undefined;
-    const reviewerIsTeam = Boolean(reviewer?.startsWith(REVIEW_TEAM_PREFIX));
-    // Refused before anything is made, so no translation is left without its review. Only
-    // people given a file translate: an assignee left without one may still proofread.
-    if (
-      reviewer &&
-      !reviewerIsTeam &&
-      !agentOnJob &&
-      (splitByWords
-        ? selectedAssignees.includes(reviewer)
-        : planGroups.some((group) => group.assigneeId === reviewer))
-    ) {
-      throw new Error(intl.formatMessage(createJobDialogMessages.reviewerTranslates));
-    }
     if (splitByWords) {
       const splitFiles = planGroups.flatMap((group) => group.files);
       if (splitFiles.length === 0) {
@@ -1100,7 +785,7 @@ export function CreateJobDialog({
           throw goSvcTaskCreateError(
             intl,
             error,
-            intl.formatMessage(createJobDialogMessages.createNativeFailed),
+            intl.formatMessage(createJobDialogMessages.createFailedFallback),
           );
         });
       return {
@@ -1142,7 +827,7 @@ export function CreateJobDialog({
         throw await readTaskCreateError(
           intl,
           response,
-          intl.formatMessage(createJobDialogMessages.createNativeFailed),
+          intl.formatMessage(createJobDialogMessages.createFailedFallback),
         );
       }
       const body = (await response.json()) as {
@@ -1242,7 +927,7 @@ export function CreateJobDialog({
     if (createdIds.length === 0) {
       throw run.firstError instanceof Error
         ? run.firstError
-        : new Error(intl.formatMessage(createJobDialogMessages.createNativeFailed));
+        : new Error(intl.formatMessage(createJobDialogMessages.createFailedFallback));
     }
 
     if (run.failed.length + run.skipped.length === 0) {
@@ -1262,12 +947,13 @@ export function CreateJobDialog({
             ? null
             : run.firstError instanceof Error
               ? run.firstError.message
-              : intl.formatMessage(createJobDialogMessages.createNativeFailed),
+              : intl.formatMessage(createJobDialogMessages.createFailedFallback),
       },
     };
   }
 
   const createJob = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (): Promise<CreateResult & { notAttached: File[] }> => {
       // Sent first, so that a file that can't be uploaded leaves no job without it.
       const uploads = new Map<File, string>();
@@ -1334,17 +1020,29 @@ export function CreateJobDialog({
       }
       if (result.unfinished) {
         const { total, filesWithJob, filesLeft, errorMessage } = result.unfinished;
-        const counts = { createdCount: result.count, totalCount: total, filesLeft };
         if (errorMessage === null) {
-          toast.info(intl.formatMessage(createJobDialogMessages.createStopped, counts));
-        } else {
-          toast.warning(
-            intl.formatMessage(createJobDialogMessages.partialCreateNative, {
-              ...counts,
-              errorMessage,
+          toast.info(
+            intl.formatMessage(createJobDialogMessages.createStopped, {
+              createdCount: result.count,
+              totalCount: total,
+              filesLeft,
             }),
-            { duration: PARTIAL_CREATE_TOAST_MS },
           );
+        } else {
+          const title = intl.formatMessage(createJobDialogMessages.unfinishedTitle, {
+            createdCount: result.count,
+            totalCount: total,
+          });
+          const reason = intl.formatMessage(createJobDialogMessages.unfinishedReason, {
+            errorMessage,
+            filesLeft,
+          });
+          // With no file left the dialog closes, so the page has to say it.
+          if (filesLeft === 0) {
+            toast.warning(title, { description: reason, duration: PARTIAL_CREATE_TOAST_MS });
+          } else {
+            failure.show(title, reason);
+          }
         }
         // The files still without a job stay picked, so Create job makes only theirs.
         setSelectedFileIds((current) => current.filter((id) => !filesWithJob.has(id)));
@@ -1373,16 +1071,21 @@ export function CreateJobDialog({
             queryKey: ["project-files", organizationSlug, projectId],
           }),
         ]);
-        toast.warning(
+        failure.show(
           intl.formatMessage(createJobDialogMessages.partialCreateWarning, {
             count: error.createdCount,
           }),
+          error,
         );
+        return;
       }
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(createJobDialogMessages.createFailedFallback),
+      failure.show(
+        intl.formatMessage(
+          isProviderProject
+            ? createJobDialogMessages.createCrowdinFailed
+            : createJobDialogMessages.createFailedFallback,
+        ),
+        error,
       );
     },
   });
@@ -1400,557 +1103,349 @@ export function CreateJobDialog({
     selectedFileIds.length > 0 &&
     targetLocales.length > 0 &&
     !descriptionTooLong &&
+    !reviewerTranslates &&
     !nothingToDo;
 
-  const footerHint = descriptionTooLong
-    ? intl.formatMessage(createJobDialogMessages.descriptionTooLongHint, {
-        max: descriptionMaxLength,
-      })
-    : descriptionExpanded
-      ? null
-      : titleRequired && !title.trim()
-        ? intl.formatMessage(createJobDialogMessages.needTitleHint)
-        : selectedFileIds.length === 0
-          ? intl.formatMessage(createJobDialogMessages.needFilesHint)
-          : selectedLocales.length === 0
-            ? intl.formatMessage(createJobDialogMessages.needLocalesHint)
-            : null;
+  const modelSettingsQuery = useModelSettings(organizationSlug, open && agentOnJob && !applyOnly);
+  const modelSettings = modelSettingsQuery.data;
+  const usedModel =
+    agentOnJob && !applyOnly ? (model ?? modelSettings?.preferences.translation ?? null) : null;
+  const usedEngine = usedModel && isMachineTranslationChoice(usedModel) ? usedModel : null;
+  const modelKeyMissing =
+    model?.source === "byok" &&
+    modelSettings !== undefined &&
+    ![...modelSettings.connections, ...modelSettings.engineConnections].some(
+      ({ provider }) => provider === model.provider,
+    );
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!canSubmit) {
-      return;
+  function footerNote() {
+    if (titleRequired && !title.trim()) {
+      return <FormattedMessage {...createJobDialogMessages.needTitleHint} />;
     }
-    createJob.mutate();
+    if (selectedFileIds.length === 0) {
+      return <FormattedMessage {...createJobDialogMessages.needFilesHint} />;
+    }
+    if (selectedLocales.length === 0) {
+      return <FormattedMessage {...createJobDialogMessages.needLocalesHint} />;
+    }
+    if (nothingToDo) return <FormattedMessage {...createJobDialogMessages.nothingToDo} />;
+    if (isProviderProject) return null;
+    const size = [
+      intl.formatMessage(createJobDialogMessages.summaryJobs, { count: jobCount }),
+      ...(plannedStrings > 0
+        ? [
+            intl.formatMessage(
+              allCountsKnown && scope === "all"
+                ? createJobDialogMessages.summaryStrings
+                : createJobDialogMessages.summaryStringsAtLeast,
+              { count: plannedStrings },
+            ),
+          ]
+        : []),
+    ].join(" · ");
+    return (
+      <>
+        <span>{size}</span>
+        {usedEngine?.source === "managed" && estimateJobs.length > 0 ? (
+          <>
+            {" · "}
+            <MachineTranslationCost
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              engineId={usedEngine.id}
+              jobs={estimateJobs}
+            />
+          </>
+        ) : null}
+      </>
+    );
   }
 
-  function handleFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
-    if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !isComposing(event)) {
-      event.preventDefault();
-      if (canSubmit) {
-        createJob.mutate();
-      }
-    }
-  }
+  const properties = (
+    <>
+      {applyOnly ? null : (
+        <TaskTypeProperty value={kind} onValueChange={setKind} disabled={createJob.isPending} />
+      )}
+      {isProviderProject ? null : (
+        <StringScopeProperty
+          value={scope}
+          onValueChange={setScope}
+          disabled={createJob.isPending}
+        />
+      )}
+      <LocalesMenu
+        name={intl.formatMessage(createJobDialogMessages.targetLocalesLabel)}
+        placeholder={intl.formatMessage(createJobDialogMessages.localesPlaceholder)}
+        locales={targetLocales}
+        sourceLocale={sourceLocale}
+        value={selectedLocales}
+        onValueChange={setSelectedLocales}
+        emptyMessage={intl.formatMessage(createJobDialogMessages.noTargetLocalesConfigured)}
+        disabled={createJob.isPending}
+      />
+      {applyOnly ? null : (
+        <PeopleMenu
+          name={intl.formatMessage(createJobDialogMessages.assigneesLabel)}
+          placeholder={intl.formatMessage(createJobDialogMessages.assignPlaceholder)}
+          choices={assigneeChoices}
+          value={agentOnJob ? [AGENT_ASSIGNEE_ID] : selectedAssignees}
+          onValueChange={(ids) => {
+            // The agent or people do a translation, never both, so the last choice counts.
+            const agentChosen = !agentOnJob && ids.includes(AGENT_ASSIGNEE_ID);
+            setAgentAssigned(agentChosen);
+            setSelectedAssignees(agentChosen ? [] : ids.filter((id) => id !== AGENT_ASSIGNEE_ID));
+          }}
+          onSelectAll={
+            assigneeOptions.length > 1 && selectedAssignees.length < assigneeOptions.length
+              ? () => {
+                  setAgentAssigned(false);
+                  setSelectedAssignees(assigneeOptions.map(({ id }) => id));
+                }
+              : undefined
+          }
+          emptyMessage={intl.formatMessage(
+            isProviderProject
+              ? createJobDialogMessages.noCrowdinMembers
+              : createJobDialogMessages.noOrgMembers,
+          )}
+          error={assigneesLoadError}
+          loading={assigneesLoading}
+          disabled={createJob.isPending}
+        />
+      )}
+      {canSplitByWords ? (
+        <SplitProperty
+          value={splitByWords ? "words" : "files"}
+          onValueChange={(value) => setWithSplitByWords(value === "words")}
+          disabled={createJob.isPending}
+        />
+      ) : null}
+      {agentOnJob && !applyOnly ? (
+        <JobModelProperty
+          organizationSlug={organizationSlug}
+          query={modelSettingsQuery}
+          value={model}
+          onChange={setModel}
+          disabled={createJob.isPending}
+        />
+      ) : null}
+      {!isProviderProject && kind === "translation" && humanSteps === "none" ? (
+        <ReviewerProperty
+          reviewers={reviewerOptions}
+          withReviewStep={withReviewStep}
+          reviewerId={reviewerId}
+          onChange={(next) => {
+            setWithReviewStep(next.withReviewStep);
+            setReviewerId(next.reviewerId);
+          }}
+          error={assigneesLoadError}
+          loading={assigneesLoading}
+          disabled={createJob.isPending}
+        />
+      ) : null}
+      {canUseHumanSteps ? (
+        <CreateJobTemplateProperty
+          templates={jobTemplates}
+          templatesLoading={jobTemplatesQuery.isLoading}
+          templatesError={jobTemplatesQuery.isError}
+          selectedTemplate={humanStepsTemplate}
+          onSelectTemplate={(id) => setTemplateChoice({ id })}
+          disabled={createJob.isPending}
+        />
+      ) : null}
+      {isProviderProject ? null : (
+        <DatePickerButton
+          label={intl.formatMessage(createJobDialogMessages.dueDateLabel)}
+          value={dueDate}
+          min={calendarDay(new Date(), timeZone)}
+          disabled={createJob.isPending}
+          onValueChange={setDueDate}
+          trigger={<PropertyPill icon={<CalendarBlankIcon />} empty={!dueDate} />}
+        >
+          {dueAt
+            ? intl.formatMessage(createJobDialogMessages.dueDateValue, {
+                date: intl.formatDate(dueAt, { month: "short", day: "numeric" }),
+              })
+            : intl.formatMessage(createJobDialogMessages.noDueDate)}
+        </DatePickerButton>
+      )}
+    </>
+  );
 
   return (
-    <Dialog
+    <FormDialog
       open={open}
       onOpenChange={(next) => {
-        // Escape goes back to the job first, so a long text isn't lost.
-        if (!next && descriptionExpanded) {
-          toggleDescriptionExpanded();
-          return;
-        }
-        if (next || !createJob.isPending) onOpenChange(next);
+        if (!next && createJob.isPending) return;
+        failure.clear();
+        onOpenChange(next);
       }}
-    >
-      <DialogContent
-        size={descriptionExpanded ? "3xl" : "xl"}
-        height={descriptionExpanded ? "tall" : "auto"}
-        scroll="body"
-        padding="0"
-        spacing="0"
-      >
-        <form
-          onSubmit={submit}
-          onKeyDown={handleFormKeyDown}
-          className="flex min-h-0 flex-1 flex-col"
-        >
-          <DialogHeader inset="compact">
-            <DialogTitle variant="label">
+      title={<FormattedMessage {...createJobDialogMessages.title} />}
+      description={<FormattedMessage {...createJobDialogMessages.description} />}
+      expanded={
+        descriptionExpanded
+          ? {
+              title: <FormattedMessage {...createJobDialogMessages.expandedTitle} />,
+              backLabel: <FormattedMessage {...createJobDialogMessages.backToJob} />,
+              onBack: toggleDescriptionExpanded,
+            }
+          : undefined
+      }
+      submitLabel={<FormattedMessage {...createJobDialogMessages.submit} />}
+      submitIcon={<PlusIcon data-icon="inline-start" />}
+      submitDisabled={!canSubmit && !createJob.isPending}
+      pending={createJob.isPending}
+      onSubmit={() => createJob.mutate()}
+      failure={failure.notice}
+      errors={[
+        reviewerTranslates
+          ? intl.formatMessage(createJobDialogMessages.reviewerTranslates)
+          : undefined,
+        modelKeyMissing ? intl.formatMessage(modelMessages.missing) : undefined,
+      ]}
+      warning={
+        selectedOpenJobFileIds.length > 0 ? (
+          <Row spacing="1.5u" alignY="center" alignX="spaceBetween">
+            <span>
+              {intl.formatMessage(createJobDialogMessages.openJobsWarning, {
+                count: selectedOpenJobFileIds.length,
+              })}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="compact"
+              disabled={createJob.isPending}
+              onClick={() =>
+                setSelectedFileIds((current) =>
+                  current.filter((id) => !selectedOpenJobFileIds.includes(id)),
+                )
+              }
+            >
+              <FormattedMessage {...createJobDialogMessages.leaveOutOpenJobFiles} />
+            </Button>
+          </Row>
+        ) : undefined
+      }
+      properties={properties}
+      progress={
+        createJob.isPending &&
+        (isSingleRequest || sendingReferenceFiles || (createProgress?.total ?? 0) > 1) ? (
+          <OperationProgress
+            label={
               <FormattedMessage
-                {...(descriptionExpanded
-                  ? createJobDialogMessages.expandedTitle
-                  : createJobDialogMessages.title)}
+                {...(sendingReferenceFiles
+                  ? jobReferenceFilesMessages.adding
+                  : isSingleRequest
+                    ? createJobDialogMessages.creatingJobs
+                    : scope === "all"
+                      ? createJobDialogMessages.creatingJobsByFile
+                      : createJobDialogMessages.creatingJobsByAssignee)}
               />
-            </DialogTitle>
-            <DialogDescription visuallyHidden>
-              <FormattedMessage {...createJobDialogMessages.description} />
-            </DialogDescription>
-          </DialogHeader>
+            }
+            {...(isSingleRequest
+              ? {}
+              : {
+                  ...createProgress,
+                  onStop: (createProgress?.total ?? 0) > 1 ? createRun.stop : undefined,
+                  isStopping: createRun.isStopping,
+                })}
+          />
+        ) : undefined
+      }
+      note={footerNote()}
+    >
+      <Box display={descriptionExpanded ? "none" : "block"}>
+        <FormDialogName
+          label={intl.formatMessage(createJobDialogMessages.titleLabel)}
+          placeholder={intl.formatMessage(createJobDialogMessages.titlePlaceholder)}
+          value={title}
+          onValueChange={setTitle}
+          maxLength={256}
+          disabled={createJob.isPending}
+        />
+      </Box>
 
-          <ScrollArea overscroll="contain" height="fill">
-            <Box
-              display="flex"
-              flexDirection="column"
-              spacing="1.5u"
-              paddingX="2u"
-              paddingBottom="1.5u"
+      <Box display="flex" flexDirection="column" spacing="0.5u" ref={descriptionFieldRef}>
+        <ScrollArea maxHeight={descriptionExpanded ? "none" : "medium"}>
+          <MarkdownEditor
+            value={description}
+            onChange={setDescription}
+            disabled={createJob.isPending}
+            placeholder={intl.formatMessage(createJobDialogMessages.descriptionPlaceholder)}
+            ariaLabel={intl.formatMessage(createJobDialogMessages.descriptionLabel)}
+            images={organizationImages({ organizationSlug, projectId })}
+            variant="minimal"
+          />
+        </ScrollArea>
+        {descriptionTooLong ? (
+          <FieldError>
+            {intl.formatMessage(createJobDialogMessages.descriptionTooLongHint, {
+              max: descriptionMaxLength,
+            })}
+          </FieldError>
+        ) : null}
+        {!descriptionExpanded && description.length > EXPAND_DESCRIPTION_LENGTH ? (
+          <Row spacing="0" alignX="end">
+            <Button
+              type="button"
+              variant="ghost"
+              size="compact"
+              disabled={createJob.isPending}
+              onClick={toggleDescriptionExpanded}
             >
-              <Box display={descriptionExpanded ? "none" : "block"}>
-                <Input
-                  id="create-job-title"
-                  name="title"
-                  value={title}
-                  onChange={(event) => setTitle(event.currentTarget.value)}
-                  placeholder={intl.formatMessage(createJobDialogMessages.titlePlaceholder)}
-                  aria-label={intl.formatMessage(createJobDialogMessages.titleLabel)}
-                  required={titleRequired}
-                  autoFocus
-                  maxLength={256}
-                  variant="title"
-                />
-              </Box>
+              <ArrowsOutSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...createJobDialogMessages.expandDescription} />
+            </Button>
+          </Row>
+        ) : null}
+      </Box>
 
-              <Box display="flex" flexDirection="column" spacing="0.5u" ref={descriptionFieldRef}>
-                <ScrollArea maxHeight={descriptionExpanded ? "none" : "medium"}>
-                  <MarkdownEditor
-                    value={description}
-                    onChange={setDescription}
-                    disabled={createJob.isPending}
-                    placeholder={intl.formatMessage(createJobDialogMessages.descriptionPlaceholder)}
-                    ariaLabel={intl.formatMessage(createJobDialogMessages.descriptionLabel)}
-                    images={organizationImages({ organizationSlug, projectId })}
-                    variant="minimal"
-                  />
-                </ScrollArea>
-                {!descriptionExpanded && description.length > EXPAND_DESCRIPTION_LENGTH ? (
-                  <Row spacing="0" alignX="end">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="compact"
-                      disabled={createJob.isPending}
-                      onClick={toggleDescriptionExpanded}
-                    >
-                      <ArrowsOutSimpleIcon data-icon="inline-start" />
-                      <FormattedMessage {...createJobDialogMessages.expandDescription} />
-                    </Button>
-                  </Row>
-                ) : null}
-              </Box>
-
-              <Box
-                display={descriptionExpanded ? "none" : "flex"}
-                flexDirection="column"
-                spacing="1.5u"
-              >
-                <CreateJobFileTree
-                  files={fileOptions}
-                  selectedIds={selectedFileIds}
-                  onSelectedIdsChange={setSelectedFileIds}
-                  isLoading={filesLoading}
-                  disabled={createJob.isPending}
-                  fileMeta={fileMeta}
-                />
-
-                {selectedOpenJobFileIds.length > 0 ? (
-                  <div
-                    role="status"
-                    className="flex items-center gap-2 rounded-md border border-warning-border bg-warning-muted px-2.5 py-1.5 text-xs text-warning"
-                  >
-                    <WarningIcon className="size-3.5 shrink-0" weight="fill" />
-                    <Column tagName="span" alignY="center">
-                      {intl.formatMessage(createJobDialogMessages.openJobsWarning, {
-                        count: selectedOpenJobFileIds.length,
-                      })}
-                    </Column>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="xs"
-                      tone="warning"
-                      disabled={createJob.isPending}
-                      onClick={() =>
-                        setSelectedFileIds((current) =>
-                          current.filter((id) => !selectedOpenJobFileIds.includes(id)),
-                        )
-                      }
-                    >
-                      {intl.formatMessage(createJobDialogMessages.leaveOutOpenJobFiles)}
-                    </Button>
-                  </div>
-                ) : null}
-
-                {!isProviderProject ? (
-                  <CreateJobReferenceFiles
-                    files={referenceFiles}
-                    onFilesChange={setReferenceFiles}
-                    disabled={createJob.isPending}
-                  />
-                ) : null}
-
-                <Box
-                  display="flex"
-                  flexWrap="wrap"
-                  alignY="center"
-                  spacing="0.25u"
-                  paddingTop="0.5u"
-                >
-                  <Select
-                    value={kind}
-                    items={kindItems}
-                    onValueChange={(value) => {
-                      if (value === "translation" || value === "proofread") {
-                        setKind(value);
-                      }
-                    }}
-                    disabled={createJob.isPending}
-                  >
-                    <SelectTrigger
-                      aria-label={intl.formatMessage(createJobDialogMessages.taskTypeLabel)}
-                      showIcon={false}
-                      variant="ghost"
-                      size="compact"
-                      tone="subtle"
-                    >
-                      <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                        {createElement(kind === "proofread" ? ListChecksIcon : TranslateIcon, {
-                          className: cn("size-3.5", KIND_ICON_CLASS_NAMES[kind]),
-                        })}
-                        {intl.formatMessage(
-                          kind === "proofread"
-                            ? createJobDialogMessages.taskTypeProofread
-                            : createJobDialogMessages.taskTypeTranslation,
-                        )}
-                      </Row>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {kindItems.map((item) => (
-                          <SelectItem key={item.value} value={item.value} label={item.label}>
-                            <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                              {createElement(
-                                item.value === "proofread" ? ListChecksIcon : TranslateIcon,
-                                {},
-                              )}
-                              {item.label}
-                            </Row>
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-
-                  {!isProviderProject ? (
-                    <Select
-                      value={scope}
-                      items={scopeItems}
-                      onValueChange={(value) => {
-                        if (value === "all" || value === "untranslated" || value === "unapproved") {
-                          setScope(value);
-                        }
-                      }}
-                      disabled={createJob.isPending}
-                    >
-                      <SelectTrigger
-                        aria-label={intl.formatMessage(createJobDialogMessages.scopeLabel)}
-                        showIcon={false}
-                        variant="ghost"
-                        size="compact"
-                        tone={scope === "all" ? "subtle" : "default"}
-                      >
-                        <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                          <FunnelSimpleIcon className="size-3.5" />
-                          {scopeItems.find((item) => item.value === scope)?.label}
-                        </Row>
-                      </SelectTrigger>
-                      <SelectContent width="content">
-                        <SelectGroup>
-                          {scopeItems.map((item) => (
-                            <SelectItem
-                              key={item.value}
-                              value={item.value}
-                              label={item.label}
-                              description={item.hint}
-                            >
-                              {item.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  ) : null}
-
-                  <CreateJobPropertyPicker
-                    icon={TranslateIcon}
-                    ariaLabel={intl.formatMessage(createJobDialogMessages.targetLocalesLabel)}
-                    triggerLabel={localeTriggerLabel}
-                    items={localeItems}
-                    selectedIds={selectedLocales}
-                    onToggle={(locale) =>
-                      setSelectedLocales((current) => toggleValue(current, locale))
-                    }
-                    onSelectAll={() => setSelectedLocales(targetLocales)}
-                    onClear={() => setSelectedLocales([])}
-                    emptyLabel={intl.formatMessage(
-                      targetLocales.length === 0
-                        ? createJobDialogMessages.noTargetLocalesConfigured
-                        : createJobDialogMessages.noLocalesAvailable,
-                    )}
-                    searchPlaceholder={intl.formatMessage(createJobDialogMessages.searchLocales)}
-                    disabled={createJob.isPending}
-                  />
-
-                  <CreateJobPropertyPicker
-                    icon={UserIcon}
-                    ariaLabel={intl.formatMessage(createJobDialogMessages.assigneesLabel)}
-                    triggerLabel={assigneeTriggerLabel}
-                    items={assigneePickerItems}
-                    selectedIds={agentOnJob ? [AGENT_ASSIGNEE_ID] : selectedAssignees}
-                    onToggle={(assigneeId) => {
-                      // The agent or people do a translation, never both.
-                      if (assigneeId === AGENT_ASSIGNEE_ID) {
-                        setAgentAssigned(!agentOnJob);
-                        setSelectedAssignees([]);
-                        return;
-                      }
-                      setAgentAssigned(false);
-                      setSelectedAssignees((current) => toggleValue(current, assigneeId));
-                    }}
-                    onSelectAll={() => {
-                      setAgentAssigned(false);
-                      setSelectedAssignees(assigneeOptions.map((assignee) => assignee.id));
-                    }}
-                    onClear={() => {
-                      setAgentAssigned(false);
-                      setSelectedAssignees([]);
-                    }}
-                    emptyLabel={intl.formatMessage(
-                      isProviderProject
-                        ? createJobDialogMessages.noCrowdinMembers
-                        : createJobDialogMessages.noOrgMembers,
-                    )}
-                    searchPlaceholder={intl.formatMessage(createJobDialogMessages.searchAssignees)}
-                    isLoading={assigneesLoading}
-                    loadError={assigneesLoadError}
-                    disabled={createJob.isPending}
-                  />
-
-                  {!isProviderProject ? (
-                    <DatePickerButton
-                      label={intl.formatMessage(createJobDialogMessages.dueDateLabel)}
-                      value={dueDate}
-                      min={calendarDay(new Date(), timeZone)}
-                      disabled={createJob.isPending}
-                      onValueChange={setDueDate}
-                      trigger={
-                        <Button
-                          type="button"
-                          variant="quiet"
-                          size="compact"
-                          weight="regular"
-                          tone={dueDate ? "content" : undefined}
-                        />
-                      }
-                    >
-                      <CalendarBlankIcon data-icon="inline-start" />
-                      {dueAt
-                        ? intl.formatMessage(createJobDialogMessages.dueDateValue, {
-                            date: intl.formatDate(dueAt, { month: "short", day: "numeric" }),
-                          })
-                        : intl.formatMessage(createJobDialogMessages.noDueDate)}
-                    </DatePickerButton>
-                  ) : null}
-
-                  {canSplitByWords ? (
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            type="button"
-                            variant="quiet"
-                            aria-pressed={splitByWords}
-                            disabled={createJob.isPending}
-                            size="compact"
-                            weight="regular"
-                            data-active={splitByWords ? "" : undefined}
-                            onClick={() => setWithSplitByWords((current) => !current)}
-                          />
-                        }
-                      >
-                        <ScissorsIcon data-icon="inline-start" />
-                        {intl.formatMessage(createJobDialogMessages.splitByWordsLabel)}
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        {intl.formatMessage(createJobDialogMessages.splitByWordsHint)}
-                      </TooltipContent>
-                    </Tooltip>
-                  ) : null}
-
-                  {!isProviderProject && kind === "translation" && humanSteps === "none" ? (
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            type="button"
-                            variant="quiet"
-                            aria-pressed={withReviewStep}
-                            disabled={createJob.isPending}
-                            size="compact"
-                            weight="regular"
-                            data-active={withReviewStep ? "" : undefined}
-                            onClick={() => setWithReviewStep((current) => !current)}
-                          />
-                        }
-                      >
-                        <ListChecksIcon data-icon="inline-start" />
-                        {intl.formatMessage(createJobDialogMessages.reviewStepLabel)}
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        {intl.formatMessage(createJobDialogMessages.reviewStepHint)}
-                      </TooltipContent>
-                    </Tooltip>
-                  ) : null}
-
-                  {reviewStep ? (
-                    <CreateJobPropertyPicker
-                      icon={UserIcon}
-                      ariaLabel={intl.formatMessage(createJobDialogMessages.reviewerLabel)}
-                      triggerLabel={
-                        reviewerOptions.find((assignee) => assignee.id === reviewerIds[0])?.label ??
-                        intl.formatMessage(createJobDialogMessages.noReviewer)
-                      }
-                      items={reviewerOptions}
-                      selectedIds={reviewerIds}
-                      onToggle={(assigneeId) =>
-                        setReviewerIds((current) =>
-                          current.includes(assigneeId) ? [] : [assigneeId],
-                        )
-                      }
-                      onClear={() => setReviewerIds([])}
-                      emptyLabel={intl.formatMessage(createJobDialogMessages.noOrgMembers)}
-                      searchPlaceholder={intl.formatMessage(
-                        createJobDialogMessages.searchAssignees,
-                      )}
-                      isLoading={assigneesLoading}
-                      loadError={assigneesLoadError}
-                      disabled={createJob.isPending}
-                      multiple={false}
-                    />
-                  ) : null}
-                </Box>
-
-                {agentOnJob && !applyOnly && (
-                  <JobModelField
-                    organizationSlug={organizationSlug}
-                    projectId={projectId}
-                    estimateJobs={estimateJobs}
-                    value={model}
-                    onChange={setModel}
-                    disabled={createJob.isPending}
-                  />
-                )}
-                {canUseHumanSteps ? (
-                  <CreateJobHumanStepsSection
-                    organizationSlug={organizationSlug}
-                    projectId={projectId}
-                    templates={jobTemplates}
-                    templatesLoading={jobTemplatesQuery.isLoading}
-                    templatesError={jobTemplatesQuery.isError}
-                    selectedTemplate={humanStepsTemplate}
-                    onSelectTemplate={(id) => setTemplateChoice({ id })}
-                    drafts={atApplyDrafts}
-                    onDraftsChange={(drafts) => {
-                      setAtApplyDrafts(drafts);
-                      setAtApplyErrors({});
-                    }}
-                    draftErrors={atApplyErrors}
-                    assigneeOptions={assigneeOptionsQuery.data ?? { people: [], teams: [] }}
-                    sourceFileIds={humanStepFiles.map((file) => file.storedFileId)}
-                    sourceLocale={sourceLocale}
-                    targetLocales={selectedLocales}
-                    branch={branch}
-                    dueAt={dueAt}
-                    disabled={createJob.isPending}
-                  />
-                ) : null}
-
-                {!isProviderProject && !applyOnly && selectedAssignees.length > 1 ? (
-                  <Box tagName="p" paddingX="1u" textSize="xsmall" textTone="subtle">
-                    {intl.formatMessage(
-                      splitByWords
-                        ? createJobDialogMessages.splitByWordsSummary
-                        : createJobDialogMessages.splitHint,
-                      { count: selectedAssignees.length },
-                    )}
-                  </Box>
-                ) : null}
-              </Box>
-            </Box>
-          </ScrollArea>
-
-          {createJob.isPending &&
-          (isSingleRequest || sendingReferenceFiles || (createProgress?.total ?? 0) > 1) ? (
-            <Box paddingX="2u" paddingBottom="1.5u">
-              <OperationProgress
-                label={
-                  <FormattedMessage
-                    {...(sendingReferenceFiles
-                      ? jobReferenceFilesMessages.adding
-                      : isSingleRequest
-                        ? createJobDialogMessages.creatingJobs
-                        : scope === "all"
-                          ? createJobDialogMessages.creatingJobsByFile
-                          : createJobDialogMessages.creatingJobsByAssignee)}
-                  />
-                }
-                {...(isSingleRequest
-                  ? {}
-                  : {
-                      ...createProgress,
-                      onStop: (createProgress?.total ?? 0) > 1 ? createRun.stop : undefined,
-                      isStopping: createRun.isStopping,
-                    })}
-              />
-            </Box>
-          ) : null}
-          <DialogFooter inset="compact" divider layout="row">
-            <p
-              aria-live="polite"
-              className={cn(
-                "me-auto min-w-0 truncate text-xs text-muted-foreground tabular-nums",
-                (nothingToDo || descriptionTooLong) && "text-warning",
-              )}
-            >
-              {footerHint ??
-                (descriptionExpanded
-                  ? null
-                  : nothingToDo
-                    ? intl.formatMessage(createJobDialogMessages.nothingToDo)
-                    : isProviderProject
-                      ? null
-                      : [
-                          intl.formatMessage(createJobDialogMessages.summaryJobs, {
-                            count: jobCount,
-                          }),
-                          plannedStrings > 0
-                            ? intl.formatMessage(
-                                allCountsKnown && scope === "all"
-                                  ? createJobDialogMessages.summaryStrings
-                                  : createJobDialogMessages.summaryStringsAtLeast,
-                                { count: plannedStrings },
-                              )
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · "))}
-            </p>
-            {descriptionExpanded ? (
-              <Button type="button" variant="outline" onClick={toggleDescriptionExpanded}>
-                <ArrowsInSimpleIcon data-icon="inline-start" />
-                <FormattedMessage {...createJobDialogMessages.backToJob} />
-              </Button>
-            ) : (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={createJob.isPending}
-                  onClick={() => onOpenChange(false)}
-                >
-                  <FormattedMessage {...createJobDialogMessages.cancel} />
-                </Button>
-                <Button type="submit" pending={createJob.isPending} disabled={!canSubmit}>
-                  <PlusIcon data-icon="inline-start" />
-                  <FormattedMessage {...createJobDialogMessages.submit} />
-                </Button>
-              </>
-            )}
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      <Box display={descriptionExpanded ? "none" : "flex"} flexDirection="column" spacing="1.5u">
+        {!isProviderProject ? (
+          <CreateJobReferenceFiles
+            files={referenceFiles}
+            onFilesChange={setReferenceFiles}
+            disabled={createJob.isPending}
+          />
+        ) : null}
+        <CreateJobFileTree
+          files={fileOptions}
+          selectedIds={selectedFileIds}
+          onSelectedIdsChange={setSelectedFileIds}
+          isLoading={filesQuery.isLoading}
+          loadError={filesQuery.error?.message}
+          onRetry={() => void filesQuery.refetch()}
+          disabled={createJob.isPending}
+          fileMeta={fileMeta}
+        />
+        {humanStepsTemplate ? (
+          <CreateJobHumanStepsSection
+            organizationSlug={organizationSlug}
+            projectId={projectId}
+            selectedTemplate={humanStepsTemplate}
+            chosenByPerson={templateChoice !== null}
+            drafts={atApplyDrafts}
+            onDraftsChange={(drafts) => {
+              setAtApplyDrafts(drafts);
+              setAtApplyErrors({});
+            }}
+            draftErrors={atApplyErrors}
+            assigneeOptions={assigneeOptionsQuery.data ?? { people: [], teams: [] }}
+            sourceFileIds={humanStepFiles.map((file) => file.storedFileId)}
+            sourceLocale={sourceLocale}
+            targetLocales={selectedLocales}
+            branch={branch}
+            dueAt={dueAt}
+            disabled={createJob.isPending}
+          />
+        ) : null}
+        {usedEngine ? (
+          <Text size="small" tone="subtle">
+            {engineNote(intl.formatMessage, [usedEngine])}
+          </Text>
+        ) : null}
+      </Box>
+    </FormDialog>
   );
 }

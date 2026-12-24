@@ -10,6 +10,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -117,7 +118,8 @@ func (s *postgresStore) bulkUpdateStrings(ctx context.Context, actor principal, 
 
 // reviewChange is a batch review decision. Send to review moves approved translations back to
 // needs_review, as a source text change does. Approve approves translations waiting for review
-// and non-empty drafts; rejected ones and texts over the string's max length stay.
+// and non-empty drafts; rejected ones, texts over the string's max length and strings whose source
+// text waits for review stay.
 type reviewChange int
 
 const (
@@ -168,6 +170,10 @@ func (s *postgresStore) reviewTranslations(ctx context.Context, actor principal,
 				AND NOT EXISTS (
 					SELECT 1 FROM project_translation_keys mk
 					WHERE mk.id = t.translation_key_id AND mk.max_length > 0 AND char_length(t.text) > mk.max_length
+				)
+				AND NOT EXISTS (
+					SELECT 1 FROM project_translation_keys wk
+					WHERE wk.id = t.translation_key_id AND ` + sourcereview.AwaitsSQL("wk") + `
 				)`
 			set = `status = 'approved', reviewed_by_user_id = $6::uuid, reviewed_at = now()`
 		}

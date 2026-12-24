@@ -27,6 +27,8 @@ import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import {
   Combobox,
   ComboboxContent,
@@ -253,20 +255,11 @@ export function GlossaryFindTermsTab({
   const candidates = data?.candidates ?? [];
   const selected = candidates.filter(({ term }) => selectedTerms.has(term)).map(({ term }) => term);
   const pending = add.isPending || ignore.isPending;
-  const toggle = (term: string) =>
-    setSelectedTerms((current) => {
-      const next = new Set(current);
-      if (!next.delete(term)) next.add(term);
-      return next;
-    });
+  const clearSelection = () => setSelectedTerms(new Set());
+  const selectAll = () => setSelectedTerms(new Set(candidates.map(({ term }) => term)));
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      aria-labelledby="glossary-find-terms-heading"
-    >
+    <Rows tagName="section" spacing="2u" aria-labelledby="glossary-find-terms-heading">
       <VisuallyHidden tagName="h2" id="glossary-find-terms-heading">
         <FormattedMessage {...messages.heading} />
       </VisuallyHidden>
@@ -350,14 +343,10 @@ export function GlossaryFindTermsTab({
           ) : null}
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <Text tagName="span" size="small" tone="subtle" role="status">
-              {selected.length > 0 ? (
-                <FormattedMessage {...messages.selected} values={{ count: selected.length }} />
-              ) : (
-                <FormattedMessage
-                  {...(data.total > candidates.length ? messages.totalShown : messages.total)}
-                  values={{ count: data.total, shown: candidates.length }}
-                />
-              )}
+              <FormattedMessage
+                {...(data.total > candidates.length ? messages.totalShown : messages.total)}
+                values={{ count: data.total, shown: candidates.length }}
+              />
             </Text>
             {candidatesQuery.isFetching ? (
               <Spinner
@@ -367,35 +356,7 @@ export function GlossaryFindTermsTab({
               />
             ) : null}
             <Row spacing="1u" pushToEnd alignY="center" width="auto">
-              {selected.length > 0 ? (
-                <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedTerms(new Set())}
-                  >
-                    <FormattedMessage {...messages.clearSelection} />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={pending}
-                    onClick={() => ignore.mutate(selected)}
-                  >
-                    <FormattedMessage {...messages.ignoreSelected} />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={pending}
-                    onClick={() => add.mutate(selected)}
-                  >
-                    <FormattedMessage {...messages.addSelected} />
-                  </Button>
-                </>
-              ) : data.ignoredCount > 0 ? (
+              {data.ignoredCount > 0 ? (
                 <Button
                   type="button"
                   variant="ghost"
@@ -432,18 +393,44 @@ export function GlossaryFindTermsTab({
               disabled={pending}
               selectedCount={selected.length}
               isSelected={(term) => selectedTerms.has(term)}
-              onToggle={toggle}
-              onToggleAll={() =>
-                setSelectedTerms(
-                  selected.length === candidates.length
-                    ? new Set()
-                    : new Set(candidates.map(({ term }) => term)),
-                )
+              onSelect={(terms, checked) =>
+                setSelectedTerms((current) => {
+                  const next = new Set(current);
+                  for (const term of terms) {
+                    if (checked) next.add(term);
+                    else next.delete(term);
+                  }
+                  return next;
+                })
               }
+              onToggleAll={selected.length === candidates.length ? clearSelection : selectAll}
               onAdd={(term) => add.mutate([term])}
               onIgnore={(term) => ignore.mutate([term])}
             />
           )}
+          <SelectionBar
+            count={selected.length}
+            total={candidates.length}
+            scope={data.total > candidates.length ? "loaded" : "list"}
+            onSelectAll={selectAll}
+            onClear={clearSelection}
+            busy={pending}
+          >
+            <SelectionBarAction
+              icon={<PlusIcon />}
+              tone="success"
+              onClick={() => add.mutate(selected)}
+            >
+              <FormattedMessage {...messages.addSelected} />
+            </SelectionBarAction>
+            <SelectionBarAction
+              icon={<EyeSlashIcon />}
+              tone="warning"
+              onClick={() => ignore.mutate(selected)}
+            >
+              <FormattedMessage {...messages.ignoreSelected} />
+            </SelectionBarAction>
+          </SelectionBar>
         </>
       ) : null}
       <GlossaryIgnoredTermsDialog
@@ -454,7 +441,7 @@ export function GlossaryFindTermsTab({
         restoring={restore.isPending}
         onRestore={(term) => restore.mutate([term])}
       />
-    </Box>
+    </Rows>
   );
 }
 
@@ -576,7 +563,7 @@ function CandidatesTable({
   disabled,
   selectedCount,
   isSelected,
-  onToggle,
+  onSelect,
   onToggleAll,
   onAdd,
   onIgnore,
@@ -586,13 +573,18 @@ function CandidatesTable({
   disabled: boolean;
   selectedCount: number;
   isSelected: (term: string) => boolean;
-  onToggle: (term: string) => void;
+  onSelect: (terms: readonly string[], checked: boolean) => void;
   onToggleAll: () => void;
   onAdd: (term: string) => void;
   onIgnore: (term: string) => void;
 }) {
   const intl = useIntl();
   const allSelected = selectedCount === candidates.length;
+  const select = useRangeSelection({
+    ids: candidates.map(({ term }) => term),
+    selectedCount,
+    onSelect,
+  });
   return (
     <Table
       minWidth="xlarge"
@@ -605,6 +597,7 @@ function CandidatesTable({
           <TableHead width="icon">
             <Checkbox
               checked={allSelected || (selectedCount > 0 && "indeterminate")}
+              disabled={disabled}
               onCheckedChange={onToggleAll}
               aria-label={intl.formatMessage(messages.selectAll)}
             />
@@ -629,7 +622,10 @@ function CandidatesTable({
             <TableCell>
               <Checkbox
                 checked={isSelected(term)}
-                onCheckedChange={() => onToggle(term)}
+                disabled={disabled}
+                onCheckedChange={(checked, { shiftKey }) =>
+                  select(term, checked === true, shiftKey)
+                }
                 aria-label={intl.formatMessage(messages.selectTerm, { term })}
               />
             </TableCell>

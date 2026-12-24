@@ -14,7 +14,7 @@
 
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -28,11 +28,6 @@ const mocks = vi.hoisted(() => ({
   getBitbucketConnection: vi.fn(),
   bitbucketAuthorizeUrl: vi.fn(),
   disconnectBitbucket: vi.fn(),
-  toastSuccess: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -147,7 +142,7 @@ describe("BitbucketConnectionPanel", () => {
   });
 
   it.each([
-    [true, "Bitbucket disconnected. Project syncs that use it stop until it is connected again."],
+    [true, "Disconnected"],
     [false, "Couldn't disconnect Bitbucket. Try again."],
   ] as const)("reports a disconnect (worked: %s)", async (worked, text) => {
     if (worked) {
@@ -161,7 +156,9 @@ describe("BitbucketConnectionPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
 
     if (worked) {
-      await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith(text));
+      expect(
+        await within(screen.getByTestId("integration-row")).findByText(text),
+      ).toBeInTheDocument();
     } else {
       expect(await screen.findByRole("alert")).toHaveTextContent(text);
     }

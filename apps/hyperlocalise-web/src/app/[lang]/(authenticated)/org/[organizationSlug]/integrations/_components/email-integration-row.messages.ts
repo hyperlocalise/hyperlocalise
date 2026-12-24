@@ -68,16 +68,6 @@ export const emailIntegrationRowMessages = defineMessages({
     id: "2jyWXfstrf",
     description: "Aria label for the copy inbound email address button",
   },
-  enabledToast: {
-    defaultMessage: "Email agent enabled",
-    id: "Z3S7OrVNyY",
-    description: "Toast after enabling the email agent",
-  },
-  disabledToast: {
-    defaultMessage: "Email agent disabled",
-    id: "bW5VkndWCk",
-    description: "Toast after disabling the email agent",
-  },
   updateFailedToast: {
     defaultMessage: "Couldn't update the email agent",
     id: "4vK6p0BmQH",

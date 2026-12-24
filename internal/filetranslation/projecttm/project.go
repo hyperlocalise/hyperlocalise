@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -74,6 +75,9 @@ type ProjectPrefill struct {
 	RetryKeys []string
 	// ApprovedKeys are filled with an approved translation, which jobs keep as it is.
 	ApprovedKeys []string
+	// WaitingKeys have no translation and wait for their source text to be approved, so the job
+	// leaves them alone (internal/sourcereview).
+	WaitingKeys []string
 	// LoadedKeyCount is how many of the file's keys were read; TranslatedKeyCount how many of
 	// them a translation filled.
 	LoadedKeyCount     int
@@ -84,7 +88,7 @@ type ProjectPrefill struct {
 // prefills (loadAsPrefilledEntries for a file job). A translation fills its key unless it is
 // empty or rejected; a needs-review draft that copies a multi-word source is left for retry.
 func LoadProjectPrefill(ctx context.Context, db DB, in ProjectPrefillInput) (ProjectPrefill, error) {
-	prefill := ProjectPrefill{Prefilled: map[string]string{}, RetryKeys: []string{}, ApprovedKeys: []string{}}
+	prefill := ProjectPrefill{Prefilled: map[string]string{}, RetryKeys: []string{}, ApprovedKeys: []string{}, WaitingKeys: []string{}}
 	var (
 		fileID string
 		found  bool
@@ -99,7 +103,7 @@ func LoadProjectPrefill(ctx context.Context, db DB, in ProjectPrefillInput) (Pro
 		return prefill, err
 	}
 	rows, err := db.Query(ctx, `
-		select k.key, k.source_text, k.is_hidden, t.text, t.status::text
+		select k.key, k.source_text, k.is_hidden, `+sourcereview.AwaitsSQL("k")+`, t.text, t.status::text
 		from project_translation_keys k
 		left join project_translations t on t.translation_key_id = k.id
 			and t.organization_id = $1 and t.project_id = $2 and t.target_locale = $4
@@ -115,7 +119,7 @@ func LoadProjectPrefill(ctx context.Context, db DB, in ProjectPrefillInput) (Pro
 			row          projectKeyRow
 			text, status *string
 		)
-		if err := rows.Scan(&row.key, &row.sourceText, &row.hidden, &text, &status); err != nil {
+		if err := rows.Scan(&row.key, &row.sourceText, &row.hidden, &row.waiting, &text, &status); err != nil {
 			return prefill, err
 		}
 		if text != nil {
@@ -133,6 +137,7 @@ type projectKeyRow struct {
 	key        string
 	sourceText string
 	hidden     bool
+	waiting    bool
 	// text and status are the translation's; status is empty when there is none.
 	text   string
 	status string
@@ -149,7 +154,11 @@ func (p *ProjectPrefill) add(row projectKeyRow) {
 		}
 		return
 	}
-	retry := canPrefill && row.status == "needs_review" && isSameAsSource(row.sourceText, row.text)
+	if row.waiting && !canPrefill {
+		p.WaitingKeys = append(p.WaitingKeys, row.key)
+		return
+	}
+	retry := !row.waiting && canPrefill && row.status == "needs_review" && isSameAsSource(row.sourceText, row.text)
 	if retry {
 		p.RetryKeys = append(p.RetryKeys, row.key)
 		return

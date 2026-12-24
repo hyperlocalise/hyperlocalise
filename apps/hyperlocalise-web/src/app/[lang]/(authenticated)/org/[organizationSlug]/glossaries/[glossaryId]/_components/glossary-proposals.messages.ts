@@ -171,24 +171,14 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Accessible label of the Reject button on one proposal",
   },
   approveSelected: {
-    defaultMessage: "Approve selected",
-    id: "j9c1gy0ly7",
+    defaultMessage: "Approve",
+    id: "rZoRo/fX0M",
     description: "Button that approves every selected proposal",
   },
   rejectSelected: {
-    defaultMessage: "Reject selected",
-    id: "MPp4zIdRup",
+    defaultMessage: "Reject",
+    id: "2bUnmv/GVa",
     description: "Button that rejects every selected proposal",
-  },
-  selected: {
-    defaultMessage: "{count, plural, one {# term selected} other {# terms selected}}",
-    id: "RigYrNxV6v",
-    description: "How many proposals are selected",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "WPE7uWayFA",
-    description: "Button that unselects every proposal",
   },
   selectAll: {
     defaultMessage: "Select all proposals",

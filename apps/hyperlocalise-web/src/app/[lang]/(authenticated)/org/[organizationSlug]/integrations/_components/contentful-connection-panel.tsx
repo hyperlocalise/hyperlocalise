@@ -16,8 +16,9 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import type { DoneMarkState } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import type { FailureNoticeState } from "@/components/ui/failure-notice";
 
 import { contentfulConnectionPanelMessages } from "./contentful-connection-panel.messages";
@@ -188,7 +189,11 @@ function useDiscoverContentfulSpace(input: {
   });
 }
 
-export function useSaveContentfulConnection(organizationSlug: string, failure: FailureNoticeState) {
+export function useSaveContentfulConnection(
+  organizationSlug: string,
+  failure: FailureNoticeState,
+  done: DoneMarkState,
+) {
   const intl = useIntl();
   const queryClient = useQueryClient();
 
@@ -238,37 +243,11 @@ export function useSaveContentfulConnection(organizationSlug: string, failure: F
       }
       return res.json();
     },
-    onSuccess: async (result) => {
+    onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["contentful-connections", organizationSlug],
       });
-      toast.success(intl.formatMessage(contentfulConnectionPanelMessages.connectionSavedToast));
-      if (result.webhookSecret) {
-        toast.message(
-          intl.formatMessage(contentfulConnectionPanelMessages.webhookRegisteredToastTitle),
-          {
-            description: intl.formatMessage(
-              contentfulConnectionPanelMessages.webhookRegisteredToastDescription,
-            ),
-          },
-        );
-      } else if (result.contentfulConnection.webhook?.providerWebhookId) {
-        toast.message(
-          intl.formatMessage(contentfulConnectionPanelMessages.webhookSyncedToastTitle),
-          {
-            description: intl.formatMessage(
-              contentfulConnectionPanelMessages.webhookSyncedToastDescription,
-            ),
-          },
-        );
-      } else if (result.contentfulConnection.webhook?.lastError) {
-        toast.message(
-          intl.formatMessage(contentfulConnectionPanelMessages.webhookNeedsAttentionToastTitle),
-          {
-            description: result.contentfulConnection.webhook.lastError,
-          },
-        );
-      }
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => {
       failure.show(
@@ -283,6 +262,7 @@ function useDisconnectContentful(
   organizationSlug: string,
   onDisconnected: () => void,
   failure: FailureNoticeState,
+  done: DoneMarkState,
 ) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -300,10 +280,10 @@ function useDisconnectContentful(
     // Not on `mutate`: the button is gone once the list has no connection.
     onSuccess: async () => {
       onDisconnected();
-      toast.success(intl.formatMessage(contentfulConnectionPanelMessages.disconnectedToast));
       await queryClient.invalidateQueries({
         queryKey: ["contentful-connections", organizationSlug],
       });
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(contentfulConnectionPanelMessages.disconnectFailed), error);
@@ -317,15 +297,17 @@ function DisconnectContentful({
   onDisconnected,
   organizationSlug,
   failure,
+  done,
 }: {
   connection: ContentfulConnectionSummary;
   failure: FailureNoticeState;
+  done: DoneMarkState;
   disabled: boolean;
   onDisconnected: () => void;
   organizationSlug: string;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const disconnect = useDisconnectContentful(organizationSlug, onDisconnected, failure);
+  const disconnect = useDisconnectContentful(organizationSlug, onDisconnected, failure, done);
 
   return (
     <>
@@ -480,9 +462,11 @@ export function ContentfulConnectionPanel({
   onFormChange,
   organizationSlug,
   failure,
+  done,
 }: {
   connection?: ContentfulConnectionSummary;
   failure: FailureNoticeState;
+  done: DoneMarkState;
   disabled: boolean;
   lastWebhookSecret: string;
   onDisconnected: () => void;
@@ -710,6 +694,11 @@ export function ContentfulConnectionPanel({
                   })}
                 </Text>
               ) : null}
+              {lastWebhookSecret ? (
+                <Text tagName="span" size="inherit" tone="content">
+                  <FormattedMessage {...contentfulConnectionPanelMessages.webhookSecretHint} />
+                </Text>
+              ) : null}
               {connection.webhook.lastError ? (
                 <Text tagName="span" tone="critical" size="inherit">
                   {connection.webhook.lastError}
@@ -735,11 +724,13 @@ export function ContentfulConnectionPanel({
             onDisconnected={onDisconnected}
             organizationSlug={organizationSlug}
             failure={failure}
+            done={done}
           />
         ) : null}
         <Button
           type="button"
           pending={isSaving}
+          done={done.labelAt("save")}
           pendingLabel={intl.formatMessage(contentfulConnectionPanelMessages.saving)}
           disabled={disabled || !canSaveContentfulConnection}
           onClick={onSave}

@@ -40,11 +40,6 @@ export const mailchimpConnectionPanelMessages = defineMessages({
     id: "sfV9GS+qiL",
     description: "Disconnect Mailchimp in progress",
   },
-  disconnectedToast: {
-    defaultMessage: "Mailchimp disconnected.",
-    id: "NmW6XEmB83",
-    description: "Toast when Mailchimp disconnect succeeds",
-  },
   disconnectFailed: {
     defaultMessage: "Couldn't disconnect Mailchimp.",
     id: "a/01KDnfIB",

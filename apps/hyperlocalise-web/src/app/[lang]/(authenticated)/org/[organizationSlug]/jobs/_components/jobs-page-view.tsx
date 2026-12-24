@@ -41,6 +41,7 @@ import { jobsGroupedListMessages as listMessages } from "./jobs-grouped-list.mes
 import { JobsKanbanBoard } from "./jobs-kanban-board";
 import { JobsListToolbar } from "./jobs-list-toolbar";
 import type { JobsSource } from "./jobs-list-url-state";
+import type { SavedViews } from "@/packages/saving-views/saved-views-store";
 import type { JobsPageStore } from "./jobs-page-store";
 import {
   buildJobDetailHref,
@@ -393,6 +394,7 @@ export const JobsPageView = observer(function JobsPageView({
   projectId,
   renderError = ({ error }) => <JobsPageErrorMessage error={error} />,
   renderJobLink = defaultRenderJobLink,
+  savedViews,
   scope = "all",
   showCreatedByMe = true,
   searchDraft: controlledSearchDraft,
@@ -428,6 +430,8 @@ export const JobsPageView = observer(function JobsPageView({
   projectId?: string;
   renderError?: JobsErrorRenderer;
   renderJobLink?: JobsLinkRenderer;
+  /** Leave out for a list that can't save views. */
+  savedViews?: SavedViews;
   scope?: JobsScope;
   /** False for a vendor, who has only the Assigned list. */
   showCreatedByMe?: boolean;
@@ -635,6 +639,7 @@ export const JobsPageView = observer(function JobsPageView({
         statusFilter={selectedStatusFilter}
         onStatusFilterChange={handleStatusFilterChange}
         onClearFilters={handleClearFilters}
+        savedViews={savedViews}
         showStatusFilter={
           pageStore?.showStatusFilter ?? (!isBoardView || selectedStatusFilter !== "all")
         }

@@ -21,8 +21,9 @@ import { isComposing } from "@ui-sdk/core";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 
 import {
@@ -164,6 +165,7 @@ export function RepositoryAutomationSettingsPanel({
 }: RepositoryAutomationSettingsPanelProps) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [form, setForm] = useState<GithubRepositoryAutomationFormState | null>(null);
@@ -292,7 +294,7 @@ export function RepositoryAutomationSettingsPanel({
         ["github-repository-automation-settings", organizationSlug, githubRepositoryId],
         result.record,
       );
-      toast.success(intl.formatMessage(repositoryAutomationSettingsPanelMessages.saveSuccessToast));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
       onSaved?.();
     },
     onError: (error) => {
@@ -335,9 +337,7 @@ export function RepositoryAutomationSettingsPanel({
         ["github-repository-automation-settings", organizationSlug, githubRepositoryId],
         record,
       );
-      toast.success(
-        intl.formatMessage(repositoryAutomationSettingsPanelMessages.resetSuccessToast),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.reset), "reset");
       onSaved?.();
     },
   });
@@ -1003,6 +1003,7 @@ export function RepositoryAutomationSettingsPanel({
             type="button"
             variant="outline"
             disabled={formDisabled || resetSettings.isPending}
+            done={done.labelAt("reset")}
             onClick={() => setResetDialogOpen(true)}
           >
             <FormattedMessage {...repositoryAutomationSettingsPanelMessages.resetSettings} />
@@ -1010,6 +1011,7 @@ export function RepositoryAutomationSettingsPanel({
           <Button
             type="button"
             pending={saveSettings.isPending}
+            done={done.labelAt("save")}
             pendingLabel={
               <FormattedMessage {...repositoryAutomationSettingsPanelMessages.savingSettings} />
             }

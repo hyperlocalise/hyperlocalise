@@ -14,6 +14,7 @@
  */
 import { Box } from "@/components/ui/layout/box";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/components/content-editor/segment/content-editor-source-review";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -99,6 +100,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
         {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
         {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
         {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
+        {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
         {isTargetDirty ? (
           <Badge variant="unsaved">
             <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />

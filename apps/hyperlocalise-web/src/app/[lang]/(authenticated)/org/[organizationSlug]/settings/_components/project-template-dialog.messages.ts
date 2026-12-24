@@ -107,6 +107,16 @@ export const projectTemplateDialogMessages = defineMessages({
     id: "avLrxSZyM6",
     description: "Placeholder for the project template translation context field",
   },
+  sourceReviewRequiredLabel: {
+    defaultMessage: "Review source text before translation",
+    id: "jAeJ53acPq",
+    description: "Label for the project template setting that makes source text wait for approval",
+  },
+  sourceReviewRequiredHint: {
+    defaultMessage: "New and changed source text is approved before anyone translates it.",
+    id: "7nJoGL60lx",
+    description: "Hint for the source text review setting in a project template",
+  },
   sourceTextEditableLabel: {
     defaultMessage: "Edit source text in Hyperlocalise",
     id: "jEELC4GVL9",

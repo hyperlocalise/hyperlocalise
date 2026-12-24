@@ -17,8 +17,9 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -73,6 +74,7 @@ export function SanityConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const authMethodFieldId = useId();
@@ -210,7 +212,7 @@ export function SanityConnectionPanel({
           queryKey: ["pipes", "availability", organizationSlug, SANITY_PIPES_SLUG],
         }),
       ]);
-      toast.success(intl.formatMessage(sanityConnectionPanelMessages.saveApiTokenSucceeded));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => {
       failure.show(intl.formatMessage(sanityConnectionPanelMessages.saveApiTokenFailed), error);
@@ -233,7 +235,7 @@ export function SanityConnectionPanel({
       setApiToken("");
       setAuthMode(SANITY_AUTH_MODE_OAUTH);
       setExpanded(false);
-      toast.success(intl.formatMessage(sanityConnectionPanelMessages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(sanityConnectionPanelMessages.disconnectFailed), error);
@@ -305,6 +307,7 @@ export function SanityConnectionPanel({
       description={description}
       loadFailed={statusQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={rowIcon}
       isConnected={isConnected}
       userIsAdmin={userCanManage}
@@ -535,6 +538,7 @@ export function SanityConnectionPanel({
                 <Button
                   type="submit"
                   pending={saveApiToken.isPending}
+                  done={done.labelAt("save")}
                   pendingLabel={
                     <FormattedMessage {...sanityConnectionPanelMessages.savingApiToken} />
                   }

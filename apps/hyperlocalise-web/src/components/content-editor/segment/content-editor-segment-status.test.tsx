@@ -18,16 +18,16 @@ import { describe, expect, it } from "vite-plus/test";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
 import {
-  QueueStatusDot,
+  SegmentStatusMark,
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
 } from "./content-editor-segment-status";
 
-describe("QueueStatusDot", () => {
-  it("uses yellow for segments that need review", () => {
-    renderWithContentEditorProviders(<QueueStatusDot status="needs_review" />);
+describe("SegmentStatusMark", () => {
+  it("shows a string that needs review in amber, and says so", () => {
+    renderWithContentEditorProviders(<SegmentStatusMark status="needs_review" />);
 
-    expect(screen.getByRole("img", { name: /Needs review/i })).toHaveClass("bg-warning-solid");
+    expect(screen.getByRole("img", { name: /Needs review/i })).toHaveClass("text-warning");
   });
 });
 
@@ -40,29 +40,16 @@ describe("shouldShowSegmentStatusBadge", () => {
 });
 
 describe("SegmentStatusBadge", () => {
-  it("uses an amber pill with a dot for segments that need review", () => {
-    renderWithContentEditorProviders(<SegmentStatusBadge status="needs_review" />);
+  it.each([
+    ["needs_review", "Needs review", "waiting"],
+    ["reviewed", "Approved", "done"],
+    ["pending", "Untranslated", "queued"],
+    ["skipped", "Skipped", "stopped"],
+  ] as const)("shows %s as a badge with its icon", (status, name, kind) => {
+    renderWithContentEditorProviders(<SegmentStatusBadge status={status} />);
 
-    const badge = screen.getByText("Needs review");
-    expect(badge).toHaveClass("bg-warning-muted", "text-warning", "rounded-full");
-    expect(badge.querySelector("[aria-hidden]")).toHaveClass("bg-warning-solid");
-  });
-
-  it("uses a green pill with a dot for approved segments", () => {
-    renderWithContentEditorProviders(<SegmentStatusBadge status="reviewed" />);
-
-    const badge = screen.getByText("Approved");
-    expect(badge).toHaveClass("bg-success-muted", "text-success");
-    expect(badge.querySelector("[aria-hidden]")).toHaveClass("bg-success-solid");
-  });
-
-  it("uses a muted pill with a hollow dot for untranslated segments", () => {
-    renderWithContentEditorProviders(<SegmentStatusBadge status="pending" />);
-
-    const badge = screen.getByText("Untranslated");
-    expect(badge).toHaveClass("bg-muted", "text-muted-foreground");
-    const dot = badge.querySelector("[data-slot=status-dot]");
-    expect(dot).toHaveAttribute("aria-hidden", "true");
-    expect(dot).toHaveClass("border-muted-foreground/60");
+    const badge = screen.getByText(name);
+    expect(badge).toHaveAttribute("data-status", kind);
+    expect(badge.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 });

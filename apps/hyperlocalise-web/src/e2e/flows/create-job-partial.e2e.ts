@@ -38,6 +38,7 @@ import {
   pickDueDate,
   pickLocales,
   pickProofreader,
+  splitByWords,
   pickStrings,
   pickTaskType,
   pickTranslator,
@@ -649,12 +650,7 @@ describe("sharing a project's files between people", () => {
       await fillTitle(dialog, "Handbook");
       await pickTranslator(page, dialog, first);
       await pickTranslator(page, dialog, second);
-      await dialog
-        .getByRole("button", {
-          name: uiText(createJobDialogMessages.splitByWordsLabel),
-          exact: true,
-        })
-        .click();
+      await splitByWords(page, dialog);
       await pickProofreader(page, dialog, reviewer.displayName);
       await expectSummary(dialog, summaryOf({ jobs: 4, strings: 5, scoped: false }));
       await submitCreateJob(dialog);
@@ -812,11 +808,15 @@ describe("sharing a project's files between people", () => {
       await fillTitle(dialog, "All files");
       await pickTranslator(page, dialog, translator);
       await submitCreateJob(dialog);
-      await expectToast(
-        page,
-        uiText(createJobDialogMessages.partialCreateNative, {
-          createdCount: 2,
-          totalCount: 3,
+      const notice = dialog.getByRole("alert");
+      await notice
+        .getByText(
+          uiText(createJobDialogMessages.unfinishedTitle, { createdCount: 2, totalCount: 3 }),
+          { exact: true },
+        )
+        .waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
+      expect(await notice.innerText()).toContain(
+        uiText(createJobDialogMessages.unfinishedReason, {
           filesLeft: 1,
           errorMessage: uiText(taskOverlapErrorMessages.stringsInActiveTask),
         }),

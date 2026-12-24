@@ -24,6 +24,8 @@ export const CONTENT_EDITOR_ACTIVITY_EVENT_TYPES = [
   "string_segment_status_changed",
   "string_segment_hidden",
   "string_segment_unhidden",
+  "string_segment_source_approved",
+  "string_segment_source_review_requested",
   "string_segment_locked",
   "string_segment_unlocked",
   "string_segment_commented",

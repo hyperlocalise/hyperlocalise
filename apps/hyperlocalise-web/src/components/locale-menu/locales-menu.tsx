@@ -23,13 +23,18 @@ import { COMMON_LOCALES } from "@/lib/i18n/locales";
 import { localeMenuMessages as messages } from "./locale-menu.messages";
 import { typedLocale } from "./typed-locale";
 
-/** Pick the locales to translate into, by name or code. The list stays open for more. */
+/**
+ * Pick the locales to translate into, by name or code. The list stays open for more. With `locales`
+ * it offers only those, such as the target locales of a project.
+ */
 export function LocalesMenu({
   name,
   placeholder,
   value,
   sourceLocale,
+  locales,
   onValueChange,
+  emptyMessage,
   disabled,
 }: {
   /** What the locales are for, such as "Target locales". */
@@ -39,7 +44,11 @@ export function LocalesMenu({
   value: readonly string[];
   /** Not offered, as nothing is translated into its own locale. */
   sourceLocale: string;
+  /** The only ones to choose from. Any locale, also a typed code, when left out. */
+  locales?: readonly string[];
   onValueChange: (locales: string[]) => void;
+  /** Says why there is no locale to choose. */
+  emptyMessage?: string;
   disabled?: boolean;
 }) {
   const intl = useIntl();
@@ -48,7 +57,7 @@ export function LocalesMenu({
     value.some((chosen) => chosen.toLowerCase() === locale.toLowerCase());
   const codes = [
     // A locale that the workspace writes in its own way, such as fr-fr, keeps its spelling.
-    ...new Set([...value, ...COMMON_LOCALES.filter((locale) => !isChosen(locale))]),
+    ...new Set([...value, ...(locales ?? COMMON_LOCALES).filter((locale) => !isChosen(locale))]),
   ].filter((locale) => !isSource(locale));
 
   const options = codes
@@ -77,6 +86,8 @@ export function LocalesMenu({
     };
   }
 
+  const allChosen = locales !== undefined && codes.length > 1 && codes.every(isChosen);
+
   return (
     <PropertyMenu
       multiple
@@ -84,15 +95,20 @@ export function LocalesMenu({
       icon={<TranslateIcon />}
       empty={value.length === 0}
       value={
-        value.length > 0 ? (
+        allChosen ? (
+          intl.formatMessage(messages.all, { count: codes.length })
+        ) : value.length > 0 ? (
           <NameSummary names={value.map((locale) => formatLocaleDisplayName(intl, locale))} />
         ) : (
           placeholder
         )
       }
       disabled={disabled}
-      searchPlaceholder={intl.formatMessage(messages.searchOrCode)}
-      optionFromSearch={otherLocale}
+      searchPlaceholder={intl.formatMessage(locales ? messages.search : messages.searchOrCode)}
+      optionFromSearch={locales ? undefined : otherLocale}
+      onSelectAll={locales && !allChosen ? () => onValueChange(codes) : undefined}
+      onClear={locales && value.length > 0 ? () => onValueChange([]) : undefined}
+      emptyMessage={emptyMessage}
       groups={[{ id: "locales", options }]}
     />
   );

@@ -77,11 +77,6 @@ export const iterableConnectionPanelMessages = defineMessages({
     id: "rkO4qLi0GG",
     description: "Button label while the Iterable connection is being saved",
   },
-  savedToast: {
-    defaultMessage: "Iterable connection saved.",
-    id: "VyFYd54o21",
-    description: "Toast after the Iterable API key and region are saved",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the Iterable connection.",
     id: "xz6pVIOaoD",
@@ -101,11 +96,6 @@ export const iterableConnectionPanelMessages = defineMessages({
     defaultMessage: "Disconnecting…",
     id: "wxpoZbENp1",
     description: "Disconnect button label while Iterable is being disconnected",
-  },
-  disconnectedToast: {
-    defaultMessage: "Iterable disconnected.",
-    id: "A6HUkdtfW1",
-    description: "Toast after Iterable is disconnected",
   },
   disconnectFailed: {
     defaultMessage: "Couldn't disconnect Iterable.",

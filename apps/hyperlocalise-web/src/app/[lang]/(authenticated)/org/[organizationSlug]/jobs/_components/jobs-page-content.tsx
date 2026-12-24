@@ -20,6 +20,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CaretDownIcon, PlusIcon, TranslateIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { TmsUserConnectionErrorPanel } from "@/components/app-shell/tms-user-connection-prompt";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ import {
 } from "./job-row";
 import { JobsPageErrorMessage, JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
+import { jobsListViewFormat, jobsSavedViewList } from "./jobs-list-url-state";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
 import {
   fetchMyNativeJobs,
@@ -204,6 +206,14 @@ export const JobsPageContent = observer(function JobsPageContent({
   const canManageJobs = (session?.canManageJobs ?? false) && !isVendor;
   const pageStore = useJobsListUrlState(projectId);
   const statusFilter = pageStore.statusFilter;
+  const listKind = projectId ? "project" : scope === "personal" ? "personal" : "workspace";
+  const savedViews = useWorkspaceSavedViews({
+    organizationSlug,
+    list: jobsSavedViewList(listKind),
+    format: jobsListViewFormat(listKind),
+    state: pageStore.shownState,
+    onOpen: (state) => pageStore.openView(state),
+  });
   const parsedProviderProject = projectId ? parseProviderProjectId(projectId) : null;
   const isProviderProjectScope = Boolean(parsedProviderProject);
   const activeTmsProviderQuery = useActiveTmsProvider(organizationSlug);
@@ -363,6 +373,7 @@ export const JobsPageContent = observer(function JobsPageContent({
         projectId={projectId}
         renderError={renderProductionJobsError}
         renderJobLink={renderProductionJobLink}
+        savedViews={savedViews}
         scope={scope}
         showCreatedByMe={!isVendor}
         tmsError={tmsJobsQuery.error}

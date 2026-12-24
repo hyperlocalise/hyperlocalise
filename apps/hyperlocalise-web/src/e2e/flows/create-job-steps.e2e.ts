@@ -429,8 +429,10 @@ describe("creating a job from files with steps picked by hand", () => {
       await pickLocales(page, dialog, PICKED_LOCALES);
       await pickTranslator(page, dialog, translator);
       await pickProofreader(page, dialog, translator.displayName);
-      await submitCreateJob(dialog);
-      await expectToast(page, uiText(createJobDialogMessages.reviewerTranslates));
+      await dialog
+        .getByText(uiText(createJobDialogMessages.reviewerTranslates), { exact: true })
+        .waitFor({ state: "visible" });
+      expect(await submitButton(dialog).isDisabled()).toBe(true);
       expect(await dialog.isVisible()).toBe(true);
       expect(await readJobs(projectId)).toEqual([]);
 

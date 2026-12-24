@@ -65,11 +65,6 @@ export const loopsConnectionPanelMessages = defineMessages({
     id: "nNoQa8f6jF",
     description: "Button label while the Loops connection is being saved",
   },
-  savedToast: {
-    defaultMessage: "Loops connection saved.",
-    id: "J/EEoW11/3",
-    description: "Toast after the Loops API key is saved",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the Loops connection.",
     id: "kkeCmWW17u",
@@ -84,11 +79,6 @@ export const loopsConnectionPanelMessages = defineMessages({
     defaultMessage: "Disconnecting…",
     id: "x5HXZEeH7B",
     description: "Disconnect button label while Loops is being disconnected",
-  },
-  disconnectedToast: {
-    defaultMessage: "Loops disconnected.",
-    id: "1YCrFEJjnL",
-    description: "Toast after Loops is disconnected",
   },
   disconnectFailed: {
     defaultMessage: "Couldn't disconnect Loops.",

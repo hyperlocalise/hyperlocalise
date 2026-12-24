@@ -25,11 +25,6 @@ export const zendeskConnectionPanelMessages = defineMessages({
     id: "MdIhFExRO4",
     description: "Error when saving a Zendesk connection fails",
   },
-  saveSucceeded: {
-    defaultMessage: "Zendesk connection saved.",
-    id: "Iv/yPNCZZw",
-    description: "Toast after a Zendesk connection is saved",
-  },
   invalidPayload: {
     defaultMessage: "Check the subdomain. Enter it as in acme.zendesk.com.",
     id: "EHDDf0+xim",
@@ -60,11 +55,6 @@ export const zendeskConnectionPanelMessages = defineMessages({
     defaultMessage: "Couldn't disconnect Zendesk.",
     id: "o5DYghyHGu",
     description: "Error when removing a Zendesk connection fails",
-  },
-  deleteSucceeded: {
-    defaultMessage: "Zendesk disconnected.",
-    id: "Sh6dom66iL",
-    description: "Toast after a Zendesk connection is removed",
   },
   secretSuffix: {
     defaultMessage: "{address} · Secret {suffix}",

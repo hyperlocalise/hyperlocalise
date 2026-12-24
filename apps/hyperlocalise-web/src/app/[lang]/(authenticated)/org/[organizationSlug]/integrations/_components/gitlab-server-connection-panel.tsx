@@ -17,8 +17,9 @@ import { FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { siGitlab } from "simple-icons";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Badge } from "@/components/ui/badge";
@@ -185,6 +186,7 @@ export function GitLabServerConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const nameFieldId = useId();
   const hostFieldId = useId();
@@ -265,7 +267,7 @@ export function GitLabServerConnectionPanel({
         ? { connection: body.gitlabConnection, check: body.check }
         : null;
     },
-    onSuccess: async (saved) => {
+    onSuccess: async (saved, { connectionId }) => {
       clearForm();
       setConfirmingRemove(null);
       // Saving has just checked the connection, so the open row needn't check it again.
@@ -274,7 +276,10 @@ export function GitLabServerConnectionPanel({
         queryClient.setQueryData(checkQueryKey(organizationSlug, saved.connection), result);
       }
       await refreshGitLabQueries();
-      toast.success(intl.formatMessage(messages.saved));
+      done.show(
+        intl.formatMessage(connectionId ? doneMarkMessages.saved : doneMarkMessages.added),
+        saved?.connection.id,
+      );
     },
     onError: (error) => {
       failure.show(intl.formatMessage(messages.saveFailed), error);
@@ -294,7 +299,7 @@ export function GitLabServerConnectionPanel({
     },
     onSuccess: async (connection) => {
       await refreshGitLabQueries();
-      toast.success(intl.formatMessage(messages.defaultSaved, { name: connection.name }));
+      done.show(intl.formatMessage(doneMarkMessages.saved), connection.id);
     },
     onError: (error) => {
       failure.show(intl.formatMessage(messages.defaultFailed), error);
@@ -319,7 +324,7 @@ export function GitLabServerConnectionPanel({
         clearForm();
       }
       await refreshGitLabQueries();
-      toast.success(intl.formatMessage(messages.removed));
+      done.show(intl.formatMessage(doneMarkMessages.removed));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(messages.removeFailed), error);
@@ -382,6 +387,7 @@ export function GitLabServerConnectionPanel({
       }
       loadFailed={connectionsQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<SimpleBrandIcon icon={siGitlab} colored={defaultConnection !== null} />}
       isConnected={defaultConnection !== null}
       userIsAdmin={userCanManage}
@@ -405,7 +411,7 @@ export function GitLabServerConnectionPanel({
                 spacing="0.5u"
                 borderRadius="standard"
                 border="standard"
-                background="canvas"
+                background={done.labelAt(connection.id) ? "positive" : "canvas"}
                 padding="1.5u"
                 aria-label={connection.name}
               >
@@ -424,6 +430,7 @@ export function GitLabServerConnectionPanel({
                       <FormattedMessage {...messages.defaultBadge} />
                     </Badge>
                   ) : null}
+                  {done.markAt(connection.id)}
                 </Row>
                 <Text size="small" tone="subtle">
                   <FormattedMessage

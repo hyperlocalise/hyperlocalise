@@ -198,6 +198,12 @@ export const contentEditorQueuePanelMessages = defineMessages({
     description:
       "CAT queue filter option for translations whose source text changed after they were written or approved",
   },
+  filterSourceReview: {
+    defaultMessage: "Source to review",
+    id: "JpDBvIi5Nz",
+    description:
+      "Content Editor queue filter option for strings whose source text waits for approval before translation",
+  },
   filterChangedSinceSync: {
     defaultMessage: "New or changed since last sync",
     id: "4JkCpcKYhX",
@@ -504,6 +510,49 @@ export const contentEditorOutsideTaskMessages = defineMessages({
     id: "IdbuHCnHFl",
     description:
       "Note under a read-only string in the CAT editor, shown to a translator whose open tasks do not cover it in this language",
+  },
+});
+
+export const contentEditorSourceReviewMessages = defineMessages({
+  badge: {
+    defaultMessage: "Source to review",
+    id: "bgsIIKUnk2",
+    description: "Badge on a string whose source text waits for approval before translation",
+  },
+  banner: {
+    defaultMessage: "The source text waits for review. You can translate it once it's approved.",
+    id: "jlLX7ZZ7vD",
+    description:
+      "Note under a string that cannot be translated yet because its source text is not approved",
+  },
+  approve: {
+    defaultMessage: "Approve source",
+    id: "1EkxWPlE00",
+    description: "Button that approves a string's source text, so the string can be translated",
+  },
+  approved: {
+    defaultMessage:
+      "{count, plural, =0 {Nothing changed. The source text was already approved.} one {Source text of # string approved.} other {Source text of # strings approved.}}",
+    id: "xrA8PTouLB",
+    description:
+      "Confirmation after approving source text. The count leaves out strings that were already approved",
+  },
+  changedMeanwhile: {
+    defaultMessage:
+      "{count, plural, one {# string wasn't approved, because its source text just changed. Read it again.} other {# strings weren't approved, because their source text just changed. Read them again.}}",
+    id: "FK+k4AqZ2v",
+    description:
+      "Warning after approving source text when someone changed it before the approval arrived, so those strings still wait",
+  },
+  undo: {
+    defaultMessage: "Undo",
+    id: "el0hWjLI/0",
+    description: "Button in the confirmation that takes back the approval of source text",
+  },
+  failed: {
+    defaultMessage: "Couldn't save the source review. Try again.",
+    id: "Of7ZJJo6iI",
+    description: "Error when approving source text, or taking the approval back, fails",
   },
 });
 

@@ -81,20 +81,10 @@ export const canvaConnectionPanelMessages = defineMessages({
     id: "C84UaUwgzf",
     description: "Error when Canva connection save fails",
   },
-  saveSucceeded: {
-    defaultMessage: "Canva connection saved.",
-    id: "vz2IGDAZp1",
-    description: "Toast when Canva connection is saved",
-  },
   deleteFailed: {
     defaultMessage: "Couldn't delete the Canva connection.",
     id: "cKqvU/xyCj",
     description: "Error when Canva connection delete fails",
-  },
-  deleteSucceeded: {
-    defaultMessage: "Canva connection deleted.",
-    id: "LCEJpmlHkp",
-    description: "Toast when Canva connection is deleted",
   },
   regenerateFailed: {
     defaultMessage: "Couldn't regenerate the Canva connection token.",
@@ -162,15 +152,15 @@ export const canvaConnectionPanelMessages = defineMessages({
     id: "XHcfGv6Nhg",
     description: "Authorize the pending Canva app claim",
   },
-  authorizeSucceeded: {
-    defaultMessage: "Canva app authorized. Return to Canva to finish connecting.",
-    id: "+SujQxAt1L",
-    description: "Toast when a Canva claim is authorized",
-  },
   authorizeFailed: {
     defaultMessage: "Couldn't authorize the Canva app.",
     id: "c/Y5OdpgQC",
     description: "Error when Canva claim authorization fails",
+  },
+  authorizeSucceeded: {
+    defaultMessage: "Canva app authorized. Return to Canva to finish connecting.",
+    id: "+1cs/svT0T",
+    description: "Stays in the Canva panel after a Canva claim is authorized",
   },
   claimPageTitle: {
     defaultMessage: "Connect Canva",

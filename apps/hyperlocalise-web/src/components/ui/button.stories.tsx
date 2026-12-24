@@ -632,6 +632,33 @@ export const Pending: Story = {
   },
 };
 
+/** The action just worked. Get `done` from `useDoneMark`, which takes it away after two seconds. */
+export const Done: Story = {
+  render: () => (
+    <Grid columns={["auto", "fill"]} spacing="1.5u" alignX="start" alignY="center">
+      <Button>
+        <PlusIcon data-icon="inline-start" />
+        Save changes
+      </Button>
+      <Button disabled done="Saved">
+        <PlusIcon data-icon="inline-start" />
+        Save changes
+      </Button>
+      <Button variant="outline" size="sm">
+        Save changes
+      </Button>
+      <Button variant="outline" size="sm" done="Saved">
+        Save changes
+      </Button>
+    </Grid>
+  ),
+  play: async ({ canvas }) => {
+    const [rest, done] = canvas.getAllByRole("button", { name: "Save changes" });
+    await expect(done!.offsetWidth).toBe(rest!.offsetWidth);
+    await expect(done!.offsetHeight).toBe(rest!.offsetHeight);
+  },
+};
+
 /** Can't be used, and the reason is clear from the page. Otherwise pass `disabledReason`. */
 export const Disabled: Story = {
   args: { disabled: true },
