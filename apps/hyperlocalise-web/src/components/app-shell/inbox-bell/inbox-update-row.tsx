@@ -73,6 +73,7 @@ type KindLook = { label: MessageDescriptor; icon: Icon; tone: IconTileTone };
 const KINDS: Record<InboxUpdateKind, KindLook> = {
   overdue: { label: messages.overdue, icon: OverdueIcon, tone: "destructive" },
   sentBack: { label: messages.sentBack, icon: ArrowUUpLeftIcon, tone: "warning" },
+  sourceChanged: { label: messages.sourceChanged, icon: NeedsReviewIcon, tone: "warning" },
   late: { label: messages.overdue, icon: OverdueIcon, tone: "destructive" },
   failed: { label: messages.failed, icon: FailedIcon, tone: "destructive" },
   restarted: { label: messages.restarted, icon: PlayIcon, tone: "subtle" },
@@ -264,7 +265,11 @@ function UpdateStatus({
             })
           : intl.formatMessage(kindLook(kind, audience).label, {
               duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
-              count: payload.errorsChange ?? payload.proposalCount ?? (kind === "qaErrors" ? 0 : 1),
+              count:
+                payload.errorsChange ??
+                payload.stringCount ??
+                payload.proposalCount ??
+                (kind === "qaErrors" ? 0 : 1),
             });
   const isLate = kind === "overdue" || kind === "late";
   const locales = notification.task?.targetLocales ?? payload.targetLocales ?? [];
@@ -327,9 +332,14 @@ export function InboxUpdateRow({
       ? `/org/${organizationSlug}/inbox/notifications/${notification.id}`
       : taskHref;
   // Members get a shortcut only to a string that waits for its fix.
-  const actionHref = audience === "vendor" || kind === "sentBack" ? taskHref : null;
+  const actionHref =
+    audience === "vendor" || kind === "sentBack" || kind === "sourceChanged" ? taskHref : null;
   const action =
-    kind === "sentBack" ? messages.fix : aboutString ? messages.openString : messages.openTask;
+    kind === "sentBack"
+      ? messages.fix
+      : aboutString || kind === "sourceChanged"
+        ? messages.openString
+        : messages.openTask;
 
   return (
     <ListItem>

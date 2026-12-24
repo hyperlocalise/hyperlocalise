@@ -76,6 +76,7 @@ const FILTER_BY_NOTIFICATION_TYPE: Record<InboxIssueNotification["type"], InboxT
   job_late: "tasks",
   job_failed: "tasks",
   sent_back: "tasks",
+  source_changed: "tasks",
   assigned: "queries",
   status_changed: "queries",
   assignee_changed: "queries",

@@ -33,6 +33,9 @@ export type InboxIssueNotification = {
     projectId?: string;
     errorCount?: number;
     errorsChange?: number;
+    stringCount?: number;
+    sourcePaths?: string[];
+    branch?: string;
     errorCode?: string | null;
     commentId?: string;
     commentExcerpt?: string;

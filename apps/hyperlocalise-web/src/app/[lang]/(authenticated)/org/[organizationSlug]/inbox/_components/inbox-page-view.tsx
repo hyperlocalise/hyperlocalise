@@ -40,6 +40,7 @@ import { InboxGlossaryProposalPanel } from "./glossary-proposal-notification";
 import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
 import {
   InboxJobNotificationPanel,
+  InboxSourceChangedNotificationPanel,
   InboxStringCommentNotificationPanel,
 } from "./inbox-subject-notification-panels";
 import type { InboxIssueNotification } from "./inbox-notifications-api";
@@ -224,6 +225,11 @@ export function InboxPageView({
                   />
                 ) : selectedNotification.payload.interactionId ? (
                   <InboxApprovalPanel
+                    notification={selectedNotification}
+                    organizationSlug={organizationSlug}
+                  />
+                ) : selectedNotification.type === "source_changed" ? (
+                  <InboxSourceChangedNotificationPanel
                     notification={selectedNotification}
                     organizationSlug={organizationSlug}
                   />

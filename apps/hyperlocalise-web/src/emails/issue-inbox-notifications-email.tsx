@@ -34,6 +34,7 @@ export type EmailNotificationSubjectKind =
   | "qa"
   | "job"
   | "string"
+  | "strings"
   | "glossary"
   | "approval";
 
@@ -54,6 +55,8 @@ export type EmailNotificationItem = {
   actionHref: string;
   excerpt?: string | null;
   errorsChange?: number | null;
+  /** How many strings changed source text puts back in review. */
+  stringCount?: number | null;
   dueAt?: string | null;
   previousDueAt?: string | null;
 };
@@ -137,6 +140,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "failed:";
     case "sent_back":
       return "sent you back";
+    case "source_changed":
+      return "changed the source text of";
     case "query_answered":
       return "answered your query";
     case "glossary_proposal_approved":
@@ -265,8 +270,15 @@ export function approvalNotificationSummary({ type, dueAt }: EmailNotificationIt
 function eventSummary(item: EmailNotificationItem): string | null {
   if (isQaNotification(item)) return qaNotificationSummary(item);
   if (isJobNotification(item)) return jobNotificationSummary(item);
+  if (item.type === "source_changed") return sourceChangedSummary(item);
   if (isApprovalNotification(item)) return approvalNotificationSummary(item);
   return null;
+}
+
+function sourceChangedSummary({ stringCount }: EmailNotificationItem): string {
+  return (stringCount ?? 1) === 1
+    ? "The source text of an approved string changed. Its translation needs another look."
+    : `The source text of ${stringCount} approved strings changed. Their translations need another look.`;
 }
 
 export function qaNotificationSummary(item: EmailNotificationItem): string {

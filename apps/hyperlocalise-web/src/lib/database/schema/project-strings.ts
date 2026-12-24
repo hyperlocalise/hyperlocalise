@@ -253,6 +253,11 @@ export const projectTranslations = pgTable(
       table.targetLocale,
       sql`normalize(${table.text}, NFC) gin_trgm_ops`,
     ),
+    // The sweep that tells people about approved strings whose source text changed
+    // (`source-change-notifications.ts`) reads the recent ones of every project.
+    index("idx_project_translations_source_changed")
+      .on(table.updatedAt)
+      .where(sql`${table.sourceOutdated} and ${table.status} = 'needs_review'`),
     index("idx_project_translations_source_job")
       .on(table.sourceJobId)
       .where(sql`${table.sourceJobId} is not null`),

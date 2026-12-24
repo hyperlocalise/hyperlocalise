@@ -498,6 +498,10 @@ export function notificationPreviewText(
           key: notification.payload.issueTitle,
         }),
       );
+    case "source_changed":
+      return intl.formatMessage(inboxBellMessages.sourceChanged, {
+        count: notification.payload.stringCount ?? 1,
+      });
     case "query_answered":
       return notificationSecondaryText(
         notification.payload.commentExcerpt,
