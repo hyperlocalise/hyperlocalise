@@ -228,13 +228,7 @@
         {
           "id": "project.archive",
           "title": "Archive a project, and restore it",
-          "who": "Developer",
-          "bugs": [
-            {
-              "ticket": "HL-2081",
-              "title": "An archived project still accepts uploads and new jobs through the public API"
-            }
-          ]
+          "who": "Developer"
         }
       ]
     }
