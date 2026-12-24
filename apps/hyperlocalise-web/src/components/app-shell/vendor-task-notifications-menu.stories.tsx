@@ -72,7 +72,7 @@ const notifications = [
 ];
 
 const meta = {
-  title: "App Shell/Vendor Task Updates",
+  title: "App Shell/Vendor Inbox",
   component: VendorShellClient,
   parameters: {
     layout: "fullscreen",
@@ -102,7 +102,7 @@ type Story = StoryObj<typeof meta>;
 /** A working week of updates. An answered query shows the query, that it was answered, and the start of the answer. */
 export const QueryAnswered: Story = {
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByRole("button", { name: "Task updates, 4 unread" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Inbox, 4 unread" }));
     const menu = within(await screen.findByRole("menu"));
     const item = await menu.findByRole("menuitem", { name: /Is “Save” a verb here/ });
     await expect(item).toHaveTextContent("Your query was answered");

@@ -50,7 +50,7 @@ export function vendorHomePath(organizationSlug: string) {
   return `/org/${organizationSlug}/my-jobs`;
 }
 
-/** Opens a vendor's Task updates menu, which also has the switch for emails about their tasks. */
+/** Opens a vendor's Inbox menu, which also has the switch for emails about their tasks. */
 export const VENDOR_TASK_UPDATES_HASH = "#task-updates";
 
 /** Where a vendor team's manager runs their own people. */

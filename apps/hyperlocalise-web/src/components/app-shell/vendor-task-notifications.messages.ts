@@ -17,20 +17,24 @@ import { defineMessages } from "react-intl";
 
 export const vendorTaskNotificationsMessages = defineMessages({
   open: {
-    defaultMessage:
-      "{count, plural, =0 {Task updates} one {Task updates, # unread} other {Task updates, # unread}}",
-    id: "T2HhPzLtE9",
-    description: "Accessible label for the vendor header button that lists task updates",
+    defaultMessage: "{count, plural, =0 {Inbox} one {Inbox, # unread} other {Inbox, # unread}}",
+    id: "NbLaN/MFIP",
+    description: "Accessible label for the vendor header button that opens their Inbox",
   },
   title: {
-    defaultMessage: "Task updates",
-    id: "b3nf5JMDkn",
-    description: "Heading of the vendor task updates menu",
+    defaultMessage: "Inbox",
+    id: "/RRTdC/7lI",
+    description: "Heading of the vendor's Inbox, a menu that lists updates about their tasks",
   },
   empty: {
-    defaultMessage: "No task updates yet",
-    id: "/XjRwZn+we",
-    description: "Shown in the vendor task updates menu when there are none",
+    defaultMessage: "No updates about your tasks yet",
+    id: "RvjSyqv17v",
+    description: "Shown in the vendor's Inbox when there are none",
+  },
+  unread: {
+    defaultMessage: "Unread",
+    id: "Q3Uy8uhWcx",
+    description: "Names the dot beside an update in the vendor's Inbox that they have not read",
   },
   markAllRead: {
     defaultMessage: "Mark all read",

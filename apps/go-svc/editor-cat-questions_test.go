@@ -174,7 +174,7 @@ func (f taskFixture) answer(t *testing.T, queryID, author string) string {
 	return id
 }
 
-// notifications is what the fixture's person, in the role, reads in their Inbox or task updates.
+// notifications is what the fixture's person, in the role, reads in their Inbox.
 func (f taskFixture) notifications(t *testing.T, role string) (list []map[string]any, body string) {
 	t.Helper()
 	api := &notificationsAPI{pool: f.scope.Pool, membership: f.scope.Membership(role)}
