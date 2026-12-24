@@ -126,6 +126,7 @@ const keyTranslationJobInputSchema = z.object({
   sourceLocale: z.string().min(1),
   targetLocales: z.array(z.string().min(1)).min(1),
   overwriteUnapproved: z.boolean().optional(),
+  replaceRejected: z.boolean().optional(),
   pretranslation: pretranslationOverrideSchema.optional(),
 });
 
@@ -135,6 +136,8 @@ export type KeyTranslationJobPlan = {
   sourceLocale: string;
   targetLocales: string[];
   overwriteUnapproved: boolean;
+  /** The job counts rejected translations as missing. Not set on plans stored before this. */
+  replaceRejected?: boolean;
   /** Each string with the languages it still needs. Strings that need none are left out. */
   items: Array<{ translationKeyId: string; targetLocales: string[] }>;
   stringCount: number;
@@ -153,16 +156,19 @@ export type KeyTranslationJobPlan = {
 
 /**
  * Whether a job may write a translation in this state. A Needs review copy of the source is no
- * translation, so it counts as missing, as in the file job's prefill.
+ * translation, so it counts as missing, as in the file job's prefill. So does a rejected one, for
+ * a job made of untranslated strings (`replaceRejected`).
  */
 export function isWritable(
   existing: { text: string; status: string } | undefined,
   overwriteUnapproved: boolean,
   copy: { sourceText: string; sourceLocale: string; targetLocale: string },
+  replaceRejected = false,
 ) {
   if (!existing) return true;
   if (existing.status === "approved") return false;
   if (overwriteUnapproved || existing.text.trim() === "") return true;
+  if (replaceRejected && existing.status === "rejected") return true;
   return (
     existing.status === "needs_review" &&
     isUntranslatedCopy({ ...copy, translatedText: existing.text })
@@ -239,6 +245,7 @@ export async function planKeyTranslationJob(input: {
   }
   const { sourceLocale, targetLocales } = parsed.data;
   const overwriteUnapproved = parsed.data.overwriteUnapproved === true;
+  const replaceRejected = parsed.data.replaceRejected === true;
   const plannedAt = (await db.execute<{ now: string }>(sql`select now()::text as now`)).rows[0]!
     .now;
   const knowledgeMemoryEnabled = await resolveWorkspaceKnowledgeFlag({
@@ -279,6 +286,7 @@ export async function planKeyTranslationJob(input: {
       sourceLocale,
       targetLocales,
       overwriteUnapproved,
+      replaceRejected,
       items: [],
       stringCount: 0,
       plannedAt,
@@ -327,11 +335,12 @@ export async function planKeyTranslationJob(input: {
       return (
         pluralFormApplies(row, categoriesByLocale.get(locale)) &&
         !locked.has(id) &&
-        isWritable(existing.get(id), overwriteUnapproved, {
-          sourceText,
-          sourceLocale,
-          targetLocale: locale,
-        })
+        isWritable(
+          existing.get(id),
+          overwriteUnapproved,
+          { sourceText, sourceLocale, targetLocale: locale },
+          replaceRejected,
+        )
       );
     });
     if (needed.length > 0) {
@@ -345,6 +354,7 @@ export async function planKeyTranslationJob(input: {
     sourceLocale,
     targetLocales,
     overwriteUnapproved,
+    replaceRejected,
     items,
     stringCount: keyIds.length,
     plannedAt,
@@ -388,6 +398,7 @@ export async function persistKeyJobTranslations(input: {
   sourceText: string;
   sourceLocale: string;
   overwriteUnapproved: boolean;
+  replaceRejected?: boolean;
   translations: Array<{
     locale: string;
     text: string;
@@ -467,11 +478,16 @@ export async function persistKeyJobTranslations(input: {
         return (
           !changedSincePlan &&
           !locked.has(lockKey(input.translationKeyId, translation.locale)) &&
-          isWritable(existing, input.overwriteUnapproved, {
-            sourceText: key.sourceText,
-            sourceLocale: input.sourceLocale,
-            targetLocale: translation.locale,
-          })
+          isWritable(
+            existing,
+            input.overwriteUnapproved,
+            {
+              sourceText: key.sourceText,
+              sourceLocale: input.sourceLocale,
+              targetLocale: translation.locale,
+            },
+            input.replaceRejected,
+          )
         );
       });
       if (writable.length === 0) {
@@ -884,6 +900,7 @@ export async function translateKeyBatch(input: {
   organizationId: string;
   sourceLocale: string;
   overwriteUnapproved: boolean;
+  replaceRejected?: boolean;
   knowledgeMemoryEnabled: boolean;
   /** Drops a retry that still breaks a glossary term instead of saving it for review. */
   strictTerminology?: boolean;
@@ -998,6 +1015,7 @@ export async function translateKeyBatch(input: {
         sourceText: key.sourceText,
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
+        replaceRejected: input.replaceRejected,
         translations: matched.map((match) => {
           const approved = policy.confirmExactMatches && isConfirmableMemoryMatchScore(match.score);
           return {
@@ -1337,6 +1355,7 @@ export async function translateKeyBatch(input: {
         sourceText: key.sourceText,
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
+        replaceRejected: input.replaceRejected,
         translations: [...accepted].map(([locale, text]) => ({
           locale,
           text,

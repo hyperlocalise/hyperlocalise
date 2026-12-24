@@ -156,7 +156,10 @@ type KeySpec = {
   key: string;
   sourceText?: string;
   isHidden?: boolean;
-  translations?: Record<string, { text: string; status: "needs_review" | "approved" | "draft" }>;
+  translations?: Record<
+    string,
+    { text: string; status: "approved" | "draft" | "needs_review" | "rejected" }
+  >;
   lockedIn?: string[];
 };
 
@@ -319,6 +322,31 @@ describe("planKeyTranslationJob", () => {
     expect(
       plan!.items.find((item) => item.translationKeyId === ids.approved)?.targetLocales,
     ).toEqual(["de-DE"]);
+  });
+
+  it("plans rejected translations again only for a job that takes them as untranslated", async () => {
+    const { jobId, projectId, ids } = await createJob([
+      { key: "rejected", translations: { "fr-FR": { text: "Non", status: "rejected" } } },
+      { key: "draft", translations: { "fr-FR": { text: "Brouillon", status: "draft" } } },
+    ]);
+    const plannedFor = async (key: string) =>
+      (await planKeyTranslationJob({ jobId, projectId }))!.items.find(
+        (item) => item.translationKeyId === ids[key],
+      )?.targetLocales;
+
+    expect(await plannedFor("rejected")).toEqual(["de-DE"]);
+    await db
+      .update(schema.jobs)
+      .set({
+        inputPayload: {
+          sourceLocale: "en-US",
+          targetLocales: ["fr-FR", "de-DE"],
+          replaceRejected: true,
+        },
+      })
+      .where(eq(schema.jobs.id, jobId));
+    expect(await plannedFor("rejected")).toEqual(["fr-FR", "de-DE"]);
+    expect(await plannedFor("draft")).toEqual(["de-DE"]);
   });
 
   it("plans a Needs review copy of a multi-word source again, but not a one-word copy", async () => {

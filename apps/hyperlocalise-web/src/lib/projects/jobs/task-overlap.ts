@@ -12,7 +12,10 @@
  */
 import { sql } from "drizzle-orm";
 
+import type { KeyJobNeeding } from "@/api/routes/project/job.schema";
 import type { DatabaseClient } from "@/lib/database/client";
+
+import { stringLeftToDoSql } from "./key-job";
 
 /**
  * One string, one person, per step and language. A task for people (translate, post-edit or
@@ -101,13 +104,8 @@ function keysInFilesSql(holder: string, file: string, alias: string): string {
       and ${alias}p.repository_source_file_id in (select file_id from ${taskFilesSql(file, `${alias}f`)} ${alias}ff))`;
 }
 
-/**
- * The clash rule between the task `n` and another job `o`, both rows of `jobs`. Jobs in the task's
- * own chain (`after_job_id`), earlier or later, never clash: a second proofread after the first one
- * works the same strings on purpose, and only opens once the first is done. Later jobs matter when
- * strings are added to a task that already has one chained after it.
- */
-const CLASH_SQL = `o.status in ('queued', 'running', 'waiting_for_review')
+/** Whether the job `o` is an unfinished task for people, of the step of `n` and outside its chain. */
+const OPEN_TASK_OF_STEP_SQL = `o.status in ('queued', 'running', 'waiting_for_review')
       and o.id not in (
         with recursive earlier(id, depth) as (
           select n.after_job_id, 1 where n.after_job_id is not null
@@ -128,7 +126,15 @@ const CLASH_SQL = `o.status in ('queued', 'running', 'waiting_for_review')
       )
       and (o.assignee_type is null or o.assignee_type <> 'agent')
       and not exists (select 1 from external_job_details ox where ox.job_id = o.id)
-      and ${taskStepSql("o")} = ${taskStepSql("n")}
+      and ${taskStepSql("o")} = ${taskStepSql("n")}`;
+
+/**
+ * The clash rule between the task `n` and another job `o`, both rows of `jobs`. Jobs in the task's
+ * own chain (`after_job_id`), earlier or later, never clash: a second proofread after the first one
+ * works the same strings on purpose, and only opens once the first is done. Later jobs matter when
+ * strings are added to a task that already has one chained after it.
+ */
+const CLASH_SQL = `${OPEN_TASK_OF_STEP_SQL}
       and exists (
         select 1 from ${targetLocalesSql("o", "ol")} olc
         join ${targetLocalesSql("n", "nl")} nlc on nlc.locale = olc.locale
@@ -188,6 +194,70 @@ export async function refuseTaskSharingStrings(
   if (jobIds.length > 0) {
     throw new StringsInActiveTaskFailure(jobIds);
   }
+}
+
+/**
+ * Takes out of a new task the strings that other unfinished tasks of its step already cover, so
+ * strings added since can be given out alone. Returns how many it took out.
+ *
+ * A string goes only when every language it is left to do in is covered: otherwise its other
+ * languages would be lost, so it stays and `refuseTaskSharingStrings` refuses the task. A task
+ * with nothing else in it keeps its strings, and is refused the same way.
+ */
+export async function skipStringsInOpenTasks(
+  tx: DatabaseClient,
+  input: {
+    organizationId: string;
+    projectId: string;
+    jobId: string;
+    targetLocales: string[];
+    needing: KeyJobNeeding;
+  },
+): Promise<number> {
+  await lockProjectTasks(tx, input.projectId);
+  const result = await tx.execute<{ skipped: number }>(sql`
+    with others as materialized (
+      select o.id, ol.locale
+      from jobs n
+      join jobs o on o.organization_id = n.organization_id and o.project_id = n.project_id
+        and o.id <> n.id
+      cross join lateral ${sql.raw(targetLocalesSql("o", "l"))} ol
+      where n.id = ${input.jobId} and n.organization_id = ${input.organizationId}
+        and ${sql.raw(OPEN_TASK_OF_STEP_SQL)}
+    ),
+    held as (
+      select tk.translation_key_id as key_id, o.locale
+      from others o
+      join translation_job_keys tk on tk.job_id = o.id
+      union
+      select fk.id, o.locale
+      from others o
+      join translation_job_details d on d.job_id = o.id
+      join repository_source_file_versions v on v.id = d.source_file_version_id
+      join project_translation_keys fk on fk.repository_source_file_id = v.repository_source_file_id
+    ),
+    covered as (
+      select k.id
+      from translation_job_keys nk
+      join project_translation_keys k on k.id = nk.translation_key_id
+      cross join unnest(${sql.param(input.targetLocales)}::text[]) as wanted(locale)
+      left join held h on h.key_id = k.id and h.locale = lower(replace(wanted.locale, '_', '-'))
+      where nk.job_id = ${input.jobId}
+        and ${sql.raw(stringLeftToDoSql(input.needing, "k", "wanted.locale"))}
+      group by k.id
+      having bool_and(h.key_id is not null)
+    ),
+    skipped as (
+      delete from translation_job_keys nk
+      using covered c
+      where nk.job_id = ${input.jobId} and nk.translation_key_id = c.id
+        and (select count(*) from covered)
+          < (select count(*) from translation_job_keys own where own.job_id = ${input.jobId})
+      returning nk.translation_key_id
+    )
+    select count(*)::int as skipped from skipped
+  `);
+  return result.rows[0]?.skipped ?? 0;
 }
 
 /**

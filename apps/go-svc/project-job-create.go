@@ -119,6 +119,8 @@ type newJob struct {
 	file    *nativejob.SourceStoredFile
 	fileIDs []string
 	needing string
+	// skippedStrings is how many strings were left out because an open task already has them.
+	skippedStrings int
 	// repositorySourceFileID is the project file of a file job, once it is written.
 	repositorySourceFileID *string
 }
@@ -193,7 +195,14 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 	for _, job := range jobs {
 		created = append(created, map[string]string{"id": job.id, "title": job.title})
 	}
-	return map[string]any{"jobs": created}, http.StatusCreated, nil
+	// A review follows the strings of the job before it, so only first steps count.
+	skipped := 0
+	for _, job := range jobs {
+		if job.after == nil {
+			skipped += job.skippedStrings
+		}
+	}
+	return map[string]any{"jobs": created, "skippedStringCount": skipped}, http.StatusCreated, nil
 }
 
 // check reads the body into a request, refusing one that asks for something a job cannot be.
@@ -420,6 +429,10 @@ func (q jobCreateRequest) keyJob(sourceLocale string, fileIDs []string, kind, ne
 		metadata["workflowTaskStep"] = "translate"
 		job.payload["metadata"] = metadata
 		return job
+	}
+	if needing == "translation" {
+		// The job takes rejected strings as untranslated, so AI translation must replace their text.
+		job.payload["replaceRejected"] = true
 	}
 	if needing == "approval" {
 		// AI translation leaves text that is not approved yet alone unless asked to replace it.
@@ -722,6 +735,13 @@ func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID 
 		}
 	}
 	if job.person {
+		if job.file == nil {
+			skipped, err := nativejob.SkipStringsInOpenTasks(ctx, tx, actor.organizationID, projectID, job.id, request.locales, stringLeftToDoSQL(job.needing))
+			if err != nil {
+				return err
+			}
+			job.skippedStrings = skipped
+		}
 		if err := nativejob.RefuseTaskSharingStrings(ctx, tx, actor.organizationID, projectID, job.id); err != nil {
 			return err
 		}
@@ -740,6 +760,19 @@ func insertNewJob(ctx context.Context, tx pgx.Tx, actor projectActor, projectID 
 	return nil
 }
 
+// stringLeftToDoSQL is whether the string k is left to do in the language wanted.locale, by the rules
+// file progress counts with (stringLeftToDoSql in key-job.ts): a rejected translation is no
+// translation, and a plural form the language does not use is no work.
+func stringLeftToDoSQL(needing string) string {
+	done := `t.status <> 'rejected' and btrim(t.text) <> ''`
+	if needing == "approval" {
+		done = `t.status = 'approved'`
+	}
+	return `(` + pluralFormAppliesSQL("k", "wanted.locale") + ` and not exists (
+        select 1 from project_translations t
+        where t.translation_key_id = k.id and t.target_locale = wanted.locale and ` + done + `))`
+}
+
 // insertNewJobStrings gives a key job the visible strings of its files that still need work in at
 // least one of its languages (insertKeyJobKeys in key-job.ts). Each version branch has its own copy
 // of a file's strings, so only those on the asked branch count.
@@ -747,10 +780,6 @@ func insertNewJobStrings(ctx context.Context, tx pgx.Tx, organizationID, project
 	branch := nativejob.NormalizeBranchName(request.branch)
 	if branch == "" {
 		branch = "main"
-	}
-	done := `btrim(t.text) <> ''`
-	if job.needing == "approval" {
-		done = `t.status = 'approved'`
 	}
 	rows, err := tx.Query(ctx, `
         select k.id::text from project_translation_keys k
@@ -760,13 +789,8 @@ func insertNewJobStrings(ctx context.Context, tx pgx.Tx, organizationID, project
                 join repository_source_files sf on sf.id = v.repository_source_file_id
                 where v.organization_id = $1 and v.project_id = $2 and sf.branch_name = $3 and v.stored_file_id = any($4::text[])
             )
-            and exists (
-                select 1 from unnest($5::text[]) as wanted(locale)
-                where not exists (
-                    select 1 from project_translations t
-                    where t.translation_key_id = k.id and t.target_locale = wanted.locale and `+done+`
-                )
-            )
+            and `+editorCatExcludeCalloutFenceSQL("k")+`
+            and exists (select 1 from unnest($5::text[]) as wanted(locale) where `+stringLeftToDoSQL(job.needing)+`)
         limit $6`, organizationID, projectID, branch, job.fileIDs, request.locales, maxKeyJobStrings+1)
 	if err != nil {
 		return fmt.Errorf("select key job strings: %w", err)

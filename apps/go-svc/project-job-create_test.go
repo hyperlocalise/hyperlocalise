@@ -225,6 +225,36 @@ func TestNativeJobCreate(t *testing.T) {
 		requireWorkflowFailure(t, err, http.StatusBadRequest, "no_strings_matched")
 	})
 
+	t.Run("takes rejected strings as untranslated, and has the agent replace them", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		mustEditorCatTranslation(t, f.scope, f.keyID, "fr", "Bonjour", "rejected")
+		jobs, err := createJobs(t, api, f.scope, `{"scope":"untranslated","fileIds":["`+f.path+`"],"targetLocales":["fr"],"assignToAgent":true}`)
+		require.NoError(t, err)
+		require.Equal(t, []string{f.keyID}, jobStringIDs(t, f, jobs[0]["id"]))
+		var replaces bool
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+			`select (input_payload->>'replaceRejected')::boolean from jobs where id = $1`, jobs[0]["id"]).Scan(&replaces))
+		require.True(t, replaces)
+	})
+
+	t.Run("leaves out strings an open task already has, unless that leaves none", func(t *testing.T) {
+		f, api := setUp(t)
+		captureJobActions(t, nil)
+		first := `{"scope":"untranslated","fileIds":["` + f.path + `"],"targetLocales":["fr"]}`
+		both := `{"scope":"untranslated","fileIds":["` + f.path + `","` + f.otherPath + `"],"targetLocales":["fr"]}`
+		jobs, err := createJobs(t, api, f.scope, first)
+		require.NoError(t, err)
+		require.Equal(t, []string{f.keyID}, jobStringIDs(t, f, jobs[0]["id"]))
+
+		_, err = createJobs(t, api, f.scope, first)
+		requireWorkflowFailure(t, err, http.StatusConflict, nativejob.StringsInActiveTaskCode)
+
+		jobs, err = createJobs(t, api, f.scope, both)
+		require.NoError(t, err)
+		require.Equal(t, []string{f.otherKey}, jobStringIDs(t, f, jobs[0]["id"]))
+	})
+
 	t.Run("refuses a workbook with no header row and no target column for a language", func(t *testing.T) {
 		f, api := setUp(t)
 		calls := captureJobActions(t, nil)
@@ -308,4 +338,11 @@ func TestNativeJobCreate(t *testing.T) {
 		require.Equal(t, "user", *assignee)
 		require.Equal(t, f.scope.UserID, *owner)
 	})
+}
+
+func jobStringIDs(t *testing.T, f taskFixture, jobID string) (ids []string) {
+	t.Helper()
+	require.NoError(t, f.scope.Pool.QueryRow(t.Context(),
+		`select array_agg(translation_key_id::text) from translation_job_keys where job_id = $1`, jobID).Scan(&ids))
+	return ids
 }

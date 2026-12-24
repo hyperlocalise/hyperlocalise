@@ -67,11 +67,11 @@ func keysInFilesSQL(holder, file, alias string) string {
 		holder, file, alias, taskFilesSQL(file, alias+"f"))
 }
 
-// taskClashSQL is the clash rule between the task n and another job o, both rows of jobs.
-// Jobs in n's own chain (after_job_id), earlier or later, never clash: a second proofread after
+// openTaskOfStepSQL is whether the job o is an unfinished task for people, of the step of n.
+// Jobs in n's own chain (after_job_id), earlier or later, never count: a second proofread after
 // the first works the same strings on purpose, and only opens once the first is done. Later jobs
 // matter when strings are added to a task that already has one chained after it.
-var taskClashSQL = `o.status in ('queued', 'running', 'waiting_for_review')
+var openTaskOfStepSQL = `o.status in ('queued', 'running', 'waiting_for_review')
       and o.id not in (
         with recursive earlier(id, depth) as (
           select n.after_job_id, 1 where n.after_job_id is not null
@@ -92,7 +92,10 @@ var taskClashSQL = `o.status in ('queued', 'running', 'waiting_for_review')
       )
       and (o.assignee_type is null or o.assignee_type <> 'agent')
       and not exists (select 1 from external_job_details ox where ox.job_id = o.id)
-      and ` + TaskStepSQL("o") + ` = ` + TaskStepSQL("n") + `
+      and ` + TaskStepSQL("o") + ` = ` + TaskStepSQL("n")
+
+// taskClashSQL is the clash rule between the task n and another job o, both rows of jobs.
+var taskClashSQL = openTaskOfStepSQL + `
       and exists (
         select 1 from ` + targetLocalesSQL("o", "ol") + ` olc
         join ` + targetLocalesSQL("n", "nl") + ` nlc on nlc.locale = olc.locale
@@ -130,9 +133,8 @@ var tasksSharingStringsSQL = `SELECT o.id
 // in tx, clashes with another unfinished task. It first takes the web app's per-project task lock
 // (lockProjectTasks in task-overlap.ts), so two tasks made at once cannot both pass.
 func RefuseTaskSharingStrings(ctx context.Context, tx pgx.Tx, organizationID, projectID, jobID string) error {
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
-		"task-strings:"+projectID); err != nil {
-		return fmt.Errorf("lock project tasks: %w", err)
+	if err := lockProjectTasks(ctx, tx, projectID); err != nil {
+		return err
 	}
 	rows, err := tx.Query(ctx, tasksSharingStringsSQL, jobID, organizationID)
 	if err != nil {
@@ -144,6 +146,80 @@ func RefuseTaskSharingStrings(ctx context.Context, tx pgx.Tx, organizationID, pr
 	}
 	if len(jobIDs) > 0 {
 		return StringsInActiveTaskError{JobIDs: jobIDs}
+	}
+	return nil
+}
+
+// skipStringsInOpenTasksSQL takes the job, the workspace and the languages. The rule for a string k
+// left to do in the language wanted.locale goes between it and skipStringsInOpenTasksEndSQL.
+var skipStringsInOpenTasksSQL = `
+    with others as materialized (
+      select o.id, ol.locale
+      from jobs n
+      join jobs o on o.organization_id = n.organization_id and o.project_id = n.project_id
+        and o.id <> n.id
+      cross join lateral ` + targetLocalesSQL("o", "l") + ` ol
+      where n.id = $1 and n.organization_id = $2
+        and ` + openTaskOfStepSQL + `
+    ),
+    held as (
+      select tk.translation_key_id as key_id, o.locale
+      from others o
+      join translation_job_keys tk on tk.job_id = o.id
+      union
+      select fk.id, o.locale
+      from others o
+      join translation_job_details d on d.job_id = o.id
+      join repository_source_file_versions v on v.id = d.source_file_version_id
+      join project_translation_keys fk on fk.repository_source_file_id = v.repository_source_file_id
+    ),
+    covered as (
+      select k.id
+      from translation_job_keys nk
+      join project_translation_keys k on k.id = nk.translation_key_id
+      cross join unnest($3::text[]) as wanted(locale)
+      left join held h on h.key_id = k.id and h.locale = lower(replace(wanted.locale, '_', '-'))
+      where nk.job_id = $1 and `
+
+const skipStringsInOpenTasksEndSQL = `
+      group by k.id
+      having bool_and(h.key_id is not null)
+    ),
+    skipped as (
+      delete from translation_job_keys nk
+      using covered c
+      where nk.job_id = $1 and nk.translation_key_id = c.id
+        and (select count(*) from covered)
+          < (select count(*) from translation_job_keys own where own.job_id = $1)
+      returning nk.translation_key_id
+    )
+    select count(*)::int from skipped`
+
+// SkipStringsInOpenTasks takes out of a new task, already written in tx, the strings that other
+// unfinished tasks of its step already cover, so strings added since can be given out alone. It
+// returns how many it took out. leftToDoSQL is whether the string k is left to do in the language
+// wanted.locale.
+//
+// A string goes only when every language it is left to do in is covered: otherwise its other
+// languages would be lost, so it stays and RefuseTaskSharingStrings refuses the task. A task with
+// nothing else in it keeps its strings, and is refused the same way. This is the web app's
+// skipStringsInOpenTasks.
+func SkipStringsInOpenTasks(ctx context.Context, tx pgx.Tx, organizationID, projectID, jobID string, locales []string, leftToDoSQL string) (int, error) {
+	if err := lockProjectTasks(ctx, tx, projectID); err != nil {
+		return 0, err
+	}
+	var skipped int
+	if err := tx.QueryRow(ctx, skipStringsInOpenTasksSQL+leftToDoSQL+skipStringsInOpenTasksEndSQL,
+		jobID, organizationID, locales).Scan(&skipped); err != nil {
+		return 0, fmt.Errorf("skip strings in open tasks: %w", err)
+	}
+	return skipped, nil
+}
+
+func lockProjectTasks(ctx context.Context, tx pgx.Tx, projectID string) error {
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`,
+		"task-strings:"+projectID); err != nil {
+		return fmt.Errorf("lock project tasks: %w", err)
 	}
 	return nil
 }
