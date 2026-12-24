@@ -29,6 +29,9 @@ type glossary struct {
 	ExternalProviderKind *string   `json:"externalProviderKind"`
 	CreatedAt            time.Time `json:"createdAt"`
 	UpdatedAt            time.Time `json:"updatedAt"`
+
+	// readLocales are the languages the person may read; nil means all (library-read-locales.go).
+	readLocales []string
 }
 
 type glossaryTerm struct {
@@ -60,6 +63,10 @@ type translationMemory struct {
 	Locales              []string  `json:"locales"`
 	CreatedAt            time.Time `json:"createdAt"`
 	UpdatedAt            time.Time `json:"updatedAt"`
+
+	// readLocales are the target languages the person may read; nil means all
+	// (library-read-locales.go).
+	readLocales []string
 }
 
 type memoryEntry struct {
@@ -172,7 +179,10 @@ func (s *postgresStore) listGlossaries(ctx context.Context, actor principal, lim
 		return nil, 0, fmt.Errorf("list glossaries: %w", err)
 	}
 	items, err := collectRows(rows, scanGlossary)
-	return items, total, err
+	if err != nil {
+		return nil, 0, err
+	}
+	return items, total, s.limitGlossaries(ctx, actor, items)
 }
 
 func (s *postgresStore) getGlossary(ctx context.Context, actor principal, glossaryID string) (glossary, error) {
@@ -186,7 +196,12 @@ func (s *postgresStore) getGlossary(ctx context.Context, actor principal, glossa
 	if errors.Is(err, pgx.ErrNoRows) {
 		return glossary{}, errGlossaryNotFound
 	}
-	return item, err
+	if err != nil {
+		return glossary{}, err
+	}
+	items := []glossary{item}
+	err = s.limitGlossaries(ctx, actor, items)
+	return items[0], err
 }
 
 const glossaryTermColumns = `
@@ -216,6 +231,9 @@ func (s *postgresStore) listGlossaryTerms(ctx context.Context, actor principal, 
 	where := newSQLFilter(`gt.glossary_id = $1 AND gt.archived_at IS NULL AND gc.archived_at IS NULL
 		AND gt.locale IS NOT NULL AND gt.term IS NOT NULL
 		AND (gt.review_status = 'approved' OR gt.proposal_source IS NULL)`, item.ID)
+	if item.readLocales != nil {
+		where.add("gt.locale = ANY(?)", item.readLocales)
+	}
 	if filters.Locale != "" {
 		where.add("gt.locale = ?", filters.Locale)
 	}
@@ -269,7 +287,10 @@ func (s *postgresStore) listMemories(ctx context.Context, actor principal, limit
 		return nil, 0, fmt.Errorf("list memories: %w", err)
 	}
 	items, err := collectRows(rows, scanMemory)
-	return items, total, err
+	if err != nil {
+		return nil, 0, err
+	}
+	return items, total, s.limitMemories(ctx, actor, items)
 }
 
 func (s *postgresStore) getMemory(ctx context.Context, actor principal, memoryID string) (translationMemory, error) {
@@ -283,7 +304,12 @@ func (s *postgresStore) getMemory(ctx context.Context, actor principal, memoryID
 	if errors.Is(err, pgx.ErrNoRows) {
 		return translationMemory{}, errMemoryNotFound
 	}
-	return item, err
+	if err != nil {
+		return translationMemory{}, err
+	}
+	items := []translationMemory{item}
+	err = s.limitMemories(ctx, actor, items)
+	return items[0], err
 }
 
 const memoryEntryColumns = `
@@ -305,6 +331,9 @@ func (s *postgresStore) listMemoryEntries(ctx context.Context, actor principal, 
 		return nil, 0, err
 	}
 	where := newSQLFilter("e.memory_id = $1", item.ID)
+	if item.readLocales != nil {
+		where.add("e.target_locale = ANY(?)", item.readLocales)
+	}
 	if filters.SourceLocale != "" {
 		where.add("e.source_locale = ?", filters.SourceLocale)
 	}

@@ -21,6 +21,8 @@ import {
   canAccessMemory,
   canAccessProject,
   canAccessStoredFile,
+  glossaryReadsLocaleWhere,
+  memoryReadsLocaleWhere,
   type StoredFileAccessInput,
 } from "@/api/auth/team-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
@@ -95,6 +97,50 @@ export function toolProjectLinkedMemoryWhere(ctx: ToolContext) {
     apiAuthContextFromToolContext(ctx),
     projectAccessOptions(ctx),
   );
+}
+
+/** The glossaries the person can open and read in this language. */
+export async function toolReadableGlossaryWhere(ctx: ToolContext, targetLocale: string) {
+  return and(
+    await toolProjectLinkedGlossaryWhere(ctx),
+    glossaryReadsLocaleWhere(apiAuthContextFromToolContext(ctx), targetLocale),
+  )!;
+}
+
+/** The memories the person can open and read in this target language. */
+export async function toolReadableMemoryWhere(ctx: ToolContext, targetLocale: string) {
+  return and(
+    await toolProjectLinkedMemoryWhere(ctx),
+    memoryReadsLocaleWhere(apiAuthContextFromToolContext(ctx), targetLocale),
+  )!;
+}
+
+export async function toolCanReadGlossaryLocale(
+  ctx: ToolContext,
+  glossaryId: string,
+  targetLocale: string,
+) {
+  const [glossary] = await ctx.db
+    .select({ id: schema.glossaries.id })
+    .from(schema.glossaries)
+    .where(
+      and(eq(schema.glossaries.id, glossaryId), await toolReadableGlossaryWhere(ctx, targetLocale)),
+    )
+    .limit(1);
+  return Boolean(glossary);
+}
+
+export async function toolCanReadMemoryLocale(
+  ctx: ToolContext,
+  memoryId: string,
+  targetLocale: string,
+) {
+  const [memory] = await ctx.db
+    .select({ id: schema.memories.id })
+    .from(schema.memories)
+    .where(and(eq(schema.memories.id, memoryId), await toolReadableMemoryWhere(ctx, targetLocale)))
+    .limit(1);
+  return Boolean(memory);
 }
 
 export async function toolCanAccessProject(ctx: ToolContext, projectId: string) {

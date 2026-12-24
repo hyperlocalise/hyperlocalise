@@ -12,17 +12,23 @@
  */
 import "dotenv/config";
 
+import { randomUUID } from "node:crypto";
+
 import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
+import { createSearchNativeGlossaryTool } from "@/agents/_runtime/shared-tools/search_native_glossary";
 import { generateMcpToken, hashMcpToken } from "@/api/auth/mcp";
 import { createMcpTestApp } from "@/api/routes/mcp/mcp.fixture";
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { insertPublicTranslationJob } from "@/api/routes/public-jobs/public-jobs.fixture";
+import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import { db, schema } from "@/lib/database/client";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ensureRepositorySourceFile } from "@/lib/file-storage/records";
+import { queryGlossaryTerms, queryTranslationMemoryMatches } from "@/lib/tools/asset-tools";
+import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
 
 const { resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
@@ -231,6 +237,96 @@ async function sharedProject(input: {
   };
 
   return { stored, organizationId, projectId, translationKeyId, userId, call, translations };
+}
+
+/** A memory and a glossary linked to the project, both in French and Spanish. */
+async function linkedLibraries({
+  stored,
+  organizationId,
+  projectId,
+  call,
+}: Pick<
+  Awaited<ReturnType<typeof sharedProject>>,
+  "stored" | "organizationId" | "projectId" | "call"
+>) {
+  const createdByUserId = stored.user.id;
+  const [memory] = await db
+    .insert(schema.memories)
+    .values({ organizationId, createdByUserId, name: "Trips memory" })
+    .returning();
+  const memoryId = memory!.id;
+  await db.insert(schema.projectMemories).values({ organizationId, projectId, memoryId });
+  await db.insert(schema.memoryEntries).values(
+    [
+      { targetLocale: "fr-FR", targetText: "Planifier un voyage" },
+      { targetLocale: "es-ES", targetText: "Planificar un viaje" },
+    ].map((row) => ({
+      ...row,
+      memoryId,
+      createdByUserId,
+      sourceLocale: "en-US",
+      sourceText: "Plan a trip",
+      normalizedSourceText: normalizeTranslationMemorySourceText("Plan a trip"),
+      matchScore: 100,
+      provenance: "manual",
+      reviewStatus: "approved" as const,
+    })),
+  );
+  const [glossary] = await db
+    .insert(schema.glossaries)
+    .values({
+      organizationId,
+      createdByUserId,
+      name: "Trips glossary",
+      sourceLocale: "en-US",
+      controlLevel: "team",
+    })
+    .returning();
+  const glossaryId = glossary!.id;
+  await db.insert(schema.projectGlossaries).values({ organizationId, projectId, glossaryId });
+  const [concept] = await db
+    .insert(schema.glossaryConcepts)
+    .values({ glossaryId, primaryTerm: "trip" })
+    .returning();
+  await db.insert(schema.glossaryTerms).values(
+    [
+      { locale: "en-US", term: "trip" },
+      { locale: "fr-FR", term: "voyage" },
+      { locale: "es-ES", term: "viaje" },
+    ].map((row) => ({
+      ...row,
+      sourceTerm: "trip",
+      targetTerm: row.term,
+      glossaryId,
+      conceptId: concept!.id,
+      reviewStatus: "approved" as const,
+    })),
+  );
+
+  const memorySearch = (targetLocale: string, scope: Record<string, unknown>) =>
+    call("query_translation_memory", {
+      sourceText: "Plan a trip",
+      sourceLocale: "en-US",
+      targetLocale,
+      ...scope,
+    });
+  const glossarySearch = (targetLocale: string, scope: Record<string, unknown>) =>
+    call("query_glossary", {
+      sourceText: "Plan a trip",
+      sourceLocale: "en-US",
+      targetLocale,
+      ...scope,
+    });
+  const entryLocales = async () =>
+    (
+      (await call("get_glossary_entries", { glossaryId })).output.entries as Array<{
+        locale: string;
+      }>
+    )
+      .map((entry) => entry.locale)
+      .toSorted();
+
+  return { memoryId, glossaryId, memorySearch, glossarySearch, entryLocales };
 }
 
 function ids(output: Record<string, unknown>, list: string) {
@@ -463,82 +559,8 @@ describe("MCP access to a project shared with the person", () => {
       workspaceRole: "translator",
       share: { role: "translator", locales: ["fr-FR"] },
     });
-    const createdByUserId = stored.user.id;
-    const [memory] = await db
-      .insert(schema.memories)
-      .values({ organizationId, createdByUserId, name: "Trips memory" })
-      .returning();
-    const memoryId = memory!.id;
-    await db.insert(schema.projectMemories).values({ organizationId, projectId, memoryId });
-    await db.insert(schema.memoryEntries).values(
-      [
-        { targetLocale: "fr-FR", targetText: "Planifier un voyage" },
-        { targetLocale: "es-ES", targetText: "Planificar un viaje" },
-      ].map((row) => ({
-        ...row,
-        memoryId,
-        createdByUserId,
-        sourceLocale: "en-US",
-        sourceText: "Plan a trip",
-        normalizedSourceText: normalizeTranslationMemorySourceText("Plan a trip"),
-        matchScore: 100,
-        provenance: "manual",
-        reviewStatus: "approved" as const,
-      })),
-    );
-    const [glossary] = await db
-      .insert(schema.glossaries)
-      .values({
-        organizationId,
-        createdByUserId,
-        name: "Trips glossary",
-        sourceLocale: "en-US",
-        controlLevel: "team",
-      })
-      .returning();
-    const glossaryId = glossary!.id;
-    await db.insert(schema.projectGlossaries).values({ organizationId, projectId, glossaryId });
-    const [concept] = await db
-      .insert(schema.glossaryConcepts)
-      .values({ glossaryId, primaryTerm: "trip" })
-      .returning();
-    await db.insert(schema.glossaryTerms).values(
-      [
-        { locale: "en-US", term: "trip" },
-        { locale: "fr-FR", term: "voyage" },
-        { locale: "es-ES", term: "viaje" },
-      ].map((row) => ({
-        ...row,
-        sourceTerm: "trip",
-        targetTerm: row.term,
-        glossaryId,
-        conceptId: concept!.id,
-        reviewStatus: "approved" as const,
-      })),
-    );
-
-    const memorySearch = (targetLocale: string, scope: Record<string, unknown>) =>
-      call("query_translation_memory", {
-        sourceText: "Plan a trip",
-        sourceLocale: "en-US",
-        targetLocale,
-        ...scope,
-      });
-    const glossarySearch = (targetLocale: string, scope: Record<string, unknown>) =>
-      call("query_glossary", {
-        sourceText: "Plan a trip",
-        sourceLocale: "en-US",
-        targetLocale,
-        ...scope,
-      });
-    const entryLocales = async () =>
-      (
-        (await call("get_glossary_entries", { glossaryId })).output.entries as Array<{
-          locale: string;
-        }>
-      )
-        .map((entry) => entry.locale)
-        .toSorted();
+    const { memoryId, glossaryId, memorySearch, glossarySearch, entryLocales } =
+      await linkedLibraries({ stored, organizationId, projectId, call });
 
     for (const scope of [{}, { projectId }, { memoryId }]) {
       const french = await memorySearch("fr-FR", scope);
@@ -572,4 +594,154 @@ describe("MCP access to a project shared with the person", () => {
     ]);
     expect(await entryLocales()).toEqual(["en-US", "es-ES", "fr-FR"]);
   });
+
+  /** A translator in the project's owning team, which works in French only. */
+  async function limitedOwningTeam() {
+    const project = await sharedProject({ workspaceRole: "translator" });
+    const { stored, organizationId, projectId, userId } = project;
+    await db
+      .insert(schema.teamMemberships)
+      .values({ teamId: stored.project.teamId!, userId, role: "member" });
+    await db
+      .update(schema.projects)
+      .set({ owningTeamLocales: ["fr-FR"] })
+      .where(eq(schema.projects.id, projectId));
+    const libraries = await linkedLibraries(project);
+    const ctx: ToolContext = {
+      conversationId: "chat",
+      organizationId,
+      localUserId: userId,
+      membershipRole: "translator",
+      projectId: null,
+      db,
+      glossarySearchEnabled: true,
+    };
+    // The same searches from chat, whose tools do not open shared projects.
+    const chatSearch = async (targetLocale: string, scope: { projectId?: string } = {}) => {
+      const input = { sourceText: "Plan a trip", sourceLocale: "en-US", targetLocale, limit: 5 };
+      const native = await createSearchNativeGlossaryTool(ctx).execute!(
+        { ...input, ...scope },
+        {} as never,
+      );
+      return {
+        memory: (await queryTranslationMemoryMatches(ctx, { ...input, ...scope })).matches.length,
+        glossary: (await queryGlossaryTerms(ctx, { ...input, ...scope })).terms.length,
+        nativeGlossary: (native as { terms?: unknown[] }).terms?.length,
+      };
+    };
+    return { ...project, ...libraries, chatSearch };
+  }
+
+  it("holds a limited owning team to its languages in linked memories and glossaries", async () => {
+    const {
+      projectId,
+      memoryId,
+      glossaryId,
+      memorySearch,
+      glossarySearch,
+      entryLocales,
+      chatSearch,
+    } = await limitedOwningTeam();
+
+    for (const scope of [{}, { projectId }]) {
+      expect((await memorySearch("fr-FR", scope)).output.matches).toHaveLength(1);
+      expect((await glossarySearch("fr-FR", scope)).output.terms).toHaveLength(1);
+      expect(await chatSearch("fr-FR", scope)).toEqual({
+        memory: 1,
+        glossary: 1,
+        nativeGlossary: 1,
+      });
+      expect(await chatSearch("es-ES", scope)).toEqual({
+        memory: 0,
+        glossary: 0,
+        nativeGlossary: 0,
+      });
+    }
+    expect((await memorySearch("es-ES", {})).output).toEqual({ matches: [] });
+    expect((await glossarySearch("es-ES", {})).output).toEqual({ terms: [] });
+    for (const answer of [
+      await memorySearch("es-ES", { projectId }),
+      await memorySearch("es-ES", { memoryId }),
+      await glossarySearch("es-ES", { projectId }),
+      await glossarySearch("es-ES", { glossaryId }),
+    ]) {
+      expect(answer).toMatchObject(refused("locale_forbidden"));
+    }
+    expect(await entryLocales()).toEqual(["en-US", "fr-FR"]);
+  });
+
+  it.each(["share", "second project", "glossary team", "workspace glossary"] as const)(
+    "adds a %s to a limited owning team's languages",
+    async (extra) => {
+      const {
+        stored,
+        organizationId,
+        projectId,
+        userId,
+        memoryId,
+        glossaryId,
+        memorySearch,
+        glossarySearch,
+        entryLocales,
+        chatSearch,
+      } = await limitedOwningTeam();
+      if (extra === "share") {
+        await db.insert(schema.projectAccessGrants).values({
+          organizationId,
+          projectId,
+          userId,
+          role: "viewer",
+          locales: ["es-ES"],
+        });
+      } else if (extra === "second project") {
+        const secondId = `project_${randomUUID()}`;
+        await db.insert(schema.projects).values({
+          ...stored.project,
+          id: secondId,
+          identifier: uniqueTestProjectIdentifier(),
+          name: "Second",
+          owningTeamLocales: ["es-ES"],
+        });
+        await db
+          .insert(schema.projectMemories)
+          .values({ organizationId, projectId: secondId, memoryId });
+        await db
+          .insert(schema.projectGlossaries)
+          .values({ organizationId, projectId: secondId, glossaryId });
+      } else if (extra === "glossary team") {
+        const [team] = await db
+          .insert(schema.teams)
+          .values({ organizationId, slug: "terms", name: "Terms" })
+          .returning();
+        await db
+          .insert(schema.teamMemberships)
+          .values({ teamId: team!.id, userId, role: "member" });
+        await db
+          .update(schema.glossaries)
+          .set({ teamId: team!.id })
+          .where(eq(schema.glossaries.id, glossaryId));
+      } else {
+        await db
+          .update(schema.glossaries)
+          .set({ controlLevel: "org" })
+          .where(eq(schema.glossaries.id, glossaryId));
+      }
+
+      const memories = extra === "share" || extra === "second project" ? 1 : 0;
+      for (const scope of [{}, { projectId }, { glossaryId }]) {
+        const terms = (await glossarySearch("es-ES", scope)).output.terms;
+        expect(terms, JSON.stringify(scope)).toMatchObject([{ targetTerm: "viaje" }]);
+      }
+      expect(await entryLocales()).toEqual(["en-US", "es-ES", "fr-FR"]);
+      expect((await memorySearch("es-ES", {})).output.matches).toHaveLength(memories);
+      expect((await memorySearch("es-ES", { memoryId })).isError).toBe(memories === 0);
+      for (const scope of [{}, { projectId }]) {
+        expect(await chatSearch("es-ES", scope), JSON.stringify(scope)).toEqual({
+          memory: memories,
+          glossary: 1,
+          nativeGlossary: 1,
+        });
+      }
+    },
+  );
 });
