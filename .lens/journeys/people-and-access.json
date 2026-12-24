@@ -189,9 +189,7 @@
             {
               "id": "people.workspaces.create",
               "title": "Create a second workspace from the menu",
-              "who": "Anyone",
-              "missing": "Tests give a person two workspaces. None makes one from the workspace menu.",
-              "ticket": "HL-2041"
+              "who": "Anyone"
             },
             {
               "id": "people.workspaces.apart",

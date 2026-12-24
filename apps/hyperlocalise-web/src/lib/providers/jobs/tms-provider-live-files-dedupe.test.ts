@@ -71,4 +71,18 @@ describe("dedupeLiveFilesBySourcePath", () => {
     expect(files[0]?.provider?.resourceType).toBe("file");
     expect(files[0]?.provider?.externalResourceId).toBe("upload-1");
   });
+
+  it("leaves out the strings of a listed file, and keeps strings without one", () => {
+    const files = dedupeLiveFilesBySourcePath([
+      liveFile({ sourcePath: "web/app.json", resourceType: "file", externalResourceId: "f1" }),
+      liveFile({
+        sourcePath: "web/app.json/keys/h1",
+        resourceType: "key",
+        externalResourceId: "k1",
+      }),
+      liveFile({ sourcePath: "keys/cart.pay", resourceType: "key", externalResourceId: "k2" }),
+    ]);
+
+    expect(files.map((file) => file.sourcePath)).toEqual(["web/app.json", "keys/cart.pay"]);
+  });
 });

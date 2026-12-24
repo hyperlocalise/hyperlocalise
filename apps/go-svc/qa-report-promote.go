@@ -62,20 +62,26 @@ func (api *qaReportAPI) promoteWorkspaceFindings(ctx context.Context, actor qaRe
 }
 
 // assertFindingsAccessible enforces the same team ACL as project-scoped QA
-// routes so workspace promote cannot write issues into inaccessible projects.
+// routes, and the project's language limit, so that workspace routes cannot read
+// or change findings the person does not see.
 func (api *qaReportAPI) assertFindingsAccessible(ctx context.Context, actor qaReportActor, findings []qaFindingRow) error {
-	seen := map[string]struct{}{}
+	notFound := qaReportFailure(400, "qa_finding_not_found", "One or more findings were not found")
+	projects := map[string]nativeQaProject{}
 	for _, finding := range findings {
-		if _, ok := seen[finding.ProjectID]; ok {
-			continue
-		}
-		seen[finding.ProjectID] = struct{}{}
-		if _, err := api.ownedNativeProject(ctx, actor, finding.ProjectID); err != nil {
-			var failure *qaReportError
-			if errors.As(err, &failure) {
-				return qaReportFailure(400, "qa_finding_not_found", "One or more findings were not found")
+		project, ok := projects[finding.ProjectID]
+		if !ok {
+			var err error
+			if project, err = api.ownedNativeProject(ctx, actor, finding.ProjectID); err != nil {
+				var failure *qaReportError
+				if errors.As(err, &failure) {
+					return notFound
+				}
+				return err
 			}
-			return err
+			projects[finding.ProjectID] = project
+		}
+		if !project.canReadLocale(finding.TargetLocale) {
+			return notFound
 		}
 	}
 	return nil

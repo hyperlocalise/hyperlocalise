@@ -159,6 +159,7 @@ async function replaceInEditor(
 describe("MCP tools for strings, review, tasks and queries", () => {
   useE2eBrowser();
 
+  // @journey dev.assistant-strings
   it(
     "changes the source text, tags and limit of strings, and hides and locks them",
     async () => {
@@ -293,6 +294,7 @@ describe("MCP tools for strings, review, tasks and queries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-review
   it(
     "approves several strings at once, and says which ones it could not approve",
     async () => {
@@ -346,6 +348,7 @@ describe("MCP tools for strings, review, tasks and queries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-review
   it(
     "restores an earlier translation, undoes a change of many strings, and logs who did what",
     async () => {
@@ -451,6 +454,7 @@ describe("MCP tools for strings, review, tasks and queries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-strings
   it(
     "resolves a comment and adds a design link that a translator sees",
     async () => {
@@ -509,6 +513,7 @@ describe("MCP tools for strings, review, tasks and queries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-task
   it(
     "changes a task's due date and assignee, and cancels a running job",
     async () => {
@@ -559,6 +564,7 @@ describe("MCP tools for strings, review, tasks and queries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-query
   it(
     "reads the query columns, changes several queries, and imports more from a file",
     async () => {
@@ -637,6 +643,7 @@ describe("MCP tools for strings, review, tasks and queries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.assistant-access
   it(
     "gives a translator, a reviewer and a developer what the editor gives them",
     async () => {

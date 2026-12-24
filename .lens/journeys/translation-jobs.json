@@ -214,6 +214,21 @@
               "id": "review.back.others",
               "title": "Send back when the task is open, or two people changed the string",
               "who": "Reviewer"
+            },
+            {
+              "id": "review.back.fix",
+              "title": "The translator fixes it from the notice, and it is approved again",
+              "who": "Translator"
+            },
+            {
+              "id": "review.back.refused",
+              "title": "Refused without a reason, without the language, or over a newer text",
+              "who": "Reviewer"
+            },
+            {
+              "id": "review.back.gone",
+              "title": "The translator has left or lost the project",
+              "who": "Reviewer"
             }
           ]
         },

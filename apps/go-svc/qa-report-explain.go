@@ -43,8 +43,12 @@ func (api *qaReportAPI) explainFindingHandler(r *http.Request, actor qaReportAct
 	if err != nil {
 		return nil, 0, err
 	}
-	if _, err := api.ownedNativeProject(r.Context(), actor, row.ProjectID); err != nil {
+	project, err := api.ownedNativeProject(r.Context(), actor, row.ProjectID)
+	if err != nil {
 		return nil, 0, err
+	}
+	if !project.canReadLocale(row.TargetLocale) {
+		return nil, 0, qaReportFailure(404, "qa_finding_not_found", "Finding not found")
 	}
 	if !row.explainable() {
 		return nil, 0, qaReportFailure(409, "qa_finding_not_explainable", "This finding cannot be explained")

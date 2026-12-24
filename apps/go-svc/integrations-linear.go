@@ -253,7 +253,8 @@ func (api *pipesAPI) createLinearQaFindingIssues(r *http.Request, actor pipesAct
 	return map[string]any{"issues": created, "failedCount": failed, "skippedCount": skipped}, http.StatusCreated, nil
 }
 
-// loadLinearQaFindings returns the open findings among ids in projects the person's teams reach.
+// loadLinearQaFindings returns the open findings among ids in projects the person's teams reach,
+// in the languages they read there.
 func (api *pipesAPI) loadLinearQaFindings(ctx context.Context, actor pipesActor, ids []string) ([]linearQaFinding, error) {
 	orgWide := workspaceActor{role: actor.role}.orgWideProjectAccess()
 	rows, err := api.pool.Query(ctx, `
@@ -261,7 +262,8 @@ func (api *pipesAPI) loadLinearQaFindings(ctx context.Context, actor pipesActor,
                f.severity, f.message, f.source_text, f.target_text
         from translation_qa_findings f join projects p on p.id = f.project_id
         where f.id = any($1::uuid[]) and f.organization_id = $2 and f.status = 'open'
-          and p.organization_id = $2 and `+formatQaProjectTeamAccessSQL(3, 4, 2),
+          and p.organization_id = $2 and `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
+          and ($3 or `+linkedProjectLocaleSQL(2, 4, "f.target_locale")+`)`,
 		ids, actor.organizationID, orgWide, actor.userID)
 	if err != nil {
 		return nil, err

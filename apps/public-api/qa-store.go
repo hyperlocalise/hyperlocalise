@@ -187,8 +187,8 @@ func (s *postgresStore) listQAFindings(ctx context.Context, actor principal, pro
 		}
 	}
 	// A finding is outdated once its string's source or its translation no longer reads as the
-	// scan saw it, or the string or translation is gone.
-	const outdatedSQL = `NOT COALESCE(k.source_text = f.source_text AND t.text = f.target_text, false)`
+	// scan saw it, or the string or translation is gone. The scan saw an untranslated string as ''.
+	const outdatedSQL = `NOT COALESCE(k.source_text = f.source_text AND COALESCE(t.text, '') = f.target_text, false)`
 	where := newSQLFilter("f.organization_id = $1 AND f.project_id = $2 AND f.run_id = $3", actor.OrganizationID, scope.ID, runID)
 	if filters.Status != "all" {
 		where.add("f.status = ?", filters.Status)
@@ -198,6 +198,10 @@ func (s *postgresStore) listQAFindings(ctx context.Context, actor principal, pro
 	}
 	if filters.Locale != "" {
 		where.add("f.target_locale = ?", filters.Locale)
+	}
+	if locales, limited := scope.limitedReadLocales(); limited {
+		// The owning team works in some languages only: the texts of the others are not theirs to read.
+		where.add("f.target_locale = ANY(?::text[])", locales)
 	}
 	if filters.CheckType != "" {
 		where.add("f.check_type = ?", filters.CheckType)

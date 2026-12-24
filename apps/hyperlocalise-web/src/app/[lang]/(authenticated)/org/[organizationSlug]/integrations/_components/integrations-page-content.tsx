@@ -548,7 +548,7 @@ function TmsIntegrationRow({
     !isComingSoon &&
     integrationProviderKind !== null &&
     integrationProviderKind !== "crowdin" &&
-    activeExternalProviderKind !== null &&
+    Boolean(activeExternalProviderKind) &&
     activeExternalProviderKind !== integrationProviderKind &&
     !isConnected;
   const showPanel = userIsAdmin && !isComingSoon && !isBlockedByActiveProvider;
