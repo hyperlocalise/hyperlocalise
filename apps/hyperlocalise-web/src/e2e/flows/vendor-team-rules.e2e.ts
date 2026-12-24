@@ -406,6 +406,7 @@ describe("vendor team rules", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.agency.removed
   it(
     "gives a removed freelancer's open task back to the vendor team for its manager",
     async () => {

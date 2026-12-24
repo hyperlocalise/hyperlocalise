@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ComponentProps } from "react";
+import { createContext, use, type ComponentProps } from "react";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -23,6 +23,9 @@ import { contentEditorFindContextMessages } from "@/components/content-editor/sh
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useIsMac } from "@/hooks/use-is-mac";
+
+/** Whether lookups are off because the project has no code repository, which people can change. */
+export const ContentEditorRepositoryMissingContext = createContext(false);
 
 /**
  * Looks up where the string is used in code. Once that has run it refreshes the lookup
@@ -58,6 +61,7 @@ export function ContentEditorFindContextButton({
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
+  const isRepositoryMissing = use(ContentEditorRepositoryMissingContext);
   const isUnavailable = !canLookupFreshContext && !canTriggerFindContext;
   const title = intl.formatMessage(
     isRefreshMode
@@ -103,7 +107,11 @@ export function ContentEditorFindContextButton({
       </TooltipTrigger>
       <TooltipContent keepMounted={isUnavailable}>
         {isUnavailable
-          ? intl.formatMessage(contentEditorEditorPanelMessages.findContextUnavailableTitle)
+          ? intl.formatMessage(
+              isRepositoryMissing
+                ? contentEditorEditorPanelMessages.findContextNoRepositoryTitle
+                : contentEditorEditorPanelMessages.findContextUnavailableTitle,
+            )
           : title}
       </TooltipContent>
     </Tooltip>

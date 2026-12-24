@@ -1397,6 +1397,13 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "jSRe68HWab",
     description: "Tooltip for the find repository context button when unavailable",
   },
+  findContextNoRepositoryTitle: {
+    defaultMessage:
+      "This project has no code repository. Connect one in the project settings to look up where strings appear.",
+    id: "8tHdSQcZWB",
+    description:
+      "Tooltip for the disabled find repository context button when the project has no connected repository",
+  },
   findingContext: {
     defaultMessage: "Finding context…",
     id: "rjJJmHDMJh",

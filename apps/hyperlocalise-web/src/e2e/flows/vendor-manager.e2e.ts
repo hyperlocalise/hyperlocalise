@@ -115,6 +115,7 @@ async function myJobsLists(page: Page, organizationSlug: string, task: TeamTaskF
 describe("a vendor team's manager", () => {
   useE2eBrowser();
 
+  // @journey assign.agency
   it(
     "invites a freelancer, hands them a task, and takes it back",
     async () => {

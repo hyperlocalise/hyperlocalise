@@ -135,6 +135,44 @@ describe("team-scoped project access", () => {
     expect(deniedDetailResponse.status).toBe(404);
   });
 
+  it("does not search the code of a project the member cannot open", async () => {
+    const admin = createWorkosIdentityWithRole("admin");
+    const translator = createWorkosIdentityForOrganization(admin.organization, "translator");
+    await authHeadersFor(admin);
+    await authHeadersFor(translator);
+    const teamResponse = await teamFixture.createTeamViaApi(admin, { name: "Closed Team" });
+    const teamBody = (await teamResponse.json()) as TeamResponse;
+    const projectResponse = await projectFixture.createProjectViaApi(admin, {
+      name: "Closed Project",
+      teamId: teamBody.team.id,
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+    });
+    const projectBody = (await projectResponse.json()) as ProjectResponse;
+
+    const lookUp = async (cachedOnly: boolean, person: typeof admin) =>
+      client.api.orgs[":organizationSlug"].projects[":projectId"].files["string-context"].$post(
+        {
+          param: {
+            organizationSlug: admin.organization.slug ?? "missing-slug",
+            projectId: projectBody.project.id,
+          },
+          json: {
+            sourcePath: "en.json",
+            key: "greeting",
+            text: "Hello",
+            context: null,
+            cachedOnly,
+          },
+        },
+        { headers: await authHeadersFor(person) },
+      );
+
+    expect((await lookUp(true, translator)).status).toBe(404);
+    expect((await lookUp(false, translator)).status).toBe(404);
+    expect((await lookUp(true, admin)).status).toBe(200);
+  });
+
   it("allows organization admins to access all team projects", async () => {
     const admin = createWorkosIdentityWithRole("admin");
 

@@ -93,6 +93,7 @@ async function assignOnPage(page: Page, task: PersonTask, person: Teammate) {
 describe("job notifications", () => {
   useE2eBrowser();
 
+  // @journey assign.person > manage.reassign
   it(
     "tell a new owner, and stop telling the old one after a reassignment",
     async () => {
@@ -150,6 +151,7 @@ describe("job notifications", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey edit.done > review.done
   it(
     "tell the reviewer when the edit is finished, and the maker as each step is done",
     async () => {
@@ -212,6 +214,7 @@ describe("job notifications", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey manage.due.reminders
   it(
     "remind the owner once before the due date and once after it, and again for a new date",
     async () => {

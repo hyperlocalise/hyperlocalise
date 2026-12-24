@@ -246,6 +246,18 @@ describe("nativeQueueFilterCondition", () => {
     expect(filterSql({ ...scope, queueFilter: "hidden" })).toContain("true");
   });
 
+  it("counts a rejected text as no translation", () => {
+    for (const filter of [
+      { queueFilter: "untranslated" as const },
+      { advancedFilter: { translationStatus: "untranslated" as const } },
+      { advancedFilter: { translationStatus: "translated" as const } },
+      { advancedFilter: { translationStatus: "partially_translated" as const } },
+    ]) {
+      expect(filterSql({ ...scope, ...filter })).toContain("!= 'rejected'");
+    }
+    expect(filterSql({ ...scope, queueFilter: "needs_review" })).not.toContain("rejected");
+  });
+
   it("excludes hidden strings from untranslated filters unless hidden is requested", () => {
     expect(filterSql({ ...scope, queueFilter: "untranslated" })).toContain("= false");
     expect(

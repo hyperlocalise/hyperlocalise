@@ -23,6 +23,10 @@ sign-in. Starting it replays the owner's pending edits even without open views.
 The client reconnects by itself, after a random part of a growing delay, so a
 deploy does not bring everyone back at once. After two failed WebSockets it polls
 over HTTP, and tries a WebSocket again within five minutes.
+The delay starts over once a connection has lasted 10 seconds.
+
+When the browser cannot store rows or a confirmed edit, as when the disk is full, the client reports
+it through `onError` and goes on from memory. It does not reconnect for that.
 
 ## One file and locale
 

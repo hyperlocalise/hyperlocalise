@@ -2126,15 +2126,22 @@
     {
       "idx": 303,
       "version": "7",
-      "when": 1798079875680,
-      "tag": "0303_rapid_firedrake",
+      "when": 1798078191664,
+      "tag": "0303_vengeful_harrier",
       "breakpoints": true
     },
     {
       "idx": 304,
       "version": "7",
-      "when": 1798079886082,
-      "tag": "0304_clear_variants_source_outdated",
+      "when": 1798080953103,
+      "tag": "0304_amused_tarot",
+      "breakpoints": true
+    },
+    {
+      "idx": 305,
+      "version": "7",
+      "when": 1798080964011,
+      "tag": "0305_clear_variants_source_outdated",
       "breakpoints": true
     }
   ]

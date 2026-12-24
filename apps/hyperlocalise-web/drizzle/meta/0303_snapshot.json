@@ -1,5 +1,5 @@
 {
-  "id": "01c196b3-fe0b-441b-a7bf-b32006e912c1",
+  "id": "df3a3ce0-9510-4858-aa85-f4e516dc726a",
   "prevId": "9788879e-1151-4c69-b840-e35e96e9bcd4",
   "version": "7",
   "dialect": "postgresql",
@@ -28476,13 +28476,7 @@
           "name": "translation_key_id",
           "type": "uuid",
           "primaryKey": false,
-          "notNull": false
-        },
-        "repository_source_file_id": {
-          "name": "repository_source_file_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "target_locale": {
           "name": "target_locale",
@@ -28612,28 +28606,6 @@
           "method": "btree",
           "with": {}
         },
-        "idx_project_translation_comments_file_locale": {
-          "name": "idx_project_translation_comments_file_locale",
-          "columns": [
-            {
-              "expression": "repository_source_file_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "target_locale",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"project_translation_comments\".\"repository_source_file_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "idx_project_translation_comments_project": {
           "name": "idx_project_translation_comments_project",
           "columns": [
@@ -28705,19 +28677,6 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "project_translation_comments_repository_source_file_id_repository_source_files_id_fk": {
-          "name": "project_translation_comments_repository_source_file_id_repository_source_files_id_fk",
-          "tableFrom": "project_translation_comments",
-          "tableTo": "repository_source_files",
-          "columnsFrom": [
-            "repository_source_file_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "project_translation_comments_author_user_id_users_id_fk": {
           "name": "project_translation_comments_author_user_id_users_id_fk",
           "tableFrom": "project_translation_comments",
@@ -28761,12 +28720,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "project_translation_comments_string_or_file": {
-          "name": "project_translation_comments_string_or_file",
-          "value": "num_nonnulls(\"project_translation_comments\".\"translation_key_id\", \"project_translation_comments\".\"repository_source_file_id\") = 1"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.project_translation_keys": {
@@ -28838,6 +28792,12 @@
         "context": {
           "name": "context",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "context_edited_at": {
+          "name": "context_edited_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
@@ -31298,13 +31258,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "source_outdated": {
-          "name": "source_outdated",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "metadata": {
           "name": "metadata",
           "type": "jsonb",
@@ -31629,13 +31582,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "source_outdated": {
-          "name": "source_outdated",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "metadata": {
           "name": "metadata",
