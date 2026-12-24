@@ -13,43 +13,84 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { Box } from "./layout/box";
+import { Rows } from "./layout/rows";
 import { Progress, ProgressLabel, ProgressValue } from "./progress";
+
+// Without this the table also lists every HTML attribute.
+const OWN_PROPS = ["value", "size", "tone", "max", "children"];
 
 const meta = {
   title: "UI/Progress",
   component: Progress,
+  subcomponents: { ProgressLabel, ProgressValue },
+  tags: ["autodocs"],
+  parameters: { controls: { include: OWN_PROPS }, docs: { controls: { include: OWN_PROPS } } },
+  args: { value: 68, size: "medium", tone: "primary" },
+  argTypes: { value: { control: "number" }, children: { control: false } },
+  decorators: [
+    (Story) => (
+      <Box maxWidth="form">
+        <Story />
+      </Box>
+    ),
+  ],
 } satisfies Meta<typeof Progress>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="flex max-w-md flex-col gap-6 p-6">
-      <Progress value={68}>
-        <ProgressLabel>Translation coverage</ProgressLabel>
-        <ProgressValue />
-      </Progress>
-      <Progress value={100}>
-        <ProgressLabel>Provider sync</ProgressLabel>
-        <ProgressValue />
-      </Progress>
-      <Progress value={0}>
-        <ProgressLabel>QA findings resolved</ProgressLabel>
-        <ProgressValue />
-      </Progress>
-      <Progress value={null} size="medium">
-        <ProgressLabel>Preparing files</ProgressLabel>
-      </Progress>
-      <Progress value={100} size="medium" tone="positive">
-        <ProgressLabel>German</ProgressLabel>
-      </Progress>
-      <Progress value={40} size="large" tone="critical">
-        <ProgressLabel>French</ProgressLabel>
-      </Progress>
-    </div>
+/** `ProgressLabel` names the task, and `ProgressValue` shows the percentage. */
+export const Default: Story = {
+  render: (args) => (
+    <Progress {...args}>
+      <ProgressLabel>Translation coverage</ProgressLabel>
+      <ProgressValue />
+    </Progress>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getAllByRole("progressbar")[0]).toHaveAttribute("aria-valuenow", "68");
+    await expect(canvas.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "68");
   },
+};
+
+/** `value={null}` while nobody knows how far the task is. */
+export const Unknown: Story = {
+  render: () => (
+    <Progress value={null}>
+      <ProgressLabel>Preparing files</ProgressLabel>
+    </Progress>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("progressbar")).not.toHaveAttribute("aria-valuenow");
+  },
+};
+
+/** `positive` for a finished task, `critical` for one that failed, `neutral` when an icon has the color. */
+export const Tones: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Progress value={100} tone="positive">
+        <ProgressLabel>German is done</ProgressLabel>
+      </Progress>
+      <Progress value={40} tone="critical">
+        <ProgressLabel>French failed</ProgressLabel>
+      </Progress>
+      <Progress value={70} tone="neutral">
+        <ProgressLabel>Japanese stopped</ProgressLabel>
+      </Progress>
+    </Rows>
+  ),
+};
+
+/** How thick the bar is. */
+export const Sizes: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      {(["medium", "large", "xlarge"] as const).map((size) => (
+        <Progress key={size} value={68} size={size}>
+          <ProgressLabel>{size}</ProgressLabel>
+        </Progress>
+      ))}
+    </Rows>
+  ),
 };

@@ -402,6 +402,10 @@ export type ImageGenerationLoadingCardProps = {
   className?: string;
 };
 
+/**
+ * Holds the place of an image while a model makes it, then reveals it. For an image that exists and
+ * is only loading, use `Skeleton`.
+ */
 export function ImageGenerationLoadingCard({
   width,
   height,

@@ -12,6 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { Box } from "./layout/box";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
 import { Meter, MeterSwatch } from "./meter";
@@ -20,12 +21,23 @@ import { Text } from "./typography";
 const meta = {
   title: "UI/Meter",
   component: Meter,
-  args: { label: "AI credit used", value: 62 },
+  subcomponents: { MeterSwatch },
+  tags: ["autodocs"],
+  args: { label: "AI credit used", value: 62, max: 100, tone: "primary", size: "medium" },
+  argTypes: { value: { control: "number" }, segments: { control: false } },
+  decorators: [
+    (Story) => (
+      <Box maxWidth="form">
+        <Story />
+      </Box>
+    ),
+  ],
 } satisfies Meta<typeof Meter>;
 export default meta;
 
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<typeof Meter>;
 
+/** `label` is for screen readers, so write the number beside the meter too. */
 export const Default: Story = {};
 
 /** Parts of one whole, with a legend. What is left over stays empty. */
@@ -64,6 +76,7 @@ export const Tones: Story = {
   ),
 };
 
+/** How thick the bar is. */
 export const Sizes: Story = {
   render: () => (
     <Rows spacing="1.5u">

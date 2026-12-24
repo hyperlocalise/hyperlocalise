@@ -13,12 +13,17 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { Box } from "./layout/box";
 import { UploadDropzone } from "./upload-dropzone";
 
 const meta = {
   title: "UI/UploadDropzone",
   component: UploadDropzone,
+  tags: ["autodocs"],
   args: {
+    disabled: false,
+    compact: false,
+    wide: false,
     onUpload: async () => {
       await new Promise((resolve) => {
         window.setTimeout(resolve, 900);
@@ -27,9 +32,9 @@ const meta = {
   },
   decorators: [
     (Story) => (
-      <div className="flex justify-center bg-muted p-8">
+      <Box display="flex" alignX="center" background="muted" borderRadius="large" padding="4u">
         <Story />
-      </div>
+      </Box>
     ),
   ],
 } satisfies Meta<typeof UploadDropzone>;
@@ -37,13 +42,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
+/** It checks the type and size, and shows the upload as it runs. */
+export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: /^Drag a file here/ })).toBeInTheDocument();
     await expect(canvas.getByText("Up to 5 MB")).toBeInTheDocument();
   },
 };
 
+/** `wide` fills a side panel. The texts say what this place takes. */
 export const VisualContext: Story = {
   args: {
     wide: true,
@@ -70,6 +77,7 @@ export const VisualContext: Story = {
   },
 };
 
+/** `compact` when there are screenshots already. */
 export const Compact: Story = {
   args: {
     ...VisualContext.args,

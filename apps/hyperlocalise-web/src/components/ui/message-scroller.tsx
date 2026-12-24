@@ -32,6 +32,10 @@ export function MessageScrollerProvider(
   return <MessageScrollerPrimitive.Provider {...props} />;
 }
 
+/**
+ * Keeps a conversation at its latest message, until the reader scrolls away. It goes in a
+ * `MessageScrollerProvider`. For anything that isn't a conversation, use `ScrollArea`.
+ */
 export function MessageScroller({
   className,
   ...props
