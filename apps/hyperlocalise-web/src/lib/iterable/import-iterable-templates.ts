@@ -10,82 +10,39 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+
 import { and, eq } from "drizzle-orm";
 
 import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
+import {
+  protectPersonalizationTags,
+  saveEmailSourceFile,
+} from "@/lib/marketing-emails/source-file";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { isErr } from "@/lib/primitives/result/results";
-import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
-import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-file-ingest";
-import {
-  importApprovedProjectTranslationsFromEntries,
-  ProjectTranslationService,
-} from "@/lib/projects/translations/project-translation-service";
 
-import { IterableApiError, type IterableClient } from "./client";
-import { ITERABLE_IMPORT_CONCURRENCY, type IterableMessageMedium } from "./constants";
+import type { IterableClient } from "./client";
+import { ITERABLE_IMPORT_CONCURRENCY, ITERABLE_MESSAGE_MEDIUMS } from "./constants";
+import { hashIterableContent, iterableContentType, serializeIterableContent } from "./content";
 import { loadIterableAutomationClient } from "./credentials";
-import { classifyIterableHtmlEditor } from "./editor";
 import {
   DEFAULT_ITERABLE_EXISTING_TRANSLATION_POLICY,
-  decideIterableExistingTranslationAction,
   isIterableExistingTranslationPolicy,
-  iterableTranslationPresence,
+  type IterableExistingTranslationPolicy,
 } from "./existing-translation-policy";
-import {
-  hashIterableContent,
-  seedEntriesForIterableHtml,
-  serializeIterableEmailEnvelope,
-  serializeIterableInAppEnvelope,
-  serializeIterablePushEnvelope,
-  serializeIterableSmsEnvelope,
-  serializeIterableSnippetHtml,
-} from "./html-envelope";
+import { ITERABLE_HANDLEBARS_PATTERN } from "./handlebars";
 import { mapProjectLocalesToIterable } from "./locale";
-import {
-  buildIterableEmailSourcePath,
-  buildIterableInAppSourcePath,
-  buildIterablePushSourcePath,
-  buildIterableSmsSourcePath,
-  buildIterableSnippetSourcePath,
-  isIterableLocaleSuffixSnippetName,
-} from "./source-path";
+import { isIterableLocalizedCopyName } from "./localized-copy";
+import { readIterableResource, type IterableLocale } from "./remote";
+import { seedIterableLocales } from "./seed-iterable-locales";
+import { buildIterableSourcePath, isIterableLocaleSuffixSnippetName } from "./source-path";
+import type { IterableResourceKind } from "./types";
 
 const logger = createLogger("import-iterable-templates");
 
-async function uploadIterableSourceFile(input: {
-  organizationId: string;
-  project: typeof schema.projects.$inferSelect;
-  sourcePath: string;
-  content: string;
-  sourceLocale: string;
-  hash: string;
-  filename: string;
-  contentType: string;
-}) {
-  const uploaded = await uploadSourceFile({
-    organizationId: input.organizationId,
-    project: input.project,
-    sourcePath: input.sourcePath,
-    sourceHash: input.hash,
-    sourceLocale: input.sourceLocale,
-    uploadSurface: "iterable_automation",
-    file: {
-      filename: input.filename,
-      contentType: input.contentType,
-      content: new TextEncoder().encode(input.content),
-    },
-  });
-  if (!uploaded.ok || uploaded.value.destination !== "native") {
-    throw new Error("iterable_source_upload_failed");
-  }
-  await waitForSourceFileVersionIngest({
-    organizationId: input.organizationId,
-    sourceFileVersionId: uploaded.value.file.sourceFileVersionId,
-  });
-}
+const MAX_WARNINGS = 20;
 
 export type ImportIterableTemplatesResult = {
   imported: number;
@@ -97,189 +54,159 @@ export type ImportIterableTemplatesResult = {
   warnings: string[];
 };
 
-function selectedIds(ids: readonly string[]): string[] {
-  return [...new Set(ids.map((id) => id.trim()).filter((id) => id.length > 0))];
-}
+const KIND_BY_MEDIUM = {
+  Email: "email",
+  InApp: "in_app",
+  Push: "push",
+  SMS: "sms",
+} as const satisfies Record<(typeof ITERABLE_MESSAGE_MEDIUMS)[number], IterableResourceKind>;
 
-function shouldImportAll(ids: readonly string[]): boolean {
-  return selectedIds(ids).length === 0;
-}
+type ImportItem = { kind: IterableResourceKind; id: string; name: string };
 
-function isRemoteLocaleEmpty(error: unknown): boolean {
-  return error instanceof IterableApiError && error.status === 404;
-}
-
-function noteRejectedIterableLocale(input: {
-  result: ImportIterableTemplatesResult;
-  templateId: number;
-  suffix: string;
-  error: unknown;
-}): boolean {
-  if (!(input.error instanceof IterableApiError) || input.error.status !== 400) {
-    return false;
-  }
-  input.result.warnings.push(
-    `Iterable rejected locale ${input.suffix} for template ${input.templateId}. Check the locale code in Iterable.`,
-  );
-  return true;
-}
-
-function readIterableInAppCopy(remote: {
-  html: string;
-  title?: string;
-  subtitle?: string;
-  icon?: string;
-  inboxMetadata?: { title?: string; subtitle?: string; icon?: string };
-}) {
-  return {
-    html: remote.html,
-    title: remote.title ?? remote.inboxMetadata?.title,
-    subtitle: remote.subtitle ?? remote.inboxMetadata?.subtitle,
-    icon: remote.icon ?? remote.inboxMetadata?.icon,
-  };
-}
-
-function isRemoteLocaleContentEmpty(payload: {
-  html?: string;
-  message?: string;
-  title?: string;
-  subtitle?: string;
-  icon?: string;
-  inboxMetadata?: { title?: string; subtitle?: string; icon?: string };
-}) {
-  const parts = [
-    payload.html,
-    payload.message,
-    payload.title,
-    payload.subtitle,
-    payload.icon,
-    payload.inboxMetadata?.title,
-    payload.inboxMetadata?.subtitle,
-    payload.inboxMetadata?.icon,
-  ];
-  return parts.every((part) => !part?.trim());
-}
-
-async function upsertSyncRow(input: {
+type ImportContext = {
+  client: IterableClient;
   organizationId: string;
   automationId: string;
   projectId: string;
-  resourceKind: "email" | "in_app" | "push" | "sms" | "snippet";
-  sourceId: string;
-  sourceName: string;
-  sourcePath: string;
   sourceLocale: string;
-  sourceContentHash: string;
-  editorKind: "wysiwyg" | "side_by_side" | "drag_and_drop";
-  handlebarsTokens: Record<string, string[]>;
-  importedTranslationHashes?: Record<string, string>;
-  cloneTemplateId?: string | null;
-}) {
-  await db
-    .insert(schema.iterableTemplateSyncStates)
-    .values({
-      organizationId: input.organizationId,
-      automationId: input.automationId,
-      projectId: input.projectId,
-      resourceKind: input.resourceKind,
-      sourceId: input.sourceId,
-      sourceName: input.sourceName,
-      sourcePath: input.sourcePath,
-      sourceLocale: input.sourceLocale,
-      sourceContentHash: input.sourceContentHash,
-      editorKind: input.editorKind,
-      handlebarsTokens: input.handlebarsTokens,
-      importedTranslationHashes: input.importedTranslationHashes ?? {},
-      cloneTemplateId: input.cloneTemplateId ?? null,
-      status: "active",
-      lastImportedAt: new Date(),
-    })
-    .onConflictDoUpdate({
-      target: [
-        schema.iterableTemplateSyncStates.organizationId,
-        schema.iterableTemplateSyncStates.automationId,
-        schema.iterableTemplateSyncStates.resourceKind,
-        schema.iterableTemplateSyncStates.sourceId,
-      ],
-      set: {
-        sourceName: input.sourceName,
-        sourcePath: input.sourcePath,
-        sourceContentHash: input.sourceContentHash,
-        editorKind: input.editorKind,
-        handlebarsTokens: input.handlebarsTokens,
-        importedTranslationHashes: input.importedTranslationHashes ?? {},
-        cloneTemplateId: input.cloneTemplateId ?? null,
-        status: "active",
-        lastImportedAt: new Date(),
-        updatedAt: new Date(),
-      },
-    });
+  locales: IterableLocale[];
+  policy: IterableExistingTranslationPolicy;
+};
+
+function selectedIds(ids: readonly string[] | null | undefined): Set<string> {
+  return new Set((ids ?? []).map((id) => id.trim()).filter((id) => id.length > 0));
 }
 
-async function importLocaleSeeds(input: {
-  organizationId: string;
-  projectId: string;
-  sourcePath: string;
-  localeMapping: ReturnType<typeof mapProjectLocalesToIterable>;
-  policy: string;
-  loadRemoteHash: (
-    suffix: string,
-  ) => Promise<{ hash: string; entries: ReturnType<typeof seedEntriesForIterableHtml> } | null>;
-  existingHashes: Record<string, string>;
-}) {
-  const translationService = new ProjectTranslationService();
-  let imported = 0;
-  let skipped = 0;
-  const importedHashes = { ...input.existingHashes };
-  const policy = isIterableExistingTranslationPolicy(input.policy)
-    ? input.policy
-    : DEFAULT_ITERABLE_EXISTING_TRANSLATION_POLICY;
+/** What the automation imports, and a warning for each choice that is not there. */
+async function listImportItems(input: {
+  client: IterableClient;
+  templateIds: Set<string>;
+  snippetIds: Set<string>;
+  locales: readonly IterableLocale[];
+}): Promise<{ items: ImportItem[]; warnings: string[] }> {
+  const [templates, snippets] = await Promise.all([
+    Promise.all(ITERABLE_MESSAGE_MEDIUMS.map((medium) => input.client.listAllTemplates(medium))),
+    input.client.listSnippets(),
+  ]);
+  const allTemplates: ImportItem[] = templates.flat().map((template) => ({
+    kind: KIND_BY_MEDIUM[template.messageMedium],
+    id: String(template.templateId),
+    name: template.name,
+  }));
+  const localeSuffixes = input.locales.map((locale) => locale.projectLocale);
+  const missingTemplates = [...input.templateIds].filter(
+    (id) => !allTemplates.some((template) => template.id === id),
+  );
+  const missingSnippets = [...input.snippetIds].filter(
+    (id) => !snippets.some((snippet) => snippet.name === id || String(snippet.id) === id),
+  );
+  return {
+    items: [
+      ...allTemplates.filter(
+        (template) =>
+          !isIterableLocalizedCopyName(template.name) &&
+          (input.templateIds.size === 0 || input.templateIds.has(template.id)),
+      ),
+      ...snippets
+        .filter(
+          (snippet) =>
+            !isIterableLocaleSuffixSnippetName(snippet.name, localeSuffixes) &&
+            (input.snippetIds.size === 0 ||
+              input.snippetIds.has(snippet.name) ||
+              input.snippetIds.has(String(snippet.id))),
+        )
+        // Iterable addresses a snippet by its name.
+        .map((snippet): ImportItem => ({ kind: "snippet", id: snippet.name, name: snippet.name })),
+    ],
+    warnings: [
+      ...missingTemplates.map((id) => `Template ${id} is not in Iterable any more.`),
+      ...missingSnippets.map((id) => `Snippet ${id} is not in Iterable any more.`),
+    ],
+  };
+}
 
-  for (let index = 0; index < input.localeMapping.jobTargetLocales.length; index += 1) {
-    const projectLocale = input.localeMapping.jobTargetLocales[index];
-    const suffix = input.localeMapping.iterableSuffixes[index];
-    if (!projectLocale || !suffix) {
-      continue;
-    }
-    const remote = await input.loadRemoteHash(suffix);
-    if (!remote) {
-      continue;
-    }
-    const presence = iterableTranslationPresence({
-      importedHash: importedHashes[suffix],
-      translatedKeyCount: (
-        await translationService.loadAsPrefilledEntries({
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          sourcePath: input.sourcePath,
-          targetLocale: projectLocale,
-          approvedTranslationsOnly: false,
-          readyTranslationsOnly: false,
-        })
-      ).translatedKeyCount,
-      provenances: ["import"],
-    });
-    const action = decideIterableExistingTranslationAction({
-      policy,
-      presence,
-      incomingHash: remote.hash,
-    });
-    if (action === "skip") {
-      skipped += 1;
-      continue;
-    }
-    await importApprovedProjectTranslationsFromEntries({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      sourcePath: input.sourcePath,
-      targetLocale: projectLocale,
-      entries: remote.entries,
-    });
-    imported += 1;
-    importedHashes[suffix] = remote.hash;
+/** Saves a template or snippet as a file, with the translations that Iterable has. */
+async function importItem(context: ImportContext, item: ImportItem) {
+  const { client, organizationId, automationId, projectId } = context;
+  const states = schema.iterableTemplateSyncStates;
+  const [state] = await db
+    .select()
+    .from(states)
+    .where(
+      and(
+        eq(states.organizationId, organizationId),
+        eq(states.automationId, automationId),
+        eq(states.resourceKind, item.kind),
+        eq(states.sourceId, item.id),
+      ),
+    )
+    .limit(1);
+  const previous = state?.projectId === projectId ? state : null;
+
+  const source = await readIterableResource(client, item.kind, item.id);
+  const sourceName = source.name || item.name;
+  const file = serializeIterableContent(item.kind, source.fields);
+  const sourceContentHash = hashIterableContent(file.content);
+  // An item keeps its file when it is renamed in Iterable, so its translations stay with it.
+  const sourcePath = previous?.sourcePath ?? buildIterableSourcePath({ ...item, name: sourceName });
+
+  const saved = await saveEmailSourceFile({
+    organizationId,
+    project: { id: projectId },
+    sourcePath,
+    content: file.content,
+    contentType: iterableContentType(item.kind),
+    uploadSurface: "iterable_automation",
+    hash: sourceContentHash,
+    sourceLocale: context.sourceLocale,
+  });
+  if (!saved) {
+    throw new Error("could not save it as a file");
   }
+  await protectPersonalizationTags({
+    organizationId,
+    projectId,
+    sourcePath,
+    pattern: ITERABLE_HANDLEBARS_PATTERN,
+  });
 
-  return { imported, skipped, importedHashes };
+  const cloneTemplateId = state?.cloneTemplateId ?? null;
+  const seeds = await seedIterableLocales({
+    client,
+    organizationId,
+    projectId,
+    sourcePath,
+    sourceContent: file.content,
+    resourceKind: item.kind,
+    sourceName,
+    templateIds: cloneTemplateId ? [item.id, cloneTemplateId] : [item.id],
+    locales: context.locales,
+    policy: context.policy,
+    importedHashes: previous?.importedTranslationHashes ?? {},
+  });
+
+  const values = {
+    projectId,
+    sourceName,
+    sourcePath,
+    sourceLocale: context.sourceLocale,
+    sourceContentHash,
+    editorKind: source.editorKind,
+    handlebarsTokens: file.tokens,
+    importedTranslationHashes: seeds.importedHashes,
+    cloneTemplateId,
+    status: "active" as const,
+    lastError: null,
+    lastImportedAt: new Date(),
+  };
+  await db
+    .insert(states)
+    .values({ organizationId, automationId, resourceKind: item.kind, sourceId: item.id, ...values })
+    .onConflictDoUpdate({
+      target: [states.organizationId, states.automationId, states.resourceKind, states.sourceId],
+      set: { ...values, updatedAt: new Date() },
+    });
+  return seeds;
 }
 
 export async function runImportIterableTemplates(input: {
@@ -300,11 +227,16 @@ export async function runImportIterableTemplates(input: {
     workosUserId: config.workosUserId,
   });
   if (isErr(loaded)) {
-    throw new Error(loaded.error.code);
+    throw new Error(loaded.error.message);
   }
+  const { client } = loaded.value;
 
   const [project] = await db
-    .select()
+    .select({
+      source: schema.projects.source,
+      sourceLocale: schema.projects.sourceLocale,
+      targetLocales: schema.projects.targetLocales,
+    })
     .from(schema.projects)
     .where(
       and(
@@ -317,18 +249,32 @@ export async function runImportIterableTemplates(input: {
     throw new Error("iterable_native_project_required");
   }
 
-  const projectTargetLocales = Array.isArray(project.targetLocales)
-    ? project.targetLocales.filter((locale): locale is string => typeof locale === "string")
-    : [];
   const localeMapping = mapProjectLocalesToIterable({
     projectSourceLocale: project.sourceLocale ?? "en",
-    projectTargetLocales,
+    projectTargetLocales: project.targetLocales ?? [],
     configuredSourceLocale: config.sourceLocale,
   });
   if (!localeMapping.sourceSuffix) {
     throw new Error("iterable_source_locale_unmapped");
   }
+  const context: ImportContext = {
+    client,
+    organizationId: input.organizationId,
+    automationId: input.automation.id,
+    projectId,
+    sourceLocale: localeMapping.sourceSuffix,
+    locales: localeMapping.locales,
+    policy: isIterableExistingTranslationPolicy(config.existingTranslationPolicy)
+      ? config.existingTranslationPolicy
+      : DEFAULT_ITERABLE_EXISTING_TRANSLATION_POLICY,
+  };
 
+  const { items, warnings } = await listImportItems({
+    client,
+    templateIds: selectedIds(config.templateIds),
+    snippetIds: selectedIds(config.snippetIds),
+    locales: context.locales,
+  });
   const result: ImportIterableTemplatesResult = {
     imported: 0,
     skipped: 0,
@@ -336,463 +282,26 @@ export async function runImportIterableTemplates(input: {
     translationsImported: 0,
     translationsSkipped: 0,
     unmappedProjectTargets: localeMapping.unmappedProjectTargets,
-    warnings: [],
+    warnings,
   };
 
-  const client = loaded.value.client;
-  const policy = config.existingTranslationPolicy ?? DEFAULT_ITERABLE_EXISTING_TRANSLATION_POLICY;
-  const projectRow = project;
-  const templateFilter = selectedIds(config.templateIds ?? []);
-  const snippetFilter = selectedIds(config.snippetIds ?? []);
-  const importAllTemplates = shouldImportAll(templateFilter);
-  const importAllSnippets = shouldImportAll(snippetFilter);
-
-  const mediums: IterableMessageMedium[] = ["Email", "InApp", "Push", "SMS"];
-  const templateItems = (
-    await Promise.all(mediums.map((medium) => client.listAllTemplates(medium)))
-  ).flat();
-
-  const selectedTemplates = importAllTemplates
-    ? templateItems
-    : templateItems.filter((item) => templateFilter.includes(String(item.templateId)));
-
-  await mapWithConcurrency(selectedTemplates, ITERABLE_IMPORT_CONCURRENCY, async (item) => {
-    const medium = (item.messageMedium ?? "Email") as IterableMessageMedium;
+  await mapWithConcurrency(items, ITERABLE_IMPORT_CONCURRENCY, async (item) => {
     try {
-      if (medium === "Email") {
-        await importEmailTemplate({
-          client,
-          project: projectRow,
-          organizationId: input.organizationId,
-          automation: input.automation,
-          projectId,
-          templateId: item.templateId,
-          name: item.name,
-          sourceLocale: localeMapping.sourceSuffix!,
-          localeMapping,
-          policy,
-          result,
-        });
-      } else if (medium === "InApp") {
-        await importInAppTemplate({
-          client,
-          project: projectRow,
-          organizationId: input.organizationId,
-          automation: input.automation,
-          projectId,
-          templateId: item.templateId,
-          name: item.name,
-          sourceLocale: localeMapping.sourceSuffix!,
-          localeMapping,
-          policy,
-          result,
-        });
-      } else if (medium === "Push") {
-        await importPushTemplate({
-          client,
-          project: projectRow,
-          organizationId: input.organizationId,
-          automation: input.automation,
-          projectId,
-          templateId: item.templateId,
-          name: item.name,
-          sourceLocale: localeMapping.sourceSuffix!,
-          localeMapping,
-          policy,
-          result,
-        });
-      } else {
-        await importSmsTemplate({
-          client,
-          project: projectRow,
-          organizationId: input.organizationId,
-          automation: input.automation,
-          projectId,
-          templateId: item.templateId,
-          name: item.name,
-          sourceLocale: localeMapping.sourceSuffix!,
-          localeMapping,
-          policy,
-          result,
-        });
-      }
+      const seeds = await importItem(context, item);
+      result.imported += 1;
+      result.translationsImported += seeds.imported;
+      result.translationsSkipped += seeds.skipped;
+      result.warnings.push(...seeds.warnings);
     } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
       logger.warn(
-        {
-          templateId: item.templateId,
-          error: error instanceof Error ? error.message : String(error),
-        },
+        { kind: item.kind, sourceId: item.id, error: message },
         "iterable template import failed",
       );
       result.failed += 1;
+      result.warnings.push(`Could not import "${item.name}": ${message}`);
     }
   });
-
-  const snippets = await client.listSnippets();
-  const suffixesForSkip = [localeMapping.sourceSuffix!, ...localeMapping.iterableSuffixes];
-  const selectedSnippets = (
-    importAllSnippets
-      ? snippets
-      : snippets.filter(
-          (s) => snippetFilter.includes(s.name) || snippetFilter.includes(String(s.id ?? "")),
-        )
-  ).filter((snippet) => !isIterableLocaleSuffixSnippetName(snippet.name, suffixesForSkip));
-
-  await mapWithConcurrency(selectedSnippets, ITERABLE_IMPORT_CONCURRENCY, async (snippet) => {
-    try {
-      await importSnippet({
-        client,
-        project: projectRow,
-        organizationId: input.organizationId,
-        automation: input.automation,
-        projectId,
-        identifier: snippet.name,
-        sourceLocale: localeMapping.sourceSuffix!,
-        localeMapping,
-        policy,
-        result,
-      });
-    } catch (error) {
-      logger.warn(
-        { snippet: snippet.name, error: error instanceof Error ? error.message : String(error) },
-        "iterable snippet import failed",
-      );
-      result.failed += 1;
-    }
-  });
-
+  result.warnings = [...new Set(result.warnings)].slice(0, MAX_WARNINGS);
   return result;
-}
-
-async function importEmailTemplate(input: {
-  client: IterableClient;
-  project: typeof schema.projects.$inferSelect;
-  organizationId: string;
-  automation: WorkspaceAutomationRecord;
-  projectId: string;
-  templateId: number;
-  name: string;
-  sourceLocale: string;
-  localeMapping: ReturnType<typeof mapProjectLocalesToIterable>;
-  policy: string;
-  result: ImportIterableTemplatesResult;
-}) {
-  const remote = await input.client.getEmailTemplate(input.templateId);
-  if (!remote) {
-    input.result.skipped += 1;
-    return;
-  }
-  const editorKind = classifyIterableHtmlEditor(remote);
-  const serialized = serializeIterableEmailEnvelope({
-    subject: remote.subject ?? "",
-    preheaderText: remote.preheaderText,
-    html: remote.html ?? "",
-    plainText: remote.plainText,
-  });
-  const sourcePath = buildIterableEmailSourcePath({
-    templateId: input.templateId,
-    name: remote.name || input.name,
-  });
-  const hash = hashIterableContent(serialized.html);
-  await uploadIterableSourceFile({
-    organizationId: input.organizationId,
-    project: input.project,
-    sourcePath,
-    content: serialized.html,
-    sourceLocale: input.sourceLocale,
-    hash,
-    filename: `${input.templateId}.html`,
-    contentType: "text/html",
-  });
-  const seeds = await importLocaleSeeds({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath,
-    localeMapping: input.localeMapping,
-    policy: input.policy,
-    existingHashes: {},
-    loadRemoteHash: async (suffix) => {
-      try {
-        const localeRemote = await input.client.getEmailTemplate(input.templateId, suffix);
-        if (!localeRemote || isRemoteLocaleContentEmpty(localeRemote)) {
-          return null;
-        }
-        const localeSerialized = serializeIterableEmailEnvelope({
-          subject: localeRemote.subject ?? "",
-          preheaderText: localeRemote.preheaderText,
-          html: localeRemote.html ?? "",
-          plainText: localeRemote.plainText,
-        });
-        return {
-          hash: hashIterableContent(localeSerialized.html),
-          entries: seedEntriesForIterableHtml(sourcePath, localeSerialized.html),
-        };
-      } catch (error) {
-        if (
-          isRemoteLocaleEmpty(error) ||
-          noteRejectedIterableLocale({
-            result: input.result,
-            templateId: input.templateId,
-            suffix,
-            error,
-          })
-        ) {
-          return null;
-        }
-        throw error;
-      }
-    },
-  });
-  await upsertSyncRow({
-    organizationId: input.organizationId,
-    automationId: input.automation.id,
-    projectId: input.projectId,
-    resourceKind: "email",
-    sourceId: String(input.templateId),
-    sourceName: remote.name || input.name,
-    sourcePath,
-    sourceLocale: input.sourceLocale,
-    sourceContentHash: hash,
-    editorKind,
-    handlebarsTokens: serialized.tokensByField as Record<string, string[]>,
-    importedTranslationHashes: seeds.importedHashes,
-  });
-  input.result.imported += 1;
-  input.result.translationsImported += seeds.imported;
-  input.result.translationsSkipped += seeds.skipped;
-}
-
-async function importInAppTemplate(input: {
-  client: IterableClient;
-  project: typeof schema.projects.$inferSelect;
-  organizationId: string;
-  automation: WorkspaceAutomationRecord;
-  projectId: string;
-  templateId: number;
-  name: string;
-  sourceLocale: string;
-  localeMapping: ReturnType<typeof mapProjectLocalesToIterable>;
-  policy: string;
-  result: ImportIterableTemplatesResult;
-}) {
-  const remote = await input.client.getInAppTemplate(input.templateId);
-  if (!remote) {
-    input.result.skipped += 1;
-    return;
-  }
-  const editorKind = classifyIterableHtmlEditor(remote);
-  const serialized = serializeIterableInAppEnvelope(readIterableInAppCopy(remote));
-  const sourcePath = buildIterableInAppSourcePath({
-    templateId: input.templateId,
-    name: remote.name || input.name,
-  });
-  const hash = hashIterableContent(serialized.html);
-  await uploadIterableSourceFile({
-    organizationId: input.organizationId,
-    project: input.project,
-    sourcePath,
-    content: serialized.html,
-    sourceLocale: input.sourceLocale,
-    hash,
-    filename: `${input.templateId}.html`,
-    contentType: "text/html",
-  });
-  const seeds = await importLocaleSeeds({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath,
-    localeMapping: input.localeMapping,
-    policy: input.policy,
-    existingHashes: {},
-    loadRemoteHash: async (suffix) => {
-      try {
-        const localeRemote = await input.client.getInAppTemplate(input.templateId, suffix);
-        if (!localeRemote || isRemoteLocaleContentEmpty(localeRemote)) {
-          return null;
-        }
-        const localeSerialized = serializeIterableInAppEnvelope(
-          readIterableInAppCopy(localeRemote),
-        );
-        return {
-          hash: hashIterableContent(localeSerialized.html),
-          entries: seedEntriesForIterableHtml(sourcePath, localeSerialized.html),
-        };
-      } catch (error) {
-        if (
-          isRemoteLocaleEmpty(error) ||
-          noteRejectedIterableLocale({
-            result: input.result,
-            templateId: input.templateId,
-            suffix,
-            error,
-          })
-        ) {
-          return null;
-        }
-        throw error;
-      }
-    },
-  });
-  await upsertSyncRow({
-    organizationId: input.organizationId,
-    automationId: input.automation.id,
-    projectId: input.projectId,
-    resourceKind: "in_app",
-    sourceId: String(input.templateId),
-    sourceName: remote.name || input.name,
-    sourcePath,
-    sourceLocale: input.sourceLocale,
-    sourceContentHash: hash,
-    editorKind,
-    handlebarsTokens: serialized.tokensByField as Record<string, string[]>,
-    importedTranslationHashes: seeds.importedHashes,
-  });
-  input.result.imported += 1;
-  input.result.translationsImported += seeds.imported;
-  input.result.translationsSkipped += seeds.skipped;
-}
-
-async function importPushTemplate(input: {
-  client: IterableClient;
-  project: typeof schema.projects.$inferSelect;
-  organizationId: string;
-  automation: WorkspaceAutomationRecord;
-  projectId: string;
-  templateId: number;
-  name: string;
-  sourceLocale: string;
-  localeMapping: ReturnType<typeof mapProjectLocalesToIterable>;
-  policy: string;
-  result: ImportIterableTemplatesResult;
-}) {
-  const remote = await input.client.getPushTemplate(input.templateId);
-  if (!remote) {
-    input.result.skipped += 1;
-    return;
-  }
-  const json = serializeIterablePushEnvelope({
-    title: remote.title ?? "",
-    message: remote.message ?? "",
-  });
-  const sourcePath = buildIterablePushSourcePath({
-    templateId: input.templateId,
-    name: remote.name || input.name,
-  });
-  const hash = hashIterableContent(json);
-  await uploadIterableSourceFile({
-    organizationId: input.organizationId,
-    project: input.project,
-    sourcePath,
-    content: json,
-    sourceLocale: input.sourceLocale,
-    hash,
-    filename: `${input.templateId}.json`,
-    contentType: "application/json",
-  });
-  await upsertSyncRow({
-    organizationId: input.organizationId,
-    automationId: input.automation.id,
-    projectId: input.projectId,
-    resourceKind: "push",
-    sourceId: String(input.templateId),
-    sourceName: remote.name || input.name,
-    sourcePath,
-    sourceLocale: input.sourceLocale,
-    sourceContentHash: hash,
-    editorKind: "wysiwyg",
-    handlebarsTokens: {},
-  });
-  input.result.imported += 1;
-}
-
-async function importSmsTemplate(input: {
-  client: IterableClient;
-  project: typeof schema.projects.$inferSelect;
-  organizationId: string;
-  automation: WorkspaceAutomationRecord;
-  projectId: string;
-  templateId: number;
-  name: string;
-  sourceLocale: string;
-  localeMapping: ReturnType<typeof mapProjectLocalesToIterable>;
-  policy: string;
-  result: ImportIterableTemplatesResult;
-}) {
-  const remote = await input.client.getSmsTemplate(input.templateId);
-  if (!remote) {
-    input.result.skipped += 1;
-    return;
-  }
-  const json = serializeIterableSmsEnvelope({ message: remote.message ?? "" });
-  const sourcePath = buildIterableSmsSourcePath({
-    templateId: input.templateId,
-    name: remote.name || input.name,
-  });
-  const hash = hashIterableContent(json);
-  await uploadIterableSourceFile({
-    organizationId: input.organizationId,
-    project: input.project,
-    sourcePath,
-    content: json,
-    sourceLocale: input.sourceLocale,
-    hash,
-    filename: `${input.templateId}.json`,
-    contentType: "application/json",
-  });
-  await upsertSyncRow({
-    organizationId: input.organizationId,
-    automationId: input.automation.id,
-    projectId: input.projectId,
-    resourceKind: "sms",
-    sourceId: String(input.templateId),
-    sourceName: remote.name || input.name,
-    sourcePath,
-    sourceLocale: input.sourceLocale,
-    sourceContentHash: hash,
-    editorKind: "wysiwyg",
-    handlebarsTokens: {},
-  });
-  input.result.imported += 1;
-}
-
-async function importSnippet(input: {
-  client: IterableClient;
-  project: typeof schema.projects.$inferSelect;
-  organizationId: string;
-  automation: WorkspaceAutomationRecord;
-  projectId: string;
-  identifier: string;
-  sourceLocale: string;
-  localeMapping: ReturnType<typeof mapProjectLocalesToIterable>;
-  policy: string;
-  result: ImportIterableTemplatesResult;
-}) {
-  const remote = await input.client.getSnippet(input.identifier);
-  const serialized = serializeIterableSnippetHtml(remote.content ?? "");
-  const sourcePath = buildIterableSnippetSourcePath({ name: remote.name || input.identifier });
-  const hash = hashIterableContent(serialized.html);
-  await uploadIterableSourceFile({
-    organizationId: input.organizationId,
-    project: input.project,
-    sourcePath,
-    content: serialized.html,
-    sourceLocale: input.sourceLocale,
-    hash,
-    filename: `${remote.name || input.identifier}.html`,
-    contentType: "text/html",
-  });
-  await upsertSyncRow({
-    organizationId: input.organizationId,
-    automationId: input.automation.id,
-    projectId: input.projectId,
-    resourceKind: "snippet",
-    sourceId: remote.name || input.identifier,
-    sourceName: remote.name || input.identifier,
-    sourcePath,
-    sourceLocale: input.sourceLocale,
-    sourceContentHash: hash,
-    editorKind: "wysiwyg",
-    handlebarsTokens: serialized.tokensByField as Record<string, string[]>,
-  });
-  input.result.imported += 1;
 }

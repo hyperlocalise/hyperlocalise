@@ -43,7 +43,7 @@ func TestGetIterableLibrary(t *testing.T) {
 		"api.iterable.com/api/templates?messageMedium=Email&page=1&pageSize=1000": `{"templates":[{"templateId":1,"name":"Welcome"}],"nextPageUrl":"/api/templates?page=2"}`,
 		"api.iterable.com/api/templates?messageMedium=Email&page=2&pageSize=1000": `{"templates":[{"templateId":12345678,"name":"Bye"}],"nextPageUrl":null}`,
 		"api.iterable.com/api/templates?messageMedium=InApp&page=1&pageSize=1000": `{"templates":[],"nextPageUrl":"/again"}`,
-		"api.iterable.com/api/templates?messageMedium=Push&page=1&pageSize=1000":  `{"templates":[{"templateId":3,"name":"Ping"}]}`,
+		"api.iterable.com/api/templates?messageMedium=Push&page=1&pageSize=1000":  `{"templates":[{"templateId":3,"name":"Ping"},{"templateId":5,"name":"HL Ping (localized in-app 3)"}]}`,
 		"api.iterable.com/api/templates?messageMedium=SMS&page=1&pageSize=1000":   `{"templates":[{"templateId":4,"name":"Text"}]}`,
 		"api.iterable.com/api/snippets":                                           `{"snippets":[{"id":9,"name":"Footer"},{"id":10,"name":"Footer_fr-FR"}]}`,
 	})

@@ -143,6 +143,7 @@ describe("createPushIterableTemplatesTool", () => {
       skippedLocales: 1,
       failedLocales: 2,
       itemsProcessed: 2,
+      warnings: ["Welcome [fr-FR]: Iterable is busy."],
     });
     const current = session({
       inputSnapshot: {
@@ -158,10 +159,11 @@ describe("createPushIterableTemplatesTool", () => {
       skippedLocales: 1,
       failedLocales: 2,
       itemsProcessed: 2,
+      warnings: ["Welcome [fr-FR]: Iterable is busy."],
     });
 
     expect(current.terminalStatus).toBe("failed");
-    expect(current.terminalError).toBe("iterable_push_failed");
+    expect(current.terminalError).toBe("Welcome [fr-FR]: Iterable is busy.");
     expect(mocks.runPushIterableTemplates).toHaveBeenCalledWith({
       organizationId: "org-1",
       automation: current.automation,

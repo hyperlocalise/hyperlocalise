@@ -10,197 +10,34 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  decideIterableExistingTranslationAction,
-  decideIterablePushLocaleAction,
+  canReplaceIterableText,
   isIterableExistingTranslationPolicy,
-  iterableTranslationPresence,
 } from "./existing-translation-policy";
 
 describe("iterable existing translation policy", () => {
-  it("does not treat an unused import hash as existing work", () => {
-    expect(iterableTranslationPresence({ importedHash: undefined, translatedKeyCount: 0 })).toEqual(
-      {
-        hasExistingTranslation: false,
-        importProvenanceOnly: false,
-        contentHash: null,
-      },
-    );
-    expect(
-      iterableTranslationPresence({
-        importedHash: "old",
-        translatedKeyCount: 1,
-        provenances: ["translation_job", ""],
-      }),
-    ).toEqual({
-      hasExistingTranslation: true,
-      importProvenanceOnly: false,
-      contentHash: "old",
-    });
-    expect(
-      iterableTranslationPresence({
-        importedHash: "old",
-        translatedKeyCount: 1,
-        provenances: ["import", "import"],
-      }).importProvenanceOnly,
-    ).toBe(true);
+  it("knows its own policies", () => {
     expect(isIterableExistingTranslationPolicy("overwrite_all")).toBe(true);
     expect(isIterableExistingTranslationPolicy("seed_if_empty")).toBe(false);
   });
 
-  it("seeds only empty locales by default", () => {
-    expect(
-      decideIterableExistingTranslationAction({
-        policy: "seed_empty",
-        presence: {
-          hasExistingTranslation: false,
-          importProvenanceOnly: false,
-          contentHash: null,
-        },
-        incomingHash: "new",
-      }),
-    ).toBe("import");
-    expect(
-      decideIterableExistingTranslationAction({
-        policy: "seed_empty",
-        presence: {
-          hasExistingTranslation: true,
-          importProvenanceOnly: true,
-          contentHash: "old",
-        },
-        incomingHash: "new",
-      }),
-    ).toBe("skip");
-  });
-
-  it("refreshes only import-provenance copy when the remote hash changed", () => {
-    expect(
-      decideIterableExistingTranslationAction({
-        policy: "refresh_imported",
-        presence: {
-          hasExistingTranslation: false,
-          importProvenanceOnly: false,
-          contentHash: null,
-        },
-        incomingHash: "new",
-      }),
-    ).toBe("import");
-    expect(
-      decideIterableExistingTranslationAction({
-        policy: "refresh_imported",
-        presence: {
-          hasExistingTranslation: true,
-          importProvenanceOnly: true,
-          contentHash: "old",
-        },
-        incomingHash: "new",
-      }),
-    ).toBe("import");
-    expect(
-      decideIterableExistingTranslationAction({
-        policy: "refresh_imported",
-        presence: {
-          hasExistingTranslation: true,
-          importProvenanceOnly: true,
-          contentHash: "same",
-        },
-        incomingHash: "same",
-      }),
-    ).toBe("skip");
-    expect(
-      decideIterableExistingTranslationAction({
-        policy: "refresh_imported",
-        presence: {
-          hasExistingTranslation: true,
-          importProvenanceOnly: false,
-          contentHash: "old",
-        },
-        incomingHash: "new",
-      }),
-    ).toBe("skip");
-    expect(
-      decideIterableExistingTranslationAction({
-        policy: "refresh_imported",
-        presence: {
-          hasExistingTranslation: true,
-          importProvenanceOnly: true,
-          contentHash: null,
-        },
-        incomingHash: "new",
-      }),
-    ).toBe("skip");
-  });
-
-  it("overwrites every existing locale when the policy is overwrite_all", () => {
-    expect(
-      decideIterableExistingTranslationAction({
-        policy: "overwrite_all",
-        presence: {
-          hasExistingTranslation: true,
-          importProvenanceOnly: false,
-          contentHash: "human",
-        },
-        incomingHash: "human",
-      }),
-    ).toBe("import");
-  });
-});
-
-describe("decideIterablePushLocaleAction", () => {
-  it("pushes empty remotes under seed_empty and skips populated ones", () => {
-    expect(
-      decideIterablePushLocaleAction({
-        policy: "seed_empty",
-        remoteEmpty: true,
-        contentHash: "new",
-      }),
-    ).toBe("push");
-    expect(
-      decideIterablePushLocaleAction({
-        policy: "seed_empty",
-        remoteEmpty: false,
-        lastPushHash: "old",
-        contentHash: "new",
-      }),
-    ).toBe("skip");
-  });
-
-  it("refreshes only locales this automation already pushed when the hash changed", () => {
-    expect(
-      decideIterablePushLocaleAction({
-        policy: "refresh_imported",
-        remoteEmpty: true,
-        contentHash: "new",
-      }),
-    ).toBe("skip");
-    expect(
-      decideIterablePushLocaleAction({
-        policy: "refresh_imported",
-        remoteEmpty: false,
-        lastPushHash: "old",
-        contentHash: "new",
-      }),
-    ).toBe("push");
-    expect(
-      decideIterablePushLocaleAction({
-        policy: "refresh_imported",
-        remoteEmpty: false,
-        lastPushHash: "same",
-        contentHash: "same",
-      }),
-    ).toBe("skip");
-  });
-
-  it("pushes every locale when the policy is overwrite_all", () => {
-    expect(
-      decideIterablePushLocaleAction({
-        policy: "overwrite_all",
-        remoteEmpty: false,
-        lastPushHash: "same",
-        contentHash: "same",
-      }),
-    ).toBe("push");
+  it.each([
+    // What we wrote and nobody changed is updated under every policy.
+    {
+      isOurs: true,
+      isUnchanged: true,
+      allowed: ["seed_empty", "refresh_imported", "overwrite_all"],
+    },
+    { isOurs: false, isUnchanged: true, allowed: ["refresh_imported", "overwrite_all"] },
+    { isOurs: true, isUnchanged: false, allowed: ["overwrite_all"] },
+    { isOurs: false, isUnchanged: false, allowed: ["overwrite_all"] },
+  ])("ours: $isOurs, unchanged: $isUnchanged", ({ allowed, ...text }) => {
+    const policies = ["seed_empty", "refresh_imported", "overwrite_all"] as const;
+    expect(policies.filter((policy) => canReplaceIterableText({ policy, ...text }))).toEqual(
+      allowed,
+    );
   });
 });

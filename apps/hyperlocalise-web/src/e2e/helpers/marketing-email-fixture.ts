@@ -185,11 +185,14 @@ export async function expectLostTagIsFlagged(page: Page, row: Locator, text: str
   await dialog.waitFor({ state: "hidden" });
 }
 
-/** Makes an automation in the app that imports one item, picked by its name, and returns its id. */
+/**
+ * Makes an automation in the app that imports one item, picked by its name, and returns its id. `list` is
+ * the label of a list that opens in a menu.
+ */
 export async function createServiceAutomation(
   page: Page,
   project: NativeProjectFixture,
-  { tool, item }: { tool: string; item: string },
+  { tool, item, list }: { tool: string; item: string; list?: string },
 ) {
   await openPage(
     page,
@@ -205,11 +208,17 @@ export async function createServiceAutomation(
     .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
     .fill("Import the emails.");
   await chooseFormMenuItem(page, uiText(formMessages.addTool), tool);
-  // Some lists name the checkbox after the item only.
-  const checkbox = (name: string) => page.getByRole("checkbox", { name, exact: true });
-  await checkbox(uiText(connectorSettingsMessages.selectItem, { name: item }))
-    .or(checkbox(item))
-    .click({ timeout: UI_TIMEOUT_MS });
+  if (list) {
+    await page.getByLabel(list).click({ timeout: UI_TIMEOUT_MS });
+    await page.getByRole("option", { name: item, exact: true }).click({ timeout: UI_TIMEOUT_MS });
+    await page.keyboard.press("Escape");
+  } else {
+    // Some lists name the checkbox after the item only.
+    const checkbox = (name: string) => page.getByRole("checkbox", { name, exact: true });
+    await checkbox(uiText(connectorSettingsMessages.selectItem, { name: item }))
+      .or(checkbox(item))
+      .click({ timeout: UI_TIMEOUT_MS });
+  }
   await formButton(page, uiText(newPageMessages.createAutomation)).click();
   await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   return new URL(page.url()).pathname.split("/").at(-1)!;
