@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -24,6 +23,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
@@ -33,14 +33,7 @@ import (
 // as postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise_pipeline.
 func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run file translation prepare database tests")
-	}
-	pool, err := pgxpool.New(context.Background(), url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
-	return pool
+	return testenv.NewPool(t)
 }
 
 type fixture struct {

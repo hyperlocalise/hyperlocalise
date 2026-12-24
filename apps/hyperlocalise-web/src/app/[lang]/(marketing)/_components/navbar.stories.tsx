@@ -128,3 +128,22 @@ export const ResourcesMenuOpen: Story = {
     );
   },
 };
+
+/** On the homepage the bar is white over the picture. The panel it opens keeps its own colours. */
+export const OnHomepage: Story = {
+  parameters: { nextjs: { navigation: { pathname: "/en" } } },
+  decorators: [
+    (Story) => (
+      <div className="bg-navy">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const bar = await canvas.findByRole("link", { name: "Pricing" });
+    await userEvent.click(canvas.getByRole("button", { name: "Product" }));
+    const inPanel = await within(document.body).findByRole("link", { name: "Domains" });
+    await expect(getComputedStyle(inPanel).color).not.toBe(getComputedStyle(bar).color);
+  },
+};

@@ -38,7 +38,8 @@ func TestHarmoniaStatusIsForTheWholeProject(t *testing.T) {
 		admin := newTaskFixture(t, "admin")
 		require.NoError(t, admin.authorizeStatus(t, "admin", admin.statusScope()))
 		f := newTaskFixture(t, "translator")
-		require.ErrorIs(t, f.authorizeStatus(t, "translator", f.statusScope()), harmoniagateway.ErrPermissionDenied)
+		// A person who cannot open the project is not told that it exists.
+		require.ErrorIs(t, f.authorizeStatus(t, "translator", f.statusScope()), harmoniagateway.ErrNotFound)
 		f.scope.MustTeam(t, "default", "Default", "member")
 		require.NoError(t, f.authorizeStatus(t, "translator", f.statusScope()))
 	})

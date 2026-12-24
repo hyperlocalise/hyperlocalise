@@ -46,6 +46,7 @@ go_integration_test(
         "//internal/memorymatch",
         "//internal/nativeproject",
         "//internal/synctag",
+        "//internal/testenv",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgxpool",
