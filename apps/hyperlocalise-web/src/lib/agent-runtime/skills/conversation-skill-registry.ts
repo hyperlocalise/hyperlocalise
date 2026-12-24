@@ -27,7 +27,9 @@ import { buildWorkspaceTools, createTranslationJobTool } from "@/lib/agent-runti
 import { createFetchTool } from "@/lib/agent-runtime/tools/workspace/fetch";
 import { createTodoWriteTool } from "@/lib/agent-runtime/tools/workspace/todo";
 import { workspaceSessionToolNames } from "@/lib/agent-runtime/tools/workspace/tool-names";
+import { createFindProjectStringsTool } from "@/lib/agent-runtime/tools/find-project-strings-tool";
 import { createGetKnowledgeMemoryTool } from "@/lib/agent-runtime/tools/knowledge-memory-tools";
+import { createRaiseQueryTool } from "@/lib/agent-runtime/tools/raise-query-tool";
 import {
   createGetProjectContextTool,
   createListProjectsTool,
@@ -58,6 +60,7 @@ export type ConversationSkillMetadata = {
   requiresVisualMockSkill: boolean;
   requiresKnowledgeMemory: boolean;
   requiresGlossarySearch: boolean;
+  requiresSlackThread: boolean;
   tools: string[];
   sharedSkills: string[];
 };
@@ -76,6 +79,7 @@ export type ConversationSkillActivationContext = {
   hasVisualMockSkill: boolean;
   knowledgeMemoryEnabled: boolean;
   glossarySearchEnabled: boolean;
+  hasSlackThread: boolean;
 };
 
 type ConversationSkillToolFactory = (toolContext: ToolContext) => ToolSet[string];
@@ -88,6 +92,8 @@ const conversationSkillToolFactories: Record<string, ConversationSkillToolFactor
   search_crowdin_glossary: (toolContext) => createSearchCrowdinGlossaryTool(toolContext),
   search_native_glossary: (toolContext) => createSearchNativeGlossaryTool(toolContext),
   get_knowledge_memory: (toolContext) => createGetKnowledgeMemoryTool(toolContext),
+  find_project_strings: (toolContext) => createFindProjectStringsTool(toolContext),
+  raise_query: (toolContext) => createRaiseQueryTool(toolContext),
 };
 
 function parseCommaSeparated(value: string | undefined): string[] {
@@ -129,6 +135,7 @@ export function parseConversationSkillMetadata(
     requiresVisualMockSkill: frontmatter.requiresVisualMockSkill === "true",
     requiresKnowledgeMemory: frontmatter.requiresKnowledgeMemory === "true",
     requiresGlossarySearch: frontmatter.requiresGlossarySearch === "true",
+    requiresSlackThread: frontmatter.requiresSlackThread === "true",
     tools: parseCommaSeparated(frontmatter.tools),
     sharedSkills: parseCommaSeparated(frontmatter.sharedSkills),
   };
@@ -153,6 +160,7 @@ export function toConversationSkillActivationContext(
     hasVisualMockSkill: runtime.hasVisualMockSkill ?? false,
     knowledgeMemoryEnabled: runtime.toolContext.knowledgeMemoryEnabled === true,
     glossarySearchEnabled: runtime.toolContext.glossarySearchEnabled === true,
+    hasSlackThread: Boolean(runtime.toolContext.slackThreadId),
   };
 }
 
@@ -200,6 +208,10 @@ export function isConversationSkillActivated(
     return false;
   }
 
+  if (skill.requiresSlackThread && !context.hasSlackThread) {
+    return false;
+  }
+
   const hasActivationRule =
     skill.requiresSandbox ||
     skill.requiresTmsIntegration ||
@@ -208,7 +220,8 @@ export function isConversationSkillActivated(
     skill.requiresProjectOrAttachments ||
     skill.requiresVisualMockSkill ||
     skill.requiresKnowledgeMemory ||
-    skill.requiresGlossarySearch;
+    skill.requiresGlossarySearch ||
+    skill.requiresSlackThread;
 
   return hasActivationRule;
 }

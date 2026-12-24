@@ -37,6 +37,22 @@ describe("conversation skill registry", () => {
     clearAgentManifestCache();
   });
 
+  it("offers project strings and queries only in a Slack thread", () => {
+    const plan = (slackThreadId?: string) =>
+      buildConversationSkillPlan({
+        hasFileAttachments: false,
+        hasTmsIntegration: false,
+        hasVisualMockSkill: false,
+        toolContext: { projectId: null, slackThreadId } as never,
+      }).toolNames;
+
+    expect(plan("slack:C123:1700000000.000100")).toEqual(
+      expect.arrayContaining(["find_project_strings", "raise_query"]),
+    );
+    expect(plan()).not.toContain("find_project_strings");
+    expect(plan()).not.toContain("raise_query");
+  });
+
   it("loads the capability skills from frontmatter", () => {
     const skills = listConversationSkills();
     expect(skills.map((skill) => skill.id).sort()).toEqual(
@@ -46,6 +62,8 @@ describe("conversation skill registry", () => {
         "find-context",
         "glossary-tools",
         "knowledge-memory",
+        "project-strings",
+        "queries",
         "repo-tools",
         "tms-tools",
         "translation-tools",

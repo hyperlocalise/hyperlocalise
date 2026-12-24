@@ -20,7 +20,7 @@ import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { notificationPreferencesFormMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/notification-preferences-form.messages";
-import { vendorTaskNotificationsMessages } from "@/components/app-shell/vendor-task-notifications.messages";
+import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 import { issueInboxNotificationsSubject } from "@/emails/issue-inbox-notifications-email";
 import { db, schema } from "@/lib/database/client";
@@ -444,14 +444,14 @@ describe("notification settings", () => {
       await page.goto(linkIn(email!, `/org/${organizationSlug}/my-jobs#task-updates`), {
         waitUntil: "domcontentloaded",
       });
-      const toggle = page.getByRole("menuitemcheckbox", {
-        name: uiText(vendorTaskNotificationsMessages.emailMe),
+      const toggle = page.getByRole("switch", {
+        name: uiText(inboxBellMessages.emailMe),
         exact: true,
       });
       await toggle.waitFor({ state: "visible", timeout: SAVED.timeout });
       await vi.waitFor(async () => expect(await toggle.isChecked()).toBe(true), SAVED);
       await saveSetting(page, () => toggle.click());
-      // The settings the menu does not show stay as they were.
+      // The settings the Inbox does not show stay as they were.
       expect(await readSettings(ana)).toEqual({
         emailEnabled: false,
         emailFormat: "immediate",

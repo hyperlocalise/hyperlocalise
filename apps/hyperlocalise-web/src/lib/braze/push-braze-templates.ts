@@ -22,20 +22,20 @@ import { createLogger } from "@/lib/log";
 import { isErr } from "@/lib/primitives/result/results";
 import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
-import { BrazeApiError, listAllBrazeContentBlocks, type BrazeTemplatesClient } from "./client";
-import { loadBrazeAutomationClient } from "./credentials";
 import {
-  applyApprovedBrazeContentBlockEnvelope,
-  applyApprovedBrazeEmailEnvelope,
-  hashBrazeContent,
-  restoreBrazeContentBlockEnvelope,
-  restoreBrazeEmailEnvelope,
-  serializeBrazeContentBlockRemoteEnvelope,
-  serializeBrazeEmailRemoteEnvelope,
-} from "./html-envelope";
+  isBrazeNotFoundError,
+  listAllBrazeContentBlocks,
+  listAllBrazeEmailTemplates,
+  type BrazeTemplatesClient,
+} from "./client";
+import { loadBrazeAutomationClient } from "./credentials";
 import { selectInScopeBrazeMappings } from "./discover-locale-copies";
+import { type BrazeTemplateFields, type BrazeTemplateKind, hashBrazeFields } from "./html-envelope";
+import { hasNumberedBrazeLiquid } from "./liquid";
 import { mapProjectLocalesToBraze } from "./locale";
+import { buildBrazeCopy, hashBrazeCopyTexts } from "./locale-copy";
 import { brazeContentBlockCopyName, brazeEmailCopyName } from "./names";
+import { createBrazeRunWarnings } from "./run-warnings";
 
 const logger = createLogger("push-braze-templates");
 
@@ -44,6 +44,7 @@ export type PushBrazeTemplatesResult = {
   skippedLocales: number;
   failedLocales: number;
   itemsProcessed: number;
+  warnings: string[];
 };
 
 export function readBrazePushSourcePaths(
@@ -98,7 +99,6 @@ function readLastPushedAtByLocale(
 
 export function lastPushedAtForBrazeLocale(
   mapping: {
-    lastPushedAt: Date | null;
     extra?: Record<string, unknown> | null;
   },
   suffix: string,
@@ -110,7 +110,7 @@ export function lastPushedAtForBrazeLocale(
       return date;
     }
   }
-  return mapping.lastPushedAt;
+  return null;
 }
 
 export function shouldSkipBrazeLocalePush(input: {
@@ -164,8 +164,6 @@ export function mergeBrazeLastPushedAtByLocale(
 ): Record<string, string> {
   return { ...discovered, ...readLastPushedAtByLocale(extra) };
 }
-
-type BrazePushCopyResult = { status: "pushed" | "skipped" };
 
 export async function runPushBrazeTemplates(input: {
   organizationId: string;
@@ -240,7 +238,10 @@ export async function runPushBrazeTemplates(input: {
     skippedLocales: 0,
     failedLocales: 0,
     itemsProcessed: mappings.length,
+    warnings: [],
   };
+  const warn = createBrazeRunWarnings(result.warnings);
+  const library = createBrazeCopyLibrary(loaded.value.client);
   const overwriteWhenRemoteNewer = braze.overwriteWhenRemoteNewer !== false;
   const translationService = new ProjectTranslationService();
 
@@ -250,8 +251,14 @@ export async function runPushBrazeTemplates(input: {
       projectId,
       sourcePath: mapping.sourcePath,
     });
-    if (!sourceHtml) {
+    const label = mapping.sourceName || mapping.sourcePath;
+    if (!sourceHtml || hasNumberedBrazeLiquid(sourceHtml)) {
       result.failedLocales += countMappedBrazeTargetLocales(localeMapping);
+      warn(
+        sourceHtml
+          ? `${label}: this file is from an older version of the import. Run the import again, then push.`
+          : `${label}: no imported source file.`,
+      );
       continue;
     }
 
@@ -275,28 +282,20 @@ export async function runPushBrazeTemplates(input: {
           continue;
         }
 
-        const copyResult =
-          mapping.resourceKind === "email_template"
-            ? await pushEmailCopy({
-                client: loaded.value.client,
-                mapping,
-                suffix,
-                storedEnvelopeHtml: sourceHtml,
-                approved: approved.prefilled,
-                overwriteWhenRemoteNewer,
-              })
-            : await pushContentBlockCopy({
-                client: loaded.value.client,
-                mapping,
-                suffix,
-                storedEnvelopeHtml: sourceHtml,
-                approved: approved.prefilled,
-                overwriteWhenRemoteNewer,
-              });
-        if (copyResult.status === "skipped") {
-          result.skippedLocales += 1;
-        } else {
+        const isPushed = await pushBrazeCopy({
+          client: loaded.value.client,
+          library,
+          mapping,
+          suffix,
+          sourceEnvelope: sourceHtml,
+          approved: approved.prefilled,
+          overwriteWhenRemoteNewer,
+          warn: (message) => warn(`${label} [${suffix}]: ${message}`),
+        });
+        if (isPushed) {
           result.pushedLocales += 1;
+        } else {
+          result.skippedLocales += 1;
         }
       } catch (error) {
         logger.warn(
@@ -307,6 +306,7 @@ export async function runPushBrazeTemplates(input: {
           "braze push locale failed",
         );
         result.failedLocales += 1;
+        warn(`${label} [${suffix}]: ${error instanceof Error ? error.message : "push failed"}`);
         await db
           .update(schema.brazeTemplateSyncStates)
           .set({
@@ -339,283 +339,216 @@ async function loadSourceHtml(input: {
   return stored.content.toString("utf8");
 }
 
-async function pushEmailCopy(input: {
-  client: BrazeTemplatesClient;
-  mapping: typeof schema.brazeTemplateSyncStates.$inferSelect;
-  suffix: string;
-  storedEnvelopeHtml: string;
-  approved: Record<string, string>;
-  overwriteWhenRemoteNewer: boolean;
-}): Promise<BrazePushCopyResult> {
-  const copyName = brazeEmailCopyName(input.mapping.sourceName, input.suffix);
-  const extra = (input.mapping.extra ?? {}) as {
-    shouldInlineCss?: boolean | null;
-    tags?: string[];
+type BrazeSyncState = typeof schema.brazeTemplateSyncStates.$inferSelect;
+type RemoteCopy = { fields: BrazeTemplateFields; updatedAt?: string };
+
+/** Finds copies by name. It lists the account once in a run, and only when a copy is not known. */
+function createBrazeCopyLibrary(client: BrazeTemplatesClient) {
+  const listed: Partial<Record<BrazeTemplateKind, Promise<Map<string, string>>>> = {};
+  const list = async (kind: BrazeTemplateKind) => {
+    const items =
+      kind === "email_template"
+        ? (await listAllBrazeEmailTemplates(client)).map((item) => ({
+            id: item.email_template_id,
+            name: item.template_name,
+          }))
+        : (await listAllBrazeContentBlocks(client)).map((item) => ({
+            id: item.content_block_id,
+            name: item.name,
+          }));
+    return new Map(items.map(({ id, name }) => [name, id]));
   };
-  let copyId = input.mapping.localeCopyIds?.[input.suffix];
-  let remoteEnvelope: Awaited<ReturnType<typeof loadRemoteEmailEnvelope>> = null;
-  if (copyId) {
-    remoteEnvelope = await loadRemoteEmailEnvelope({
-      client: input.client,
-      copyId,
-      storedEnvelopeHtml: input.storedEnvelopeHtml,
-    });
-    if (!remoteEnvelope) {
-      logger.warn(
-        { sourceId: input.mapping.sourceId },
-        "braze push skipped; existing email copy could not be loaded",
-      );
-      return { status: "skipped" };
-    }
-  }
-  const fields = restoreBrazeEmailEnvelope(
-    applyApprovedBrazeEmailEnvelope({
-      storedEnvelopeHtml: input.storedEnvelopeHtml,
-      remoteEnvelopeHtml: remoteEnvelope?.html,
-      approved: input.approved,
-    }),
-    remoteEnvelope?.tokensByField ?? input.mapping.liquidTokens ?? {},
-  );
-  const contentHash = hashBrazeContent(
-    `${fields.subject}\n${fields.preheader ?? ""}\n${fields.body}\n${fields.plaintext_body ?? ""}`,
-  );
-  const lastHash = (input.mapping.lastPushContentHash ?? {})[input.suffix];
-  if (
-    shouldSkipBrazeLocalePush({
-      lastHash,
-      contentHash,
-      overwriteWhenRemoteNewer: input.overwriteWhenRemoteNewer,
-      remoteUpdatedAt: remoteEnvelope?.updatedAt,
-      lastPushedAt: lastPushedAtForBrazeLocale(input.mapping, input.suffix),
-    })
-  ) {
-    return { status: "skipped" };
-  }
-  if (copyId) {
-    await input.client.updateEmailTemplate({
-      email_template_id: copyId,
-      subject: fields.subject,
-      body: fields.body,
-      plaintext_body: fields.plaintext_body,
-      preheader: fields.preheader,
-    });
-  } else {
-    const created = await input.client.createEmailTemplate({
-      template_name: copyName,
-      subject: fields.subject,
-      body: fields.body,
-      plaintext_body: fields.plaintext_body,
-      preheader: fields.preheader,
-      tags: extra.tags,
-      should_inline_css: extra.shouldInlineCss ?? undefined,
-    });
-    copyId = created.email_template_id;
-  }
-  rememberCopy(input.mapping, input.suffix, copyId, copyName, contentHash);
-  await persistCopySuccess(input.mapping, input.suffix, copyId, copyName, contentHash);
-  return { status: "pushed" };
+  return async (kind: BrazeTemplateKind, name: string): Promise<string | null> => {
+    const ids = await (listed[kind] ??= list(kind));
+    return ids.get(name) ?? null;
+  };
 }
 
-async function pushContentBlockCopy(input: {
+/** The copy as Braze has it, or null when somebody deleted it there. */
+async function readRemoteCopy(
+  client: BrazeTemplatesClient,
+  kind: BrazeTemplateKind,
+  copyId: string,
+): Promise<RemoteCopy | null> {
+  try {
+    if (kind === "content_block") {
+      const block = await client.getContentBlock(copyId);
+      return { fields: { content: block.content ?? "" }, updatedAt: block.last_edited };
+    }
+    const email = await client.getEmailTemplate(copyId);
+    return {
+      fields: {
+        subject: email.subject ?? "",
+        preheader: email.preheader ?? "",
+        body: email.body ?? "",
+        plaintext_body: email.plaintext_body ?? "",
+      },
+      updatedAt: email.updated_at,
+    };
+  } catch (error) {
+    if (isBrazeNotFoundError(error)) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+async function saveCopy(input: {
   client: BrazeTemplatesClient;
-  mapping: typeof schema.brazeTemplateSyncStates.$inferSelect;
+  mapping: BrazeSyncState;
+  copyId: string | null;
+  copyName: string;
+  fields: BrazeTemplateFields;
+}): Promise<string> {
+  const { client, mapping, copyId, copyName, fields } = input;
+  if (mapping.resourceKind === "content_block") {
+    const content = fields.content ?? "";
+    if (copyId) {
+      await client.updateContentBlock({ content_block_id: copyId, content });
+      return copyId;
+    }
+    const block = await client.createContentBlock({ name: copyName, content, state: "draft" });
+    return block.content_block_id;
+  }
+  const texts = {
+    subject: fields.subject ?? "",
+    preheader: fields.preheader || undefined,
+    body: fields.body ?? "",
+    plaintext_body: fields.plaintext_body || undefined,
+  };
+  if (copyId) {
+    await client.updateEmailTemplate({ email_template_id: copyId, ...texts });
+    return copyId;
+  }
+  const extra = (mapping.extra ?? {}) as { shouldInlineCss?: boolean | null; tags?: string[] };
+  const created = await client.createEmailTemplate({
+    template_name: copyName,
+    ...texts,
+    tags: extra.tags,
+    should_inline_css: extra.shouldInlineCss ?? undefined,
+  });
+  return created.email_template_id;
+}
+
+/** Brings one language's copy up to date. Returns whether it was saved. */
+async function pushBrazeCopy(input: {
+  client: BrazeTemplatesClient;
+  library: ReturnType<typeof createBrazeCopyLibrary>;
+  mapping: BrazeSyncState;
   suffix: string;
-  storedEnvelopeHtml: string;
+  sourceEnvelope: string;
   approved: Record<string, string>;
   overwriteWhenRemoteNewer: boolean;
-}): Promise<BrazePushCopyResult> {
-  const copyName = brazeContentBlockCopyName(input.mapping.sourceName, input.suffix);
-  let copyId = input.mapping.localeCopyIds?.[input.suffix];
-  let remoteEnvelope: Awaited<ReturnType<typeof loadRemoteContentBlockEnvelope>> = null;
-  if (copyId) {
-    remoteEnvelope = await loadRemoteContentBlockEnvelope({
-      client: input.client,
-      copyId,
-      storedEnvelopeHtml: input.storedEnvelopeHtml,
-    });
-    if (!remoteEnvelope) {
-      logger.warn(
-        { sourceId: input.mapping.sourceId },
-        "braze push skipped; existing content block copy could not be loaded",
-      );
-      return { status: "skipped" };
-    }
+  warn: (message: string) => void;
+}): Promise<boolean> {
+  const { client, mapping, suffix } = input;
+  const kind = mapping.resourceKind;
+  const copyName =
+    kind === "email_template"
+      ? brazeEmailCopyName(mapping.sourceName, suffix)
+      : brazeContentBlockCopyName(mapping.sourceName, suffix);
+  const knownId = mapping.localeCopyIds?.[suffix] ?? null;
+  let copyId: string | null = knownId;
+  let remote = copyId ? await readRemoteCopy(client, kind, copyId) : null;
+  if (!remote) {
+    // It is new, or somebody deleted it in Braze.
+    copyId = await input.library(kind, copyName);
+    remote = copyId && copyId !== knownId ? await readRemoteCopy(client, kind, copyId) : null;
   }
-  const fields = restoreBrazeContentBlockEnvelope(
-    applyApprovedBrazeContentBlockEnvelope({
-      storedEnvelopeHtml: input.storedEnvelopeHtml,
-      remoteEnvelopeHtml: remoteEnvelope?.html,
-      approved: input.approved,
-    }),
-    remoteEnvelope?.tokensByField ?? input.mapping.liquidTokens ?? {},
-  );
-  const contentHash = hashBrazeContent(fields.content);
-  const lastHash = (input.mapping.lastPushContentHash ?? {})[input.suffix];
+  if (!remote) {
+    copyId = null;
+  }
+
+  const lastHash = copyId === knownId ? mapping.lastPushContentHash?.[suffix] : undefined;
+  const isEmpty = !Object.values(remote?.fields ?? {}).some((text) => text.trim());
+  const { fields, keptFields } = buildBrazeCopy({
+    kind,
+    sourceEnvelope: input.sourceEnvelope,
+    approved: input.approved,
+    copy: isEmpty ? null : (remote?.fields ?? null),
+    mayRebuild: lastHash != null,
+  });
+  const contentHash = hashBrazeFields(kind, fields);
+  const remember = (id: string, updatedAt?: string) =>
+    rememberCopy({
+      mapping,
+      suffix,
+      copyId: id,
+      copyName,
+      contentHash,
+      textsHash: hashBrazeCopyTexts(kind, fields),
+      updatedAt,
+    });
+  if (keptFields.length > 0) {
+    const names = keptFields.map((name) => name.replaceAll("_", " ")).join(" and ");
+    input.warn(
+      lastHash == null
+        ? `the ${names} of the copy in Braze has other paragraphs than the source, so it was left as it is. Delete the copy to have a push make a new one.`
+        : `the ${names} has other paragraphs now, and is updated once all its text is approved.`,
+    );
+  }
+
+  if (copyId && remote && hashBrazeFields(kind, remote.fields) === contentHash) {
+    await remember(copyId, remote.updatedAt);
+    return false;
+  }
   if (
+    remote &&
+    !isEmpty &&
     shouldSkipBrazeLocalePush({
       lastHash,
       contentHash,
       overwriteWhenRemoteNewer: input.overwriteWhenRemoteNewer,
-      remoteUpdatedAt: remoteEnvelope?.updatedAt,
-      lastPushedAt: lastPushedAtForBrazeLocale(input.mapping, input.suffix),
+      remoteUpdatedAt: remote.updatedAt,
+      lastPushedAt: copyId === knownId ? lastPushedAtForBrazeLocale(mapping, suffix) : null,
     })
   ) {
-    return { status: "skipped" };
-  }
-  if (copyId) {
-    await input.client.updateContentBlock({
-      content_block_id: copyId,
-      content: fields.content,
-    });
-  } else {
-    try {
-      const created = await input.client.createContentBlock({
-        name: copyName,
-        content: fields.content,
-        state: "draft",
-      });
-      copyId = created.content_block_id;
-    } catch (error) {
-      if (!(error instanceof BrazeApiError) || error.code !== "braze_name_exists") {
-        throw error;
-      }
-      const existing = await findContentBlockIdByName(input.client, copyName);
-      if (!existing) {
-        throw error;
-      }
-      copyId = existing;
-      const existingRemote = await loadRemoteContentBlockEnvelope({
-        client: input.client,
-        copyId,
-        storedEnvelopeHtml: input.storedEnvelopeHtml,
-      });
-      if (!existingRemote) {
-        logger.warn(
-          { sourceId: input.mapping.sourceId },
-          "braze push skipped; existing content block copy could not be loaded",
-        );
-        return { status: "skipped" };
-      }
-      const existingFields = restoreBrazeContentBlockEnvelope(
-        applyApprovedBrazeContentBlockEnvelope({
-          storedEnvelopeHtml: input.storedEnvelopeHtml,
-          remoteEnvelopeHtml: existingRemote.html,
-          approved: input.approved,
-        }),
-        existingRemote.tokensByField,
-      );
-      await input.client.updateContentBlock({
-        content_block_id: copyId,
-        content: existingFields.content,
-      });
-      const existingHash = hashBrazeContent(existingFields.content);
-      rememberCopy(input.mapping, input.suffix, copyId, copyName, existingHash);
-      await persistCopySuccess(input.mapping, input.suffix, copyId, copyName, existingHash);
-      return { status: "pushed" };
+    if (lastHash !== contentHash) {
+      input.warn("left as it is, because the copy was changed in Braze after the last push.");
     }
+    return false;
   }
-  rememberCopy(input.mapping, input.suffix, copyId, copyName, contentHash);
-  await persistCopySuccess(input.mapping, input.suffix, copyId, copyName, contentHash);
-  return { status: "pushed" };
+  const savedId = await saveCopy({ client, mapping, copyId, copyName, fields });
+  await remember(savedId);
+  // Braze's own time of our save tells a later change by a teammate from it.
+  const saved = await readRemoteCopy(client, kind, savedId).catch(() => null);
+  if (saved?.updatedAt) {
+    await remember(savedId, saved.updatedAt);
+  }
+  return true;
 }
 
-async function loadRemoteEmailEnvelope(input: {
-  client: BrazeTemplatesClient;
+/** Remembers a copy as soon as it exists, so that the next push updates it. */
+async function rememberCopy(input: {
+  mapping: BrazeSyncState;
+  suffix: string;
   copyId: string;
-  storedEnvelopeHtml: string;
-}): Promise<
-  (ReturnType<typeof serializeBrazeEmailRemoteEnvelope> & { updatedAt?: string }) | null
-> {
-  try {
-    const remote = await input.client.getEmailTemplate(input.copyId);
-    if (!remote.subject?.trim() && !remote.body?.trim()) {
-      return null;
-    }
-    return {
-      ...serializeBrazeEmailRemoteEnvelope({
-        storedEnvelopeHtml: input.storedEnvelopeHtml,
-        remote: {
-          subject: remote.subject,
-          preheader: remote.preheader,
-          body: remote.body,
-          plaintext_body: remote.plaintext_body,
-        },
-      }),
-      updatedAt: remote.updated_at,
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function loadRemoteContentBlockEnvelope(input: {
-  client: BrazeTemplatesClient;
-  copyId: string;
-  storedEnvelopeHtml: string;
-}): Promise<
-  (ReturnType<typeof serializeBrazeContentBlockRemoteEnvelope> & { updatedAt?: string }) | null
-> {
-  try {
-    const remote = await input.client.getContentBlock(input.copyId);
-    if (!remote.content?.trim()) {
-      return null;
-    }
-    return {
-      ...serializeBrazeContentBlockRemoteEnvelope({
-        storedEnvelopeHtml: input.storedEnvelopeHtml,
-        remoteContent: remote.content,
-      }),
-      updatedAt: remote.last_edited,
-    };
-  } catch {
-    return null;
-  }
-}
-
-async function findContentBlockIdByName(client: BrazeTemplatesClient, name: string) {
-  const blocks = await listAllBrazeContentBlocks(client);
-  return blocks.find((block) => block.name === name)?.content_block_id ?? null;
-}
-
-function rememberCopy(
-  mapping: typeof schema.brazeTemplateSyncStates.$inferSelect,
-  suffix: string,
-  copyId: string,
-  copyName: string,
-  contentHash: string,
-) {
-  const pushedAt = new Date();
-  mapping.localeCopyIds = { ...mapping.localeCopyIds, [suffix]: copyId };
-  mapping.localeCopyNames = { ...mapping.localeCopyNames, [suffix]: copyName };
-  mapping.lastPushContentHash = { ...mapping.lastPushContentHash, [suffix]: contentHash };
-  mapping.lastPushedAt = pushedAt;
-  mapping.extra = {
-    ...mapping.extra,
-    [LAST_PUSHED_AT_BY_LOCALE_KEY]: {
-      ...readLastPushedAtByLocale(mapping.extra),
-      [suffix]: pushedAt.toISOString(),
+  copyName: string;
+  contentHash: string;
+  textsHash: string;
+  /** Braze's time of the copy. Without it, our own clock's. */
+  updatedAt?: string;
+}) {
+  const { mapping, suffix } = input;
+  const now = new Date();
+  const updatedAt = new Date(input.updatedAt ?? "");
+  const changes = {
+    localeCopyIds: { ...mapping.localeCopyIds, [suffix]: input.copyId },
+    localeCopyNames: { ...mapping.localeCopyNames, [suffix]: input.copyName },
+    lastPushContentHash: { ...mapping.lastPushContentHash, [suffix]: input.contentHash },
+    importedTranslationHashes: { ...mapping.importedTranslationHashes, [suffix]: input.textsHash },
+    lastPushedAt: now,
+    extra: {
+      ...mapping.extra,
+      [LAST_PUSHED_AT_BY_LOCALE_KEY]: {
+        ...readLastPushedAtByLocale(mapping.extra),
+        [suffix]: (Number.isNaN(updatedAt.getTime()) ? now : updatedAt).toISOString(),
+      },
     },
   };
-}
-
-async function persistCopySuccess(
-  mapping: typeof schema.brazeTemplateSyncStates.$inferSelect,
-  suffix: string,
-  copyId: string,
-  copyName: string,
-  contentHash: string,
-) {
+  Object.assign(mapping, changes);
   await db
     .update(schema.brazeTemplateSyncStates)
-    .set({
-      localeCopyIds: { ...mapping.localeCopyIds, [suffix]: copyId },
-      localeCopyNames: { ...mapping.localeCopyNames, [suffix]: copyName },
-      lastPushContentHash: { ...mapping.lastPushContentHash, [suffix]: contentHash },
-      lastPushedAt: mapping.lastPushedAt,
-      extra: mapping.extra ?? {},
-      status: "active",
-      lastError: null,
-      updatedAt: new Date(),
-    })
+    .set({ ...changes, status: "active", lastError: null, updatedAt: now })
     .where(eq(schema.brazeTemplateSyncStates.id, mapping.id));
 }

@@ -35,7 +35,11 @@ import {
   type TranslationQaRunSource,
   type TranslationQaScanScope,
 } from "./types";
-import { QA_CHECK_VERSION, validateScanSegment } from "./scan-segment-validation";
+import {
+  QA_CHECK_VERSION,
+  runCustomQaChecks,
+  validateScanSegment,
+} from "./scan-segment-validation";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
   acceptedSpellcheckWordsByLocale,
@@ -792,6 +796,11 @@ async function scanTranslationQaPageOnce(input: {
       },
     });
 
+    // Each rule runs whatever the locale's level: `insertFindings` drops what a locale turns off.
+    const customResults = policy.custom_check.enabled
+      ? await runCustomQaChecks(projectPolicy.custom_check.rules ?? [], segments)
+      : [];
+
     const pendingFindings: Array<typeof schema.translationQaFindings.$inferInsert> = [];
     const skippedChecksByLocale: Record<string, string[]> = {};
     const uncheckedKeyIds = new Set<string>();
@@ -807,7 +816,7 @@ async function scanTranslationQaPageOnce(input: {
       }
       const { checks, skippedChecks = [] } = result ?? { checks: [], skippedChecks: [] };
       if (skippedChecks.length) skippedChecksByLocale[targetLocale] = skippedChecks;
-      for (const check of checks) {
+      for (const check of [...checks, ...(customResults[index] ?? [])]) {
         if (!translationQaCheckTypes.includes(check.checkType as TranslationQaCheckType)) {
           throw new Error("QA CLI returned an unknown check type");
         }

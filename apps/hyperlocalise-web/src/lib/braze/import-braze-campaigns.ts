@@ -63,10 +63,12 @@ import {
   buildBrazeCampaignSourcePath,
   buildBrazeCanvasSourcePath,
   hashBrazeTranslationMap,
+  translatedBrazeTexts,
   readBrazeTranslationMap,
   serializeBrazeTranslationMap,
   type BrazeTranslationMap,
 } from "./translation-map";
+import { createBrazeRunWarnings } from "./run-warnings";
 
 const logger = createLogger("import-braze-campaigns");
 const jobQueue = createTranslationJobEventQueue();
@@ -142,7 +144,16 @@ export type ImportBrazeCampaignsResult = {
   skipped: number;
   failed: number;
   jobsCreated: number;
+  warnings: string[];
 };
+
+type ImportCounts = Omit<ImportBrazeCampaignsResult, "warnings">;
+type Warn = (message: string) => void;
+
+const NO_LANGUAGES_WARNING =
+  "a message has no texts to translate. Add translation tags and languages to it in Braze, then import again.";
+const LIVE_WARNING =
+  "it is live, and Braze takes translations only for a draft. Save a draft of it in Braze, then import again.";
 
 function permissionErrorMessage(error: unknown): string {
   const permission = brazePermissionNameFromError(error);
@@ -217,11 +228,11 @@ export async function runImportBrazeCampaigns(input: {
 }): Promise<ImportBrazeCampaignsResult> {
   const config = input.automation.toolConfig.brazeCampaigns;
   if (!config?.enabled) {
-    return { imported: 0, skipped: 0, failed: 0, jobsCreated: 0 };
+    return { imported: 0, skipped: 0, failed: 0, jobsCreated: 0, warnings: [] };
   }
   const projectId = input.automation.projectId?.trim();
   if (!projectId) {
-    return { imported: 0, skipped: 0, failed: 0, jobsCreated: 0 };
+    return { imported: 0, skipped: 0, failed: 0, jobsCreated: 0, warnings: [] };
   }
 
   const loaded = await loadBrazeAutomationClient({
@@ -246,7 +257,7 @@ export async function runImportBrazeCampaigns(input: {
     )
     .limit(1);
   if (!project) {
-    return { imported: 0, skipped: 0, failed: 0, jobsCreated: 0 };
+    return { imported: 0, skipped: 0, failed: 0, jobsCreated: 0, warnings: [] };
   }
 
   const projectTargetLocales = Array.isArray(project.targetLocales)
@@ -259,7 +270,7 @@ export async function runImportBrazeCampaigns(input: {
   });
   const sourceLocale = localeMapping.sourceSuffix;
   if (!sourceLocale) {
-    return { imported: 0, skipped: 0, failed: 0, jobsCreated: 0 };
+    return { imported: 0, skipped: 0, failed: 0, jobsCreated: 0, warnings: [] };
   }
 
   const policy = isBrazeExistingTranslationPolicy(config.existingTranslationPolicy)
@@ -286,9 +297,11 @@ export async function runImportBrazeCampaigns(input: {
   let skipped = 0;
   let failed = 0;
   let jobsCreated = 0;
+  const warnings: string[] = [];
+  const warn = createBrazeRunWarnings(warnings);
 
   const campaignResults = await mapWithConcurrency(
-    await resolveBrazeCampaignImportTargets(loaded.value.client, campaignIds),
+    await resolveBrazeCampaignImportTargets(loaded.value.client, campaignIds, warn),
     BRAZE_CAMPAIGN_IMPORT_CONCURRENCY,
     async (target) => {
       if (!target) {
@@ -302,7 +315,7 @@ export async function runImportBrazeCampaigns(input: {
           });
           return { imported: 0, skipped: 1, failed: 0, jobsCreated: 0 };
         }
-        const totals: ImportBrazeCampaignsResult = {
+        const totals: ImportCounts = {
           imported: 0,
           skipped: 0,
           failed: 0,
@@ -318,6 +331,7 @@ export async function runImportBrazeCampaigns(input: {
             localeMapping,
             policy,
             openJobs,
+            warn,
             existing: existingBySourceId,
             campaignId: target.details.id,
             campaignName: target.details.name,
@@ -335,13 +349,14 @@ export async function runImportBrazeCampaigns(input: {
         return totals;
       } catch (error) {
         logger.warn({ error: permissionErrorMessage(error) }, "braze campaign import failed");
+        warn(`${target.details.name}: ${permissionErrorMessage(error)}`);
         return { imported: 0, skipped: 0, failed: 1, jobsCreated: 0 };
       }
     },
   );
 
   const canvasResults = await mapWithConcurrency(
-    await resolveBrazeCanvasImportTargets(loaded.value.client, canvasIds),
+    await resolveBrazeCanvasImportTargets(loaded.value.client, canvasIds, warn),
     BRAZE_CAMPAIGN_IMPORT_CONCURRENCY,
     async (target) => {
       if (!target) {
@@ -355,7 +370,7 @@ export async function runImportBrazeCampaigns(input: {
           });
           return { imported: 0, skipped: 1, failed: 0, jobsCreated: 0 };
         }
-        const totals: ImportBrazeCampaignsResult = {
+        const totals: ImportCounts = {
           imported: 0,
           skipped: 0,
           failed: 0,
@@ -372,6 +387,7 @@ export async function runImportBrazeCampaigns(input: {
               localeMapping,
               policy,
               openJobs,
+              warn,
               existing: existingBySourceId,
               workflowId: target.details.id,
               canvasName: target.details.name,
@@ -392,6 +408,7 @@ export async function runImportBrazeCampaigns(input: {
         return totals;
       } catch (error) {
         logger.warn({ error: permissionErrorMessage(error) }, "braze canvas import failed");
+        warn(`${target.details.name}: ${permissionErrorMessage(error)}`);
         return { imported: 0, skipped: 0, failed: 1, jobsCreated: 0 };
       }
     },
@@ -404,13 +421,15 @@ export async function runImportBrazeCampaigns(input: {
     jobsCreated += result.jobsCreated;
   }
 
-  return { imported, skipped, failed, jobsCreated };
+  return { imported, skipped, failed, jobsCreated, warnings };
 }
 
 async function loadCampaignImportTarget(
   client: BrazeTemplatesClient,
   id: string,
+  warn: Warn,
   listed?: {
+    name?: string;
     draft?: boolean;
     is_draft?: boolean;
     last_edited?: string;
@@ -435,6 +454,7 @@ async function loadCampaignImportTarget(
     };
   } catch (error) {
     logger.warn({ error: permissionErrorMessage(error) }, "braze campaign import failed");
+    warn(`Campaign ${listed?.name ?? id}: ${permissionErrorMessage(error)}`);
     return null;
   }
 }
@@ -442,7 +462,9 @@ async function loadCampaignImportTarget(
 async function loadCanvasImportTarget(
   client: BrazeTemplatesClient,
   id: string,
+  warn: Warn,
   listed?: {
+    name?: string;
     draft?: boolean;
     is_draft?: boolean;
     last_edited?: string;
@@ -465,6 +487,7 @@ async function loadCanvasImportTarget(
     };
   } catch (error) {
     logger.warn({ error: permissionErrorMessage(error) }, "braze canvas import failed");
+    warn(`Canvas ${listed?.name ?? id}: ${permissionErrorMessage(error)}`);
     return null;
   }
 }
@@ -472,36 +495,38 @@ async function loadCanvasImportTarget(
 async function resolveBrazeCampaignImportTargets(
   client: BrazeTemplatesClient,
   campaignIds: readonly string[],
+  warn: Warn,
 ) {
   if (!shouldListAllBrazeResources(campaignIds)) {
     return mapWithConcurrency(
       selectedBrazeResourceIds(campaignIds),
       BRAZE_CAMPAIGN_IMPORT_CONCURRENCY,
-      (id) => loadCampaignImportTarget(client, id),
+      (id) => loadCampaignImportTarget(client, id, warn),
     );
   }
 
   const listed = await listAllBrazeCampaigns(client);
   return mapWithConcurrency(listed, BRAZE_CAMPAIGN_IMPORT_CONCURRENCY, (campaign) =>
-    loadCampaignImportTarget(client, campaign.id, campaign),
+    loadCampaignImportTarget(client, campaign.id, warn, campaign),
   );
 }
 
 async function resolveBrazeCanvasImportTargets(
   client: BrazeTemplatesClient,
   canvasIds: readonly string[],
+  warn: Warn,
 ) {
   if (!shouldListAllBrazeResources(canvasIds)) {
     return mapWithConcurrency(
       selectedBrazeResourceIds(canvasIds),
       BRAZE_CAMPAIGN_IMPORT_CONCURRENCY,
-      (id) => loadCanvasImportTarget(client, id),
+      (id) => loadCanvasImportTarget(client, id, warn),
     );
   }
 
   const listed = await listAllBrazeCanvases(client);
   return mapWithConcurrency(listed, BRAZE_CAMPAIGN_IMPORT_CONCURRENCY, (canvas) =>
-    loadCanvasImportTarget(client, canvas.id, canvas),
+    loadCanvasImportTarget(client, canvas.id, warn, canvas),
   );
 }
 
@@ -514,6 +539,7 @@ async function importCampaignVariation(input: {
   localeMapping: ReturnType<typeof mapProjectLocalesToBraze>;
   policy: "seed_empty" | "refresh_imported" | "overwrite_all";
   openJobs: Array<{ sourceFileId: string | null; targetLocales: readonly string[] }>;
+  warn: Warn;
   existing: Map<string, typeof schema.brazeCampaignSyncStates.$inferSelect>;
   campaignId: string;
   campaignName: string;
@@ -522,7 +548,7 @@ async function importCampaignVariation(input: {
   messageVariationId: string;
   variationName?: string;
   sourceLocale: string;
-}): Promise<ImportBrazeCampaignsResult> {
+}): Promise<ImportCounts> {
   const sourceId = `${input.campaignId}:${input.messageVariationId}`;
   const loaded = await loadSourceTranslations((postLaunchDraftVersion) =>
     input.client.getCampaignSourceTranslations({
@@ -532,6 +558,7 @@ async function importCampaignVariation(input: {
     }),
   );
   if (!loaded) {
+    input.warn(`${input.campaignName}: ${NO_LANGUAGES_WARNING}`);
     return { imported: 0, skipped: 1, failed: 0, jobsCreated: 0 };
   }
   const sourceMap = sourceMapFromTranslations(loaded.translations);
@@ -542,6 +569,7 @@ async function importCampaignVariation(input: {
       sourceMap,
     })
   ) {
+    input.warn(`${input.campaignName}: ${LIVE_WARNING}`);
     return { imported: 0, skipped: 1, failed: 0, jobsCreated: 0 };
   }
 
@@ -590,6 +618,7 @@ async function importCanvasVariation(input: {
   localeMapping: ReturnType<typeof mapProjectLocalesToBraze>;
   policy: "seed_empty" | "refresh_imported" | "overwrite_all";
   openJobs: Array<{ sourceFileId: string | null; targetLocales: readonly string[] }>;
+  warn: Warn;
   existing: Map<string, typeof schema.brazeCampaignSyncStates.$inferSelect>;
   workflowId: string;
   canvasName: string;
@@ -600,7 +629,7 @@ async function importCanvasVariation(input: {
   messageVariationId: string;
   variationName?: string;
   sourceLocale: string;
-}): Promise<ImportBrazeCampaignsResult> {
+}): Promise<ImportCounts> {
   const sourceId = `${input.workflowId}:${input.stepId}:${input.messageVariationId}`;
   const loaded = await loadSourceTranslations((postLaunchDraftVersion) =>
     input.client.getCanvasSourceTranslations({
@@ -611,6 +640,7 @@ async function importCanvasVariation(input: {
     }),
   );
   if (!loaded) {
+    input.warn(`${input.canvasName}: ${NO_LANGUAGES_WARNING}`);
     return { imported: 0, skipped: 1, failed: 0, jobsCreated: 0 };
   }
   const sourceMap = sourceMapFromTranslations(loaded.translations);
@@ -621,6 +651,7 @@ async function importCanvasVariation(input: {
       sourceMap,
     })
   ) {
+    input.warn(`${input.canvasName}: ${LIVE_WARNING}`);
     return { imported: 0, skipped: 1, failed: 0, jobsCreated: 0 };
   }
 
@@ -669,6 +700,7 @@ async function upsertImportedVariation(input: {
   localeMapping: ReturnType<typeof mapProjectLocalesToBraze>;
   policy: "seed_empty" | "refresh_imported" | "overwrite_all";
   openJobs: Array<{ sourceFileId: string | null; targetLocales: readonly string[] }>;
+  warn: Warn;
   existing: Map<string, typeof schema.brazeCampaignSyncStates.$inferSelect>;
   sourceId: string;
   resourceKind: "campaign" | "canvas_step";
@@ -682,7 +714,7 @@ async function upsertImportedVariation(input: {
   messageVariationId: string;
   lastEdited?: string;
   sourceLocale: string;
-}): Promise<ImportBrazeCampaignsResult> {
+}): Promise<ImportCounts> {
   const hash = hashBrazeTranslationMap(input.sourceMap);
   const previous = input.existing.get(input.sourceId);
   const sourceFileId = await writeBrazeJsonSource({
@@ -719,11 +751,15 @@ async function upsertImportedVariation(input: {
   const importedHashes = { ...previous?.importedTranslationHashes };
   const translationService = new ProjectTranslationService();
   const leftover: string[] = [];
+  const isSourceUnchanged = previous?.sourceContentHash === hash;
 
   for (const projectLocale of input.localeMapping.jobTargetLocales) {
     const localeId = localeIds[projectLocale];
-    const remoteMap = localeId ? translationByLocaleId.get(localeId) : undefined;
-    const presence = await loadBrazeLocalePresence({
+    const remoteMap = translatedBrazeTexts(
+      input.sourceMap,
+      localeId ? translationByLocaleId.get(localeId) : undefined,
+    );
+    const { presence } = await loadBrazeLocalePresence({
       translationService,
       organizationId: input.organizationId,
       projectId: input.projectId,
@@ -731,17 +767,15 @@ async function upsertImportedVariation(input: {
       targetLocale: projectLocale,
       importedHash: importedHashes[projectLocale],
     });
-    if (!remoteMap || Object.keys(remoteMap).length === 0) {
-      leftover.push(projectLocale);
-      continue;
-    }
     const incomingHash = hashBrazeTranslationMap(remoteMap);
-    const action = decideBrazeExistingTranslationAction({
-      policy: input.policy,
-      incomingHash,
-      presence: presence.presence,
-    });
-    if (action === "skip") {
+    if (
+      Object.keys(remoteMap).length === 0 ||
+      decideBrazeExistingTranslationAction({ policy: input.policy, incomingHash, presence }) ===
+        "skip"
+    ) {
+      if (!presence.hasExistingTranslation || !isSourceUnchanged) {
+        leftover.push(projectLocale);
+      }
       continue;
     }
     const result = await importApprovedProjectTranslationsFromEntries({
@@ -751,25 +785,17 @@ async function upsertImportedVariation(input: {
       targetLocale: projectLocale,
       entries: remoteMap,
     });
+    importedHashes[projectLocale] = incomingHash;
     if (
-      isBrazeLocaleImportComplete({
+      !isBrazeLocaleImportComplete({
         sourceMap: input.sourceMap,
         remoteMap,
         importedCount: result.imported,
       })
     ) {
-      importedHashes[projectLocale] = incomingHash;
-    } else {
       leftover.push(projectLocale);
-      delete importedHashes[projectLocale];
     }
   }
-
-  leftover.push(
-    ...input.localeMapping.jobTargetLocales.filter(
-      (locale) => !importedHashes[locale] && !leftover.includes(locale),
-    ),
-  );
 
   const jobId = await maybeCreateBrazeJob({
     organizationId: input.organizationId,
@@ -1075,6 +1101,5 @@ async function loadBrazeLocalePresence(input: {
       translatedKeyCount: translations.filter((row) => (row.text ?? "").trim().length > 0).length,
       provenances: translations.map((row) => row.provenance),
     }),
-    sourceKeyCount: keys.filter((key) => !key.isHidden).length,
   };
 }

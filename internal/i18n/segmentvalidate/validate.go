@@ -24,6 +24,8 @@ type Request struct {
 	// PlaceholderPatterns are the file's custom placeholder regular expressions.
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
 	Modes               []string `json:"modes,omitempty"`
+	// CustomChecks are the project's own rules, compiled once for all its strings.
+	CustomChecks []CompiledCustomCheck `json:"-"`
 }
 
 type Check struct {
@@ -129,6 +131,8 @@ func ValidateSegment(req Request) []Check {
 	if check := joinMarkerCheck(req.SourceText, req.TargetText); check != nil {
 		checks = append(checks, *check)
 	}
+
+	checks = append(checks, RunCustomChecks(req.CustomChecks, req.SourceText, req.TargetText, req.TargetLocale)...)
 
 	return qaChecks(checks, req)
 }

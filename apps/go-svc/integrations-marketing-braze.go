@@ -40,8 +40,8 @@ var brazeRestBaseURLs = map[string]string{
 
 // brazePermissionPings has one cheap read for each permission the automations need.
 var brazePermissionPings = []struct{ permission, path string }{
-	{"templates.email.list", "/templates/email/list?limit=1&offset=0"},
-	{"content_blocks.list", "/content_blocks/list?limit=1&offset=0"},
+	{"templates.email.list", "/templates/email/list?limit=1"},
+	{"content_blocks.list", "/content_blocks/list?limit=1"},
 	{"campaigns.list", "/campaigns/list?page=0"},
 	{"canvas.list", "/canvas/list?page=0"},
 }
@@ -246,14 +246,14 @@ func listBrazeLibrary(ctx context.Context, client marketingClient, copyIDs map[s
 	}
 	group, ctx := errgroup.WithContext(ctx)
 	group.Go(func() error {
-		return eachBrazeOffset(func(offset int) (int, error) {
+		return eachBrazePage(func(query string) (int, error) {
 			var page struct {
 				Templates []struct {
 					ID   string `json:"email_template_id"`
 					Name string `json:"template_name"`
 				} `json:"templates"`
 			}
-			err := client.getJSON(ctx, fmt.Sprintf("/templates/email/list?limit=%d&offset=%d", brazeListLimit, offset), &page)
+			err := client.getJSON(ctx, "/templates/email/list?"+query, &page)
 			for _, item := range page.Templates {
 				add(&library.Templates, item.ID, item.Name)
 			}
@@ -261,14 +261,14 @@ func listBrazeLibrary(ctx context.Context, client marketingClient, copyIDs map[s
 		})
 	})
 	group.Go(func() error {
-		return eachBrazeOffset(func(offset int) (int, error) {
+		return eachBrazePage(func(query string) (int, error) {
 			var page struct {
 				Blocks []struct {
 					ID   string `json:"content_block_id"`
 					Name string `json:"name"`
 				} `json:"content_blocks"`
 			}
-			err := client.getJSON(ctx, fmt.Sprintf("/content_blocks/list?limit=%d&offset=%d", brazeListLimit, offset), &page)
+			err := client.getJSON(ctx, "/content_blocks/list?"+query, &page)
 			for _, item := range page.Blocks {
 				add(&library.ContentBlocks, item.ID, item.Name)
 			}
@@ -278,10 +278,16 @@ func listBrazeLibrary(ctx context.Context, client marketingClient, copyIDs map[s
 	return library, group.Wait()
 }
 
-// eachBrazeOffset reads pages until one comes back short. The request timeout bounds it.
-func eachBrazeOffset(read func(offset int) (int, error)) error {
+// eachBrazePage reads pages until one comes back short. The request timeout bounds it. Braze refuses
+// an offset of 0, so the first page is asked for without one.
+func eachBrazePage(read func(query string) (int, error)) error {
+	query := fmt.Sprintf("limit=%d", brazeListLimit)
 	for offset := 0; ; {
-		count, err := read(offset)
+		page := query
+		if offset > 0 {
+			page = fmt.Sprintf("%s&offset=%d", query, offset)
+		}
+		count, err := read(page)
 		if err != nil {
 			return err
 		}

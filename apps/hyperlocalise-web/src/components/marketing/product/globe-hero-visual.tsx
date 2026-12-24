@@ -148,7 +148,7 @@ export function GlobeHeroVisual() {
       <div className="pointer-events-none absolute inset-0 rounded-full bg-primary-muted blur-3xl" />
       <ConcentricCircles shouldReduceMotion={shouldReduceMotion} />
       <div className="relative z-10 h-[300px] w-[300px] sm:h-[420px] sm:w-[420px] lg:h-[520px] lg:w-[520px]">
-        <Globe className="absolute inset-0 h-full w-full" />
+        <Globe />
       </div>
       {CARDS.map((card) => (
         <FloatingCard key={card.id} card={card} shouldReduceMotion={shouldReduceMotion} />

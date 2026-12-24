@@ -81,6 +81,7 @@ export function InboxPageView({
   onFiltersChange,
   onLoadMoreNotifications,
   onMarkAllRead,
+  onMarkRead,
   onSelectItem,
   onDeletedQuery,
   canDeleteQueries = false,
@@ -126,6 +127,7 @@ export function InboxPageView({
   onFiltersChange?: (filters: InboxListFilters) => void;
   onLoadMoreNotifications: () => void;
   onMarkAllRead: () => void;
+  onMarkRead?: (notificationIds: string[]) => void;
   onSelectItem: (selection: InboxListItemSelection) => void;
   onDeletedQuery?: () => void;
   canDeleteQueries?: boolean;
@@ -183,6 +185,7 @@ export function InboxPageView({
             onFiltersChange={onFiltersChange}
             onLoadMoreNotifications={onLoadMoreNotifications}
             onMarkAllRead={onMarkAllRead}
+            onMarkRead={onMarkRead}
             onSelectItem={onSelectItem}
             itemHref={itemHref}
             selection={selection}

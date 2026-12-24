@@ -216,6 +216,7 @@ async function handleService(req, res) {
 
 // ---- The test controls --------------------------------------------------------------------------
 
+/** A marketer edits an email, a minute after everything else that happened to it. */
 function editEmail(email, { name, subject, preview, widgets = {} }) {
   const content = structuredClone(email.content);
   if (preview !== undefined) content.widgets.preview_text.body.value = preview;
@@ -226,7 +227,7 @@ function editEmail(email, { name, subject, preview, widgets = {} }) {
     name: name ?? email.name,
     subject: subject ?? email.subject,
     content,
-    updatedAt: new Date().toISOString(),
+    updatedAt: new Date(Date.now() + 60_000).toISOString(),
   });
 }
 

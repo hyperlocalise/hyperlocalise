@@ -101,6 +101,9 @@ func qaChecksFromPolicy(policy []byte) map[string]qaCheckSetting {
 		format, hasFormat := checks["format"]
 		checks["whitespace_mismatch"] = qaCheckSetting(qapolicy.WhitespaceFromFormat(qapolicy.CheckSetting(format), hasFormat))
 	}
+	if _, ok := checks[qapolicy.CustomCheckType]; !ok {
+		checks[qapolicy.CustomCheckType] = qaCheckSetting{Enabled: true, Severity: "warning"}
+	}
 	return checks
 }
 
@@ -335,11 +338,32 @@ func validQaPolicy(checks map[string]qaCheckSetting) bool {
 	return true
 }
 
+// keepCustomChecks puts the project's saved custom checks back into a request that does not name
+// them: an app from before custom checks existed sends every other check, and must not delete
+// them. An empty list deletes them.
+func keepCustomChecks(checks map[string]qaCheckSetting, saved []byte) {
+	if checks == nil {
+		return
+	}
+	stored, ok := qaChecksFromPolicy(saved)[qapolicy.CustomCheckType]
+	requested, named := checks[qapolicy.CustomCheckType]
+	switch {
+	case !ok || requested.Rules != nil:
+		return
+	case !named:
+		checks[qapolicy.CustomCheckType] = stored
+	default:
+		requested.Rules = stored.Rules
+		checks[qapolicy.CustomCheckType] = requested
+	}
+}
+
 func (api *qaReportAPI) patchProjectQaSettings(ctx context.Context, actor qaReportActor, project nativeQaProject, r *http.Request) (any, int, error) {
 	var body qaSettingsBody
 	if err := readQaReportBody(r, &body); err != nil {
 		return nil, 0, err
 	}
+	keepCustomChecks(body.Checks, project.QaCheckPolicy)
 	cadence := project.QaScanCadence
 	if body.Cadence != nil {
 		cadence = strings.TrimSpace(*body.Cadence)

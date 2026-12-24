@@ -146,6 +146,23 @@ describe("postSlackChannelMessage", () => {
     expect(postChannelMessageMock).not.toHaveBeenCalled();
   });
 
+  it("uploads files with the reply", async () => {
+    const files = [{ data: Buffer.from("{}"), filename: "fr.json", mimeType: "application/json" }];
+    const { postSlackChannelMessage } = await loadPostSlackChannelMessage();
+
+    await postSlackChannelMessage({
+      organizationId: "org-1",
+      channelId: "C123",
+      text: "reply",
+      threadTs: "1700000000.000100",
+      files,
+    });
+    expect(postMessageMock).toHaveBeenCalledWith("slack:C123:1700000000.000100", {
+      markdown: "reply",
+      files,
+    });
+  });
+
   it("shares initialization across concurrent callers before posting messages", async () => {
     const initialized = createDeferred<void>();
     initializeMock.mockReturnValueOnce(initialized.promise);

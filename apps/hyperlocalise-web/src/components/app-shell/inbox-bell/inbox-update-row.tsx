@@ -1,0 +1,353 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+
+import {
+  AlarmIcon,
+  ArrowUUpLeftIcon,
+  BriefcaseIcon,
+  CalendarIcon,
+  ChatTextIcon,
+  CheckCircleIcon,
+  EyeIcon,
+  FlagIcon,
+  PlayIcon,
+  UserIcon,
+  UsersIcon,
+  WarningIcon,
+  XCircleIcon,
+  type Icon,
+} from "@phosphor-icons/react";
+import Link from "next/link";
+import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+
+import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
+import { Box } from "@/components/ui/layout/box";
+import { ListItem } from "@/components/ui/list";
+import { RelativeTime } from "@/components/ui/relative-time";
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { Text } from "@/components/ui/typography";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { stripMarkdown } from "@/lib/markdown/strip-markdown";
+import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
+
+import type { InboxNotification, InboxUpdate, InboxUpdateKind } from "./inbox-updates";
+import { inboxBellMessages as messages } from "./inbox-bell.messages";
+import { UnreadDot } from "./unread-dot";
+
+/** Members have the Inbox page. Vendors have only this panel, and open their tasks from it. */
+export type InboxAudience = "member" | "vendor";
+
+type KindLook = { label: MessageDescriptor; icon: Icon; tone: IconTileTone };
+
+/**
+ * How each kind of update looks: the icons and colours of the Inbox page. Red and amber are for work
+ * that is late or waits for the reader. A cancelled task asks nothing of a vendor, so it is grey.
+ */
+const KINDS: Record<InboxUpdateKind, KindLook> = {
+  overdue: { label: messages.overdue, icon: AlarmIcon, tone: "destructive" },
+  sentBack: { label: messages.sentBack, icon: ArrowUUpLeftIcon, tone: "warning" },
+  dueSoon: { label: messages.dueSoon, icon: CalendarIcon, tone: "warning" },
+  dueLater: { label: messages.dueRemoved, icon: CalendarIcon, tone: "subtle" },
+  answered: { label: messages.queryAnswered, icon: ChatTextIcon, tone: "success" },
+  assigned: { label: messages.assigned, icon: BriefcaseIcon, tone: "info" },
+  claimed: { label: messages.claimed, icon: BriefcaseIcon, tone: "info" },
+  readyForReview: { label: messages.readyForReview, icon: EyeIcon, tone: "success" },
+  opened: { label: messages.opened, icon: PlayIcon, tone: "info" },
+  available: { label: messages.available, icon: UsersIcon, tone: "category-2" },
+  changedSince: { label: messages.changedSince, icon: CheckCircleIcon, tone: "subtle" },
+  done: { label: messages.done, icon: CheckCircleIcon, tone: "success" },
+  cancelled: { label: messages.cancelled, icon: XCircleIcon, tone: "subtle" },
+  unclaimed: { label: messages.unclaimed, icon: WarningIcon, tone: "warning" },
+  declined: { label: messages.declined, icon: WarningIcon, tone: "warning" },
+  mentioned: { label: messages.mentioned, icon: ChatTextIcon, tone: "info" },
+  commented: { label: messages.commented, icon: ChatTextIcon, tone: "subtle" },
+  queryAssigned: { label: messages.queryAssigned, icon: UserIcon, tone: "info" },
+  statusChanged: { label: messages.statusChanged, icon: FlagIcon, tone: "warning" },
+  assigneeChanged: { label: messages.assigneeChanged, icon: UsersIcon, tone: "category-2" },
+  sourceMistake: { label: messages.sourceMistake, icon: WarningIcon, tone: "warning" },
+  qaErrors: { label: messages.qaErrors, icon: WarningIcon, tone: "warning" },
+  qaFailed: { label: messages.qaFailed, icon: WarningIcon, tone: "destructive" },
+  termApproved: { label: messages.termApproved, icon: CheckCircleIcon, tone: "success" },
+  termRejected: { label: messages.termRejected, icon: XCircleIcon, tone: "destructive" },
+};
+
+/** To a team a cancelled task is news: what comes after it keeps waiting. */
+const CANCELLED_FOR_MEMBERS: KindLook = {
+  label: messages.cancelledMember,
+  icon: XCircleIcon,
+  tone: "destructive",
+};
+
+function kindLook(kind: InboxUpdateKind, audience: InboxAudience): KindLook {
+  return kind === "cancelled" && audience === "member" ? CANCELLED_FOR_MEMBERS : KINDS[kind];
+}
+
+/** Updates that are about what someone did, so they show who. */
+const BY_SOMEONE: Partial<
+  Record<InboxUpdateKind, { label: MessageDescriptor; intent: SemanticIntent }>
+> = {
+  sentBack: { label: messages.sentBackBy, intent: "warning" },
+  answered: { label: messages.answeredBy, intent: "success" },
+  assigned: { label: messages.assignedBy, intent: "info" },
+  declined: { label: messages.declinedBy, intent: "warning" },
+  mentioned: { label: messages.mentionedBy, intent: "info" },
+  commented: { label: messages.commentedBy, intent: "neutral" },
+  queryAssigned: { label: messages.queryAssignedBy, intent: "info" },
+  statusChanged: { label: messages.statusChangedBy, intent: "warning" },
+  assigneeChanged: { label: messages.assigneeChangedBy, intent: "neutral" },
+  sourceMistake: { label: messages.sourceMistakeBy, intent: "warning" },
+};
+
+const DUE_KINDS: ReadonlySet<InboxUpdateKind> = new Set(["overdue", "dueSoon", "dueLater"]);
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
+const SHOWN_LANGUAGES = 2;
+
+/** "45 minutes", "6 hours" or "3 days". */
+function formatDuration(ms: number, intl: IntlShape) {
+  const abs = Math.abs(ms);
+  const [unit, size] =
+    abs < HOUR_MS
+      ? (["minute", MINUTE_MS] as const)
+      : abs < DAY_MS
+        ? (["hour", HOUR_MS] as const)
+        : (["day", DAY_MS] as const);
+  return intl.formatNumber(Math.max(1, Math.floor(abs / size)), {
+    style: "unit",
+    unit,
+    unitDisplay: "long",
+  });
+}
+
+function formatDue(dueAt: string, now: number, intl: IntlShape) {
+  const left = Date.parse(dueAt) - now;
+  return intl.formatMessage(left < 0 ? messages.overdueBy : messages.dueIn, {
+    duration: formatDuration(left, intl),
+  });
+}
+
+function formatLanguages(locales: readonly string[], intl: IntlShape) {
+  const languages = locales.slice(0, SHOWN_LANGUAGES).join(", ");
+  const count = locales.length - SHOWN_LANGUAGES;
+  return count > 0 ? intl.formatMessage(messages.moreLanguages, { languages, count }) : languages;
+}
+
+/** Whoever acted, when they have a name. go-svc names a person without one by their id. */
+function namedActor(notification: InboxNotification) {
+  const { actor } = notification;
+  return actor && actor.displayName !== actor.userId ? actor : null;
+}
+
+/** Who did it with what they did, or only what happened. */
+function UpdateMedia({ update, audience }: { update: InboxUpdate; audience: InboxAudience }) {
+  const { icon: KindIcon, tone } = kindLook(update.kind, audience);
+  const bySomeone = BY_SOMEONE[update.kind];
+  const actor = bySomeone ? namedActor(update.notification) : null;
+  if (!bySomeone || !actor) {
+    return (
+      <IconTile tone={tone} shape="circle">
+        <KindIcon className="size-4" />
+      </IconTile>
+    );
+  }
+  const isAgent = actor.kind === "agent";
+  return (
+    <Avatar aria-hidden>
+      {actor.avatarUrl ? <AvatarImage src={actor.avatarUrl} alt="" /> : null}
+      <AvatarFallback identity={isAgent ? undefined : actor.userId}>
+        {isAgent ? <UnicornIcon className="size-4" /> : identityInitials(actor.displayName)}
+      </AvatarFallback>
+      <AvatarBadge intent={bySomeone.intent}>
+        <KindIcon weight="bold" />
+      </AvatarBadge>
+    </Avatar>
+  );
+}
+
+/** Its title is then the string or the query, not the task. */
+function isAboutString({ type, translationCommentId }: InboxNotification) {
+  return type === "sent_back" || type === "query_answered" || Boolean(translationCommentId);
+}
+
+/** What someone wrote, in one line without Markdown. */
+function writtenText({ payload }: InboxNotification) {
+  const text = payload.commentExcerpt || payload.declineReason;
+  return text ? stripMarkdown(text) || text : null;
+}
+
+/** What happened, then the task or its languages. */
+function UpdateStatus({
+  update,
+  audience,
+  now,
+}: {
+  update: InboxUpdate;
+  audience: InboxAudience;
+  now: number;
+}) {
+  const intl = useIntl();
+  const { kind, notification, dueAt } = update;
+  const { payload } = notification;
+  const actor = namedActor(notification);
+  const bySomeone = BY_SOMEONE[kind];
+  const status =
+    DUE_KINDS.has(kind) && dueAt
+      ? formatDue(dueAt, now, intl)
+      : bySomeone && actor
+        ? intl.formatMessage(bySomeone.label, { name: actor.displayName })
+        : intl.formatMessage(kindLook(kind, audience).label, {
+            count: payload.errorsChange ?? payload.proposalCount ?? (kind === "qaErrors" ? 0 : 1),
+          });
+  const locales = notification.task?.targetLocales ?? payload.targetLocales ?? [];
+  const about = isAboutString(notification)
+    ? notification.task?.title
+    : payload.glossaryName || formatLanguages(locales, intl);
+
+  return (
+    <Text size="xsmall" tone="subtle" breakBehavior="anywhere" lineClamp={3}>
+      <Text
+        tagName="span"
+        size="xsmall"
+        weight={kind === "overdue" ? "medium" : undefined}
+        tone={kind === "overdue" ? "critical" : update.unread ? "content" : undefined}
+      >
+        {status}
+      </Text>
+      {about ? ` · ${about}` : null}
+    </Text>
+  );
+}
+
+/** One update. Its title is a link that covers the row, and the button shows where the link leads. */
+export function InboxUpdateRow({
+  update,
+  organizationSlug,
+  audience,
+  now,
+  onRead,
+  onOpen,
+}: {
+  update: InboxUpdate;
+  organizationSlug: string;
+  audience: InboxAudience;
+  /** The moment to count due dates from. */
+  now: number;
+  onRead: () => void;
+  onOpen: () => void;
+}) {
+  const { kind, notification, unread } = update;
+  const { payload, type, task } = notification;
+  const aboutString = isAboutString(notification);
+  const written = writtenText(notification);
+  const name = (aboutString ? null : task?.title) || payload.issueTitle.trim();
+  // On its own in a `bdi`: a query can be in a language that reads the other way.
+  const title = name ? <bdi>{name}</bdi> : <FormattedMessage {...messages.untitled} />;
+  const taskHref =
+    update.opens && notification.jobId
+      ? taskNotificationPath({
+          organizationSlug,
+          projectId: notification.projectId,
+          jobId: notification.jobId,
+          type,
+          payload,
+        })
+      : null;
+  // The Inbox page has the whole story of an update. It is closed to vendors.
+  const href =
+    audience === "member"
+      ? `/org/${organizationSlug}/inbox/notifications/${notification.id}`
+      : taskHref;
+  // Members get a shortcut only to a string that waits for its fix.
+  const actionHref = audience === "vendor" || kind === "sentBack" ? taskHref : null;
+  const action =
+    kind === "sentBack" ? messages.fix : aboutString ? messages.openString : messages.openTask;
+
+  return (
+    <ListItem>
+      <Box display="flex" alignY="start" spacing="1u">
+        <UnreadDot unread={unread} onRead={onRead} />
+        <UpdateMedia update={update} audience={audience} />
+        <Box
+          display="flex"
+          flexDirection="column"
+          flexSize="fill"
+          minWidth="0"
+          spacing="0.25u"
+          paddingStart="0.5u"
+        >
+          <Text
+            size="small"
+            weight={unread ? "medium" : undefined}
+            breakBehavior="anywhere"
+            // The end of a file or key name is what tells two of them apart, so only a query is cut.
+            lineClamp={type === "query_answered" ? 3 : undefined}
+          >
+            {href ? (
+              <Link
+                href={href}
+                prefetch={false}
+                className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                onClick={onOpen}
+              >
+                {title}
+              </Link>
+            ) : (
+              title
+            )}
+          </Text>
+          <UpdateStatus update={update} audience={audience} now={now} />
+          {written ? (
+            <Text size="small" lineClamp={3} breakBehavior="anywhere">
+              <bdi>{written}</bdi>
+            </Text>
+          ) : null}
+        </Box>
+        <Box
+          display="flex"
+          flexDirection="column"
+          flexSize="fixed"
+          alignY="end"
+          spacing="0.5u"
+          position="relative"
+        >
+          {/* For the pointer. Behind the title, keyboards and screen readers find the same. */}
+          {actionHref ? (
+            <Button
+              variant={kind === "sentBack" ? "secondary" : "outline"}
+              size="compact"
+              tabIndex={-1}
+              aria-hidden
+              render={<Link href={actionHref} prefetch={false} />}
+              onClick={onOpen}
+            >
+              <FormattedMessage {...action} />
+            </Button>
+          ) : null}
+          {/* Next to "Due in 3 hours" the age of the update would read as the time left. */}
+          {DUE_KINDS.has(kind) ? null : (
+            <Text size="xsmall" tone="subtle">
+              <RelativeTime value={notification.createdAt} format="compact" showTooltip={false} />
+            </Text>
+          )}
+        </Box>
+      </Box>
+    </ListItem>
+  );
+}

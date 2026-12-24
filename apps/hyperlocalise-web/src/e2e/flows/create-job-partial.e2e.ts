@@ -37,6 +37,7 @@ import {
   fillTitle,
   pickDueDate,
   pickLocales,
+  pickProofreader,
   pickStrings,
   pickTaskType,
   pickTranslator,
@@ -611,6 +612,93 @@ describe("sharing a project's files between people", () => {
           expect(await page.locator(`[data-job-id="${job.id}"]`).count()).toBe(0);
         }
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey start.files.split > assign.person > edit.work
+  it(
+    "cuts one file between two people by words, each part with its own proofread",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Split file E2E");
+      const { organizationId, projectId } = project;
+      const first = await addTeammate(admin, organizationId, "translator", {
+        firstName: "Splits",
+        lastName: "First",
+      });
+      const second = await addTeammate(admin, organizationId, "translator", {
+        firstName: "Splits",
+        lastName: "Second",
+      });
+      const reviewer = await addTeammate(admin, organizationId, "reviewer", {
+        firstName: "Reviews",
+        lastName: "Both",
+      });
+      // The first string has as many words as the other four together.
+      await seedSourceFile(project, "handbook.json", [
+        { key: "intro", sourceText: "Read this whole page before your very first day here" },
+        { key: "a", sourceText: "Lock the door" },
+        { key: "b", sourceText: "Greet every guest" },
+        { key: "c", sourceText: "Wash up" },
+        { key: "d", sourceText: "Go home" },
+      ]);
+
+      const dialog = await openCreateJobDialog(page, project, ["handbook.json"]);
+      await fillTitle(dialog, "Handbook");
+      await pickTranslator(page, dialog, first);
+      await pickTranslator(page, dialog, second);
+      await dialog
+        .getByRole("button", {
+          name: uiText(createJobDialogMessages.splitByWordsLabel),
+          exact: true,
+        })
+        .click();
+      await pickProofreader(page, dialog, reviewer.displayName);
+      await expectSummary(dialog, summaryOf({ jobs: 4, strings: 5, scoped: false }));
+      await submitCreateJob(dialog);
+      await dialog.waitFor({ state: "hidden", timeout: PAGE_TIMEOUT_MS });
+
+      const jobs = await readProjectJobs(projectId);
+      const parts = [
+        { person: first, strings: ["intro"] },
+        { person: second, strings: ["a", "b", "c", "d"] },
+      ];
+      expect(jobs).toHaveLength(4);
+      for (const { person, strings } of parts) {
+        // The part is open now, and its review waits for it.
+        expect(jobs).toContainEqual(
+          expect.objectContaining({
+            kind: "translation",
+            status: "waiting_for_review",
+            ownerUserId: person.userId,
+            strings,
+          }),
+        );
+        expect(jobs).toContainEqual(
+          expect.objectContaining({
+            kind: "proofread",
+            status: "queued",
+            ownerUserId: reviewer.userId,
+            strings,
+          }),
+        );
+      }
+
+      // The second person sees their part of the file and nothing else.
+      await switchTo(page, second);
+      const task = jobs.find(({ ownerUserId }) => ownerUserId === second.userId)!;
+      await openTaskContentEditor(page, project, task.id);
+      await editorRow(page, "Lock the door").waitFor({ state: "visible", timeout: 30_000 });
+      await editorRow(page, "Go home").waitFor({ state: "visible", timeout: 30_000 });
+      expect(await page.locator("[data-segment-row]").count()).toBe(4);
+      await saveDraft(page, editorRow(page, "Go home"), "Rentrer");
+      await vi.waitFor(async () => {
+        expect(await readTranslations(projectId, FRENCH)).toEqual({
+          d: { text: "Rentrer", status: "draft" },
+        });
+      }, SAVED);
     },
     TEST_TIMEOUT_MS,
   );
