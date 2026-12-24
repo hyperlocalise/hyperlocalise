@@ -51,6 +51,16 @@ export const projectDialogMessages = defineMessages({
     id: "FSEMG7Cgay",
     description: "Hint shown after a project template is chosen in the new project dialog",
   },
+  dueDateLabel: {
+    defaultMessage: "Due date (optional)",
+    id: "s3MD0nKMV6",
+    description: "Label of the date a whole project is due, in the project dialog",
+  },
+  dueDateHint: {
+    defaultMessage: "New jobs start with this date. You can change it for each job.",
+    id: "0vo8W7YFig",
+    description: "Hint under the due date of a project",
+  },
   copyAccessLabel: {
     defaultMessage: "Share the copy with the same teams and people",
     id: "hnvuuY4irG",

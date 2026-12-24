@@ -31,6 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -43,6 +44,7 @@ import {
 } from "@/components/ui/select";
 import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
 import { cn } from "@/lib/primitives/cn";
+import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import { projectDialogMessages } from "./project-dialog.messages";
 import { ProjectSourceLocalePicker, ProjectTargetLocalesPicker } from "./project-locale-picker";
@@ -58,6 +60,8 @@ import {
 import type { ProjectListRow } from "./project-list";
 
 const BLANK_TEMPLATE_VALUE = "__blank__";
+/** Catches a year typed one digit short. */
+const FIRST_DUE_DAY = "2000-01-01";
 
 export function ProjectDialog({
   open,
@@ -97,6 +101,8 @@ export function ProjectDialog({
   const descriptionCountId = useId();
   const templateId = useId();
   const copyAccessId = useId();
+  const dueDateId = useId();
+  const timeZone = displayTimeZone(intl);
 
   useEffect(() => {
     if (open) {
@@ -257,6 +263,29 @@ export function ProjectDialog({
                     error={errors.targetLocales}
                   />
                 </>
+              ) : null}
+
+              {projectSource === "native" ? (
+                <Field density="compact">
+                  <FieldLabel htmlFor={dueDateId}>
+                    <FormattedMessage {...projectDialogMessages.dueDateLabel} />
+                  </FieldLabel>
+                  <DateInput
+                    id={dueDateId}
+                    value={values.dueAt ? calendarDay(values.dueAt, timeZone) : ""}
+                    min={FIRST_DUE_DAY}
+                    disabled={isSaving}
+                    onValueChange={(day) => {
+                      setValues((current) => ({
+                        ...current,
+                        dueAt: day ? endOfCalendarDay(day, timeZone) : null,
+                      }));
+                    }}
+                  />
+                  <FieldDescription>
+                    <FormattedMessage {...projectDialogMessages.dueDateHint} />
+                  </FieldDescription>
+                </Field>
               ) : null}
 
               {values.copyFromProjectId && canCopyAccess ? (

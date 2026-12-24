@@ -1018,6 +1018,12 @@ export type GoSvcIssueSheetIssue = {
   isWatching: boolean;
   /** False when the person may read the query but not change it. */
   canEdit?: boolean;
+  /** The issue this query, or the QA finding it was made from, was sent to Linear as. */
+  linearIssue?: { identifier: string; url: string } | null;
+  /** The same in Jira. */
+  jiraIssue?: { identifier: string; url: string } | null;
+  /** The person may send the project's queries to Linear and Jira. Only on a single query. */
+  canSendToIssueTracker?: boolean;
   priority?: string | null;
 };
 
@@ -1227,6 +1233,8 @@ export type ProjectRecord = {
   defaultJobTemplateId?: string | null;
   /** The icon people picked. Null shows one picked from the project ID. */
   icon?: ProjectIcon | null;
+  /** When the whole project is due. Null for no date. */
+  dueAt?: string | null;
   /** True once the project has strings, translations or source files; the source locale is fixed. */
   sourceLocaleLocked?: boolean;
 } & GoSvcRecord;
@@ -1244,6 +1252,8 @@ export type CreateProjectBody = {
   copyFromProjectId?: string;
   /** Also shares the copy with the teams and people that project is shared with. */
   copyAccess?: boolean;
+  /** When the whole project is due. */
+  dueAt?: string;
 };
 
 /** A saved starting point for native projects. */
@@ -1306,6 +1316,8 @@ export type UpdateProjectBody = {
   defaultJobTemplateId?: string | null;
   /** The project icon, or null to go back to the one picked from the project ID. */
   icon?: ProjectIcon | null;
+  /** When the whole project is due, or null for no date. Open jobs due with it move along. */
+  dueAt?: string | null;
 };
 
 export type ProjectLocaleProgressCounts = {

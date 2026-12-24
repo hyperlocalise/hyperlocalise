@@ -99,18 +99,18 @@ export function QaProjectPageContent({
   organizationSlug,
   projectId,
   canPromoteFindings,
-  canSendToLinear,
+  canSendToIssueTracker,
 }: {
   organizationSlug: string;
   projectId: string;
   canPromoteFindings: boolean;
-  canSendToLinear: boolean;
+  canSendToIssueTracker: boolean;
 }) {
   return (
     <QaProjectUiStoreProvider organizationSlug={organizationSlug} projectId={projectId}>
       <QaProjectPageContentView
         canPromoteFindings={canPromoteFindings}
-        canSendToLinear={canSendToLinear}
+        canSendToIssueTracker={canSendToIssueTracker}
       />
     </QaProjectUiStoreProvider>
   );
@@ -118,10 +118,10 @@ export function QaProjectPageContent({
 
 const QaProjectPageContentView = observer(function QaProjectPageContentView({
   canPromoteFindings,
-  canSendToLinear,
+  canSendToIssueTracker,
 }: {
   canPromoteFindings: boolean;
-  canSendToLinear: boolean;
+  canSendToIssueTracker: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -505,7 +505,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                         total={detail.data?.pages[0]?.total ?? 0}
                         shownCount={findings.length}
                         canPromote={canReview}
-                        canSendToLinear={canSendToLinear}
+                        canSendToIssueTracker={canSendToIssueTracker}
                         promoteScope="project"
                         onOpenCheckSetting={(check) => pageStore.openSettings(check)}
                         hasMore={detail.hasNextPage}

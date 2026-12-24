@@ -92,6 +92,15 @@
               "title": "Find queries across the workspace",
               "who": "Manager"
             },
+            {
+              "id": "query.work.linear",
+              "title": "Send it to Linear, once, and see its ticket",
+              "who": "Reviewer"
+            },
+              "id": "query.work.jira",
+              "title": "Send it to Jira, once, and see its issue",
+              "who": "Reviewer"
+            },
             { "id": "query.work.columns", "title": "Add columns of your own", "who": "Manager" },
             {
               "id": "query.work.delete",

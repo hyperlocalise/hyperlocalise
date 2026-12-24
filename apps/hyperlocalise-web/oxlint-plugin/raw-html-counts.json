@@ -35,7 +35,7 @@
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/work-what-line.tsx": 2,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/workflow-bound-field.tsx": 3,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/workflow-run-details.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/workflow-template-editor.tsx": 3,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/workflow-template-editor.tsx": 2,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workflow-template-cards.tsx": 2,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.tsx": 7,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-run-history.tsx": 1,

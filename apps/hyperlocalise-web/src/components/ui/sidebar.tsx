@@ -626,14 +626,29 @@ function SidebarMenuAction({
   );
 }
 
-/** A count beside a menu item, such as the unread messages. In the narrow sidebar it sits on the icon. */
-function SidebarMenuBadge(props: WithoutStyling<React.ComponentProps<"div">>) {
+const MENU_BADGE_APPEARANCE = {
+  count:
+    "end-1 top-1.5 h-5 min-w-5 bg-foreground px-1 text-2xs leading-none font-semibold text-background tabular-nums group-data-[collapsible=icon]:-end-1 group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0.5",
+  dot: "end-2.5 top-3 size-2 bg-primary-solid group-data-[collapsible=icon]:end-1 group-data-[collapsible=icon]:top-1 group-data-[collapsible=icon]:ring-2 group-data-[collapsible=icon]:ring-sidebar",
+};
+
+/**
+ * A count beside a menu item, such as the errors of a page. In the narrow sidebar it sits on the
+ * icon. The `dot` says only that something is new: pass what it means as visually hidden text.
+ */
+function SidebarMenuBadge({
+  appearance = "count",
+  ...props
+}: WithoutStyling<React.ComponentProps<"div">> & { appearance?: "count" | "dot" }) {
   return (
     <div
       {...withoutLayoutOverrides(props)}
       data-slot="sidebar-menu-badge"
       data-sidebar="menu-badge"
-      className="pointer-events-none absolute end-1 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground px-1 text-2xs leading-none font-semibold text-background tabular-nums select-none group-data-[collapsible=icon]:-end-1 group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:h-4 group-data-[collapsible=icon]:min-w-4 group-data-[collapsible=icon]:px-0.5"
+      className={cn(
+        "pointer-events-none absolute flex items-center justify-center rounded-full select-none",
+        MENU_BADGE_APPEARANCE[appearance],
+      )}
     />
   );
 }

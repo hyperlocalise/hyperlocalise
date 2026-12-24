@@ -182,15 +182,15 @@ export const integrationFaqCopy = {
   jira: [
     {
       question: defineMessage({
-        defaultMessage: "What will the Jira connector do?",
-        id: "rPQWvc7V5/",
-        description: "Jira integration FAQ about upcoming behaviour",
+        defaultMessage: "What does the Jira connector do?",
+        id: "24banmuLkg",
+        description: "Jira integration FAQ about what it does",
       }),
       answer: defineMessage({
         defaultMessage:
-          "It will create Jira issues from translation blockers so localisation work sits next to the engineering tickets that block a release.",
-        id: "XzxvmbqgLh",
-        description: "Jira integration FAQ answer about upcoming behaviour",
+          "It turns the QA findings you select, and any query, into Jira issues in the project you choose. Each issue has the text it is about and a link back to Hyperlocalise.",
+        id: "KoaHqeDxMu",
+        description: "Jira integration FAQ answer about what it does",
       }),
     },
     {
@@ -201,8 +201,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "Not yet. Request a demo if Jira is a requirement for your bake-off. GitHub, Slack, and TMS connectors are available today.",
-        id: "rBYlxr/ef3",
+          "Yes, for Jira Cloud. Reviewers, localization managers and admins each connect their own Jira account, and issues are created in their name.",
+        id: "UkhrYKJymK",
         description: "Jira integration FAQ answer about availability",
       }),
     },
@@ -214,8 +214,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "No. Jira stays the issue tracker. Hyperlocalise would open or update issues when localisation work is blocked.",
-        id: "W/jJUJCSIr",
+          "No. Jira stays the issue tracker. Hyperlocalise creates the issues you choose and links to them, and never changes or closes one.",
+        id: "Qj6COTIni5",
         description: "Jira integration FAQ answer about replacement",
       }),
     },
@@ -229,8 +229,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "It turns the QA findings you select into Linear issues, in the team you choose. Each issue has the source text, the translation and a link back to the project.",
-        id: "lvRpgKPGtR",
+          "It turns the QA findings you select, and any query, into Linear issues in the team you choose. Each issue has the text it is about and a link back to Hyperlocalise.",
+        id: "E9ofvynFxq",
         description: "Linear integration FAQ answer about what it does",
       }),
     },

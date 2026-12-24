@@ -105,10 +105,11 @@ export class GoSvcProjectApi {
     body: UpdateProjectBody,
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ project: ProjectRecord }>(
-      orgPath(organizationSlug, "projects", projectId),
-      { method: "PATCH", body, ...options },
-    );
+    return this.request.json<{
+      project: ProjectRecord;
+      /** Open jobs that got the project's new due date. */
+      movedJobCount?: number;
+    }>(orgPath(organizationSlug, "projects", projectId), { method: "PATCH", body, ...options });
   }
 
   /** Hard-deletes a project. `confirmName` must match the project name (trimmed). */

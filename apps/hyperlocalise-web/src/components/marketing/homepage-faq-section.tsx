@@ -32,7 +32,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import { homepageFaqSectionMessages } from "./homepage-faq-section.messages";
 
@@ -71,16 +71,15 @@ export function HomepageFaqSection({
           }
         >
           <div className="max-w-md">
-            <TypographyH2
+            <Title
               id="homepage-faq-heading"
-              className={
-                useCase
-                  ? "pb-0 text-4xl leading-[1.04] font-medium tracking-tighter text-balance"
-                  : "pb-0 text-balance text-[clamp(2.75rem,6vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.04em] normal-case text-foreground"
-              }
+              tagName="h2"
+              typographyRole="marketing-section"
+              weight={useCase ? "medium" : "semibold"}
+              wrapStyle="balance"
             >
               {heading ?? <FormattedMessage {...homepageFaqSectionMessages.heading} />}
-            </TypographyH2>
+            </Title>
             <Box paddingTop="2u">
               <TypographyP
                 size={useCase ? "large" : "xxlarge"}

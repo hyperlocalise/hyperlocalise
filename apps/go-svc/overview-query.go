@@ -68,6 +68,8 @@ type overviewProjectItem struct {
 	FailedCount    int                    `json:"failedCount"`
 	// The soonest due date still ahead among the project's open jobs.
 	NextDueAt *string `json:"nextDueAt"`
+	// When the whole project is due, also once that has passed.
+	DueAt *string `json:"dueAt"`
 	// The latest content sync or release of the project failed.
 	DeliveryFailed bool   `json:"deliveryFailed"`
 	Href           string `json:"href"`

@@ -34,13 +34,6 @@ export {
   typographyTones,
 } from "@/components/ui/typography-tokens";
 
-type IntentColorName = "primary" | "destructive" | "success" | "warning" | "info" | "neutral";
-type CategoryColorName = `category-${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}`;
-
-/** A semantic color variable: an intent or category, as its base, `-solid` or `-muted` slot. */
-export type ColorTokenCssVariable =
-  `--color-${IntentColorName | CategoryColorName}${"" | "-solid" | "-muted"}`;
-
 export const typographyWeights = ["regular", "medium", "semibold", "bold"] as const;
 export type TypographyWeight = (typeof typographyWeights)[number];
 
@@ -141,11 +134,6 @@ export type TextProps = Omit<WithoutStyling<SharedTypographyProps>, "lineHeight"
   weight?: TypographyWeight;
 };
 
-interface TypographyHeadingBlobOptions {
-  colorToken?: ColorTokenCssVariable;
-  className?: string;
-}
-
 type LegacyTitleVariant = {
   typographyRole?: never;
   size?: TitleTypographySize;
@@ -158,9 +146,10 @@ type TitleRoleVariant = {
   tagName: TitleTagName;
 };
 
-type TitleBaseProps = SharedTypographyProps & {
-  floatingBlob?: boolean | TypographyHeadingBlobOptions;
+type TitleBaseProps = WithoutStyling<SharedTypographyProps> & {
   weight?: TypographyWeight;
+  /** Only screen readers get the title, for a page whose title already shows elsewhere. */
+  visuallyHidden?: boolean;
 };
 
 export type TitleProps = TitleBaseProps & (LegacyTitleVariant | TitleRoleVariant);
@@ -188,7 +177,23 @@ const titleRoleClasses = {
   "row-title": "scroll-m-20 font-sans text-sm font-medium",
   /** A quiet heading over a small group inside a panel. */
   "label-title": "scroll-m-20 font-sans text-xs font-medium",
+  /** The top of a marketing page, such as "Talk with our team". */
   display: "font-heading scroll-m-20 text-3xl tracking-[-0.04em] font-semibold md:text-6xl",
+  /** The one or two words over a marketing index, such as "Blog". */
+  "marketing-index":
+    "font-heading scroll-m-20 text-5xl leading-[1.04] font-semibold tracking-tighter lg:text-[5.375rem]",
+  /** The headline of an article or a use case. */
+  "marketing-page":
+    "font-heading scroll-m-20 text-4xl leading-[1.04] font-semibold tracking-tighter sm:text-5xl lg:text-6xl",
+  /** A main section of a marketing page. */
+  "marketing-section":
+    "font-heading scroll-m-20 text-3xl leading-[1.1] font-semibold tracking-[-0.03em] sm:text-4xl md:text-5xl",
+  /** A section that supports another, such as a comparison table under the prices. */
+  "marketing-subsection":
+    "font-heading scroll-m-20 text-3xl leading-[1.1] font-semibold tracking-[-0.03em] sm:text-4xl",
+  /** One of several things in a marketing section, such as an article or a step. */
+  "marketing-item":
+    "font-heading scroll-m-20 text-xl leading-tight font-semibold tracking-tight md:text-2xl",
 } as const;
 
 export type TitleTypographyRole = keyof typeof titleRoleClasses;
@@ -344,30 +349,6 @@ function typographyUtilityClasses({
   );
 }
 
-function HeadingContent({ children, floatingBlob }: Pick<TitleProps, "children" | "floatingBlob">) {
-  if (!floatingBlob) {
-    return <>{children}</>;
-  }
-
-  const blobOptions = typeof floatingBlob === "object" ? floatingBlob : undefined;
-
-  return (
-    <span className="relative inline-block">
-      <span className="relative z-10">{children}</span>
-      <span
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute top-[-0.01em] end-[-0.1em] z-0 h-4 w-4 rounded-full",
-          blobOptions?.className,
-        )}
-        style={{
-          backgroundColor: `var(${blobOptions?.colorToken ?? "--color-destructive-solid"})`,
-        }}
-      />
-    </span>
-  );
-}
-
 /**
  * All text that isn't a title: paragraphs, details and names in a row. Set `tagName="span"` inside
  * another line of text. For a heading, use `Title`.
@@ -438,9 +419,6 @@ function Title({
   alignment,
   breakBehavior,
   capitalization = "default",
-  children,
-  className,
-  floatingBlob,
   flexSize,
   lineClamp,
   lineHeight,
@@ -448,10 +426,10 @@ function Title({
   numeric,
   preserveWhitespace,
   size,
-  style,
   tagName,
   tone,
   typographyRole,
+  visuallyHidden,
   weight,
   wrapStyle,
   ...props
@@ -464,6 +442,7 @@ function Title({
   return (
     <Tag
       data-slot="title"
+      {...withoutLayoutOverrides(props)}
       data-size={typographyRole === undefined ? legacySize : undefined}
       data-typography-role={typographyRole}
       className={cn(
@@ -484,13 +463,10 @@ function Title({
           tone,
           wrapStyle: resolvedWrapStyle,
         }),
-        className,
+        visuallyHidden ? "sr-only" : undefined,
       )}
-      style={lineClampStyle(lineClamp, style)}
-      {...props}
-    >
-      <HeadingContent floatingBlob={floatingBlob}>{children}</HeadingContent>
-    </Tag>
+      style={lineClampStyle(lineClamp, undefined)}
+    />
   );
 }
 
@@ -498,15 +474,8 @@ function TypographyH1({ size = "xlarge", tagName = "h1", ...props }: TypographyH
   return <Title size={size} tagName={tagName} {...props} />;
 }
 
-function TypographyH2({
-  className,
-  size = "large",
-  tagName = "h2",
-  ...props
-}: TypographyHeadingProps) {
-  return (
-    <Title size={size} tagName={tagName} className={cn("pb-2 first:mt-0", className)} {...props} />
-  );
+function TypographyH2({ size = "large", tagName = "h2", ...props }: TypographyHeadingProps) {
+  return <Title size={size} tagName={tagName} {...props} />;
 }
 
 function TypographyH3({ size = "medium", tagName = "h3", ...props }: TypographyHeadingProps) {

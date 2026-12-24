@@ -12,21 +12,21 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { formatInboxUnreadBadgeLabel } from "./inbox-unread-badge";
+import { formatNavigationCount } from "./navigation-count-badge";
 
-describe("formatInboxUnreadBadgeLabel", () => {
+describe("formatNavigationCount", () => {
   it("hides the badge when there are no unread items", () => {
-    expect(formatInboxUnreadBadgeLabel(0)).toBeNull();
-    expect(formatInboxUnreadBadgeLabel(-1)).toBeNull();
+    expect(formatNavigationCount(0)).toBeNull();
+    expect(formatNavigationCount(-1)).toBeNull();
   });
 
   it("shows exact counts from 1 through 9", () => {
-    expect(formatInboxUnreadBadgeLabel(1)).toBe("1");
-    expect(formatInboxUnreadBadgeLabel(9)).toBe("9");
+    expect(formatNavigationCount(1)).toBe("1");
+    expect(formatNavigationCount(9)).toBe("9");
   });
 
   it("caps counts above 9 as 9+", () => {
-    expect(formatInboxUnreadBadgeLabel(10)).toBe("9+");
-    expect(formatInboxUnreadBadgeLabel(99)).toBe("9+");
+    expect(formatNavigationCount(10)).toBe("9+");
+    expect(formatNavigationCount(99)).toBe("9+");
   });
 });

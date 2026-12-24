@@ -245,6 +245,11 @@ viewport widths. Use `card-title` for card and dialog typography, `group-title` 
 section or form, and `label-title` for the quiet heading over a small group inside a panel. The marketing `display`
 role grows at the `md` breakpoint and balances wrapping by default.
 
+The other marketing roles also grow with the window: `marketing-index` for the one or two words over
+an index, `marketing-page` for the headline of an article or use case, `marketing-section` and
+`marketing-subsection` for its sections, and `marketing-item` for one of several things in a
+section. Set `weight` on them where the page needs a lighter or bolder heading.
+
 ```tsx
 <Title tagName="h1" typographyRole="page-title">Dictionaries</Title>
 <Title tagName="h2" typographyRole="section-title">Words</Title>

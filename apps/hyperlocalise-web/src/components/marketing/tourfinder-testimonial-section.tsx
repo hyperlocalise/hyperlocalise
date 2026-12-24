@@ -17,7 +17,7 @@ import Image from "next/image";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import { tourfinderTestimonialSectionMessages } from "./tourfinder-testimonial-section.messages";
 
@@ -56,14 +56,17 @@ export function TourfinderTestimonialSection() {
               </div>
             </dl>
 
-            <TypographyH2
-              id="tourfinder-testimonial-heading"
-              className="mt-8 pb-0 text-start text-[2.25rem] leading-[1.04] tracking-[-0.045em] normal-case sm:mt-10 sm:text-5xl md:text-[3.5rem] md:leading-[1.02]"
-              weight="bold"
-              tone="content"
-            >
-              <FormattedMessage {...tourfinderTestimonialSectionMessages.headline} />
-            </TypographyH2>
+            <div className="mt-8 sm:mt-10">
+              <Title
+                id="tourfinder-testimonial-heading"
+                weight="bold"
+                tone="content"
+                tagName="h2"
+                typographyRole="marketing-section"
+              >
+                <FormattedMessage {...tourfinderTestimonialSectionMessages.headline} />
+              </Title>
+            </div>
 
             <blockquote className="mt-6 max-w-2xl border-s-2 border-border ps-6 sm:mt-8">
               <TypographyP size="xlarge" lineHeight="relaxed" wrapStyle="pretty" tone="subtle">

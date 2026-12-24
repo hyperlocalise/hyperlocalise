@@ -10,16 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-
-/** Cap an inbox unread count for sidebar badge display (`9+` above nine). */
-export function formatInboxUnreadBadgeLabel(count: number): string | null {
-  if (count <= 0) {
-    return null;
-  }
-
-  if (count > 9) {
-    return "9+";
-  }
-
-  return String(count);
-}
+/** The projects page's list of our own projects. */
+export const nativeProjectsQueryKey = (organizationSlug: string) =>
+  ["translation-projects", organizationSlug, "native"] as const;

@@ -18,7 +18,7 @@ import { MeshStage, SEAFOAM_MESH_GRADIENT_SRC } from "@/components/marketing/her
 import { contactUrl } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
-import { TypographyH2 } from "@/components/ui/typography";
+import { Title } from "@/components/ui/typography";
 import { trackMarketingCtaClick } from "@/lib/analytics/marketing-cta";
 import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
@@ -53,14 +53,11 @@ export function PricingUndecidedCta({
       <CurrencyGlyphField />
       <section
         aria-labelledby="pricing-undecided-heading"
-        className="relative flex flex-col gap-6 px-6 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-12 sm:py-16"
+        className="relative flex flex-col gap-6 text-white px-6 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-12 sm:py-16"
       >
-        <TypographyH2
-          id="pricing-undecided-heading"
-          className="pb-0 text-3xl leading-tight tracking-[-0.03em] text-white sm:text-4xl md:text-5xl"
-        >
+        <Title id="pricing-undecided-heading" tagName="h2" typographyRole="marketing-section">
           {heading}
-        </TypographyH2>
+        </Title>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <Button
             size="lg"

@@ -133,6 +133,33 @@
           ]
         },
         {
+          "id": "qa.jira",
+          "title": "Send findings to Jira",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "qa.jira.failed",
+              "title": "Jira is not connected, is down or takes only some",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.jira.project",
+              "title": "No project can be used, or the chosen one is gone or wants other fields",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.jira.again",
+              "title": "See which findings have an issue, and never make two",
+              "who": "Reviewer"
+            },
+            {
+              "id": "qa.jira.own",
+              "title": "Everyone uses their own account",
+              "who": "Reviewer"
+            }
+          ]
+        },
+        {
           "id": "qa.workspace",
           "title": "See the findings of every project you can open",
           "who": "Manager"

@@ -51,7 +51,7 @@ import {
   annotateNavigationItemsWithWorkspaceFlags,
   groupPreviewNavigationGroups,
 } from "@/lib/flags/workspace-flag-navigation";
-import { formatInboxUnreadBadgeLabel } from "./inbox-unread-badge";
+import { formatNavigationCount } from "./navigation-count-badge";
 
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -679,7 +679,10 @@ function NavigationGroupItems({
     refetchInterval: 45_000,
   });
   const unreadCount = unreadCountQuery.data ?? 0;
-  const unreadBadgeLabel = formatInboxUnreadBadgeLabel(unreadCount);
+  const unreadLabel =
+    unreadCount > 0
+      ? intl.formatMessage(appShellNavigationMessages.unreadBadge, { count: unreadCount })
+      : null;
   const qaHref = buildOrganizationPath(organizationSlug, "qa");
   const projectQaHref = projectId ? buildProjectPath(organizationSlug, projectId, "qa") : null;
   const qaReportsQuery = useWorkspaceQaReports(organizationSlug, {
@@ -711,10 +714,10 @@ function NavigationGroupItems({
             qaErrors > 0
               ? intl.formatMessage(appShellNavigationMessages.qaErrorsBadge, { count: qaErrors })
               : null;
-          const dynamicBadge = isInboxItem
-            ? unreadBadgeLabel
-            : formatInboxUnreadBadgeLabel(qaErrors);
-          const badge = qaErrorsLabel ?? dynamicBadge ?? previewBadgeLabel ?? item.badge;
+          // The bell counts unread notifications, so the Inbox only gets a dot.
+          const dotLabel = isInboxItem ? unreadLabel : null;
+          const liveLabel = dotLabel ?? qaErrorsLabel;
+          const badge = liveLabel ?? previewBadgeLabel ?? item.badge;
           const tooltipLabel = badge
             ? intl.formatMessage(appShellNavigationMessages.badgeSeparator, {
                 label: item.label,
@@ -757,24 +760,20 @@ function NavigationGroupItems({
                 <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   {item.label}
                 </Text>
-                {badge && !dynamicBadge ? (
+                {badge && !liveLabel ? (
                   <span className="ms-auto inline-flex shrink-0 items-center rounded-full border border-sidebar-border bg-sidebar px-1.5 py-0.5 text-2xs leading-none font-medium tracking-normal text-muted-foreground group-data-[collapsible=icon]:hidden">
                     {badge}
                   </span>
                 ) : null}
               </SidebarMenuButton>
-              {dynamicBadge ? (
-                <SidebarMenuBadge>
-                  {qaErrorsLabel ? (
-                    <>
-                      <Text tagName="span" size="inherit" aria-hidden>
-                        {dynamicBadge}
-                      </Text>
-                      <VisuallyHidden>{qaErrorsLabel}</VisuallyHidden>
-                    </>
-                  ) : (
-                    dynamicBadge
+              {liveLabel ? (
+                <SidebarMenuBadge appearance={dotLabel ? "dot" : "count"}>
+                  {dotLabel ? null : (
+                    <Text tagName="span" size="inherit" aria-hidden>
+                      {formatNavigationCount(qaErrors)}
+                    </Text>
                   )}
+                  <VisuallyHidden>{liveLabel}</VisuallyHidden>
                 </SidebarMenuBadge>
               ) : null}
             </SidebarMenuItem>

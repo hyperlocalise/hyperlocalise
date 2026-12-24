@@ -27,7 +27,12 @@ const { explain, annotate, devTools, review, reviewMany } = vi.hoisted(() => ({
   annotate: vi.fn(),
   review: vi.fn(),
   reviewMany: vi.fn(),
-  devTools: { listLinearTeams: vi.fn(), createLinearQaFindingIssues: vi.fn() },
+  devTools: {
+    listLinearTeams: vi.fn(),
+    createLinearQaFindingIssues: vi.fn(),
+    listJiraProjects: vi.fn(),
+    createJiraQaFindingIssues: vi.fn(),
+  },
 }));
 
 vi.mock("next/link", () => ({
@@ -121,7 +126,7 @@ function finding(overrides: Partial<QaFindingRow> = {}): QaFindingRow {
   };
 }
 
-function renderTable(findings: QaFindingRow[], canPromote = false, canSendToLinear = false) {
+function renderTable(findings: QaFindingRow[], canPromote = false, canSendToIssueTracker = false) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
@@ -132,7 +137,7 @@ function renderTable(findings: QaFindingRow[], canPromote = false, canSendToLine
           total={findings.length}
           shownCount={findings.length}
           canPromote={canPromote}
-          canSendToLinear={canSendToLinear}
+          canSendToIssueTracker={canSendToIssueTracker}
           promoteScope="project"
           projectId="project-1"
           showsOpenOnly
@@ -453,7 +458,7 @@ describe("QaFindingsTable whitespace findings", () => {
   });
 });
 
-describe("QaFindingsTable Send to Linear", () => {
+describe("QaFindingsTable Send to Linear and Jira", () => {
   const findings = [
     finding({ id: "f1", key: "a", checkType: "spelling" }),
     finding({ id: "f2", key: "b", checkType: "spelling" }),
@@ -527,5 +532,39 @@ describe("QaFindingsTable Send to Linear", () => {
 
     await openRow(user, "a");
     expect(screen.getByRole("link", { name: "ENG-7" })).toHaveAttribute("href", linearIssue.url);
+  });
+
+  it("sends to Jira only what has no Jira issue, whatever Linear has", async () => {
+    devTools.listJiraProjects.mockResolvedValue({
+      projects: [{ siteId: "s1", siteName: "acme", id: "10001", key: "LOC", name: "Localization" }],
+    });
+    devTools.createJiraQaFindingIssues.mockResolvedValue({
+      issues: [{ findingId: "f2", identifier: "LOC-8", url: "https://acme.test/browse/LOC-8" }],
+      failedCount: 0,
+      skippedCount: 0,
+    });
+    const jiraIssue = { identifier: "LOC-7", url: "https://acme.test/browse/LOC-7" };
+    const linearIssue = { identifier: "ENG-7", url: "https://linear.app/i/ENG-7" };
+    const user = userEvent.setup();
+    renderTable(
+      [
+        { ...findings[0]!, jiraIssue },
+        { ...findings[1]!, linearIssue },
+      ],
+      true,
+      true,
+    );
+
+    expect(screen.getByText("Jira LOC-7")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: "Select all open (2)" }));
+    await user.click(screen.getByRole("button", { name: "Send to Jira" }));
+    await user.click(await screen.findByText("Localization"));
+    await waitFor(() =>
+      expect(devTools.createJiraQaFindingIssues).toHaveBeenCalledWith(expect.any(String), {
+        siteId: "s1",
+        jiraProjectId: "10001",
+        findingIds: ["f2"],
+      }),
+    );
   });
 });

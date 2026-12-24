@@ -440,9 +440,11 @@ export function LocalisationAuditRunningView({
         <p className="mt-8 text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
           {copy.runningTitle}
         </p>
-        <TypographyH1 breakBehavior="word" className="mt-2 border-none">
-          {copy.runningHeading({ domain: domainKey })}
-        </TypographyH1>
+        <Box paddingTop="1u">
+          <TypographyH1 breakBehavior="word">
+            {copy.runningHeading({ domain: domainKey })}
+          </TypographyH1>
+        </Box>
         <Box paddingTop="2u">
           <TypographyP maxWidth="42rem" size="large" tone="subtle">
             {copy.runningBody}
@@ -531,9 +533,9 @@ function StatusCard({
           >
             {icon}
           </span>
-          <TypographyH1 className="mt-5 border-none" size="large">
-            {title}
-          </TypographyH1>
+          <Box paddingTop="2.5u">
+            <TypographyH1 size="large">{title}</TypographyH1>
+          </Box>
           {children}
         </div>
       </div>

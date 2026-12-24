@@ -24,8 +24,16 @@ import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
 import { issueSheetIssuesFixture } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet.fixture";
 import { IssueStatusPanel } from "./issue-status-panel";
 
+const devTools = vi.hoisted(() => ({
+  listLinearTeams: vi.fn(),
+  createLinearQueryIssue: vi.fn(),
+  listJiraProjects: vi.fn(),
+  createJiraQueryIssue: vi.fn(),
+}));
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock("sonner", () => ({ toast: toasts }));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: {}, loading: false }),
+  useGoSvcClient: () => ({ client: { devTools }, loading: false }),
 }));
 vi.mock("./use-issue-source-files", () => ({
   useIssueSourceFilesQuery: () => ({ data: [], isError: false, isLoading: false }),
@@ -223,5 +231,97 @@ describe("the status panel of a query", () => {
     await user.click(screen.getByRole("button", { name: "Edit link" }));
     await user.click(await screen.findByRole("button", { name: "Remove" }));
     expect(onChange).toHaveBeenCalledWith({ linkUrl: null, linkLabel: null });
+  });
+});
+
+describe("a query's Linear issue", () => {
+  const linearIssue = { identifier: "ENG-7", url: "https://linear.app/i/ENG-7" };
+  const sendButton = () => screen.queryByRole("button", { name: "Send to Linear" });
+
+  it("links to the issue instead of offering to make another", () => {
+    renderPanel({ status: "open", canSendToIssueTracker: true, linearIssue });
+    expect(screen.getByRole("link", { name: "Linear ENG-7" })).toHaveAttribute(
+      "href",
+      linearIssue.url,
+    );
+    expect(sendButton()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["the person may not", { status: "open", canSendToIssueTracker: false }],
+    ["the query is resolved", { status: "resolved", canSendToIssueTracker: true }],
+  ])("does not offer to send when %s", (_, changes) => {
+    renderPanel(changes);
+    expect(sendButton()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [false, "Created ENG-7 in Engineering"],
+    [true, "This query already has a Linear issue, ENG-7"],
+  ])("sends an open query to the chosen team (sent before: %s)", async (alreadySent, text) => {
+    devTools.listLinearTeams.mockResolvedValue({
+      teams: [{ id: "t1", key: "ENG", name: "Engineering" }],
+    });
+    devTools.createLinearQueryIssue.mockResolvedValue({ issue: linearIssue, alreadySent });
+    renderPanel({ status: "in_progress", canSendToIssueTracker: true, linearIssue: null });
+    await userEvent.click(sendButton()!);
+    await userEvent.click(await screen.findByText("Engineering"));
+
+    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith(text, expect.anything()));
+    expect(devTools.createLinearQueryIssue).toHaveBeenCalledWith("acme", {
+      teamId: "t1",
+      projectId: "project_1",
+      queryId: issue.id,
+    });
+    vi.clearAllMocks();
+  });
+
+  it("says so when Linear made no issue", async () => {
+    devTools.listLinearTeams.mockResolvedValue({
+      teams: [{ id: "t1", key: "ENG", name: "Engineering" }],
+    });
+    devTools.createLinearQueryIssue.mockRejectedValue(new Error("down"));
+    renderPanel({ status: "open", canSendToIssueTracker: true });
+    await userEvent.click(sendButton()!);
+    await userEvent.click(await screen.findByText("Engineering"));
+    await waitFor(() =>
+      expect(toasts.error).toHaveBeenCalledWith("Could not create the Linear issue."),
+    );
+  });
+});
+
+describe("a query's Jira issue", () => {
+  const jiraIssue = { identifier: "LOC-7", url: "https://acme.atlassian.net/browse/LOC-7" };
+  const sendButton = (tracker: string) =>
+    screen.queryByRole("button", { name: `Send to ${tracker}` });
+
+  it("links to the issue, and still offers Linear", () => {
+    renderPanel({ status: "open", canSendToIssueTracker: true, jiraIssue });
+    expect(screen.getByRole("link", { name: "Jira LOC-7" })).toHaveAttribute("href", jiraIssue.url);
+    expect(sendButton("Jira")).not.toBeInTheDocument();
+    expect(sendButton("Linear")).toBeInTheDocument();
+  });
+
+  it("sends an open query to the chosen project", async () => {
+    devTools.listJiraProjects.mockResolvedValue({
+      projects: [{ siteId: "s1", siteName: "acme", id: "10001", key: "LOC", name: "Localization" }],
+    });
+    devTools.createJiraQueryIssue.mockResolvedValue({ issue: jiraIssue, alreadySent: false });
+    renderPanel({ status: "open", canSendToIssueTracker: true });
+    await userEvent.click(sendButton("Jira")!);
+    await userEvent.click(await screen.findByText("Localization"));
+
+    await waitFor(() =>
+      expect(toasts.success).toHaveBeenCalledWith(
+        "Created LOC-7 in Localization",
+        expect.anything(),
+      ),
+    );
+    expect(devTools.createJiraQueryIssue).toHaveBeenCalledWith("acme", {
+      siteId: "s1",
+      jiraProjectId: "10001",
+      projectId: "project_1",
+      queryId: issue.id,
+    });
   });
 });
