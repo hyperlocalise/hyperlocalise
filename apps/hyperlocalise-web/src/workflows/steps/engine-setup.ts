@@ -12,6 +12,7 @@
  */
 import { consolidateEngineSuggestions } from "@/lib/engine-setup/consolidate-suggestions";
 import { extractEngineSignals } from "@/lib/engine-setup/extract-engine-signals";
+import { AI_DISABLED_CODE, aiDisabledMessage, readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { buildPageCorpora, PageCorpusIndex } from "@/lib/engine-setup/page-corpus";
 import {
   completeEngineSetupRun,
@@ -120,6 +121,20 @@ export async function analyzeEngineSetupStep(input: {
     progressStage: "extracting",
     pagesRead: corpora.length,
   });
+  // AI may have been switched off since the run was queued.
+  const disabledBy = await readAiDisabledBy({
+    organizationId: input.organizationId,
+    projectId: null,
+  });
+  if (disabledBy) {
+    await failEngineSetupRun({
+      runId: input.runId,
+      status: "failed",
+      errorCode: AI_DISABLED_CODE,
+      errorMessage: aiDisabledMessage(disabledBy),
+    });
+    return { ok: false as const, code: AI_DISABLED_CODE };
+  }
   const candidates = await extractEngineSignals(corpora);
   if (isErr(candidates)) {
     await failEngineSetupRun({

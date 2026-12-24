@@ -2,12 +2,15 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/hyperlocalise/hyperlocalise/internal/aipolicy"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
@@ -108,10 +111,15 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		return chunkFailed("load_strings", "database", err).AgainUnless(final)
 	}
 
-	translateCtx, cancel := context.WithTimeout(ctx, chunkTimeout)
 	modelStarted := h.now()
-	answers := translateAndReview(translateCtx, h.translate, work, items, h.concurrency)
-	cancel()
+	var answers chunkResult
+	if work.AIDisabledBy != aipolicy.On {
+		answers = refuseStrings(items, aipolicy.CodeDisabled)
+	} else {
+		translateCtx, cancel := context.WithTimeout(ctx, chunkTimeout)
+		answers = translateAndReview(translateCtx, h.translateWhileOn(work), work, items, h.concurrency)
+		cancel()
+	}
 	modelDuration := h.now().Sub(modelStarted)
 
 	counts := map[string]int{}
@@ -253,6 +261,33 @@ func (h *chunkHandler) sendFinish(ctx context.Context, jobID, runID, organizatio
 		// The finish request is saved: the sweeper sends it again.
 		h.logger.WarnContext(ctx, "file_translation.run.finish_send_failed", "error_code", "sqs")
 	}
+}
+
+// errAIDisabled means that AI was switched off while the chunk was being translated.
+var errAIDisabled = errors.New("AI is switched off")
+
+// translateWhileOn reads the switches before every call to the model, so that a chunk in progress
+// stops at its next call: the next string, retry or correction.
+func (h *chunkHandler) translateWhileOn(work chunkWork) translateFunc {
+	return func(ctx context.Context, req translator.Request) (string, error) {
+		disabledBy, err := h.store.AIDisabledBy(ctx, work)
+		if err != nil {
+			return "", err
+		}
+		if disabledBy != aipolicy.On {
+			return "", errAIDisabled
+		}
+		return h.translate(ctx, req)
+	}
+}
+
+// refuseStrings fails every pending string without asking the model.
+func refuseStrings(items []pendingString, code string) chunkResult {
+	var result chunkResult
+	for _, item := range items {
+		result.Decisions = append(result.Decisions, segmentDecision{Key: item.Key, Status: promptctx.SegmentFailed, FailureCode: code})
+	}
+	return result
 }
 
 func chunkSkipped(reason string, attrs ...any) lambdalog.Result {

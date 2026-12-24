@@ -101,6 +101,7 @@ describe("fileTranslationJobWorkflow", () => {
 
     expect(mocks.ensureAiFeaturesAllowedStep).toHaveBeenCalledWith({
       organizationId: "org_1",
+      projectId: "proj_1",
       modelSource: "byok",
     });
     expect(mocks.failTranslationJobStep).toHaveBeenCalledWith(

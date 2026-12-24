@@ -110,6 +110,11 @@ export type ApiAuthContext = {
     role: TeamMembershipRole;
   } | null;
   capabilities: OrganizationCapability[];
+  /**
+   * What this context reads goes to a model: an agent of ours, or an MCP client. The access rules
+   * then leave out projects with AI off (`team-access.ts`), whoever the person is.
+   */
+  readsForAi?: true;
 };
 
 export { enrichAuthContextWithCapabilities } from "@/api/auth/policy";

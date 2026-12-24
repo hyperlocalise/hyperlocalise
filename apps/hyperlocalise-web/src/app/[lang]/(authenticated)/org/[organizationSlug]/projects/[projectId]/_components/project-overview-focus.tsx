@@ -46,6 +46,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -448,7 +449,7 @@ export type ProjectOverviewFocusPanelProps = {
   /** Files that still have words to translate, from file progress. */
   changedFiles: readonly FileChip[];
   agentProgress: JobProgressSummary | null;
-  aiAccess: "allowed" | "denied" | "loading";
+  aiAccess: AiFeaturesAccessStatus;
   selectingLanguages: boolean;
   upgradeAction: ReactNode;
   onAttentionAction: (action: AttentionAction) => void;
@@ -517,11 +518,11 @@ function WorkActions({
   openLabel: ReactNode;
 }) {
   if (viewOnly) return null;
-  const agentOffered = canTranslate && aiAccess !== "denied";
+  const agentOffered = canTranslate && (aiAccess === "allowed" || aiAccess === "loading");
   return (
     <ActionsRow>
       {!agentOffered ? (
-        canTranslate ? (
+        canTranslate && aiAccess === "denied" ? (
           upgradeAction
         ) : null
       ) : selectingLanguages ? (
@@ -725,7 +726,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
 
     case "source-updated": {
       const { changes } = focus;
-      const denied = props.aiAccess === "denied";
+      const denied = props.aiAccess === "denied" || props.aiAccess === "switched_off";
       const untranslated = changes.locales.filter((row) => row.untranslatedStrings > 0);
       return (
         <FocusSection>
@@ -780,7 +781,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
           />
           <Description>
             <FormattedMessage
-              {...(props.aiAccess === "denied"
+              {...(props.aiAccess === "denied" || props.aiAccess === "switched_off"
                 ? messages.workDescriptionNoAgent
                 : messages.workDescription)}
               values={{

@@ -101,7 +101,7 @@ func TestCheckAIFeaturesCreditFollowsTranslationModel(t *testing.T) {
 				_, _ = pool.Exec(context.Background(), `delete from organization_model_preferences where organization_id = $1`, f.orgID)
 			})
 
-			err := CheckAIFeatures(ctx, pool, client, f.orgID, tc.modelSource)
+			err := CheckAIFeatures(ctx, pool, client, f.orgID, "", tc.modelSource)
 			if !tc.wantRefused {
 				require.NoError(t, err)
 				return

@@ -195,7 +195,7 @@ func (api *irisGenerationAPI) localiseTranslate(w http.ResponseWriter, r *http.R
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "service_unavailable", "message": "The workspace database is not configured"})
 		return
 	}
-	if status, code, message, ok := api.ensureAIAllowed(r.Context(), scope.OrganizationID); !ok {
+	if status, code, message, ok := api.ensureAIAllowed(r.Context(), scope.OrganizationID, ""); !ok {
 		writeJSON(w, status, map[string]string{"error": code, "message": message})
 		return
 	}

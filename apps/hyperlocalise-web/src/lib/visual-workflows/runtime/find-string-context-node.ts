@@ -216,7 +216,10 @@ export async function runFindStringContextAction(input: {
     };
   }
 
-  const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: input.organizationId });
+  const aiFeatures = await ensureAiFeaturesAllowed({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+  });
   if (isErr(aiFeatures)) {
     return {
       ok: false,

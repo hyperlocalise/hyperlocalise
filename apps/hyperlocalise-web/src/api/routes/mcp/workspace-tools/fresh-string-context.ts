@@ -28,7 +28,10 @@ export function createFreshStringContextLookup(auth: ApiAuthContext): FindFreshS
       throw new WorkspaceToolError("forbidden", "Insufficient permissions");
     }
     const organizationId = auth.organization.localOrganizationId;
-    const aiFeatures = await ensureAiFeaturesAllowed({ organizationId });
+    const aiFeatures = await ensureAiFeaturesAllowed({
+      organizationId,
+      projectId: input.projectId,
+    });
     if (isErr(aiFeatures)) {
       throw new WorkspaceToolError(aiFeatures.error.code, aiFeatures.error.message);
     }
