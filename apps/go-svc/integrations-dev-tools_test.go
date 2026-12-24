@@ -340,48 +340,48 @@ func TestLinearQaFindingIssuePayload(t *testing.T) {
 
 func TestCreateLinearIssue(t *testing.T) {
 	provider := devToolsAnswer(200, `{"data":{"issueCreate":{"success":true,"issue":{"identifier":"ENG-1","url":"https://linear.app/i/ENG-1"}}}}`)
-	issue, err := (&pipesAPI{providerHTTP: provider}).createLinearIssue(context.Background(), "token", "finding", linearIssueInput{TeamID: "t1", Title: "T"})
+	issue, err := (&pipesAPI{providerHTTP: provider}).createLinearIssue(context.Background(), "token", linearIssueInput{TeamID: "t1", Title: "T"})
 	require.NoError(t, err)
-	require.Equal(t, &linearCreatedIssue{FindingID: "finding", Identifier: "ENG-1", URL: "https://linear.app/i/ENG-1"}, issue)
+	require.Equal(t, &trackerIssue{Identifier: "ENG-1", URL: "https://linear.app/i/ENG-1"}, issue)
 	require.NotContains(t, provider.calls[0].body, "priority")
 
-	_, err = (&pipesAPI{providerHTTP: devToolsAnswer(200, `{"data":{"issueCreate":{"success":false,"issue":null}}}`)}).createLinearIssue(context.Background(), "token", "finding", linearIssueInput{})
+	_, err = (&pipesAPI{providerHTTP: devToolsAnswer(200, `{"data":{"issueCreate":{"success":false,"issue":null}}}`)}).createLinearIssue(context.Background(), "token", linearIssueInput{})
 	requirePipesFailure(t, err, http.StatusServiceUnavailable, "linear_request_failed")
 }
 
-func TestBuildLinearQaFindingIssue(t *testing.T) {
+func TestDraftQaFindingIssue(t *testing.T) {
 	path := "src/en.json"
-	issue := buildLinearQaFindingIssue(linearQaFinding{
+	issue := draftQaFindingIssue(trackerQaFinding{
 		projectName: "Web", key: "checkout.pay", targetLocale: "fr", checkType: "placeholder_mismatch", severity: "error",
 		message: "A placeholder is missing.", sourceText: "Pay {amount}", targetText: "Payer ``` now", sourcePath: &path,
 	}, "https://app.test/org/acme/projects/p/qa")
-	require.Equal(t, "Placeholder mismatch in fr: checkout.pay", issue.Title)
-	require.Equal(t, 2, issue.Priority)
+	require.Equal(t, "Placeholder mismatch in fr: checkout.pay", issue.title)
+	require.Equal(t, issuePriorityHigh, issue.priority)
 	require.Equal(t, strings.Join([]string{
 		"A placeholder is missing.", "", "**Project:** Web", "**String:** `src/en.json` · `checkout.pay`",
 		"**Language:** fr", "**Severity:** error", "", "**Source**", "```\nPay {amount}\n```", "",
 		"**Translation**", "```\nPayer ʼʼʼ now\n```", "", "[Open QA in Hyperlocalise](https://app.test/org/acme/projects/p/qa)",
-	}, "\n"), issue.Description)
+	}, "\n"), issue.markdown())
 
-	plain := buildLinearQaFindingIssue(linearQaFinding{checkType: "length", severity: "warning", key: strings.Repeat("k", 300)}, "")
-	require.Equal(t, 3, plain.Priority)
-	require.Equal(t, linearIssueTitleMax, utf16Length(plain.Title))
-	require.NotContains(t, plain.Description, "Open QA")
-	require.Zero(t, buildLinearQaFindingIssue(linearQaFinding{severity: "info"}, "").Priority)
+	plain := draftQaFindingIssue(trackerQaFinding{checkType: "length", severity: "warning", key: strings.Repeat("k", 300)}, "")
+	require.Equal(t, issuePriorityMedium, plain.priority)
+	require.Equal(t, issueTitleMax, utf16Length(plain.title))
+	require.NotContains(t, plain.markdown(), "Open QA")
+	require.Zero(t, draftQaFindingIssue(trackerQaFinding{severity: "info"}, "").priority)
 }
 
-func TestTruncateLinearText(t *testing.T) {
-	require.Equal(t, "abc", truncateLinearText("abc", 3))
-	require.Equal(t, "ab…", truncateLinearText("abcd", 3))
+func TestTruncateIssueText(t *testing.T) {
+	require.Equal(t, "abc", truncateIssueText("abc", 3))
+	require.Equal(t, "ab…", truncateIssueText("abcd", 3))
 	// An emoji is two UTF-16 units and is never cut in half.
-	require.Equal(t, "a…", truncateLinearText("a😀bc", 3))
+	require.Equal(t, "a…", truncateIssueText("a😀bc", 3))
 }
 
-func TestLinearQaPageURL(t *testing.T) {
+func TestProjectPageURL(t *testing.T) {
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "https://app.test/")
-	require.Equal(t, "https://app.test/org/acme/projects/a%2Fb/qa", linearQaPageURL("acme", "a/b"))
+	require.Equal(t, "https://app.test/org/acme/projects/a%2Fb/qa", projectPageURL("acme", "a/b", "/qa"))
 	t.Setenv("HYPERLOCALISE_PUBLIC_APP_URL", "")
-	require.Empty(t, linearQaPageURL("acme", "p"))
+	require.Empty(t, projectPageURL("acme", "p", "/qa"))
 }
 
 func TestFigmaConnectionPayload(t *testing.T) {
@@ -502,7 +502,7 @@ func TestDevToolsPermissions(t *testing.T) {
 	require.Equal(t, http.StatusOK, pipesRequest(t, h, scope, http.MethodGet, scope.OrgPath("/figma-connections"), "").Code)
 
 	translator, _ := devToolsHandler(scope, "translator", &stubPipesAccounts{}, nil)
-	for _, path := range []string{"/bitbucket/connection", "/bitbucket/repositories", "/linear/teams", "/figma-connections", "/agent-email"} {
+	for _, path := range []string{"/bitbucket/connection", "/bitbucket/repositories", "/linear/teams", "/jira/projects", "/figma-connections", "/agent-email"} {
 		requirePipesError(t, pipesRequest(t, translator, scope, http.MethodGet, scope.OrgPath(path), ""), http.StatusForbidden, "forbidden")
 	}
 }
@@ -681,7 +681,7 @@ func TestLinearQaFindingIssueReuse(t *testing.T) {
 	}}
 	h, _ := devToolsHandler(scope, "admin", &stubPipesAccounts{}, provider)
 	type answer struct {
-		Issues, AlreadySent       []linearCreatedIssue
+		Issues, AlreadySent       []trackerFindingIssue
 		FailedCount, SkippedCount int
 	}
 	send := func(status int, ids ...string) answer {
@@ -699,7 +699,7 @@ func TestLinearQaFindingIssueReuse(t *testing.T) {
 		require.NoError(t, (&qaReportAPI{pool: scope.Pool}).enrichQaFindings(t.Context(), scope.OrganizationID, []map[string]any{finding}))
 		return finding["linearIssue"]
 	}
-	eng1 := map[string]any{"identifier": "ENG-1", "url": "https://linear.app/i/ENG-1"}
+	eng1 := &trackerIssue{"ENG-1", "https://linear.app/i/ENG-1"}
 
 	first := fixture.scan()
 	length := fixture.finding(first, "fr", "length", "Too long", nil)
@@ -712,7 +712,7 @@ func TestLinearQaFindingIssueReuse(t *testing.T) {
 
 	again := send(http.StatusOK, length)
 	require.Empty(t, again.Issues)
-	require.Equal(t, []linearCreatedIssue{{FindingID: length, Identifier: "ENG-1", URL: "https://linear.app/i/ENG-1"}}, again.AlreadySent)
+	require.Equal(t, []trackerFindingIssue{{length, trackerIssue{"ENG-1", "https://linear.app/i/ENG-1"}}}, again.AlreadySent)
 
 	// The next scan finds the same problem again, and others.
 	passage := "passage-1"
@@ -801,10 +801,10 @@ func TestLinearQueryIssue(t *testing.T) {
 		issue, err := (&issueSheetAPI{pool: scope.Pool}).loadIssue(t.Context(),
 			issueSheetActor{userID: scope.UserID, organizationID: scope.OrganizationID, role: role}, issueSheetProject{ID: scope.ProjectID}, id)
 		require.NoError(t, err)
-		return issue["linearIssue"], issue["canSendToLinear"]
+		return issue["linearIssue"], issue["canSendToIssueTracker"]
 	}
-	eng := func(number int) map[string]any {
-		return map[string]any{"identifier": fmt.Sprintf("ENG-%d", number), "url": fmt.Sprintf("https://linear.app/i/ENG-%d", number)}
+	eng := func(number int) *trackerIssue {
+		return &trackerIssue{fmt.Sprintf("ENG-%d", number), fmt.Sprintf("https://linear.app/i/ENG-%d", number)}
 	}
 
 	plain := query("open", `{}`)
@@ -859,15 +859,16 @@ func TestLinearQueryIssue(t *testing.T) {
 	requirePipesError(t, send("reviewer", open), http.StatusBadRequest, "linear_query_unavailable")
 }
 
-func TestBuildLinearQueryIssue(t *testing.T) {
+func TestDraftQueryIssue(t *testing.T) {
 	path, key, locale, source := "app.json", "pay", "fr", "Pay"
-	require.Equal(t, linearIssueInput{
-		Title:       "Which pay?",
-		Description: "Verb or noun?\n\n**Project:** Web\n**String:** `app.json` · `pay`\n**Language:** fr\n\n**Source**\n```\nPay\n```\n\n[Open WEB-1 in Hyperlocalise](https://app.test/q)",
-		Priority:    1,
-	}, buildLinearQueryIssue(linearQuery{identifier: "WEB-1", projectName: "Web", title: "Which pay?", description: " Verb or noun?\n", priority: "P0",
-		sourcePath: &path, key: &key, targetLocale: &locale, sourceText: &source}, "https://app.test/q"))
-	require.Equal(t, linearIssueInput{Title: "Tone", Description: "**Project:** Web"}, buildLinearQueryIssue(linearQuery{projectName: "Web", title: "Tone"}, ""))
+	full := draftQueryIssue(trackerQuery{
+		identifier: "WEB-1", projectName: "Web", title: "Which pay?", description: " Verb or noun?\n", priority: "P0",
+		sourcePath: &path, key: &key, targetLocale: &locale, sourceText: &source,
+	}, "https://app.test/q")
+	require.Equal(t, "Which pay?", full.title)
+	require.Equal(t, issuePriorityUrgent, full.priority)
+	require.Equal(t, "Verb or noun?\n\n**Project:** Web\n**String:** `app.json` · `pay`\n**Language:** fr\n\n**Source**\n```\nPay\n```\n\n[Open WEB-1 in Hyperlocalise](https://app.test/q)", full.markdown())
+	require.Equal(t, "**Project:** Web", draftQueryIssue(trackerQuery{projectName: "Web", title: "Tone"}, "").markdown())
 }
 
 func TestIntegrationLimit(t *testing.T) {

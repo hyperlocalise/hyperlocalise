@@ -687,11 +687,15 @@ func (api *issueSheetAPI) loadIssue(ctx context.Context, actor issueSheetActor, 
 	issue["isWatching"] = watching
 	targetLocale, _ := issue["targetLocale"].(*string)
 	issue["canEdit"] = actor.canMutateIssues() && project.allowsQueryEdit(targetLocale)
-	issue["linearIssue"], err = loadLinearQueryIssue(ctx, api.pool, id)
+	issue["linearIssue"], err = loadTrackerQueryIssue(ctx, api.pool, linearTracker, id)
 	if err != nil {
 		return nil, err
 	}
-	issue["canSendToLinear"] = canSendQueriesToLinear(actor.role, project)
+	issue["jiraIssue"], err = loadTrackerQueryIssue(ctx, api.pool, jiraTracker, id)
+	if err != nil {
+		return nil, err
+	}
+	issue["canSendToIssueTracker"] = canSendQueriesToTracker(actor.role, project)
 	return issue, nil
 }
 

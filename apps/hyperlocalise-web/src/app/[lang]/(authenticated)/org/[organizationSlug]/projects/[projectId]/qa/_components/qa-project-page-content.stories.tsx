@@ -65,7 +65,7 @@ const meta = {
     organizationSlug: qaOrganizationSlug,
     projectId: qaWebsiteProjectId,
     canPromoteFindings: true,
-    canSendToLinear: true,
+    canSendToIssueTracker: true,
   },
   decorators: [
     (Story) => (
@@ -118,7 +118,7 @@ export const Default: Story = {
 export const ReadOnly: Story = {
   args: {
     canPromoteFindings: false,
-    canSendToLinear: false,
+    canSendToIssueTracker: false,
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();

@@ -251,6 +251,7 @@ export const qaLinkedFinding = finding({
   targetText: "Schneller liefern",
   issueIdentifier: "WEB-14",
   linearIssue: { identifier: "ENG-7", url: "https://linear.app/i/ENG-7" },
+  jiraIssue: { identifier: "LOC-12", url: "https://example.atlassian.net/browse/LOC-12" },
 });
 
 export const qaRecheckFinding = finding({

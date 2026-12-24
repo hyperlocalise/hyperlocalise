@@ -80,17 +80,17 @@ import { summarizeWorkspaceQa } from "./qa-workspace-summary";
 export function QaWorkspacePageContent({
   organizationSlug,
   canPromoteFindings,
-  canSendToLinear,
+  canSendToIssueTracker,
 }: {
   organizationSlug: string;
   canPromoteFindings: boolean;
-  canSendToLinear: boolean;
+  canSendToIssueTracker: boolean;
 }) {
   return (
     <QaWorkspaceUiStoreProvider organizationSlug={organizationSlug}>
       <QaWorkspacePageContentView
         canPromoteFindings={canPromoteFindings}
-        canSendToLinear={canSendToLinear}
+        canSendToIssueTracker={canSendToIssueTracker}
       />
     </QaWorkspaceUiStoreProvider>
   );
@@ -98,10 +98,10 @@ export function QaWorkspacePageContent({
 
 const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView({
   canPromoteFindings,
-  canSendToLinear,
+  canSendToIssueTracker,
 }: {
   canPromoteFindings: boolean;
-  canSendToLinear: boolean;
+  canSendToIssueTracker: boolean;
 }) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
@@ -394,7 +394,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                     total={findingsQuery.data?.pages[0]?.total ?? 0}
                     shownCount={findings.length}
                     canPromote={canPromoteFindings}
-                    canSendToLinear={canSendToLinear}
+                    canSendToIssueTracker={canSendToIssueTracker}
                     promoteScope="workspace"
                     lastCompletedByProject={lastCompletedByProject}
                     hasMore={findingsQuery.hasNextPage}
