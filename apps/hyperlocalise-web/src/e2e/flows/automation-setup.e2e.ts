@@ -26,6 +26,7 @@ import { automationUndoMessages as undoMessages } from "@/app/[lang]/(authentica
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { workspaceAutomationTriggerMessages as triggerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-trigger-settings.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
+import { mcpServerAllowedToolsMessages as mcpToolsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/mcp-server-allowed-tools.messages";
 import { mcpServerConnectionPanelMessages as mcpMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/mcp-server-connection-panel.messages";
 import { automationTimeZoneSelectMessages as timeZoneMessages } from "@/components/automation/automation-time-zone-select.messages";
 import { formatAutomationTimeZoneLabel } from "@/lib/agents/automation-time-zones";
@@ -69,6 +70,7 @@ import {
   readSlackChannel,
 } from "../helpers/slack-fixture";
 import { uiText } from "../helpers/ui-text";
+import { openMcpServer, readMcpToolCalls, setWebhookAnswers } from "../helpers/webhook-fixture";
 
 const TEST_TIMEOUT_MS = 300_000;
 const SERVER_WORK = { timeout: 30_000 };
@@ -107,11 +109,12 @@ async function makeDue(automationId: string, minutesAgo: number) {
 async function mcpServersRequest(
   page: Page,
   project: NativeProjectFixture,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PATCH",
   data?: Record<string, unknown>,
+  path = "",
 ) {
   const response = await page.request.fetch(
-    e2eUrl(`/api/orgs/${project.organizationSlug}/mcp-server-connections`),
+    e2eUrl(`/api/orgs/${project.organizationSlug}/mcp-server-connections${path}`),
     { method, data },
   );
   return { status: response.status(), text: await response.text() };
@@ -373,11 +376,27 @@ describe("setting up an automation", () => {
 
   // @journey flow.automation.mcp
   it(
-    "takes an MCP server an admin connected, whose token is never shown again",
+    "calls only the tools an admin ticked on the MCP server it was given",
     async () => {
       const { page, owner, project } = await provisionProject();
       const token = `mcp-${randomUUID()}`;
-      const serverUrl = `https://${randomUUID()}.webhook-receiver.test/mcp`;
+      const server = await openMcpServer({
+        token,
+        tools: [
+          {
+            name: "terms.search",
+            title: "Search terms",
+            description: "Finds terms in the term bank.",
+            answer: "Kombucha is approved.",
+          },
+          {
+            name: "terms.delete",
+            title: "Delete a term",
+            description: "Removes a term for good.",
+            answer: "Deleted.",
+          },
+        ],
+      });
       await openIntegrations(page, owner);
       await waitForSettledPage(page);
       const row = page
@@ -388,7 +407,7 @@ describe("setting up an automation", () => {
         .click(SERVER_WORK);
       const field = (label: string) => row.getByLabel(label, { exact: true });
       await field(uiText(mcpMessages.displayNameLabel)).fill("Term bank");
-      await field(uiText(mcpMessages.serverUrlLabel)).fill(serverUrl);
+      await field(uiText(mcpMessages.serverUrlLabel)).fill(server.url);
       await chooseOption(
         page,
         field(uiText(mcpMessages.authKindLabel)),
@@ -401,17 +420,30 @@ describe("setting up an automation", () => {
         .waitFor({ state: "visible", ...SERVER_WORK });
       const listed = await mcpServersRequest(page, project, "GET");
       expect(listed.status).toBe(200);
-      expect(listed.text).toContain(serverUrl);
+      expect(listed.text).toContain(server.url);
       expect(listed.text).not.toContain(token);
+      const [{ id: connectionId }] = (
+        JSON.parse(listed.text) as { mcpServerConnections: [{ id: string }] }
+      ).mcpServerConnections;
+
+      // The new server's tools open by themselves, and none is ticked.
+      const search = row.getByRole("checkbox", { name: "Search terms", exact: true });
+      await search.waitFor({ state: "visible", ...SERVER_WORK });
+      expect(await row.getByRole("checkbox").count()).toBe(2);
+      expect(await row.getByRole("checkbox", { checked: true }).count()).toBe(0);
+      await row
+        .getByText(uiText(mcpToolsMessages.noneAllowed))
+        .waitFor({ state: "visible", ...SERVER_WORK });
 
       // The same server twice, and addresses inside our own network.
-      const connect = (address: string) =>
+      const connect = (address: string, bearerToken?: string) =>
         mcpServersRequest(page, project, "POST", {
           displayName: "Another",
           serverUrl: address,
-          authKind: "none",
+          authKind: bearerToken ? "bearer" : "none",
+          bearerToken,
         });
-      expect(await connect(serverUrl)).toMatchObject({
+      expect(await connect(server.url)).toMatchObject({
         status: 409,
         text: expect.stringContaining("mcp_server_connection_duplicate_url"),
       });
@@ -421,7 +453,31 @@ describe("setting up an automation", () => {
           text: expect.stringContaining("mcp_server_url_invalid"),
         });
       }
+      // A public name that leads to a private address, and a server that refuses the token.
+      for (const [address, reason] of [
+        ["https://api.openai.com/mcp", "mcp_server_unreachable"],
+        [
+          (await openMcpServer({ token: "another-token", tools: [] })).url,
+          "mcp_server_sign_in_refused",
+        ],
+      ] as const) {
+        const other = await connect(address, "wrong-token");
+        expect(other.status).toBe(201);
+        const { mcpServerConnection } = JSON.parse(other.text) as {
+          mcpServerConnection: { id: string };
+        };
+        expect(
+          await mcpServersRequest(
+            page,
+            project,
+            "GET",
+            undefined,
+            `/${mcpServerConnection.id}/tools`,
+          ),
+        ).toMatchObject({ status: 502, text: expect.stringContaining(reason) });
+      }
 
+      // Nothing is ticked yet: the form warns, and the run says why it failed.
       const name = unique("Term check");
       await startNewAutomation(page, project, name);
       await chooseFormMenuItem(page, uiText(formMessages.addTool), uiText(formMessages.mcpServer));
@@ -430,33 +486,114 @@ describe("setting up an automation", () => {
         page.getByRole("combobox", { name: uiText(formMessages.selectConnection), exact: true }),
         "Term bank",
       );
+      const warning = page.getByText(uiText(formMessages.mcpServerNoAllowedTools));
+      await warning.waitFor({ state: "visible" });
+      await page
+        .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
+        .fill('MOCK_AI_CALL_TOOL terms_search {"query":"kombucha"}');
       const { id, toolConfig } = await create(page, name);
       expect(toolConfig).toMatchObject({
-        mcp: { enabled: true, connectionId: expect.any(String) },
+        mcp: { enabled: true, connectionId },
+      });
+      const runNow = async (count: number) => {
+        await formButton(page, uiText(detailMessages.runNow)).click(SERVER_WORK);
+        return waitForAutomationRuns(id, count);
+      };
+      expect(await runNow(1)).toMatchObject({
+        status: "failed",
+        error: { message: expect.stringContaining("No tools are allowed") },
+      });
+      expect(await readMcpToolCalls(server)).toEqual([]);
+
+      // The admin ticks one tool.
+      await openIntegrations(page, owner);
+      await waitForSettledPage(page);
+      await row
+        .getByRole("button", { name: uiText(integrationRowMessages.manage), exact: true })
+        .click(SERVER_WORK);
+      const termBank = row.getByRole("listitem").filter({ hasText: "Term bank" });
+      const toggle = termBank.getByRole("button", {
+        name: uiText(mcpToolsMessages.chooseTools),
+        exact: true,
+      });
+      // First the server is down. The page says so, and asks again when told to.
+      await setWebhookAnswers(server, Array(4).fill({ status: 503 }));
+      await toggle.click();
+      await termBank
+        .getByText(uiText(mcpToolsMessages.unreachable))
+        .waitFor({ state: "visible", ...SERVER_WORK });
+      await setWebhookAnswers(server, []);
+      await termBank
+        .getByRole("button", { name: uiText(mcpToolsMessages.tryAgain), exact: true })
+        .click();
+      await termBank.getByRole("checkbox", { name: "Search terms", exact: true }).click();
+      await termBank
+        .getByRole("button", { name: uiText(mcpToolsMessages.save), exact: true })
+        .click();
+      await termBank
+        .getByText(uiText(mcpToolsMessages.allowedCount, { count: 1 }))
+        .waitFor({ state: "visible", ...SERVER_WORK });
+
+      await openAutomation(page, project.organizationSlug, id);
+      await waitForSettledPage(page);
+      expect(await warning.count()).toBe(0);
+      expect(await runNow(2)).toMatchObject({
+        status: "succeeded",
+        error: null,
+        output: {
+          orchestratorStepResults: {
+            use_mcp_server: { summary: expect.stringContaining("Kombucha is approved.") },
+          },
+        },
+      });
+      expect(await readMcpToolCalls(server)).toEqual(["terms.search"]);
+
+      // Told to use the other tool, the run has no such tool to call.
+      const setInstructions = (instructions: string) =>
+        db
+          .update(schema.workspaceAutomations)
+          .set({ instructions })
+          .where(eq(schema.workspaceAutomations.id, id));
+      await setInstructions('MOCK_AI_CALL_TOOL terms_delete {"term":"kombucha"}');
+      expect(await runNow(3)).toMatchObject({
+        output: {
+          orchestratorStepResults: {
+            use_mcp_server: {
+              summary: expect.stringContaining("No such tool: terms_delete, only terms_search"),
+            },
+          },
+        },
+      });
+      expect(await readMcpToolCalls(server)).toEqual(["terms.search"]);
+
+      // The server is down during a run.
+      await setWebhookAnswers(server, Array(4).fill({ status: 503 }));
+      expect(await runNow(4)).toMatchObject({
+        status: "failed",
+        error: { message: expect.stringContaining("could not be reached") },
       });
 
-      // A translator can neither connect a server nor change the automation.
+      // A translator can neither connect a server, nor tick its tools or change the automation.
       const translator = await addTeammate(owner, project.organizationId, "translator", {
         firstName: "Tao",
         lastName: "Lin",
       });
       await switchTo(page, translator);
       expect((await connect("https://terms.example.com/mcp")).status).toBe(403);
+      const tick = await mcpServersRequest(
+        page,
+        project,
+        "PATCH",
+        { allowedTools: ["terms.delete"] },
+        `/${connectionId}`,
+      );
+      expect(tick.status).toBe(403);
       const change = await page.request.patch(
         e2eUrl(`/api/orgs/${project.organizationSlug}/automations/${id}`),
         { data: { name: "Taken over" } },
       );
       expect(change.status()).toBe(403);
       expect((await readAutomation(id)).name).toBe(name);
-
-      // The admin sees the connection on the automation again.
-      await page.context().clearCookies();
-      await loginAsIdentity(page, owner);
-      await openAutomation(page, project.organizationSlug, id);
-      await page
-        .getByText("Term bank")
-        .first()
-        .waitFor({ state: "visible", ...SERVER_WORK });
     },
     TEST_TIMEOUT_MS,
   );

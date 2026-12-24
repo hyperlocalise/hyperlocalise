@@ -16,11 +16,23 @@ import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/primitives/cn";
 
-import { gapClassNames } from "./layout/tokens";
+import { gapClassNames, type WithoutStyling, withoutLayoutOverrides } from "./layout/tokens";
 
-type PageShellProps = ComponentProps<"main"> & {
-  /** The gap between the page's parts. */
-  spacing?: "2u" | "2.5u" | "3u";
+const layoutClassNames = {
+  full: "w-full",
+  /** Stops at 1024px, for one long form. */
+  column: "w-full max-w-5xl",
+  /**
+   * Fills the app's content area edge to edge and does not scroll, so each pane inside scrolls by
+   * itself. It undoes the content area's padding, which the panes put back.
+   */
+  panes: "-mx-4 -my-4 min-h-0 w-auto flex-1 overflow-hidden sm:-mx-6 lg:-mx-8",
+} as const;
+
+type PageShellProps = WithoutStyling<ComponentProps<"main">> & {
+  layout?: keyof typeof layoutClassNames;
+  /** The gap between the page's parts. `panes` has none. */
+  spacing?: "2u" | "3u";
   /** `0` lets the page shrink beside other content, so wide parts scroll or truncate. */
   minWidth?: "0";
 };
@@ -28,21 +40,21 @@ type PageShellProps = ComponentProps<"main"> & {
 /** The `main` element of a page, with an even gap between its parts. */
 export function PageShell({
   children,
-  className,
+  layout = "full",
   spacing = "2u",
   minWidth,
   ...props
 }: PageShellProps) {
   return (
     <main
+      {...withoutLayoutOverrides(props)}
       data-slot="page-shell"
       className={cn(
-        "flex w-full flex-col",
-        gapClassNames[spacing],
+        "flex flex-col",
+        layoutClassNames[layout],
+        layout !== "panes" && gapClassNames[spacing],
         minWidth === "0" && "min-w-0",
-        className,
       )}
-      {...props}
     >
       {children}
     </main>

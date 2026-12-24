@@ -235,6 +235,7 @@ type McpServerConnectionOption = {
   displayName: string;
   serverUrl: string;
   enabled: boolean;
+  allowedTools: string[];
 };
 type SemrushConnectionOption = {
   id: string;
@@ -2632,6 +2633,9 @@ function ToolsSettings({
   const enabledMcpServerConnections = mcpServerConnections.filter(
     (connection) => connection.enabled,
   );
+  const chosenMcpServer = enabledMcpServerConnections.find(
+    (connection) => connection.id === form.mcpConnectionId,
+  );
   const enabledSemrushConnections = semrushConnections.filter(
     (connection) => connection.enabled && connection.validationStatus === "valid",
   );
@@ -4035,9 +4039,7 @@ function ToolsSettings({
                       workspaceAutomationFormMessages.selectConnection,
                     )}
                   >
-                    {enabledMcpServerConnections.find(
-                      (connection) => connection.id === form.mcpConnectionId,
-                    )?.displayName ??
+                    {chosenMcpServer?.displayName ??
                       intl.formatMessage(workspaceAutomationFormMessages.selectConnection)}
                   </SelectValue>
                 </SelectTrigger>
@@ -4054,6 +4056,11 @@ function ToolsSettings({
                 </SelectContent>
               </Select>
               <FieldError size="xsmall">{errors.mcpConnectionId}</FieldError>
+              {chosenMcpServer?.allowedTools.length === 0 ? (
+                <Text size="xsmall" tone="warn">
+                  <FormattedMessage {...workspaceAutomationFormMessages.mcpServerNoAllowedTools} />
+                </Text>
+              ) : null}
             </Box>
           </EditorRow>
         ) : null}

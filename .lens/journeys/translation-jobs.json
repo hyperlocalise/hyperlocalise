@@ -190,12 +190,6 @@
           "id": "review.approve",
           "title": "Approve string by string",
           "who": "Reviewer",
-          "bugs": [
-            {
-              "ticket": "HL-2218",
-              "title": "Approving a Markdown translation replaces its own link address with the source's"
-            }
-          ],
           "steps": [
             {
               "id": "review.approve.edit",
@@ -210,6 +204,11 @@
             {
               "id": "review.approve.source",
               "title": "The source changed, and approving clears the badge",
+              "who": "Reviewer"
+            },
+            {
+              "id": "review.approve.links",
+              "title": "A Markdown translation with its own link addresses",
               "who": "Reviewer"
             }
           ]

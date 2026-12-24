@@ -171,6 +171,7 @@ import {
 import { Kbd, KbdGroup } from "./kbd";
 import { Label } from "./label";
 import { Marker, MarkerContent, MarkerIcon } from "./marker";
+import { PageShell } from "./page-shell";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -299,6 +300,14 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to a page shell", () => {
+    // @ts-expect-error A page shell takes no className
+    render(<PageShell className="p-9" style={{ color: "red" }} />);
+
+    expect(screen.getByRole("main")).not.toHaveClass("p-9");
+    expect(screen.getByRole("main").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a marker", () => {

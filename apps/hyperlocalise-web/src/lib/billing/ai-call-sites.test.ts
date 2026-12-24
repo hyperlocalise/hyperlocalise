@@ -57,6 +57,10 @@ const AI_CALL_SITES: Record<string, AiCallSite> = {
     lineItemId: "ai.agent.tokens",
     billed: "agent run and tokens, per tool call",
   },
+  "agents/automations/workspace/agent/tools/use_mcp_server.ts": {
+    lineItemId: "ai.agent.tokens",
+    billed: "agent run and tokens, per tool call",
+  },
   "agents/automations/workspace/agent/tools/use_semrush.ts": {
     lineItemId: "ai.agent.tokens",
     billed: "agent run and tokens, per tool call",
