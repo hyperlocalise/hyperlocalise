@@ -56,31 +56,6 @@ export const contentEditorQueueFilterCategoryMessages = defineMessages({
     id: "3dTKVVNpy0",
     description: "Content editor filter menu: field for when a string was updated",
   },
-  today: {
-    defaultMessage: "Today",
-    id: "GoBvRLxlm2",
-    description: "Content editor filter menu: period for the added and updated fields",
-  },
-  last7Days: {
-    defaultMessage: "Last 7 days",
-    id: "H1C/pel6x3",
-    description: "Content editor filter menu: period for the added and updated fields",
-  },
-  last30Days: {
-    defaultMessage: "Last 30 days",
-    id: "48BHgVNRN4",
-    description: "Content editor filter menu: period for the added and updated fields",
-  },
-  since: {
-    defaultMessage: "Since {date}",
-    id: "SKUA3umZj3",
-    description: "Content editor filter menu: chosen period with a start and no end",
-  },
-  until: {
-    defaultMessage: "Until {date}",
-    id: "0ONQUQcDTK",
-    description: "Content editor filter menu: chosen period with an end and no start",
-  },
   noQaIssues: {
     defaultMessage: "No QA issues",
     id: "1cqujgD3EW",

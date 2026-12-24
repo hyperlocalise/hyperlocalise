@@ -20,17 +20,13 @@ import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
   SETTLED,
-  applyFilters,
   chooseStatusChip,
   conceptIdsInTableOrder,
   conceptRow,
   conceptTable,
   enumLabel,
   expectConceptRows,
-  filtersButton,
-  openFiltersDialog,
   pager,
-  pickFilter,
   rangeLabel,
   searchConcepts,
   seedConcepts,
@@ -40,6 +36,7 @@ import {
   type SeedTerm,
 } from "../helpers/glossary-search-fixture";
 import { localIds, seedGlossary } from "../helpers/library-fixture";
+import { chooseListFilter, listFilterButton, removeListFilter } from "../helpers/list-filters";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
@@ -208,14 +205,10 @@ describe("glossary search, filters and pagination", () => {
       await chooseStatusChip(page, "forbidden");
       await expectOnlyResults(page, inOrder(fixture, ["signin", "signout", "signup"]));
 
-      await applyFilters(page, [
-        { label: messages.filterPartOfSpeechLabel, option: enumLabel("verb") },
-      ]);
+      await chooseListFilter(page, messages.filterPartOfSpeechLabel, enumLabel("verb"));
       // Forbidden and a verb in the same term, and matching the search: not "webhook".
       await expectOnlyResults(page, inOrder(fixture, ["signin", "signup"]));
-      await filtersButton(page)
-        .and(page.getByRole("button", { name: `${uiText(messages.filtersButton)} (1)` }))
-        .waitFor({ state: "visible" });
+      await listFilterButton(page, 1).waitFor({ state: "visible" });
     },
     TEST_TIMEOUT_MS,
   );
@@ -338,33 +331,15 @@ describe("glossary search, filters and pagination", () => {
 
   // @journey term.find
   it(
-    "HL-1391: keeps the original results when a filter change is cancelled before it applies",
+    "HL-1391: shows the original results again once the filter is taken off",
     async () => {
       const page = getE2ePage();
       const fixture = await openSearchFixture(page);
 
-      const dialog = await openFiltersDialog(page);
-      await pickFilter(dialog, messages.filterPartOfSpeechLabel, enumLabel("verb"));
-      await dialog
-        .getByRole("button", { name: uiText(messages.filtersCancel), exact: true })
-        .click();
-      await dialog.waitFor({ state: "hidden", timeout: 10_000 });
-
-      await expectPage(page, fixture, 0);
-      await filtersButton(page)
-        .and(page.getByRole("button", { name: uiText(messages.filtersButton), exact: true }))
-        .waitFor({ state: "visible" });
-
-      // Reopened, the dialog shows the applied filters, not the cancelled choice.
-      const reopened = await openFiltersDialog(page);
-      const partOfSpeech = reopened.getByRole("combobox", {
-        name: uiText(messages.filterPartOfSpeechLabel),
-      });
-      expect(await partOfSpeech.innerText()).toContain(uiText(messages.filterAllValue));
-      await reopened
-        .getByRole("button", { name: uiText(messages.filtersCancel), exact: true })
-        .click();
-      await reopened.waitFor({ state: "hidden", timeout: 10_000 });
+      await chooseListFilter(page, messages.filterPartOfSpeechLabel, enumLabel("verb"));
+      await listFilterButton(page, 1).waitFor({ state: "visible" });
+      await removeListFilter(page, messages.filterPartOfSpeechLabel);
+      await listFilterButton(page, 0).waitFor({ state: "visible" });
       await expectPage(page, fixture, 0);
     },
     TEST_TIMEOUT_MS,

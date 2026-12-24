@@ -15,16 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const contentEditorAdvancedFilterMessages = defineMessages({
-  dateFrom: {
-    defaultMessage: "From",
-    id: "isb/K0+bJy",
-    description: "Placeholder for the start date of a CAT advanced filter range",
-  },
-  dateTo: {
-    defaultMessage: "To",
-    id: "JLd0d6hF/q",
-    description: "Placeholder for the end date of a CAT advanced filter range",
-  },
   stringType: {
     defaultMessage: "String type",
     id: "pOmRJ5Mm9Y",
