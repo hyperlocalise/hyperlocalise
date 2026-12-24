@@ -48,6 +48,7 @@ export const INBOX_TYPE_FILTERS = [
   "job_due_soon",
   "job_overdue",
   "sent_back",
+  "query_answered",
   "glossary_proposal_approved",
   "glossary_proposal_rejected",
 ] as const;
@@ -83,6 +84,7 @@ export const INBOX_NOTIFICATION_TYPE_FILTERS = [
   "job_due_soon",
   "job_overdue",
   "sent_back",
+  "query_answered",
   "glossary_proposal_approved",
   "glossary_proposal_rejected",
 ] as const satisfies readonly InboxTypeFilter[];

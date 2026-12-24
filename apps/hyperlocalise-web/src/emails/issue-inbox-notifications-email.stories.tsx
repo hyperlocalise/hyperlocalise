@@ -24,6 +24,7 @@ import {
   emailStoryBrandLogoUrl,
   emailStoryInboxUrl,
   emailStoryUnsubscribeUrl,
+  queryAnsweredNotification,
 } from "./issue-inbox-notifications-email.fixture";
 import {
   IssueInboxNotificationsEmail,
@@ -142,6 +143,21 @@ export const SingleAssigned: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await emailCanvas(canvasElement);
     await expect(canvas.getByText("assigned the issue to you")).toBeInTheDocument();
+  },
+};
+
+/** What a vendor gets when someone answers their query. The link opens the string in their task. */
+export const QueryAnswered: Story = {
+  args: {
+    inboxLabel: "Open My jobs",
+    notifications: [queryAnsweredNotification],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = await emailCanvas(canvasElement);
+    await expect(
+      await canvas.findByRole("link", { name: "answered your query" }),
+    ).toBeInTheDocument();
+    await expect(canvas.queryByText(/the issue/)).not.toBeInTheDocument();
   },
 };
 

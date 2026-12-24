@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/contenteditor"
+	"github.com/hyperlocalise/hyperlocalise/internal/taskaudience"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -22,6 +23,7 @@ type Notification struct {
 	OrganizationID string
 	ProjectID      string // empty for a glossary notification
 	QueryID        string
+	JobID          string // the subject when the reader reaches the query only through their task
 	GlossaryID     string // the subject when the notification is about a glossary, not a query
 	RecipientID    string
 	Type           string
@@ -45,8 +47,8 @@ func Send(ctx context.Context, db contenteditor.DB, notifications []Notification
 		var id string
 		if err := db.QueryRow(ctx, `
             insert into issue_notifications (
-                organization_id, project_id, recipient_user_id, actor_user_id, issue_id, type, dedupe_key, payload, glossary_id
-            ) values ($1, nullif($2, ''), $3, $4, nullif($5, '')::uuid, $6, $7, $8::jsonb, nullif($9, '')::uuid)
+                organization_id, project_id, recipient_user_id, actor_user_id, issue_id, type, dedupe_key, payload, glossary_id, job_id
+            ) values ($1, nullif($2, ''), $3, $4, nullif($5, '')::uuid, $6, $7, $8::jsonb, nullif($9, '')::uuid, nullif($10, ''))
             on conflict (recipient_user_id, dedupe_key) do update set
                 type = excluded.type,
                 actor_user_id = excluded.actor_user_id,
@@ -56,7 +58,7 @@ func Send(ctx context.Context, db contenteditor.DB, notifications []Notification
                 created_at = now()
             returning id::text`,
 			n.OrganizationID, n.ProjectID, n.RecipientID, n.ActorUserID, n.QueryID,
-			n.Type, n.DedupeKey, string(payload), n.GlossaryID,
+			n.Type, n.DedupeKey, string(payload), n.GlossaryID, n.JobID,
 		).Scan(&id); err != nil {
 			return err
 		}
@@ -196,8 +198,57 @@ func notifyReply(ctx context.Context, db contenteditor.DB, actor Actor, projectI
 		return err
 	}
 	candidates = slices.DeleteFunc(candidates, func(id string) bool { return slices.Contains(mentioned, id) })
-	return tell(ctx, db, actor, projectID, queryID, "comment", candidates, replyPayload(title, projectID, replyID, body),
-		func(recipient string) string { return strings.Join([]string{"comment", replyID, recipient}, ":") })
+	if err := tell(ctx, db, actor, projectID, queryID, "comment", candidates, replyPayload(title, projectID, replyID, body),
+		func(recipient string) string { return strings.Join([]string{"comment", replyID, recipient}, ":") }); err != nil {
+		return err
+	}
+	return notifyReporterThroughTask(ctx, db, actor, projectID, queryID, replyID, body)
+}
+
+// notifyReporterThroughTask tells the person who asked a query about a string that it was answered,
+// when they cannot open the project: someone in a vendor team, or given a task outside their teams.
+// They read the answer on the string, in the editor of their open task, so the notification is about
+// that task, and nobody is told once the task has ended. Keep in step with
+// notifyReporterThroughTask in the web app's issue-notification-service.ts, which tells them of the
+// agent's answers.
+func notifyReporterThroughTask(ctx context.Context, db contenteditor.DB, actor Actor, projectID, queryID, replyID, body string) error {
+	var title, reporter, keyID, locale string
+	err := db.QueryRow(ctx, `
+        select i.title, i.reporter_user_id::text, i.translation_key_id::text, i.target_locale
+        from issue_sheet_issues i
+        join organization_memberships m on m.organization_id = i.organization_id and m.user_id = i.reporter_user_id
+        where i.organization_id = $1 and i.project_id = $2 and i.id = $3
+            and i.translation_key_id is not null and i.target_locale is not null
+            and `+contenteditor.ActiveOrgMembershipSQL,
+		actor.OrganizationID, projectID, queryID).Scan(&title, &reporter, &keyID, &locale)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && reporter == actor.UserID) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	opensProject, err := contenteditor.UserHasIssueProjectAccess(ctx, db, actor.OrganizationID, projectID, reporter)
+	if err != nil || opensProject {
+		return err
+	}
+	var taskID string
+	err = db.QueryRow(ctx, taskaudience.OwnedFileTaskOfKeySQL(),
+		actor.OrganizationID, projectID, reporter, locale, keyID).Scan(&taskID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	payload := replyPayload(title, projectID, replyID, body)
+	payload["queryId"] = queryID
+	payload["translationKeyId"] = keyID
+	payload["targetLocale"] = locale
+	return Send(ctx, db, []Notification{{
+		OrganizationID: actor.OrganizationID, ProjectID: projectID, JobID: taskID,
+		RecipientID: reporter, Type: "query_answered", ActorUserID: actor.UserID,
+		Payload: payload, DedupeKey: strings.Join([]string{"query_answered", replyID, reporter}, ":"),
+	}})
 }
 
 func replyPayload(title, projectID, replyID, body string) map[string]any {

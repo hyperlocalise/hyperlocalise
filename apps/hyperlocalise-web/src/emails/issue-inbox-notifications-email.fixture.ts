@@ -76,6 +76,20 @@ export const assigneeChangedNotification: EmailNotificationItem = {
   actionHref: `${emailStoryInboxUrl}/notifications/notif_assignee_changed_1`,
 };
 
+export const queryAnsweredNotification: EmailNotificationItem = {
+  id: "notif_query_answered_1",
+  type: "query_answered",
+  subjectKind: "job",
+  groupKey: "query:query_1",
+  issueId: null,
+  issueLabel: "Query",
+  issueTitle: "Is “Save” a verb here, or the name of the plan?",
+  actorName: "Mina Chen",
+  actorInitials: "MC",
+  actionHref: `${emailStoryInboxUrl}/notifications/notif_query_answered_1`,
+  excerpt: "It's the verb. The button saves the draft and keeps the page open.",
+};
+
 export const digestSameIssueNotifications: EmailNotificationItem[] = [
   commentNotification,
   assignedNotification,

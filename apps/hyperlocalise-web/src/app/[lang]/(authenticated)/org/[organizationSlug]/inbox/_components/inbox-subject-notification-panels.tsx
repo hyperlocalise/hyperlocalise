@@ -17,10 +17,10 @@ import { createElement, type ReactNode } from "react";
 import { ArrowRightIcon, ChatTextIcon } from "@phosphor-icons/react/ssr";
 import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
-import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
+import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
@@ -100,6 +100,8 @@ function jobPrimaryActionMessage(type: InboxIssueNotification["type"]): MessageD
     case "job_available":
     case "job_unclaimed":
       return messages.claimTask;
+    case "query_answered":
+      return messages.openString;
     default:
       return messages.openTask;
   }
@@ -150,11 +152,13 @@ export function InboxJobNotificationPanel({
   const statusLabel =
     notification.type === "job_overdue" && due?.isOverdue ? due.label : visual.typeIconLabel;
   const taskHref = notification.jobId
-    ? buildProjectPath(
+    ? taskNotificationPath({
         organizationSlug,
-        notification.projectId,
-        `jobs/${encodeURIComponent(notification.jobId)}`,
-      )
+        projectId: notification.projectId,
+        jobId: notification.jobId,
+        type: notification.type,
+        payload: notification.payload,
+      })
     : null;
 
   return (
