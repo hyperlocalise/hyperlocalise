@@ -6,7 +6,9 @@
 // null: the stack has no mock for the service yet. A call gets an error and a log line instead of
 // reaching the real service.
 export const ROUTES = {
+  // Crowdin's API, and its OAuth server.
   "api.crowdin.com": "http://crowdin-mock:4051",
+  "accounts.crowdin.com": "http://crowdin-mock:4051",
   // What tests save as a connection's base URL, so they never name the real service.
   "api.crowdin-mock.test": "http://crowdin-mock:4051",
   // What go-svc calls as its AI gateway.
