@@ -36,7 +36,7 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { contentEditorAgentContextMessages as messages } from "./content-editor-agent-context.messages";
 import { useDetailsHeadingTag } from "./content-editor-details-sections";
-import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
+import { ExpandableContent } from "@/components/ui/expandable-content";
 import type { AgentContextAnswer } from "./split-agent-context";
 
 type AgentContextIntelligence = Pick<
@@ -66,13 +66,13 @@ function WholeAnswer({
   const intl = useIntl();
   return agentContext?.trim() ? (
     <>
-      <ContentEditorExpandableContent>
+      <ExpandableContent>
         <MarkdownContent
           value={agentContext}
           contentClassName="wrap-anywhere px-0 py-0 text-sm leading-relaxed text-foreground"
           ariaLabel={intl.formatMessage(contentEditorIntelligencePanelMessages.agentContextAria)}
         />
-      </ContentEditorExpandableContent>
+      </ExpandableContent>
       <TranslationIntent intent={intent} />
     </>
   ) : null;

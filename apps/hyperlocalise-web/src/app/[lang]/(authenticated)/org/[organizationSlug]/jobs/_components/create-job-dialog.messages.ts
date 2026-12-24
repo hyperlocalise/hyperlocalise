@@ -25,6 +25,26 @@ export const createJobDialogMessages = defineMessages({
     id: "/e6ibZCuf5",
     description: "Create job dialog accessible description",
   },
+  expandedTitle: {
+    defaultMessage: "New job · Context for translators",
+    id: "q4fRT6n4H5",
+    description: "Create job dialog title while the context fills the dialog",
+  },
+  expandDescription: {
+    defaultMessage: "Expand",
+    id: "NMoTXSMYOX",
+    description: "Button that lets the job context fill the whole dialog",
+  },
+  backToJob: {
+    defaultMessage: "Back to the job",
+    id: "I3dvv9J5bg",
+    description: "Button that leaves the large job context and shows the job's other fields again",
+  },
+  descriptionTooLongHint: {
+    defaultMessage: "Shorten the context to {max, number} characters",
+    id: "H1aQEh6R+b",
+    description: "Footer hint when the job context is over the limit",
+  },
   titleLabel: {
     defaultMessage: "Title",
     id: "vGwY2igpU6",
