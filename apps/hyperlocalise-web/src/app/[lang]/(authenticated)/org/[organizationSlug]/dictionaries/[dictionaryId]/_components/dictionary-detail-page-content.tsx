@@ -15,7 +15,6 @@
 import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useId, useMemo, useState } from "react";
 import {
   ArchiveIcon,
@@ -81,6 +80,7 @@ import {
 } from "../store/dictionary-detail-store-context";
 import { DictionaryActivitySheet } from "./dictionary-activity-sheet";
 import { DictionaryAddManyDialog } from "./dictionary-add-many-dialog";
+import { DictionaryDeleteDialog } from "./dictionary-delete-dialog";
 import { dictionaryDetailMessages as messages } from "./dictionary-detail-page-content.messages";
 import { DictionaryEditDetailsDialog } from "./dictionary-edit-details-dialog";
 import { DictionaryImportDialog } from "./dictionary-import-dialog";
@@ -965,19 +965,28 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               onDismiss={() => store.dismissImportResult()}
             />
           ) : null}
-          <ConfirmDialog
+          <DictionaryDeleteDialog
             open={store.dialog === "delete"}
             onOpenChange={(open) => store.setDialogOpen("delete", open)}
-            title={<FormattedMessage {...messages.confirmDeleteDictionaryTitle} />}
-            description={intl.formatMessage(messages.confirmDeleteDictionaryDescription, {
-              dictionaryName: dictionary.name,
-            })}
-            cancelLabel={<FormattedMessage {...messages.cancel} />}
-            confirmLabel={<FormattedMessage {...messages.deleteDictionary} />}
-            icon={TrashIcon}
-            destructive
-            pending={deleteDictionary.isPending}
-            onConfirm={() => deleteDictionary.mutate()}
+            dictionaryName={dictionary.name}
+            wordCount={dictionary.wordCount}
+            status={status}
+            projects={
+              projectsQuery.isSuccess
+                ? projects.map((project) => project.projectName)
+                : projectsQuery.isError
+                  ? "failed"
+                  : "loading"
+            }
+            archiving={updateDictionary.isPending}
+            deleting={deleteDictionary.isPending}
+            // A press that lands while the dialog fades out must not run anything.
+            onArchive={() => {
+              if (store.dialog === "delete") updateDictionary.mutate({ status: "archived" });
+            }}
+            onDelete={() => {
+              if (store.dialog === "delete") deleteDictionary.mutate();
+            }}
           />
         </>
       ) : null}
