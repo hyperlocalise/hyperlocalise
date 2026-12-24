@@ -66,8 +66,18 @@ export function useWorkspaceSavedViews<TState>({
 
   const change = (update: (views: SavedViewRecord[]) => SavedViewRecord[]) =>
     queryClient.setQueryData<SavedViewRecord[]>(queryKey, (views) => views && update(views));
+  /** Changes the views before the server answers, and returns them as they were. */
+  const changeEarly = (update: (views: SavedViewRecord[]) => SavedViewRecord[]) => {
+    const before = queryClient.getQueryData<SavedViewRecord[]>(queryKey);
+    change(update);
+    return before;
+  };
   // A failed change can mean that another tab changed the views, so read them again.
   const readAgain = () => void queryClient.invalidateQueries({ queryKey });
+  const undoChange = (before: SavedViewRecord[] | undefined) => {
+    if (before) queryClient.setQueryData(queryKey, before);
+    readAgain();
+  };
 
   const create = useMutation({
     mutationFn: (body: Pick<SavedViewCreateBody, "name" | "state">) =>
@@ -84,22 +94,22 @@ export function useWorkspaceSavedViews<TState>({
       client.savedView.update(organizationSlug, viewId, body),
     // Shown right away, so the old name doesn't flash after a rename.
     onMutate: ({ viewId, body }) =>
-      void change((views) =>
+      changeEarly((views) =>
         views.map((view) => (view.id === viewId ? { ...view, ...body } : view)),
       ),
     onSuccess: (view, { body }) => {
       change((views) => views.map((item) => (item.id === view.id ? view : item)));
       if (body.state) toast.success(intl.formatMessage(messages.updated, { name: view.name }));
     },
-    onError: (error) => {
+    onError: (error, _, before) => {
       toast.error(intl.formatMessage(saveErrorMessage(error)));
-      readAgain();
+      undoChange(before);
     },
   });
 
   const remove = useMutation({
     mutationFn: (view: SavedViewRecord) => client.savedView.delete(organizationSlug, view.id),
-    onMutate: ({ id }) => void change((views) => views.filter((view) => view.id !== id)),
+    onMutate: ({ id }) => changeEarly((views) => views.filter((view) => view.id !== id)),
     onSuccess: (_, { name, state: deleted }) => {
       toast(intl.formatMessage(messages.deleted, { name }), {
         action: {
@@ -108,9 +118,9 @@ export function useWorkspaceSavedViews<TState>({
         },
       });
     },
-    onError: () => {
+    onError: (_error, _view, before) => {
       toast.error(intl.formatMessage(messages.deleteFailed));
-      readAgain();
+      undoChange(before);
     },
   });
 

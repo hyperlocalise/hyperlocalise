@@ -84,6 +84,7 @@ import { emulatorAccessToken } from "../helpers/session-cookie";
 import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
+const VISIBLE = { state: "visible", timeout: UI_TIMEOUT_MS } as const;
 /** Several people sign in in turn. */
 const TEST_TIMEOUT_MS = 300_000;
 
