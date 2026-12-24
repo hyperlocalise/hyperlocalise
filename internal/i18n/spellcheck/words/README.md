@@ -16,6 +16,7 @@ does not accept those.
   and a word that is in the source text is accepted already.
 - Write a word in lower case, unless it always has capitals. A lower-case word
   is accepted with capitals too.
+- `sr.txt` has each word in Cyrillic and in Latin letters.
 - List each form of a word that inflects: only Korean, Malay and Indonesian
   endings are found by a rule.
 - Korean: write the word without a particle. Spell check accepts it with every

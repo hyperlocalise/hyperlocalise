@@ -27,7 +27,7 @@ import {
 
 describe("locales", () => {
   it("exposes common locales with language-only English first", () => {
-    expect(COMMON_LOCALES).toHaveLength(44);
+    expect(COMMON_LOCALES).toHaveLength(57);
     expect(COMMON_LOCALES[0]).toBe("en");
     expect(COMMON_LOCALES).toContain("en-US");
     expect(COMMON_LOCALES).toContain("zh-TW");
