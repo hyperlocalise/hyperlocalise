@@ -163,12 +163,12 @@ function ActivityRow({
         </Box>
         {trailing ? (
           <Text
+            lineClamp={1}
             tagName="span"
             size="xsmall"
             tone="subtle"
             numeric="tabular"
             flexSize="fixed"
-            className="whitespace-nowrap"
           >
             {trailing}
           </Text>

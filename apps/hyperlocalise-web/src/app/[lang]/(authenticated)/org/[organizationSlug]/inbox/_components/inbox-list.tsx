@@ -621,9 +621,11 @@ export const InboxList = memo(function InboxList({
           {isLoading ? (
             <ConversationListSkeleton />
           ) : isError ? (
-            <TypographyMuted className="px-3 py-4">
-              <FormattedMessage {...inboxNotificationsMessages.loadError} />
-            </TypographyMuted>
+            <Box paddingX="1.5u" paddingY="2u">
+              <TypographyMuted>
+                <FormattedMessage {...inboxNotificationsMessages.loadError} />
+              </TypographyMuted>
+            </Box>
           ) : items.length === 0 && !isComposingNew ? (
             <Box
               display="flex"
@@ -974,7 +976,6 @@ function InboxListItemAvatar({
 function InboxListItemContent({
   title,
   subtitle,
-  subtitleClassName,
   chips,
   footer,
   timestamp,
@@ -985,7 +986,6 @@ function InboxListItemContent({
 }: {
   title: ReactNode;
   subtitle: ReactNode;
-  subtitleClassName?: string;
   /** Small pills shown before the subtitle, such as the task's languages. */
   chips?: ReactNode;
   footer?: ReactNode;
@@ -1015,7 +1015,7 @@ function InboxListItemContent({
       </Row>
       <Box display="flex" minWidth="0" alignY="center" spacing="1u" paddingTop="0.25u">
         {chips}
-        <TypographyMuted className={cn("min-w-0", subtitleClassName)} lineClamp={1}>
+        <TypographyMuted minWidth="0" lineClamp={1}>
           {subtitle}
         </TypographyMuted>
       </Box>

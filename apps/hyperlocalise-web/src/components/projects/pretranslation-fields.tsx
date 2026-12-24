@@ -183,9 +183,11 @@ function Row({
         <label htmlFor={id} className="text-sm font-medium">
           {label}
         </label>
-        <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
-          {description}
-        </TypographyP>
+        <Box paddingTop="0.5u">
+          <TypographyP maxWidth="42rem" size="small" tone="subtle">
+            {description}
+          </TypographyP>
+        </Box>
       </Box>
       {children}
     </Box>

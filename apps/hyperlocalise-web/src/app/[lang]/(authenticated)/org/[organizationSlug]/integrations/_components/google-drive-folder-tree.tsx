@@ -578,9 +578,11 @@ export function GoogleDriveFolderTree({
             node.children.length > 0 ? (
               renderTree(node.children, pathLabel, isSelected)
             ) : (
-              <TypographyP size="small" tone="subtle" className="py-1 ps-12">
-                <FormattedMessage {...googleDriveFolderManagementMessages.emptyChildFolders} />
-              </TypographyP>
+              <Box paddingY="0.5u" paddingStart="6u">
+                <TypographyP size="small" tone="subtle">
+                  <FormattedMessage {...googleDriveFolderManagementMessages.emptyChildFolders} />
+                </TypographyP>
+              </Box>
             )
           ) : null}
         </Box>

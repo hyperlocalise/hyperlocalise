@@ -210,7 +210,7 @@ export function TmImportHistory({
                   >
                     <Rows spacing="0.5u" minWidth="0">
                       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                        <TypographyP className="truncate" weight="medium">
+                        <TypographyP lineClamp={1} weight="medium">
                           {filename ||
                             (attempt.operation === "export"
                               ? intl.formatMessage(messages.unnamedExport, {

@@ -51,16 +51,12 @@ export function OverviewGreeting({ adaptive }: { adaptive: OverviewAdaptiveState
       className="@container pointer-events-none absolute inset-x-0 bottom-full"
     >
       <div className="absolute end-44 bottom-0 hidden animate-in items-end gap-2 duration-enter ease-out-quint fade-in-0 @4xl:flex">
-        <Text
-          tagName="span"
-          size="small"
-          weight="medium"
-          lang={greeting.locale}
-          dir="auto"
-          className="mb-3.5 rounded-xl rounded-ee-xs bg-muted px-2.5 py-0.5 whitespace-nowrap"
-        >
-          {greeting.text}
-        </Text>
+        {/* oxlint-disable-next-line hyperlocalise/no-raw-html -- a speech bubble, with its own shape */}
+        <span className="mb-3.5 flex rounded-xl rounded-ee-xs bg-muted px-2.5 py-0.5 whitespace-nowrap">
+          <Text tagName="span" size="small" weight="medium" lang={greeting.locale} dir="auto">
+            {greeting.text}
+          </Text>
+        </span>
         <svg
           viewBox="4 2 72 74"
           aria-hidden="true"
