@@ -195,9 +195,11 @@ describe("getCustomerIoDesignStudioTranslation", () => {
 
 describe("createCustomerIoDesignStudioTranslation", () => {
   it("posts the language so content inherits the default", async () => {
-    const fetchImpl = vi.fn<typeof fetch>(async () => jsonResponse({}, 201));
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
+      jsonResponse({ email_translation: { language: "zh-cn" } }, 201),
+    );
 
-    await createCustomerIoDesignStudioTranslation({
+    const saved = await createCustomerIoDesignStudioTranslation({
       apiKey: "key",
       region: "us",
       emailId: "email-id",
@@ -205,6 +207,8 @@ describe("createCustomerIoDesignStudioTranslation", () => {
       fetchImpl,
     });
 
+    // Customer.io saves languages in lower case, and finds them only like that.
+    expect(saved).toBe("zh-cn");
     expect(fetchImpl).toHaveBeenCalledWith(
       "https://api.customer.io/v1/design_studio/emails/email-id/languages",
       expect.objectContaining({

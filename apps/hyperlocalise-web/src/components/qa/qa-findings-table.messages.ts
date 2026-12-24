@@ -15,6 +15,17 @@
 import { defineMessages } from "react-intl";
 
 export const qaFindingsTableMessages = defineMessages({
+  linearIssueBadge: {
+    defaultMessage: "Linear {identifier}",
+    id: "PyUmYM5WEA",
+    description:
+      "Badge on a QA finding that was sent to Linear, with the number of its issue there",
+  },
+  linearIssue: {
+    defaultMessage: "Linear issue",
+    id: "s+yC80PD+i",
+    description: "Label in a QA finding's details before the link to its issue in Linear",
+  },
   project: {
     defaultMessage: "Project",
     id: "gIYL8jZILC",

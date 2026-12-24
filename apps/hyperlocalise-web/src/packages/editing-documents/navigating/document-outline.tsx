@@ -20,7 +20,9 @@ import { useIntl } from "react-intl";
 import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { cn } from "@/lib/primitives/cn";
 import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -199,51 +201,61 @@ export function DocumentEditorOutline({
       </ol>
       {open ? (
         <div
-          className="absolute end-full top-0 z-30 me-1 max-h-[70vh] w-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-floating"
+          className="absolute end-full top-0 z-30 me-1 flex max-h-[70vh] w-64 flex-col rounded-xl border border-border bg-popover text-popover-foreground shadow-floating"
           role="presentation"
         >
-          <List spacing="0">
-            {outline.map((entry) => {
-              const active = entry.pos === activePos;
-              return (
-                <li key={entry.pos} className={INDENT_BY_LEVEL[entry.level] ?? "ps-6"}>
-                  <button
-                    type="button"
-                    tabIndex={-1}
-                    className={cn(
-                      "flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm transition-colors",
-                      active
-                        ? "bg-muted font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
-                      hoveredPos === entry.pos && !active && "bg-accent-muted text-foreground",
-                    )}
-                    onMouseEnter={() => setHoveredPos(entry.pos)}
-                    onClick={() => scrollTo(entry.pos)}
-                  >
-                    <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-                      {entry.text}
-                    </Text>
-                    {entry.flagged ? (
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <span className="size-1.5 shrink-0 rounded-full bg-warning-solid" />
-                          }
+          <ScrollArea frame="inherit" overscroll="contain" tabStop={false}>
+            <Box padding="1u">
+              <List spacing="0">
+                {outline.map((entry) => {
+                  const active = entry.pos === activePos;
+                  return (
+                    <li key={entry.pos} className={INDENT_BY_LEVEL[entry.level] ?? "ps-6"}>
+                      <button
+                        type="button"
+                        tabIndex={-1}
+                        className={cn(
+                          "flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm transition-colors",
+                          active
+                            ? "bg-muted font-medium text-foreground"
+                            : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
+                          hoveredPos === entry.pos && !active && "bg-accent-muted text-foreground",
+                        )}
+                        onMouseEnter={() => setHoveredPos(entry.pos)}
+                        onClick={() => scrollTo(entry.pos)}
+                      >
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          flexSize="grow"
+                          lineClamp={1}
+                          size="inherit"
                         >
-                          <VisuallyHidden>
-                            {intl.formatMessage(messages.outlineUntranslated)}
-                          </VisuallyHidden>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          {intl.formatMessage(messages.outlineUntranslated)}
-                        </TooltipContent>
-                      </Tooltip>
-                    ) : null}
-                  </button>
-                </li>
-              );
-            })}
-          </List>
+                          {entry.text}
+                        </Text>
+                        {entry.flagged ? (
+                          <Tooltip>
+                            <TooltipTrigger
+                              render={
+                                <span className="size-1.5 shrink-0 rounded-full bg-warning-solid" />
+                              }
+                            >
+                              <VisuallyHidden>
+                                {intl.formatMessage(messages.outlineUntranslated)}
+                              </VisuallyHidden>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              {intl.formatMessage(messages.outlineUntranslated)}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : null}
+                      </button>
+                    </li>
+                  );
+                })}
+              </List>
+            </Box>
+          </ScrollArea>
         </div>
       ) : null}
     </nav>

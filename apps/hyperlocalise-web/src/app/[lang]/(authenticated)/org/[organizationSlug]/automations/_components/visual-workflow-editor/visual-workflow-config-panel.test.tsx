@@ -12,6 +12,7 @@
  */
 // @vitest-environment happy-dom
 
+import type { MachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
@@ -43,7 +44,7 @@ const resourceOptionsMock = vi.hoisted(() => ({
     provider: string;
     defaultModel: string;
   }[],
-  machineTranslationEngines: [] as { provider: "lara"; id: "lara" | "lara-think-low" }[],
+  machineTranslationEngines: [] as MachineTranslationChoice[],
   defaultTranslationChoice: null as ModelChoice | null,
   repositories: [{ id: "repo-1", fullName: "acme/web", enabled: true, archived: false }],
   gitlabProjects: [{ id: 42, pathWithNamespace: "acme/platform" }],
@@ -107,6 +108,7 @@ vi.mock("./visual-workflow-resource-options", () => ({
     modelKeys: resourceOptionsMock.modelKeys,
     defaultModelKey: resourceOptionsMock.modelKeys[0] ?? null,
     machineTranslationEngines: resourceOptionsMock.machineTranslationEngines,
+    machineTranslationEnginesKnown: true,
     defaultTranslationChoice: resourceOptionsMock.defaultTranslationChoice,
     modelKeysLoading: false,
     modelKeysKnown: true,
@@ -2623,15 +2625,26 @@ describe("AI translate model", () => {
     expect(screen.queryByText(/key was removed/)).not.toBeInTheDocument();
   });
 
+  it("offers DeepL on the workspace's key, and says when the key is gone", async () => {
+    const deepl = { source: "byok", provider: "deepl", id: "deepl" } as const;
+    resourceOptionsMock.machineTranslationEngines = [deepl];
+    const user = userEvent.setup();
+    const onChangeConfig = renderStepPanel(aiTranslate());
+    await user.click(document.getElementById("vw-machine-translate-model")!);
+    await user.click(await screen.findByRole("option", { name: "DeepL · Machine translation" }));
+    expect(onChangeConfig).toHaveBeenLastCalledWith(expect.objectContaining({ model: deepl }));
+
+    resourceOptionsMock.machineTranslationEngines = [];
+    renderStepPanel(aiTranslate(deepl));
+    expect(screen.getByText(/The DeepL key was removed/)).toBeInTheDocument();
+  });
+
   describe("with Lara", () => {
     const lara = { source: "managed", provider: "lara", id: "lara" } as const;
     const picker = () => document.getElementById("vw-machine-translate-model")!;
 
     beforeEach(() => {
-      resourceOptionsMock.machineTranslationEngines = [
-        { provider: "lara", id: "lara" },
-        { provider: "lara", id: "lara-think-low" },
-      ];
+      resourceOptionsMock.machineTranslationEngines = [lara, { ...lara, id: "lara-think-low" }];
     });
     afterEach(() => {
       resourceOptionsMock.machineTranslationEngines = [];

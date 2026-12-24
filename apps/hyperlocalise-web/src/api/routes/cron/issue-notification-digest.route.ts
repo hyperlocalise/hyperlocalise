@@ -15,6 +15,7 @@ import { Hono } from "hono";
 import { verifyCronRequest } from "@/api/routes/cron/cron-auth";
 import { createLogger } from "@/lib/log";
 import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
+import { runApprovalReminderSweep } from "@/lib/visual-workflows/human-approval-notifications";
 import {
   runJobDueReminderSweep,
   runUnclaimedTaskSweep,
@@ -47,8 +48,9 @@ export function createIssueNotificationDigestRoutes() {
     // Reminders first so they can go out in this tick's digest.
     const dueReminders = await runJobDueReminderSweep();
     const unclaimedReminders = await runUnclaimedTaskSweep();
+    const approvalReminders = await runApprovalReminderSweep();
     const digest = await issueNotificationEmailService.runDigestTick();
-    const results = { ...digest, dueReminders, unclaimedReminders };
+    const results = { ...digest, dueReminders, unclaimedReminders, approvalReminders };
     logger.info(results, "cron tick completed");
     return c.json({ results }, 200);
   });

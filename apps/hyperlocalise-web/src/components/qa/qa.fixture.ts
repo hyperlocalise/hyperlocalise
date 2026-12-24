@@ -250,6 +250,7 @@ export const qaLinkedFinding = finding({
   sourceText: "Ship <b>faster</b>",
   targetText: "Schneller liefern",
   issueIdentifier: "WEB-14",
+  linearIssue: { identifier: "ENG-7", url: "https://linear.app/i/ENG-7" },
 });
 
 export const qaRecheckFinding = finding({

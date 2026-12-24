@@ -326,8 +326,7 @@ describe("AI provider keys", () => {
     const text = uniqueText();
     const job = await translateString(workspace, text);
     expect(job.status).toBe("failed");
-    // The AI mock's words, as OpenAI puts them.
-    expect(job.lastError).toContain("Incorrect API key provided");
+    expect(job.lastError).toMatch(/refused this workspace's API key/i);
     await expectAllRequests(text, refused);
 
     const fileText = uniqueText();

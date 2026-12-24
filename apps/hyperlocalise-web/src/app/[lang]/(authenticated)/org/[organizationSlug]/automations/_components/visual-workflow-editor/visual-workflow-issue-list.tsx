@@ -25,6 +25,7 @@ import { Box } from "@/components/ui/layout/box";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text, Title } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -327,65 +328,69 @@ export function VisualWorkflowSetupChecklist({
     <section
       data-testid="visual-workflow-validation-issues"
       aria-labelledby="vw-setup-checklist-title"
-      className="flex max-h-[45%] shrink-0 flex-col gap-2 overflow-y-auto border-b border-border px-4 py-3"
+      className="flex max-h-[45%] shrink-0 flex-col border-b border-border"
     >
-      <Rows spacing="0.25u">
-        <Title tagName="h2" id="vw-setup-checklist-title" typographyRole="group-title">
-          <FormattedMessage {...messages.setupChecklistTitle} />
-        </Title>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.setupChecklistHint} values={{ count: stops.length }} />
-        </Text>
-      </Rows>
-      <List spacing="0.5u">
-        {stops.map((stop) => {
-          const lines = stop.issues.map((issue) => (
-            <Text tagName="span" key={issueKey(issue)} display="block" size="inherit">
-              {issueText(intl, issue, stop.node)}
+      <ScrollArea>
+        <Box display="flex" flexDirection="column" spacing="1u" paddingX="2u" paddingY="1.5u">
+          <Rows spacing="0.25u">
+            <Title tagName="h2" id="vw-setup-checklist-title" typographyRole="group-title">
+              <FormattedMessage {...messages.setupChecklistTitle} />
+            </Title>
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.setupChecklistHint} values={{ count: stops.length }} />
             </Text>
-          ));
-          return (
-            <ListItem key={stop.key}>
-              {stop.node ? (
-                <button
-                  type="button"
-                  className="flex w-full items-start gap-2 rounded-lg border border-border px-3 py-2 text-start text-sm hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none"
-                  onClick={() => onSelectNode(stop.node!.id)}
-                >
-                  <StatusDot tone="destructive" appearance="ring" align="text" />
-                  <Rows tagName="span" spacing="0" minWidth="0">
-                    <Text tagName="span" weight="medium" size="inherit">
-                      {intl.formatMessage(
-                        visualWorkflowNodeTitleMessage(stop.node.data.catalogType),
-                      )}
-                    </Text>
-                    <Text tagName="span" size="xsmall" tone="subtle">
-                      {lines}
-                    </Text>
-                  </Rows>
-                </button>
-              ) : (
-                <Box
-                  tagName="p"
-                  display="flex"
-                  alignY="start"
-                  spacing="1u"
-                  borderRadius="medium"
-                  border="standard"
-                  paddingX="1.5u"
-                  paddingY="1u"
-                  textSize="small"
-                >
-                  <StatusDot tone="destructive" appearance="ring" align="text" />
-                  <Text tagName="span" size="xsmall" tone="subtle">
-                    {lines}
-                  </Text>
-                </Box>
-              )}
-            </ListItem>
-          );
-        })}
-      </List>
+          </Rows>
+          <List spacing="0.5u">
+            {stops.map((stop) => {
+              const lines = stop.issues.map((issue) => (
+                <Text tagName="span" key={issueKey(issue)} display="block" size="inherit">
+                  {issueText(intl, issue, stop.node)}
+                </Text>
+              ));
+              return (
+                <ListItem key={stop.key}>
+                  {stop.node ? (
+                    <button
+                      type="button"
+                      className="flex w-full items-start gap-2 rounded-lg border border-border px-3 py-2 text-start text-sm hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none"
+                      onClick={() => onSelectNode(stop.node!.id)}
+                    >
+                      <StatusDot tone="destructive" appearance="ring" align="text" />
+                      <Rows tagName="span" spacing="0" minWidth="0">
+                        <Text tagName="span" weight="medium" size="inherit">
+                          {intl.formatMessage(
+                            visualWorkflowNodeTitleMessage(stop.node.data.catalogType),
+                          )}
+                        </Text>
+                        <Text tagName="span" size="xsmall" tone="subtle">
+                          {lines}
+                        </Text>
+                      </Rows>
+                    </button>
+                  ) : (
+                    <Box
+                      tagName="p"
+                      display="flex"
+                      alignY="start"
+                      spacing="1u"
+                      borderRadius="medium"
+                      border="standard"
+                      paddingX="1.5u"
+                      paddingY="1u"
+                      textSize="small"
+                    >
+                      <StatusDot tone="destructive" appearance="ring" align="text" />
+                      <Text tagName="span" size="xsmall" tone="subtle">
+                        {lines}
+                      </Text>
+                    </Box>
+                  )}
+                </ListItem>
+              );
+            })}
+          </List>
+        </Box>
+      </ScrollArea>
     </section>
   );
 }

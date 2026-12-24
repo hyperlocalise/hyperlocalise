@@ -61,7 +61,7 @@ Unmapped project locales are reported as unmapped and skipped on import and push
 4. Choose a **scheduled** or **manual** trigger. A schedule imports changed message actions. It does not push translations.
 5. Under **Customer.io**, set:
    - **Source locale** (usually the project source). It must be the same language as the project source locale.
-   - Optional **Broadcasts**, **Newsletters**, and **Transactional messages** to limit import. Leave all empty to discover everything. Limit by campaign in the skill when needed.
+   - Optional **Campaigns**, **Broadcasts**, **Newsletters**, and **Transactional messages** to limit import. When you choose any, only those are imported. Leave all empty to discover everything.
    - **Existing translations**: **Only empty locales** (default), **Refresh imported locales**, or **Overwrite all locales**
 6. Save the automation.
 
@@ -71,18 +71,20 @@ Customer.io is not a trigger type. Use a schedule or **Run now** for import. Use
 
 **Run now** or wait for the schedule. Import writes one source file per eligible action:
 
-- Campaign actions at `customer-io/campaigns/{campaign-slug}/{action-slug}.json`, except email actions (HTML below).
-- Broadcast actions at `customer-io/broadcasts/{broadcast-slug}/actions/{action-slug}.json`, except email actions.
-- Email actions at `customer-io/{broadcasts|campaigns|newsletters|transactional}/{slug}/{actions|contents}/{action-slug}.html`, with subject and preheader in field blocks. They open in HTML File view.
-- Newsletter content at `customer-io/newsletters/{newsletter-slug}/contents/{content-slug}.json`.
-- Transactional content at `customer-io/transactional/{message-slug}/contents/{content-slug}.json`.
-- Push, SMS (including Twilio), WhatsApp, Slack, and in-app actions at the matching `.json` paths.
+- Campaign and broadcast messages at `customer-io/{campaigns|broadcasts}/{id}/actions/{message-id}`.
+- Newsletter and transactional messages at `customer-io/{newsletters|transactional}/{id}/contents/{message-id}`.
 
-Design Studio–linked email actions import component markup, subject, and preheader from the linked Design Studio email (not only the compiled App API body) and store the Design Studio email id for push.
+Emails and in-app messages are `.html` files, with the subject and the preheader in field blocks. They open in HTML File view. Push notifications, SMS (including Twilio), WhatsApp, and Slack messages are `.json` files.
+
+Design Studio–linked email actions import component markup, subject, and preheader from the linked Design Studio email (not only the compiled App API body) and store the Design Studio email id for push. Customer.io does not say which email belongs to a message, so Hyperlocalise finds it by name, and by subject when several emails have the same name. When that is not enough, the run warns you. Give the emails different names in Customer.io.
 
 Import skips webhook actions and multilingual A/B variants. Newsletter and transactional messages with several default variants import each variant but are skipped on push, because their translations share one per-language slot.
 
-When **Create native TMS job** is enabled, the run opens a job for mapped locales that still need translation. Import does not write anything to Customer.io.
+When **Create native TMS job** is enabled, the run opens a job for mapped locales that still need translation. It opens no job when nothing changed or when a job for the same version is already there. Import does not write anything to Customer.io.
+
+Translations that a message already has in Customer.io come in as approved. A language that still holds a copy of the source text counts as not translated. **Existing translations** decides whether later edits in Customer.io replace the ones here. A text that was approved here after the edit stays.
+
+When a message changes, the next import keeps the translations of every text that stayed the same.
 
 Inspect **Run History** for imported, skipped, and failed actions, plus jobs created.
 
@@ -96,7 +98,11 @@ Push writes approved locales for actions that already have the locale configured
 
 For HTML email actions, push merges approved field blocks onto the **remote** Customer.io copy. Segments you have not approved keep their existing Customer.io text instead of reverting to source language, so a partial push does not overwrite copy teammates edited in Customer.io.
 
-Newsletter and transactional messages with several default variants are skipped on push.
+After the layout of a message has changed, its language in Customer.io no longer fits. Import the message again and approve every text. The push then writes the language again from the new message. Until then, the run skips the language and says how many texts are left.
+
+A push replaces what teammates changed in Customer.io in texts that are approved here. To keep their edits, set **Existing translations** to bring them in, and run the import first.
+
+Newsletter and transactional messages with several default variants are skipped on push, and the run says so.
 
 ## Change or remove access
 
@@ -108,6 +114,8 @@ Disconnect Customer.io from **Integrations** when this workspace should stop usi
 - Confirm each target locale exists on the message in Customer.io (except Design Studio emails, where push can create a missing language).
 - Confirm project locale tags match Customer.io locale keys or names exactly after hyphen/underscore normalization.
 - If **Push to Customer.io** or **Ingest** is missing, open a Customer.io file. Those actions stay hidden on other files. Approve at least one mapped locale, confirm you can manage automations, and wait until any in-progress push finishes.
+- If Customer.io is busy, the run tries again a few times. A message that still fails does not stop the others. Run the automation or push again later.
+- If the run says to reconnect Customer.io, the API key was changed or deleted, or it belongs to the other region. Paste a new one in **Integrations**.
 - Open **Run History** for the failed action or locale.
 
 See [Automation troubleshooting](/platform/help/automations) and [Connection troubleshooting](/platform/help/connections).

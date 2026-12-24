@@ -32,75 +32,25 @@ export function isIterableExistingTranslationPolicy(
   );
 }
 
-export type IterableLocaleTranslationPresence = {
-  hasExistingTranslation: boolean;
-  importProvenanceOnly: boolean;
-  contentHash: string | null;
-};
-
-export function iterableTranslationPresence(input: {
-  importedHash?: string;
-  translatedKeyCount: number;
-  provenances?: readonly string[];
-}): IterableLocaleTranslationPresence {
-  const hasExistingTranslation = input.translatedKeyCount > 0;
-  const provenances = [...new Set((input.provenances ?? []).filter((value) => value.trim()))];
-  return {
-    hasExistingTranslation,
-    importProvenanceOnly:
-      hasExistingTranslation &&
-      provenances.length > 0 &&
-      provenances.every((value) => value === "import"),
-    contentHash: input.importedHash ?? null,
-  };
-}
-
-export function decideIterableExistingTranslationAction(input: {
+/**
+ * Whether a push replaces the text that Iterable has in a language.
+ *
+ * A text that nobody changed since we wrote it is ours to update. One that somebody wrote or changed in
+ * Iterable is replaced only as the automation says.
+ */
+export function canReplaceIterableText(input: {
   policy: IterableExistingTranslationPolicy;
-  presence: IterableLocaleTranslationPresence;
-  incomingHash: string;
-}): "import" | "skip" {
-  if (input.policy === "overwrite_all") {
-    return "import";
+  /** Whether an earlier push wrote this language. */
+  isOurs: boolean;
+  /** Whether it still is what the last import or push saw. */
+  isUnchanged: boolean;
+}): boolean {
+  switch (input.policy) {
+    case "overwrite_all":
+      return true;
+    case "refresh_imported":
+      return input.isUnchanged;
+    case "seed_empty":
+      return input.isOurs && input.isUnchanged;
   }
-
-  if (input.policy === "seed_empty") {
-    return input.presence.hasExistingTranslation ? "skip" : "import";
-  }
-
-  if (!input.presence.hasExistingTranslation) {
-    return "import";
-  }
-
-  if (!input.presence.importProvenanceOnly) {
-    return "skip";
-  }
-
-  if (
-    input.presence.importProvenanceOnly &&
-    input.presence.contentHash != null &&
-    input.presence.contentHash !== input.incomingHash
-  ) {
-    return "import";
-  }
-
-  return "skip";
-}
-
-export function decideIterablePushLocaleAction(input: {
-  policy: IterableExistingTranslationPolicy;
-  remoteEmpty: boolean;
-  lastPushHash?: string;
-  contentHash: string;
-}): "push" | "skip" {
-  if (input.policy === "overwrite_all") {
-    return "push";
-  }
-  if (input.policy === "seed_empty") {
-    return input.remoteEmpty ? "push" : "skip";
-  }
-  if (!input.lastPushHash) {
-    return "skip";
-  }
-  return input.lastPushHash !== input.contentHash ? "push" : "skip";
 }

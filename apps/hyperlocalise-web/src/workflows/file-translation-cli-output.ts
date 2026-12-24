@@ -11,7 +11,14 @@
  * Version 2.0 or later.
  */
 
+import {
+  ownKeyMachineTranslationEngines,
+  type OwnKeyMachineTranslationProvider,
+} from "@/lib/providers/shared/model-preferences";
 import { sandboxByokProviders, type SandboxByokProvider } from "@/lib/translation/sandbox-llm";
+
+/** A provider whose key a workspace can connect. */
+export type OwnKeyProvider = SandboxByokProvider | OwnKeyMachineTranslationProvider;
 
 const EXCEL_TARGET_COLUMN_MISSING_PATTERN =
   /has no column for "([^"]+)": map one in the import settings/g;
@@ -32,10 +39,19 @@ const PROVIDER_KEY_REJECTED_PATTERN = new RegExp(
     "(?:API error: 401\\b|API key not valid)",
 );
 
+// A machine translation profile is named after its provider (`mtProfileLines`). CLIs before
+// `error.reason` only print the engine's error code, and give a key that Google refuses the code of
+// any other bad request.
+const ENGINE_KEY_REJECTED_PATTERN = new RegExp(
+  `for profile "(${ownKeyMachineTranslationEngines.map((engine) => engine.provider).join("|")})"` +
+    " \\([^)\\n]*\\): (?:mt_auth_failed\\b|[^\\n]*API key not valid)",
+);
+
 /** The provider that refused the workspace's own API key, or null when none did. */
-export function rejectedKeyProvider(output: string): SandboxByokProvider | null {
-  const match = PROVIDER_KEY_REJECTED_PATTERN.exec(output);
-  return match ? (match[1] as SandboxByokProvider) : null;
+export function rejectedKeyProvider(output: string): OwnKeyProvider | null {
+  const match =
+    PROVIDER_KEY_REJECTED_PATTERN.exec(output) ?? ENGINE_KEY_REJECTED_PATTERN.exec(output);
+  return match ? (match[1] as OwnKeyProvider) : null;
 }
 
 const CLI_ERROR_LINE_PATTERN = /error|failed|xlsx:|refus/i;

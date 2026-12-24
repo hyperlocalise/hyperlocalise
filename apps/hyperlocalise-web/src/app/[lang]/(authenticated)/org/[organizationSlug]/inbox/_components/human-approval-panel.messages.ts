@@ -55,11 +55,6 @@ export const humanApprovalPanelMessages = defineMessages({
     description: "Deadline for deciding a workflow approval request.",
     id: "jbhJ/zSXbe",
   },
-  decided: {
-    defaultMessage: "Decision: {status}",
-    description: "Final status of a workflow approval request.",
-    id: "1tmaWw5UnV",
-  },
   decisionFailed: {
     defaultMessage: "Could not save the approval decision.",
     description: "Error shown when an approval decision cannot be saved.",

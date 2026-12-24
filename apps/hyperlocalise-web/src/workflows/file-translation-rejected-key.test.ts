@@ -112,7 +112,7 @@ vi.mock("@/lib/translation/sandbox-byok", () => ({
   loadSandboxByokCredential: vi.fn(async () => sandbox.credential),
 }));
 vi.mock("@/lib/translation/lara-file-translation", () => ({
-  unsupportedLaraLocales: vi.fn(async () => sandbox.unsupported),
+  unsupportedEngineLocales: vi.fn(async () => sandbox.unsupported),
 }));
 
 /** Answers `hl run` as the CLI does: it reuses prefills, and the rest needs the model. */
@@ -599,6 +599,50 @@ describe("a file job on Lara", () => {
         laraCharacters: { lara: { "fr-FR": 10 } },
       }),
     );
+  });
+});
+
+describe("a file job on DeepL with the workspace's key", () => {
+  beforeEach(() => {
+    sandbox.credential = { managed: false, provider: "deepl", apiKey: "key:fx" };
+    sandbox.refusedBy = null;
+  });
+
+  it("holds and counts nothing of ours, and records who was paid", async () => {
+    await fileTranslationJobWorkflow(event);
+
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ laraCharacters: undefined, tokenUsage: null, failedLocales: [] }),
+    );
+    expect(recordJobGenerationProvenance).toHaveBeenCalledWith(
+      "job_1",
+      expect.objectContaining({
+        model: { provider: "deepl", model: "deepl", credentialSource: "byok" },
+        glossaries: [],
+        customInstructions: false,
+      }),
+    );
+  });
+
+  it("does not ask again for a rejected string", async () => {
+    sandbox.invalid = ["bye"];
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.runs).toHaveLength(1);
+  });
+
+  it("names DeepL and the key when it refuses the key", async () => {
+    sandbox.refusedBy = "deepl";
+    sandbox.reason = "model_auth_failed";
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow();
+
+    expect(sandbox.runs).toHaveLength(1);
+    expect(enqueueFollowUp).not.toHaveBeenCalled();
+    const [[failed]] = steps.failTranslationJobStep.mock.calls;
+    expect(failed.code).toBe("provider_key_rejected");
+    expect(failed.message).toContain("DeepL refused this workspace's API key.");
   });
 });
 

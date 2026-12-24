@@ -16,7 +16,16 @@ import { Row } from "@/components/ui/layout/row";
 
 import { ProviderLogo, type ModelProvider } from "./provider-logo";
 
-const PROVIDERS: ModelProvider[] = ["openai", "anthropic", "gemini", "groq", "mistral", "lara"];
+const PROVIDERS: ModelProvider[] = [
+  "openai",
+  "anthropic",
+  "gemini",
+  "groq",
+  "mistral",
+  "lara",
+  "deepl",
+  "google_translate",
+];
 
 const meta = {
   title: "Packages/Choosing models/Provider Logo",

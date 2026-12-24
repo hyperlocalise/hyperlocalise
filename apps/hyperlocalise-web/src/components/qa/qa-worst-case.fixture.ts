@@ -260,6 +260,10 @@ export const qaWorstCaseFindings: WorkspaceQaFinding[] = [
       "Use the approved term “Allgemeine Verkaufsbedingungen für Verbraucherinnen und Verbraucher”.",
     relatedTokens: ["Allgemeinen Geschäftsbedingungen"],
     issueIdentifier: "STOREFRONT-12841",
+    linearIssue: {
+      identifier: "LOCALIZATION-20418",
+      url: "https://linear.app/i/LOCALIZATION-20418",
+    },
   },
   {
     ...legal,

@@ -31,7 +31,10 @@ import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorAdvancedFilterMessages as filterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import {
+  contentEditorBulkBarMessages,
+  contentEditorSegmentActionsMessages,
+} from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorIntelligencePanelMessages,
@@ -54,6 +57,7 @@ import {
 } from "./content-editor-fixture";
 import type { PersonName } from "./emulator-identity";
 import { displayNameOfEmail } from "./job-page-fixture";
+import { BACKGROUND_WORK } from "./public-api";
 import { uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -716,4 +720,25 @@ export async function readStringEvents(keyId: string) {
     .from(events)
     .where(and(eq(events.targetKind, "string_segment"), eq(events.targetId, keyId)))
     .orderBy(asc(events.createdAt));
+}
+
+/** Asks for the AI suggestion of a row that is open, and uses it once it is ready. */
+export async function takeAiSuggestion(page: Page, row: Locator, expected: string) {
+  // The compact grid has no room for the suggestion: the menu item changes once it is ready.
+  for (const message of [
+    contentEditorEditorPanelMessages.generateAiSuggestion,
+    contentEditorEditorPanelMessages.useAiSuggestion,
+  ]) {
+    await row
+      .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
+      .click();
+    await page.getByRole("menuitem", { name: uiText(message) }).click({ timeout: UI_TIMEOUT_MS });
+  }
+  const translationBox = row.getByRole("textbox").first();
+  await vi.waitFor(async () => {
+    const text = await translationBox.evaluate(
+      (box) => (box as HTMLTextAreaElement).value ?? box.textContent,
+    );
+    expect(text).toBe(expected);
+  }, BACKGROUND_WORK);
 }

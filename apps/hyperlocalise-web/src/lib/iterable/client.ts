@@ -11,6 +11,11 @@
  * Version 2.0 or later.
  */
 
+import { setTimeout as sleep } from "node:timers/promises";
+
+import { isErr } from "@/lib/primitives/result/results";
+import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
+
 import {
   resolveIterableBaseUrl,
   type IterableMessageMedium,
@@ -27,6 +32,58 @@ export class IterableApiError extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+/** How often a call is tried when Iterable is busy or has an error of its own. */
+const ITERABLE_ATTEMPTS = 3;
+const ITERABLE_RETRY_DELAY_MS = 1_000;
+
+/** Iterable answers with `{ code, msg }`. */
+function readIterableErrorMessage(body: string): string {
+  const parsed = safeJsonParse(body);
+  if (isErr(parsed)) {
+    return "";
+  }
+  const message = (parsed.value as { msg?: unknown } | null)?.msg;
+  return typeof message === "string" ? message.trim() : "";
+}
+
+function toIterableApiError(status: number, body: string): IterableApiError {
+  const message = readIterableErrorMessage(body);
+  switch (status) {
+    case 400:
+      return new IterableApiError(status, "iterable_bad_request", message || "Bad request");
+    case 401:
+      return new IterableApiError(
+        status,
+        "iterable_unauthorized",
+        "Reconnect Iterable in Integrations, then try again.",
+      );
+    case 403:
+      return new IterableApiError(
+        status,
+        "iterable_forbidden",
+        "Iterable does not let this API key do that. Connect with a server-side key.",
+      );
+    case 404:
+      return new IterableApiError(status, "iterable_not_found", message || "Not found");
+    case 429:
+      return new IterableApiError(
+        status,
+        "iterable_busy",
+        "Iterable is busy. Wait a moment and try again.",
+      );
+    default:
+      return new IterableApiError(
+        status,
+        "iterable_request_failed",
+        message || `Iterable request failed (${status})`,
+      );
+  }
+}
+
+export function isIterableNotFound(error: unknown): boolean {
+  return error instanceof IterableApiError && error.status === 404;
 }
 
 /** JSON object whose sample value is `{}` (push payload, campaign id, action icon type). */
@@ -136,6 +193,9 @@ export type IterableInAppTemplateUpsert = {
   clientTemplateId: string | number;
   name: string;
   html: string;
+  inAppDisplaySettings?: IterableInAppDisplaySettings;
+  webInAppDisplaySettings?: IterableWebInAppDisplaySettings;
+  inboxMetadata?: IterableInAppInboxMetadata;
 };
 
 export type IterableInAppTemplateUpdate = {
@@ -293,7 +353,12 @@ export type IterableTemplatesByClientTemplateIdResponse = {
 
 export type IterableClient = ReturnType<typeof createIterableClient>;
 
-export function createIterableClient(input: { apiKey: string; region: IterableRegion }) {
+export function createIterableClient(input: {
+  apiKey: string;
+  region: IterableRegion;
+  retryDelayMs?: number;
+}) {
+  const retryDelayMs = input.retryDelayMs ?? ITERABLE_RETRY_DELAY_MS;
   const baseUrl = resolveIterableBaseUrl(input.region);
   const apiKey = input.apiKey.trim();
 
@@ -305,36 +370,28 @@ export function createIterableClient(input: { apiKey: string; region: IterableRe
       init?.headers instanceof Headers
         ? Object.fromEntries(init.headers.entries())
         : { ...(init?.headers as Record<string, string> | undefined) };
-    const response = await fetch(`${baseUrl}${path}`, {
-      ...init,
-      headers: {
-        "Api-Key": apiKey,
-        Accept: "application/json",
-        ...(init?.body ? { "Content-Type": "application/json" } : {}),
-        ...extraHeaders,
-      },
-    });
-    if (response.status >= 200 && response.status < 300) {
-      if (init?.parseJson === false || response.status === 204) {
-        return undefined as T;
+    const headers = {
+      "Api-Key": apiKey,
+      Accept: "application/json",
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...extraHeaders,
+    };
+    // Every write names what it changes, so a second try gives the same result.
+    for (let attempt = 1; ; attempt += 1) {
+      const response = await fetch(`${baseUrl}${path}`, { ...init, headers });
+      if (response.ok) {
+        if (init?.parseJson === false || response.status === 204) {
+          return undefined as T;
+        }
+        return (await response.json()) as T;
       }
-      return (await response.json()) as T;
+      const body = await response.text();
+      const canRetry = response.status === 429 || response.status >= 500;
+      if (!canRetry || attempt === ITERABLE_ATTEMPTS) {
+        throw toIterableApiError(response.status, body);
+      }
+      await sleep(retryDelayMs * attempt);
     }
-    const body = await response.text();
-    if (response.status === 403) {
-      throw new IterableApiError(response.status, "iterable_forbidden", body || "Forbidden");
-    }
-    if (response.status === 404) {
-      throw new IterableApiError(response.status, "iterable_not_found", body || "Not found");
-    }
-    if (response.status === 400) {
-      throw new IterableApiError(response.status, "iterable_bad_request", body || "Bad request");
-    }
-    throw new IterableApiError(
-      response.status,
-      "iterable_request_failed",
-      body || `Iterable request failed (${response.status})`,
-    );
   }
 
   async function listAllTemplates(messageMedium: IterableMessageMedium) {

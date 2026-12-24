@@ -10,19 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import type { WorkspaceAutomationRecord } from "@/lib/agents/workspace-automation-types";
 import { db, schema } from "@/lib/database/client";
-import { getLatestRepositorySourceFileVersion } from "@/lib/file-storage/records";
 import { createLogger } from "@/lib/log";
-import { waitForSourceFileVersionIngest } from "@/lib/intercom/wait-for-source-file-ingest";
+import {
+  protectPersonalizationTags,
+  saveEmailSourceFile,
+} from "@/lib/marketing-emails/source-file";
 import { isErr } from "@/lib/primitives/result/results";
 import {
   createFileTranslationJob,
   enqueueExistingFileTranslationJob,
 } from "@/lib/projects/jobs/enqueue-file-translation-job";
-import { uploadSourceFile } from "@/lib/projects/files/source-file-upload-service";
 import { createTranslationJobEventQueue } from "@/lib/workflow/queues";
 
 import {
@@ -149,76 +150,6 @@ async function loadCoveredJobs(input: { organizationId: string; projectId: strin
   }));
 }
 
-async function upsertSourceFile(input: {
-  organizationId: string;
-  project: { id: string };
-  sourcePath: string;
-  html: string;
-  hash: string;
-  sourceLocale: string;
-  workflowRunId?: string | null;
-}): Promise<string | null> {
-  const latest = await getLatestRepositorySourceFileVersion({
-    organizationId: input.organizationId,
-    projectId: input.project.id,
-    sourcePath: input.sourcePath,
-  });
-  if (latest?.sourceHash === input.hash && latest.storedFileId) {
-    if (latest.ingestState === "ingested") {
-      return latest.storedFileId;
-    }
-    if (latest.ingestState != null && latest.ingestState !== "failed") {
-      const ingest = await waitForSourceFileVersionIngest({
-        organizationId: input.organizationId,
-        sourceFileVersionId: latest.id,
-      });
-      if (ingest === "ingested") {
-        return latest.storedFileId;
-      }
-    }
-  }
-
-  const [project] = await db
-    .select()
-    .from(schema.projects)
-    .where(
-      and(
-        eq(schema.projects.id, input.project.id),
-        eq(schema.projects.organizationId, input.organizationId),
-      ),
-    )
-    .limit(1);
-  if (!project) {
-    return null;
-  }
-
-  const uploaded = await uploadSourceFile({
-    organizationId: input.organizationId,
-    project,
-    sourcePath: input.sourcePath,
-    sourceHash: input.hash,
-    sourceLocale: input.sourceLocale,
-    uploadSurface: "mailchimp_automation",
-    workflowRunId: input.workflowRunId,
-    file: {
-      filename: input.sourcePath.split("/").pop() ?? "content.html",
-      contentType: "text/html",
-      content: new TextEncoder().encode(input.html),
-    },
-  });
-  if (!uploaded.ok || uploaded.value.destination !== "native") {
-    return null;
-  }
-  const ingest = await waitForSourceFileVersionIngest({
-    organizationId: input.organizationId,
-    sourceFileVersionId: uploaded.value.file.sourceFileVersionId,
-  });
-  if (ingest !== "ingested") {
-    return null;
-  }
-  return uploaded.value.file.id;
-}
-
 type SyncState = typeof schema.mailchimpContentSyncStates.$inferSelect;
 
 async function loadSyncState(input: {
@@ -267,34 +198,6 @@ async function rememberSyncState(
       ],
       set: { ...state, updatedAt: new Date() },
     });
-}
-
-/** Makes a translation that loses a merge tag a mistake, unless people chose the file's own rules. */
-async function protectMergeTags(input: {
-  organizationId: string;
-  projectId: string;
-  sourcePath: string;
-}): Promise<void> {
-  const [project] = await db
-    .select({ patterns: schema.projects.placeholderPatterns })
-    .from(schema.projects)
-    .where(eq(schema.projects.id, input.projectId))
-    .limit(1);
-  await db
-    .update(schema.repositorySourceFiles)
-    .set({
-      placeholderPatterns: [
-        ...new Set([...(project?.patterns ?? []), MAILCHIMP_MERGE_TAG_PATTERN]),
-      ],
-    })
-    .where(
-      and(
-        eq(schema.repositorySourceFiles.organizationId, input.organizationId),
-        eq(schema.repositorySourceFiles.projectId, input.projectId),
-        eq(schema.repositorySourceFiles.sourcePath, input.sourcePath),
-        isNull(schema.repositorySourceFiles.placeholderPatterns),
-      ),
-    );
 }
 
 async function maybeCreateJob(input: {
@@ -405,11 +308,13 @@ async function importItem(
   // An item keeps its file when it is renamed in Mailchimp, so its translations stay with it.
   const sourcePath = inSameProject ? previous.sourcePath : buildMailchimpSourcePath(item);
 
-  const sourceFileId = await upsertSourceFile({
+  const sourceFileId = await saveEmailSourceFile({
     organizationId,
     project: { id: projectId },
     sourcePath,
-    html: envelope.html,
+    content: envelope.html,
+    contentType: "text/html",
+    uploadSurface: "mailchimp_automation",
     hash: contentHash,
     sourceLocale,
     workflowRunId: context.workflowRunId,
@@ -420,7 +325,12 @@ async function importItem(
       warning: `Could not save ${item.kind} "${item.name}" (${item.id}) as a file.`,
     };
   }
-  await protectMergeTags({ organizationId, projectId, sourcePath });
+  await protectPersonalizationTags({
+    organizationId,
+    projectId,
+    sourcePath,
+    pattern: MAILCHIMP_MERGE_TAG_PATTERN,
+  });
 
   const seed = await seedMailchimpLocaleCopies({
     client: context.client,

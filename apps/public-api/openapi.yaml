@@ -1914,7 +1914,9 @@ paths:
         `locales` defaults to all target locales and `sourcePaths` to every source file on the
         branch. `approvedOnly`, `skipUntranslatedStrings` and `skipUntranslatedFiles` work as on the
         single file download; a file skipped by `skipUntranslatedFiles`, or whose format can't skip
-        strings, is listed in `skipped`. Each file's path in the zip comes from `pathTemplate`. The
+        strings, is listed in `skipped`. Each file's path in the zip comes from `pathTemplate`. With
+        `pseudo`, the zip has pseudo-translations instead: source text with accents, brackets or
+        extra length, for testing layouts. No translation is read or saved. The
         body must be 64 KiB or smaller. Served by the files and jobs host; returns
         `503 translations_build_unavailable` when it can't be reached.
       requestBody:
@@ -4889,6 +4891,16 @@ components:
         approvedOnly: { type: boolean, default: false }
         skipUntranslatedStrings: { type: boolean, default: false }
         skipUntranslatedFiles: { type: boolean, default: false }
+        pseudo:
+          type: boolean
+          default: false
+          description: >-
+            Exports pseudo-translations instead of translations. `locales` are then pseudo-locales:
+            the source language with region `XA` (accents), `XB` (accents, repeated letters and
+            brackets), `XC` (accents and longer text) or `XD` (longer text that is easier to read).
+            Omitted uses `XC`, such as `en-XC`. A pseudo-locale that is also one of the project's
+            locales returns `400 pseudo_locale_in_project`. `approvedOnly`,
+            `skipUntranslatedStrings` and `skipUntranslatedFiles` do nothing.
         pathTemplate:
           type: string
           default: "{{target}}/{{sourcePath}}"
@@ -4899,7 +4911,7 @@ components:
             `{{androidCode}}`, `{{iosCode}}`, `{{twoLetterCode}}`, `{{underscoreLocale}}`).
     TranslationBuild:
       type: object
-      required: [id, projectId, status, branch, locales, sourcePaths, approvedOnly, skipUntranslatedStrings, skipUntranslatedFiles, pathTemplate, progress, fileCount, skipped, failures, error, createdAt, finishedAt]
+      required: [id, projectId, status, branch, locales, sourcePaths, approvedOnly, skipUntranslatedStrings, skipUntranslatedFiles, pseudo, pathTemplate, progress, fileCount, skipped, failures, error, createdAt, finishedAt]
       properties:
         id: { type: string }
         projectId: { type: string }
@@ -4915,6 +4927,9 @@ components:
         approvedOnly: { type: boolean }
         skipUntranslatedStrings: { type: boolean }
         skipUntranslatedFiles: { type: boolean }
+        pseudo:
+          type: boolean
+          description: Whether the files are pseudo-translations, in the pseudo-locales in `locales`.
         pathTemplate: { type: string }
         progress:
           type: object
