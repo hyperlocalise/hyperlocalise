@@ -127,6 +127,8 @@ describe("the side panels of queries and tasks", () => {
     async () => {
       const { page, project, add } = await signInWithProject();
       const translator = await add("translator", "Tessa");
+      // Added before the list opens: the app keeps the people it has loaded for 30 seconds.
+      const reviewer = await add("reviewer", "Rhea");
       const changed = await addQuery(project, { title: "Checkout total is cut off" });
       const other = await addQuery(project, { title: "Welcome line is too long" });
       const all = [changed, other];
@@ -161,7 +163,6 @@ describe("the side panels of queries and tasks", () => {
       await rowAssignee(page, translator).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 
       // Opened from there, a change that leaves the query in the list shows on its row at once.
-      const reviewer = await add("reviewer", "Rhea");
       await openFromList(page, changed);
       await assignQuery(page, reviewer);
       await page.goBack();
@@ -369,7 +370,7 @@ describe("the side panels of queries and tasks", () => {
       await switchTo(page, second);
       await openTaskFromInbox(page, project, task!, {
         typeLabel: "jobAssignedType",
-        button: "openTask",
+        button: "startTask",
       });
 
       // Someone who does not work on tasks reads who has it, and has nothing to change it with.

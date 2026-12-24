@@ -23,7 +23,7 @@ import { readAutomationRuns, waitForAutomationRuns } from "./automation-fixture"
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 
 /** The test controls of docker/zendesk-mock-e2e/server.mjs, published on the host. */
-const ZENDESK_MOCK_URL = process.env.E2E_ZENDESK_MOCK_URL ?? "http://localhost:4360";
+const ZENDESK_MOCK_URL = process.env.E2E_ZENDESK_MOCK_URL ?? "http://localhost:4370";
 
 /** The account that every OAuth client signs in to. */
 export const ZENDESK_ACCOUNT = "harbour-e2e";
