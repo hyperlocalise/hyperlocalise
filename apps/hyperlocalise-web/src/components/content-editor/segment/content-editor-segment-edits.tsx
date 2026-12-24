@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import type { CatSegmentEditResponse } from "@/lib/go-svc/go-svc-cat-segment-edit.types";
 import { cn } from "@/lib/primitives/cn";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
 
 import { contentEditorSegmentEditsMessages as messages } from "./content-editor-segment-edits.messages";
@@ -206,13 +207,20 @@ export function ContentEditorSegmentSplitDialog({
   const [choice, setChoice] = useState(() => Math.max(0, Math.floor((points.length - 1) / 2)));
   const offset = points[choice];
 
+  const choose = (event: KeyboardEvent<HTMLDivElement>, next: number) => {
+    event.preventDefault();
+    setChoice(next);
+    // Focus stays on the list, so the browser does not follow the choice for us.
+    event.currentTarget
+      .querySelectorAll('[role="option"]')
+      [next]?.scrollIntoView?.({ block: "nearest" });
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
-      event.preventDefault();
-      setChoice((current) => Math.max(0, current - 1));
+      choose(event, Math.max(0, choice - 1));
     } else if (event.key === "ArrowRight" || event.key === "ArrowDown") {
-      event.preventDefault();
-      setChoice((current) => Math.min(points.length - 1, current + 1));
+      choose(event, Math.min(points.length - 1, choice + 1));
     } else if (event.key === "Enter" && offset !== undefined && !isPending) {
       event.preventDefault();
       onSplit(offset);
@@ -244,44 +252,51 @@ export function ContentEditorSegmentSplitDialog({
             <FormattedMessage {...messages.noSplitPoints} />
           </Text>
         ) : (
-          <div
-            role="listbox"
-            tabIndex={0}
-            autoFocus
-            aria-label={intl.formatMessage(messages.splitPointsLabel)}
-            aria-activedescendant={`segment-split-piece-${choice + 1}`}
-            onKeyDown={onKeyDown}
-            className="max-h-72 overflow-y-auto rounded-md border border-border p-3 text-sm leading-7 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          >
-            {pieces.map((piece, index) => {
-              const second = index > choice;
-              return (
-                <Text tagName="span" size="inherit" key={`${index}-${points[index - 1] ?? 0}`}>
-                  {index === choice + 1 ? (
-                    <span
-                      aria-hidden
-                      className="mx-0.5 inline-block h-5 w-0.5 translate-y-1 rounded-full bg-primary"
-                    />
-                  ) : null}
-                  {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The listbox around it handles the keys. */}
-                  <span
-                    id={`segment-split-piece-${index}`}
-                    role={index > 0 ? "option" : undefined}
-                    aria-selected={index > 0 ? index === choice + 1 : undefined}
-                    onClick={index > 0 ? () => setChoice(index - 1) : undefined}
-                    className={cn(
-                      "rounded-sm whitespace-pre-wrap",
-                      index > 0 && "cursor-pointer hover:bg-accent-muted",
-                      second ? "text-foreground" : "text-muted-foreground",
-                      joined && index > 0 && "block",
-                    )}
-                  >
-                    {formatInternalMarkupForDisplay(piece)}
-                  </span>
-                </Text>
-              );
-            })}
-          </div>
+          <ScrollArea
+            frame="outline"
+            maxHeight="medium"
+            overscroll="contain"
+            list={
+              <div
+                role="listbox"
+                tabIndex={0}
+                autoFocus
+                aria-label={intl.formatMessage(messages.splitPointsLabel)}
+                aria-activedescendant={`segment-split-piece-${choice + 1}`}
+                onKeyDown={onKeyDown}
+                className="p-3 text-sm leading-7"
+              >
+                {pieces.map((piece, index) => {
+                  const second = index > choice;
+                  return (
+                    <Text tagName="span" size="inherit" key={`${index}-${points[index - 1] ?? 0}`}>
+                      {index === choice + 1 ? (
+                        <span
+                          aria-hidden
+                          className="mx-0.5 inline-block h-5 w-0.5 translate-y-1 rounded-full bg-primary"
+                        />
+                      ) : null}
+                      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The listbox around it handles the keys. */}
+                      <span
+                        id={`segment-split-piece-${index}`}
+                        role={index > 0 ? "option" : undefined}
+                        aria-selected={index > 0 ? index === choice + 1 : undefined}
+                        onClick={index > 0 ? () => setChoice(index - 1) : undefined}
+                        className={cn(
+                          "rounded-sm whitespace-pre-wrap",
+                          index > 0 && "cursor-pointer hover:bg-accent-muted",
+                          second ? "text-foreground" : "text-muted-foreground",
+                          joined && index > 0 && "block",
+                        )}
+                      >
+                        {formatInternalMarkupForDisplay(piece)}
+                      </span>
+                    </Text>
+                  );
+                })}
+              </div>
+            }
+          />
         )}
         <DialogFooter>
           <Button variant="outline" onClick={onCancel} disabled={isPending}>
