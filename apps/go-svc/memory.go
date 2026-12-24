@@ -144,6 +144,7 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("GET "+m+"/{memoryId}/entries/export", owned((*memoryAPI).exportMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries/export", owned((*memoryAPI).createMemoryExportHandler))
 	route("POST "+m+"/{memoryId}/entries/import/uploads", owned((*memoryAPI).createMemoryImportUploadHandler))
+	registerAuthenticated(mux, verifier, "POST "+m+"/{memoryId}/entries/align", api.handleWithBodyLimit(memoryAlignBodyLimit, owned((*memoryAPI).alignMemoryFilesHandler)))
 	route("POST "+m+"/{memoryId}/entries/import/from-tms", owned((*memoryAPI).importMemoryFromTMSHandler))
 	route("GET "+orgRoutePrefix+"/tms/translation-memories", bindActor(api, (*memoryAPI).listTMSMemoriesHandler))
 	route("GET "+orgRoutePrefix+"/tms/live-translation-memories", bindActor(api, (*memoryAPI).listLiveMemoriesHandler))
@@ -180,6 +181,10 @@ func (api *memoryAPI) actor(ctx context.Context, claims AuthClaims, slug string)
 }
 
 func (api *memoryAPI) handle(fn func(*http.Request, memoryActor) (any, int, error)) http.Handler {
+	return api.handleWithBodyLimit(memoryBodyLimit, fn)
+}
+
+func (api *memoryAPI) handleWithBodyLimit(bodyLimit int64, fn func(*http.Request, memoryActor) (any, int, error)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		if denyBrowserMutation(r) {
@@ -203,7 +208,7 @@ func (api *memoryAPI) handle(fn func(*http.Request, memoryActor) (any, int, erro
 			writeMemoryError(w, r, "resolve_actor", err)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, memoryBodyLimit)
+		r.Body = http.MaxBytesReader(w, r.Body, bodyLimit)
 		value, status, err := fn(r, actor)
 		if err != nil {
 			writeMemoryError(w, r, "handle", err)

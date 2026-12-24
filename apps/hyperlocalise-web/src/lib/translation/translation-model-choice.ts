@@ -30,7 +30,7 @@ export type TranslationModelChoice = LlmTranslationModelChoice | MachineTranslat
 /** The work ran into a machine translation engine that this path cannot call. It never switches to an LLM. */
 export const MACHINE_TRANSLATION_NOT_SUPPORTED = "machine_translation_not_supported" as const;
 export const MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE =
-  "Lara can't run this translation yet. Choose another model.";
+  "The translation engine can't run this translation. Choose another model.";
 export const TRANSLATION_MODEL_KEY_MISSING = "translation_model_key_missing" as const;
 
 export function translationModelMetadata(model: TranslationModelChoice): Record<string, string> {

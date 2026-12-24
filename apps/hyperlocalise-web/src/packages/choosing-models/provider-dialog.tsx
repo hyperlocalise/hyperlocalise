@@ -36,8 +36,10 @@ import { ProviderLogo, type ModelProvider } from "./provider-logo";
 export type ConnectableProvider<Id extends ModelProvider = ModelProvider> = {
   id: Id;
   name: string;
-  /** The model a new key is checked with. */
-  checkedWith: string;
+  /** The model a new key is checked with. Leave it out for a provider without models. */
+  checkedWith?: string;
+  /** Which key to use, in place of the hint about `checkedWith`. */
+  keyHelp?: string;
   /** Set once a key is saved. `keyHint` is its last few characters. */
   connection?: { keyHint?: string };
   /** The tasks that run on this key. It can't be disconnected while there are any. */
@@ -229,10 +231,13 @@ export function ProviderDialog<Id extends ModelProvider>({
                 hideLabel={t(m.hideKey)}
               />
               {failed ? (
-                <FieldError>{t(m.keyError)}</FieldError>
+                <FieldError>{t(provider.checkedWith ? m.keyError : m.keyErrorNoModel)}</FieldError>
               ) : (
                 <FieldDescription>
-                  {t(m.validationHint, { model: provider.checkedWith })}
+                  {provider.keyHelp ??
+                    (provider.checkedWith
+                      ? t(m.validationHint, { model: provider.checkedWith })
+                      : null)}
                 </FieldDescription>
               )}
             </Field>

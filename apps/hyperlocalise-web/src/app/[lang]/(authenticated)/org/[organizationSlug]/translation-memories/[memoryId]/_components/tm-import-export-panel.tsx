@@ -32,17 +32,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import type {
-  MemoryExportReviewStatus,
-  MemoryImportConflictMode,
-  MemoryImportReviewStatus,
-} from "@/lib/go-svc/go-svc-client.types";
+import type { MemoryExportReviewStatus } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import {
-  memoryImportFormatFromFilename,
-  normalizeMemoryImportUploadBytes,
-} from "@/lib/memory/decode-import-file";
 import {
   MEMORY_EXPORT_METADATA_FIELDS,
   MEMORY_IMPORT_ACCEPT,
@@ -63,11 +55,14 @@ import { tmImportAttemptsQueryKey } from "./tm-import-history";
 import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmImportExportPanelMessages as messages } from "./tm-import-export-panel.messages";
+import {
+  DEFAULT_TM_IMPORT_OPTIONS,
+  OptionToggle,
+  TmImportOptionsFields,
+} from "./tm-import-options";
+import { useTmImport } from "./use-tm-import";
 
-// Safe defaults: a file of unknown origin is reviewed before it is used, and it never
-// replaces existing entries unless the user asks. Exports hold approved entries only.
-const DEFAULT_IMPORT_REVIEW_STATUS: MemoryImportReviewStatus = "pending";
-const DEFAULT_IMPORT_CONFLICT_MODE: MemoryImportConflictMode = "add";
+// Exports hold approved entries only.
 const DEFAULT_EXPORT_REVIEW_STATUS: MemoryExportReviewStatus = "approved";
 // What TMX exports held before the choice existed. Project names are left for the user to add.
 const DEFAULT_EXPORT_METADATA: MemoryExportMetadataField[] = ["keys", "context", "author", "dates"];
@@ -93,43 +88,6 @@ const exportMetadataMessages = {
   author: messages.exportMetadataAuthor,
   dates: messages.exportMetadataDates,
 } satisfies Record<MemoryExportMetadataField, unknown>;
-
-function OptionToggle<Value extends string>({
-  label,
-  value,
-  options,
-  disabled,
-  onValueChange,
-}: {
-  label: string;
-  value: Value;
-  options: { value: Value; label: string }[];
-  disabled?: boolean;
-  onValueChange: (value: Value) => void;
-}) {
-  return (
-    <Box display="grid" spacing="1u" role="group" aria-label={label}>
-      <Text tagName="span" size="small" weight="medium" tone="content">
-        {label}
-      </Text>
-      <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-        {options.map((option) => (
-          <Button
-            key={option.value}
-            type="button"
-            size="sm"
-            variant={value === option.value ? "default" : "outline"}
-            aria-pressed={value === option.value}
-            disabled={disabled}
-            onClick={() => onValueChange(option.value)}
-          >
-            {option.label}
-          </Button>
-        ))}
-      </Row>
-    </Box>
-  );
-}
 
 /** How many entries an export would hold now, for the whole memory or one locale pair. */
 function useExportEstimate({
@@ -232,12 +190,7 @@ export function TmImportExportPanel({
   const [exportMetadata, setExportMetadata] = useState<ReadonlySet<MemoryExportMetadataField>>(
     () => new Set(DEFAULT_EXPORT_METADATA),
   );
-  const [importReviewStatus, setImportReviewStatus] = useState<MemoryImportReviewStatus>(
-    DEFAULT_IMPORT_REVIEW_STATUS,
-  );
-  const [importConflictMode, setImportConflictMode] = useState<MemoryImportConflictMode>(
-    DEFAULT_IMPORT_CONFLICT_MODE,
-  );
+  const [importOptions, setImportOptions] = useState(DEFAULT_TM_IMPORT_OPTIONS);
 
   const exportSource = exportSourceLocale.trim();
   const exportTarget = exportTargetLocale.trim();
@@ -259,98 +212,13 @@ export function TmImportExportPanel({
     enabled: exportOpen && !exportNeedsPair,
   });
 
-  // Lambda-backed import: upload the file to object storage, queue preview, then
-  // navigate to the report page. The report polls until preview completes.
-  const startImport = useMutation({
-    mutationFn: async (file: File) => {
-      const format = memoryImportFormatFromFilename(file.name);
-      if (!format) {
-        throw new Error(intl.formatMessage(messages.unsupportedImportFormat));
-      }
-      if (file.size <= 0 || file.size > MEMORY_IMPORT_MAX_BYTES) {
-        throw new Error(
-          intl.formatMessage(messages.importFileTooLarge, {
-            maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
-          }),
-        );
-      }
-      // The Lambda parses stored bytes as UTF-8, so normalize encodings
-      // (e.g. UTF-16 CSV or XML) before upload. Re-encoded CJK text can grow,
-      // so re-check the limit against the bytes actually uploaded.
-      const uploadBytes = normalizeMemoryImportUploadBytes(
-        new Uint8Array(await file.arrayBuffer()),
-        format,
-      );
-      if (uploadBytes.byteLength <= 0 || uploadBytes.byteLength > MEMORY_IMPORT_MAX_BYTES) {
-        throw new Error(
-          intl.formatMessage(messages.importFileTooLarge, {
-            maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES,
-          }),
-        );
-      }
-      let upload;
-      try {
-        upload = await goSvcClient.memory.entries.createImportUpload(organizationSlug, memoryId, {
-          format,
-          sourceFilename: file.name,
-          contentType: file.type || "application/octet-stream",
-          byteSize: uploadBytes.byteLength,
-        });
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.importFailed)), {
-          cause: error,
-        });
-      }
-      const headers = new Headers();
-      for (const [name, values] of Object.entries(upload.upload.headers)) {
-        headers.set(name, values.join(","));
-      }
-      // Fail the upload session if the PUT or the queue request fails, so a
-      // stale upload_pending attempt does not linger in import history.
-      const cancelUploadSession = () => {
-        void goSvcClient.memory.entries
-          .cancelImport(organizationSlug, memoryId, { attemptId: upload.attemptId })
-          .catch(() => undefined);
-      };
-      const uploaded = await fetch(upload.upload.url, {
-        method: upload.upload.method,
-        headers,
-        // BodyInit takes ArrayBuffer but not Uint8Array under this TS DOM lib.
-        body: uploadBytes.slice().buffer,
-      }).catch((error: unknown) => {
-        cancelUploadSession();
-        throw error;
-      });
-      if (!uploaded.ok) {
-        cancelUploadSession();
-        throw new Error(intl.formatMessage(messages.uploadFailed));
-      }
-      try {
-        // The preview counts what these options would do; applying it keeps them.
-        return await goSvcClient.memory.entries.queueImport(organizationSlug, memoryId, {
-          attemptId: upload.attemptId,
-          mode: "preview",
-          reviewStatus: importReviewStatus,
-          conflictMode: importConflictMode,
-        });
-      } catch (error) {
-        cancelUploadSession();
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.importFailed)), {
-          cause: error,
-        });
-      }
-    },
-    onSuccess: (queued) => {
+  const startImport = useTmImport({
+    organizationSlug,
+    memoryId,
+    onQueued: () => {
       setImportOpen(false);
-      void queryClient.invalidateQueries({
-        queryKey: tmImportAttemptsQueryKey(organizationSlug, memoryId),
-      });
       void onImported();
-      router.push(
-        `/org/${organizationSlug}/translation-memories/${memoryId}/imports/${queued.attemptId}`,
-      );
     },
-    onError: (error) => toast.error(error.message),
   });
 
   const exportMemory = useMutation({
@@ -414,34 +282,10 @@ export function TmImportExportPanel({
             </DialogDescription>
           </DialogHeader>
           <Box display="grid" spacing="1.5u">
-            <OptionToggle
-              label={intl.formatMessage(messages.importReviewStatusLabel)}
-              value={importReviewStatus}
+            <TmImportOptionsFields
+              value={importOptions}
               disabled={startImport.isPending}
-              onValueChange={setImportReviewStatus}
-              options={[
-                {
-                  value: "pending",
-                  label: intl.formatMessage(messages.importReviewStatusPending),
-                },
-                {
-                  value: "approved",
-                  label: intl.formatMessage(messages.importReviewStatusApproved),
-                },
-              ]}
-            />
-            <OptionToggle
-              label={intl.formatMessage(messages.importConflictModeLabel)}
-              value={importConflictMode}
-              disabled={startImport.isPending}
-              onValueChange={setImportConflictMode}
-              options={[
-                { value: "add", label: intl.formatMessage(messages.importConflictModeAdd) },
-                {
-                  value: "overwrite",
-                  label: intl.formatMessage(messages.importConflictModeOverwrite),
-                },
-              ]}
+              onValueChange={setImportOptions}
             />
             <FileDropArea
               accept={MEMORY_IMPORT_ACCEPT}
@@ -459,7 +303,7 @@ export function TmImportExportPanel({
                 />
               }
               onFiles={([file]) => {
-                if (file) startImport.mutate(file);
+                if (file) startImport.mutate({ file, ...importOptions });
               }}
             />
           </Box>

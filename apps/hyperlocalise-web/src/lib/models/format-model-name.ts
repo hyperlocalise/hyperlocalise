@@ -38,6 +38,8 @@ const NAME_WORDS: Record<string, string> = {
 /** Products whose id says more than their name does. */
 const PRODUCT_NAMES: Record<string, string> = {
   "lara-think-low": "Lara Think",
+  deepl: "DeepL",
+  "google-translate": "Google Translate",
 };
 
 /**

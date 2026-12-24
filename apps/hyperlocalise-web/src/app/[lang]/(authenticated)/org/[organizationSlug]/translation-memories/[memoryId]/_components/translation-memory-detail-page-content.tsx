@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
   ClockIcon,
+  ColumnsIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
   FolderSimpleIcon,
@@ -333,6 +334,7 @@ const TranslationMemoryDetailPageContentView = observer(
     const memory = memoryQuery.data;
     const isLiveProviderMemory = Boolean(parseLiveProviderMemoryId(memoryId));
     const canEdit = memory?.capabilities?.edit.allowed ?? false;
+    const alignHref = `/org/${organizationSlug}/translation-memories/${memoryId}/align`;
     const canReview = memory?.capabilities?.review.allowed ?? false;
     const canManageMemoryEntries = canEdit || canReview;
     const canDeleteMemory = memory?.capabilities?.delete.allowed ?? false;
@@ -469,10 +471,16 @@ const TranslationMemoryDetailPageContentView = observer(
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" minWidth="xs">
                     {canEdit ? (
-                      <DropdownMenuItem onClick={() => importActionRef.current?.()}>
-                        <UploadSimpleIcon className="size-4" />
-                        <FormattedMessage {...messages.importAction} />
-                      </DropdownMenuItem>
+                      <>
+                        <DropdownMenuItem onClick={() => importActionRef.current?.()}>
+                          <UploadSimpleIcon className="size-4" />
+                          <FormattedMessage {...messages.importAction} />
+                        </DropdownMenuItem>
+                        <DropdownMenuItem render={<OrgNavLink href={alignHref} />}>
+                          <ColumnsIcon className="size-4" />
+                          <FormattedMessage {...messages.alignAction} />
+                        </DropdownMenuItem>
+                      </>
                     ) : null}
                     <DropdownMenuItem onClick={() => exportActionRef.current?.()}>
                       <DownloadSimpleIcon className="size-4" />
@@ -567,6 +575,10 @@ const TranslationMemoryDetailPageContentView = observer(
                 >
                   <UploadSimpleIcon className="size-4" />
                   <FormattedMessage {...messages.importTmxAction} />
+                </Button>
+                <Button size="sm" variant="outline" render={<OrgNavLink href={alignHref} />}>
+                  <ColumnsIcon className="size-4" />
+                  <FormattedMessage {...messages.alignAction} />
                 </Button>
               </>
             ) : null

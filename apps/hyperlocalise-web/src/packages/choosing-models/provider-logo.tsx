@@ -19,6 +19,8 @@ const LOGOS = {
   groq: "groq.webp",
   mistral: "mistral.jpg",
   lara: "lara-logo.svg",
+  deepl: "deepl-logo.svg",
+  google_translate: "google-translate-logo.svg",
 };
 
 /** A company whose models or translation engine can be chosen. */
@@ -55,6 +57,7 @@ export function ProviderLogo({
           provider === "gemini" && "scale-[1.4]",
           // One dark color, so it needs the opposite on a dark background.
           provider === "lara" && "dark:invert",
+          provider === "deepl" && "dark:brightness-0 dark:invert",
         )}
       />
     </span>

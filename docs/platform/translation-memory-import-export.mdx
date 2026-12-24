@@ -57,6 +57,28 @@ You can upload a file when you create a workspace memory, or import into an exis
 | `unsupported_column`, `unsupported_field`, `ignored_sheet` | The file has data a translation memory does not store. The rest is imported. |
 | `missing_text`, `invalid_date`, `duplicate_external_key`, `inline_codes_removed` | One entry was skipped, or imported without that detail. |
 
+## Align files that were translated elsewhere
+
+If past translations exist only as files, such as a manual in English and in French, align the two files to turn them into memory entries.
+
+1. Open a memory you can edit, open its menu, and choose **Align files**.
+2. Add the **Source file** and the **Translated file**, and choose their languages. Each file can be up to 10 MB.
+3. For documents, choose whether a pair holds a **Paragraph** or a **Sentence**.
+4. Choose **Align files**, then check the pairs. Nothing is saved yet:
+   - Clear the checkbox of a pair you don't want.
+   - Correct the text on either side.
+   - Use **Join with the pair below** where one file splits a text that the other keeps together.
+   - Pairs marked **Check** may not belong together, or have text on one side only. They start unselected. Choose **To check** to see only those.
+5. Choose **Imported entries** and **When an entry already exists**, as for any import, then choose **Import entries**.
+6. Review the import report, and choose **Import entries** there to save them.
+
+| Files | How they are paired |
+| ----- | ------------------- |
+| DOCX, PPTX, PDF, HTML, Markdown, AsciiDoc, TXT | By order, by length, and by numbers, links and placeholders that both sides share. |
+| JSON, YAML, ARB, PO, Apple strings, Android XML, RESX, properties, TOML, PHP, Fluent, INI, CSV, TSV, XLSX, subtitles | By key. |
+
+Both files must be documents, or both must have keys. You can align up to 5,000 paragraphs or sentences per document, and 20,000 keys. An XLIFF file already holds both languages, so [import it](#import-in-platform) instead. A scanned PDF has no text to align.
+
 ## Import from a connected TMS
 
 When **Integrations** lists Crowdin, Phrase, or Smartling, you can copy a provider translation memory into a **native** workspace memory. Hyperlocalise exports TMX from the TMS and imports it at once. Unlike an uploaded file, a copy has no preview and does not wait for you to confirm.
