@@ -16,14 +16,14 @@ import { defineMessages } from "react-intl";
 
 export const dictionaryDeleteDialogMessages = defineMessages({
   title: {
-    defaultMessage: "Delete this dictionary?",
-    id: "C2iu08RHFt",
-    description: "Title of the dialog that confirms deleting a dictionary",
+    defaultMessage: "Delete {dictionaryName}?",
+    id: "j0uQ0wdCtB",
+    description: "Title of the dialog that asks before a dictionary is deleted",
   },
   deletes: {
     defaultMessage:
-      "{count, plural, =0 {This permanently deletes {dictionaryName}, which has no words.} one {This permanently deletes {dictionaryName} and its # accepted word.} other {This permanently deletes {dictionaryName} and its # accepted words.}}",
-    id: "SxcHe3p7qe",
+      "{count, plural, =0 {It has no words.} one {Its # accepted word is deleted too.} other {Its # accepted words are deleted too.}}",
+    id: "KCiVfWKf4w",
     description: "What deleting a dictionary removes. The count covers the words of every locale",
   },
   flagsAgain: {
@@ -70,21 +70,11 @@ export const dictionaryDeleteDialogMessages = defineMessages({
     description:
       "What deleting a draft or archived dictionary does, when its projects are not known",
   },
-  permanent: {
-    defaultMessage: "This can't be undone.",
-    id: "AWJf6KdKSn",
-    description: "Last sentence of the dialog that confirms deleting a dictionary",
-  },
   archiveInstead: {
     defaultMessage: "Archive instead",
     id: "Fl3JDmzEU/",
     description:
       "Button that archives the dictionary, so it can be restored, instead of deleting it",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "aKw2VjeAS4",
-    description: "Closes the dialog and keeps the dictionary as it is",
   },
   confirm: {
     defaultMessage: "Delete dictionary",

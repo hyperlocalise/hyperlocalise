@@ -974,9 +974,9 @@ describe("DictionaryDetailPageContent", () => {
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
 
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Brand names?" });
     expect(dialog).toHaveTextContent(
-      "This permanently deletes Brand names and its 201 accepted words. Spellcheck may start flagging these words again in Marketing site. This can't be undone.",
+      "Its 201 accepted words are deleted too. Spellcheck may start flagging these words again in Marketing site. You can't undo this.",
     );
 
     await user.click(within(dialog).getByRole("button", { name: "Delete dictionary" }));
@@ -1004,7 +1004,7 @@ describe("DictionaryDetailPageContent", () => {
 
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Brand names?" });
     const archive = within(dialog).getByRole("button", { name: "Archive instead" });
 
     await user.click(archive);
@@ -1017,7 +1017,7 @@ describe("DictionaryDetailPageContent", () => {
     await user.click(archive);
     await waitFor(() => {
       expect(
-        screen.queryByRole("alertdialog", { name: "Delete this dictionary?" }),
+        screen.queryByRole("alertdialog", { name: "Delete Brand names?" }),
       ).not.toBeInTheDocument();
     });
     expect(apiMocks.update).toHaveBeenLastCalledWith(
@@ -1036,7 +1036,7 @@ describe("DictionaryDetailPageContent", () => {
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
 
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Brand names?" });
     expect(dialog).toHaveTextContent("We couldn't check which projects use it.");
     expect(dialog).not.toHaveTextContent("No project uses it");
   });
@@ -1051,7 +1051,7 @@ describe("DictionaryDetailPageContent", () => {
     await user.click(await screen.findByRole("button", { name: "More actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
 
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Brand names?" });
     await user.click(within(dialog).getByRole("button", { name: "Delete dictionary" }));
 
     const failure = await within(dialog).findByRole("alert");
@@ -1060,8 +1060,6 @@ describe("DictionaryDetailPageContent", () => {
     expect(apiMocks.toastError).not.toHaveBeenCalled();
     expect(apiMocks.routerPush).not.toHaveBeenCalled();
     expect(apiMocks.toastSuccess).not.toHaveBeenCalled();
-    expect(
-      screen.getByRole("alertdialog", { name: "Delete this dictionary?" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("alertdialog", { name: "Delete Brand names?" })).toBeInTheDocument();
   });
 });

@@ -68,6 +68,7 @@ import {
   snapshotEntries,
   textField,
 } from "../helpers/translation-memory-fixture";
+import { deleteDialog } from "../helpers/delete-dialog";
 import { uiText } from "../helpers/ui-text";
 
 const createMessages = createMemoryDialogMessages;
@@ -167,17 +168,11 @@ async function readCreated(organizationId: string, name: string) {
   );
 }
 
-/** The dialog that confirms deleting a memory, and the parts of it a test uses. */
-function deleteDialog(page: Page, memoryName: string) {
-  const dialog = page.getByRole("alertdialog", {
-    name: uiText(deleteMessages.title, { memoryName }),
-    exact: true,
+function deleteMemoryDialog(page: Page, memoryName: string) {
+  return deleteDialog(page, {
+    title: uiText(deleteMessages.title, { memoryName }),
+    confirm: uiText(deleteMessages.confirm),
   });
-  return {
-    dialog,
-    name: textField(dialog, uiText(deleteMessages.confirmNameLabel, { memoryName })),
-    confirm: dialog.getByRole("button", { name: uiText(deleteMessages.confirm), exact: true }),
-  };
 }
 
 async function countProjectLinks(memoryId: string) {
@@ -390,7 +385,7 @@ describe("the translation memory library", () => {
       await openLibrary(page, slug);
       const openDelete = () =>
         chooseMenuItem(page, rowMenuButton(page, memory.name), uiText(rowMessages.delete));
-      const { dialog, name, confirm } = deleteDialog(page, memory.name);
+      const { dialog, name, confirm, cancel } = deleteMemoryDialog(page, memory.name);
       await openDelete();
       for (const text of [
         uiText(deleteMessages.description, { count: 1 }),
@@ -410,9 +405,7 @@ describe("the translation memory library", () => {
       await vi.waitFor(async () => expect(await confirm.isEnabled()).toBe(true), SAVED);
 
       // Cancel, then Export first: neither deletes.
-      await dialog
-        .getByRole("button", { name: uiText(deleteMessages.cancel), exact: true })
-        .click();
+      await cancel.click();
       await dialog.waitFor({ state: "hidden" });
       await openDelete();
       await dialog.getByText(uiText(deleteMessages.exportFirst), { exact: true }).click();
@@ -458,7 +451,7 @@ describe("the translation memory library", () => {
       );
 
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.deleteMemory));
-      const { dialog, name, confirm } = deleteDialog(page, memory.name);
+      const { dialog, name, confirm } = deleteMemoryDialog(page, memory.name);
       await dialog
         .getByText(uiText(deleteMessages.noProjects), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
