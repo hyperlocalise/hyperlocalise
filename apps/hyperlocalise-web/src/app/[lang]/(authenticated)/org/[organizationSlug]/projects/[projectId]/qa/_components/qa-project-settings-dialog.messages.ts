@@ -116,6 +116,16 @@ export const qaSettingsDialogMessages = defineMessages({
     id: "+lpW+08+KS",
     description: "Group of QA checks about spelling, glossary, punctuation and case",
   },
+  groupCustom: {
+    defaultMessage: "Your own checks",
+    id: "AaEuUcnP/3",
+    description: "Group with the QA checks that the project wrote itself",
+  },
+  finishCustomCheck: {
+    defaultMessage: "Add or cancel the open custom check first.",
+    id: "B8llUhj/DF",
+    description: "Next to the disabled save button while the form of a custom QA check is open",
+  },
   groupAi: {
     defaultMessage: "AI review",
     id: "vKG3fWW+st",
@@ -337,6 +347,12 @@ export const qaSettingsDialogMessages = defineMessages({
     defaultMessage: "The first letter's case differs from the source.",
     id: "4+39WZ0Y1Q",
     description: "One-line help for the capitalization QA check",
+  },
+  check_custom_check: {
+    defaultMessage:
+      "Text that a translation must not have, or must have. The level is the same for all of them.",
+    id: "qv0rZJhfHB",
+    description: "One-line help for the custom QA checks",
   },
   check_guideline: {
     defaultMessage: "AI checks the translation against the project's uploaded guidelines.",
