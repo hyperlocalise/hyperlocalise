@@ -84,13 +84,13 @@ function SettingsCard({
   children: ReactNode;
 }) {
   return (
-    <Card className={isDirty ? "ring-foreground/40" : undefined}>
+    <Card>
       <CardHeader>
         <CardTitle tagName="h2">{title}</CardTitle>
       </CardHeader>
       <CardContent>{children}</CardContent>
       {canEdit ? (
-        <CardFooter className="gap-3">
+        <CardFooter>
           <Button
             type="button"
             onClick={onSave}

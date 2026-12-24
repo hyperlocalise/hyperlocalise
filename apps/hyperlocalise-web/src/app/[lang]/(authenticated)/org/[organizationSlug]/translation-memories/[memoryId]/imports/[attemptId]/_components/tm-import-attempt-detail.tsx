@@ -659,7 +659,7 @@ export function TmImportAttemptDetail({
               <FormattedMessage {...messages.diagnostics} />
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent spacing="2u">
             {attempt.diagnosticsAvailability === "expired" ? (
               <Alert>
                 <AlertTitle>

@@ -530,8 +530,8 @@ function InspectionResult({ inspection }: { inspection: GscInspection }) {
   ].filter((item): item is { label: string; value: string } => item !== null);
 
   return (
-    <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-      <CardContent className="grid gap-3 p-4">
+    <Card size="sm">
+      <CardContent spacing="1.5u">
         {items.map((item) => (
           <Grid
             key={item.label}

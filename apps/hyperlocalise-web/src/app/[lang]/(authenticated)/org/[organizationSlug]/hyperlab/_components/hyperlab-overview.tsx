@@ -24,6 +24,7 @@ import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { env } from "@/lib/env";
@@ -155,7 +156,7 @@ OpenFeature.setProvider(
         <Columns spacing="2u" collapseBelow="large">
           {cards.map((card) => (
             <Column key={card.href} width="1/2">
-              <Card className="h-full">
+              <Card height="fill">
                 <CardHeader>
                   <CardTitle>
                     <FormattedMessage {...card.title} />
@@ -164,17 +165,19 @@ OpenFeature.setProvider(
                     <FormattedMessage {...card.body} />
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="flex items-center justify-between gap-3">
-                  {"query" in card ? (
-                    <TypographyP size="small" tone="subtle">
-                      {countLabel(intl, card.query)}
-                    </TypographyP>
-                  ) : (
-                    <Text tagName="span" size="inherit" />
-                  )}
-                  <Button variant="outline" size="sm" render={<Link href={card.href} />}>
-                    <FormattedMessage {...messages.openHomeCard} />
-                  </Button>
+                <CardContent>
+                  <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+                    {"query" in card ? (
+                      <TypographyP size="small" tone="subtle">
+                        {countLabel(intl, card.query)}
+                      </TypographyP>
+                    ) : (
+                      <Text tagName="span" size="inherit" />
+                    )}
+                    <Button variant="outline" size="sm" render={<Link href={card.href} />}>
+                      <FormattedMessage {...messages.openHomeCard} />
+                    </Button>
+                  </Row>
                 </CardContent>
               </Card>
             </Column>

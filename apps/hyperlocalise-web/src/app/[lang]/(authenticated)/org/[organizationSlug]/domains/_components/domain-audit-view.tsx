@@ -115,8 +115,8 @@ function RunSummary({ run }: { run: LocalisationDeepAuditRunListItem }) {
   const format = (value: number | null | undefined) =>
     value == null ? "–" : intl.formatNumber(value);
   return (
-    <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-      <CardContent className="grid gap-4 p-4">
+    <Card size="sm">
+      <CardContent spacing="2u">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
           <Metric label={messages.scoreLabel} value={format(run.score)} />
           {DIMENSIONS.map((dimension) => (
@@ -155,8 +155,8 @@ function RunHistory({
   onSelect: (id: string) => void;
 }) {
   return (
-    <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-      <CardContent className="grid gap-2 p-4">
+    <Card size="sm">
+      <CardContent spacing="1u">
         <TypographyH2 className="text-base">
           <FormattedMessage {...messages.runsTitle} />
         </TypographyH2>
@@ -300,8 +300,8 @@ export function DomainAuditView({
       </Row>
 
       {inFlight ? (
-        <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-          <CardContent className="grid gap-3 p-4">
+        <Card size="sm">
+          <CardContent spacing="1.5u">
             <Row
               spacing="1.5u"
               alignX="spaceBetween"
@@ -328,8 +328,8 @@ export function DomainAuditView({
       ) : null}
 
       {latest?.status === "failed" || latest?.status === "cancelled" ? (
-        <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-          <CardContent className="grid gap-1 p-4">
+        <Card size="sm">
+          <CardContent spacing="0.5u">
             <TypographyP size="small" weight="medium">
               <FormattedMessage {...messages.failedTitle} />
             </TypographyP>
