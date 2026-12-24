@@ -72,12 +72,7 @@ export function LegalPage({
               Back to home
             </Link>
             <Rows spacing="2u">
-              <TypographyP
-                className="tracking-[0.22em] text-primary"
-                size="xsmall"
-                weight="bold"
-                capitalization="uppercase"
-              >
+              <TypographyP tone="primary" capitalization="label" size="xsmall" weight="bold">
                 {eyebrow}
               </TypographyP>
               <TypographyH1
@@ -87,7 +82,7 @@ export function LegalPage({
               >
                 {title}
               </TypographyH1>
-              <TypographyP className="max-w-2xl sm:text-lg" tone="subtle">
+              <TypographyP size="large" maxWidth="42rem" tone="subtle">
                 {description}
               </TypographyP>
             </Rows>

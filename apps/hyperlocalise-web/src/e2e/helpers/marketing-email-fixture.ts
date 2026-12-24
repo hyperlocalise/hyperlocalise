@@ -16,6 +16,9 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "playwright";
 import { expect } from "vite-plus/test";
 
+import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
+import { connectorSettingsMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-connector-settings.messages";
+import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { contentEditorQaSaveOverrideDialogMessages as overrideMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import {
   contentEditorEditorPanelMessages as editorMessages,
@@ -25,8 +28,14 @@ import type { WorkspaceAutomationToolConfig } from "@/lib/agents/workspace-autom
 import { db, schema } from "@/lib/database/client";
 import type { PipesProviderSlug } from "@/lib/pipes/providers";
 
-import { e2eUrl } from "../constants";
-import { readAutomationRuns, waitForAutomationRuns } from "./automation-fixture";
+import { e2eUrl, organizationPath } from "../constants";
+import { openPage, waitForSettledPage } from "../fixtures/browser";
+import {
+  chooseFormMenuItem,
+  formButton,
+  readAutomationRuns,
+  waitForAutomationRuns,
+} from "./automation-fixture";
 import {
   chooseStringAction,
   openContentEditor,
@@ -174,4 +183,34 @@ export async function expectLostTagIsFlagged(page: Page, row: Locator, text: str
   expect(await dialog.textContent()).toContain(tag);
   await dialog.getByRole("button", { name: uiText(overrideMessages.cancel) }).click();
   await dialog.waitFor({ state: "hidden" });
+}
+
+/** Makes an automation in the app that imports one item, picked by its name, and returns its id. */
+export async function createServiceAutomation(
+  page: Page,
+  project: NativeProjectFixture,
+  { tool, item }: { tool: string; item: string },
+) {
+  await openPage(
+    page,
+    organizationPath(project.organizationSlug, "/automations/new"),
+    "page-automation-new",
+  );
+  await waitForSettledPage(page);
+  await chooseFormMenuItem(page, uiText(formMessages.selectProject), project.projectName);
+  await page
+    .getByRole("textbox", { name: uiText(formMessages.automationNameLabel) })
+    .fill("Translate emails");
+  await page
+    .getByPlaceholder(uiText(formMessages.instructionsPlaceholder))
+    .fill("Import the emails.");
+  await chooseFormMenuItem(page, uiText(formMessages.addTool), tool);
+  // Some lists name the checkbox after the item only.
+  const checkbox = (name: string) => page.getByRole("checkbox", { name, exact: true });
+  await checkbox(uiText(connectorSettingsMessages.selectItem, { name: item }))
+    .or(checkbox(item))
+    .click({ timeout: UI_TIMEOUT_MS });
+  await formButton(page, uiText(newPageMessages.createAutomation)).click();
+  await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
+  return new URL(page.url()).pathname.split("/").at(-1)!;
 }

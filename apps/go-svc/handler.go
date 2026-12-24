@@ -53,6 +53,8 @@ type validateSegmentRequest struct {
 	MessageFormat      string   `json:"messageFormat,omitempty"`
 	// PlaceholderPatterns are the file's custom placeholder regular expressions.
 	PlaceholderPatterns []string `json:"placeholderPatterns,omitempty"`
+	// CustomChecks are the project's own rules for the target locale.
+	CustomChecks []segmentvalidate.CustomCheck `json:"customChecks,omitempty"`
 }
 
 type validateSegmentResponse struct {
@@ -298,6 +300,18 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 			return
 		}
 		h.validateSegment(w, r)
+	})
+	// The QA scan runs a page's strings through the project's own rules here: the QA CLI it uses
+	// for the built-in checks is a pinned release that may not know them.
+	mux.HandleFunc("POST /internal/qa/custom-checks", func(w http.ResponseWriter, r *http.Request) {
+		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
+			writeUnauthorized(w, "service authentication unavailable")
+			return
+		}
+		if !requireServerCallToken(w, r) {
+			return
+		}
+		h.runCustomChecks(w, r)
 	})
 	// The QA workflow asks go-svc to score a finishing scan; go-svc is the only MQM scorer.
 	mux.HandleFunc("POST /internal/qa/score", func(w http.ResponseWriter, r *http.Request) {

@@ -28,7 +28,7 @@ const HASHED_HTML_KEY = /^html\.([0-9a-f]{16})(?:\.(\d+))?(#srx\.\d+)?$/;
  */
 export const HTML_TAG_PATTERN = /<[A-Za-z/!?](?:[^>"']*(?:"[^"]*"|'[^']*'))*[^>]*>/g;
 // oxlint-disable-next-line no-control-regex
-const HTML_PLACEHOLDER_TOKEN = /\x1eHLHTPH_[0-9A-F]{12}_\d+\x1f/g;
+export const HTML_PLACEHOLDER_TOKEN = /\x1eHLHTPH_[0-9A-F]{12}_\d+\x1f/g;
 /** Quoted-attribute patterns for translated attributes: `img alt` and `meta content`. */
 const VOID_ATTR_PATTERNS: Record<string, { double: RegExp; single: RegExp }> = {
   alt: { double: /[\s]alt\s*=\s*"([^"]*)"/i, single: /[\s]alt\s*=\s*'([^']*)'/i },
@@ -133,7 +133,7 @@ const HTML_RAW_TEXT_ELEMENTS = new Set([
   "xmp",
   "plaintext",
 ]);
-const HTML_BLOCK_ELEMENTS = new Set([
+export const HTML_BLOCK_ELEMENTS: ReadonlySet<string> = new Set([
   "address",
   "article",
   "aside",
@@ -178,7 +178,12 @@ const HTML_BLOCK_ELEMENTS = new Set([
   "legend",
   "option",
 ]);
-const HTML_STRUCTURAL_ELEMENTS = new Set(["html", "body", "template", "colgroup"]);
+export const HTML_STRUCTURAL_ELEMENTS: ReadonlySet<string> = new Set([
+  "html",
+  "body",
+  "template",
+  "colgroup",
+]);
 const HTML_VOID_ELEMENTS = new Set([
   "area",
   "base",

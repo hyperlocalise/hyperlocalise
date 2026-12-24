@@ -91,12 +91,12 @@ export function brazeLibraryNeedsFullCopyScan(input: {
 export function remainingBrazeJobLocales(input: {
   jobTargetLocales: readonly string[];
   brazeSuffixes: readonly string[];
-  importedHashes: Record<string, string>;
+  importedSuffixes: readonly string[];
   skippedExistingSuffixes: readonly string[];
   sourceUnchanged?: boolean;
 }): string[] {
   const skip = new Set([
-    ...Object.keys(input.importedHashes),
+    ...input.importedSuffixes,
     ...(input.sourceUnchanged !== false ? input.skippedExistingSuffixes : []),
   ]);
   const remaining: string[] = [];

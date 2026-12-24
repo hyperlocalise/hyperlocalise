@@ -18,6 +18,8 @@ import { cva } from "class-variance-authority";
 
 import { buttonVariants } from "@/components/ui/button";
 
+import { cn } from "@/lib/primitives/cn";
+
 import { withoutLayoutOverrides, type WithoutStyling } from "./layout/tokens";
 
 type SegmentedControlVariant = "tray" | "pill" | "outline";
@@ -129,11 +131,11 @@ function SegmentedControlItem(
       className={
         variant === "tray"
           ? trayItemVariants({ size })
-          : buttonVariants({
-              variant,
-              size: size === "default" ? "sm" : size,
-              className: SEPARATE_ITEM_CLASS[variant],
-            })
+          : // Without `cn` the button's own corners, border and background win over the variant's.
+            cn(
+              buttonVariants({ variant, size: size === "default" ? "sm" : size }),
+              SEPARATE_ITEM_CLASS[variant],
+            )
       }
     />
   );

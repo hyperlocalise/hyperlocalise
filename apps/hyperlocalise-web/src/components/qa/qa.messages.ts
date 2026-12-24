@@ -435,6 +435,11 @@ export const qaMessages = defineMessages({
     description: "QA review: whitespace_mismatch, leading, trailing or non-breaking spaces differ",
     id: "qKD0A/Rm9x",
   },
+  custom_check: {
+    defaultMessage: "Custom checks",
+    description: "QA review: custom_check, a rule the project wrote itself",
+    id: "ukTsvZsZaA",
+  },
   spelling: {
     defaultMessage: "Spelling",
     description: "QA review: spelling",

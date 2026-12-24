@@ -91,13 +91,7 @@ function RecentProjectsStrip({
 
   return (
     <Rows tagName="section" spacing="1u">
-      <TypographyP
-        className="tracking-[0.08em]"
-        size="xsmall"
-        weight="medium"
-        tone="subtle"
-        capitalization="uppercase"
-      >
+      <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
         <FormattedMessage {...projectsPageContentMessages.recentlyOpened} />
       </TypographyP>
       <Row spacing="1u" wrap="wrap" constrainChildren={false}>

@@ -281,7 +281,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                   <TypographyH1 wrapStyle="balance" className="max-w-2xl" size="large">
                     {integration.headline}
                   </TypographyH1>
-                  <TypographyP className="max-w-xl" size="large" tone="subtle">
+                  <TypographyP maxWidth="36rem" size="large" tone="subtle">
                     {integration.tagline}
                   </TypographyP>
                 </Rows>
@@ -476,9 +476,9 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                           {item.question}
                           <CaretDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
                         </summary>
-                        <TypographyMuted className="pt-2" size="small">
-                          {item.answer}
-                        </TypographyMuted>
+                        <Box paddingTop="1u">
+                          <TypographyMuted size="small">{item.answer}</TypographyMuted>
+                        </Box>
                       </details>
                     ))}
                   </div>

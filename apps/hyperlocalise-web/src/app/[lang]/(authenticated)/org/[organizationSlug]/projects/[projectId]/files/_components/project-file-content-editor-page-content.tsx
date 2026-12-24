@@ -394,9 +394,11 @@ function ProjectFileContentEditorPageContentInner({
           <TypographyP font="mono" size="small" tone="content">
             {sourcePath}
           </TypographyP>
-          <TypographyP className="mt-2" size="small" tone="subtle">
-            <FormattedMessage {...messages.sourceFileMissing} />
-          </TypographyP>
+          <Box paddingTop="1u">
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.sourceFileMissing} />
+            </TypographyP>
+          </Box>
           <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
             <ArrowLeftIcon />
             <FormattedMessage {...messages.files} />

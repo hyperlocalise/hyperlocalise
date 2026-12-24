@@ -88,9 +88,11 @@ export function InviteRow({
         )}
       </Row>
       {invite.error ? (
-        <Text size="small" tone="critical" role="alert" className="ps-9">
-          {invite.error}
-        </Text>
+        <Box paddingStart="4u">
+          <Text size="small" tone="critical" role="alert">
+            {invite.error}
+          </Text>
+        </Box>
       ) : null}
     </li>
   );

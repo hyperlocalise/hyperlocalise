@@ -98,6 +98,7 @@ import type {
   QaProjectUiStore,
   QaSettingsTab,
 } from "../store/qa-project-ui-store";
+import { QaCustomChecks } from "./qa-custom-checks";
 import { qaSettingsDialogMessages as d } from "./qa-project-settings-dialog.messages";
 import { ArrowCounterClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 
@@ -112,7 +113,7 @@ export type QaProjectSettings = {
 };
 
 const CHECK_GROUPS: {
-  id: "completeness" | "format" | "language" | "ai";
+  id: "completeness" | "format" | "language" | "custom" | "ai";
   checks: TranslationQaCheckType[];
 }[] = [
   {
@@ -134,6 +135,7 @@ const CHECK_GROUPS: {
     id: "language",
     checks: ["spelling", "glossary_violation", "punctuation_mismatch", "character_case_mismatch"],
   },
+  { id: "custom", checks: ["custom_check"] },
   { id: "ai", checks: ["guideline", "quality_estimate"] },
 ];
 
@@ -141,6 +143,7 @@ const GROUP_TITLES = {
   completeness: d.groupCompleteness,
   format: d.groupFormat,
   language: d.groupLanguage,
+  custom: d.groupCustom,
   ai: d.groupAi,
 } as const;
 
@@ -253,6 +256,7 @@ function sameSetting(a: QaCheckSetting | undefined, b: QaCheckSetting | undefine
           severity: setting.severity,
           dismissible: isQaCheckDismissible(setting),
           locales: Object.entries(setting.locales ?? {}).toSorted(([x], [y]) => x.localeCompare(y)),
+          rules: setting.rules ?? [],
         })
       : "";
   return shape(a) === shape(b);
@@ -386,7 +390,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                       variant="quiet"
                       className="ms-auto"
                       disabled={isSaving}
-                      onClick={() => store.resetChecksToDefaults()}
+                      onClick={() => store.resetChecksToDefaults(policy)}
                     >
                       {intl.formatMessage(d.resetDefaults)}
                     </Button>
@@ -486,13 +490,18 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
               </>
             ) : null}
           </Row>
-          <Row spacing="1u" width="auto">
+          <Row spacing="1u" alignY="center" width="auto">
+            {store.customCheckDraft ? (
+              <Text size="xsmall" tone="subtle">
+                {intl.formatMessage(d.finishCustomCheck)}
+              </Text>
+            ) : null}
             <Button variant="outline" onClick={() => store.closeSettings()}>
               {intl.formatMessage(m.cancel)}
             </Button>
             {canManage ? (
               <Button
-                disabled={changes === 0 || isSaving}
+                disabled={changes === 0 || isSaving || store.customCheckDraft !== null}
                 onClick={() =>
                   onSave({
                     cadence: store.draftCadence ?? undefined,
@@ -672,6 +681,14 @@ const QaCheckRow = observer(function QaCheckRow({
           store={store}
         />
       </Row>
+      {check === "custom_check" ? (
+        <QaCustomChecks
+          policy={policy}
+          targetLocales={targetLocales}
+          disabled={disabled}
+          store={store}
+        />
+      ) : null}
       {check === "quality_estimate" && enabledSomewhere ? (
         <QaEstimationThreshold scoring={scoring} disabled={disabled} store={store} />
       ) : null}

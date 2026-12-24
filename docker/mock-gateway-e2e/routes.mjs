@@ -13,6 +13,8 @@ export const ROUTES = {
   "api.crowdin-mock.test": "http://crowdin-mock:4051",
   // What go-svc calls as its AI gateway.
   "ai-gateway-mock.test": "http://ai-mock:4010",
+  // Braze has a host for each cluster. The other clusters have no route.
+  "rest.iad-03.braze.com": "http://braze-mock:4351",
   "api.hubapi.com": "http://hubspot-mock:4061",
   "www.googleapis.com": "http://google-drive-mock:4241",
   // TURBOPUFFER_REGION is e2e.
@@ -51,6 +53,9 @@ export const ROUTES = {
   "api.intercom.io": "http://intercom-mock:4271",
   "api.eu.intercom.io": "http://intercom-mock:4271",
   "api.au.intercom.io": "http://intercom-mock:4271",
+  // Where Mailchimp says which data center an account is in, and the one that tests have.
+  "login.mailchimp.com": "http://mailchimp-mock:4341",
+  "us21.api.mailchimp.com": "http://mailchimp-mock:4341",
   // Zendesk has a host for each account and each brand. Tests have these, and nobody uses the third.
   "harbour-e2e.zendesk.com": "http://zendesk-mock:4361",
   "harbour-shop-e2e.zendesk.com": "http://zendesk-mock:4361",

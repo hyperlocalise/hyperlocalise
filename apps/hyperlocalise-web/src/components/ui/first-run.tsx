@@ -74,14 +74,18 @@ export function FirstRun({
           >
             {title}
           </Title>
-          <Text
-            tagName="p"
-            size="small"
-            tone="subtle"
-            className="mt-3 max-w-md leading-6 text-pretty"
-          >
-            {description}
-          </Text>
+          <Box paddingTop="1.5u">
+            <Text
+              maxWidth="28rem"
+              lineHeight="loose"
+              wrapStyle="pretty"
+              tagName="p"
+              size="small"
+              tone="subtle"
+            >
+              {description}
+            </Text>
+          </Box>
           <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingTop="3u">
             {action}
             {secondaryAction}

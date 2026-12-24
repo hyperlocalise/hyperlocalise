@@ -106,14 +106,14 @@ function SectionIntro({
         align === "center" && "mx-auto items-center text-center",
       )}
     >
-      <TypographyP weight="medium" className="text-primary">
+      <TypographyP tone="primary" weight="medium">
         {eyebrow}
       </TypographyP>
       <TypographyH2 weight="medium" className={SECTION_TITLE_CLASS}>
         {title}
       </TypographyH2>
       {body ? (
-        <TypographyP size="large" tone="subtlest" wrapStyle="pretty" className="max-w-2xl">
+        <TypographyP maxWidth="42rem" size="large" tone="subtlest" wrapStyle="pretty">
           {body}
         </TypographyP>
       ) : null}
@@ -213,7 +213,7 @@ export function UseCaseHero({ page, story }: { page: UseCasePageContent; story: 
   return (
     <section className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,53fr)_minmax(0,62fr)] lg:gap-x-[4.1667%] lg:px-10 lg:py-24">
       <div className="flex flex-col items-start gap-6 lg:gap-7">
-        <TypographyP weight="medium" className="text-primary">
+        <TypographyP tone="primary" weight="medium">
           <Link href={rewriteAppLocalePath("/use-cases", locale)} className="hover:underline">
             <FormattedMessage {...marketingPageMessages.footerUseCasesTitle} />
           </Link>
@@ -228,11 +228,7 @@ export function UseCaseHero({ page, story }: { page: UseCasePageContent; story: 
         >
           <FormattedMessage {...story.hero.headline} />
         </TypographyH1>
-        <TypographyLead
-          tone="subtlest"
-          wrapStyle="pretty"
-          className="max-w-[478px] text-lg leading-[1.45] sm:text-[1.3125rem]"
-        >
+        <TypographyLead maxWidth="30rem" tone="subtlest" wrapStyle="pretty">
           <FormattedMessage {...story.hero.body} />
         </TypographyLead>
         <MarketingConversionCtaButtons className={ACTIONS_CLASS} />
@@ -410,7 +406,7 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
               spacing="1u"
               aria-live={playing ? "off" : "polite"}
             >
-              <TypographyP weight="medium" className="text-primary">
+              <TypographyP tone="primary" weight="medium">
                 <FormattedMessage {...event.time} />
               </TypographyP>
               <TypographyH3 weight="medium" className="tracking-tight md:text-2xl">

@@ -359,9 +359,11 @@ function CheckGroup({
   );
 
   const descriptionText = description ? (
-    <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
-      {description}
-    </TypographyP>
+    <Box paddingTop="0.5u">
+      <TypographyP maxWidth="42rem" size="small" tone="subtle">
+        {description}
+      </TypographyP>
+    </Box>
   ) : null;
 
   return (
@@ -470,14 +472,16 @@ export function LocalisationAuditChecks({
 
   return (
     <div>
-      <TypographyP className="mt-2 max-w-2xl" tone="subtle">
-        {copy.criteriaSummary({
-          passed: allGrouped.passed.length,
-          watch: allGrouped.watch.length,
-          failed: allGrouped.failed.length,
-          na: allGrouped.notApplicable.length,
-        })}
-      </TypographyP>
+      <Box paddingTop="1u">
+        <TypographyP maxWidth="42rem" tone="subtle">
+          {copy.criteriaSummary({
+            passed: allGrouped.passed.length,
+            watch: allGrouped.watch.length,
+            failed: allGrouped.failed.length,
+            na: allGrouped.notApplicable.length,
+          })}
+        </TypographyP>
+      </Box>
 
       <div
         role="group"
