@@ -20,7 +20,6 @@ import { randomUUID } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import JSZip from "jszip";
-import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
@@ -43,7 +42,6 @@ import {
   seedStringsTask,
   seedTaskForFile,
 } from "../helpers/content-editor-fixture";
-import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { attachGlossary } from "../helpers/glossary-access-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { readJob } from "../helpers/job-page-fixture";
@@ -56,7 +54,8 @@ import {
   seedMemoryEntries,
   setProjectTeam,
 } from "../helpers/library-fixture";
-import { callMcpTool, mcpToolJson, signInMcpClient } from "../helpers/mcp-client";
+import { signInAgent } from "../helpers/mcp-agent";
+import { callMcpTool, mcpToolJson } from "../helpers/mcp-client";
 import { joinTeam, seedPersonTasks } from "../helpers/person-task-fixture";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
@@ -73,13 +72,6 @@ type ListedTranslation = {
   status: string | null;
 };
 type Download = { content: string; contentEncoding: string; contentType: string };
-
-/** Signs an agent in as this person, and returns its access token. */
-async function signInAgent(page: Page, person: EmulatorIdentity) {
-  await page.context().clearCookies();
-  const { tokens } = await signInMcpClient(page, person);
-  return tokens.accessToken;
-}
 
 /** A new workspace with a project, and an agent signed in as its admin. */
 async function provisionAdminAgent() {
@@ -699,8 +691,8 @@ describe("MCP tools", () => {
       const issueId = issue.id;
       const text = "Bonjour";
       // A tool for one string or query answers that it is not there. `get_knowledge_memory` and
-      // `check_guidelines` are not here: they need the workspace-knowledge flag, which the
-      // emulator does not have.
+      // `check_guidelines` are not here: they need the workspace-knowledge flag. mcp-quality.e2e.ts
+      // tests guidelines with it on.
       const refusals: Array<[tool: string, args: Record<string, unknown>, error: string]> = [
         ["list_files", {}, "project_not_found"],
         ["list_translations", {}, "project_not_found"],

@@ -96,7 +96,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
     {
       title: "Create a project",
       description:
-        "Create a native localisation project with its source locale, target locales and translation brief, or from a project template. Write the brief from what the user said, not from guesswork. Confirm the name and locales with the user first.",
+        "Create a native localisation project with its source locale, target locales and translation brief, or from a project template. Write the brief from what the user said, not from guesswork. Confirm the name and locales with the user first. The same call within ten minutes answers with the project it already made, and `alreadyCreated` is true.",
       annotations: CREATE_TOOL,
       input: z.object({
         name: z.string().trim().min(1).max(200).describe("The project's name."),
@@ -121,7 +121,7 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
     },
     async (
       { name, sourceLocale, targetLocales, description, translationContext, team, template },
-      { client, org, signal },
+      context,
     ) => {
       if (!template && (!sourceLocale || !targetLocales)) {
         throw invalidInput("Pass sourceLocale and targetLocales, or a template.");
@@ -132,20 +132,23 @@ export function registerProjectMcpTools(registry: WorkspaceToolRegistry) {
       ) {
         throw invalidInput("The source locale cannot also be a target locale.");
       }
-      const { project } = await client.project.create(
-        org,
-        {
-          name,
-          sourceLocale,
-          targetLocales: targetLocales && uniqueLocales(targetLocales),
-          description,
-          translationContext,
-          teamId: team,
-          templateId: template,
-        },
-        { signal },
+      const body = {
+        name,
+        sourceLocale,
+        targetLocales: targetLocales && uniqueLocales(targetLocales),
+        description,
+        translationContext,
+        teamId: team,
+        templateId: template,
+      };
+      // Not stopped with the call: a repeated call has to find a finished project or none.
+      const result = await registry.repeatedCalls.createProject(body, () =>
+        context.client.project.create(context.org, body),
       );
-      return { project: projectOf(project) };
+      const project = result.created
+        ? result.created.project
+        : await resolveProject(context, result.repeatedId);
+      return { project: projectOf(project), alreadyCreated: !result.created };
     },
   );
 

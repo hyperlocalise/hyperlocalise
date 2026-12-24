@@ -2620,6 +2620,10 @@ async function createMcpServerForRequest(
               "Translation has invalid placeholders or ICU syntax",
               { issues: result.issues },
             );
+
+          case "qa_must_fix_failed":
+          case "qa_check_unavailable":
+            return mcpToolError(result.error, result.message);
         }
       }
 
@@ -2952,7 +2956,7 @@ async function createMcpServerForRequest(
   }
   registerTranslatorMcpTools(server, apiAuth);
   registerProjectManagerMcpTools(server, apiAuth);
-  registerWorkspaceMcpTools(server, auth);
+  registerWorkspaceMcpTools(server, apiAuth);
 
   server.registerTool(
     "query_translation_memory",
