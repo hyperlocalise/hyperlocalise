@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -85,6 +86,7 @@ export function GlossariesPageView({
   onCreateFormChange,
   projects,
   createErrors,
+  createFailure,
   isCreating,
   onSubmitCreateGlossary,
 }: {
@@ -125,6 +127,7 @@ export function GlossariesPageView({
   onCreateFormChange: (form: GlossaryCreateForm) => void;
   projects: GlossaryCreateProject[];
   createErrors: GlossaryCreateErrors;
+  createFailure?: ReactNode;
   isCreating: boolean;
   onSubmitCreateGlossary: () => void;
 }) {
@@ -386,6 +389,7 @@ export function GlossariesPageView({
         onFormChange={onCreateFormChange}
         projects={projects}
         errors={createErrors}
+        failure={createFailure}
         isCreating={isCreating}
         onSubmit={onSubmitCreateGlossary}
       />

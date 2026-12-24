@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { useId, useMemo, useState } from "react";
 import {
@@ -68,6 +69,7 @@ export function JobTemplatesPageContent({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const archiveFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const showArchivedId = useId();
@@ -143,6 +145,7 @@ export function JobTemplatesPageContent({
   });
 
   const setArchived = useMutation({
+    onMutate: archiveFailure.clear,
     mutationFn: async ({
       template,
       archived,
@@ -168,7 +171,11 @@ export function JobTemplatesPageContent({
       void invalidate();
       toast.success(intl.formatMessage(archived ? messages.archived : messages.restored));
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error, { archived }) =>
+      archiveFailure.show(
+        intl.formatMessage(archived ? messages.archiveFailed : messages.restoreFailed),
+        error,
+      ),
   });
 
   const initialValues = useMemo(
@@ -346,6 +353,9 @@ export function JobTemplatesPageContent({
                       ) : null}
                     </Box>
                   </Row>
+                  {setArchived.variables?.template.id === template.id && archiveFailure.notice ? (
+                    <Box paddingTop="1.5u">{archiveFailure.notice}</Box>
+                  ) : null}
                 </Box>
               </ListItem>
             );

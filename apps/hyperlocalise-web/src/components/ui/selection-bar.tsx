@@ -52,6 +52,8 @@ export type SelectionBarProps = {
   busy?: boolean;
   /** A line about the selection, such as a limit that is reached. */
   note?: ReactNode;
+  /** The `notice` of `useFailureNotice`, for an action that did not work. */
+  failure?: ReactNode;
   /** `SelectionBarAction` buttons, the most used first and Delete last. */
   children: ReactNode;
 };
@@ -71,6 +73,7 @@ export function SelectionBar({
   progress = null,
   busy = false,
   note,
+  failure,
   children,
 }: SelectionBarProps) {
   const intl = useIntl();
@@ -131,6 +134,7 @@ export function SelectionBar({
           }}
           className="sticky bottom-4 z-20 flex animate-in flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-popover px-3 py-2 text-popover-foreground shadow-floating duration-150 ease-out fade-in-0 motion-safe:slide-in-from-bottom-2"
         >
+          {failure ? <div className="min-w-0 basis-full">{failure}</div> : null}
           {count > 0 ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Checkbox
@@ -139,7 +143,7 @@ export function SelectionBar({
                 aria-label={intl.formatMessage(messages.toggleAll)}
                 onCheckedChange={allSelected ? clear : onSelectAll}
               />
-              <Text tagName="span" size="small" weight="semibold" numeric="tabular">
+              <Text tagName="span" size="small" weight="medium" numeric="tabular">
                 <FormattedMessage {...messages.selected} values={{ count }} />
               </Text>
               {allSelected ? null : (

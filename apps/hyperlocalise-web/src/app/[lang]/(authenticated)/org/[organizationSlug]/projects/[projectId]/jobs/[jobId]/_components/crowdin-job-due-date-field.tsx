@@ -16,6 +16,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -40,10 +41,12 @@ export function CrowdinJobDueDateField({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
 
   const saveDueDate = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (nextDueDate: string) => {
       try {
         const body = await goSvcClient.tms.updateJob<{ externalDueDate: string | null }>(
@@ -67,16 +70,16 @@ export function CrowdinJobDueDateField({
       toast.success(intl.formatMessage(messages.saveSuccess));
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
-    },
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   return (
-    <JobDueDateInput
-      dueAt={dueDate}
-      disabled={disabled || saveDueDate.isPending}
-      onSave={(nextDueDate) => saveDueDate.mutate(nextDueDate)}
-    />
+    <WithFailureNotice notice={failure.notice}>
+      <JobDueDateInput
+        dueAt={dueDate}
+        disabled={disabled || saveDueDate.isPending}
+        onSave={(nextDueDate) => saveDueDate.mutate(nextDueDate)}
+      />
+    </WithFailureNotice>
   );
 }

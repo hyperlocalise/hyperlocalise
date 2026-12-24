@@ -57,9 +57,7 @@ export function NativeJobDescriptionField({
         throw new Error(
           body?.message ??
             body?.error ??
-            intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedWithStatus, {
-              status: response.status,
-            }),
+            intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedFallback),
         );
       }
 
@@ -93,13 +91,6 @@ export function NativeJobDescriptionField({
       isSaving={saveMutation.isPending}
       maxLength={JOB_DESCRIPTION_MAX_LENGTH}
       onSaveDescription={(nextDescription) => saveMutation.mutateAsync(nextDescription)}
-      onSaveError={(error) => {
-        toast.error(
-          error instanceof Error
-            ? error.message
-            : intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedFallback),
-        );
-      }}
     />
   );
 }

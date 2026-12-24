@@ -25,7 +25,6 @@ const mocks = vi.hoisted(() => ({
   getJob: vi.fn(),
   setUrgent: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -49,7 +48,7 @@ vi.mock("next/link", () => ({
     <a href={href} {...props} />
   ),
 }));
-vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: mocks.toastError } }));
+vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess } }));
 vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
   useAppShellBreadcrumbAppend: () => undefined,
 }));
@@ -183,9 +182,11 @@ describe("urgent jobs and files", () => {
 
     await userEvent.click(await screen.findByRole("button", { name: "Mark as urgent" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        "This job is already finished, so it can't be marked as urgent",
-      ),
+      expect(
+        screen
+          .getByText("This job is already finished, so it can't be marked as urgent")
+          .closest("[role=alert]"),
+      ).toHaveTextContent("Couldn't change the urgent mark"),
     );
   });
 });

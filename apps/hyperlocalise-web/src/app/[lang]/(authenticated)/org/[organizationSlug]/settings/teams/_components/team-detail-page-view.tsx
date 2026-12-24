@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState, type ReactNode } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { CheckIcon, DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -298,6 +298,7 @@ export function TeamDetailPageView({
   isAddingMember,
   isEditOpen,
   isSavingTeam,
+  teamFailure,
   isRemovingMember,
   isUpdatingMemberRole,
   editingMember,
@@ -313,6 +314,7 @@ export function TeamDetailPageView({
   sharedProjects = [],
   workspaceAiDisabled = false,
   isSavingAiSwitch = false,
+  aiSwitchFailure,
   onAiDisabledChange,
 }: {
   organizationSlug: string;
@@ -322,6 +324,7 @@ export function TeamDetailPageView({
   /** AI is off for the whole workspace, which wins over the team's own switch. */
   workspaceAiDisabled?: boolean;
   isSavingAiSwitch?: boolean;
+  aiSwitchFailure?: ReactNode;
   onAiDisabledChange?: (aiDisabled: boolean) => void;
   canManageTeams: boolean;
   currentUserWorkosId: string;
@@ -332,6 +335,8 @@ export function TeamDetailPageView({
   isAddingMember: boolean;
   isEditOpen: boolean;
   isSavingTeam: boolean;
+  /** Why the last save of the team dialog didn't work. */
+  teamFailure?: ReactNode;
   isRemovingMember: boolean;
   isUpdatingMemberRole: boolean;
   editingMember: TeamMemberRow | null;
@@ -590,6 +595,7 @@ export function TeamDetailPageView({
             offAbove={workspaceAiDisabled ? "workspace" : null}
             canChange={pageState.canManageTeams}
             isSaving={isSavingAiSwitch}
+            failure={aiSwitchFailure}
             onChange={onAiDisabledChange}
           />
         </SettingsSection>
@@ -603,6 +609,7 @@ export function TeamDetailPageView({
           description={intl.formatMessage(teamDetailPageViewMessages.editTeamDescription)}
           initialValues={createTeamFormFromSummary(team)}
           isSaving={isSavingTeam}
+          failure={teamFailure}
           onOpenChange={onEditOpenChange}
           onSubmit={onUpdateTeam}
         />

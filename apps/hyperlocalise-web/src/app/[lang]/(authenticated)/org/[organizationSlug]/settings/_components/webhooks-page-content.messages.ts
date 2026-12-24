@@ -206,9 +206,15 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Toast after a test webhook event is delivered",
   },
   testFailed: {
-    defaultMessage: "Test event failed: {reason}",
-    id: "ERGECKyMdD",
-    description: "Toast after a test webhook event fails, with a short error code",
+    defaultMessage: "Couldn't deliver the test event",
+    id: "cLv5xC2dPt",
+    description: "Title of the message shown when a test webhook event was not delivered",
+  },
+  testFailedReason: {
+    defaultMessage: "Reason: {reason}",
+    id: "EKeN0DMUm6",
+    description:
+      "Why a test webhook event was not delivered. The reason is a short error code or an HTTP status",
   },
   actionFailed: {
     defaultMessage: "Something went wrong. Try again.",
@@ -431,5 +437,20 @@ export const webhooksPageContentMessages = defineMessages({
     defaultMessage: "Delivery queued. It is sent within a minute.",
     id: "3ZPFa/dMsh",
     description: "Toast after a webhook delivery is queued to be sent again",
+  },
+  updateFailed: {
+    defaultMessage: "Couldn't update the webhook endpoint",
+    id: "4Qaz91fIXl",
+    description: "Title of the message shown when switching a webhook endpoint on or off fails",
+  },
+  rotateFailed: {
+    defaultMessage: "Couldn't rotate the signing secret",
+    id: "r2tLhmZ2X4",
+    description: "Title of the message shown when a new webhook signing secret could not be made",
+  },
+  redeliverFailed: {
+    defaultMessage: "Couldn't send the delivery again",
+    id: "oq0IXtvVSO",
+    description: "Title of the message shown when a webhook delivery could not be queued again",
   },
 });

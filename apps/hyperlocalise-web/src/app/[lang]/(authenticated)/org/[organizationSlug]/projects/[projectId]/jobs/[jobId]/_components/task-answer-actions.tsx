@@ -18,6 +18,7 @@ import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { FailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -53,6 +54,7 @@ export function TaskAnswerActions({
   state,
   disabled,
   onAnswered,
+  failure,
 }: {
   organizationSlug: string;
   jobId: string;
@@ -60,6 +62,8 @@ export function TaskAnswerActions({
   disabled: boolean;
   /** Runs after either answer, and after a refusal, when the task has changed under the reader. */
   onAnswered: (answer: "accepted" | "declined" | "refused") => Promise<void>;
+  /** Shown under the page's buttons, because these ones go away once the task is not theirs. */
+  failure: FailureNoticeState;
 }) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
@@ -69,6 +73,7 @@ export function TaskAnswerActions({
   const reasonHelpId = useId();
 
   const answer = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (next: "accepted" | "declined") => {
       if (next === "accepted") {
         await client.job.accept(organizationSlug, jobId);
@@ -89,15 +94,17 @@ export function TaskAnswerActions({
     onError: async (error, next) => {
       const gone =
         error instanceof GoSvcClientError && (error.status === 404 || error.status === 409);
+      const title = intl.formatMessage(
+        next === "accepted" ? messages.acceptFailed : messages.declineFailed,
+      );
       if (gone) {
         setOpen(false);
-        toast.error(intl.formatMessage(messages.noLongerYours));
+        failure.show(title, intl.formatMessage(messages.noLongerYours));
         await onAnswered("refused");
         return;
       }
-      toast.error(
-        intl.formatMessage(next === "accepted" ? messages.acceptFailed : messages.declineFailed),
-      );
+      // Declining keeps its dialog open, which says so itself.
+      if (next === "accepted") failure.show(title);
     },
   });
   const declineLabel = state === "accepted" ? messages.giveBack : messages.decline;
@@ -126,7 +133,9 @@ export function TaskAnswerActions({
       <AlertDialog
         open={open}
         onOpenChange={(next) => {
-          if (!answer.isPending) setOpen(next);
+          if (answer.isPending) return;
+          setOpen(next);
+          if (!next) answer.reset();
         }}
       >
         <AlertDialogContent>
@@ -157,6 +166,9 @@ export function TaskAnswerActions({
               <FormattedMessage {...messages.reasonHelp} />
             </Text>
           </Box>
+          {answer.isError && answer.variables === "declined" ? (
+            <FailureNotice title={intl.formatMessage(messages.declineFailed)} />
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={answer.isPending}>
               <FormattedMessage {...messages.cancel} />

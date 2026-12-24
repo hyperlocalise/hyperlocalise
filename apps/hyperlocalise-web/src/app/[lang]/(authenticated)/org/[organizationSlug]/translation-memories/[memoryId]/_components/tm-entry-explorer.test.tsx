@@ -812,9 +812,7 @@ describe("TmEntryExplorer", () => {
     await user.click(within(dialog).getByRole("button", { name: "Export selected" }));
     const exportDialog = await screen.findByRole("dialog", { name: "Export selected entries" });
     // The source locale is not fixed, so the entries can have several pairs.
-    await user.click(within(exportDialog).getByRole("combobox", { name: "File format" }));
-    expect(screen.queryByRole("option", { name: /^XLIFF/ })).toBeNull();
-    await user.click(screen.getByRole("option", { name: /^TMX/ }));
+    expect(within(exportDialog).queryByRole("button", { name: "XLIFF" })).toBeNull();
     await user.click(within(exportDialog).getByRole("button", { name: "Export 60 entries" }));
 
     await waitFor(() => expect(apiMocks.save).toHaveBeenCalledTimes(1));
@@ -848,7 +846,7 @@ describe("TmEntryExplorer", () => {
     await user.click(screen.getByRole("button", { name: "Export selected" }));
     const dialog = await screen.findByRole("dialog", { name: "Export selected entries" });
     await user.click(within(dialog).getByRole("combobox", { name: "File format" }));
-    await user.click(screen.getByRole("option", { name: /^XLIFF/ }));
+    await user.click(await screen.findByRole("option", { name: /XLIFF/ }));
     await user.click(within(dialog).getByRole("button", { name: "Export 1 entry" }));
 
     await waitFor(() => expect(apiMocks.getAttempt).toHaveBeenCalled());
@@ -863,6 +861,7 @@ describe("TmEntryExplorer", () => {
       expect(within(dialog).getByRole("button", { name: "Export 1 entry" })).toBeEnabled(),
     );
     expect(apiMocks.save).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole("alert")).toHaveTextContent("Too large");
   });
 
   it("rejects every matching entry with filters, not entry IDs", async () => {

@@ -16,6 +16,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { AiSwitch } from "@/components/ai-switch/ai-switch";
 import { aiSwitchMessages as messages } from "@/components/ai-switch/ai-switch.messages";
 import { useOptionalAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
@@ -34,6 +35,7 @@ export function WorkspaceAiSwitch({
   canUpdateWorkspace: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const appShell = useOptionalAppShellStore();
@@ -43,6 +45,7 @@ export function WorkspaceAiSwitch({
     queryFn: async () => (await client.workspace.get(organizationSlug)).workspace.aiDisabled,
   });
   const update = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (aiDisabled: boolean) =>
       (await client.workspace.update(organizationSlug, { aiDisabled })).workspace.aiDisabled,
     onSuccess: async (aiDisabled) => {
@@ -54,8 +57,10 @@ export function WorkspaceAiSwitch({
         queryKey: ["project-content-editor-behavior", organizationSlug],
       });
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.saveFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
   });
 
   return (
@@ -66,6 +71,7 @@ export function WorkspaceAiSwitch({
           aiDisabled={workspaceQuery.data}
           canChange={canUpdateWorkspace}
           isSaving={update.isPending}
+          failure={failure.notice}
           onChange={(aiDisabled) => update.mutate(aiDisabled)}
         />
       ) : workspaceQuery.isError ? (

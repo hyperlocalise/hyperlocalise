@@ -495,20 +495,18 @@ describe("the translation memory library", () => {
       const name = `Onboarding emails ${suffix}`;
 
       const dialog = await openCreateMemoryDialog(page, slug);
-      for (const text of [
-        uiText(createMessages.sourceLocaleHint),
-        uiText(createMessages.projectsHint, {
-          role: uiText(memoryRoleSelectMessages.reference),
-        }),
-      ]) {
-        await dialog.getByText(text, { exact: true }).waitFor({ state: "visible" });
-      }
       await createMemoryNameField(dialog).fill(name);
       await chooseMemoryLocales(dialog, {
         sourceLocale: "en-US",
         targetLocales: ["de-DE", "fr-FR"],
       });
+      const says = (text: string) =>
+        dialog.getByText(text, { exact: true }).waitFor({ state: "visible" });
+      await says(uiText(createMessages.sourceLocaleHint));
       await chooseMemoryProjects(dialog, [website.projectName, helpCenter.projectName]);
+      await says(
+        uiText(createMessages.projectsHint, { role: uiText(memoryRoleSelectMessages.reference) }),
+      );
       await submitCreateMemory(dialog);
 
       const memoryId = await waitForPathId(page, /\/translation-memories\/[^/]+$/);

@@ -77,6 +77,8 @@ export function useIssueDetailMutations({
   issueId,
   actorUserId,
   onSaved,
+  onSaveStarted,
+  onSaveFailed,
   onDeleted,
 }: {
   organizationSlug: string;
@@ -84,6 +86,9 @@ export function useIssueDetailMutations({
   issueId: string;
   actorUserId?: string;
   onSaved?: () => void;
+  onSaveStarted?: () => void;
+  /** `field` is the first one of the change: a key of the query, or of one of its columns. */
+  onSaveFailed?: (field: string, error: Error) => void;
   onDeleted?: () => void;
 }) {
   const intl = useIntl();
@@ -141,6 +146,7 @@ export function useIssueDetailMutations({
   const updateIssue = useMutation({
     // Without this a status set offline would wait in the page, and be lost with it.
     networkMode: reads ? "always" : "online",
+    onMutate: () => onSaveStarted?.(),
     mutationFn: async (patch: Record<string, unknown>) => {
       // The page may be open under the query's identifier.
       const current = queryClient.getQueryData<IssueDetailIssue>(
@@ -155,6 +161,7 @@ export function useIssueDetailMutations({
       ) {
         const value = { queryId: current.id, status };
         await sendQueryEdit(reads, projectId, { case: "setQueryStatus", value }, (error) =>
+          // Comes much later, once the connection is back.
           toast.error(error.message),
         );
         return { issue: { ...current, status } };
@@ -193,15 +200,16 @@ export function useIssueDetailMutations({
       }
       await invalidate(patch);
     },
-    onError: (error) => {
+    onError: (error, patch) => {
       if (isAbortError(error)) {
         return;
       }
-      toast.error(error instanceof Error ? error.message : requestFailed);
+      onSaveFailed?.(Object.keys(patch)[0] ?? "", error);
     },
   });
 
   const setValue = useMutation({
+    onMutate: () => onSaveStarted?.(),
     mutationFn: async ({ columnKey, value }: { columnKey: string; value: unknown }) => {
       const controller = new AbortController();
       trackAbortController(setValueAbortControllersRef.current, controller);
@@ -223,11 +231,11 @@ export function useIssueDetailMutations({
       }
     },
     onSuccess: (_result, { columnKey, value }) => invalidate({ [columnKey]: value }),
-    onError: (error) => {
+    onError: (error, { columnKey }) => {
       if (isAbortError(error)) {
         return;
       }
-      toast.error(error instanceof Error ? error.message : requestFailed);
+      onSaveFailed?.(columnKey, error);
     },
   });
 
@@ -257,9 +265,6 @@ export function useIssueDetailMutations({
       ]);
       toast.success(intl.formatMessage(messages.deleted));
       onDeleted?.();
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : deleteFailed);
     },
   });
 

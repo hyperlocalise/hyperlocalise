@@ -196,7 +196,7 @@ describe("WebhooksSettingsPageContent", () => {
     renderPage();
     await user.click((await endpointRow()).getByRole("button", { name: "Disable endpoint" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Something went wrong. Try again."),
+      expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong. Try again."),
     );
   });
 
@@ -243,7 +243,9 @@ describe("WebhooksSettingsPageContent", () => {
     renderPage();
     await user.click((await endpointRow()).getByRole("button", { name: "Send test" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Test event failed: http_500"),
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't deliver the test eventReason: http_500",
+      ),
     );
   });
 

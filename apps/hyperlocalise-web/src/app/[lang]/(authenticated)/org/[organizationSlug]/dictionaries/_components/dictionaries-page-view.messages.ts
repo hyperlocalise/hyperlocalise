@@ -67,9 +67,14 @@ export const dictionariesPageViewMessages = defineMessages({
     description: "Title of the create dictionary dialog",
   },
   createDialogDescription: {
-    defaultMessage: "Give this dictionary a name. Add words and assign projects after creating it.",
-    id: "JYpwXoDXBA",
-    description: "Description of the create dictionary dialog",
+    defaultMessage: "Name a new dictionary for the words that spellcheck accepts.",
+    id: "6FeseDGFvh",
+    description: "Read out by screen readers when the create dictionary dialog opens",
+  },
+  createDialogNote: {
+    defaultMessage: "You can add words and projects next.",
+    id: "N7CIXpMHFg",
+    description: "Beside the button that creates a dictionary: what comes after it",
   },
   nameLabel: {
     defaultMessage: "Name",
@@ -77,23 +82,18 @@ export const dictionariesPageViewMessages = defineMessages({
     description: "Label for the dictionary name field",
   },
   namePlaceholder: {
-    defaultMessage: "Brand names",
-    id: "EXWlp7uxHf",
-    description: "Placeholder for the dictionary name field",
+    defaultMessage: "Dictionary name",
+    id: "Q7F601z4u2",
+    description: "Shown in the empty name field of the create dictionary dialog",
   },
   descriptionLabel: {
-    defaultMessage: "Description (optional)",
-    id: "vgaISm4iof",
-    description: "Label for the optional dictionary description field",
+    defaultMessage: "Description",
+    id: "MzwUrWzPVB",
+    description: "Names the optional description field of the create dictionary dialog",
   },
   descriptionPlaceholder: {
-    defaultMessage: "Where this dictionary will be used",
-    id: "M60v7d8P2H",
-    description: "Placeholder for the dictionary description field",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "XYM25HOnOc",
-    description: "Cancel button in the create dictionary dialog",
+    defaultMessage: "Add a description…",
+    id: "TCbTHkRgzr",
+    description: "Shown in the empty description field of the create dictionary dialog",
   },
 });

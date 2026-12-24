@@ -25,6 +25,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -142,16 +143,6 @@ function projectFormFingerprint(project: ProjectListRow) {
     project.sourceLocale ?? "",
     (project.targetLocales ?? []).join(","),
   ].join("\0");
-}
-
-function firstProjectFormErrorMessage(errors: ProjectFormErrors) {
-  for (const key of PROJECT_FORM_FIELD_ORDER) {
-    const message = errors[key];
-    if (message) {
-      return message;
-    }
-  }
-  return undefined;
 }
 
 function focusFirstProjectFormError(errors: ProjectFormErrors) {
@@ -361,6 +352,9 @@ export function ProjectSettingsPageContent({
     setSyncedFingerprint(fingerprint);
   }, [project, syncedFingerprint]);
 
+  const iconFailure = useFailureNotice();
+  const failure = useFailureNotice();
+  const [failedSection, setFailedSection] = useState<ProjectSettingsSection | null>(null);
   const updateProject = useMutation({
     mutationFn: async ({
       nextValues,
@@ -402,6 +396,7 @@ export function ProjectSettingsPageContent({
 
   async function saveSection(section: ProjectSettingsSection, nextValues: ProjectFormValues) {
     setSectionPending(section, true);
+    failure.clear();
 
     try {
       await updateProject.mutateAsync({ nextValues, section });
@@ -427,7 +422,8 @@ export function ProjectSettingsPageContent({
         ),
       );
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't update the project settings");
+      setFailedSection(section);
+      failure.show(intl.formatMessage(projectSettingsPageContentMessages.saveFailed), error);
     } finally {
       setSectionPending(section, false);
     }
@@ -466,10 +462,6 @@ export function ProjectSettingsPageContent({
       setErrors((current) => mergeProjectSettingsSectionErrors(current, section, nextErrors));
 
       if (projectFormHasErrors(nextErrors)) {
-        const message = firstProjectFormErrorMessage(nextErrors);
-        if (message) {
-          toast.error(message);
-        }
         focusFirstProjectFormError(nextErrors);
         return;
       }
@@ -625,7 +617,11 @@ export function ProjectSettingsPageContent({
                     </FieldLabel>
                     <Row spacing="1u" alignY="center" width="auto">
                       {metadataEditable ? (
-                        <ProjectIconSetting organizationSlug={organizationSlug} project={project} />
+                        <ProjectIconSetting
+                          organizationSlug={organizationSlug}
+                          project={project}
+                          failure={iconFailure}
+                        />
                       ) : (
                         <ProjectAvatar project={project} />
                       )}
@@ -638,6 +634,7 @@ export function ProjectSettingsPageContent({
                       />
                     </Row>
                     <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
+                    {iconFailure.notice}
                   </Field>
                   <Field density="compact">
                     <FieldLabel htmlFor="project-identifier">
@@ -686,6 +683,7 @@ export function ProjectSettingsPageContent({
                       projectSettingsPageContentMessages.saveGeneralSettings,
                     )}
                   />
+                  {failedSection === "general" ? failure.notice : null}
                 </form>
               </Box>
               {metadataEditable ? (
@@ -753,6 +751,7 @@ export function ProjectSettingsPageContent({
                     projectSettingsPageContentMessages.saveStyleGuideSettings,
                   )}
                 />
+                {failedSection === "styleGuide" ? failure.notice : null}
               </form>
             </Box>
           ) : null}
@@ -825,6 +824,7 @@ export function ProjectSettingsPageContent({
                         projectSettingsPageContentMessages.saveLocalesSettings,
                       )}
                     />
+                    {failedSection === "locales" ? failure.notice : null}
                   </>
                 ) : (
                   <Grid columns={{ base: 1, medium: 2 }} spacing="2u">

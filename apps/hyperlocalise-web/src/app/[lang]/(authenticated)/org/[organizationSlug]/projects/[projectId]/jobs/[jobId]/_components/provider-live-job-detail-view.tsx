@@ -17,7 +17,6 @@ import { type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ListBulletsIcon, ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -38,6 +37,7 @@ import { getProviderPayloadString } from "../../../../../jobs/_components/provid
 import { CrowdinJobDueDateField } from "./crowdin-job-due-date-field";
 import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
 import { JobDetailEditableTitle } from "./job-detail-editable-title";
+import { jobDetailEditableTitleMessages as titleMessages } from "./job-detail-editable-title.messages";
 import {
   defaultRenderError,
   type JobDetailBackLinkRenderer,
@@ -150,15 +150,14 @@ export function ProviderLiveJobDetailView({
         );
         return body.job;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Couldn't save title"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(titleMessages.saveFailed)), {
+          cause: error,
+        });
       }
     },
     onSuccess: async (updatedJob) => {
       queryClient.setQueryData(jobQueryKey, updatedJob);
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-    },
-    onError: (saveError) => {
-      toast.error(saveError instanceof Error ? saveError.message : "Couldn't save title");
     },
   });
 

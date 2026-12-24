@@ -13,27 +13,15 @@
  * Version 2.0 or later.
  */
 import { PlusIcon } from "@phosphor-icons/react";
-import { useId } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
-import { Box } from "@/components/ui/layout/box";
-import { Textarea } from "@/components/ui/textarea";
 
 import { PageShell } from "@/components/ui/page-shell";
 import type { DictionaryCreateForm } from "../store/dictionaries-page-store";
 import type { DictionaryListRow } from "./dictionary-list";
+import { CreateDictionaryDialog } from "./create-dictionary-dialog";
 import { DictionariesEmptyState } from "./dictionaries-empty-state";
 import { DictionariesTable } from "./dictionaries-table";
 import { dictionariesPageViewMessages } from "./dictionaries-page-view.messages";
@@ -86,8 +74,6 @@ export function DictionariesPageView({
   totalCount?: number;
 }) {
   const intl = useIntl();
-  const nameId = useId();
-  const descriptionId = useId();
   const showFirstRunExplainer =
     canWriteDictionaries && isSuccess && dictionaries.length === 0 && !searchQuery.trim();
 
@@ -152,59 +138,15 @@ export function DictionariesPageView({
         />
       )}
 
-      <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...dictionariesPageViewMessages.createDialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...dictionariesPageViewMessages.createDialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <Box display="grid" spacing="2u">
-            <Field density="compact">
-              <FieldLabel htmlFor={nameId}>
-                <FormattedMessage {...dictionariesPageViewMessages.nameLabel} />
-              </FieldLabel>
-              <Input
-                id={nameId}
-                value={createForm.name}
-                onChange={(event) =>
-                  onCreateFormChange({ ...createForm, name: event.target.value })
-                }
-                placeholder={intl.formatMessage(dictionariesPageViewMessages.namePlaceholder)}
-              />
-              {createErrors.name ? <FieldError>{createErrors.name}</FieldError> : null}
-            </Field>
-            <Field density="compact">
-              <FieldLabel htmlFor={descriptionId}>
-                <FormattedMessage {...dictionariesPageViewMessages.descriptionLabel} />
-              </FieldLabel>
-              <Textarea
-                id={descriptionId}
-                value={createForm.description}
-                onChange={(event) =>
-                  onCreateFormChange({ ...createForm, description: event.target.value })
-                }
-                placeholder={intl.formatMessage(
-                  dictionariesPageViewMessages.descriptionPlaceholder,
-                )}
-              />
-            </Field>
-            {createErrors.submit ? <FieldError>{createErrors.submit}</FieldError> : null}
-          </Box>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => onCreateDialogOpenChange(false)}>
-              <FormattedMessage {...dictionariesPageViewMessages.cancel} />
-            </Button>
-            <Button onClick={onSubmitCreateDictionary} disabled={isCreating}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...dictionariesPageViewMessages.createDictionary} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CreateDictionaryDialog
+        open={createDialogOpen}
+        onOpenChange={onCreateDialogOpenChange}
+        form={createForm}
+        onFormChange={onCreateFormChange}
+        errors={createErrors}
+        isCreating={isCreating}
+        onSubmit={onSubmitCreateDictionary}
+      />
     </PageShell>
   );
 }

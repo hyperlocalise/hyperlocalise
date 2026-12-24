@@ -118,6 +118,49 @@ export const Declining: Story = {
   },
 };
 
+const failing = (path: string) =>
+  http.post(`*/v1/orgs/:organizationSlug/jobs/:jobId/${path}`, () =>
+    HttpResponse.json({ error: "job_not_found", message: "Job not found" }, { status: 404 }),
+  );
+
+export const AcceptedTooLate: Story = {
+  parameters: { msw: { handlers: [failing("accept"), ...handlers(offeredTask)] } },
+  play: async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't accept");
+  },
+};
+
+/** For a manager: a field of the side panel that did not save, and a job that did not cancel. */
+export const ChangesNotSaved: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.put("*/v1/orgs/:organizationSlug/jobs/:jobId/urgent", () => HttpResponse.error()),
+        http.patch("*/orgs/:organizationSlug/jobs/:jobId", () =>
+          HttpResponse.json({ error: "internal" }, { status: 500 }),
+        ),
+        ...handlers(offeredTask),
+      ],
+    },
+  },
+  args: {
+    currentUserId: "user_mia",
+    taskOwnerOnly: false,
+    canEditJobFields: true,
+    canManageAnyJobs: true,
+  },
+  play: async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as urgent" }));
+    await expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't change the urgent mark",
+    );
+    await userEvent.type(screen.getByRole("textbox", { name: /title/i }), " page");
+    await userEvent.tab();
+    await waitFor(() => expect(screen.getAllByRole("alert")).toHaveLength(2));
+  },
+};
+
 const declinedTask: JobDetailRecord = {
   ...offeredTask,
   ownerUserId: null,

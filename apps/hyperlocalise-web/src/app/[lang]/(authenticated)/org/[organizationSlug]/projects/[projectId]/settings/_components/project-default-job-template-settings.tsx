@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useJobTemplateOptions } from "@/lib/projects/job-templates/use-job-template-options";
@@ -39,6 +40,7 @@ export function ProjectDefaultJobTemplateSettings({
   defaultJobTemplateId: string | null;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const jobTemplatesQuery = useJobTemplateOptions(organizationSlug, {
@@ -46,6 +48,7 @@ export function ProjectDefaultJobTemplateSettings({
   });
 
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (next: string | null) => {
       try {
         return await goSvcClient.project.update(organizationSlug, projectId, {
@@ -63,7 +66,7 @@ export function ProjectDefaultJobTemplateSettings({
       });
       toast.success(intl.formatMessage(messages.saved));
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   const value = save.isPending ? (save.variables ?? null) : defaultJobTemplateId;
@@ -95,6 +98,7 @@ export function ProjectDefaultJobTemplateSettings({
           }
         }}
       />
+      {failure.notice}
     </Box>
   );
 }
