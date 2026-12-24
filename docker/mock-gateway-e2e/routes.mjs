@@ -66,9 +66,9 @@ export const ROUTES = {
   "login.mailchimp.com": "http://mailchimp-mock:4341",
   "us21.api.mailchimp.com": "http://mailchimp-mock:4341",
   // Zendesk has a host for each account and each brand. Tests have these, and nobody uses the third.
-  "harbour-e2e.zendesk.com": "http://zendesk-mock:4361",
-  "harbour-shop-e2e.zendesk.com": "http://zendesk-mock:4361",
-  "vacant-e2e.zendesk.com": "http://zendesk-mock:4361",
+  "harbour-e2e.zendesk.com": "http://zendesk-mock:4371",
+  "harbour-shop-e2e.zendesk.com": "http://zendesk-mock:4371",
+  "vacant-e2e.zendesk.com": "http://zendesk-mock:4371",
   // One for each of Iterable's data centers.
   "api.iterable.com": "http://iterable-mock:4321",
   "api.eu.iterable.com": "http://iterable-mock:4321",

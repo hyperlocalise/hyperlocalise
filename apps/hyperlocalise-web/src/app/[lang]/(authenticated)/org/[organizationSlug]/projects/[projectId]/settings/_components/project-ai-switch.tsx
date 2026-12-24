@@ -17,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { AiSwitch } from "@/components/ai-switch/ai-switch";
 import { aiSwitchMessages as messages } from "@/components/ai-switch/ai-switch.messages";
@@ -40,6 +41,7 @@ export function ProjectAiSwitch({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const queryKey = projectContentEditorBehaviorQueryKey(organizationSlug, projectId);
@@ -50,6 +52,7 @@ export function ProjectAiSwitch({
         .contentEditorBehavior,
   });
   const update = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (aiDisabled: boolean) =>
       (
         await client.project.updateContentEditorBehavior(organizationSlug, projectId, {
@@ -62,8 +65,10 @@ export function ProjectAiSwitch({
         intl.formatMessage(behavior.aiDisabled ? messages.switchedOff : messages.switchedOn),
       );
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.saveFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
   });
   const behavior = behaviorQuery.data;
   const disabledBy = behavior?.aiDisabledBy ?? null;
@@ -91,6 +96,7 @@ export function ProjectAiSwitch({
           offAbove={disabledBy === "project" ? null : disabledBy}
           canChange={canManage}
           isSaving={update.isPending}
+          failure={failure.notice}
           onChange={(aiDisabled) => update.mutate(aiDisabled)}
         />
       ) : behaviorQuery.isError ? (

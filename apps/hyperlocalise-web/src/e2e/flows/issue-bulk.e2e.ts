@@ -19,6 +19,7 @@ import { issueSheetSharedMessages } from "@/app/[lang]/(authenticated)/org/[orga
 import { E2E_BASE_URL, E2E_DEFAULT_LOCALE } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { provisionIssueSheetBulkFixture } from "../helpers/issue-sheet-fixture";
+import { selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
 
 describe("issue bulk actions", () => {
@@ -44,11 +45,9 @@ describe("issue bulk actions", () => {
         .getByRole("checkbox", { name: uiText(issueGroupedListMessages.rowSelectAria, { title }) })
         .check();
     }
-    const twoSelected = uiText(issueBulkActionBarMessages.selectedCount, { count: 2 });
+    const bulkBar = selectionBar(page, 2);
+    await bulkBar.waitFor({ state: "visible" });
 
-    await page.getByText(twoSelected).waitFor({ state: "visible" });
-
-    const bulkBar = page.locator('[aria-live="polite"]').filter({ hasText: twoSelected });
     const bulkResponsePromise = page.waitForResponse(
       (response) =>
         response.url().includes("/issues/bulk-actions") && response.request().method() === "POST",
@@ -68,7 +67,7 @@ describe("issue bulk actions", () => {
       );
     }
 
-    await page.getByText(twoSelected).waitFor({ state: "hidden", timeout: 30_000 });
+    await bulkBar.waitFor({ state: "hidden", timeout: 30_000 });
     await page.getByText(fixture.issueTitles[0]).waitFor({ state: "visible" });
     await page.getByText(fixture.issueTitles[1]).waitFor({ state: "visible" });
   }, 120_000);

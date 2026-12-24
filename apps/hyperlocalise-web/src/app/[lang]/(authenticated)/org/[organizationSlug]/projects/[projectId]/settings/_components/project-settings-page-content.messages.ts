@@ -201,4 +201,10 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "W9k7e8+aNn",
     description: "Label of the read-only list of target languages of the project",
   },
+  saveFailed: {
+    defaultMessage: "Couldn't save the project settings",
+    id: "6k/agkm6po",
+    description:
+      "Title of the message shown under the Save button of a project settings section when saving fails",
+  },
 });

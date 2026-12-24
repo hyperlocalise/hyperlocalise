@@ -117,9 +117,9 @@ describe("jobs list bulk actions", () => {
     const store = renderJobs({ canManageJobs: true });
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_queued" }));
-    expect(screen.getByRole("toolbar")).toHaveTextContent("1 job selected");
+    expect(screen.getByRole("toolbar")).toHaveTextContent("1 selected");
     await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_running" }));
-    expect(screen.getByRole("toolbar")).toHaveTextContent("2 jobs selected");
+    expect(screen.getByRole("toolbar")).toHaveTextContent("2 selected");
 
     await userEvent.click(
       within(screen.getByRole("toolbar")).getByRole("button", { name: "Delete" }),

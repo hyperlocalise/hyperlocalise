@@ -42,6 +42,7 @@ import {
 } from "../helpers/jobs-bulk-fixture";
 import { orgRequest } from "../helpers/members";
 import { emulatorAccessToken } from "../helpers/session-cookie";
+import { clearSelection, selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
 import { joinVendorTeam } from "../helpers/vendor-task-fixture";
 
@@ -268,13 +269,9 @@ describe("bulk actions on the jobs list", () => {
         const dialog = await openConfirm(page, label, 2);
         await dialog.getByRole("button", { name: uiText(messages.keepJobs), exact: true }).click();
         await dialog.waitFor({ state: "hidden" });
-        await bulkBar(page)
-          .getByText(uiText(messages.selectedCount, { count: 2 }))
-          .waitFor({ state: "visible" });
+        await selectionBar(page, 2).waitFor({ state: "visible" });
       }
-      await bulkBar(page)
-        .getByRole("button", { name: uiText(messages.clearSelection), exact: true })
-        .click();
+      await clearSelection(page);
       await bulkBar(page).waitFor({ state: "hidden" });
 
       expect(bulkCalls).toEqual([]);
@@ -311,9 +308,7 @@ describe("bulk actions on the jobs list", () => {
         expect(dueAts).toEqual([endOfDay(DUE_DAY), null]);
       }, SAVED);
       // The finished job stays ticked.
-      await bulkBar(page)
-        .getByText(uiText(messages.selectedCount, { count: 1 }))
-        .waitFor({ state: "visible" });
+      await selectionBar(page, 1).waitFor({ state: "visible" });
       expect(await jobCheckbox(page, finished).getAttribute("aria-checked")).toBe("true");
     },
     TEST_TIMEOUT_MS,

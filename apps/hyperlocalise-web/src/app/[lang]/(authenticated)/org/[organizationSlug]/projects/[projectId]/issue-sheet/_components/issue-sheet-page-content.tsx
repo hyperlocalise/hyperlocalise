@@ -238,34 +238,6 @@ export function IssueSheetPageContent({
           }
         />
 
-        {canEditIssues ? (
-          <IssueBulkActionBar
-            organizationSlug={organizationSlug}
-            selectedCount={selection.selectedCount}
-            allLoadedSelected={selection.allLoadedSelected}
-            selectedProjectIds={selection.selectedProjectIds}
-            selectionLimitReached={selection.selectionLimitReached}
-            isPending={isBulkPending}
-            pendingCount={pendingCount}
-            countedProgress={countedProgress}
-            onSelectAllLoaded={selection.selectAllLoaded}
-            onClearSelection={selection.clearSelection}
-            onAssign={(assigneeUserId) =>
-              runBulkAction({ action: "assign", assigneeUserId, issues: bulkIssues })
-            }
-            onUnassign={() => runBulkAction({ action: "unassign", issues: bulkIssues })}
-            onSetStatus={(status) =>
-              runBulkAction({ action: "set_status", status, issues: bulkIssues })
-            }
-            onSetPriority={(priority) =>
-              runBulkAction({ action: "set_priority", priority, issues: bulkIssues })
-            }
-            onSetIssueType={(issueType) =>
-              runBulkAction({ action: "set_issue_type", issueType, issues: bulkIssues })
-            }
-          />
-        ) : null}
-
         <IssueGroupedList
           organizationSlug={organizationSlug}
           issues={listIssues}
@@ -290,6 +262,34 @@ export function IssueSheetPageContent({
           empty={<IssueListEmpty isFiltered={isIssueListFiltered(state)} />}
           error={<FormattedMessage {...messages.loadIssuesError} />}
         />
+
+        {canEditIssues ? (
+          <IssueBulkActionBar
+            organizationSlug={organizationSlug}
+            selectedCount={selection.selectedCount}
+            loadedCount={listIssues.length}
+            selectedProjectIds={selection.selectedProjectIds}
+            selectionLimitReached={selection.selectionLimitReached}
+            isPending={isBulkPending}
+            pendingCount={pendingCount}
+            countedProgress={countedProgress}
+            onSelectAllLoaded={selection.selectAllLoaded}
+            onClearSelection={selection.clearSelection}
+            onAssign={(assigneeUserId) =>
+              runBulkAction({ action: "assign", assigneeUserId, issues: bulkIssues })
+            }
+            onUnassign={() => runBulkAction({ action: "unassign", issues: bulkIssues })}
+            onSetStatus={(status) =>
+              runBulkAction({ action: "set_status", status, issues: bulkIssues })
+            }
+            onSetPriority={(priority) =>
+              runBulkAction({ action: "set_priority", priority, issues: bulkIssues })
+            }
+            onSetIssueType={(issueType) =>
+              runBulkAction({ action: "set_issue_type", issueType, issues: bulkIssues })
+            }
+          />
+        ) : null}
       </Rows>
 
       <IssueSheetCreateIssueDialog

@@ -26,7 +26,6 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   refresh: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -42,7 +41,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
 }));
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 import { WorkspaceSettingsForm } from "./workspace-settings-form";
@@ -108,7 +107,7 @@ describe("WorkspaceSettingsForm", () => {
     await waitFor(() =>
       expect(mocks.replace).toHaveBeenCalledWith("/org/acme-localization/settings"),
     );
-    expect(mocks.toastError).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -130,9 +129,7 @@ describe("WorkspaceSettingsForm", () => {
     await userEvent.type(screen.getByLabelText(label), value);
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(expect.stringMatching(reason)),
-    );
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(reason));
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
@@ -152,7 +149,7 @@ describe("WorkspaceSettingsForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Workspace slug already exists"),
+      expect(screen.getByRole("alert")).toHaveTextContent("Workspace slug already exists"),
     );
     expect(mocks.replace).not.toHaveBeenCalled();
   });

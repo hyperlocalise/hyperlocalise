@@ -292,7 +292,7 @@ function JobsResourceSection({
   selection,
   source = "native",
   title,
-  toolbar,
+  selectionBar,
   viewMode,
 }: {
   buildJobDetailHref?: typeof buildJobDetailHref;
@@ -310,8 +310,8 @@ function JobsResourceSection({
   selection?: JobsListSelection;
   source?: JobsSource;
   title: string;
-  /** Shown between the header and the list, such as the bar for selected jobs. */
-  toolbar?: ReactNode;
+  /** Shown under the list while jobs are selected. */
+  selectionBar?: ReactNode;
   viewMode: JobsViewMode;
 }) {
   const intl = useIntl();
@@ -337,7 +337,6 @@ function JobsResourceSection({
           </Row>
         </Row>
       )}
-      {toolbar}
       {error ? (
         <Box
           borderRadius="panel"
@@ -365,6 +364,7 @@ function JobsResourceSection({
           viewMode={viewMode}
         />
       )}
+      {selectionBar}
     </Rows>
   );
 }
@@ -569,7 +569,7 @@ export const JobsPageView = observer(function JobsPageView({
     const selected = new Set(selectedJobIds);
     return {
       isSelected: (jobId) => selected.has(jobId),
-      onToggle: (jobId) => pageStore.toggleJobSelected(jobId),
+      count: selected.size,
       onSetMany: (jobIds, selected) => pageStore.setJobsSelected(jobIds, selected),
     };
   }, [isBulkSelectionEnabled, pageStore, selectedJobIds]);
@@ -593,11 +593,13 @@ export const JobsPageView = observer(function JobsPageView({
       renderJobLink={renderJobLink}
       selection={nativeSelection}
       title={nativeJobsTitle}
-      toolbar={
+      selectionBar={
         nativeSelection && pageStore ? (
           <JobsBulkActionBar
             organizationSlug={organizationSlug}
             selectedJobIds={pageStore.selectedJobIds}
+            jobCount={visibleNativeJobIds.length}
+            onSelectAll={() => pageStore.setJobsSelected(visibleNativeJobIds, true)}
             onClearSelection={() => pageStore.clearSelectedJobs()}
             onJobsSettled={(changedJobIds) => pageStore.setJobsSelected(changedJobIds, false)}
           />

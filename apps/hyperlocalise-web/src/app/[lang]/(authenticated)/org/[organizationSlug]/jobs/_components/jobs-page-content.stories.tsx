@@ -11,9 +11,11 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
 import { expect, fn, within } from "storybook/test";
 
 import { type JobRow } from "./job-row";
+import { JobsPageStore } from "./jobs-page-store";
 import { JobsPageView } from "./jobs-page-view";
 
 const fixedNow = Date.UTC(2026, 5, 6, 12, 0, 0);
@@ -435,5 +437,34 @@ export const TmsConnectionRequired: Story = {
       </div>
     ),
     now: fixedNow,
+  },
+};
+
+export const SelectedRows: Story = {
+  args: {
+    organizationSlug: "acme",
+    canManageJobs: true,
+    nativeJobs: ["de-DE", "fr-FR", "ja-JP", "vi-VN"].map((locale, index) =>
+      nativeFileJob(`job_selected_${locale}`, locale, {
+        status: index === 0 ? "succeeded" : "running",
+        completedAt: null,
+      }),
+    ),
+    isNativeLoading: false,
+    now: fixedNow,
+  },
+  render: function SelectedRowsPage(args) {
+    const [pageStore] = useState(() => new JobsPageStore(undefined, new URLSearchParams()));
+    return <JobsPageView {...args} pageStore={pageStore} />;
+  },
+  play: async ({ canvas, userEvent }) => {
+    // The first checkbox selects the whole day.
+    const rows = await canvas.findAllByRole("checkbox");
+    await userEvent.click(rows[1]!);
+    await userEvent.keyboard("{Shift>}");
+    await userEvent.click(rows[3]!);
+    await userEvent.keyboard("{/Shift}");
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await expect(bar.getByText("3 selected")).toBeInTheDocument();
   },
 };

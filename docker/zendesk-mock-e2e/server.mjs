@@ -3,7 +3,7 @@
 // to its OAuth server. It is written from that documentation, and has not been compared with a real
 // account.
 //
-// - docker/mock-gateway-e2e answers at the hosts below and passes each call on to port 4361.
+// - docker/mock-gateway-e2e answers at the hosts below and passes each call on to port 4371.
 //   harbour-e2e.zendesk.com is an account, and harbour-shop-e2e.zendesk.com is another brand of it.
 //   Nobody uses vacant-e2e.zendesk.com, so it leads to Zendesk's website.
 // - An OAuth client reaches the one help center it was loaded with, so tests never see each other's.
@@ -13,7 +13,7 @@
 //   language it was translated to, and one source language.
 // - Lists come in pages of at most 3, whatever size is asked for, so that every test reads more than one.
 // - A text is stored with `<br/>` spelled `<br>`, because Zendesk rewrites HTML too.
-// - Tests use the control API on plain HTTP port 4360:
+// - Tests use the control API on plain HTTP port 4370:
 //     PUT    /clients/{client}         load a help center: { secret, brand: "harbour-e2e", locales,
 //                                      defaultLocale, categories, sections, articles }. An item is
 //                                      { id, parentId, parentSectionId, sourceLocale,
@@ -30,8 +30,8 @@
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
-const API_PORT = 4361;
-const CONTROL_PORT = 4360;
+const API_PORT = 4371;
+const CONTROL_PORT = 4370;
 const ACCOUNT_HOST = "harbour-e2e.zendesk.com";
 const BRANDS = new Set(["harbour-e2e", "harbour-shop-e2e"]);
 const SCOPE = "hc:read hc:write";

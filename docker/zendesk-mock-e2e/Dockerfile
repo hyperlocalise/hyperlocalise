@@ -3,6 +3,6 @@
 FROM node:24-alpine
 COPY docker/zendesk-mock-e2e/server.mjs /app/server.mjs
 USER node
-# 4361: Zendesk. 4360: the test controls.
-EXPOSE 4360 4361
+# 4371: Zendesk. 4370: the test controls.
+EXPOSE 4370 4371
 CMD ["node", "/app/server.mjs"]
