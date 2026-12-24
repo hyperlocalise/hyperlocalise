@@ -300,6 +300,7 @@ describe("project templates", () => {
         automaticallyGroupIdenticalStrings: true,
         sourceTextEditable: true,
         approvedTranslationsOnSourceChange: "stay_approved" as const,
+        deliveryRequirement: "two_reviews" as const,
         pretranslationMemoryThreshold: 85,
         pretranslationConfirmExactMatches: true,
         pretranslationLockExactMatches: true,

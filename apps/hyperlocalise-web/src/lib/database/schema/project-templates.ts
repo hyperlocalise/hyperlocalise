@@ -81,6 +81,12 @@ export const projectTemplates = pgTable(
     })
       .notNull()
       .default("needs_review"),
+    /** What new projects ask of a translation before delivering it, as on `projects`. */
+    deliveryRequirement: text("delivery_requirement", {
+      enum: ["any", "approved", "one_review", "two_reviews"],
+    })
+      .notNull()
+      .default("any"),
     /**
      * Pre-translation (HL-1011): how a translation job fills strings before the model runs.
      * The lowest memory match score reused, 50 to 100; 100 reuses exact matches only.
@@ -130,6 +136,10 @@ export const projectTemplates = pgTable(
     check(
       "project_templates_approved_translations_on_source_change_check",
       sql`${table.approvedTranslationsOnSourceChange} in ('stay_approved', 'needs_review')`,
+    ),
+    check(
+      "project_templates_delivery_requirement_check",
+      sql`${table.deliveryRequirement} in ('any', 'approved', 'one_review', 'two_reviews')`,
     ),
     check(
       "project_templates_pretranslation_memory_threshold_check",

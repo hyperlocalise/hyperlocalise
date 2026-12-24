@@ -1182,6 +1182,8 @@ export type ProjectTemplateRecord = {
   automaticallyGroupIdenticalStrings: boolean;
   sourceTextEditable: boolean;
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
+  /** Older go-svc builds leave it out; treat that as `any`. */
+  deliveryRequirement?: ProjectDeliveryRequirement;
   /** How new projects' translation jobs fill strings before the model runs. */
   pretranslation: PretranslationPolicy;
   /** Highest priority first. */

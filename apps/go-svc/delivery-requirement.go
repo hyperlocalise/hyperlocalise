@@ -5,30 +5,18 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 )
 
 // projects.delivery_requirement: what a translation needs before it leaves the project. The web
 // app's lib/projects/delivery/delivery-requirement.ts holds the whole rule and applies it to
 // strings; this file applies it to translations saved as whole files, which the public API serves
 // from here. Keep the two in step.
-const (
-	deliveryAny        = "any"
-	deliveryApproved   = "approved"
-	deliveryOneReview  = "one_review"
-	deliveryTwoReviews = "two_reviews"
-)
 
 // jobOutputHeldMessage answers for a job's own output file, which holds text as the job wrote it,
 // before any review. public-api answers the same.
 const jobOutputHeldMessage = "This project delivers translations only after review. Download the translated file instead of the job's output."
-
-func validDeliveryRequirement(value string) bool {
-	switch value {
-	case deliveryAny, deliveryApproved, deliveryOneReview, deliveryTwoReviews:
-		return true
-	}
-	return false
-}
 
 type deliveryQuerier interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
@@ -65,11 +53,11 @@ func loadDeliveryRequirement(ctx context.Context, db deliveryQuerier, organizati
 func fileVariantDeliverableSQL(requirement string) string {
 	reviews := 0
 	switch requirement {
-	case deliveryAny:
+	case nativeproject.DeliveryAny:
 		return "true"
-	case deliveryOneReview:
+	case nativeproject.DeliveryOneReview:
 		reviews = 1
-	case deliveryTwoReviews:
+	case nativeproject.DeliveryTwoReviews:
 		reviews = 2
 	}
 	if reviews == 0 {

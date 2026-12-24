@@ -50,7 +50,10 @@ import { PretranslationFields } from "@/components/projects/pretranslation-field
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import type { ApprovedTranslationsOnSourceChange } from "@/lib/go-svc/go-svc-client.types";
+import type {
+  ApprovedTranslationsOnSourceChange,
+  ProjectDeliveryRequirement,
+} from "@/lib/go-svc/go-svc-client.types";
 import type { JobTemplateOption } from "@/lib/projects/job-templates/use-job-template-options";
 
 import { DefaultJobTemplateSelect } from "../../projects/_components/default-job-template-select";
@@ -116,6 +119,7 @@ export function ProjectTemplateDialog({
     team: useId(),
     memoryRole: useId(),
     sourceChange: useId(),
+    delivery: useId(),
     sourceTextEditable: useId(),
     grouping: useId(),
     placeholderPatterns: useId(),
@@ -146,6 +150,12 @@ export function ProjectTemplateDialog({
   const teamItems = [
     { value: NO_TEAM_VALUE, label: intl.formatMessage(messages.creatorTeam) },
     ...teams.map((team) => ({ value: team.id, label: team.name })),
+  ];
+  const deliveryItems: { value: ProjectDeliveryRequirement; label: string }[] = [
+    { value: "any", label: intl.formatMessage(messages.deliveryAny) },
+    { value: "approved", label: intl.formatMessage(messages.deliveryApproved) },
+    { value: "one_review", label: intl.formatMessage(messages.deliveryOneReview) },
+    { value: "two_reviews", label: intl.formatMessage(messages.deliveryTwoReviews) },
   ];
   const sourceChangeItems: { value: ApprovedTranslationsOnSourceChange; label: string }[] = [
     { value: "stay_approved", label: intl.formatMessage(messages.sourceChangeStayApproved) },
@@ -416,6 +426,33 @@ export function ProjectTemplateDialog({
                     </SelectTrigger>
                     <SelectContent>
                       {sourceChangeItems.map((item) => (
+                        <SelectItem key={item.value} value={item.value} label={item.label}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field density="compact">
+                  <FieldLabel htmlFor={ids.delivery}>
+                    <FormattedMessage {...messages.deliveryLabel} />
+                  </FieldLabel>
+                  <FieldDescription>
+                    <FormattedMessage {...messages.deliveryHint} />
+                  </FieldDescription>
+                  <Select
+                    items={deliveryItems}
+                    value={values.deliveryRequirement}
+                    disabled={isSaving}
+                    onValueChange={(value) => {
+                      if (value) update({ deliveryRequirement: value });
+                    }}
+                  >
+                    <SelectTrigger id={ids.delivery}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {deliveryItems.map((item) => (
                         <SelectItem key={item.value} value={item.value} label={item.label}>
                           {item.label}
                         </SelectItem>
