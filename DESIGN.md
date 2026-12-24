@@ -172,6 +172,20 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: the Kinds story in [`status-badge.stories.tsx`](apps/hyperlocalise-web/src/components/ui/status-badge.stories.tsx).
   <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384); 2026-12-25: "Let do the linear way, more subtle", which took the box away -->
 
+- **A due date is a calendar and a date: [`DueDate`](apps/hyperlocalise-web/src/components/ui/due-date.tsx). The calendar is grey, amber within 24 hours, and red with the word "Overdue" once the date has passed. Finished and cancelled work shows its date in grey, because it can no longer be late.**
+
+  | When                | Looks like                                     |
+  | ------------------- | ---------------------------------------------- |
+  | More than a day off | Grey calendar, `Jun 18`                        |
+  | Within 24 hours     | Amber calendar, `Today, 5:00 PM` or `Tomorrow` |
+  | Past                | Red calendar, `Overdue, Jun 7`                 |
+
+  The time shows only today, and not for work due by the end of the day. The full date, time and distance show on hover. Never a colored box or a colored word around it.
+  Why: the board, My Jobs, the job page and Overview each warned in their own way, and the job page not at all. One look lets a translator find what is late in any list.
+  Not for: a sentence about a deadline, such as an update in the Inbox, and forms where people pick a date.
+  Example: the Urgency story in [`due-date.stories.tsx`](apps/hyperlocalise-web/src/components/ui/due-date.stories.tsx).
+  <!-- 2026-12-24: "work on all 5", about five suggested patterns; this is the third -->
+
 - **Who wrote a translation is an icon and a word: [`WrittenBy`](apps/hyperlocalise-web/src/components/ui/written-by.tsx). There are four writers, with the same icon, color and word on every screen.**
 
   | Writer             | Looks like           | Means                                                       |

@@ -150,7 +150,7 @@ export const AtRisk: Story = {
       canvas.getByText("3 items need your attention across 2 projects."),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: /^Assign: Checkout/ })).toBeInTheDocument();
-    await expect(canvas.getByText("2 days overdue")).toBeInTheDocument();
+    await expect(canvas.getByText(/^Overdue, /)).toBeInTheDocument();
   },
 };
 

@@ -18,6 +18,7 @@ import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { DueDate } from "@/components/ui/due-date";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -383,9 +384,7 @@ export function ReviewSheet({
             },
             {
               label: <FormattedMessage {...messages.fieldDue} />,
-              value: due
-                ? intl.formatDate(due, { dateStyle: "medium" })
-                : intl.formatMessage(messages.noDueDate),
+              value: <DueDate value={due} fallback={intl.formatMessage(messages.noDueDate)} />,
             },
             ...(file ? [{ label: <FormattedMessage {...messages.fieldFile} />, value: file }] : []),
             {

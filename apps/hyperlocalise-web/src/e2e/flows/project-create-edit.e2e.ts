@@ -832,8 +832,8 @@ describe("creating, editing and finding projects", () => {
       await projectsTable(page)
         .getByRole("row")
         .filter({ hasText: project.projectName })
-        .getByText(uiText(projectsTableMessages.overdue))
-        .waitFor({ state: "attached", timeout: UI_TIMEOUT_MS });
+        .locator('[data-slot="due-date"][data-urgency="overdue"]')
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );
