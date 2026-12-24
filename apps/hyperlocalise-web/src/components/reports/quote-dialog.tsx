@@ -12,31 +12,29 @@
  */
 "use client";
 
-import { useId, useState } from "react";
-import type { IntlShape } from "react-intl";
-import { useIntl } from "react-intl";
+import { useState } from "react";
+import {
+  BuildingsIcon,
+  CalendarBlankIcon,
+  DownloadSimpleIcon,
+  HashIcon,
+  PrinterIcon,
+} from "@phosphor-icons/react";
+import { useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { OptionInput, OptionRow } from "@/components/ui/option-row";
 import type { CostEstimate, ReportQuery } from "@/lib/go-svc/go-svc-reports-api";
 import { addDays } from "@/lib/reporting/report-period";
 import type { ReportUnit } from "@/lib/reporting/report-units";
-import { Box } from "@/components/ui/layout/box";
 
 import { quoteDialogMessages as messages } from "./quote-dialog.messages";
 import { formatCount, formatUsd, ratePerBasis, stepLabel, unitLabel } from "./report-format";
 import { saveReportDownload } from "./report-section";
 import { useReportCsv } from "./reports-queries";
-import { DownloadSimpleIcon, PrinterIcon } from "@phosphor-icons/react";
 
 const DEFAULT_VALID_DAYS = 30;
 
@@ -74,19 +72,16 @@ export function QuoteDialog({
   const [client, setClient] = useState("");
   const [reference, setReference] = useState("");
   const [validDays, setValidDays] = useState(String(DEFAULT_VALID_DAYS));
-  const [error, setError] = useState<string | null>(null);
+  const [daysError, setDaysError] = useState<string>();
+  const failure = useFailureNotice();
   const [pending, setPending] = useState(false);
-  const clientId = useId();
-  const referenceId = useId();
-  const validId = useId();
+  const days = Number(validDays);
+  const daysValid = Number.isInteger(days) && days >= 1 && days <= 365;
 
   function details(): QuoteDetails | null {
-    const days = Number(validDays);
-    if (!Number.isInteger(days) || days < 1 || days > 365) {
-      setError(intl.formatMessage(messages.validDaysInvalid));
-      return null;
-    }
-    setError(null);
+    failure.clear();
+    setDaysError(daysValid ? undefined : intl.formatMessage(messages.validDaysInvalid));
+    if (!daysValid) return null;
     return { client: client.trim(), reference: reference.trim(), validDays: days, issued: today };
   }
 
@@ -102,8 +97,8 @@ export function QuoteDialog({
         validDays: String(quote.validDays),
       });
       saveReportDownload(file);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+    } catch (cause) {
+      failure.show(intl.formatMessage(messages.downloadFailed), cause);
     } finally {
       setPending(false);
     }
@@ -113,7 +108,7 @@ export function QuoteDialog({
     const quote = details();
     if (!quote || !estimate) return;
     const page = window.open("", "_blank");
-    if (!page) return setError(intl.formatMessage(messages.printBlocked));
+    if (!page) return failure.show(intl.formatMessage(messages.printBlocked));
     page.document.open();
     page.document.write(quoteDocument(intl, estimate, quote));
     page.document.close();
@@ -121,58 +116,78 @@ export function QuoteDialog({
     page.print();
   }
 
+  const clientLabel = intl.formatMessage(messages.client);
+  const referenceLabel = intl.formatMessage(messages.reference);
+  const validDaysLabel = intl.formatMessage(messages.validDays);
+
   return (
-    <Dialog open onOpenChange={(open) => (open || pending ? null : onClose())}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{intl.formatMessage(messages.title)}</DialogTitle>
-          <DialogDescription>{intl.formatMessage(messages.description)}</DialogDescription>
-        </DialogHeader>
-        <Box display="grid" spacing="2u">
-          <Field>
-            <FieldLabel htmlFor={clientId}>{intl.formatMessage(messages.client)}</FieldLabel>
-            <Input
-              id={clientId}
-              maxLength={200}
-              value={client}
-              onChange={(event) => setClient(event.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={referenceId}>{intl.formatMessage(messages.reference)}</FieldLabel>
-            <Input
-              id={referenceId}
-              maxLength={100}
-              value={reference}
-              onChange={(event) => setReference(event.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor={validId}>{intl.formatMessage(messages.validDays)}</FieldLabel>
-            <Input
-              id={validId}
-              inputMode="numeric"
-              value={validDays}
-              onChange={(event) => setValidDays(event.target.value)}
-            />
-          </Field>
-          {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-        </Box>
-        <DialogFooter layout="row" wrap>
-          <Button variant="outline" disabled={pending} onClick={onClose}>
-            {intl.formatMessage(messages.cancel)}
-          </Button>
-          <Button variant="outline" disabled={pending || !estimate} onClick={print}>
-            <PrinterIcon data-icon="inline-start" />
-            {intl.formatMessage(messages.printPdf)}
-          </Button>
-          <Button disabled={pending} onClick={() => void downloadExcel()}>
-            <DownloadSimpleIcon data-icon="inline-start" />
-            {intl.formatMessage(messages.downloadExcel)}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open
+      onOpenChange={(open) => (open || pending ? null : onClose())}
+      title={intl.formatMessage(messages.title)}
+      description={intl.formatMessage(messages.description)}
+      submitLabel={intl.formatMessage(messages.downloadExcel)}
+      submitIcon={<DownloadSimpleIcon data-icon="inline-start" />}
+      pending={pending}
+      failure={failure.notice}
+      otherAction={
+        <Button variant="outline" disabled={pending || !estimate} onClick={print}>
+          <PrinterIcon data-icon="inline-start" />
+          {intl.formatMessage(messages.printPdf)}
+        </Button>
+      }
+      onSubmit={() => void downloadExcel()}
+    >
+      <Box>
+        <OptionRow label={clientLabel}>
+          <OptionInput
+            autoFocus
+            width="full"
+            label={clientLabel}
+            icon={<BuildingsIcon />}
+            maxLength={200}
+            value={client}
+            disabled={pending}
+            onValueChange={setClient}
+          />
+        </OptionRow>
+        <OptionRow label={referenceLabel}>
+          <OptionInput
+            width="full"
+            label={referenceLabel}
+            icon={<HashIcon />}
+            maxLength={100}
+            value={reference}
+            disabled={pending}
+            onValueChange={setReference}
+          />
+        </OptionRow>
+        <OptionRow
+          label={validDaysLabel}
+          error={daysError}
+          help={
+            daysValid
+              ? intl.formatMessage(messages.validUntil, {
+                  date: intl.formatDate(`${addDays(today, days)}T00:00:00Z`, {
+                    dateStyle: "long",
+                    timeZone: "UTC",
+                  }),
+                })
+              : null
+          }
+        >
+          <OptionInput
+            label={validDaysLabel}
+            icon={<CalendarBlankIcon />}
+            inputMode="numeric"
+            value={validDays}
+            invalid={Boolean(daysError)}
+            disabled={pending}
+            onValueChange={setValidDays}
+          />
+        </OptionRow>
+      </Box>
+    </FormDialog>
   );
 }
 

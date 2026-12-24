@@ -381,12 +381,12 @@ describe("Task report", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Set pricing for the Review step" }));
     await choose("Rate card", "Standard 2026");
-    await userEvent.type(screen.getByLabelText("Fixed fee (USD)"), "twelve");
+    await userEvent.type(screen.getByRole("textbox", { name: "Fixed fee (USD)" }), "twelve");
     await userEvent.click(screen.getByRole("button", { name: "Save pricing" }));
     expect(
       await screen.findByText("Enter an amount in US dollars, such as 250."),
     ).toBeInTheDocument();
-    await userEvent.clear(screen.getByLabelText("Fixed fee (USD)"));
+    await userEvent.clear(screen.getByRole("textbox", { name: "Fixed fee (USD)" }));
     await userEvent.click(screen.getByRole("button", { name: "Save pricing" }));
     await waitFor(() => expect(callsTo("task-rates")).toHaveLength(1));
     expect(callsTo("task-rates")[0].args.json).toEqual({
@@ -418,11 +418,10 @@ describe("Task report", () => {
     const table = await screen.findByRole("table", { name: "Time logged on this task" });
     expect(rowOf(table, "Oct 20, 2026")?.textContent).toContain("Mina Sato");
     await userEvent.click(screen.getByRole("button", { name: "Edit time logged on Oct 20, 2026" }));
-    expect(screen.getByLabelText("Hours")).toHaveValue(2);
-    expect(screen.getByLabelText("Minutes")).toHaveValue(30);
-    await userEvent.clear(screen.getByLabelText("Minutes"));
-    await userEvent.type(screen.getByLabelText("Minutes"), "45");
-    await userEvent.clear(screen.getByLabelText("Note"));
+    expect(screen.getByRole("textbox", { name: "Time" })).toHaveValue("2h 30m");
+    await userEvent.clear(screen.getByRole("textbox", { name: "Time" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Time" }), "2h 45m");
+    await userEvent.clear(screen.getByRole("textbox", { name: "Note" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(callsTo("time-entry")).toHaveLength(1));
     expect(callsTo("time-entry")[0]).toMatchObject({

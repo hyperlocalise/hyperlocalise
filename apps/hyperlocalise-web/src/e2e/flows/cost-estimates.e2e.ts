@@ -22,6 +22,7 @@ import * as XLSX from "xlsx";
 
 import { costEstimateTabMessages as messages } from "@/components/reports/cost-estimate-tab.messages";
 import { quoteDialogMessages } from "@/components/reports/quote-dialog.messages";
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { reportsPageMessages } from "@/components/reports/reports-page.messages";
 import { db, schema } from "@/lib/database/client";
 import { analyseTaskLanguage } from "@/lib/reporting/task-analysis";
@@ -165,7 +166,7 @@ async function downloadQuote(page: Page) {
     page,
     dialog.getByRole("button", { name: uiText(quoteDialogMessages.downloadExcel) }),
   );
-  await dialog.getByRole("button", { name: uiText(quoteDialogMessages.cancel) }).click();
+  await dialog.getByRole("button", { name: uiText(formDialogMessages.cancel) }).click();
   const book = XLSX.read(body, { type: "buffer" });
   const rows = XLSX.utils.sheet_to_json<(string | number)[]>(book.Sheets[book.SheetNames[0]!]!, {
     header: 1,

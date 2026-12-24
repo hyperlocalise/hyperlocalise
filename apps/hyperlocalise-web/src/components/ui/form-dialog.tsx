@@ -53,6 +53,7 @@ export function FormDialog({
   warning,
   progress,
   note,
+  otherAction,
   expanded,
   submitLabel,
   submitIcon,
@@ -80,6 +81,8 @@ export function FormDialog({
   progress?: ReactNode;
   /** What will happen, or what is still missing, beside the buttons: "About 1,284 entries". */
   note?: ReactNode;
+  /** A second thing to do, as a `Button` at the start of the footer, such as Print or Delete. */
+  otherAction?: ReactNode;
   /**
    * Set while one long text has the dialog to itself. The dialog is larger, and its other fields,
    * which are `children`, have to be hidden. Escape and the button go back, and nothing is lost.
@@ -166,6 +169,7 @@ export function FormDialog({
           ) : null}
           {progress ? <div className="shrink-0 px-5 pb-3">{progress}</div> : null}
           <DialogFooter inset="compact" divider layout="row" wrap>
+            {otherAction && !expanded ? <div className="me-auto">{otherAction}</div> : null}
             <div
               role="status"
               // On phones it goes above the buttons instead of into a narrow column beside them.

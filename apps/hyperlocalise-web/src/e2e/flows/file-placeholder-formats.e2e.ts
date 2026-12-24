@@ -112,7 +112,9 @@ async function chooseFormat(
   dialog: Locator,
   format: typeof formatMessages.formatIcu | typeof formatMessages.formatI18next,
 ) {
-  await dialog.getByLabel(uiText(formatMessages.formatLabel), { exact: true }).click();
+  await dialog
+    .getByRole("combobox", { name: uiText(formatMessages.formatLabel), exact: true })
+    .click();
   await dialog
     .page()
     .getByRole("option", { name: uiText(format), exact: true })

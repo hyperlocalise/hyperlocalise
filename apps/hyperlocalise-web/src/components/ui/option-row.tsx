@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, type ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -22,6 +22,8 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FieldError } from "@/components/ui/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
 import { PropertyPill } from "@/components/ui/property-menu";
 import {
@@ -40,12 +42,18 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 export function OptionRow({
   label,
   help,
+  error,
   children,
 }: {
   label: ReactNode;
   /** What the value that is chosen means. */
   help?: ReactNode;
-  /** An `OptionSelect`, `OptionMultiSelect`, `OptionCheckbox` or `PropertyMenu showCaret`. */
+  /** What is wrong with the value, in red below it. */
+  error?: string | null;
+  /**
+   * An `OptionSelect`, `OptionMultiSelect`, `OptionCheckbox`, `OptionInput` or
+   * `PropertyMenu showCaret`.
+   */
   children: ReactNode;
 }) {
   const labelId = useId();
@@ -61,6 +69,7 @@ export function OptionRow({
       <div className="min-w-0">
         {/* A value has 8px of its own, which this takes back. */}
         <div className="-ms-2 flex min-h-7 flex-wrap items-center gap-x-1">{children}</div>
+        {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
         {help ? <p className="text-xs text-pretty text-muted-foreground">{help}</p> : null}
       </div>
     </div>
@@ -218,5 +227,43 @@ export function OptionCheckbox({
         {children}
       </label>
     </span>
+  );
+}
+
+/** A short value to type in an `OptionRow`, such as an amount. The row shows its `error`. */
+export function OptionInput({
+  label,
+  value,
+  icon,
+  width = "small",
+  invalid = false,
+  onValueChange,
+  ...props
+}: Pick<
+  ComponentProps<typeof InputGroupInput>,
+  "placeholder" | "disabled" | "maxLength" | "inputMode" | "autoFocus"
+> & {
+  /** Names it for screen readers, most often as the row does. */
+  label: string;
+  value: string;
+  /** Stands before the text, such as a currency. */
+  icon?: ReactNode;
+  width?: "small" | "full";
+  invalid?: boolean;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <div className="w-full py-0.5 ps-2">
+      <InputGroup width={width} disabled={props.disabled}>
+        {icon ? <InputGroupAddon>{icon}</InputGroupAddon> : null}
+        <InputGroupInput
+          {...props}
+          aria-label={label}
+          aria-invalid={invalid || undefined}
+          value={value}
+          onChange={(event) => onValueChange(event.target.value)}
+        />
+      </InputGroup>
+    </div>
   );
 }

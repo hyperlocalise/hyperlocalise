@@ -69,6 +69,7 @@ import {
   type ReportAnswer,
   type WordLine,
 } from "../helpers/reporting-fixture";
+import { chooseProperty } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 
 /**
@@ -374,13 +375,10 @@ describe.skipIf(!REPORTS_ENABLED)("report numbers", () => {
         .getByRole("combobox", { name: uiText(reportsPageMessages.task), exact: true })
         .click();
       await page.getByRole("option").filter({ hasText: title }).click();
-      await chooseOption(
-        page,
-        dialog.getByRole("combobox", { name: uiText(timeTabMessages.languageColumn), exact: true }),
-        FRENCH,
-      );
-      await dialog.getByLabel(uiText(timeTabMessages.hours), { exact: true }).fill("1");
-      await dialog.getByLabel(uiText(timeTabMessages.minutes), { exact: true }).fill("30");
+      await chooseProperty(dialog, uiText(timeTabMessages.languageColumn), FRENCH);
+      await dialog
+        .getByRole("textbox", { name: uiText(timeTabMessages.time), exact: true })
+        .fill("1h 30m");
       await dialog.getByRole("button", { name: uiText(timeTabMessages.save), exact: true }).click();
       await dialog.waitFor({ state: "hidden", timeout: 30_000 });
       const logged = [{ task: title, locale: FRENCH, minutes: 90, people: 1 }];

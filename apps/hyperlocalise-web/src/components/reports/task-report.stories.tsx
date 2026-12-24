@@ -48,6 +48,34 @@ export const SetPricing: Story = {
   },
 };
 
+export const EditTime: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "Edit time logged on Oct 20, 2026" }),
+    );
+    const body = within(canvasElement.ownerDocument.body);
+    const time = await body.findByRole("textbox", { name: "Time" });
+    await expect(time).toHaveValue("2h 30m");
+    await userEvent.clear(time);
+    await userEvent.type(time, "soon");
+    await userEvent.click(body.getByRole("button", { name: "Save" }));
+    await expect(
+      await body.findByText("Enter a time up to 24 hours, such as 1h 30m or 45m."),
+    ).toBeInTheDocument();
+  },
+};
+
+export const LogTime: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Log time" }));
+    const body = within(canvasElement.ownerDocument.body);
+    const time = await body.findByRole("textbox", { name: "Time" });
+    await userEvent.clear(time);
+    await userEvent.type(time, "90");
+    await expect(await body.findByText("1 h 30 m")).toBeInTheDocument();
+  },
+};
+
 export const Member: Story = {
   parameters: { msw: { handlers: reportsMemberMswHandlers } },
   play: async ({ canvas }) => {
