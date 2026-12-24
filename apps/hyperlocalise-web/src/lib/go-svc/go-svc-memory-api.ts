@@ -68,7 +68,14 @@ export class GoSvcMemoryApi {
 
   create(
     organizationSlug: string,
-    body: { name: string; description?: string },
+    body: {
+      name: string;
+      description?: string;
+      sourceLocale?: string;
+      targetLocales?: string[];
+      /** Projects that use the memory from the start, read-only and after their other memories. */
+      projectIds?: string[];
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ memory: MemoryRecord }>(
@@ -87,7 +94,14 @@ export class GoSvcMemoryApi {
   update(
     organizationSlug: string,
     memoryId: string,
-    body: { name?: string; description?: string; status?: "active" | "draft" | "archived" },
+    body: {
+      name?: string;
+      description?: string;
+      status?: "active" | "draft" | "archived";
+      /** Refused with `memory_source_locale_fixed` once the memory has entries. */
+      sourceLocale?: string;
+      targetLocales?: string[];
+    },
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ memory: MemoryRecord }>(

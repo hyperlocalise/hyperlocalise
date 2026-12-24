@@ -358,6 +358,12 @@ const TranslationMemoryDetailPageContentView = observer(
       );
     }
 
+    const openAddEntry = () =>
+      pageStore.openAddEntry({
+        sourceLocale: memory.sourceLocale,
+        targetLocale: memory.targetLocales?.[0],
+      });
+
     return (
       <main
         className="mx-auto flex w-full max-w-6xl flex-col gap-6"
@@ -523,7 +529,7 @@ const TranslationMemoryDetailPageContentView = observer(
                   </DropdownMenuContent>
                 </DropdownMenu>
                 {canEdit ? (
-                  <Button type="button" size="sm" onClick={() => pageStore.openAddEntry()}>
+                  <Button type="button" size="sm" onClick={openAddEntry}>
                     <PlusIcon data-icon="inline-start" />
                     <FormattedMessage {...messages.addEntry} />
                   </Button>
@@ -567,7 +573,7 @@ const TranslationMemoryDetailPageContentView = observer(
           emptyActions={
             canEdit ? (
               <>
-                <Button type="button" size="sm" onClick={() => pageStore.openAddEntry()}>
+                <Button type="button" size="sm" onClick={openAddEntry}>
                   <FormattedMessage {...messages.addEntry} />
                 </Button>
                 <Button
@@ -668,7 +674,14 @@ const TranslationMemoryDetailPageContentView = observer(
         <MemoryDetailsDialog
           organizationSlug={organizationSlug}
           memory={
-            pageStore.detailsOpen ? { ...memory, sourceLocales: memory.sourceLocales ?? [] } : null
+            pageStore.detailsOpen
+              ? {
+                  ...memory,
+                  sourceLocales: memory.sourceLocales ?? [],
+                  sourceLocale: memory.sourceLocale ?? null,
+                  targetLocales: memory.targetLocales ?? [],
+                }
+              : null
           }
           onClose={() => pageStore.setDetailsOpen(false)}
         />

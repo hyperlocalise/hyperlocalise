@@ -291,7 +291,11 @@ type memoryRecord struct {
 	LocaleCoverage       []string `json:"localeCoverage"`
 	// SourceLocales are the languages a native memory's entries are translated from. It is empty
 	// without entries, and for memories of a TMS, which only report the languages they cover.
-	SourceLocales        []string           `json:"sourceLocales"`
+	SourceLocales []string `json:"sourceLocales"`
+	// SourceLocale and TargetLocales are the languages a person chose for a native memory, or null
+	// and empty when nobody did.
+	SourceLocale         *string            `json:"sourceLocale"`
+	TargetLocales        []string           `json:"targetLocales"`
 	SegmentCount         *int               `json:"segmentCount"`
 	SyncState            *string            `json:"syncState"`
 	CapabilityMode       *string            `json:"capabilityMode"`
@@ -309,24 +313,30 @@ type memoryRecord struct {
 	readLocales []string
 }
 
-const memoryColumns = `m.id, m.organization_id, m.created_by_user_id, m.name, m.description, m.status, m.source, m.external_provider_kind, m.external_project_id, m.external_memory_id, m.locale_coverage, m.segment_count, m.sync_state, m.capability_mode, m.segment_capabilities, m.external_url, m.last_synced_at, m.last_sync_error_at, m.last_sync_error_message, m.created_at, m.updated_at`
+const memoryColumns = `m.id, m.organization_id, m.created_by_user_id, m.name, m.description, m.status, m.source, m.external_provider_kind, m.external_project_id, m.external_memory_id, m.locale_coverage, m.segment_count, m.sync_state, m.capability_mode, m.segment_capabilities, m.external_url, m.last_synced_at, m.last_sync_error_at, m.last_sync_error_message, m.created_at, m.updated_at, m.source_locale, m.target_locales`
 
 func scanMemory(row pgx.Row, actor memoryActor) (memoryRecord, error) {
 	var m memoryRecord
 	var created, updated time.Time
-	var coverage, caps []byte
+	var coverage, caps, targets []byte
 	var lastSynced, lastSyncErr *time.Time
 	err := row.Scan(
 		&m.ID, &m.OrganizationID, &m.CreatedByUserID, &m.Name, &m.Description, &m.Status, &m.Source,
 		&m.ExternalProviderKind, &m.ExternalProjectID, &m.ExternalMemoryID, &coverage, &m.SegmentCount,
 		&m.SyncState, &m.CapabilityMode, &caps, &m.ExternalURL, &lastSynced, &lastSyncErr,
-		&m.LastSyncErrorMessage, &created, &updated,
+		&m.LastSyncErrorMessage, &created, &updated, &m.SourceLocale, &targets,
 	)
 	if err != nil {
 		return m, err
 	}
 	m.LocaleCoverage = []string{}
 	m.SourceLocales = []string{}
+	m.TargetLocales = []string{}
+	if len(targets) > 0 {
+		if err := json.Unmarshal(targets, &m.TargetLocales); err != nil {
+			return m, err
+		}
+	}
 	if len(coverage) > 0 {
 		_ = json.Unmarshal(coverage, &m.LocaleCoverage)
 	}

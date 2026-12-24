@@ -59,7 +59,10 @@ export class TranslationMemoriesPageStore {
   syncFilter = "all";
   projectFilter = "all";
   selectedExternalProjectId = "";
+  /** The dialog that creates an empty memory. It keeps its own form. */
   createDialogOpen = false;
+  /** The dialog that creates a memory from a file, with the form below. */
+  importDialogOpen = false;
   createForm: MemoryCreateForm = emptyMemoryCreateForm();
   createErrors: MemoryCreateErrors = {};
   /** The memory whose name and description are being edited. */
@@ -149,14 +152,19 @@ export class TranslationMemoriesPageStore {
 
   setCreateDialogOpen(open: boolean) {
     this.createDialogOpen = open;
+  }
+
+  setImportDialogOpen(open: boolean) {
+    this.importDialogOpen = open;
     if (!open) {
       this.createErrors = {};
     }
   }
 
-  openCreateDialog() {
+  openImportDialog() {
+    this.createDialogOpen = false;
     this.createErrors = {};
-    this.createDialogOpen = true;
+    this.importDialogOpen = true;
   }
 
   setCreateForm(form: MemoryCreateForm) {
@@ -175,8 +183,8 @@ export class TranslationMemoriesPageStore {
     this.deletingMemory = memory;
   }
 
-  resetCreateDialog() {
-    this.createDialogOpen = false;
+  resetImportDialog() {
+    this.importDialogOpen = false;
     this.createForm = emptyMemoryCreateForm();
     this.createErrors = {};
   }

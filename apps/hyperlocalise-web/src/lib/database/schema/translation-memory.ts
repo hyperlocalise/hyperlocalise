@@ -421,6 +421,10 @@ export const memories = pgTable(
       .$type<string[]>()
       .notNull()
       .default(sql`'[]'::jsonb`),
+    // Languages chosen for a native TM. Null when nobody chose them; entries may use others. The
+    // source is fixed once the TM has entries.
+    sourceLocale: text("source_locale"),
+    targetLocales: jsonb("target_locales").$type<string[]>(),
     // Segment count reported by the provider when available.
     segmentCount: integer("segment_count"),
     // Sync lifecycle for provider-backed translation memories.

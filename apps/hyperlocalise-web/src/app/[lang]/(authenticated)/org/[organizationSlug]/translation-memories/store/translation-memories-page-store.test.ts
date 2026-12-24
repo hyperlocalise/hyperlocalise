@@ -99,25 +99,25 @@ describe("TranslationMemoriesPageStore", () => {
     expect(store.selectedExternalProjectId).toBe("");
   });
 
-  it("tracks create-dialog chrome and resets after a successful submit", () => {
+  it("tracks import-dialog chrome and resets after a successful submit", () => {
     const store = new TranslationMemoriesPageStore();
     const importFile = new File(["source,target"], "memory.csv", { type: "text/csv" });
 
-    store.openCreateDialog();
+    store.openImportDialog();
     store.setCreateForm({ name: "Brand TM", description: "Protected terms", importFile });
     store.setCreateErrors({ name: "Name is required" });
-    expect(store.createDialogOpen).toBe(true);
+    expect(store.importDialogOpen).toBe(true);
     expect(store.createForm.name).toBe("Brand TM");
 
-    store.setCreateDialogOpen(false);
-    expect(store.createDialogOpen).toBe(false);
+    store.setImportDialogOpen(false);
+    expect(store.importDialogOpen).toBe(false);
     expect(store.createErrors).toEqual({});
     expect(store.createForm.name).toBe("Brand TM");
 
-    store.setCreateDialogOpen(true);
+    store.setImportDialogOpen(true);
     store.setCreateErrors({ importFile: "Unsupported format" });
-    store.resetCreateDialog();
-    expect(store.createDialogOpen).toBe(false);
+    store.resetImportDialog();
+    expect(store.importDialogOpen).toBe(false);
     expect(store.createForm).toEqual({ name: "", description: "", importFile: null });
     expect(store.createErrors).toEqual({});
   });

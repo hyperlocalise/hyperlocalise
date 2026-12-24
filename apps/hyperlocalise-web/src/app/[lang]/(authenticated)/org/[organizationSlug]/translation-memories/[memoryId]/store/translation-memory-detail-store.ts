@@ -91,7 +91,14 @@ export class TranslationMemoryDetailStore {
     }
   }
 
-  openAddEntry() {
+  /** Starts from the languages chosen for the memory, if any. */
+  openAddEntry(locales: { sourceLocale?: string | null; targetLocale?: string } = {}) {
+    const form = emptyTmEntryForm();
+    this.entryForm = {
+      ...form,
+      sourceLocale: locales.sourceLocale ?? form.sourceLocale,
+      targetLocale: locales.targetLocale ?? form.targetLocale,
+    };
     this.addEntryOpen = true;
   }
 
