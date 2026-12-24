@@ -136,7 +136,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
 
       <Rows spacing="1.5u">
         <Row spacing="1u" alignX="spaceBetween" alignY="center">
-          <Title tagName="h4" typographyRole="group-title">
+          <Title tagName="h3" typographyRole="group-title">
             <FormattedMessage {...messages.languageRulesHeading} />
           </Title>
           <Button
@@ -349,7 +349,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
 
       <Rows spacing="1.5u">
         <Box>
-          <Title tagName="h4" typographyRole="group-title">
+          <Title tagName="h3" typographyRole="group-title">
             <FormattedMessage {...messages.mapsHeading} />
           </Title>
           <Text size="small" tone="subtle">

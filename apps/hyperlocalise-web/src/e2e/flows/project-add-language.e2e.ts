@@ -115,6 +115,7 @@ import {
   overviewButton,
 } from "../helpers/project-overview";
 import { BACKGROUND_WORK } from "../helpers/public-api";
+import { propertyField } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 import { downloadZip, parseJsonFiles } from "../helpers/zip-download";
 
@@ -294,9 +295,14 @@ describe("adding a language to a translated project", () => {
       const downloadDialog = page.getByRole("dialog", {
         name: uiText(downloadTranslationsDialogMessages.title),
       });
+      await propertyField(
+        downloadDialog,
+        uiText(downloadTranslationsDialogMessages.targetLocaleLabel),
+      ).click({ timeout: UI_TIMEOUT_MS });
       for (const locale of [FRENCH, JAPANESE]) {
-        await downloadDialog
-          .getByRole("radio", { name: locale, exact: true })
+        await page
+          .getByRole("option")
+          .filter({ hasText: locale })
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }
 

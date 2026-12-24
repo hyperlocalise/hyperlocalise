@@ -84,9 +84,10 @@ async function downloadFrench(page: Page, project: NativeProjectFixture, sourceP
   await dialog
     .getByText(uiText(dialogMessages.deliveryHint))
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  const approvedOnly = dialog.getByRole("checkbox", { name: uiText(dialogMessages.approvedOnly) });
-  expect(await approvedOnly.isChecked()).toBe(true);
-  expect(await approvedOnly.isDisabled()).toBe(true);
+  // The project decides, so there is nothing to choose.
+  expect(
+    await dialog.getByRole("combobox", { name: uiText(dialogMessages.stringsLabel) }).count(),
+  ).toBe(0);
 
   const download = page.waitForEvent("download", { timeout: DOWNLOAD_TIMEOUT_MS });
   await dialog.getByRole("button", { name: uiText(dialogMessages.download), exact: true }).click();

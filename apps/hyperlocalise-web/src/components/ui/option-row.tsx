@@ -15,6 +15,7 @@
 import { useId, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -44,7 +45,7 @@ export function OptionRow({
   label: ReactNode;
   /** What the value that is chosen means. */
   help?: ReactNode;
-  /** An `OptionSelect`, `OptionMultiSelect`, `PropertyMenu showCaret` or `Switch`. */
+  /** An `OptionSelect`, `OptionMultiSelect`, `OptionCheckbox` or `PropertyMenu showCaret`. */
   children: ReactNode;
 }) {
   const labelId = useId();
@@ -58,10 +59,8 @@ export function OptionRow({
         {label}
       </span>
       <div className="min-w-0">
-        {/* A value has 8px of its own, which this takes back. A switch has none. */}
-        <div className="-ms-2 flex min-h-7 flex-wrap items-center gap-x-1 has-[>[role=switch]]:ms-0">
-          {children}
-        </div>
+        {/* A value has 8px of its own, which this takes back. */}
+        <div className="-ms-2 flex min-h-7 flex-wrap items-center gap-x-1">{children}</div>
         {help ? <p className="text-xs text-pretty text-muted-foreground">{help}</p> : null}
       </div>
     </div>
@@ -190,5 +189,34 @@ export function OptionMultiSelect<T extends string>({
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Turns one thing on or off in an `OptionRow`. `children` says what happens when it is ticked. */
+export function OptionCheckbox({
+  checked,
+  disabled,
+  onCheckedChange,
+  children,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <span className="flex min-w-0 items-start gap-2 ps-2">
+      <Checkbox
+        id={id}
+        align="text"
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={(next) => onCheckedChange(next === true)}
+      />
+      <label htmlFor={id} className="min-w-0 text-pretty wrap-anywhere">
+        {children}
+      </label>
+    </span>
   );
 }
