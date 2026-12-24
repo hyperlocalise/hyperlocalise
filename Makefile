@@ -221,7 +221,7 @@ bench-database: ## run the editor, file list, QA, memory match, branch, import, 
 	@test -n "$(VALKEY_URL)" || (echo "VALKEY_URL is required for database benchmarks" >&2 && exit 1)
 	go test -run '^$$' -bench '^BenchmarkDatabase(Editor|FileLists|Progress|Qa)' -benchtime=3x -count=5 -timeout=30m ./apps/go-svc
 	go test -run '^$$' -bench '^BenchmarkDatabase(BranchCreate|BranchMerge|FirstProgress)' -benchtime=1x -count=3 -timeout=30m ./apps/go-svc
-	go test -run '^$$' -bench '^BenchmarkDatabaseMemoryEntryStats' -benchtime=20x -timeout=30m ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabaseMemory(EntryStats|Library)' -benchtime=20x -timeout=30m ./apps/go-svc
 	go test -p 1 -run '^$$' -bench '^BenchmarkDatabase' -benchtime=1x -count=3 -timeout=30m ./apps/memory-interchange-lambda ./apps/glossary-interchange-lambda
 
 

@@ -61,11 +61,6 @@ export const jobTemplatesPageContentMessages = defineMessages({
     id: "lLCAPaErIg",
     description: "Error shown when a job template name is already used",
   },
-  saved: {
-    defaultMessage: "Job template saved",
-    id: "UKyCtJwWeA",
-    description: "Toast shown after a job template is saved",
-  },
   archiveFailed: {
     defaultMessage: "Couldn't archive the job template.",
     id: "sHr1VV4PEo",
@@ -75,16 +70,6 @@ export const jobTemplatesPageContentMessages = defineMessages({
     defaultMessage: "Couldn't restore the job template.",
     id: "ZuMgDHrBWj",
     description: "Error shown when restoring a job template fails",
-  },
-  archived: {
-    defaultMessage: "Job template archived",
-    id: "0QBlgfKns0",
-    description: "Toast shown after a job template is archived",
-  },
-  restored: {
-    defaultMessage: "Job template restored",
-    id: "I+PeN4mU7S",
-    description: "Toast shown after a job template is restored",
   },
   archivedBadge: {
     defaultMessage: "Archived",

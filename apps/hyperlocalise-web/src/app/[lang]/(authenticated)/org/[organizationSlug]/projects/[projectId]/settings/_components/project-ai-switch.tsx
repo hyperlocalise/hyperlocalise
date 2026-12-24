@@ -15,8 +15,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { AiSwitch } from "@/components/ai-switch/ai-switch";
@@ -41,6 +42,7 @@ export function ProjectAiSwitch({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const done = useDoneMark();
   const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
@@ -61,9 +63,7 @@ export function ProjectAiSwitch({
       ).contentEditorBehavior,
     onSuccess: (behavior) => {
       queryClient.setQueryData(queryKey, behavior);
-      toast.success(
-        intl.formatMessage(behavior.aiDisabled ? messages.switchedOff : messages.switchedOn),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => {
       const title = intl.formatMessage(messages.saveFailed);
@@ -96,6 +96,7 @@ export function ProjectAiSwitch({
           offAbove={disabledBy === "project" ? null : disabledBy}
           canChange={canManage}
           isSaving={update.isPending}
+          done={done.markAt()}
           failure={failure.notice}
           onChange={(aiDisabled) => update.mutate(aiDisabled)}
         />

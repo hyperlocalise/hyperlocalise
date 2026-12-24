@@ -25,7 +25,6 @@ const mocks = vi.hoisted(() => ({
   storeActiveOrganizationSlugAction: vi.fn(),
   replace: vi.fn(),
   refresh: vi.fn(),
-  toastSuccess: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -39,9 +38,6 @@ vi.mock("./workspace-settings-actions", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
-}));
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess },
 }));
 
 import { WorkspaceSettingsForm } from "./workspace-settings-form";
@@ -88,7 +84,7 @@ describe("WorkspaceSettingsForm", () => {
       mocks.storeActiveOrganizationSlugAction.mock.invocationCallOrder[0]!,
     );
     expect(mocks.refresh).toHaveBeenCalled();
-    expect(mocks.toastSuccess).toHaveBeenCalled();
+    expect(document.querySelector("[data-slot=done-mark]")).toHaveTextContent("Saved");
   });
 
   it("still redirects when the cookie write fails", async () => {

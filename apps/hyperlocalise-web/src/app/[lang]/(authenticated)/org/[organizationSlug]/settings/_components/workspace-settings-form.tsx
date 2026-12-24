@@ -16,8 +16,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useIntl, type IntlShape } from "react-intl";
 import { useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -56,6 +57,7 @@ export function WorkspaceSettingsForm({
   organizationSlug: string;
 }) {
   const intl = useIntl();
+  const done = useDoneMark();
   const failure = useFailureNotice();
   const router = useRouter();
   const { client } = useGoSvcClient();
@@ -71,7 +73,7 @@ export function WorkspaceSettingsForm({
       return client.workspace.update(organizationSlug, { name: trimmedName, slug: trimmedSlug });
     },
     onSuccess: (data) => {
-      toast.success(intl.formatMessage(workspaceSettingsFormMessages.updatedToast));
+      done.show(intl.formatMessage(doneMarkMessages.saved), editing ?? undefined);
       const nextSlug = data.workspace.slug ?? organizationSlug;
       // Not the answer's `redirectTo`, which is the Account page: this form is on General.
       router.replace(`/org/${nextSlug}/settings`);
@@ -111,6 +113,7 @@ export function WorkspaceSettingsForm({
       editing={editing}
       isPending={updateWorkspace.isPending}
       hasChanges={hasChanges}
+      done={done}
       failure={failure.notice}
       onEdit={setEditing}
       onCancel={cancelEdit}

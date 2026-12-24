@@ -37,13 +37,13 @@ export const downloadTranslationsDialogMessages = defineMessages({
   },
   sourceFilesLabel: {
     defaultMessage: "Source files",
-    id: "eKl5zUCITU",
-    description: "Label for the source files checklist in the download dialog",
+    id: "9G6rBoHviZ",
+    description: "Label for the source files field in the download dialog",
   },
   targetLocaleLabel: {
     defaultMessage: "Target locale",
-    id: "XqfvXT5zJ1",
-    description: "Label for the target locale radio list in the download dialog",
+    id: "3kgP9fl+6K",
+    description: "Label for the target locale field in the download dialog",
   },
   cancel: {
     defaultMessage: "Cancel",
@@ -57,8 +57,8 @@ export const downloadTranslationsDialogMessages = defineMessages({
   },
   selectSourceFile: {
     defaultMessage: "Select at least one source file.",
-    id: "/TETuqYPDH",
-    description: "Toast when download is attempted without selecting source files",
+    id: "kY0Sas2zzj",
+    description: "Beside the Download button while no source file is chosen",
   },
   downloadSuccess: {
     defaultMessage:
@@ -77,14 +77,9 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description: "Fallback API error when a specific translation file fails to download",
   },
   allLocales: {
-    defaultMessage: "All target locales",
-    id: "kB9RxeOy0c",
+    defaultMessage: "All {count, plural, one {# target locale} other {# target locales}}",
+    id: "KqEB4JD3dr",
     description: "Option in the download dialog that downloads every target locale as one zip",
-  },
-  optionsLabel: {
-    defaultMessage: "Export options",
-    id: "jdiSGHuVem",
-    description: "Label for the export options in the download translations dialog",
   },
   approvedOnly: {
     defaultMessage: "Approved translations only",
@@ -112,11 +107,6 @@ export const downloadTranslationsDialogMessages = defineMessages({
     defaultMessage: "Skip files with no translations",
     id: "JPOByUxd9E",
     description: "Download option that leaves out files with no translated strings",
-  },
-  zipHint: {
-    defaultMessage: "Several files or all locales download as one zip.",
-    id: "Rk5NB3qxpI",
-    description: "Hint in the download dialog that multi-file downloads are zipped",
   },
   buildFailed: {
     defaultMessage: "Couldn't build the zip. Try again.",
@@ -154,20 +144,9 @@ export const downloadTranslationsDialogMessages = defineMessages({
   },
   pseudo: {
     defaultMessage: "Pseudo-translation",
-    id: "IK6wcKAqjQ",
+    id: "SN+9MeccF0",
     description:
-      "Option in the download dialog's language list: files with made-up accented text for testing layouts",
-  },
-  pseudoDescription: {
-    defaultMessage: "Changed source text, to test layouts before you translate.",
-    id: "K4bcxNxJYK",
-    description: "Explains the pseudo-translation option in the download dialog",
-  },
-  pseudoLocaleLabel: {
-    defaultMessage: "Pseudo-locale",
-    id: "kqf5hVOr/2",
-    description:
-      "Label of the choice between made-up locales such as en-XA, which change text in different ways",
+      "Heading in the download dialog's language list, above locales that give made-up accented text for testing layouts",
   },
   pseudoAccents: {
     defaultMessage: "Accented letters: {example}",
@@ -190,9 +169,72 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description:
       "Describes the pseudo-locale en-XD. Locale is a code such as en-XC. The example shows a changed text",
   },
-  pseudoZipHint: {
-    defaultMessage: "Several files download as one zip.",
-    id: "DBs4Ln0fQY",
-    description: "Hint in the download dialog when a pseudo-translation is chosen",
+  allFiles: {
+    defaultMessage: "All {count, plural, one {# file} other {# files}}",
+    id: "dmE4dtV5IT",
+    description: "Value of the source files field when every file of the project is chosen",
+  },
+  sourceFilesPlaceholder: {
+    defaultMessage: "Choose files",
+    id: "XHN4IlIy4O",
+    description: "Value of the source files field while no file is chosen",
+  },
+  searchFiles: {
+    defaultMessage: "Search files…",
+    id: "Dx6r0Ya3TU",
+    description: "Search field above the list of source files to download",
+  },
+  searchLocales: {
+    defaultMessage: "Search locales…",
+    id: "qLL6JcxGz7",
+    description: "Search field above the list of target locales to download",
+  },
+  pseudoValue: {
+    defaultMessage: "Pseudo-translation ({locale})",
+    id: "48Y+9vPsGW",
+    description:
+      "Value of the target locale field when a made-up locale such as en-XC is chosen, which gives accented text for testing layouts",
+  },
+  stringsLabel: {
+    defaultMessage: "Strings",
+    id: "jbahEZlTy/",
+    description:
+      "Label for which strings to download: every translation, or only approved translations",
+  },
+  allTranslations: {
+    defaultMessage: "All translations",
+    id: "abs6BAYYIg",
+    description: "Download option that also exports translations that are not approved",
+  },
+  allTranslationsNote: {
+    defaultMessage: "Also those waiting for approval.",
+    id: "x5v5zhFKvP",
+    description: "Explains the download option All translations",
+  },
+  approvedOnlyNote: {
+    defaultMessage: "Other strings count as untranslated.",
+    id: "YdT/kD1AZh",
+    description: "Explains the download option Approved translations only",
+  },
+  untranslatedLabel: {
+    defaultMessage: "Untranslated",
+    id: "T0R6z+6ji1",
+    description: "Label beside the checkbox that leaves out untranslated strings",
+  },
+  emptyFilesLabel: {
+    defaultMessage: "Empty files",
+    id: "hEa0cSJQfL",
+    description: "Label beside the checkbox that skips files with no translations",
+  },
+  fileCount: {
+    defaultMessage: "{count, plural, one {# file} other {# files in one zip}}",
+    id: "lj7mwoVHha",
+    description: "Beside the Download button: how many files the person gets",
+  },
+  fileCountAtMost: {
+    defaultMessage: "{count, plural, one {# file} other {Up to # files in one zip}}",
+    id: "1WXR4O39Hg",
+    description:
+      "Beside the Download button: how many files the person gets at most, as files with no translations are skipped",
   },
 });

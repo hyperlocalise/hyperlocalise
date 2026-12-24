@@ -13,6 +13,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"golang.org/x/text/unicode/norm"
 )
@@ -54,6 +55,8 @@ const (
 	editorCatReplaceSkipLocked   = "locked"
 	editorCatReplaceSkipHidden   = "hidden"
 	editorCatReplaceSkipApproved = "approved"
+	// editorCatReplaceSkipSourceReview: the project reviews source text first, and this string waits.
+	editorCatReplaceSkipSourceReview = "sourceReview"
 	// editorCatReplaceSkipQa: the replaced text fails a format check the current text passes,
 	// such as a broken placeholder, tag or ICU token, or a check the project makes must fix.
 	editorCatReplaceSkipQa = "qa"
@@ -87,6 +90,8 @@ type editorCatReplaceSkipped struct {
 	Hidden   int `json:"hidden"`
 	Approved int `json:"approved"`
 	Qa       int `json:"qa"`
+	// SourceReview counts strings whose source text waits for approval.
+	SourceReview int `json:"sourceReview"`
 }
 
 func (s *editorCatReplaceSkipped) add(reason string) {
@@ -99,6 +104,8 @@ func (s *editorCatReplaceSkipped) add(reason string) {
 		s.Approved++
 	case editorCatReplaceSkipQa:
 		s.Qa++
+	case editorCatReplaceSkipSourceReview:
+		s.SourceReview++
 	}
 }
 
@@ -404,9 +411,13 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 			return nil, 0, err
 		}
 	}
-	var locked map[string]bool
+	var locked, waiting map[string]bool
 	if body.In == "target" && canEdit {
-		if locked, err = api.editorCatReplaceLockedIDs(r, actor, project, query.targetLocale, candidates, matcher); err != nil {
+		matching := editorCatReplaceMatchingIDs(candidates, matcher)
+		if locked, err = api.editorCatReplaceLockedIDs(r, actor, project, query.targetLocale, matching); err != nil {
+			return nil, 0, err
+		}
+		if waiting, err = sourcereview.Awaiting(r.Context(), api.Pool, project.ID, matching); err != nil {
 			return nil, 0, err
 		}
 	}
@@ -429,7 +440,8 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 			if match.MatchCount > 0 {
 				match.ReplacedText = &replaced
 				if canEdit {
-					match.Skip = editorCatReplaceSkipReason(c, replaced, query.targetLocale, locked[canonicalEditorCatID(c.keyID)], canApprove, qaPolicy)
+					id := canonicalEditorCatID(c.keyID)
+					match.Skip = editorCatReplaceSkipReason(c, replaced, query.targetLocale, locked[id], waiting[id], canApprove, qaPolicy)
 				}
 			}
 		}
@@ -464,12 +476,14 @@ func (api *editorCatAPI) previewReplace(r *http.Request, actor editorCatActor, p
 }
 
 // editorCatReplaceSkipReason says why a replace would leave a string alone, or "".
-func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLocale string, locked, canApprove bool, qaPolicy []byte) string {
+func editorCatReplaceSkipReason(c editorCatReplaceCandidate, replaced, targetLocale string, locked, waiting, canApprove bool, qaPolicy []byte) string {
 	switch {
 	case locked:
 		return editorCatReplaceSkipLocked
 	case c.hidden:
 		return editorCatReplaceSkipHidden
+	case waiting:
+		return editorCatReplaceSkipSourceReview
 	case c.status == "approved" && !canApprove:
 		return editorCatReplaceSkipApproved
 	case len(replaced) > editorCatReplaceMaxTextLen:
@@ -501,14 +515,19 @@ func editorCatReplaceNextStatus(current string) string {
 	return "draft"
 }
 
-// editorCatReplaceLockedIDs reads which matching strings are locked in the locale.
-func (api *editorCatAPI) editorCatReplaceLockedIDs(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, candidates []editorCatReplaceCandidate, matcher *editorCatReplaceMatcher) (map[string]bool, error) {
+// editorCatReplaceMatchingIDs lists the strings whose target text has a match.
+func editorCatReplaceMatchingIDs(candidates []editorCatReplaceCandidate, matcher *editorCatReplaceMatcher) []string {
 	ids := make([]string, 0)
 	for _, c := range candidates {
 		if _, count := matcher.apply(c.targetText); count > 0 {
 			ids = append(ids, canonicalEditorCatID(c.keyID))
 		}
 	}
+	return ids
+}
+
+// editorCatReplaceLockedIDs reads which of these strings are locked in the locale.
+func (api *editorCatAPI) editorCatReplaceLockedIDs(r *http.Request, actor editorCatActor, project editorCatProject, targetLocale string, ids []string) (map[string]bool, error) {
 	if len(ids) == 0 {
 		return map[string]bool{}, nil
 	}
@@ -602,6 +621,10 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 	if err != nil {
 		return nil, 0, err
 	}
+	waiting, err := sourcereview.Awaiting(r.Context(), tx, project.ID, keyIDs)
+	if err != nil {
+		return nil, 0, err
+	}
 	canApprove := actor.CanApproveLocale(targetLocale)
 	operationID := ""
 	if len(candidates) > 1 {
@@ -631,7 +654,8 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 			unchanged++
 			continue
 		}
-		if reason := editorCatReplaceSkipReason(c, text, targetLocale, locked[canonicalEditorCatID(c.keyID)], canApprove, qaPolicy); reason != "" {
+		id := canonicalEditorCatID(c.keyID)
+		if reason := editorCatReplaceSkipReason(c, text, targetLocale, locked[id], waiting[id], canApprove, qaPolicy); reason != "" {
 			skipped.add(reason)
 			continue
 		}
@@ -718,7 +742,8 @@ func (api *editorCatAPI) applyReplace(r *http.Request, actor editorCatActor, pro
 		return nil, 0, err
 	}
 	noteRequest(r, "target_locale", targetLocale, "regex", body.Regex, "replaced", replaced, "unchanged", unchanged,
-		"skipped_locked", skipped.Locked, "skipped_hidden", skipped.Hidden, "skipped_approved", skipped.Approved, "skipped_qa", skipped.Qa)
+		"skipped_locked", skipped.Locked, "skipped_hidden", skipped.Hidden, "skipped_approved", skipped.Approved, "skipped_qa", skipped.Qa,
+		"skipped_source_review", skipped.SourceReview)
 	response := map[string]any{
 		"replacedCount":  replaced,
 		"unchangedCount": unchanged,

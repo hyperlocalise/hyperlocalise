@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
@@ -385,4 +386,100 @@ func TestSourceReviewApprovalMovesWithBranches(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Equal(t, scope.UserID, sourceApprover(t, scope, key("main", "changed")))
 	require.Equal(t, "waits", sourceApprover(t, scope, key("main", "unread")))
+}
+
+func TestSourceReviewReplaceLeavesWaitingStringsAlone(t *testing.T) {
+	// A localization manager may approve, so only the review keeps the approved string from being rewritten.
+	api, scope := editorCatTestAPI(t, "localization_manager")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	waiting := mustEditorCatKey(t, scope, fileID, "waiting", "Acme waits")
+	ready := mustEditorCatKey(t, scope, fileID, "ready", "Acme ready")
+	mustEditorCatTranslation(t, scope, waiting, "fr", "Acme attend", "approved")
+	mustEditorCatTranslation(t, scope, ready, "fr", "Acme prêt", "approved")
+	requireSourceReview(t, scope)
+	approveSourceText(t, scope, ready)
+
+	replacePath := editorCatPathFor(scope, "/files/detail/cat/replace")
+	rec := editorCatRequestScope(api, scope, http.MethodPost, replacePath+"/preview",
+		`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var preview editorCatReplacePreviewResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &preview))
+	require.Equal(t, 1, preview.ReplaceableCount)
+	require.Equal(t, editorCatReplaceSkipped{SourceReview: 1}, preview.Skipped)
+	skips := map[string]string{}
+	for _, match := range preview.Matches {
+		skips[match.ExternalStringID] = match.Skip
+	}
+	require.Equal(t, map[string]string{waiting: "sourceReview", ready: ""}, skips)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, replacePath,
+		`{"sourcePath":"a.json","targetLocale":"fr","find":"Acme","replace":"Nova","externalStringIds":["`+waiting+`","`+ready+`"]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var applied editorCatReplaceApplyResponse
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &applied))
+	require.Equal(t, 1, applied.ReplacedCount)
+	require.Equal(t, editorCatReplaceSkipped{SourceReview: 1}, applied.Skipped)
+	require.Equal(t, "Acme attend", frenchText(t, scope, waiting))
+	require.Equal(t, "Nova prêt", frenchText(t, scope, ready))
+}
+
+func TestSourceReviewRefusesARestore(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	keyID := mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "a.json"), "hello", "Hello")
+	editorCatSave(t, api, scope, keyID, "Bonjour")
+	editorCatSave(t, api, scope, keyID, "Salut")
+	revisions := editorCatRevisions(t, api, scope, keyID)
+	require.Len(t, revisions, 2)
+	requireSourceReview(t, scope)
+
+	restore := func() (int, string) {
+		rec := editorCatRequestScope(api, scope, http.MethodPost,
+			editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/revisions/"+revisions[1].ID+"/restore"),
+			`{"sourcePath":"a.json","targetLocale":"fr"}`)
+		return rec.Code, rec.Body.String()
+	}
+	code, body := restore()
+	require.Equal(t, http.StatusConflict, code, body)
+	require.Contains(t, body, `"source_review_pending"`)
+	require.Equal(t, "Salut", frenchText(t, scope, keyID))
+
+	approveSourceText(t, scope, keyID)
+	code, body = restore()
+	require.Equal(t, http.StatusOK, code, body)
+	require.Equal(t, "Bonjour", frenchText(t, scope, keyID))
+}
+
+func TestSourceReviewUndoLeavesWaitingStringsAlone(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	waiting := mustEditorCatKey(t, scope, fileID, "one", "Member")
+	ready := mustEditorCatKey(t, scope, fileID, "two", "Member")
+	// An undo puts an approval back for a person who may approve.
+	mustEditorCatTranslation(t, scope, waiting, "fr", "Adhérent", "approved")
+	mustEditorCatTranslation(t, scope, ready, "fr", "Adhérent", "approved")
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/translations"),
+		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+waiting+`","text":"Membre","group":{"sourcePath":"a.json"}}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Equal(t, "Membre", frenchText(t, scope, ready))
+	var operationID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select distinct operation_id from project_translation_revisions where project_id=$1 and operation_id is not null`, scope.ProjectID).Scan(&operationID))
+	requireSourceReview(t, scope)
+	approveSourceText(t, scope, ready)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/operations/"+url.PathEscape(operationID)+"/undo"), "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var undo map[string]any
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &undo))
+	require.EqualValues(t, 1, undo["restoredCount"])
+	require.EqualValues(t, 1, undo["skippedSourceReviewCount"])
+	require.Equal(t, "Membre", frenchText(t, scope, waiting))
+	require.Equal(t, "Adhérent", frenchText(t, scope, ready))
+}
+
+func frenchText(t *testing.T, scope *testenv.Scope, keyID string) string {
+	t.Helper()
+	var text string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select text from project_translations where translation_key_id=$1 and target_locale='fr'`, keyID).Scan(&text))
+	return text
 }

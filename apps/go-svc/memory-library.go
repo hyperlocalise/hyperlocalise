@@ -1,11 +1,14 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // maxMemorySearchLocales bounds the languages one search can name.
@@ -144,8 +147,36 @@ func memoryLocaleMatchSQL(matches func(locale string) string) string {
 	return `(case when m.source='native' then
       ` + `coalesce(` + matches("m.source_locale") + `, false)
       or exists(select 1 from jsonb_array_elements_text(coalesce(m.target_locales, '[]'::jsonb)) chosen(target_locale) where ` + matches("chosen.target_locale") + ` and ` + readable("chosen") + `)
-      or exists(select 1 from memory_entries e where e.memory_id=m.id and (` + matches("e.source_locale") + ` or ` + matches("e.target_locale") + `) and ` + readable("e") + `)
+      or exists(` + memoryLocalePairsSQL("m") + ` select 1 from locale_pair e where (` + matches("e.source_locale") + ` or ` + matches("e.target_locale") + `) and ` + readable("e") + `)
     else exists(select 1 from jsonb_array_elements_text(m.locale_coverage) covered(locale) where ` + matches("covered.locale") + `) end)`
+}
+
+// memoryLocalePairsSQL starts a query with locale_pair, the distinct language pairs in the entries of
+// a memory (aliased alias). A memory can have millions of entries but few pairs, so it steps from
+// each pair to the next in the index on memory_entries (memory_id, source_locale, target_locale, …)
+// and leaves the entries in between unread.
+func memoryLocalePairsSQL(alias string) string {
+	next := func(after string) string {
+		return `select p.source_locale, p.target_locale from memory_entries p where p.memory_id=` + alias + `.id` + after + ` order by p.source_locale, p.target_locale limit 1`
+	}
+	return `with recursive locale_pair as (
+        (` + next("") + `)
+        union all
+        select following.* from locale_pair last cross join lateral (` + next(` and (p.source_locale, p.target_locale)>(last.source_locale, last.target_locale)`) + `) following
+      )`
+}
+
+// readMemoryLibrary runs queries that use memoryLocalePairsSQL, in one transaction set up
+// for them. JIT compilation takes longer than these queries do. Without sorts, PostgreSQL has to
+// find each next pair in the index: right after a large import, when it still takes a memory for a
+// small one, it would read and sort all its entries instead, once for each pair.
+func readMemoryLibrary(ctx context.Context, pool dictionaryPool, read func(pgx.Tx) error) error {
+	return pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `select set_config('jit', 'off', true), set_config('enable_sort', 'off', true), set_config('enable_incremental_sort', 'off', true)`); err != nil {
+			return err
+		}
+		return read(tx)
+	})
 }
 
 // memorySourceCounts are how many memories match, by where they come from.
@@ -165,9 +196,9 @@ func (c memorySourceCounts) total(source string) int {
 	}
 }
 
-func (api *memoryAPI) countMemoriesBySource(r *http.Request, filter *memoryLibraryFilter) (memorySourceCounts, error) {
+func countMemoriesBySource(ctx context.Context, tx pgx.Tx, filter *memoryLibraryFilter) (memorySourceCounts, error) {
 	var counts memorySourceCounts
-	err := api.pool.QueryRow(r.Context(), `select count(*) filter (where m.source='native'), count(*) filter (where m.source='external_tms') from memories m where `+filter.where, filter.args...).Scan(&counts.Native, &counts.ExternalTMS)
+	err := tx.QueryRow(ctx, `select count(*) filter (where m.source='native'), count(*) filter (where m.source='external_tms') from memories m where `+filter.where, filter.args...).Scan(&counts.Native, &counts.ExternalTMS)
 	return counts, err
 }
 
@@ -192,15 +223,28 @@ func (api *memoryAPI) memoryLibraryTotalsHandler(r *http.Request, actor memoryAc
 	default:
 		return nil, 0, memoryFailure(http.StatusBadRequest, "invalid_query", "source is not valid")
 	}
+	// The languages a person may read are checked once for each language pair, not for each entry.
+	units := `(select count(*) from readable m join memory_entries e on e.memory_id=m.id where m.source='native')`
+	if !actor.orgWideAccess() {
+		units = `(select count(*) from readable m
+    cross join lateral (
+      select array_agg(distinct e.target_locale) as locales
+      from (` + memoryLocalePairsSQL("m") + ` select * from locale_pair) e
+      where ` + memoryEntryReadPredicate("m", "e", 1, 2, 3) + `
+    ) readable_locales
+    join memory_entries e on e.memory_id=m.id and e.target_locale=any(readable_locales.locales)
+    where m.source='native')`
+	}
 	var totals memoryLibraryTotals
-	err := api.pool.QueryRow(r.Context(), fmt.Sprintf(`
+	err := readMemoryLibrary(r.Context(), api.pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(r.Context(), fmt.Sprintf(`
 with readable as materialized (
   select m.* from memories m where %s
 )
 select
   (select count(*) from readable where source='native'),
   (select count(*) from readable where source='external_tms'),
-  (select count(*) from readable m join memory_entries e on e.memory_id=m.id where m.source='native' and ($3::boolean or %s))
+  %s
     + (select coalesce(sum(segment_count), 0) from readable where source='external_tms'),
   (select count(*) from readable where source='external_tms' and segment_count is null),
   -- A memory synced from a TMS project is used by the project linked to it, if there is one.
@@ -218,8 +262,9 @@ select
       order by p.id limit 1
     ) linked on true
     where m.source='external_tms' and m.external_project_id is not null
-  ) used)`, filter.where, memoryEntryReadPredicate("m", "e", 1, 2, 3), memoryProjectAccessSQL(1, 3, 2), memoryLinkedProjectSQL), filter.args...).
-		Scan(&totals.Memories.Native, &totals.Memories.ExternalTMS, &totals.Units, &totals.UncountedMemories, &totals.Projects)
+  ) used)`, filter.where, units, memoryProjectAccessSQL(1, 3, 2), memoryLinkedProjectSQL), filter.args...).
+			Scan(&totals.Memories.Native, &totals.Memories.ExternalTMS, &totals.Units, &totals.UncountedMemories, &totals.Projects)
+	})
 	if err != nil {
 		return nil, 0, err
 	}

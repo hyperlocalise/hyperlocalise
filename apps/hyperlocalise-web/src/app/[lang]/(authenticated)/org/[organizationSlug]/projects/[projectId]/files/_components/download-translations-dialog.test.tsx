@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { toast } from "sonner";
@@ -39,6 +39,15 @@ function renderDialog(ui: ReactElement) {
       {ui}
     </IntlProvider>,
   );
+}
+
+const field = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}:`) });
+
+/** Opens a field's list and picks the row with this text. */
+function choose(name: string, text: string) {
+  fireEvent.click(field(name));
+  const row = screen.getAllByRole("option").find((option) => option.textContent?.includes(text));
+  fireEvent.click(row!);
 }
 
 describe("DownloadTranslationsDialog", () => {
@@ -127,11 +136,10 @@ describe("DownloadTranslationsDialog", () => {
       />,
     );
 
-    const approvedOnly = screen.getByRole("checkbox", { name: "Approved translations only" });
-    expect(approvedOnly).toBeChecked();
-    expect(approvedOnly).toBeDisabled();
-    expect(screen.getByText("2 reviewers")).toBeInTheDocument();
-    expect(approvedOnly).toHaveAccessibleDescription(/2 reviewers.*Set by this project/);
+    const strings = screen.getByRole("group", { name: "Strings" });
+    expect(within(strings).queryByRole("combobox")).toBeNull();
+    expect(strings).toHaveTextContent("2 reviewers");
+    expect(strings).toHaveTextContent("Set by this project.");
   });
 
   it("keeps the chosen language and files when the lists refresh while it is open", () => {
@@ -150,14 +158,13 @@ describe("DownloadTranslationsDialog", () => {
       </IntlProvider>
     );
     const { rerender } = render(dialog());
-    fireEvent.click(screen.getByRole("radio", { name: "German (Germany) de-DE" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
+    choose("Target locale", "de-DE");
+    choose("Source files", "pricing.json");
 
     rerender(dialog());
 
-    expect(screen.getByRole("radio", { name: "German (Germany) de-DE" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "marketing/home.json" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "marketing/pricing.json" })).toBeChecked();
+    expect(field("Target locale")).toHaveTextContent("German (Germany)");
+    expect(screen.getByText("2 files in one zip")).toBeInTheDocument();
   });
 
   it("sends the branch and the chosen export options", async () => {
@@ -189,7 +196,8 @@ describe("DownloadTranslationsDialog", () => {
       />,
     );
 
-    fireEvent.click(screen.getByLabelText("Approved translations only"));
+    fireEvent.click(screen.getByRole("combobox", { name: "Strings" }));
+    fireEvent.click(screen.getByRole("option", { name: /^Approved translations only/ }));
     fireEvent.click(screen.getByLabelText("Skip files with no translations"));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Download" }));
@@ -226,10 +234,9 @@ describe("DownloadTranslationsDialog", () => {
       />,
     );
 
-    expect(screen.getByRole("radio", { name: "Pseudo-translation" })).toBeChecked();
-    expect(screen.queryByRole("checkbox", { name: "Approved translations only" })).toBeNull();
-    expect(screen.getByRole("radio", { name: "en-XC" })).toBeChecked();
-    fireEvent.click(screen.getByRole("radio", { name: "en-XB" }));
+    expect(field("Target locale")).toHaveTextContent("Pseudo-translation (en-XC)");
+    expect(screen.queryByRole("group", { name: "Strings" })).toBeNull();
+    choose("Target locale", "en-XB");
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
 
     await waitFor(() =>
@@ -288,7 +295,7 @@ describe("DownloadTranslationsDialog", () => {
         targetLocales={["fr-FR", "de-DE"]}
       />,
     );
-    fireEvent.click(screen.getByRole("radio", { name: "All target locales" }));
+    choose("Target locale", "All 2 target locales");
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
 
     await waitFor(() => expect(toast.warning).toHaveBeenCalledOnce());
@@ -305,5 +312,37 @@ describe("DownloadTranslationsDialog", () => {
       "e.json (🇩🇪de-DEGerman (Germany))",
       "and 2 more",
     ]);
+  });
+
+  it("says in the dialog why a download failed, and asks for a file when none is chosen", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: "export_failed", message: "The file is damaged." }), {
+          status: 422,
+        }),
+      ),
+    );
+    renderDialog(
+      <DownloadTranslationsDialog
+        open
+        onOpenChange={() => undefined}
+        organizationSlug="acme"
+        projectId="proj_1"
+        sourcePaths={["a.json", "b.json"]}
+        initialSourcePath="a.json"
+        sourceLocale="en-US"
+        targetLocales={["fr-FR"]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Couldn't download translationsThe file is damaged.",
+    );
+
+    choose("Source files", "Clear");
+    expect(screen.getByText("Select at least one source file.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Download" })).toBeDisabled();
   });
 });

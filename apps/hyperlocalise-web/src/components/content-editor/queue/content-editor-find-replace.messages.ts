@@ -110,8 +110,8 @@ export const contentEditorFindReplaceMessages = defineMessages({
   },
   skippedSummary: {
     defaultMessage:
-      "{count, plural, one {# string is} other {# strings are}} left alone: locked, hidden, approved, or the replace would break a placeholder, tag or ICU message, or go over a character limit.",
-    id: "xtQ7WSA62v",
+      "{count, plural, one {# string is} other {# strings are}} left alone: locked, hidden, approved, waiting for source review, or the replace would break a placeholder, tag or ICU message, or go over a character limit.",
+    id: "D/jKXbO0FY",
     description: "Why some matching strings would not be replaced",
   },
   truncated: {
@@ -155,6 +155,12 @@ export const contentEditorFindReplaceMessages = defineMessages({
     id: "4pwixp2rBQ",
     description:
       "Badge on a match a replace leaves alone because the translation is approved and the person cannot approve",
+  },
+  skipReasonSourceReview: {
+    defaultMessage: "Source to review",
+    id: "qu16O/bGkr",
+    description:
+      "Badge on a match a replace leaves alone because the string's source text waits for approval",
   },
   skipReasonQa: {
     defaultMessage: "Fails QA",
