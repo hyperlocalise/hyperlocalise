@@ -31,7 +31,6 @@ const mocks = vi.hoisted(() => ({
   restore: vi.fn(),
   members: vi.fn(),
   teams: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -50,10 +49,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     },
     loading: false,
   }),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { error: mocks.toastError },
 }));
 
 const mtpe = {
@@ -138,10 +133,11 @@ describe("JobTemplatesPageContent", () => {
     await user.click(await screen.findByRole("button", { name: "New template" }));
     const dialog = await screen.findByRole("dialog", { name: "New job template" });
     expect(within(dialog).getByLabelText("Name")).toHaveValue("MTPE (post-edit, proofread)");
-    await user.click(within(dialog).getByRole("button", { name: /TEP/ }));
+    await user.click(within(dialog).getByRole("combobox", { name: "Start from" }));
+    await user.click(await screen.findByRole("option", { name: /^TEP/ }));
     expect(within(dialog).getByLabelText("Name")).toHaveValue("TEP (edit, proofread)");
     expect(
-      within(dialog).getByRole("switch", { name: "Start with AI translation" }),
+      within(dialog).getByRole("checkbox", { name: "Start with AI translation" }),
     ).not.toBeChecked();
     mocks.list.mockResolvedValue({ jobTemplates: [mtpe, { ...mtpe, id: "new", name: "TEP" }] });
     await user.click(within(dialog).getByRole("button", { name: "Save template" }));
@@ -177,8 +173,11 @@ describe("JobTemplatesPageContent", () => {
 
     await user.click(await screen.findByRole("button", { name: "New template" }));
     const dialog = await screen.findByRole("dialog", { name: "New job template" });
-    await user.click(within(dialog).getByRole("button", { name: /^Two-step review/ }));
-    expect(within(dialog).getByRole("switch", { name: "Start with AI translation" })).toBeChecked();
+    await user.click(within(dialog).getByRole("combobox", { name: "Start from" }));
+    await user.click(await screen.findByRole("option", { name: /^Two-step review/ }));
+    expect(
+      within(dialog).getByRole("checkbox", { name: "Start with AI translation" }),
+    ).toBeChecked();
     await user.click(within(dialog).getByRole("button", { name: "Save template" }));
 
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
@@ -190,6 +189,39 @@ describe("JobTemplatesPageContent", () => {
         { step: "proofread", title: "Second review", differentReviewer: "all_earlier" },
       ],
     });
+  });
+
+  it("says under the name that another template has it", async () => {
+    mocks.create.mockRejectedValue(
+      new GoSvcClientError({
+        code: "job_template_name_taken",
+        message: "The name is taken.",
+        status: 409,
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage(true);
+
+    await user.click(await screen.findByRole("button", { name: "New template" }));
+    const dialog = await screen.findByRole("dialog", { name: "New job template" });
+    await user.click(within(dialog).getByRole("button", { name: "Save template" }));
+    const error = await within(dialog).findByText("Another job template already has this name.");
+    await user.type(within(dialog).getByLabelText("Name"), " 2");
+    expect(error).not.toBeInTheDocument();
+  });
+
+  it("says in the dialog that saving failed, and keeps what was filled in", async () => {
+    mocks.create.mockRejectedValue(new Error("offline"));
+    const user = userEvent.setup();
+    renderPage(true);
+
+    await user.click(await screen.findByRole("button", { name: "New template" }));
+    const dialog = await screen.findByRole("dialog", { name: "New job template" });
+    await user.clear(within(dialog).getByLabelText("Name"));
+    await user.type(within(dialog).getByLabelText("Name"), "House steps");
+    await user.click(within(dialog).getByRole("button", { name: "Save template" }));
+    expect(await within(dialog).findByText("Couldn't save the job template")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("House steps");
   });
 
   it("reorders steps and reloads the template after a revision conflict", async () => {
@@ -217,11 +249,10 @@ describe("JobTemplatesPageContent", () => {
     expect(body.steps.map((step: { id: string }) => step.id)).toEqual(["pr", "pe"]);
     expect(body.steps[0].differentReviewer).toBe("none");
 
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Someone else saved this template",
-    );
+    expect(
+      await within(dialog).findByText(/^Someone else saved this template/),
+    ).toBeInTheDocument();
     await waitFor(() => expect(within(dialog).getByLabelText("Name")).toHaveValue("MTPE v4"));
-    expect(mocks.toastError).not.toHaveBeenCalled();
   });
 
   it("archives a template", async () => {
