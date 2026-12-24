@@ -46,6 +46,7 @@ import {
   openFileMenu,
   openFilesPage,
   readPlaywrightDownload,
+  chooseApprovedOnly,
 } from "../helpers/project-files";
 import {
   BACKGROUND_WORK,
@@ -165,8 +166,10 @@ describe("downloading translations", () => {
       name: uiText(downloadTranslationsDialogMessages.title),
     });
     await dialog.waitFor({ state: "visible" });
+    if (options.approvedOnly) {
+      await chooseApprovedOnly(dialog);
+    }
     for (const [option, message] of [
-      ["approvedOnly", downloadTranslationsDialogMessages.approvedOnly],
       ["skipUntranslatedStrings", downloadTranslationsDialogMessages.skipUntranslatedStrings],
       ["skipUntranslatedFiles", downloadTranslationsDialogMessages.skipUntranslatedFiles],
     ] as const) {

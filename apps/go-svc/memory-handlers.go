@@ -129,29 +129,27 @@ func (api *memoryAPI) listMemories(r *http.Request, actor memoryActor) (any, int
 	if err := filter.addQuery(actor, r.URL.Query()); err != nil {
 		return nil, 0, err
 	}
-	counts, err := api.countMemoriesBySource(r, filter)
-	if err != nil {
-		return nil, 0, err
-	}
 	source := trimMemoryInput(r.URL.Query().Get("source"))
-	if source == "native" || source == "external_tms" {
-		filter.where += ` and m.source=` + filter.arg(source)
-	}
-	rows, err := api.pool.Query(r.Context(), `select `+memoryColumns+` from memories m where `+filter.where+` order by m.created_at desc, m.id limit `+filter.arg(limit)+` offset `+filter.arg(offset), filter.args...)
-	if err != nil {
-		return nil, 0, err
-	}
+	var counts memorySourceCounts
 	records := []memoryRecord{}
-	for rows.Next() {
-		m, scanErr := scanMemory(rows, actor)
-		if scanErr != nil {
-			rows.Close()
-			return nil, 0, scanErr
+	err = readMemoryLibrary(r.Context(), api.pool, func(tx pgx.Tx) error {
+		var err error
+		if counts, err = countMemoriesBySource(r.Context(), tx, filter); err != nil {
+			return err
 		}
-		records = append(records, m)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+		if source == "native" || source == "external_tms" {
+			filter.where += ` and m.source=` + filter.arg(source)
+		}
+		rows, err := tx.Query(r.Context(), `select `+memoryColumns+` from memories m where `+filter.where+` order by m.created_at desc, m.id limit `+filter.arg(limit)+` offset `+filter.arg(offset), filter.args...)
+		if err != nil {
+			return err
+		}
+		records, err = pgx.AppendRows(records, rows, func(row pgx.CollectableRow) (memoryRecord, error) {
+			return scanMemory(row, actor)
+		})
+		return err
+	})
+	if err != nil {
 		return nil, 0, err
 	}
 	ids := make([]string, len(records))

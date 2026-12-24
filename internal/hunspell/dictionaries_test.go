@@ -47,6 +47,21 @@ func TestDictionariesAnswerSeveralGoroutines(t *testing.T) {
 	wait.Wait()
 }
 
+func TestDictionariesWithTheSameFilesAreLoadedOnce(t *testing.T) {
+	files := spellcheck.DictionaryFiles{AffFile: "test.aff", DicFile: "test.dic"}
+	registry := spellcheck.NewRegistry(map[string]spellcheck.DictionaryFiles{"en": files, "en-US": files})
+	dictionaries, err := OpenDictionaries(filepath.Join("testdata", "valid"), registry)
+	if err != nil {
+		t.Fatalf("OpenDictionaries() error = %v", err)
+	}
+	if known, err := dictionaries.Spell("en", "hello"); err != nil || !known {
+		t.Errorf("Spell(hello) = %v, %v, want true", known, err)
+	}
+	if dictionaries.byLocale["en"] != dictionaries.byLocale["en-US"] {
+		t.Error("two locales with the same files should share one dictionary")
+	}
+}
+
 func TestDictionariesReportWhatTheyCannotRead(t *testing.T) {
 	if _, err := testDictionaries(t, "no_set").Spell("en-US", "hello"); err == nil {
 		t.Error("Spell() with an unreadable dictionary should fail")

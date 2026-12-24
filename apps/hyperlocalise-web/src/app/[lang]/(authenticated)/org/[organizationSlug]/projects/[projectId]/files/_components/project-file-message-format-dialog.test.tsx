@@ -250,7 +250,7 @@ describe("ProjectFileMessageFormatDialog", () => {
     const { onOpenChange } = renderDialog();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Source file not found.");
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
 
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => {
@@ -270,6 +270,6 @@ describe("ProjectFileMessageFormatDialog", () => {
       "Couldn't load the placeholder format.",
     );
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 });

@@ -86,7 +86,8 @@ import { BACKGROUND_WORK } from "../helpers/public-api";
 import { openProjectQa, seedScannedFindings } from "../helpers/qa-findings-fixture";
 import { setAppearance } from "../helpers/releases-fixture";
 import { openScreenshotsPage } from "../helpers/screenshot-fixture";
-import { languageOptionText, uiText } from "../helpers/ui-text";
+import { propertyField } from "../helpers/property-menu";
+import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT = 240_000;
 const UI_TIMEOUT = 30_000;
@@ -344,11 +345,9 @@ describe("Core pages: keyboard", () => {
       await chooseWithKeys(page, row, menuMessages.download);
       const download = page.getByRole("dialog", { name: uiText(downloadMessages.title) });
       await download.waitFor();
-      await press(
-        page,
-        download.getByRole("radio", { name: languageOptionText("fr-FR"), exact: true }),
-        "Space",
-      );
+      await press(page, propertyField(download, uiText(downloadMessages.targetLocaleLabel)));
+      await page.keyboard.type("fr-FR");
+      await page.keyboard.press("Enter");
       const downloading = page.waitForEvent("download", { timeout: 60_000 });
       await press(page, named(download, downloadMessages.download));
       expect(JSON.parse(String(await readPlaywrightDownload(await downloading)))).toEqual({

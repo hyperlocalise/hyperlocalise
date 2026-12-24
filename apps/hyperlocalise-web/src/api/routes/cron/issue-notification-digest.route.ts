@@ -101,15 +101,15 @@ export function createIssueNotificationDigestRoutes() {
     const sweeps = await runSweeps();
     const digest = await issueNotificationEmailService.runDigestTick();
     const results = { ...digest, ...sweeps.results };
-    if (sweeps.failedSweeps.length > 0) {
-      // The digest went out, but the run still shows as failed among the cron jobs.
+    if (sweeps.failedSweeps.length > 0 || digest.recipientsFailed > 0) {
+      // What worked was sent, but the run still shows as failed among the cron jobs.
       const details = { failedSweeps: sweeps.failedSweeps, results };
-      logger.warn(details, "cron tick completed with failed sweeps");
+      logger.warn(details, "cron tick completed with failures");
       return apiErrorResponse(
         c,
         500,
-        "notification_sweeps_failed",
-        "The digest was sent, but some reminders were not made",
+        "issue_notification_digest_incomplete",
+        "Some reminders or digest emails failed; the others were sent",
         details,
       );
     }

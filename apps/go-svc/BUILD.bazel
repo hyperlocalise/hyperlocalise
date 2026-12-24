@@ -726,6 +726,7 @@ go_integration_test(
         "memory-entry-stats_benchmark_test.go",
         "memory-entry-versions_test.go",
         "memory-interchange-publisher_test.go",
+        "memory-library_benchmark_test.go",
         "memory-library_test.go",
         "memory-project-batch_test.go",
         "memory-settings_test.go",

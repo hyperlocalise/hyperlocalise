@@ -15,8 +15,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { FileCodeIcon, FileXlsIcon, PaperclipIcon } from "@phosphor-icons/react";
 import { expect, screen, userEvent } from "storybook/test";
 
-import { OptionMultiSelect, OptionRow, OptionSelect } from "./option-row";
-import { Switch } from "./switch";
+import { OptionCheckbox, OptionMultiSelect, OptionRow, OptionSelect } from "./option-row";
 
 const FORMATS = [
   {
@@ -44,7 +43,7 @@ type Detail = (typeof DETAILS)[number]["value"];
 const meta = {
   title: "UI/Option Row",
   component: OptionRow,
-  subcomponents: { OptionSelect, OptionMultiSelect },
+  subcomponents: { OptionSelect, OptionMultiSelect, OptionCheckbox },
   tags: ["autodocs"],
   args: { label: "File format", children: null },
   argTypes: { children: { control: false } },
@@ -75,8 +74,10 @@ const meta = {
             onValueChange={setDetails}
           />
         </OptionRow>
-        <OptionRow label="Skip empty files">
-          <Switch aria-label="Skip empty files" checked={skip} onCheckedChange={setSkip} />
+        <OptionRow label="Empty files">
+          <OptionCheckbox checked={skip} onCheckedChange={setSkip}>
+            Skip files with no translations
+          </OptionCheckbox>
         </OptionRow>
       </div>
     );

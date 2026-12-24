@@ -46,8 +46,20 @@ var supportedDictionaries = map[string]DictionaryFiles{
 	"vi-VN": {AffFile: "vi_VN.aff", DicFile: "vi_VN.dic"},
 }
 
+// borrowedDictionaries maps a locale without a dictionary of its own to the one
+// whose dictionary it uses. Words that only the borrower has go in its own file
+// in words/.
+var borrowedDictionaries = map[string]string{
+	"en":     "en-US",
+	"en-IN":  "en-GB",
+	"es-419": "es-MX",
+	"fr-CA":  "fr-FR",
+}
+
 type Registry struct {
 	dictionaries map[string]DictionaryFiles
+	// borrowed holds the locales that use the dictionary of another one.
+	borrowed map[string]string
 }
 
 func NewRegistry(dictionaries map[string]DictionaryFiles) *Registry {
@@ -59,7 +71,12 @@ func NewRegistry(dictionaries map[string]DictionaryFiles) *Registry {
 }
 
 func LoadRegistry() *Registry {
-	return NewRegistry(supportedDictionaries)
+	registry := NewRegistry(supportedDictionaries)
+	registry.borrowed = borrowedDictionaries
+	for locale, owner := range borrowedDictionaries {
+		registry.dictionaries[locale] = supportedDictionaries[owner]
+	}
+	return registry
 }
 
 func (r *Registry) Resolve(locale string) (DictionaryFiles, error) {

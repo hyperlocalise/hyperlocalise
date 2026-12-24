@@ -25,7 +25,7 @@ import type {
 import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
 import { ContentEditorFindReplaceDialog } from "./content-editor-find-replace-dialog";
 
-const noneSkipped = { locked: 0, hidden: 0, approved: 0, qa: 0 };
+const noneSkipped = { locked: 0, hidden: 0, approved: 0, qa: 0, sourceReview: 0 };
 
 function preview(overrides: Partial<CatReplacePreviewResponse> = {}): CatReplacePreviewResponse {
   return {

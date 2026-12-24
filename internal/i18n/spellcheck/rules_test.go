@@ -81,6 +81,8 @@ func TestIsCorrect(t *testing.T) {
 		{name: "Persian optional marks", locale: "fa-IR", target: "فعّال پوشهٔ پوشخ", lists: map[string][]string{"fa-IR": {"فعال", "پوشه"}}, want: []string{"پوشخ"}},
 		{name: "Persian joined words and endings", locale: "fa-IR", target: "صفحه\u200cنمایش پوشه\u200cهای پوشخ\u200cهای", lists: map[string][]string{"fa-IR": {"صفحه", "نمایش", "پوشه"}}, want: []string{"پوشخ\u200cهای"}},
 		{name: "Indonesian -nya", locale: "id-ID", target: "versinya vrsinya", lists: map[string][]string{"id-ID": {"versi"}}, want: []string{"vrsinya"}},
+		{name: "words of one region", locale: "fr-CA", target: "égoportrait webhook égoportait", want: []string{"égoportait"}},
+		{name: "words of another region", locale: "fr-FR", target: "égoportrait webhook", want: []string{"égoportrait"}},
 		{name: "list of a language is for all its locales", locale: "es-MX", target: "webhook Webhooks wehbook", want: []string{"wehbook"}},
 		{name: "Turkish suffix on a source name", locale: "tr-TR", target: "Docker'daki Docker'dakilerden docker'da", source: "Docker", want: []string{"Docker'dakilerden", "docker'da"}},
 	}
@@ -143,4 +145,8 @@ func TestRegistrySiblings(t *testing.T) {
 	require.Equal(t, []string{"en-AU", "en-US"}, registry.Siblings("en-GB"))
 	require.Equal(t, []string{"pt-BR"}, registry.Siblings("pt-PT"))
 	require.Empty(t, registry.Siblings("fr-FR"))
+	require.Empty(t, registry.Siblings("fr-CA"))
+	require.Equal(t, []string{"en-AU", "en-US"}, registry.Siblings("en-IN"))
+	require.Equal(t, []string{"en-AU", "en-GB"}, registry.Siblings("en"))
+	require.Equal(t, []string{"es-AR", "es-ES"}, registry.Siblings("es-419"))
 }
