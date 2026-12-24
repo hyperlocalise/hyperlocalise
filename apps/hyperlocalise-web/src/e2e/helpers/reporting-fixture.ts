@@ -12,11 +12,12 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, sql } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { contributorsTabMessages } from "@/components/reports/contributors-tab.messages";
+import { costEstimateTabMessages } from "@/components/reports/cost-estimate-tab.messages";
 import { reportsPageMessages } from "@/components/reports/reports-page.messages";
 import { timeTabMessages } from "@/components/reports/time-tab.messages";
 import { wordCountsTabMessages } from "@/components/reports/word-counts-tab.messages";
@@ -216,6 +217,66 @@ export async function moveWorkBack(
       .set({ createdAt: sql`${revisions.createdAt} - ${back}` })
       .where(and(eq(revisions.organizationId, organizationId), eq(revisions.projectId, projectId)));
   });
+}
+
+/** A day's work is what the workspace did this recently: earlier days were moved back already. */
+const TODAY_HOURS = 12;
+
+/**
+ * Makes everything people did in the workspace just now, tasks included, the work of an earlier
+ * UTC day, so that a flow can span several days: do a day's work, move it back, record it, then do
+ * the next day's. The newest save lands on noon of that day and the rest keeps its order. Go from
+ * the earliest day to the latest. Waits for `approvals` first, the approvals of this day alone,
+ * which reach the activity log through a queue.
+ */
+export async function moveTodayTo(
+  organizationId: string,
+  { daysAgo, approvals }: { daysAgo: number; approvals: number },
+) {
+  const events = schema.organizationActivityEvents;
+  const since = new Date(Date.now() - TODAY_HOURS * 3_600_000);
+  const saves = await vi.waitFor(async () => {
+    const found = await db
+      .select({ eventType: events.eventType, createdAt: events.createdAt })
+      .from(events)
+      .where(
+        and(
+          eq(events.organizationId, organizationId),
+          inArray(events.eventType, [...SAVE_EVENTS]),
+          gt(events.createdAt, since),
+        ),
+      );
+    expect(found.filter(({ eventType }) => eventType === "string_segment_approved")).toHaveLength(
+      approvals,
+    );
+    return found;
+  }, BACKGROUND_WORK);
+  const newest = Math.max(...saves.map(({ createdAt }) => createdAt.getTime()));
+  const secondsBack = (newest - utcTime(utcDay(daysAgo)).getTime()) / 1_000;
+  await db.transaction(async (tx) => {
+    // Reports reads when a string was saved, when a task was made and ended, and by whom.
+    for (const [table, column] of [
+      [events, events.createdAt],
+      [schema.projectTranslationRevisions, schema.projectTranslationRevisions.createdAt],
+      [schema.jobChangeEvents, schema.jobChangeEvents.occurredAt],
+      [schema.jobs, schema.jobs.createdAt],
+      [schema.jobs, schema.jobs.completedAt],
+    ] as const) {
+      await tx.execute(sql`
+        update ${table}
+        set ${sql.identifier(column.name)} = ${column} - make_interval(secs => ${secondsBack}::double precision)
+        where ${table.organizationId} = ${organizationId} and ${column} > ${since}
+      `);
+    }
+  });
+}
+
+/** Makes the next run read the saves dated after noon of this UTC day, and none before. */
+export async function readSavesSince(organizationId: string, daysAgo: number) {
+  await db
+    .update(schema.reportingCaptureCursors)
+    .set({ lastEventCreatedAt: utcTime(utcDay(daysAgo), "12:00:01"), lastEventId: FIRST_EVENT_ID })
+    .where(eq(schema.reportingCaptureCursors.organizationId, organizationId));
 }
 
 /** How a task for people is stored, by what Reports calls its step. */
@@ -551,6 +612,79 @@ export async function downloadPeople(page: Page) {
       minutes: count(row["Minutes logged"]),
     })),
   );
+}
+
+/** What a person finished and what it cost, in US dollars. */
+export type PaidLine = { person: string; finished: number; spentUsd: number };
+
+const sortPaid = (lines: readonly PaidLine[]) => [...lines].sort(byText((line) => line.person));
+
+/** An amount in US dollars from the page ("$1,234.50") or a CSV ("1234.50000000"). */
+function usd(text: string | undefined) {
+  return count(text?.replace("$", ""));
+}
+
+/** Each person's finished words and their cost in the open Contributors report. */
+export async function readPaidTable(page: Page): Promise<PaidLine[]> {
+  const table = page.getByRole("table", {
+    name: uiText(contributorsTabMessages.tableLabel),
+    exact: true,
+  });
+  await table.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const rows = await readTable(table);
+  return sortPaid(
+    rows.map((row) => ({
+      person: row[uiText(contributorsTabMessages.personColumn)]!,
+      finished: count(row[uiText(contributorsTabMessages.finishedColumn)]),
+      spentUsd: usd(row[uiText(contributorsTabMessages.spentColumn)]),
+    })),
+  );
+}
+
+/** Each person's finished words and their cost in the CSV of the open Contributors report. */
+export async function downloadPaid(page: Page): Promise<PaidLine[]> {
+  const rows = await downloadRows(page);
+  return sortPaid(
+    rows.map((row) => ({
+      person: row.Person!,
+      finished: count(row["Finished (words)"]),
+      spentUsd: usd(row["Spent (USD)"]),
+    })),
+  );
+}
+
+/** A line of the cost estimate: the rate card that prices it, its words and their cost. */
+export type EstimateLine = { pricedBy: string; words: number; costUsd: number };
+
+/** The lines of the open cost estimate, by rate card, without the shares paid and the total. */
+export async function readEstimateTable(page: Page): Promise<EstimateLine[]> {
+  const table = page.getByRole("table", {
+    name: uiText(costEstimateTabMessages.tableLabel),
+    exact: true,
+  });
+  await table.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const rows = await readTable(table);
+  return rows
+    .map((row) => ({
+      pricedBy: row[uiText(costEstimateTabMessages.pricedByColumn)]!,
+      words: count(row[uiText(reportsPageMessages.unitWords)]),
+      costUsd: usd(row[uiText(costEstimateTabMessages.costColumn)]),
+    }))
+    .sort(byText((line) => line.pricedBy));
+}
+
+/** Waits until Reports has counted this many strings of each task, which a workflow does. */
+export async function waitForTaskAnalysis(taskIds: readonly string[], strings: number) {
+  await vi.waitFor(async () => {
+    const analyses = schema.reportingAnalyses;
+    const rows = await db
+      .select({ taskId: analyses.jobId })
+      .from(analyses)
+      .where(inArray(analyses.jobId, [...taskIds]));
+    for (const id of taskIds) {
+      expect(rows.filter(({ taskId }) => taskId === id)).toHaveLength(strings);
+    }
+  }, BACKGROUND_WORK);
 }
 
 /** The lines of a `contributors` report from an API. */
