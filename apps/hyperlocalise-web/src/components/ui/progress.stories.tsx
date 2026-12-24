@@ -14,11 +14,13 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
 import { Box } from "./layout/box";
+import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
 import { Progress, ProgressLabel, ProgressValue } from "./progress";
+import { Text } from "./typography";
 
 // Without this the table also lists every HTML attribute.
-const OWN_PROPS = ["value", "size", "tone", "max", "children"];
+const OWN_PROPS = ["value", "size", "tone", "width", "max", "children"];
 
 const meta = {
   title: "UI/Progress",
@@ -92,5 +94,18 @@ export const Sizes: Story = {
         </Progress>
       ))}
     </Rows>
+  ),
+};
+
+/** `width="small"` is for a bar inside a row. */
+export const InARow: Story = {
+  render: () => (
+    <Row spacing="1u" alignY="center">
+      <Text size="small">Japanese</Text>
+      <Progress value={68} size="medium" width="small" aria-label="Japanese" />
+      <Text size="small" tone="subtle" numeric="tabular">
+        34 of 50
+      </Text>
+    </Row>
   ),
 };

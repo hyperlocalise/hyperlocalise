@@ -11,7 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
@@ -96,12 +96,13 @@ function Metric({ label, value }: { label: MessageDescriptor; value: string }) {
 }
 
 function RunProgress({ run }: { run: LocalisationDeepAuditRunListItem }) {
+  const labelId = useId();
   const discovered = Math.max(run.pagesDiscovered, run.pagesRendered);
   const percent = discovered > 0 ? Math.round((run.pagesRendered / discovered) * 100) : 0;
   return (
     <Box display="grid" spacing="1u">
-      <Progress value={run.status === "scoring" ? 100 : percent} />
-      <TypographyP size="small" tone="subtle">
+      <Progress value={run.status === "scoring" ? 100 : percent} aria-labelledby={labelId} />
+      <TypographyP id={labelId} size="small" tone="subtle">
         <FormattedMessage
           {...messages.progress}
           values={{ rendered: run.pagesRendered, discovered }}

@@ -447,7 +447,7 @@ function LocaleRow({
             aria-label={locale.locale}
             size="medium"
             tone="neutral"
-            className="w-20 sm:w-28"
+            width="small"
           />
         )}
       </Box>
