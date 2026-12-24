@@ -290,11 +290,7 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
                 {term.term}
               </span>
               {/* oxlint-disable-next-line hyperlocalise/status-badge -- How a term may be used, not how far work is. */}
-              <Badge
-                intent={status === "forbidden" ? "destructive" : "warning"}
-                appearance="muted"
-                size="xs"
-              >
+              <Badge intent={status === "forbidden" ? "destructive" : "warning"} appearance="muted">
                 {intl.formatMessage(usageStatusMessages[status])}
               </Badge>
             </Row>
