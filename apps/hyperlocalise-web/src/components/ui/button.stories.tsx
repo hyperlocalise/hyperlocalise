@@ -55,6 +55,9 @@ const meta = {
     shape: { control: "inline-radio", options: ["rounded", "pill"] },
     align: { control: "inline-radio", options: ["start", "center", "between"] },
     tone: { control: "inline-radio", options: ["default", "muted", "critical"] },
+    selfAlign: { control: "inline-radio", options: ["start", "center", "end"] },
+    weight: { control: "inline-radio", options: ["medium", "regular"] },
+    font: { control: "inline-radio", options: ["sans", "mono"] },
     underline: { control: "inline-radio", options: ["hover", "always"] },
     flushStart: { control: "boolean" },
     children: { control: "text" },
@@ -315,6 +318,46 @@ export const Tone: Story = {
       textDecorationLine: "underline",
     });
   },
+};
+
+/** `selfAlign` places the button where its row or column has free space. */
+export const SelfAlign: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <Rows spacing="2u">
+        <Row spacing="1u" alignY="center">
+          <Text size="small">12 files selected</Text>
+          <Button variant="ghost" size="sm" selfAlign="end">
+            Clear
+          </Button>
+        </Row>
+        <Button variant="outline" size="sm" selfAlign="center">
+          Load older changes
+        </Button>
+      </Rows>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const clear = canvas.getByRole("button", { name: "Clear" });
+    const load = canvas.getByRole("button", { name: "Load older changes" });
+    await expect(clear).toHaveClass("ms-auto");
+    await expect(load.offsetWidth).toBeLessThan(load.parentElement!.offsetWidth / 2);
+  },
+};
+
+/** A button that shows a value has a regular weight, and `mono` is for paths, keys and times. */
+export const ShowsAValue: Story = {
+  render: () => (
+    <Row spacing="1u" width="auto">
+      <Button variant="outline" weight="regular">
+        French (France)
+        <CaretDownIcon data-icon="inline-end" aria-hidden />
+      </Button>
+      <Button variant="outline" size="xs" font="mono">
+        locales/**/*.json
+      </Button>
+    </Row>
+  ),
 };
 
 /** The action is running. Keep the button in place: it holds its width and keeps focus. */

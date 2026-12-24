@@ -285,9 +285,9 @@ function RangeRow({
     <ListItem>
       <Row spacing="1u" alignY="center">
         <Button
-          size="sm"
+          size="compact"
           variant="outline"
-          className="font-mono text-xs"
+          font="mono"
           aria-label={intl.formatMessage(messages.seekTo, times)}
           onClick={() => onSeek(range.startMs)}
         >

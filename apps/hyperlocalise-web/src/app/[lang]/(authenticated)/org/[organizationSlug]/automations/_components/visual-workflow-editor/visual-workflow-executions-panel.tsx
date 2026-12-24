@@ -198,7 +198,7 @@ export function VisualWorkflowExecutionsPanel({
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="ms-auto"
+                    selfAlign="end"
                     onClick={() => onUseRunAsTestData(selectedRunQuery.data.nodeRuns ?? [])}
                   >
                     <FormattedMessage {...messages.useRunAsTestData} />

@@ -70,7 +70,6 @@ export function ContentEditorShowLessButton({
         variant="quiet"
         size="compact"
         shape="pill"
-        className="px-3"
         aria-expanded
         onClick={onClick}
       >

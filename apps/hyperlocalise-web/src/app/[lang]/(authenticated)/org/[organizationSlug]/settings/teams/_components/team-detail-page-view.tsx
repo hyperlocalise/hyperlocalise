@@ -134,7 +134,6 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-foreground hover:bg-accent-muted"
             aria-label={intl.formatMessage(teamDetailPageViewMessages.actionsForMember, {
               email: member.email,
             })}

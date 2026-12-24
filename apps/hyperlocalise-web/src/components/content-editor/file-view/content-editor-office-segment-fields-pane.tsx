@@ -236,9 +236,11 @@ export function ContentEditorOfficeSegmentFieldsPane({
           ))}
         </List>
         {hasMore && onLoadMore ? (
-          <Button type="button" variant="outline" size="xs" className="mt-4" onClick={onLoadMore}>
-            <FormattedMessage {...m.officeLoadMoreSegments} />
-          </Button>
+          <Box paddingTop="2u">
+            <Button type="button" variant="outline" size="xs" onClick={onLoadMore}>
+              <FormattedMessage {...m.officeLoadMoreSegments} />
+            </Button>
+          </Box>
         ) : null}
       </Box>
     </Box>

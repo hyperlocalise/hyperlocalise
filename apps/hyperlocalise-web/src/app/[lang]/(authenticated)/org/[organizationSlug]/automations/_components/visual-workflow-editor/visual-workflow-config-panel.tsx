@@ -512,7 +512,7 @@ export function VisualWorkflowConfigPanel({
                 type="button"
                 variant="destructive"
                 size="icon-sm"
-                className="ms-auto"
+                selfAlign="end"
                 aria-label={intl.formatMessage(messages.deleteStep)}
                 onClick={onDeleteNode}
               >
@@ -4984,7 +4984,7 @@ function PickAssigneeFields({
           type="button"
           variant="outline"
           size="sm"
-          className="justify-self-start"
+          width="content"
           onClick={() => {
             const rule = createAssignmentRule();
             setRules([...config.rules, rule]);
@@ -5234,7 +5234,7 @@ function CreateTaskRulesFields({
         type="button"
         variant="outline"
         size="sm"
-        className="justify-self-start"
+        width="content"
         onClick={() => {
           const rule = createAssignmentRule();
           setRules([...rules, rule]);
@@ -5545,7 +5545,7 @@ function AssignmentRuleRow({
             type="button"
             variant="outline"
             size="sm"
-            className="justify-self-end"
+            selfAlign="end"
             onClick={() => onOpenChange(false)}
           >
             <FormattedMessage {...messages.pickAssigneeDoneEditing} />
@@ -7529,7 +7529,7 @@ function ApplyJobTemplateFields({
             type="button"
             variant="outline"
             size="sm"
-            className="justify-self-start"
+            width="content"
             onClick={() => pick(template)}
           >
             <FormattedMessage
@@ -7678,7 +7678,7 @@ function ApplyJobTemplateFields({
             type="button"
             variant="outline"
             size="sm"
-            className="justify-self-start"
+            width="content"
             onClick={() => {
               const expanded = expandJobTemplateNode({
                 nodes,
@@ -7772,7 +7772,7 @@ function SaveTaskChainAsTemplate({
           type="button"
           variant="outline"
           size="sm"
-          className="justify-self-start"
+          width="content"
           onClick={() => {
             const replaced = replaceTaskChainWithApplyNode({
               nodes,
@@ -7841,7 +7841,7 @@ function SaveTaskChainAsTemplate({
           type="button"
           variant="outline"
           size="sm"
-          className="justify-self-start"
+          width="content"
           disabled={isErr(chain)}
           onClick={() => setOpen(true)}
         >

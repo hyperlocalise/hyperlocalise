@@ -372,7 +372,7 @@ export function GlossaryProposalsTab({
         <Button
           type="button"
           variant="outline"
-          className="mx-auto"
+          selfAlign="center"
           disabled={proposalsQuery.isFetchingNextPage}
           onClick={() => void proposalsQuery.fetchNextPage()}
         >

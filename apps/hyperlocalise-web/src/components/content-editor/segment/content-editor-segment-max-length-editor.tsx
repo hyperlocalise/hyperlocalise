@@ -333,8 +333,7 @@ export function ContentEditorSegmentMaxLengthEditor({
           <Button
             type="button"
             variant="outline"
-            size="icon-sm"
-            className="size-7"
+            size="icon-compact"
             aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.maxLengthEdit)}
             onClick={() => setIsEditing(true)}
           >

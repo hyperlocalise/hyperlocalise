@@ -761,7 +761,7 @@ const VariantEditor = observer(function VariantEditor({
             type="button"
             variant="ghost"
             size={compact ? "xs" : "sm"}
-            className="ms-auto"
+            selfAlign="end"
             pending={variant.pendingAction === "all"}
             disabled={!variant.canApplyToAll}
             onClick={() => void controller.applyToAll(variant)}

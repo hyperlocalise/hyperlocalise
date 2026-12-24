@@ -290,13 +290,7 @@ export function ContentEditorDetailsJumpChips({
       className="sticky top-0 z-10 -mx-4 -mt-3 flex flex-wrap items-center gap-0.5 border-b border-border bg-background/95 px-3 py-1.5 backdrop-blur-sm"
     >
       {chips.map((chip) => (
-        <Button
-          key={chip.id}
-          variant="quiet"
-          size="xs"
-          className="px-2"
-          onClick={() => jumpTo(chip.id)}
-        >
+        <Button key={chip.id} variant="quiet" size="xs" onClick={() => jumpTo(chip.id)}>
           {chip.label}
           {chip.count !== undefined ? (
             <Box

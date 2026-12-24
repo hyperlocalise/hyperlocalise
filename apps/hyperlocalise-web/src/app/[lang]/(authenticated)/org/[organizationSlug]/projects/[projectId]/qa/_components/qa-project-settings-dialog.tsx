@@ -388,7 +388,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                       type="button"
                       size="xs"
                       variant="quiet"
-                      className="ms-auto"
+                      selfAlign="end"
                       disabled={isSaving}
                       onClick={() => store.resetChecksToDefaults(policy)}
                     >

@@ -4417,16 +4417,17 @@ function ToolsSettings({
             <Text size="small" tone="subtle">
               <FormattedMessage {...workspaceAutomationFormMessages.manageMemoriesDescription} />
             </Text>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-3"
-              render={<Link href={buildOrganizationPath(organizationSlug, "knowledge")} />}
-              onClick={() => setMemoriesOpen(false)}
-            >
-              <FormattedMessage {...workspaceAutomationFormMessages.openGuideline} />
-            </Button>
+            <Box paddingTop="1.5u">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                render={<Link href={buildOrganizationPath(organizationSlug, "knowledge")} />}
+                onClick={() => setMemoriesOpen(false)}
+              >
+                <FormattedMessage {...workspaceAutomationFormMessages.openGuideline} />
+              </Button>
+            </Box>
           </Box>
         </SheetContent>
       </Sheet>

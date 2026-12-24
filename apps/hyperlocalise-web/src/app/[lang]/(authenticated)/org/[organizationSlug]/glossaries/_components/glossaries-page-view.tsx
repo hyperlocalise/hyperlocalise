@@ -472,7 +472,7 @@ export function GlossariesPageView({
                           variant="outline"
                           disabled={isCreating}
                           align="between"
-                          className="font-normal"
+                          weight="regular"
                         />
                       }
                     />

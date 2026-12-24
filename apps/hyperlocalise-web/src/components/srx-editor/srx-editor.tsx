@@ -328,7 +328,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                 type="button"
                 variant="outline"
                 size="sm"
-                className="self-start"
+                width="content"
                 disabled={disabled}
                 onClick={() => {
                   const languageRules = model.languageRules.map((item, li) =>
@@ -428,7 +428,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
           type="button"
           variant="outline"
           size="sm"
-          className="self-start"
+          width="content"
           disabled={disabled}
           onClick={() =>
             updateModel({

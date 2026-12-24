@@ -394,9 +394,9 @@ function TimeRow({
           <Button
             key={`${range.startMs}:${range.endMs}`}
             type="button"
-            size="sm"
+            size="xs"
             variant="outline"
-            className="h-6 px-2 font-mono text-xs"
+            font="mono"
             disabled={disabled}
             aria-label={intl.formatMessage(messages.seekTo, values)}
             onClick={() => onSeek(range.startMs)}

@@ -148,7 +148,7 @@ export function ContextCoverageCardView({
             </Text>
             {coverage.files.length > 0 ? (
               <Button
-                className="ms-auto"
+                selfAlign="end"
                 variant="ghost"
                 size="sm"
                 aria-expanded={filesOpen}

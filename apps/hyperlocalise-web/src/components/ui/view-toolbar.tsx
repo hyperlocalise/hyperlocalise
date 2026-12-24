@@ -437,7 +437,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                     variant="quiet"
                     size="icon-compact"
                     aria-label={intl.formatMessage(viewToolbarMessages.saveCurrentView)}
-                    className="rounded-full"
+                    shape="pill"
                   />
                 }
               >

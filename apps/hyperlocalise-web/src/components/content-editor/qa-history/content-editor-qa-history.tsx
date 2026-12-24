@@ -410,7 +410,7 @@ export function ContentEditorQaHistory({
             type="button"
             variant="outline"
             size="sm"
-            className="self-center"
+            selfAlign="center"
             onClick={() => historyQuery.fetchNextPage()}
             pending={historyQuery.isFetchingNextPage}
           >

@@ -272,7 +272,6 @@ function TranslationMemoryRow({
               variant="link"
               tone="muted"
               size="xs"
-              className="underline-offset-2"
               aria-expanded={isExpanded}
               onClick={() => setIsExpanded((value) => !value)}
             >
@@ -342,7 +341,6 @@ export function ContentEditorTmMatchList({
             variant="quiet"
             size="compact"
             shape="pill"
-            className="px-3"
             aria-expanded={false}
             onClick={() => setIsExpanded(true)}
           >

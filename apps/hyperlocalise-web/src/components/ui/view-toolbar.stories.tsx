@@ -284,7 +284,7 @@ function ContentEditorStoryDemo() {
             aria-label="Toggle TM & Glossary panel"
             aria-pressed={railOpen}
             onClick={() => setRailOpen((v) => !v)}
-            className="rounded-full"
+            shape="pill"
           >
             <SidebarSimpleIcon weight={railOpen ? "duotone" : "regular"} aria-hidden />
           </Button>

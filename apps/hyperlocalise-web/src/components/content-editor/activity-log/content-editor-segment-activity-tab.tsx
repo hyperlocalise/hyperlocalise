@@ -159,7 +159,7 @@ export const ContentEditorSegmentActivityTab = observer(function ContentEditorSe
           type="button"
           variant="outline"
           size="sm"
-          className="self-center"
+          selfAlign="center"
           onClick={() => activityQuery.fetchNextPage()}
           pending={activityQuery.isFetchingNextPage}
         >
