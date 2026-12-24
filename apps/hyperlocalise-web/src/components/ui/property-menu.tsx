@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
+import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import { CaretUpDownIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -37,11 +38,14 @@ import { cn } from "@/lib/primitives/cn";
 export function PropertyPill({
   icon,
   empty = false,
+  showCaret = false,
   children,
   ...props
 }: Omit<ComponentProps<typeof Button>, "variant" | "size" | "shape" | "tone"> & {
   icon?: ReactNode;
   empty?: boolean;
+  /** Says that it opens a list. For a value beside its label, where nothing else says so. */
+  showCaret?: boolean;
 }) {
   return (
     <Button
@@ -67,6 +71,9 @@ export function PropertyPill({
           </span>
         ) : null}
         <span className="min-w-0 truncate">{children}</span>
+        {showCaret ? (
+          <CaretUpDownIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+        ) : null}
       </span>
     </Button>
   );
@@ -121,13 +128,17 @@ export function PropertyMenu({
   firstNumber = 1,
   loading = false,
   disabled = false,
-  open,
+  multiple = false,
+  showCaret = false,
+  optionFromSearch,
+  emptyMessage,
+  open: controlledOpen,
   onOpenChange,
 }: {
   /** What the field is, said before its value: "Status: Open". */
   name: string;
   /** What the pill says: the value in words, or what to do while it is `empty`. */
-  value: string;
+  value: ReactNode;
   icon?: ReactNode;
   empty?: boolean;
   /** Names the list, such as "Change status…". */
@@ -141,11 +152,31 @@ export function PropertyMenu({
   firstNumber?: 0 | 1;
   loading?: boolean;
   disabled?: boolean;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  /** The list stays open after a choice, so that several can be made. */
+  multiple?: boolean;
+  showCaret?: boolean;
+  /** A row for what is typed, such as a locale that the list doesn't have. */
+  optionFromSearch?: (query: string) => PropertyMenuOption | null;
+  /** Says why there is nothing to choose, when that is so before anything is typed. */
+  emptyMessage?: string;
+  /** Leave out `open` when nothing else opens it, such as a shortcut. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const intl = useIntl();
-  const shown = groups.filter(({ options }) => options.length > 0);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const open = controlledOpen ?? ownOpen;
+  const changeOpen = (next: boolean) => {
+    setOwnOpen(next);
+    if (!next) setQuery("");
+    onOpenChange?.(next);
+  };
+  const typedOption = query.trim() ? optionFromSearch?.(query.trim()) : null;
+  const shown = [
+    ...groups,
+    { id: "from-search", options: typedOption ? [typedOption] : [] } satisfies PropertyMenuGroup,
+  ].filter(({ options }) => options.length > 0);
   const numbers = new Map(
     shown
       .flatMap(({ options }) => options)
@@ -153,13 +184,15 @@ export function PropertyMenu({
   );
 
   const trigger = (
-    <PopoverTrigger render={<PropertyPill icon={icon} empty={empty} disabled={disabled} />}>
+    <PopoverTrigger
+      render={<PropertyPill icon={icon} empty={empty} showCaret={showCaret} disabled={disabled} />}
+    >
       <VisuallyHidden>{intl.formatMessage(messages.name, { name })}</VisuallyHidden> {value}
     </PopoverTrigger>
   );
 
   return (
-    <Popover open={open} onOpenChange={onOpenChange}>
+    <Popover open={open} onOpenChange={changeOpen}>
       {hint ? (
         <HoverCard disabled={open || disabled}>
           <HoverCardTrigger render={trigger} />
@@ -171,12 +204,12 @@ export function PropertyMenu({
         trigger
       )}
       <PopoverContent align="start" width="sm" padding="0" sideOffset={4}>
-        <Command onKeyDownCapture={chooseByNumber}>
+        <Command onKeyDownCapture={chooseByNumber} query={query} onQueryChange={setQuery}>
           <CommandInput
             placeholder={searchPlaceholder}
             trailing={shortcut ? <Shortcut keys={shortcut} /> : null}
           />
-          <CommandList>
+          <CommandList aria-label={name} aria-multiselectable={multiple || undefined}>
             {shown.map((group) => (
               <CommandGroup key={group.id} heading={group.heading}>
                 <CommandItems
@@ -207,7 +240,7 @@ export function PropertyMenu({
                           )
                         }
                         onSelect={() => {
-                          onOpenChange(false);
+                          if (!multiple) changeOpen(false);
                           option.onSelect();
                         }}
                       >
@@ -226,7 +259,11 @@ export function PropertyMenu({
             ))}
           </CommandList>
           <CommandEmpty>
-            {intl.formatMessage(loading ? messages.loading : messages.empty)}
+            {loading
+              ? intl.formatMessage(messages.loading)
+              : emptyMessage && shown.length === 0
+                ? emptyMessage
+                : intl.formatMessage(messages.empty)}
           </CommandEmpty>
         </Command>
       </PopoverContent>

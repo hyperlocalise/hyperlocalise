@@ -184,6 +184,10 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: a dialog of fifteen selects hides the list it changes, and people had to read every field to find one.
 - **Active filters show in one row above the list ([`ViewToolbarExtensionActiveFilters`](apps/hyperlocalise-web/src/components/ui/view-toolbar-connected.tsx)), as field, match and value. Each part can be changed in place, and `+ Filter` and Clear end the row. Show the result count there unless the list already shows it.**
   Why: people see what narrows the list at a glance and correct it without starting over.
+- **A dialog has one main thing and one action, as [`FormDialog`](apps/hyperlocalise-web/src/components/ui/form-dialog.tsx). Something new starts with its name, then its properties in one line above the buttons. Options are rows of a name and a value ([`OptionRow`](apps/hyperlocalise-web/src/components/ui/option-row.tsx)). Errors are red under their field, amber is for warnings only, and the note beside the buttons says what will happen.**
+  Why: a column of labelled boxes gives every field the same weight, and people had to read all of them to find the one they came for.
+  Example: [`create-glossary-dialog.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/create-glossary-dialog.tsx).
+  <!-- 2026-12-24: "lots of dialog too clutter, hard to read as localisation manager", with New query as the good example -->
 - **A list with filters lets people save them as a view, on the left of `ViewToolbar`. Use the [`saving-views`](apps/hyperlocalise-web/src/packages/saving-views/README.md) package for it, never storage of the list's own. Save view shows only when there is something new to save, and a view whose filters changed gets a dashed border, a dot and Update.**
   Why: people come back to the same few filters every day, and saving should work the same way in every list.
   <!-- 2026-12-24: "we should make saving views more generic to support other type of filters in many places" -->

@@ -160,6 +160,8 @@ const buttonVariants = cva(
         outside: "absolute -end-2 -top-2",
         flush: "absolute end-0 top-0",
         near: "absolute end-1.5 top-1.5",
+        /** Level with the small title of a dialog with a compact header. */
+        snug: "absolute end-2.5 top-2.5",
         inset: "absolute end-4 top-4",
       },
       /**

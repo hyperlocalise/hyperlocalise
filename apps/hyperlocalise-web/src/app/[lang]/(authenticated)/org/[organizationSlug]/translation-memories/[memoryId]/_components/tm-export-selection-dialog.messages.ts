@@ -30,11 +30,6 @@ export const tmExportSelectionDialogMessages = defineMessages({
     description:
       "Explains the XLIFF format for an export of selected entries, which all have one source and one target locale",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "tCaAH/AduM",
-    description: "Closes the dialog that exports selected translation memory entries",
-  },
   submit: {
     defaultMessage: "{count, plural, one {Export # entry} other {Export # entries}}",
     id: "YHlaMofk03",

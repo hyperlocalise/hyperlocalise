@@ -290,11 +290,26 @@ export const ExportDialog: Story = {
     );
     await userEvent.click(await screen.findByRole("menuitem", { name: "Export" }));
     const dialog = within(await screen.findByRole("dialog"));
-    await expect(await dialog.findByText(/^All locales: about/)).toBeInTheDocument();
-    await userEvent.click(dialog.getByRole("button", { name: "XLIFF" }));
-    await expect(dialog.getByRole("button", { name: "Download all locales" })).toBeDisabled();
-    await userEvent.click(dialog.getByRole("checkbox", { name: "Project" }));
-    await expect(dialog.getByRole("checkbox", { name: "Project" })).toBeChecked();
+    await expect(await dialog.findByText(/^About/)).toBeInTheDocument();
+    await expect(dialog.queryByRole("button", { name: /^Target locale:/ })).not.toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("combobox", { name: "File format" }));
+    await userEvent.click(await screen.findByRole("option", { name: /^XLIFF/ }));
+    await expect(dialog.getByRole("button", { name: /^Target locale:/ })).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: /^Include:/ }));
+    const project = await screen.findByRole("menuitemcheckbox", { name: "Project" });
+    await userEvent.click(project);
+    await expect(project).toBeChecked();
+    await userEvent.keyboard("{Escape}");
+    await expect(
+      dialog.getByRole("button", { name: "Include: Keys, Context, Project, Author, Dates" }),
+    ).toBeInTheDocument();
+    // A locale that is not in the list can be typed.
+    await userEvent.click(dialog.getByRole("button", { name: /^Target locale:/ }));
+    await userEvent.keyboard("sw-ke");
+    await userEvent.click(await screen.findByRole("option", { name: "Use sw-KE" }));
+    await expect(
+      dialog.getByRole("button", { name: "Target locale: Swahili (Kenya)" }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -364,7 +379,8 @@ export const ExportSelected: Story = {
     );
     await userEvent.click(canvas.getByRole("button", { name: "Export selected" }));
     const dialog = within(await screen.findByRole("dialog", { name: "Export selected entries" }));
-    await userEvent.click(dialog.getByRole("button", { name: "XLIFF" }));
+    await userEvent.click(dialog.getByRole("combobox", { name: "File format" }));
+    await userEvent.click(await screen.findByRole("option", { name: /^XLIFF/ }));
     await expect(dialog.getByRole("button", { name: "Export 2 entries" })).toBeEnabled();
   },
 };
