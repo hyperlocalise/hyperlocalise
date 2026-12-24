@@ -189,7 +189,14 @@
         {
           "id": "tm.replace",
           "title": "Find and replace in many entries",
-          "who": "Manager"
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.replace.both",
+              "title": "In both texts, without touching placeholders or newer edits",
+              "who": "Manager"
+            }
+          ]
         },
         {
           "id": "tm.synced",

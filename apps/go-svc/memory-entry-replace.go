@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryadapt"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/text/unicode/norm"
 )
@@ -26,7 +27,7 @@ const (
 type memoryEntryReplacePayload struct {
 	Find    string `json:"find"`
 	Replace string `json:"replace"`
-	// Field is the text to change: "target" or "source".
+	// Field is the text to change: "target", "source" or "both".
 	Field     string            `json:"field"`
 	MatchCase bool              `json:"matchCase"`
 	WholeWord bool              `json:"wholeWord"`
@@ -46,23 +47,31 @@ type memoryEntryReplaceSample struct {
 	TargetLocale string `json:"targetLocale"`
 	SourceText   string `json:"sourceText"`
 	TargetText   string `json:"targetText"`
+	// ReplacedText is the new text of the field, or for both the new translation when it changes
+	// and else the new source text.
 	ReplacedText string `json:"replacedText"`
+	// ReplacedSource and ReplacedTarget are the texts that change.
+	ReplacedSource *string `json:"replacedSource"`
+	ReplacedTarget *string `json:"replacedTarget"`
 }
 
 type memoryEntryReplacePreview struct {
 	// Matching is how many entries the replace would change.
 	Matching int `json:"matching"`
-	// Skipped is how many have the find text but would be left empty or too long.
-	Skipped   int                        `json:"skipped"`
-	Truncated bool                       `json:"truncated"`
-	AsOf      string                     `json:"asOf"`
-	Samples   []memoryEntryReplaceSample `json:"samples"`
+	// Skipped is how many have the find text but would be left empty or too long, or would lose or
+	// change a placeholder or tag.
+	Skipped int `json:"skipped"`
+	// SkippedMarkup is how many of those are left alone for a placeholder or tag.
+	SkippedMarkup int                        `json:"skippedMarkup"`
+	Truncated     bool                       `json:"truncated"`
+	AsOf          string                     `json:"asOf"`
+	Samples       []memoryEntryReplaceSample `json:"samples"`
 }
 
 type memoryEntryReplaceResult struct {
 	Updated int `json:"updated"`
-	// Skipped is how many were left alone because they would be empty or too long, or because
-	// another entry has the new source text.
+	// Skipped is how many were left alone because they would be empty or too long, because a
+	// placeholder or tag would change, or because another entry has the new source text.
 	Skipped    int     `json:"skipped"`
 	NextCursor *string `json:"nextCursor"`
 }
@@ -72,26 +81,54 @@ type memoryEntryReplacement struct {
 	matcher *editorCatReplaceMatcher
 	filters memoryEntryListFilters
 	find    string
-	source  bool
+	// source and target are the texts to change, one or both.
+	source, target bool
 }
 
-// column is the text a replace reads and writes.
-func (r memoryEntryReplacement) column() string {
-	if r.source {
-		return "source_text"
-	}
-	return "target_text"
+// memoryEntryReplaceOutcome is what a replace does to one entry.
+type memoryEntryReplaceOutcome int
+
+const (
+	memoryEntryReplaceNone memoryEntryReplaceOutcome = iota
+	memoryEntryReplaceChanges
+	// memoryEntryReplaceInvalid is for an entry that can't hold the result.
+	memoryEntryReplaceInvalid
+	// memoryEntryReplaceMarkup is for one that would lose or change a placeholder or tag.
+	memoryEntryReplaceMarkup
+)
+
+// memoryEntryReplacedTexts holds the texts of an entry that a replace changes, nil for one that
+// stays the same.
+type memoryEntryReplacedTexts struct {
+	source, target *string
 }
 
-// apply returns an entry's text after the replace. changed is false when the text has no match or
-// stays the same, and ok is false when an entry can't hold the result.
-func (r memoryEntryReplacement) apply(text string) (replaced string, changed, ok bool) {
-	text = norm.NFC.String(text)
-	replaced, count := r.matcher.apply(text)
-	if count == 0 || replaced == text {
-		return text, false, true
+// apply returns an entry's texts after the replace. An entry changes as a whole or not at all.
+func (r memoryEntryReplacement) apply(source, target string) (memoryEntryReplacedTexts, memoryEntryReplaceOutcome) {
+	var texts memoryEntryReplacedTexts
+	outcome := memoryEntryReplaceNone
+	for _, field := range []struct {
+		in   bool
+		text string
+		out  **string
+	}{{r.source, source, &texts.source}, {r.target, target, &texts.target}} {
+		if !field.in {
+			continue
+		}
+		text := norm.NFC.String(field.text)
+		replaced, count := r.matcher.apply(text)
+		if count == 0 || replaced == text {
+			continue
+		}
+		if trimMemoryInput(replaced) == "" || utf16Length(replaced) > 100000 {
+			return memoryEntryReplacedTexts{}, memoryEntryReplaceInvalid
+		}
+		if !memoryadapt.SameMarkup(text, replaced) {
+			return memoryEntryReplacedTexts{}, memoryEntryReplaceMarkup
+		}
+		*field.out, outcome = &replaced, memoryEntryReplaceChanges
 	}
-	return replaced, true, trimMemoryInput(replaced) != "" && utf16Length(replaced) <= 100000
+	return texts, outcome
 }
 
 // where narrows the entries of a memory to the ones that may match. ilike finds at least every
@@ -102,11 +139,22 @@ func (r memoryEntryReplacement) where(m memoryRecord) (string, []any, error) {
 		return "", nil, err
 	}
 	args = append(args, "%"+escapeEditorCatIlike(r.find)+"%")
-	return where + ` and normalize(e.` + r.column() + `, NFC) ilike $` + itoa(len(args)) + ` escape '\'`, args, nil
+	like := func(column string) string {
+		return `normalize(e.` + column + `, NFC) ilike $` + itoa(len(args)) + ` escape '\'`
+	}
+	switch {
+	case r.source && r.target:
+		where += ` and (` + like("source_text") + ` or ` + like("target_text") + `)`
+	case r.source:
+		where += ` and ` + like("source_text")
+	default:
+		where += ` and ` + like("target_text")
+	}
+	return where, args, nil
 }
 
 func parseMemoryEntryReplacement(payload memoryEntryReplacePayload) (memoryEntryReplacement, error) {
-	if payload.Field != "target" && payload.Field != "source" {
+	if payload.Field != "target" && payload.Field != "source" && payload.Field != "both" {
 		return memoryEntryReplacement{}, invalidMemory()
 	}
 	matcher, err := newEditorCatReplaceMatcher(payload.Find, payload.Replace, payload.MatchCase, payload.WholeWord, false)
@@ -118,7 +166,7 @@ func parseMemoryEntryReplacement(payload memoryEntryReplacePayload) (memoryEntry
 	if err != nil {
 		return memoryEntryReplacement{}, err
 	}
-	return memoryEntryReplacement{matcher: matcher, filters: filters, find: norm.NFC.String(payload.Find), source: payload.Field == "source"}, nil
+	return memoryEntryReplacement{matcher: matcher, filters: filters, find: norm.NFC.String(payload.Find), source: payload.Field != "target", target: payload.Field != "source"}, nil
 }
 
 // previewMemoryEntryReplaceHandler counts the entries a find and replace would change and shows
@@ -164,19 +212,23 @@ func (api *memoryAPI) previewMemoryEntryReplaceHandler(r *http.Request, actor me
 		if err := rows.Scan(&sample.ID, &sample.SourceLocale, &sample.TargetLocale, &sample.SourceText, &sample.TargetText); err != nil {
 			return nil, 0, err
 		}
-		text := sample.TargetText
-		if replacement.source {
-			text = sample.SourceText
-		}
-		replaced, changed, ok := replacement.apply(text)
-		switch {
-		case !changed:
-		case !ok:
+		texts, outcome := replacement.apply(sample.SourceText, sample.TargetText)
+		switch outcome {
+		case memoryEntryReplaceNone:
+		case memoryEntryReplaceMarkup:
+			preview.SkippedMarkup++
 			preview.Skipped++
-		default:
+		case memoryEntryReplaceInvalid:
+			preview.Skipped++
+		case memoryEntryReplaceChanges:
 			preview.Matching++
 			if len(preview.Samples) < memoryEntryReplaceSamples {
-				sample.ReplacedText = replaced
+				sample.ReplacedSource, sample.ReplacedTarget = texts.source, texts.target
+				if texts.target != nil {
+					sample.ReplacedText = *texts.target
+				} else {
+					sample.ReplacedText = *texts.source
+				}
 				preview.Samples = append(preview.Samples, sample)
 			}
 		}
@@ -233,8 +285,10 @@ type memoryEntryUnit struct {
 }
 
 type memoryEntryReplaceChange struct {
-	id, text string
-	unit     memoryEntryUnit
+	id    string
+	texts memoryEntryReplacedTexts
+	// unit has the new source text when that changes.
+	unit memoryEntryUnit
 }
 
 // replaceMemoryEntryBatch replaces in the next entries after cursor, in the order of their ids,
@@ -258,7 +312,7 @@ func (api *memoryAPI) replaceMemoryEntryBatch(ctx context.Context, actor memoryA
 		return result, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	rows, err := tx.Query(ctx, `select e.id::text, e.source_locale, e.target_locale, e.context_key, e.`+replacement.column()+`
+	rows, err := tx.Query(ctx, `select e.id::text, e.source_locale, e.target_locale, e.context_key, e.source_text, e.target_text
 		from memory_entries e where `+where+` order by e.id limit $`+itoa(len(args))+` for update`, args...)
 	if err != nil {
 		return result, err
@@ -268,20 +322,22 @@ func (api *memoryAPI) replaceMemoryEntryBatch(ctx context.Context, actor memoryA
 	read, last := 0, ""
 	for rows.Next() {
 		var change memoryEntryReplaceChange
-		var text string
-		if err := rows.Scan(&change.id, &change.unit.sourceLocale, &change.unit.targetLocale, &change.unit.contextKey, &text); err != nil {
+		var source, target string
+		if err := rows.Scan(&change.id, &change.unit.sourceLocale, &change.unit.targetLocale, &change.unit.contextKey, &source, &target); err != nil {
 			return result, err
 		}
 		read++
 		last = change.id
-		replaced, changed, ok := replacement.apply(text)
-		switch {
-		case !changed:
-		case !ok:
+		texts, outcome := replacement.apply(source, target)
+		switch outcome {
+		case memoryEntryReplaceNone:
+		case memoryEntryReplaceInvalid, memoryEntryReplaceMarkup:
 			result.Skipped++
-		default:
-			change.text = replaced
-			change.unit.normalized = normalizeMemorySourceText(replaced)
+		case memoryEntryReplaceChanges:
+			change.texts = texts
+			if texts.source != nil {
+				change.unit.normalized = normalizeMemorySourceText(*texts.source)
+			}
 			changes = append(changes, change)
 		}
 	}
@@ -301,7 +357,7 @@ func (api *memoryAPI) replaceMemoryEntryBatch(ctx context.Context, actor memoryA
 		changes = free
 	}
 	if len(changes) > 0 {
-		result.Updated, err = writeMemoryEntryReplacements(ctx, tx, m.ID, actor.userID, replacement, changes)
+		result.Updated, err = writeMemoryEntryReplacements(ctx, tx, m.ID, actor.userID, changes)
 		if err != nil {
 			return result, err
 		}
@@ -311,13 +367,17 @@ func (api *memoryAPI) replaceMemoryEntryBatch(ctx context.Context, actor memoryA
 
 // memoryEntryChangesWithFreeUnit drops the changes whose new source text another entry with the
 // same languages and context has, also one that this batch changes, and all but the first of
-// several changes to the same text. The unique index would refuse the whole batch for one.
+// several changes to the same text. The unique index would refuse the whole batch for one. A change
+// that leaves the source text alone always stays.
 func memoryEntryChangesWithFreeUnit(ctx context.Context, tx pgx.Tx, memoryID string, changes []memoryEntryReplaceChange) ([]memoryEntryReplaceChange, error) {
 	if len(changes) == 0 {
 		return nil, nil
 	}
 	var ids, sourceLocales, targetLocales, normalized, contextKeys []string
 	for _, change := range changes {
+		if change.texts.source == nil {
+			continue
+		}
 		ids = append(ids, change.id)
 		sourceLocales = append(sourceLocales, change.unit.sourceLocale)
 		targetLocales = append(targetLocales, change.unit.targetLocale)
@@ -340,6 +400,10 @@ func memoryEntryChangesWithFreeUnit(ctx context.Context, tx pgx.Tx, memoryID str
 	free := make([]memoryEntryReplaceChange, 0, len(changes))
 	slices.Sort(taken)
 	for _, change := range changes {
+		if change.texts.source == nil {
+			free = append(free, change)
+			continue
+		}
 		if _, found := slices.BinarySearch(taken, change.id); found || seen[change.unit] {
 			continue
 		}
@@ -349,30 +413,35 @@ func memoryEntryChangesWithFreeUnit(ctx context.Context, tx pgx.Tx, memoryID str
 	return free, nil
 }
 
-func writeMemoryEntryReplacements(ctx context.Context, tx pgx.Tx, memoryID, actorUserID string, replacement memoryEntryReplacement, changes []memoryEntryReplaceChange) (int, error) {
-	ids, texts := make([]string, len(changes)), make([]string, len(changes))
-	set, args := `target_text=c.text`, []any{memoryID, ids, texts, actorUserID, `["targetText"]`}
-	normalized := make([]string, len(changes))
+// writeMemoryEntryReplacements writes the new texts and sends the entries back to draft, because
+// nobody has reviewed the new wording. Each gets one event that names what changed.
+func writeMemoryEntryReplacements(ctx context.Context, tx pgx.Tx, memoryID, actorUserID string, changes []memoryEntryReplaceChange) (int, error) {
+	ids := make([]string, len(changes))
+	sources, normalized, targets := make([]*string, len(changes)), make([]*string, len(changes)), make([]*string, len(changes))
 	for i, change := range changes {
-		ids[i], texts[i], normalized[i] = change.id, change.text, change.unit.normalized
-	}
-	from := `unnest($2::uuid[], $3::text[]) as c(id, text)`
-	if replacement.source {
-		set = `source_text=c.text, normalized_source_text=c.normalized`
-		from = `unnest($2::uuid[], $3::text[], $6::text[]) as c(id, text, normalized)`
-		args[4] = `["sourceText"]`
-		args = append(args, normalized)
+		ids[i], sources[i], targets[i] = change.id, change.texts.source, change.texts.target
+		if change.texts.source != nil {
+			normalized[i] = &change.unit.normalized
+		}
 	}
 	var updated int
-	err := tx.QueryRow(ctx, `with updated as (
-		update memory_entries e set `+set+`, modified_by_user_id=$4, version=e.version+1, updated_at=clock_timestamp()
-		from `+from+` where e.memory_id=$1 and e.id=c.id
-		returning e.id, e.version, e.provenance, e.updated_at
+	err := tx.QueryRow(ctx, `with changes as (
+		select c.id, c.source, c.normalized, c.target, e.review_status<>'pending' as to_draft
+		from unnest($2::uuid[], $3::text[], $4::text[], $5::text[]) as c(id, source, normalized, target)
+		join memory_entries e on e.memory_id=$1 and e.id=c.id
+	), updated as (
+		update memory_entries e set source_text=coalesce(c.source, e.source_text),
+			normalized_source_text=coalesce(c.normalized, e.normalized_source_text), target_text=coalesce(c.target, e.target_text),
+			review_status='pending', modified_by_user_id=$6, version=e.version+1, updated_at=clock_timestamp()
+		from changes c where e.memory_id=$1 and e.id=c.id
+		returning e.id, e.version, e.provenance, e.updated_at, c.source is not null as source_changed, c.target is not null as target_changed, c.to_draft
 	), events as (
 		insert into memory_entry_events (memory_entry_id, memory_id, event_type, actor_kind, actor_user_id, version, changed_fields, attributes, occurred_at)
-		select updated.id, $1, 'updated', 'user', $4, updated.version, $5::jsonb, jsonb_build_object('provenance', updated.provenance), updated.updated_at
-		from updated
+		select u.id, $1, 'updated', 'user', $6, u.version,
+			to_jsonb(array_remove(array[case when source_changed then 'sourceText' end, case when target_changed then 'targetText' end, case when to_draft then 'reviewStatus' end], null)),
+			jsonb_build_object('provenance', u.provenance) || case when to_draft then jsonb_build_object('reviewStatus', 'pending') else '{}'::jsonb end, u.updated_at
+		from updated u
 	)
-	select count(*) from updated`, args...).Scan(&updated)
+	select count(*) from updated`, memoryID, ids, sources, normalized, targets, actorUserID).Scan(&updated)
 	return updated, err
 }

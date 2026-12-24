@@ -577,6 +577,7 @@ const TranslationMemoryDetailPageContentView = observer(
           <TmFindReplaceDialog
             organizationSlug={organizationSlug}
             memoryId={memoryId}
+            localeCoverage={memory.localeCoverage}
             onReplaced={invalidateEntries}
             onClose={() => pageStore.setFindReplaceOpen(false)}
           />
