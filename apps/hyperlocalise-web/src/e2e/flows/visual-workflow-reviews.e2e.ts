@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 /**
- * The workflow templates that give people work: MTPE, TEP, Review done and the QA gate. Each
+ * The workflow templates that give people work: MTPE, TEP, Two-step review, Review done and the QA gate. Each
  * starts from a real upload, and its tasks are done by the people who get them. The scheduled jobs
  * that start a sync's run, open tasks and go on with waiting runs are global, so this flow is in
  * SERIAL_FLOWS.
@@ -614,6 +614,72 @@ describe("workflow templates that give people work", () => {
       await announceChanges(tasks);
       expect(await claim(eddie, germanEdit)).toMatchObject({ status: 403 });
       expect(await claim(tess, germanEdit)).toMatchObject(DONE);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey start.workflow > ai.done > review.second
+  it(
+    "Two-step review has two different people proofread each language after the AI",
+    async () => {
+      const setup = await setUp();
+      const { page, project, add } = setup;
+      const ana = await add("Ana", "reviewer");
+      const ben = await add("Ben", "reviewer");
+      const teamId = await createTeam(project.organizationId, "Medical reviewers");
+      await joinTeam(teamId, [ana, ben]);
+      const workflowId = await startFromTemplate(
+        page,
+        project,
+        createPageMessages.workflowTemplateTwoStepReviewTitle,
+      );
+      const assignTo = [{ id: "team", kind: "team", value: teamId }];
+      await finishTemplate(page, project, workflowId, {
+        create_task: { assignTo },
+        create_task_2: { assignTo },
+      });
+      await waitForSyncOver(await sync(setup, project, { "leaflet.json": { dose: "Pay now" } }));
+      const run = await waitForWorkflowRuns(workflowId, 1);
+      expect(run).toMatchObject({ status: "succeeded" });
+      const { jobIds } = (await readStepRuns(run.id)).machine_translate![0]!.output as {
+        jobIds: string[];
+      };
+
+      // Both reviews are proofread tasks, so they are told apart by their titles.
+      const tasks = await readTasks(project);
+      expect(tasks).toHaveLength(4);
+      const review = (title: string, language: string) =>
+        tasks.find((task) => task.title === title && task.language === language)!;
+      for (const language of [FRENCH, GERMAN]) {
+        const first = review("First review", language);
+        expect(first).toMatchObject({ step: "proofread", status: "queued", afterJobId: jobIds[0] });
+        expect(review("Second review", language)).toMatchObject({
+          step: "proofread",
+          status: "queued",
+          afterJobId: first.id,
+        });
+      }
+      const first = review("First review", FRENCH);
+      const second = review("Second review", FRENCH);
+      expectDue(first, 72);
+      expectDue(second, 144);
+
+      await finishAiJobs(project, jobIds);
+      expect(await readJob(first.id)).toMatchObject({ status: "waiting_for_review" });
+      expect(await readJob(second.id)).toMatchObject({ status: "queued" });
+      expect(await claim(ana, first)).toMatchObject(DONE);
+      expect(await translate(ana, project, "Pay now", FRENCH, "Payer")).toMatchObject(DONE);
+      expect(await finish(ana, first)).toMatchObject(DONE);
+      await announceChanges(tasks);
+      expect(await readJob(second.id)).toMatchObject({ status: "waiting_for_review" });
+
+      // Whoever did the first review may not do the second.
+      expect(await claim(ana, second)).toMatchObject({ status: 403 });
+      expect(await claim(ben, second)).toMatchObject(DONE);
+      expect(await finish(ben, second)).toMatchObject(DONE);
+      expect(await readJob(second.id)).toMatchObject({ status: "succeeded" });
+      // The German reviews are where they were.
+      expect(await readJob(review("Second review", GERMAN).id)).toMatchObject({ status: "queued" });
     },
     TEST_TIMEOUT_MS,
   );

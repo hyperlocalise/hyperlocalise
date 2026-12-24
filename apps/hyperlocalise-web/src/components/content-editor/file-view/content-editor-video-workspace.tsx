@@ -365,7 +365,7 @@ export function ContentEditorVideoWorkspace(props: {
             ) : null}
           </>
         ) : (
-          <Empty className="aspect-video">
+          <Empty>
             <EmptyHeader>
               <EmptyTitle>{intl.formatMessage(messages.emptyTarget)}</EmptyTitle>
               <EmptyDescription>{intl.formatMessage(messages.emptyTargetHint)}</EmptyDescription>

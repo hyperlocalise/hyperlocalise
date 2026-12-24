@@ -1016,6 +1016,17 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "kSA5sHlbN9",
     description: "Empty state when an automation has no run history",
   },
+  historyTable: {
+    defaultMessage: "Run history",
+    id: "nd2QIx/VSj",
+    description: "Name of the table of an automation's runs, read out by screen readers",
+  },
+  historyDetails: {
+    defaultMessage: "Run details",
+    id: "WFlX1fiY4k",
+    description:
+      "Button in a run history row that opens more about that run, and its column's name",
+  },
   historyStatus: {
     defaultMessage: "Status",
     id: "tK7acLhoUb",

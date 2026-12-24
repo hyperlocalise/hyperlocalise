@@ -3,37 +3,9 @@ package main
 import (
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/barelocale"
 	"golang.org/x/text/language"
 )
-
-// Crowdin uses bare language IDs for several glossary languages while native
-// glossaries store BCP-47 locales. These defaults are only used when the
-// configured glossary contains the corresponding regional locale.
-var crowdinDefaultLocales = map[string]string{
-	"ar": "ar-SA",
-	"de": "de-DE",
-	"en": "en-US",
-	"es": "es-ES",
-	"fa": "fa-IR",
-	"fr": "fr-FR",
-	"he": "he-IL",
-	"hi": "hi-IN",
-	"id": "id-ID",
-	"it": "it-IT",
-	"ja": "ja-JP",
-	"ko": "ko-KR",
-	"nl": "nl-NL",
-	"pl": "pl-PL",
-	"pt": "pt-BR",
-	"ro": "ro-RO",
-	"ru": "ru-RU",
-	"sv": "sv-SE",
-	"th": "th-TH",
-	"tr": "tr-TR",
-	"uk": "uk-UA",
-	"vi": "vi-VN",
-	"zh": "zh-CN",
-}
 
 func normalizeGlossaryLocale(value string) string {
 	return strings.ReplaceAll(strings.TrimSpace(value), "_", "-")
@@ -98,7 +70,8 @@ func mappedImportLocale(rawLocale string, configuredLocales []string, explicitMa
 	if len(candidates) > 1 {
 		return rawLocale, false
 	}
-	if preferred, ok := crowdinDefaultLocales[language]; ok {
+	// The defaults are only used when no locale of the glossary has this language.
+	if preferred, ok := barelocale.Default[language]; ok {
 		return preferred, true
 	}
 	return rawLocale, false

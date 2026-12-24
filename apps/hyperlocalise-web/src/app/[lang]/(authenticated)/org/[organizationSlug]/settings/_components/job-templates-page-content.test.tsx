@@ -170,6 +170,28 @@ describe("JobTemplatesPageContent", () => {
     await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Job template saved"));
   });
 
+  it("makes a template from the two-step review starting point", async () => {
+    mocks.create.mockResolvedValue({ jobTemplate: { ...mtpe, id: "new" } });
+    const user = userEvent.setup();
+    renderPage(true);
+
+    await user.click(await screen.findByRole("button", { name: "New template" }));
+    const dialog = await screen.findByRole("dialog", { name: "New job template" });
+    await user.click(within(dialog).getByRole("button", { name: /^Two-step review/ }));
+    expect(within(dialog).getByRole("switch", { name: "Start with AI translation" })).toBeChecked();
+    await user.click(within(dialog).getByRole("button", { name: "Save template" }));
+
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+    expect(mocks.create.mock.calls[0]?.[1]).toMatchObject({
+      name: "Two-step review",
+      head: "ai_translate",
+      steps: [
+        { step: "proofread", title: "First review", differentReviewer: "none" },
+        { step: "proofread", title: "Second review", differentReviewer: "all_earlier" },
+      ],
+    });
+  });
+
   it("reorders steps and reloads the template after a revision conflict", async () => {
     mocks.patch.mockRejectedValue(
       new GoSvcClientError({

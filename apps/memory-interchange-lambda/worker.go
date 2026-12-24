@@ -131,6 +131,8 @@ type memoryImportRunOptions struct {
 	ReviewStatus string `json:"reviewStatus"`
 	// ConflictMode is add (default: keep existing entries) or overwrite.
 	ConflictMode string `json:"conflictMode"`
+	// RegionalLocales gives the bare languages of a TMS, such as fr, the region the workspace uses.
+	RegionalLocales bool `json:"regionalLocales"`
 }
 
 func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, attemptID, mode, format, location, key string, options []byte) error {
@@ -185,6 +187,11 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	candidates, issues, header, err := memoryinterchange.Parse(format, string(data))
 	if err != nil {
 		return permanentMemoryInterchangeFailure("unreadable_file", err)
+	}
+	if parsedOptions.RegionalLocales {
+		if err := useRegionalLocales(ctx, pool, memoryID, candidates); err != nil {
+			return err
+		}
 	}
 	if len(candidates) > maxUnits {
 		candidates = candidates[:maxUnits]
