@@ -752,13 +752,13 @@ func TestLinearQaFindingIssueReuse(t *testing.T) {
 	// Someone else's request holds the finding, then never comes back.
 	stuck := fixture.finding(fixture.scan(), "it", "length", "Too long", nil)
 	_, err = scope.Pool.Exec(t.Context(), `
-        insert into linear_issue_links (organization_id, project_id, finding_id, target_locale, check_type)
-        values ($1, $2, $3, 'it', 'length')`, scope.OrganizationID, scope.ProjectID, stuck)
+        insert into issue_tracker_links (tracker, organization_id, project_id, finding_id, target_locale, check_type)
+        values ('linear', $1, $2, $3, 'it', 'length')`, scope.OrganizationID, scope.ProjectID, stuck)
 	require.NoError(t, err)
 	require.Nil(t, shown(stuck))
 	requirePipesError(t, pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/linear/qa-finding-issues"),
 		devToolsJSON(t, map[string]any{"teamId": "t1", "findingIds": []string{stuck}})), http.StatusConflict, "linear_issues_in_progress")
-	_, err = scope.Pool.Exec(t.Context(), `update linear_issue_links set created_at = now() - interval '11 minutes' where finding_id = $1`, stuck)
+	_, err = scope.Pool.Exec(t.Context(), `update issue_tracker_links set created_at = now() - interval '11 minutes' where finding_id = $1`, stuck)
 	require.NoError(t, err)
 	require.Len(t, send(http.StatusCreated, stuck).Issues, 1)
 }

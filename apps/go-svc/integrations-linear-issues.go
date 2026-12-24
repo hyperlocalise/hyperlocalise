@@ -16,9 +16,9 @@ const linearClaimTTL = 10 * time.Minute
 // is null while the issue is being created.
 const linearQaFindingIssueSQL = `
         select l.identifier, l.url, l.finding_id
-        from linear_issue_links l
+        from issue_tracker_links l
         join translation_qa_findings sent on sent.id = l.finding_id
-        where l.organization_id = f.organization_id and l.project_id = f.project_id
+        where l.tracker = 'linear' and l.organization_id = f.organization_id and l.project_id = f.project_id
           and (l.finding_id = f.id or (
             l.translation_key_id = f.translation_key_id and l.target_locale = f.target_locale
             and l.check_type = f.check_type and sent.run_id <> f.run_id and sent.status <> 'resolved'
@@ -72,13 +72,13 @@ func (api *pipesAPI) claimLinearQaFindings(ctx context.Context, actor pipesActor
 	// Findings of two scans can be the same problem, which no unique index covers. Sorted, so that
 	// two requests never wait for each other.
 	for _, projectID := range projectIDs {
-		if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('linear_issue_links:' || $1, 0))`, projectID); err != nil {
+		if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('issue_tracker_links:linear:' || $1, 0))`, projectID); err != nil {
 			return claims, err
 		}
 	}
 	if _, err := tx.Exec(ctx, `
-        delete from linear_issue_links
-        where project_id = any($1) and identifier is null and created_at < now() - make_interval(secs => $2)`,
+        delete from issue_tracker_links
+        where tracker = 'linear' and project_id = any($1) and identifier is null and created_at < now() - make_interval(secs => $2)`,
 		projectIDs, linearClaimTTL.Seconds()); err != nil {
 		return claims, err
 	}
@@ -121,9 +121,9 @@ func (api *pipesAPI) claimLinearQaFindings(ctx context.Context, actor pipesActor
 		}
 	}
 	if _, err := tx.Exec(ctx, `
-        insert into linear_issue_links
-            (organization_id, project_id, finding_id, translation_key_id, target_locale, check_type, created_by_user_id)
-        select f.organization_id, f.project_id, f.id, f.translation_key_id, f.target_locale, f.check_type, $2
+        insert into issue_tracker_links
+            (tracker, organization_id, project_id, finding_id, translation_key_id, target_locale, check_type, created_by_user_id)
+        select 'linear', f.organization_id, f.project_id, f.id, f.translation_key_id, f.target_locale, f.check_type, $2
         from translation_qa_findings f where f.id = any($1::uuid[])`, claimedIDs, actor.userID); err != nil {
 		return claims, err
 	}
@@ -134,9 +134,9 @@ func (api *pipesAPI) claimLinearQaFindings(ctx context.Context, actor pipesActor
 func (api *pipesAPI) settleLinearClaim(ctx context.Context, findingID string, issue *linearCreatedIssue) {
 	var err error
 	if issue == nil {
-		_, err = api.pool.Exec(ctx, `delete from linear_issue_links where finding_id = $1 and identifier is null`, findingID)
+		_, err = api.pool.Exec(ctx, `delete from issue_tracker_links where tracker = 'linear' and finding_id = $1 and identifier is null`, findingID)
 	} else {
-		_, err = api.pool.Exec(ctx, `update linear_issue_links set identifier = $2, url = $3 where finding_id = $1`,
+		_, err = api.pool.Exec(ctx, `update issue_tracker_links set identifier = $2, url = $3 where tracker = 'linear' and finding_id = $1`,
 			findingID, issue.Identifier, issue.URL)
 	}
 	if err != nil {
