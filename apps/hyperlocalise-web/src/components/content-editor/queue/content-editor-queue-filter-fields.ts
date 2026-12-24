@@ -13,6 +13,12 @@
  * Version 2.0 or later.
  */
 import {
+  calendarDay,
+  datePeriods,
+  selectedDatePeriod,
+  type DatePeriod,
+} from "@/components/ui/view-toolbar-filter-values";
+import {
   compactAdvancedQueueFilter,
   isCatQueueFilterEmpty,
   type ContentEditorAdvancedQueueFilter,
@@ -34,7 +40,6 @@ export type ContentEditorQueueFilters = {
 /** The option of a field for any of its values. */
 export const ANY_VALUE = "*";
 export const NO_LABEL_VALUE = "__no_label__";
-export const CUSTOM_DATES_VALUE = "custom";
 
 export const statusFilters = [
   "untranslated",
@@ -193,24 +198,6 @@ export function setAdvancedQueueFilter(
   return tidy({ ...rest, advanced: { ...rest.advanced, ...values } });
 }
 
-/** A day as YYYY-MM-DD in the person's own time zone, some days before today. */
-export function calendarDay(daysAgo = 0, now = new Date()) {
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
-}
-
-/** Periods that end today, by how many days before today they start. */
-export const datePeriods = { today: 0, last_7_days: 6, last_30_days: 29 } as const;
-
-function selectedPeriod(from?: string, to?: string): string[] {
-  if (!from && !to) return [];
-  const period = Object.entries(datePeriods).find(
-    ([, daysAgo]) => !to && from === calendarDay(daysAgo),
-  );
-  return [period?.[0] ?? CUSTOM_DATES_VALUE];
-}
-
 /** The chosen values of each field, wherever they are held. */
 export function selectedQueueFilterValues({
   filter,
@@ -225,8 +212,8 @@ export function selectedQueueFilterValues({
     labels: advanced.withoutLabels ? [NO_LABEL_VALUE] : (advanced.includeLabelIds ?? []),
     excluded_labels: advanced.excludeLabelIds ?? [],
     comments: one(either.comments),
-    added: selectedPeriod(advanced.addedFrom, advanced.addedTo),
-    updated: selectedPeriod(advanced.updatedFrom, advanced.updatedTo),
+    added: selectedDatePeriod({ from: advanced.addedFrom, to: advanced.addedTo }),
+    updated: selectedDatePeriod({ from: advanced.updatedFrom, to: advanced.updatedTo }),
     string_type: one(advanced.stringType),
     translation_status: one(advanced.translationStatus),
     approval_status: one(advanced.approvalStatus),
@@ -287,7 +274,7 @@ export function toggleQueueFilterValue(
       return setEitherQueueFilter(filters, field, value === "hidden" ? "hidden" : "not_hidden");
     case "added":
     case "updated": {
-      const from = calendarDay(datePeriods[value as keyof typeof datePeriods]);
+      const from = calendarDay(datePeriods[value as DatePeriod]);
       return setAdvancedQueueFilter(
         filters,
         field,

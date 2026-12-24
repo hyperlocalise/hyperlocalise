@@ -161,6 +161,14 @@ export function createTranslationMemoryDetailMswHandlers({
         return new HttpResponse(null, { status: 204 });
       },
     ),
+    http.get("*/v1/orgs/:organizationSlug/members", () =>
+      HttpResponse.json({
+        members: [
+          { userId: "user-ada", displayName: "Ada Lovelace", status: "active" },
+          { userId: "user-grace", displayName: "Grace Hopper", status: "active" },
+        ],
+      }),
+    ),
     http.get("*/v1/orgs/:organizationSlug/projects", () =>
       HttpResponse.json({
         projects: projects.map((project) => ({
