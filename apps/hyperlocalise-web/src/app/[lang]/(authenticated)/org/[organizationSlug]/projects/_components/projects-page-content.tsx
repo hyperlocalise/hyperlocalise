@@ -46,6 +46,7 @@ import { ProjectDialog } from "./project-dialog";
 import { SaveAsTemplateDialog } from "./save-as-template-dialog";
 import {
   createEmptyProjectForm,
+  createProjectCopyForm,
   createProjectFormFromRow,
   toProjectPayload,
   type ProjectFormValues,
@@ -145,7 +146,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   organizationSlug: string;
   /** Admins, localization managers and developers create, edit and delete projects. */
   canEditProjects?: boolean;
-  /** Admins and localization managers can save a project as a template. */
+  /** Admins and localization managers save projects as templates and share any project. */
   canManageTemplates?: boolean;
 }) {
   const intl = useIntl();
@@ -189,17 +190,27 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         throw new Error(
           goSvcErrorMessage(
             error,
-            intl.formatMessage(projectsPageContentMessages.createProjectFailed),
+            intl.formatMessage(
+              values.copyFromProjectId
+                ? projectsPageContentMessages.copyProjectFailed
+                : projectsPageContentMessages.createProjectFailed,
+            ),
           ),
           { cause: error },
         );
       }
     },
-    onSuccess: async (body) => {
+    onSuccess: async (body, values) => {
       pageStore.markProjectCreated(body.project.id);
       void queryClient.invalidateQueries({ queryKey: nativeProjectsQueryKey(organizationSlug) });
       pageStore.closeProjectDialog(false);
-      toast.success(intl.formatMessage(projectsPageContentMessages.projectCreated));
+      toast.success(
+        intl.formatMessage(
+          values.copyFromProjectId
+            ? projectsPageContentMessages.projectCopied
+            : projectsPageContentMessages.projectCreated,
+        ),
+      );
     },
     onError: (error) => {
       toast.error(error.message);
@@ -208,7 +219,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   // Templates for the New project dialog; every member may list them.
   const projectTemplatesQuery = useQuery({
     queryKey: projectTemplatesQueryKey(organizationSlug),
-    enabled: pageStore.isProjectDialogOpen && pageStore.projectDialogMode !== "edit",
+    enabled: pageStore.isProjectDialogOpen && pageStore.projectDialogMode === "create",
     queryFn: async () =>
       (await goSvcClient.projectTemplate.list(organizationSlug)).projectTemplates,
   });
@@ -314,20 +325,40 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   useOpenCreateFromUrl(() => pageStore.openCreateProjectDialog(), { ready: canEditProjects });
 
   const isSavingProject = createProject.isPending || updateProject.isPending;
+  const { copiedProject } = pageStore;
   const projectDialogTitle =
     pageStore.projectDialogMode === "edit"
       ? intl.formatMessage(projectsPageContentMessages.editProjectTitle)
-      : intl.formatMessage(projectsPageContentMessages.createProjectTitle);
+      : copiedProject
+        ? intl.formatMessage(projectsPageContentMessages.copyProjectTitle)
+        : intl.formatMessage(projectsPageContentMessages.createProjectTitle);
   const projectDialogDescription =
     pageStore.projectDialogMode === "edit"
       ? intl.formatMessage(projectsPageContentMessages.editProjectDescription)
-      : intl.formatMessage(projectsPageContentMessages.createProjectDescription);
+      : copiedProject
+        ? intl.formatMessage(projectsPageContentMessages.copyProjectDescription, {
+            projectName: copiedProject.name,
+          })
+        : intl.formatMessage(projectsPageContentMessages.createProjectDescription);
   const initialProjectValues = useMemo(
     () =>
       pageStore.projectDialogMode === "edit" && pageStore.editingProject
         ? createProjectFormFromRow(pageStore.editingProject)
-        : createEmptyProjectForm(),
-    [pageStore.editingProject, pageStore.projectDialogMode],
+        : copiedProject
+          ? createProjectCopyForm(copiedProject, {
+              name: intl.formatMessage(projectsPageContentMessages.copyProjectName, {
+                projectName: copiedProject.name,
+              }),
+              copyAccess: canManageTemplates,
+            })
+          : createEmptyProjectForm(),
+    [
+      canManageTemplates,
+      copiedProject,
+      intl,
+      pageStore.editingProject,
+      pageStore.projectDialogMode,
+    ],
   );
 
   const hasAnyProjects = nativeProjects.length > 0 || tmsProjects.length > 0;
@@ -416,6 +447,9 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       }
       onDeleteProject={
         canEditProjects ? (project) => pageStore.setDeleteProject(project) : undefined
+      }
+      onCopyProject={
+        canEditProjects ? (project) => pageStore.openCopyProjectDialog(project) : undefined
       }
       onSaveAsTemplate={
         canManageTemplates ? (project) => pageStore.setTemplateSourceProject(project) : undefined
@@ -616,6 +650,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         projectSource={pageStore.editingProject?.source ?? "native"}
         initialValues={initialProjectValues}
         templates={projectTemplatesQuery.data ?? []}
+        canCopyAccess={canManageTemplates}
         isSaving={isSavingProject}
         onOpenChange={(open) => pageStore.closeProjectDialog(open)}
         onSubmit={saveProject}

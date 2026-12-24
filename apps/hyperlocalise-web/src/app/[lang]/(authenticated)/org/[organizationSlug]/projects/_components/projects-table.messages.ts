@@ -72,6 +72,11 @@ export const projectsTableMessages = defineMessages({
     id: "g7kCok/oT0",
     description: "Menu item to edit a project",
   },
+  copyProject: {
+    defaultMessage: "Copy project...",
+    id: "UWDNHEOYzX",
+    description: "Menu item that makes a new project with this project's settings",
+  },
   saveAsTemplate: {
     defaultMessage: "Save as template...",
     id: "/rfol+jIWh",

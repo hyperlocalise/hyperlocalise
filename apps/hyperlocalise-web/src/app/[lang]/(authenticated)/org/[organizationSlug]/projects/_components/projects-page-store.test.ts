@@ -69,6 +69,13 @@ describe("ProjectsPageStore", () => {
     expect(store.projectDialogMode).toBeNull();
     expect(store.editingProject).toBeNull();
 
+    store.openCopyProjectDialog(project);
+    expect(store.projectDialogMode).toBe("copy");
+    expect(store.copiedProject).toEqual(project);
+    expect(store.editingProject).toBeNull();
+    store.closeProjectDialog(false);
+    expect(store.copiedProject).toBeNull();
+
     store.setDeleteProject(project);
     expect(store.deleteProject).toEqual(project);
     store.setDeleteProject(null);

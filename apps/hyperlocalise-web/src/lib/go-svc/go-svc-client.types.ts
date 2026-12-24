@@ -1173,6 +1173,10 @@ export type CreateProjectBody = {
   targetLocales?: string[];
   /** Starts the project from a template. Fields left out come from the template. */
   templateId?: string;
+  /** Starts the project with another project's settings. Fields left out come from it. */
+  copyFromProjectId?: string;
+  /** Also shares the copy with the teams and people that project is shared with. */
+  copyAccess?: boolean;
 };
 
 /** A saved starting point for native projects. */
