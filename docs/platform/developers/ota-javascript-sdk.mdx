@@ -216,6 +216,38 @@ const ota = createOtaClient({ hash, storage: AsyncStorage });
 
 Use `onError` to log errors the client recovers from.
 
+## Experiments
+
+In a [Hyperlab](/platform/hyperlab) experiment, each version can have its own distribution. Name the flag and the visitor, and the client loads the strings of the visitor's version:
+
+```ts
+export const ota = createOtaClient({
+  hash: "50fb350641274ba88296f97dc7e3e0c3",
+  experiment: {
+    apiKey: "hlk_...",
+    flagKey: "checkout-headline",
+    targetingKey: user.id,
+    attributes: { country: "JP", plan: "paid" },
+  },
+});
+
+const experiment = await ota.getExperiment();
+analytics.track("experiment_seen", { variant: experiment?.variant });
+```
+
+- `targetingKey` must be stable. The same ID gets the same version on every visit, and also in your iOS app when it uses the same flag and ID.
+- `hash` is the default distribution. People outside the experiment get it, and so does everyone after the experiment ends.
+- After sign-in, call `ota.setVisitor(user.id, { plan: "paid" })`. `subscribe` listeners run when the visitor's strings change.
+- On a server, one client is one visitor. Make a client for each visitor, or ask Hyperlab yourself and pass `metadata.ota.hash` and `metadata.ota.baseUrl` to a client you keep for each distribution.
+
+| Situation | What the visitor gets |
+| --- | --- |
+| Hyperlab can't be reached | The version they had. On a first visit, `hash`. |
+| The flag was deleted or the key turned off | `hash` |
+| The version's distribution can't be read, or lacks the language | `hash`, then `fallbackMessages` |
+
+A Hyperlab key can only read flags, so it can ship in an app.
+
 ## Custom S3 destinations
 
 Pass the destination's public base URL. The SDK requests `{baseUrl}/{hash}/manifest.json`:
@@ -223,8 +255,6 @@ Pass the destination's public base URL. The SDK requests `{baseUrl}/{hash}/manif
 ```ts
 createOtaClient({ hash, baseUrl: "https://cdn.example.com" });
 ```
-
-When a Hyperlab flag returns the distribution, pass `metadata.ota.hash` and `metadata.ota.baseUrl`. `baseUrl` is missing for the Hyperlocalise CDN, and the SDK then uses its default.
 
 On the Hyperlocalise CDN, the SDK tries `api.hyperlocalise.com` when `public-api.hyperlocalise.com` is unreachable.
 

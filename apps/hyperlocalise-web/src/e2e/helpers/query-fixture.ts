@@ -244,13 +244,17 @@ export async function searchQueries(page: Page, text: string) {
 
 /** Picks one filter of the Queries page, such as Status, then a value. */
 export async function filterQueries(page: Page, category: MessageDescriptor, value: string) {
-  await page
-    .getByTestId("page-issues")
-    .getByRole("button", { name: uiText(issueListFiltersBarMessages.filterButton), exact: true })
-    .click();
+  // With filters on, the button's name ends with their number.
+  const button = new RegExp(`^${uiText(issueListFiltersBarMessages.filterButton)}( \\d+)?$`);
+  await page.getByTestId("page-issues").getByRole("button", { name: button }).click();
   await page.getByRole("menuitem", { name: uiText(category) }).click();
   await page.getByRole("menuitemcheckbox", { name: value }).click();
+  // The first Escape goes back from the values to the fields, and the second closes the menu.
+  const field = page.getByRole("menuitem", { name: uiText(category) });
   await page.keyboard.press("Escape");
+  await field.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await page.keyboard.press("Escape");
+  await field.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }
 
 /** Waits until the Queries page lists these and none of the others. */

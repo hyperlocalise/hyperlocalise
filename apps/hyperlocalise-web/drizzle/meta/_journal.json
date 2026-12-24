@@ -2346,6 +2346,20 @@
       "when": 1798119693178,
       "tag": "0334_memory_entry_versions_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 335,
+      "version": "7",
+      "when": 1798120478596,
+      "tag": "0335_saved_views",
+      "breakpoints": true
+    },
+    {
+      "idx": 336,
+      "version": "7",
+      "when": 1798121332249,
+      "tag": "0336_drop_unused_provider_tables",
+      "breakpoints": true
     }
   ]
 }

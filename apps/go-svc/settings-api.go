@@ -23,7 +23,7 @@ const (
 
 // settingsAPI serves the workspace settings pages the web app keeps under /settings: job
 // templates, webhook endpoints and CDN destinations. Each route ports the matching Hono route and
-// checks the same capability.
+// checks the same capability. It also serves the views people save of their lists.
 type settingsAPI struct {
 	pool           dictionaryPool
 	membership     organizationMembershipLookup
@@ -63,6 +63,7 @@ func (api *settingsAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	api.registerJobTemplates(route)
 	api.registerWebhookEndpoints(route)
 	api.registerCDNDestinations(route)
+	api.registerSavedViews(route)
 }
 
 // requireSettingsCapability refuses a member whose role lacks the capability, as the Hono route does.

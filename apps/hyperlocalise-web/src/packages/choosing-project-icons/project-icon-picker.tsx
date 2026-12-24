@@ -49,6 +49,7 @@ import {
 type PickerTab = ProjectIcon["type"];
 
 const CATEGORY_MESSAGES: Record<ProjectIconCategory, MessageDescriptor> = {
+  work: projectIconPickerMessages.categoryWork,
   smileysPeople: projectIconPickerMessages.categorySmileysPeople,
   animalsNature: projectIconPickerMessages.categoryAnimalsNature,
   foodDrink: projectIconPickerMessages.categoryFoodDrink,
@@ -125,6 +126,7 @@ export function ProjectIconPicker({
   onReset,
   disabled = false,
   size = "md",
+  label,
   className,
 }: {
   /** The icon shown now: the one picked, or the automatic one. */
@@ -135,6 +137,8 @@ export function ProjectIconPicker({
   onReset?: () => void;
   disabled?: boolean;
   size?: ProjectIconTileSize;
+  /** Names the button when the icon is not a project's, such as a saved view's. */
+  label?: string;
   className?: string;
 }) {
   const intl = useIntl();
@@ -167,7 +171,7 @@ export function ProjectIconPicker({
         render={
           <button
             type="button"
-            aria-label={intl.formatMessage(projectIconPickerMessages.triggerLabel)}
+            aria-label={label ?? intl.formatMessage(projectIconPickerMessages.triggerLabel)}
             className={cn(
               "rounded-xl transition-shadow focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring enabled:hover:ring-2 enabled:hover:ring-border disabled:cursor-not-allowed disabled:opacity-60",
               className,

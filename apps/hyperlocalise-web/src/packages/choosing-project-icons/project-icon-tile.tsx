@@ -116,6 +116,18 @@ import {
   WalletIcon,
   WineIcon,
   WrenchIcon,
+  MagnifyingGlassIcon,
+  HourglassIcon,
+  ClockIcon,
+  BookmarkIcon,
+  StackIcon,
+  ListChecksIcon,
+  FunnelIcon,
+  TagIcon,
+  BugIcon,
+  WarningIcon,
+  CheckCircleIcon,
+  EyeIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import type { CSSProperties } from "react";
@@ -232,6 +244,18 @@ export const PROJECT_ICON_COMPONENTS: Record<ProjectIconName, Icon> = {
   target: TargetIcon,
   shield: ShieldIcon,
   wrench: WrenchIcon,
+  "magnifying-glass": MagnifyingGlassIcon,
+  hourglass: HourglassIcon,
+  clock: ClockIcon,
+  bookmark: BookmarkIcon,
+  stack: StackIcon,
+  "list-checks": ListChecksIcon,
+  funnel: FunnelIcon,
+  tag: TagIcon,
+  bug: BugIcon,
+  warning: WarningIcon,
+  "check-circle": CheckCircleIcon,
+  eye: EyeIcon,
 };
 
 /** CSS variables the tile classes read, so one class list covers every color and both themes. */
@@ -248,8 +272,19 @@ export function projectIconSwatchStyle(color: ProjectIconColor): CSSProperties {
 export const PROJECT_ICON_TILE_CLASS =
   "bg-(--project-icon-bg) text-(--project-icon-fg) dark:bg-(--project-icon-bg-dark) dark:text-(--project-icon-fg-dark)";
 
-/** The glyph alone: a Phosphor icon in the current text color, or an emoji. */
-export function ProjectIconGlyph({ icon, className }: { icon: ProjectIcon; className?: string }) {
+/**
+ * The glyph alone: an emoji, or a Phosphor icon in the current text color. `colored` gives it its own
+ * color, for places too small for a tile.
+ */
+export function ProjectIconGlyph({
+  icon,
+  colored = false,
+  className,
+}: {
+  icon: ProjectIcon;
+  colored?: boolean;
+  className?: string;
+}) {
   if (icon.type === "emoji") {
     return (
       <span aria-hidden className={cn("leading-none", className)}>
@@ -261,7 +296,17 @@ export function ProjectIconGlyph({ icon, className }: { icon: ProjectIcon; class
   if (!Glyph) {
     return null;
   }
-  return <Glyph aria-hidden weight="fill" className={className} />;
+  return (
+    <Glyph
+      aria-hidden
+      weight="fill"
+      style={colored ? projectIconSwatchStyle(icon.color) : undefined}
+      className={cn(
+        colored && "text-(--project-icon-fg) dark:text-(--project-icon-fg-dark)",
+        className,
+      )}
+    />
+  );
 }
 
 const TILE_SIZES = {
