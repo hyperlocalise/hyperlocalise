@@ -41,7 +41,7 @@ The guideline-ingest worker extracts uploaded guideline documents and indexes gu
 
 The qa-validate Lambda runs the rule checks of a QA scan page. The web app invokes it synchronously, so it has no queue. It reads only its request, and needs no database or secrets. The infra repository provides:
 
-- A Lambda with the `provided.al2023` runtime on x86_64, a 2 minute timeout and 3072 MB memory. All dictionaries together take about 850 MB once loaded, and more memory also gives it more CPU. The function name is in the SSM parameter `/hyperlocalise/prod/lambda/qa-validate/function_name`.
+- A Lambda with the `provided.al2023` runtime on x86_64, a 2 minute timeout and 3538 MB memory, which gives it 2 vCPUs. All dictionaries together take about 850 MB once loaded. The function name is in the SSM parameter `/hyperlocalise/prod/lambda/qa-validate/function_name`.
 - `lambda:InvokeFunction` on it for the web app's role.
 
 The function must exist before the first `prod` deploy, or its deploy job fails. The web app calls `hyperlocalise-prod-qa-validate` in production, or the function named in `QA_VALIDATE_LAMBDA_FUNCTION`, and only for workspaces with the `workspace-qa-validate-lambda` flag on. Other workspaces' scans use the sandbox.
