@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { CheckCircleIcon, CircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
@@ -79,32 +80,48 @@ function TodoStatusIcon({ status }: { status: AgentTodoItem["status"] }) {
  */
 export function AgentTodoProgress({ items }: { items: AgentTodoItem[] }) {
   return (
-    <section
-      aria-live="polite"
-      aria-relevant="text"
-      className="flex flex-col gap-2 mb-3 rounded-lg border border-border bg-muted-faint p-3"
-      role="status"
-    >
-      <Text weight="medium" size="small" tone="content">
-        <FormattedMessage {...agentTodoProgressMessages.title} />
-      </Text>
-      <List spacing="0.75u">
-        {items.map((item) => (
-          <Row tagName="li" spacing="1u" alignY="start" textSize="small" width="auto" key={item.id}>
-            <span aria-hidden="true" className="mt-0.5 shrink-0">
-              <TodoStatusIcon status={item.status} />
-            </span>
-            <span
-              className={cn(
-                "text-foreground",
-                item.status === "completed" && "text-muted-foreground line-through",
-              )}
+    <Box paddingBottom="1.5u">
+      <Box
+        tagName="section"
+        aria-live="polite"
+        aria-relevant="text"
+        role="status"
+        display="flex"
+        flexDirection="column"
+        spacing="1u"
+        borderRadius="medium"
+        border="standard"
+        background="faint"
+        padding="1.5u"
+      >
+        <Text weight="medium" size="small" tone="content">
+          <FormattedMessage {...agentTodoProgressMessages.title} />
+        </Text>
+        <List spacing="0.75u">
+          {items.map((item) => (
+            <Row
+              tagName="li"
+              spacing="1u"
+              alignY="start"
+              textSize="small"
+              width="auto"
+              key={item.id}
             >
-              {item.content}
-            </span>
-          </Row>
-        ))}
-      </List>
-    </section>
+              <Box tagName="span" aria-hidden="true" flexSize="fixed" paddingTop="0.25u">
+                <TodoStatusIcon status={item.status} />
+              </Box>
+              <span
+                className={cn(
+                  "text-foreground",
+                  item.status === "completed" && "text-muted-foreground line-through",
+                )}
+              >
+                {item.content}
+              </span>
+            </Row>
+          ))}
+        </List>
+      </Box>
+    </Box>
   );
 }

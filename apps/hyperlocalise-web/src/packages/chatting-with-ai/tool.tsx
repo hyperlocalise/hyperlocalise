@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { cn } from "@/lib/primitives/cn";
@@ -208,9 +209,9 @@ function ToolJsonSection({
     <Collapsible defaultOpen={defaultOpen}>
       <CollapsibleTrigger variant="text" width="full">
         <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-90" />
-        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+        <Text tagName="span" size="xsmall" weight="medium" capitalization="label" tone="subtle">
           {label}
-        </span>
+        </Text>
       </CollapsibleTrigger>
       <CollapsibleContent paddingTop="1u">
         <Box borderRadius="standard" background="faint" overflow="hidden">
@@ -332,14 +333,21 @@ export const ToolOutput = ({
       ) : null}
 
       {errorText ? (
-        <div className="space-y-2">
-          <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+        <Rows spacing="1u">
+          <Text tagName="span" size="xsmall" weight="medium" capitalization="label" tone="subtle">
             <FormattedMessage {...toolMessages.error} />
-          </span>
-          <div className="overflow-x-auto rounded-md bg-destructive-muted p-3 text-destructive text-xs">
+          </Text>
+          <Box
+            overflow="scrollX"
+            borderRadius="standard"
+            background="critical"
+            padding="1.5u"
+            textTone="critical"
+            textSize="xsmall"
+          >
             {errorText}
-          </div>
-        </div>
+          </Box>
+        </Rows>
       ) : null}
 
       {serializedOutput ? (
@@ -359,7 +367,7 @@ export const ToolOutput = ({
           textTone="content"
           textSize="xsmall"
         >
-          <div>{output as ReactNode}</div>
+          <Box>{output as ReactNode}</Box>
         </Box>
       ) : null}
     </div>

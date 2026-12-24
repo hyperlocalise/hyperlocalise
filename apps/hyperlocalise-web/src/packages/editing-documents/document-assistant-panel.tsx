@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import { ArrowClockwiseIcon, ProhibitIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
@@ -118,22 +119,30 @@ function ConcordanceResults({
     );
   }
   return (
-    <ul className="flex flex-col gap-2">
+    <List spacing="1u">
       {matches.map((match) => (
         <li key={match.id} className="group/tm rounded-lg border border-border-faint p-2.5 text-sm">
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <span
-              className={cn(
-                "rounded-sm px-1.5 text-2xs font-medium tabular-nums",
-                match.matchPercent >= 100
-                  ? "bg-success-muted text-success"
-                  : "bg-muted text-muted-foreground",
-              )}
+          <Box
+            display="flex"
+            alignX="spaceBetween"
+            alignY="center"
+            spacing="1u"
+            paddingBottom="0.5u"
+          >
+            <Box
+              tagName="span"
+              borderRadius="standard"
+              paddingX="0.75u"
+              textSize="xxsmall"
+              textWeight="medium"
+              textNumeric="tabular"
+              background={match.matchPercent >= 100 ? "positive" : "muted"}
+              textTone={match.matchPercent >= 100 ? "positive" : "subtle"}
             >
               {intl.formatMessage(messages.assistantMatchPercent, {
                 percent: Math.round(match.matchPercent),
               })}
-            </span>
+            </Box>
             {canEdit ? (
               <Button
                 size="xs"
@@ -144,17 +153,23 @@ function ConcordanceResults({
                 {intl.formatMessage(messages.assistantInsert)}
               </Button>
             ) : null}
-          </div>
+          </Box>
           <Text tone="subtle" size="inherit">
             {match.sourceText}
           </Text>
-          <p className="mt-1 text-foreground">{match.targetText}</p>
+          <Box tagName="p" paddingTop="0.5u" textTone="content">
+            {match.targetText}
+          </Box>
           {match.contextLabel ? (
-            <p className="mt-1 truncate text-xs text-subtle-foreground">{match.contextLabel}</p>
+            <Box paddingTop="0.5u">
+              <Text size="xsmall" tone="subtlest" lineClamp={1}>
+                {match.contextLabel}
+              </Text>
+            </Box>
           ) : null}
         </li>
       ))}
-    </ul>
+    </List>
   );
 }
 
@@ -276,11 +291,22 @@ export function DocumentEditorAssistantPanel({
 
   return (
     <Box display="flex" height="full" minHeight="0" flexDirection="column">
-      <header className="flex h-11 shrink-0 items-center justify-between border-b border-border px-4">
-        <h2 className="flex items-center gap-1.5 text-sm font-medium">
+      <Box
+        tagName="header"
+        display="flex"
+        flexSize="fixed"
+        alignX="spaceBetween"
+        alignY="center"
+        border="bottom"
+        paddingX="2u"
+        paddingY="1.25u"
+      >
+        <Row spacing="0.75u" alignY="center" width="auto">
           <UnicornIcon className="size-4 text-category-2" weight="fill" />
-          {intl.formatMessage(messages.assistant)}
-        </h2>
+          <Title tagName="h2" size="xxsmall" weight="medium">
+            {intl.formatMessage(messages.assistant)}
+          </Title>
+        </Row>
         <Button
           size="icon-xs"
           variant="ghost"
@@ -289,16 +315,16 @@ export function DocumentEditorAssistantPanel({
         >
           <XIcon />
         </Button>
-      </header>
+      </Box>
       <Box minHeight="0" flexSize="grow" overflow="scrollY">
         {focus.status === "none" ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">
+          <Box tagName="p" paddingX="2u" paddingY="3u" textSize="small" textTone="subtle">
             {intl.formatMessage(messages.assistantEmpty)}
-          </p>
+          </Box>
         ) : focus.status === "no-source" ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">
+          <Box tagName="p" paddingX="2u" paddingY="3u" textSize="small" textTone="subtle">
             {intl.formatMessage(messages.assistantNoSource)}
-          </p>
+          </Box>
         ) : (
           <>
             <Section
@@ -315,9 +341,9 @@ export function DocumentEditorAssistantPanel({
                 ) : null
               }
             >
-              <p className="text-sm leading-6 whitespace-pre-wrap text-foreground">
+              <Text size="small" lineHeight="loose" preserveWhitespace tone="content">
                 {focus.sourceText}
-              </p>
+              </Text>
             </Section>
             <Section
               title={intl.formatMessage(messages.assistantAi)}
@@ -350,7 +376,9 @@ export function DocumentEditorAssistantPanel({
                 </Button>
               ) : ai.status === "ok" ? (
                 <div className="flex flex-col gap-2 rounded-lg border border-category-2-border bg-category-2-muted p-2.5">
-                  <p className="text-sm leading-6 whitespace-pre-wrap">{ai.value}</p>
+                  <Text size="small" lineHeight="loose" preserveWhitespace>
+                    {ai.value}
+                  </Text>
                   {canEdit ? (
                     <Row spacing="0" alignX="end">
                       <Button size="xs" onClick={() => onReplaceBlock(ai.value)}>
@@ -368,7 +396,7 @@ export function DocumentEditorAssistantPanel({
                 glossary.length === 0 ? (
                   <SectionStatus state={lookup} empty />
                 ) : (
-                  <ul className="flex flex-col gap-1.5">
+                  <List spacing="0.75u">
                     {glossary.map(({ term, status }) => (
                       <Row
                         tagName="li"
@@ -382,7 +410,9 @@ export function DocumentEditorAssistantPanel({
                           <Text tagName="span" tone="subtle" size="inherit">
                             {term.source}
                           </Text>
-                          <span className="mx-1.5 text-subtle-foreground">→</span>
+                          <Box tagName="span" paddingX="0.75u" textTone="subtlest">
+                            →
+                          </Box>
                           <span className={cn(term.forbidden && "line-through")}>
                             {term.target}
                           </span>
@@ -420,7 +450,7 @@ export function DocumentEditorAssistantPanel({
                         ) : null}
                       </Row>
                     ))}
-                  </ul>
+                  </List>
                 )
               ) : (
                 <SectionStatus state={lookup} />
