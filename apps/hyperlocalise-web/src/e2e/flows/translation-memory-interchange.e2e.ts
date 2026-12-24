@@ -26,6 +26,7 @@ import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[o
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 import { tmAlignPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/align/_components/tm-align-page.messages";
 import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
+import { tmImportReviewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-review.messages";
 
 import {
   getE2ePage,
@@ -60,6 +61,8 @@ import {
   memoryPath,
   openExportDialog,
   openMemoryPage,
+  previewImportButton,
+  previewMemoryImport,
   readAttempt,
   readDiagnostics,
   readExportedFile,
@@ -248,7 +251,7 @@ describe("translation memory import and export", () => {
       );
       expect(await readMemoryContent(approvedCopy!.id)).toEqual(approved);
 
-      // The import dialog starts on Need review, so nothing is approved without a person's choice.
+      // The languages step starts on Need review, so nothing is approved without a person's choice.
       const all = await exportMemory(page, slug, source!.id, {
         format: "csv",
         reviewStatus: "all",
@@ -441,10 +444,7 @@ describe("translation memory import and export", () => {
       await seedEntries(memoryId, [APPROVED]);
       const before = await snapshotEntries(memoryId);
 
-      const attemptId = await startMemoryImport(page, slug, memoryId, memoryFile(name, body()), {
-        approved: true,
-        overwrite: true,
-      });
+      const attemptId = await startMemoryImport(page, slug, memoryId, memoryFile(name, body()));
       expect(await waitForMemoryImport(attemptId, ["failed", "preview_completed"])).toEqual({
         status: "failed",
         failureCode: "memory_interchange_failed",
@@ -458,6 +458,7 @@ describe("translation memory import and export", () => {
       await report
         .getByText(uiText(reportMessages.failedNextStep), { exact: true })
         .waitFor({ state: "visible" });
+      expect(await previewImportButton(page).count()).toBe(0);
       expect(await importEntriesButton(page).count()).toBe(0);
       expect(await snapshotEntries(memoryId)).toEqual(before);
     },
@@ -612,8 +613,7 @@ describe("translation memory import and export", () => {
         memoryId,
         memoryFile("waiting.csv", `${CSV_HEADER}\nen-US,fr-FR,Log out,Quitter`),
       );
-      await waitForMemoryImport(attemptId, ["preview_completed"]);
-      await importEntriesButton(page).waitFor({ state: "visible", timeout: 60_000 });
+      await previewMemoryImport(page, attemptId);
 
       const member = await provisionWorkspaceMember(identity, role);
       await page.context().clearCookies();
@@ -634,6 +634,11 @@ describe("translation memory import and export", () => {
       );
       await waitForSettledPage(page);
       expect(await importEntriesButton(page).count()).toBe(0);
+      expect(
+        await page
+          .getByRole("button", { name: uiText(tmImportReviewMessages.cancel), exact: true })
+          .count(),
+      ).toBe(0);
 
       const url = goSvcOrgUrl(auth, slug, "translation-memories", memoryId, "entries", "import");
       const refusals = [
@@ -644,12 +649,13 @@ describe("translation memory import and export", () => {
           byteSize: 100,
         }),
         await callGoSvc(auth, "POST", url, { attemptId, mode: "apply" }),
+        await callGoSvc(auth, "POST", url, { attemptId, mode: "cancel" }),
         await callGoSvc(auth, "POST", url, {
           format: "csv",
           content: `${CSV_HEADER}\nen-US,fr-FR,Log out,Quitter`,
         }),
       ];
-      expect(refusals.map(({ status }) => status)).toEqual([403, 403, 403]);
+      expect(refusals.map(({ status }) => status)).toEqual([403, 403, 403, 403]);
       expect((await readAttempt(attemptId)).status).toBe("preview_completed");
       expect(await countAttempts(memoryId)).toBe(1);
       expect(await snapshotEntries(memoryId)).toEqual(before);

@@ -665,7 +665,7 @@ export type MemoryEntryReplaceRequest = {
   find: string;
   replace: string;
   /** The text to change. */
-  field: "target" | "source";
+  field: "target" | "source" | "both";
   matchCase: boolean;
   wholeWord: boolean;
   filters: Record<string, string>;
@@ -674,8 +674,10 @@ export type MemoryEntryReplaceRequest = {
 export type MemoryEntryReplacePreview = {
   /** How many entries the replace would change. */
   matching: number;
-  /** How many have the text but would be left empty or too long. */
+  /** How many have the text but stay as they are: they would be empty, too long, or lose markup. */
   skipped: number;
+  /** How many of those stay because a placeholder or tag would change. */
+  skippedMarkup?: number;
   /** More entries have the text than one preview reads. A replace still reaches all of them. */
   truncated: boolean;
   /** To send back with the replace, which leaves entries changed after it alone. */
@@ -686,7 +688,11 @@ export type MemoryEntryReplacePreview = {
     targetLocale: string;
     sourceText: string;
     targetText: string;
+    /** The new text of the field. For both, see replacedSource and replacedTarget. */
     replacedText: string;
+    /** The new texts, null for one that stays the same. */
+    replacedSource?: string | null;
+    replacedTarget?: string | null;
   }[];
 };
 
@@ -832,6 +838,10 @@ export type MemoryImportQueueRequest = {
   reviewStatus?: MemoryImportReviewStatus;
   /** Applying a preview keeps the preview's value unless this is set. */
   conflictMode?: MemoryImportConflictMode;
+  /** Where each language of the file is saved, or null to skip it. Only with a preview. */
+  localeMapping?: Record<string, string | null>;
+  /** The preview's `completedAt`. Refused with 409 when the preview has run again since. */
+  previewedAt?: string;
 };
 
 export type MemoryExportQuery = {
@@ -857,6 +867,8 @@ export type MemoryImportCancelResponse = {
   operation: "import";
   mode: "cancel";
   status: "failed";
+  /** The memory was made for this import and was still empty, so it is gone too. */
+  memoryDeleted?: boolean;
 };
 
 export type MemoryInterchangeDownloadUrl = {

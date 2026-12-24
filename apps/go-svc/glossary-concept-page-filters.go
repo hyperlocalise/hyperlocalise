@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"github.com/hyperlocalise/hyperlocalise/internal/memoryentries"
 	"net/url"
 	"strings"
 	"time"
@@ -168,11 +169,11 @@ func parseGlossaryConceptPageFilters(query url.Values) (glossaryConceptPageFilte
 	if filters.SortDir != "asc" && filters.SortDir != "desc" {
 		return filters, invalidGlossary()
 	}
-	modifiedFrom, ok := parseMemoryEntryListTime(filters.ModifiedFrom)
+	modifiedFrom, ok := memoryentries.ParseTime(filters.ModifiedFrom)
 	if !ok {
 		return filters, invalidGlossary()
 	}
-	modifiedTo, ok := parseMemoryEntryListTime(filters.ModifiedTo)
+	modifiedTo, ok := memoryentries.ParseTime(filters.ModifiedTo)
 	if !ok {
 		return filters, invalidGlossary()
 	}
@@ -356,7 +357,7 @@ func glossaryConceptSearchWhere(search, termLimit string, argOffset int) (string
 	}
 	termClauses := []string{`t.term ilike ?`, `t.description ilike ?`, `t.note ilike ?`, `t.metadata::text ilike ?`}
 	termArgs := []any{pattern, pattern, pattern, pattern}
-	if tsQuery := buildMemoryEntryTsQuery(search); tsQuery != "" {
+	if tsQuery := memoryentries.TsQuery(search); tsQuery != "" {
 		termClauses = append(termClauses, `t.search_vector @@ to_tsquery('simple', ?)`)
 		termArgs = append(termArgs, tsQuery)
 	}

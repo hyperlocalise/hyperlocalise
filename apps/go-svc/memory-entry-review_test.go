@@ -74,7 +74,7 @@ func TestBulkReviewMemoryEntriesHandler(t *testing.T) {
 
 	for name, body := range map[string]string{
 		"empty":          `{"entries":[],"reviewStatus":"approved"}`,
-		"bad status":     `{"entries":[{"id":"` + memoryUnitEntryID + `","version":1}],"reviewStatus":"pending"}`,
+		"bad status":     `{"entries":[{"id":"` + memoryUnitEntryID + `","version":1}],"reviewStatus":"draft"}`,
 		"bad id":         `{"entries":[{"id":"nope","version":1}],"reviewStatus":"approved"}`,
 		"bad version":    `{"entries":[{"id":"` + memoryUnitEntryID + `","version":0}],"reviewStatus":"approved"}`,
 		"missing status": `{"entries":[{"id":"` + memoryUnitEntryID + `","version":1}]}`,
@@ -319,6 +319,14 @@ func TestMemoryEntryReviewRoutesIntegration(t *testing.T) {
 	summary = memoryRequest(api, scope, "GET", base+"/review-summary", "")
 	require.JSONEq(t, `{"reviewSummary":{"pending":1,"rejected":2,"sameAsSource":1}}`, summary.Body.String())
 
+	// Pending sends entries back to draft: chosen ones, and every one that matches.
+	draft := memoryRequest(api, scope, "POST", base+"/bulk-review", `{"entries":[{"id":"`+first+`","version":2}],"reviewStatus":"pending"}`)
+	require.JSONEq(t, `{"bulkReview":{"updated":1,"hasMore":false}}`, draft.Body.String())
+	draft = memoryRequest(api, scope, "POST", base+"/bulk-review", `{"filters":{"reviewStatus":"rejected"},"reviewStatus":"pending"}`)
+	require.JSONEq(t, `{"bulkReview":{"updated":1,"hasMore":false}}`, draft.Body.String())
+	summary = memoryRequest(api, scope, "GET", base+"/review-summary", "")
+	require.JSONEq(t, `{"reviewSummary":{"pending":3,"rejected":0,"sameAsSource":1}}`, summary.Body.String())
+
 	deleted := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"entryIds":["`+second+`","`+third+`","`+uuid.NewString()+`"]}`)
 	require.Equal(t, 200, deleted.Code, deleted.Body.String())
 	require.JSONEq(t, `{"bulkDelete":{"deleted":2,"hasMore":false}}`, deleted.Body.String())
@@ -442,4 +450,17 @@ func TestMemoryEntryReviewRoutesReviewerIntegration(t *testing.T) {
 	deleted := memoryRequest(api, scope, "POST", base+"/bulk-delete", `{"entryIds":["`+entry+`"]}`)
 	require.Equal(t, 403, deleted.Code, deleted.Body.String())
 	require.Contains(t, deleted.Body.String(), "memory_action_unauthorized")
+}
+
+func TestDeleteMemoryEntriesKeepsUnreadableLanguages(t *testing.T) {
+	_, scope := memoryTestAPI(t, "admin")
+	id := scope.MustMemory(t, "", "Product TM")
+	french := mustMemoryEntry(t, scope, id, "en-US", "fr-FR", "Hello", "Bonjour")
+	german := mustMemoryEntry(t, scope, id, "en-US", "de-DE", "Hello", "Hallo")
+	deleted, err := deleteMemoryEntriesAudited(t.Context(), scope.Pool, id, []string{french, german}, []string{"fr-FR"}, scope.UserID)
+	require.NoError(t, err)
+	require.Equal(t, 1, deleted)
+	var left string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select id::text from memory_entries where memory_id=$1`, id).Scan(&left))
+	require.Equal(t, german, left)
 }

@@ -16,7 +16,6 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
 import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
 import { translationMemoryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 import { createMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/create-memory-dialog.messages";
@@ -83,6 +82,8 @@ import {
   entryRow,
   importEntriesButton,
   openMemoryPage,
+  previewImportButton,
+  previewMemoryImport,
   readAttempt,
   snapshotEntries,
 } from "../helpers/translation-memory-fixture";
@@ -418,7 +419,8 @@ describe("setting up a translation memory", () => {
       // The report is a preview: the memory is empty until the import is confirmed.
       expect(await readMemoryEntries(attempt.memoryId)).toEqual([]);
 
-      await importEntriesButton(page).click({ timeout: 60_000 });
+      await previewMemoryImport(page, attempt.id);
+      await importEntriesButton(page).click();
       expect(
         await waitForMemoryImport(attempt.id, ["completed", "partially_successful", "failed"]),
       ).toEqual({ status: "completed", failureCode: null });
@@ -492,9 +494,7 @@ describe("setting up a translation memory", () => {
       await chooseFile(dialog, setupCsv(world, "ferry-strings.csv"));
       await submitCreate(dialog);
       await waitForImportReport(page);
-      await page
-        .getByRole("button", { name: uiText(tmImportAttemptDetailMessages.importEntries) })
-        .waitFor({ state: "visible", timeout: 60_000 });
+      await previewImportButton(page).waitFor({ state: "visible", timeout: 60_000 });
       expect(createRequests).toHaveLength(1);
       expect(await readMemories(world.organizationId)).toMatchObject([{ name }]);
     },

@@ -173,6 +173,9 @@ export class GoSvcMemoryProjectsApi {
   }
 }
 
+/** "pending" sends entries back to draft. */
+export type MemoryEntryBulkReviewStatus = "approved" | "rejected" | "pending";
+
 export class GoSvcMemoryEntriesApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -263,11 +266,11 @@ export class GoSvcMemoryEntriesApi {
     // Send entries to review those rows, or filters to review every entry that matches them.
     // With filters, limit reviews one batch and hasMore says whether more match.
     body:
-      | { entries: { id: string; version: number }[]; reviewStatus: "approved" | "rejected" }
+      | { entries: { id: string; version: number }[]; reviewStatus: MemoryEntryBulkReviewStatus }
       | {
           filters: Record<string, string>;
           limit?: number;
-          reviewStatus: "approved" | "rejected";
+          reviewStatus: MemoryEntryBulkReviewStatus;
         },
     options: GoSvcRequestOptions = {},
   ) {
@@ -366,6 +369,8 @@ export class GoSvcMemoryEntriesApi {
       contentType?: string;
       /** Exact size of the upload; the signed PUT accepts nothing else. */
       byteSize: number;
+      /** The memory was made for this import, so cancelling may delete it while it is empty. */
+      newMemory?: boolean;
     },
     options: GoSvcRequestOptions = {},
   ) {
@@ -421,6 +426,20 @@ export class GoSvcMemoryEntriesApi {
     return this.request.json<MemoryExportJob>(
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "export"),
       { method: "POST", query, ...options },
+    );
+  }
+
+  /** Exports chosen entries, or every entry that matches the filters, whatever their status. */
+  createSelectionExport(
+    organizationSlug: string,
+    memoryId: string,
+    body: { entryIds: string[] } | { filters: Record<string, string> },
+    query: Pick<MemoryExportQuery, "format" | "metadata"> = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<MemoryExportJob>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "export", "selection"),
+      { method: "POST", query, body, ...options },
     );
   }
 

@@ -17,7 +17,7 @@
  * "Comes after" showing *waiting* is covered in job-template.e2e.ts.
  */
 import { and, eq } from "drizzle-orm";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
@@ -27,12 +27,20 @@ import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org
 import { jobDetailEditableTitleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-editable-title.messages";
 import { jobDetailTaskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
 import { jobFailureNoticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.messages";
+import { jobReferenceFilesMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
 import { createJobDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-dialog.messages";
+import { fileDropAreaMessages } from "@/components/ui/file-drop-area.messages";
 import { db, schema } from "@/lib/database/client";
 
-import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  loginAsIdentity,
+  openPage,
+  useE2eBrowser,
+} from "../fixtures/browser";
 import {
   editorRow,
   openRow,
@@ -41,6 +49,7 @@ import {
   seedSourceFile,
   seedStringsTask,
 } from "../helpers/content-editor-fixture";
+import { fillTitle, pickProofreader, pickTranslator } from "../helpers/create-job-dialog";
 import { runCron } from "../helpers/cron";
 import {
   provisionNativeProjectFixture,
@@ -54,6 +63,7 @@ import {
   expectToast,
   expectToastCount,
   jobButton,
+  jobPath,
   openJobPage,
   openJobPageWithAuthorization,
   openStaleJobPage,
@@ -76,8 +86,10 @@ import {
   switchTo,
 } from "../helpers/job-template-fixture";
 import { orgRequest } from "../helpers/members";
+import { readPlaywrightDownload } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
+import { joinVendorTeam } from "../helpers/vendor-task-fixture";
 
 /** Time for a click to reach the database. */
 const SAVED = { timeout: 15_000, interval: 250 };
@@ -568,6 +580,121 @@ describe("the job page", () => {
       await page.reload({ waitUntil: "domcontentloaded" });
       await openJobPage(page, project, jobId!);
       await expectNoManagerActions(page);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey start.files.reference > edit.reference
+  it(
+    "gives a new job reference files, which an outside reviewer downloads and a manager changes",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(admin, "Reference files E2E");
+      const translator = await addTeammate(admin, project.organizationId, "translator", {
+        firstName: "Tess",
+        lastName: "Translator",
+      });
+      const reviewer = await addTeammate(admin, project.organizationId, "reviewer", {
+        firstName: "Rui",
+        lastName: "Reviewer",
+      });
+      await seedSourceFile(project, "app.json", [{ key: "hello", sourceText: "Hello", text: "" }]);
+      const attached = async () => {
+        const rows = await db
+          .select({ jobId: schema.jobReferenceFiles.jobId, name: schema.storedFiles.filename })
+          .from(schema.jobReferenceFiles)
+          .innerJoin(
+            schema.storedFiles,
+            eq(schema.storedFiles.id, schema.jobReferenceFiles.storedFileId),
+          )
+          .where(eq(schema.jobReferenceFiles.organizationId, project.organizationId));
+        return rows.map(({ jobId, name }) => `${jobId} ${name}`).sort();
+      };
+      const pickFiles = async (scope: Page | Locator, name: string, text: string) => {
+        const chooser = page.waitForEvent("filechooser");
+        await scope
+          .getByRole("button", { name: uiText(jobReferenceFilesMessages.add), exact: true })
+          .click();
+        await (
+          await chooser
+        ).setFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text, "utf8") });
+      };
+
+      // New job: a translation for one person and its review for another both get the file.
+      const dialog = await openCreateJobDialog(page, project, ["app.json"]);
+      await fillTitle(dialog, "Spring sale");
+      await pickTranslator(page, dialog, translator);
+      await pickProofreader(page, dialog, reviewer.displayName);
+      await pickFiles(dialog, "brief.txt", "Keep it short.");
+      await dialog.getByText("brief.txt", { exact: true }).waitFor({ state: "visible" });
+      await submitCreateJob(dialog);
+      await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      const jobs = await db
+        .select({ id: schema.jobs.id, kind: schema.jobs.kind })
+        .from(schema.jobs)
+        .where(eq(schema.jobs.projectId, project.projectId));
+      const translation = jobs.find(({ kind }) => kind === "translation")!.id;
+      const review = jobs.find(({ kind }) => kind === "proofread")!.id;
+      expect(await attached()).toEqual([`${translation} brief.txt`, `${review} brief.txt`].sort());
+
+      // A manager adds another on one step's page, and the other step has it too.
+      await openJobPage(page, project, translation);
+      await page.getByText("brief.txt", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+      await pickFiles(page, "layout.txt", "Two lines at most.");
+      await page.getByText("layout.txt", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect((await attached()).length).toBe(4);
+
+      // The reviewer is in a vendor team: their task is all they see. They only read its files.
+      await joinVendorTeam(reviewer.identity);
+      await switchTo(page, reviewer);
+      await openPage(page, jobPath(project, review), "page-job-detail");
+      const download = page.waitForEvent("download");
+      await page
+        .getByRole("button", {
+          name: uiText(jobReferenceFilesMessages.download, { name: "layout.txt" }),
+        })
+        .click({ timeout: UI_TIMEOUT_MS });
+      const saved = await download;
+      expect(saved.suggestedFilename()).toBe("layout.txt");
+      expect((await readPlaywrightDownload(saved)).toString("utf8")).toBe("Two lines at most.");
+      for (const name of [
+        uiText(jobReferenceFilesMessages.add),
+        uiText(fileDropAreaMessages.removeFile, { name: "layout.txt" }),
+      ]) {
+        expect(await page.getByRole("button", { name }).count(), name).toBe(0);
+      }
+
+      // Removing a file takes it off every step and deletes it.
+      await page.context().clearCookies();
+      await loginAsIdentity(page, admin);
+      await openJobPage(page, project, translation);
+      await page
+        .getByRole("button", {
+          name: uiText(fileDropAreaMessages.removeFile, { name: "brief.txt" }),
+        })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await page
+        .getByRole("button", { name: uiText(jobReferenceFilesMessages.removeConfirm) })
+        .click();
+      await page
+        .getByText("brief.txt", { exact: true })
+        .waitFor({ state: "detached", timeout: UI_TIMEOUT_MS });
+      expect(await attached()).toEqual(
+        [`${translation} layout.txt`, `${review} layout.txt`].sort(),
+      );
+      await vi.waitFor(async () => {
+        const left = await db
+          .select({ name: schema.storedFiles.filename })
+          .from(schema.storedFiles)
+          .where(
+            and(
+              eq(schema.storedFiles.organizationId, project.organizationId),
+              eq(schema.storedFiles.role, "reference"),
+            ),
+          );
+        expect(left).toEqual([{ name: "layout.txt" }]);
+      }, SAVED);
     },
     TEST_TIMEOUT_MS,
   );

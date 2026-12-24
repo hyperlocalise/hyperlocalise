@@ -113,6 +113,30 @@ export const RowMenu: Story = {
   },
 };
 
+export const Filtered: Story = {
+  args: {
+    projects: [
+      { id: "project-ios", name: "iOS app" },
+      { id: "project-web", name: "Marketing website" },
+    ],
+    projectFilter: "project-web",
+    syncFilter: "synced",
+    hasActiveFilters: true,
+  },
+  play: async ({ canvas, args, userEvent }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Project: Marketing website. Change" }),
+    ).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Sync filter" }));
+    await expect(args.onSyncFilterChange).toHaveBeenCalledWith("all");
+    const page = within(document.body);
+    await userEvent.click(canvas.getByRole("button", { name: "Filter 2" }));
+    await userEvent.click(await page.findByRole("menuitem", { name: /^Provider/ }));
+    await userEvent.click(await page.findByRole("menuitemradio", { name: "Phrase" }));
+    await expect(args.onProviderFilterChange).toHaveBeenCalledWith("phrase");
+  },
+};
+
 export const Loading: Story = {
   args: {
     nativeMemories: [],

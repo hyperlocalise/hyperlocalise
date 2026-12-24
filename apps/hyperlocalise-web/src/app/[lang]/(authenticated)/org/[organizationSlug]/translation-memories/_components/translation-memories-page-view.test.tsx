@@ -137,7 +137,8 @@ describe("TranslationMemoriesPageView", () => {
       "aria-pressed",
       "true",
     );
-    expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+    // Nothing to filter by: no projects and no provider.
+    expect(screen.queryByRole("button", { name: "Filter" })).not.toBeInTheDocument();
     expect(
       screen.getByText((content) =>
         content.includes("No translation memories match your filters."),
