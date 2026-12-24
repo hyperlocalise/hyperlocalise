@@ -503,6 +503,7 @@ describe("translation as source routes", () => {
         {
           id: fixture.destination.id,
           name: "Requests (English)",
+          icon: null,
           sourceLocale: PIVOT_LOCALE,
           keepsApprovedOnSourceChange: false,
         },
