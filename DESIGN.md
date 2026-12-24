@@ -184,6 +184,9 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: a dialog of fifteen selects hides the list it changes, and people had to read every field to find one.
 - **Active filters show in one row above the list ([`ViewToolbarExtensionActiveFilters`](apps/hyperlocalise-web/src/components/ui/view-toolbar-connected.tsx)), as field, match and value. Each part can be changed in place, and `+ Filter` and Clear end the row. Show the result count there unless the list already shows it.**
   Why: people see what narrows the list at a glance and correct it without starting over.
+- **A list with filters lets people save them as a view, on the left of `ViewToolbar`. Use the [`saving-views`](apps/hyperlocalise-web/src/packages/saving-views/README.md) package for it, never storage of the list's own. Save view shows only when there is something new to save, and a view whose filters changed gets a dashed border, a dot and Update.**
+  Why: people come back to the same few filters every day, and saving should work the same way in every list.
+  <!-- 2026-12-24: "we should make saving views more generic to support other type of filters in many places" -->
 - **Offer dates as Today, Last 7 days and Last 30 days before custom dates.**
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx) and [`view-toolbar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.stories.tsx).
   <!-- 2026-12-19: "this isn't just workspace header, but rather a design system component / pattern" -->

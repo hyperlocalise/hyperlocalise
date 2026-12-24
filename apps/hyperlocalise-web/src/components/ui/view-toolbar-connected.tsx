@@ -61,7 +61,7 @@ export const ViewToolbarExtensionViews = observer(function ViewToolbarExtensionV
         }
       : view,
   );
-  if (views.length === 0 && !store.canSaveView) {
+  if (views.length === 0 && !store.canSaveView && !store.viewsFailedToLoad) {
     return null;
   }
   return (
@@ -71,6 +71,9 @@ export const ViewToolbarExtensionViews = observer(function ViewToolbarExtensionV
       selectedViewId={store.selectedViewId}
       onSelectView={(viewId) => store.selectView(viewId)}
       onSaveView={store.canSaveView ? (name) => store.saveView(name) : undefined}
+      canSave={store.hasViewToSave}
+      onUpdateSavedView={store.canUpdateViews ? (viewId) => store.updateView(viewId) : undefined}
+      onRetrySavedViews={store.viewsFailedToLoad ? () => store.retryViews() : undefined}
       onRenameSavedView={
         store.canRenameViews ? (viewId, name) => store.renameView(viewId, name) : undefined
       }

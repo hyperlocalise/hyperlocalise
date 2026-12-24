@@ -142,7 +142,7 @@ describe("ViewToolbar", () => {
     fireEvent.click(untranslated);
     expect(untranslated).toHaveAttribute("aria-pressed", "true");
 
-    fireEvent.click(screen.getByRole("button", { name: "Save current view" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save view" }));
     const input = screen.getByPlaceholderText("Name this view…");
     fireEvent.change(input, { target: { value: "Release 2.4 QA" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -152,7 +152,8 @@ describe("ViewToolbar", () => {
       "true",
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete QA Regressions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Options for QA Regressions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(screen.queryByRole("button", { name: "QA Regressions" })).toBeNull();
   });
 
@@ -221,8 +222,10 @@ describe("ViewToolbar", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Delete Mine" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Delete Shared" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Options for Shared" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Options for Mine" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+    expect(onDelete).toHaveBeenCalledExactlyOnceWith("mine");
 
     fireEvent.doubleClick(screen.getByRole("button", { name: "Shared" }));
     expect(screen.queryByRole("textbox", { name: "Rename Shared" })).toBeNull();

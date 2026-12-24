@@ -90,7 +90,31 @@
             {
               "id": "query.work.find",
               "title": "Find queries across the workspace",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "query.work.find.save",
+                  "title": "Save the filters as a view, and open it again",
+                  "who": "Manager",
+                  "steps": [
+                    {
+                      "id": "query.work.find.save.change",
+                      "title": "Update, rename and delete it, and bring it back",
+                      "who": "Manager"
+                    },
+                    {
+                      "id": "query.work.find.save.project",
+                      "title": "Use it in one project's queries",
+                      "who": "Manager"
+                    },
+                    {
+                      "id": "query.work.find.save.own",
+                      "title": "Nobody else sees it",
+                      "who": "Anyone"
+                    }
+                  ]
+                }
+              ]
             },
             {
               "id": "query.work.linear",

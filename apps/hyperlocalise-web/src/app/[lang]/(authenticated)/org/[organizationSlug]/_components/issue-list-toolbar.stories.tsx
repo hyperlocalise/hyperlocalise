@@ -17,8 +17,13 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 
+import type { SavedView } from "@/packages/saving-views/saved-view";
+import { useSavedViews } from "@/packages/saving-views/use-saved-views";
+
 import { IssueListToolbar } from "./issue-list-toolbar";
-import type { IssueListUrlState } from "./issue-list-url-state";
+import { issueListViewFormat, type IssueListUrlState } from "./issue-list-url-state";
+
+const viewFormat = issueListViewFormat({ includeProject: true });
 
 const defaultState: IssueListUrlState = {
   view: "all_open",
@@ -33,17 +38,39 @@ function ToolbarStory({
   initialState = defaultState,
   locales = projectLocales,
   actions,
+  initialViews = [],
   onStateChange = fn(),
   onClearFilters = fn(),
 }: {
   initialState?: IssueListUrlState;
   locales?: string[];
   actions?: ReactNode;
+  initialViews?: SavedView[];
   onStateChange?: (patch: Partial<IssueListUrlState>) => void;
   onClearFilters?: () => void;
 }) {
   const [state, setState] = useState(initialState);
   const [searchDraft, setSearchDraft] = useState(initialState.search);
+
+  const [views, setViews] = useState(initialViews);
+  const savedViews = useSavedViews({
+    source: {
+      views,
+      create: (name, saved) =>
+        setViews((current) => [...current, { id: `view_${name}`, name, state: saved }]),
+      update: (id, change) =>
+        setViews((current) =>
+          current.map((view) => (view.id === id ? { ...view, ...change } : view)),
+        ),
+      remove: (id) => setViews((current) => current.filter((view) => view.id !== id)),
+    },
+    format: viewFormat,
+    state,
+    onOpen: (next) => {
+      setState(next);
+      setSearchDraft(next.search);
+    },
+  });
 
   return (
     <IssueListToolbar
@@ -64,6 +91,7 @@ function ToolbarStory({
         });
         setSearchDraft("");
       }}
+      savedViews={savedViews}
       projects={[
         { id: "project_website", name: "Website localization" },
         { id: "project_mobile", name: "Mobile app" },
@@ -111,6 +139,50 @@ export const WithActions: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "Issue" })).toBeInTheDocument();
+  },
+};
+
+/** Saves filters as a view, opens it again, changes it and updates it. */
+export const SavedViews: Story = {
+  args: {
+    initialState: { ...defaultState, priority: "P1", issueType: "qa_failure" },
+    initialViews: [
+      {
+        id: "view_mistakes",
+        name: "Source mistakes",
+        state: { view: "all_open", issueType: "source_mistake" },
+      },
+    ],
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const view = (name: string | RegExp, pressed: boolean) =>
+      canvas.findByRole("button", { name, pressed });
+
+    await userEvent.click(canvas.getByRole("button", { name: "Save view" }));
+    await userEvent.type(
+      await body.findByLabelText("Save these filters as a view"),
+      "Failed checks{Enter}",
+    );
+    await view("Failed checks", true);
+    await expect(canvas.queryByRole("button", { name: "Save view" })).toBeNull();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Source mistakes" }));
+    await view("Source mistakes", true);
+    await expect(canvas.queryByText("P1")).toBeNull();
+
+    // A built-in view takes the saved view's filters off again.
+    await userEvent.click(canvas.getByRole("button", { name: "All open" }));
+    await view("All open", true);
+    await expect(canvas.queryByRole("button", { name: "Save view" })).toBeNull();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Failed checks" }));
+    await view("Failed checks", true);
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Priority filter" }));
+    await view(/Failed checks.*changed/, false);
+    await userEvent.click(canvas.getByRole("button", { name: "Save view" }));
+    await userEvent.click(await body.findByRole("button", { name: "Update “Failed checks”" }));
+    await view("Failed checks", true);
   },
 };
 

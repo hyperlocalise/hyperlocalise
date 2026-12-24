@@ -34,6 +34,9 @@ import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org
 import { issueSheetImportMenuMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu.messages";
 import { issueSheetSharedMessages as shared } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
 
+import { savedViewsMessages } from "@/components/saved-views/saved-views.messages";
+import { viewToolbarMessages as viewMessages } from "@/components/ui/view-toolbar.messages";
+
 import { e2eUrl, organizationPath } from "../constants";
 import { loginAsIdentity, openPage, useE2eBrowser } from "../fixtures/browser";
 import { openSecondBrowser, shareProjectWithPerson } from "../helpers/access-fixture";
@@ -59,6 +62,7 @@ import {
   linkGroup,
   linkQuery,
   openLinkPicker,
+  openProjectQueries,
   openQueriesPage,
   openQuery,
   queryField,
@@ -75,6 +79,7 @@ import {
   unlinkQuery,
   type Query,
 } from "../helpers/query-fixture";
+import { chooseViewOption, savedView, saveViewAs, saveViewButton } from "../helpers/saved-views";
 import { emulatorAccessToken } from "../helpers/session-cookie";
 import { uiText } from "../helpers/ui-text";
 
@@ -518,6 +523,84 @@ describe("query workflow", () => {
       } finally {
         await second.close();
       }
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.work.find > query.work.find.save > query.work.find.save.change > query.work.find.save.own > query.work.find.save.project
+  it(
+    "is found again with a saved view, which only its owner sees",
+    async () => {
+      const { page, project, add } = await signInWithProject();
+      const teammate = await add("translator", "Noor");
+      const urgent = await addQuery(project, { title: "Cart total is wrong", priority: "P0" });
+      const typo = await addQuery(project, {
+        title: "Menu has a typo",
+        priority: "P0",
+        issueType: "source_mistake",
+      });
+      const later = await addQuery(project, { title: "Footer looks odd", priority: "P2" });
+      const all = [urgent, typo, later];
+      const workspaceQueries = organizationPath(project.organizationSlug, "/issues");
+
+      await openQueriesPage(page, workspaceQueries);
+      await expectListed(page, all, all);
+      expect(await saveViewButton(page).count()).toBe(0);
+
+      await filterQueries(page, filters.priorityLabel, "P0");
+      await expectListed(page, all, [urgent, typo]);
+      await saveViewAs(page, "Urgent");
+      await savedView(page, "Urgent", { open: true }).waitFor(VISIBLE);
+
+      // A built-in view takes its filters off, and a reload still has it.
+      await page.getByRole("button", { name: uiText(filters.viewAllOpen), exact: true }).click();
+      await expectListed(page, all, all);
+      await openQueriesPage(page, workspaceQueries);
+      await savedView(page, "Urgent").click();
+      await expectListed(page, all, [urgent, typo]);
+
+      // Changed filters can go back into the view.
+      await filterQueries(page, filters.typeLabel, uiText(filters.typeSourceMistake));
+      await expectListed(page, all, [typo]);
+      await saveViewButton(page).click();
+      await page
+        .getByRole("button", { name: uiText(viewMessages.updateNamedView, { name: "Urgent" }) })
+        .click();
+      await expectToast(page, uiText(savedViewsMessages.updated, { name: "Urgent" }));
+
+      await chooseViewOption(page, "Urgent", viewMessages.renameView);
+      const nameField = page.getByRole("textbox", {
+        name: uiText(viewMessages.renameSavedView, { name: "Urgent" }),
+      });
+      await nameField.fill("Urgent typos");
+      await nameField.press("Enter");
+      await openQueriesPage(page, workspaceQueries);
+      await savedView(page, "Urgent typos").click();
+      await expectListed(page, all, [typo]);
+
+      const second = await signInBeside(page, teammate);
+      try {
+        await openQueriesPage(second.page, workspaceQueries);
+        await expectListed(second.page, all, all);
+        expect(await savedView(second.page, "Urgent typos").count()).toBe(0);
+      } finally {
+        await second.close();
+      }
+
+      const inProject = await openProjectQueries(page, project);
+      await savedView(page, "Urgent typos").click();
+      await inProject.getByText(typo.title).first().waitFor(VISIBLE);
+      await inProject
+        .getByText(later.title)
+        .first()
+        .waitFor({ ...VISIBLE, state: "hidden" });
+
+      await chooseViewOption(page, "Urgent typos", viewMessages.deleteView);
+      await savedView(page, "Urgent typos").waitFor({ ...VISIBLE, state: "hidden" });
+      await page
+        .getByRole("button", { name: uiText(savedViewsMessages.undo), exact: true })
+        .click();
+      await savedView(page, "Urgent typos").waitFor(VISIBLE);
     },
     TEST_TIMEOUT_MS,
   );

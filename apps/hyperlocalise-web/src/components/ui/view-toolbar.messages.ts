@@ -25,15 +25,73 @@ export const viewToolbarMessages = defineMessages({
     defaultMessage: "Saved views",
     description: "Accessible group label for user-saved view pills in ViewToolbar",
   },
-  saveCurrentView: {
-    id: "piMGvfdjRz",
-    defaultMessage: "Save current view",
-    description: "Button label to save the current filter and display state as a view",
+  saveView: {
+    id: "4PL259BcQd",
+    defaultMessage: "Save view",
+    description: "Button beside a list's views that saves its current filters, search and sort",
   },
   saveCustomViewTitle: {
-    id: "ukPdvdqpSK",
-    defaultMessage: "Save custom view",
-    description: "Popover title when naming a new saved view",
+    id: "znHbCJ9VG8",
+    defaultMessage: "Save these filters as a view",
+    description: "Label of the field that names a new saved view",
+  },
+  saveAsNewView: {
+    id: "RrKZ2VMSbX",
+    defaultMessage: "Or save as a new view",
+    description:
+      "Label of the field that names a new view, below a button that updates the open one",
+  },
+  updateNamedView: {
+    id: "YBPqlzlyY0",
+    defaultMessage: "Update “{name}”",
+    description: "Button that saves the current filters in the saved view with this name",
+  },
+  updateView: {
+    id: "UKa1jl1FkO",
+    defaultMessage: "Update to current filters",
+    description: "Item in a saved view's menu. The view was opened and its filters changed since",
+  },
+  renameView: {
+    id: "XKGRe9xAmf",
+    defaultMessage: "Rename",
+    description: "Item in a saved view's menu that edits its name",
+  },
+  deleteView: {
+    id: "HbGPb7EMJx",
+    defaultMessage: "Delete",
+    description: "Item in a saved view's menu that deletes the view",
+  },
+  savedViewOptions: {
+    id: "XJN8m7kBHO",
+    defaultMessage: "Options for {name}",
+    description: "Accessible label for the menu button on a saved view",
+  },
+  viewChanged: {
+    id: "KBlHjqKbUf",
+    defaultMessage: ", changed",
+    description:
+      "Read by screen readers after a saved view's name when the filters no longer match it",
+  },
+  moreViews: {
+    id: "y+Gw8TOIdr",
+    defaultMessage: "{count, plural, one {# more} other {# more}}",
+    description: "Button that opens a menu with the saved views that don't fit in the bar",
+  },
+  retrySavedViews: {
+    id: "D2WP9pPCQz",
+    defaultMessage: "Saved views didn't load. Try again",
+    description: "Button in place of a list's saved views that loads them again",
+  },
+  replace: {
+    id: "k7FDBAyMeE",
+    defaultMessage: "Replace",
+    description: "Submit button when the new view's name belongs to a view that is saved already",
+  },
+  replacesView: {
+    id: "oD0HApcYK6",
+    defaultMessage: "You already have “{name}”. Saving replaces its filters.",
+    description:
+      "Shown while the name typed for a new view belongs to a view that is saved already",
   },
   viewNamePlaceholder: {
     id: "FcwQn5lqg4",
@@ -44,11 +102,6 @@ export const viewToolbarMessages = defineMessages({
     id: "cwFAFhCI3b",
     defaultMessage: "Save",
     description: "Confirm button to save a custom view",
-  },
-  deleteSavedView: {
-    id: "nGa4Z8ZjA5",
-    defaultMessage: "Delete {name}",
-    description: "Accessible label for removing a saved view",
   },
   renameSavedView: {
     id: "AFInH14Ds8",

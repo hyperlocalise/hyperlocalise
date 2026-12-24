@@ -66,6 +66,12 @@ export type ViewToolbarExtension = {
   onSelectView?: (viewId: string) => void;
   /** New view: saves the current state under a name. */
   onSaveView?: (name: string) => void;
+  /** False while there is nothing to save, which hides the button. Without it, saving always shows. */
+  canSaveView?: () => boolean;
+  /** Saves the current state in one of this extension's views that is `changed`. */
+  onUpdateView?: (viewId: string) => void;
+  /** Set when this extension's saved views didn't load: loads them again. */
+  onRetryViews?: () => void;
   /** Customize view: renames one of this extension's saved views. */
   onRenameView?: (viewId: string, name: string) => void;
   /** Customize view: deletes one of this extension's saved views. */
@@ -176,13 +182,38 @@ export class ViewToolbarStore {
     this.viewOwner(viewId)?.onSelectView?.(viewId);
   }
 
+  private get viewSaver() {
+    return this.extensions.find((extension) => extension.onSaveView);
+  }
+
   get canSaveView(): boolean {
-    return this.extensions.some((extension) => extension.onSaveView);
+    return Boolean(this.viewSaver);
   }
 
   /** Saves through the first extension that saves views. */
   saveView(name: string) {
-    this.extensions.find((extension) => extension.onSaveView)?.onSaveView?.(name);
+    this.viewSaver?.onSaveView?.(name);
+  }
+
+  /** Whether there is something to save now. */
+  get hasViewToSave(): boolean {
+    return this.viewSaver?.canSaveView?.() ?? this.canSaveView;
+  }
+
+  get canUpdateViews(): boolean {
+    return this.extensions.some((extension) => extension.onUpdateView);
+  }
+
+  updateView(viewId: string) {
+    this.viewOwner(viewId)?.onUpdateView?.(viewId);
+  }
+
+  get viewsFailedToLoad(): boolean {
+    return this.extensions.some((extension) => extension.onRetryViews);
+  }
+
+  retryViews() {
+    for (const extension of this.extensions) extension.onRetryViews?.();
   }
 
   get canRenameViews(): boolean {

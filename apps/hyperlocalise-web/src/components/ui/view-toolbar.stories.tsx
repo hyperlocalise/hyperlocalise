@@ -26,7 +26,7 @@ import {
 } from "@phosphor-icons/react";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { Button } from "@/components/ui/button";
@@ -354,6 +354,78 @@ export const Default: Story = {
 /** With filters, saved views and more ways to show the segments. */
 export const ContentEditor: Story = {
   render: () => <ContentEditorStoryDemo />,
+};
+
+/**
+ * People save the filters they use often as a view. **Save view** shows only while there is something
+ * to save. A view that was opened and then changed gets a dot, and can be updated from its menu or
+ * from Save view. After a few, the rest are in a menu. In a feature, `useSavedViews` in
+ * `src/packages/saving-views` gives all these props.
+ */
+export const SavedViews: Story = {
+  render: () => {
+    const [selected, setSelected] = useState("mine");
+    return (
+      <ViewToolbar>
+        <ViewToolbarViews
+          views={[
+            { id: "mine", label: "Mine", kind: "system" },
+            { id: "all", label: "All open", kind: "system" },
+            { id: "s1", label: "Urgent in Japanese", kind: "saved", changed: selected !== "s1" },
+            { id: "s2", label: "Glossary violations", kind: "saved" },
+            { id: "s3", label: "Waiting for a client", kind: "saved" },
+            { id: "s4", label: "QA failures", kind: "saved" },
+            { id: "s5", label: "Checkout", kind: "saved" },
+            { id: "s6", label: "Release 2.4", kind: "saved" },
+            { id: "s7", label: "Source mistakes", kind: "saved" },
+          ]}
+          selectedViewId={selected}
+          onSelectView={setSelected}
+          onSaveView={() => {}}
+          onUpdateSavedView={() => {}}
+          onRenameSavedView={() => {}}
+          onDeleteSavedView={() => {}}
+        />
+      </ViewToolbar>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: "2 more" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: "Release 2.4" }));
+    // A view picked from the menu joins the bar, where it has its own menu.
+    await expect(
+      await canvas.findByRole("button", { name: "Release 2.4", pressed: true }),
+    ).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Options for Release 2.4" }));
+    await userEvent.click(await body.findByRole("menuitem", { name: "Rename" }));
+    const field = await canvas.findByRole("textbox", { name: "Rename Release 2.4" });
+    // Focus stays in the field after the menu has closed.
+    await waitFor(() => expect(body.queryByRole("menu")).toBeNull());
+    await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(canvas.getByRole("button", { name: "Save view" }));
+    const update = await body.findByRole("button", { name: "Update “Urgent in Japanese”" });
+    await waitFor(() => expect(update).toBeVisible());
+    await userEvent.type(body.getByLabelText("Or save as a new view"), "checkout");
+    await expect(await body.findByRole("button", { name: "Replace" })).toBeEnabled();
+  },
+};
+
+/** The saved views didn't load. */
+export const SavedViewsFailed: Story = {
+  render: () => (
+    <ViewToolbar>
+      <ViewToolbarViews
+        views={[{ id: "all", label: "All open", kind: "system" }]}
+        selectedViewId="all"
+        onSelectView={() => {}}
+        onRetrySavedViews={() => {}}
+      />
+    </ViewToolbar>
+  ),
 };
 
 /** `variant="page"` lines the controls up with the content of a padded page. */
