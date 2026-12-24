@@ -6,7 +6,7 @@
 //   with a JSON file for each asked language.
 // - The OAuth sign-in: the page where a person agrees, and the tokens for the code it hands out.
 //   Lokalise is asked for a new access token with the refresh token.
-// - For `hl lokalise`, a person's own API token, project branches and glossary terms.
+// - For `hl lokalise` and `hl sync`, new keys, a person's own API token, project branches and glossary terms.
 //
 // - docker/mock-gateway-e2e answers at the real https://app.lokalise.com and
 //   https://api.lokalise.com, and passes each call on to port 4211. The app has no setting for the
@@ -292,7 +292,44 @@ function translationProblem(project, key, { language_iso: iso, translation }) {
   return null;
 }
 
-/** Saves what it can and lists the keys it refused beside them, with a 200, as Lokalise does. */
+/** Makes keys. Lokalise refuses a name that the project has, and lists it with a 200. */
+function createKeys(project, body, res) {
+  if (!Array.isArray(body.keys)) return lokaliseError(res, 400, "Invalid `keys` parameter");
+  const keys = [];
+  const errors = [];
+  for (const item of body.keys) {
+    const key = {
+      id: nextId++,
+      name: item.key_name,
+      file: "",
+      platform: item.platforms?.[0],
+      plural: item.is_plural ?? false,
+      description: item.description,
+      translations: {},
+    };
+    const translations = item.translations ?? [];
+    const problem = !PLATFORMS.includes(key.platform)
+      ? "Invalid `platforms` parameter"
+      : project.keys.some(({ name }) => name === key.name)
+        ? "This key name is already taken"
+        : translations.map((text) => translationProblem(project, key, text)).find(Boolean);
+    if (problem) {
+      errors.push({ message: problem, code: 400, key_name: perPlatform(key.name) });
+      continue;
+    }
+    for (const { language_iso: iso, translation } of translations) {
+      key.translations[iso] = { text: translation };
+    }
+    project.keys.push(key);
+    keys.push(keyResource(project, key, new URLSearchParams({ include_translations: "1" })));
+  }
+  return send(res, 200, { project_id: project.id, keys, errors });
+}
+
+/**
+ * Saves what it can and lists the keys it refused beside them, with a 200, as Lokalise does. `platforms`
+ * and `key_name` replace what the key has.
+ */
 function updateKeys(project, body, res) {
   if (!Array.isArray(body.keys)) return lokaliseError(res, 400, "Invalid `keys` parameter");
   const keys = [];
@@ -307,6 +344,8 @@ function updateKeys(project, body, res) {
       errors.push({ message: problem, code: 400, key: { key_id: change.key_id } });
       continue;
     }
+    key.platform = change.platforms?.[0] ?? key.platform;
+    key.name = change.key_name ?? key.name;
     for (const item of translations) {
       key.translations[item.language_iso] = {
         text: item.translation,
@@ -531,6 +570,8 @@ function routeProject(account, project, method, path, query, body, res) {
       });
     case "GET /keys":
       return listKeys(project, query, res);
+    case "POST /keys":
+      return createKeys(project, body, res);
     case "PUT /keys":
       return updateKeys(project, body, res);
     case "POST /files/upload":

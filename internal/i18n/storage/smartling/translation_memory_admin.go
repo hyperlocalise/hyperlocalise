@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,9 +13,8 @@ import (
 )
 
 const (
-	translationMemoryListPageLimit    = 100
-	translationMemoryListMaxPages     = 1000
-	translationMemoryEntriesPageLimit = 500
+	translationMemoryListPageLimit = 100
+	translationMemoryListMaxPages  = 1000
 )
 
 // TranslationMemorySummary is one account translation memory.
@@ -66,14 +64,14 @@ type TranslationMemoryImportResult struct {
 	WordCount   int    `json:"wordCount"`
 }
 
-type translationMemoryListItemRaw struct {
-	TranslationMemoryUID  string   `json:"translationMemoryUid"`
-	TranslationMemoryUID2 string   `json:"translationMemoryUID"`
-	UID                   string   `json:"uid"`
-	Name                  string   `json:"name"`
-	Description           string   `json:"description"`
-	SourceLocaleID        string   `json:"sourceLocaleId"`
-	LocaleIDs             []string `json:"localeIds"`
+type memorySearchResult struct {
+	TmUID          string `json:"tmUid"`
+	Name           string `json:"name"`
+	Description    string `json:"description"`
+	SourceLocaleID string `json:"sourceLocaleId"`
+	LocaleSummary  []struct {
+		TranslationLocaleID string `json:"translationLocaleId"`
+	} `json:"localeSummary"`
 }
 
 type translationMemoryImportPayload struct {
@@ -84,19 +82,17 @@ type translationMemoryImportPayload struct {
 }
 
 type graphqlEnvelope struct {
-	Data   json.RawMessage `json:"data"`
+	Data   map[string]json.RawMessage `json:"data"`
 	Errors []struct {
 		Message string `json:"message"`
 	} `json:"errors"`
 }
 
-type createTmGraphQLData struct {
-	CreateTm struct {
-		TmUID          string `json:"tmUid"`
-		Name           string `json:"name"`
-		Description    string `json:"description"`
-		SourceLocaleID string `json:"sourceLocaleId"`
-	} `json:"createTm"`
+type createTmResult struct {
+	TmUID          string `json:"tmUid"`
+	Name           string `json:"name"`
+	Description    string `json:"description"`
+	SourceLocaleID string `json:"sourceLocaleId"`
 }
 
 const createTmGraphQLQuery = `mutation createTm($createTm: CreateTm!) {
@@ -108,26 +104,57 @@ const createTmGraphQLQuery = `mutation createTm($createTm: CreateTm!) {
   }
 }`
 
-// ListTranslationMemories pages GET /translation-memory-api/v2/accounts/{accountUid}/translation-memories.
+const searchTmsGraphQLQuery = `query searchTms($searchTmFilter: SearchTmFilter!) {
+  searchTms(searchTmFilter: $searchTmFilter) {
+    tmUid
+    name
+    description
+    sourceLocaleId
+    localeSummary {
+      translationLocaleId
+    }
+  }
+}`
+
+// ListTranslationMemories pages the Translation Memory GraphQL searchTms query.
 func (c *HTTPClient) ListTranslationMemories(ctx context.Context, in TranslationMemoryListInput) ([]TranslationMemorySummary, error) {
 	accountUID := strings.TrimSpace(in.AccountUID)
 	if accountUID == "" {
 		return nil, fmt.Errorf("smartling tm list: account uid is required")
 	}
 
-	items, err := listItems[translationMemoryListItemRaw](ctx, c, "smartling tm list", tmsapi.SmartlingMemory.Account(accountUID, "translation-memories"),
-		tmsapi.List{Limit: translationMemoryListPageLimit, MaxPages: translationMemoryListMaxPages})
-	if err != nil {
-		return nil, err
-	}
 	query := strings.ToLower(strings.TrimSpace(in.Query))
+	seen := make(map[string]bool)
 	var out []TranslationMemorySummary
-	for _, item := range items {
-		if summary := item.summary(); strings.Contains(strings.ToLower(summary.Name), query) {
-			out = append(out, summary)
+	for page, offset := 0, 0; ; page++ {
+		if page >= translationMemoryListMaxPages {
+			return nil, fmt.Errorf("smartling tm list: pagination exceeded %d pages", translationMemoryListMaxPages)
 		}
+		// Items can be null.
+		var items []*memorySearchResult
+		if err := c.memoryGraphQL(ctx, "smartling tm list", accountUID, "searchTms", searchTmsGraphQLQuery, map[string]any{
+			"searchTmFilter": map[string]any{"first": translationMemoryListPageLimit, "offset": offset, "sortBy": "BY_NAME_ASC"},
+		}, &items); err != nil {
+			return nil, err
+		}
+		// Smartling doesn't say how large a page can be, so only a page with
+		// nothing new is the end.
+		found := false
+		for _, item := range items {
+			if item == nil || seen[item.TmUID] {
+				continue
+			}
+			found = true
+			seen[item.TmUID] = true
+			if summary := item.summary(); strings.Contains(strings.ToLower(summary.Name), query) {
+				out = append(out, summary)
+			}
+		}
+		if !found {
+			return out, nil
+		}
+		offset += len(items)
 	}
-	return out, nil
 }
 
 // CreateTranslationMemory posts the Translation Memory GraphQL createTm mutation.
@@ -154,33 +181,20 @@ func (c *HTTPClient) CreateTranslationMemory(ctx context.Context, in Translation
 		createInput["description"] = description
 	}
 
-	var envelope graphqlEnvelope
-	if _, err := c.api.JSON(ctx, tmsapi.Request{
-		Method: http.MethodPost,
-		Path:   tmsapi.SmartlingMemoryQL.Account(accountUID, "graphql"),
-		JSON:   map[string]any{"query": createTmGraphQLQuery, "variables": map[string]any{"createTm": createInput}},
-	}, &envelope); err != nil {
-		return TranslationMemoryCreateResult{}, fmt.Errorf("smartling tm create: %w", err)
-	}
-	if err := envelope.err("smartling tm create"); err != nil {
+	var created createTmResult
+	if err := c.memoryGraphQL(ctx, "smartling tm create", accountUID, "createTm", createTmGraphQLQuery,
+		map[string]any{"createTm": createInput}, &created); err != nil {
 		return TranslationMemoryCreateResult{}, err
 	}
-	var payload createTmGraphQLData
-	if len(envelope.Data) == 0 || string(envelope.Data) == "null" {
-		return TranslationMemoryCreateResult{}, fmt.Errorf("smartling tm create: empty response data")
-	}
-	if err := json.Unmarshal(envelope.Data, &payload); err != nil {
-		return TranslationMemoryCreateResult{}, fmt.Errorf("smartling tm create: decode response data: %w", err)
-	}
-	tmUID := strings.TrimSpace(payload.CreateTm.TmUID)
+	tmUID := strings.TrimSpace(created.TmUID)
 	if tmUID == "" {
 		return TranslationMemoryCreateResult{}, fmt.Errorf("smartling tm create: missing translation memory uid in response")
 	}
 	return TranslationMemoryCreateResult{
 		TranslationMemoryUID: tmUID,
-		Name:                 strings.TrimSpace(payload.CreateTm.Name),
-		Description:          strings.TrimSpace(payload.CreateTm.Description),
-		SourceLocaleID:       strings.TrimSpace(payload.CreateTm.SourceLocaleID),
+		Name:                 strings.TrimSpace(created.Name),
+		Description:          strings.TrimSpace(created.Description),
+		SourceLocaleID:       strings.TrimSpace(created.SourceLocaleID),
 	}, nil
 }
 
@@ -229,20 +243,17 @@ func (c *HTTPClient) ImportTranslationMemory(ctx context.Context, in Translation
 	}, nil
 }
 
-func (item translationMemoryListItemRaw) summary() TranslationMemorySummary {
-	uid := strings.TrimSpace(item.TranslationMemoryUID)
-	if uid == "" {
-		uid = strings.TrimSpace(item.TranslationMemoryUID2)
-	}
-	if uid == "" {
-		uid = strings.TrimSpace(item.UID)
+func (item memorySearchResult) summary() TranslationMemorySummary {
+	localeIDs := make([]string, 0, len(item.LocaleSummary))
+	for _, locale := range item.LocaleSummary {
+		localeIDs = append(localeIDs, locale.TranslationLocaleID)
 	}
 	return TranslationMemorySummary{
-		TranslationMemoryUID: uid,
+		TranslationMemoryUID: strings.TrimSpace(item.TmUID),
 		Name:                 strings.TrimSpace(item.Name),
 		Description:          strings.TrimSpace(item.Description),
 		SourceLocaleID:       strings.TrimSpace(item.SourceLocaleID),
-		LocaleIDs:            locales.NormalizeList(item.LocaleIDs),
+		LocaleIDs:            locales.NormalizeList(localeIDs),
 	}
 }
 

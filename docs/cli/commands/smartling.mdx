@@ -217,7 +217,7 @@ Pass exactly one of `--file-uri` or `--all`. `--all` lists files (same paging as
 | `glossaries list` / `glossaries create` | `glossary list` / `glossary create` |
 | `glossaries import` | `glossary import` (official CSV/XLSX/TBX; confirm + poll; `--archive-mode`) |
 | TM list / create | `tm list` / `tm create` |
-| TM export | `tm download` (Hyperlocalise CSV/TMX from the entries API) |
+| TM export | `tm download` (Smartling's own TMX file, or Hyperlocalise CSV made from it) |
 | TM TMX import | `tm import` (official `tm-tmx-api`; async accept) |
 
 ## Examples
@@ -346,7 +346,7 @@ hyperlocalise smartling glossary download \
   --output ./brand-terms.tbx
 ```
 
-List, create, and import a translation memory. `tm download` still writes Hyperlocalise CSV or TMX from the entries API:
+List, create, and import a translation memory. `tm download` waits until Smartling has built a TMX file, and writes that file or a Hyperlocalise CSV made from it:
 
 ```bash
 hyperlocalise smartling tm list --account-uid your-account-uid --name product
