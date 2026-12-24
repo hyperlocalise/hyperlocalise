@@ -22,11 +22,7 @@ import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { Language } from "@/components/ui/language";
-import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
-import { List, ListItem } from "@/components/ui/list";
-import { StatusMark, type StatusKind } from "@/components/ui/status-badge";
-import { Text } from "@/components/ui/typography";
+import { ResultList, type ResultLine } from "@/components/ui/result-list";
 import type {
   CatBilingualImportCounts,
   CatBilingualImportHandler,
@@ -43,10 +39,11 @@ import {
   TranslationImportOptions,
 } from "@/packages/importing-translations/translation-import-options";
 
-type ResultLine = { id: string; status: StatusKind; text: string };
-
 /** What the import did, one line for each thing, with the rows it did not save last. */
-function importResultLines(intl: IntlShape, result: CatBilingualImportCounts): ResultLine[] {
+function importResultLines(
+  intl: IntlShape,
+  result: CatBilingualImportCounts,
+): (ResultLine & { text: string })[] {
   const listKeys = (keys: readonly string[], count: number) => {
     const listed = keys.join(", ");
     const more = count - keys.length;
@@ -62,7 +59,7 @@ function importResultLines(intl: IntlShape, result: CatBilingualImportCounts): R
     (result.keptApproved ?? 0);
   const qaMustFix = result.qaMustFix ?? 0;
   const unmatchedOrEmpty = result.skipped - result.tagMismatch - protectedRows - qaMustFix;
-  const lines: ResultLine[] = [
+  const lines: (ResultLine & { text: string })[] = [
     didNothing
       ? { id: "none", status: "problem", text: intl.formatMessage(messages.noneImported) }
       : {
@@ -206,20 +203,7 @@ export function ContentEditorImportDialog({
       onSubmit={() => void importFile()}
     >
       {resultLines ? (
-        <List aria-live="polite">
-          {resultLines.map((line) => (
-            <ListItem key={line.id}>
-              <Row spacing="1u" alignY="start">
-                <Box tagName="span" paddingTop="0.25u">
-                  <StatusMark status={line.status} />
-                </Box>
-                <Text tagName="span" size="small" minWidth="0" breakBehavior="anywhere">
-                  {line.text}
-                </Text>
-              </Row>
-            </ListItem>
-          ))}
-        </List>
+        <ResultList lines={resultLines} />
       ) : (
         <>
           {file ? (

@@ -11,34 +11,14 @@
  * Version 2.0 or later.
  */
 "use client";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
 import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
@@ -61,21 +41,13 @@ import { useIssueListSelection } from "../../../../_components/use-issue-list-se
 import { useIssueListUrlState } from "../../../../_components/use-issue-list-url-state";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { issueSheetPageContentMessages as messages } from "./issue-sheet-page-content.messages";
-import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
 
 import { ProjectPageShell, useProjectPageQuery } from "../../_components/project-page-shell";
 import { IssueSheetCreateIssueDialog } from "./issue-sheet-create-issue-dialog";
+import { IssueSheetCreateColumnDialog } from "./issue-sheet-create-column-dialog";
 import { IssueSheetImportDialog } from "./issue-sheet-import-dialog";
 import { IssueSheetImportMenu } from "./issue-sheet-import-menu";
 import { useRouter } from "next/navigation";
-
-const columnTypeValues = ["text", "long_text", "select", "user"] as const;
-type ColumnTypeValue = (typeof columnTypeValues)[number];
-
-function formString(formData: FormData, key: string, fallback = "") {
-  const value = formData.get(key);
-  return typeof value === "string" ? value : fallback;
-}
 
 function cellString(value: unknown) {
   if (value == null) {
@@ -88,19 +60,6 @@ function cellString(value: unknown) {
     return String(value);
   }
   return JSON.stringify(value) ?? "";
-}
-
-function columnTypeLabel(intl: IntlShape, value: ColumnTypeValue) {
-  switch (value) {
-    case "text":
-      return intl.formatMessage(sharedMessages.columnTypeText);
-    case "long_text":
-      return intl.formatMessage(sharedMessages.columnTypeLongText);
-    case "select":
-      return intl.formatMessage(sharedMessages.columnTypeSelect);
-    case "user":
-      return intl.formatMessage(sharedMessages.columnTypeUserId);
-  }
 }
 
 const viewFormat = issueListViewFormat();
@@ -299,11 +258,12 @@ export function IssueSheetPageContent({
         projectId={projectId}
         onCreated={refresh}
       />
-      <CreateColumnDialog
+      <IssueSheetCreateColumnDialog
         open={columnDialogOpen}
         onOpenChange={setColumnDialogOpen}
         organizationSlug={organizationSlug}
         projectId={projectId}
+        existingKeys={(data?.columns ?? []).map((column) => column.key)}
         onCreated={refresh}
       />
       <IssueSheetImportDialog
@@ -316,143 +276,5 @@ export function IssueSheetPageContent({
         format={importFormat}
       />
     </ProjectPageShell>
-  );
-}
-
-function CreateColumnDialog({
-  open,
-  onOpenChange,
-  organizationSlug,
-  projectId,
-  onCreated,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  organizationSlug: string;
-  projectId: string;
-  onCreated: () => Promise<void>;
-}) {
-  const intl = useIntl();
-  const { client: goSvcClient } = useGoSvcClient();
-  const requestFailed = intl.formatMessage(messages.requestFailed);
-  const [icon, setIcon] = useState<string | null>(null);
-
-  const columnTypeItems = columnTypeValues.map((value) => ({
-    value,
-    label: columnTypeLabel(intl, value),
-  }));
-
-  const createColumn = useMutation({
-    mutationFn: async (formData: FormData) => {
-      const type = formString(formData, "type", "text");
-      const rawOptions = formString(formData, "options");
-      const options = rawOptions
-        .split(",")
-        .map((option) => option.trim())
-        .filter(Boolean)
-        .map((option) => ({ id: option, label: option }));
-      try {
-        return await goSvcClient.issueSheet.columns.create(organizationSlug, projectId, {
-          key: formString(formData, "key"),
-          label: formString(formData, "label"),
-          type,
-          icon,
-          config: type === "select" ? { options } : {},
-        });
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, requestFailed), { cause: error });
-      }
-    },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.columnAdded));
-      onOpenChange(false);
-      setIcon(null);
-      await onCreated();
-    },
-    onError: (error) =>
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.columnCreateFailed),
-      ),
-  });
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    createColumn.mutate(new FormData(event.currentTarget));
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        onOpenChange(nextOpen);
-        if (!nextOpen) {
-          setIcon(null);
-        }
-      }}
-    >
-      <DialogContent>
-        <form onSubmit={submit} className="space-y-4">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.addColumnTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.addColumnDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <Row spacing="1.5u" alignY="start">
-            <Box display="flex" flexSize="fixed" flexDirection="column" alignY="start" spacing="1u">
-              <FieldLabel>
-                <FormattedMessage {...messages.columnIconLabel} />
-              </FieldLabel>
-              <IssueColumnIconPicker value={icon} onChange={setIcon} />
-            </Box>
-            <Field density="compact" width="fill">
-              <FieldLabel htmlFor="issue-sheet-column-label">
-                <FormattedMessage {...messages.columnLabelField} />
-              </FieldLabel>
-              <Input
-                id="issue-sheet-column-label"
-                name="label"
-                placeholder={intl.formatMessage(messages.columnLabelPlaceholder)}
-                required
-              />
-            </Field>
-          </Row>
-          <Input
-            aria-label={intl.formatMessage(messages.columnKeyName)}
-            name="key"
-            placeholder={intl.formatMessage(messages.columnKeyPlaceholder)}
-            required
-          />
-          <Select name="type" defaultValue="text" items={columnTypeItems}>
-            <SelectTrigger
-              aria-label={intl.formatMessage(messages.columnTypePlaceholder)}
-              width="full"
-            >
-              <SelectValue placeholder={intl.formatMessage(messages.columnTypePlaceholder)} />
-            </SelectTrigger>
-            <SelectContent>
-              {columnTypeItems.map((type) => (
-                <SelectItem key={type.value} value={type.value} label={type.label}>
-                  {type.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Input
-            aria-label={intl.formatMessage(messages.columnOptionsName)}
-            name="options"
-            placeholder={intl.formatMessage(messages.columnOptionsPlaceholder)}
-          />
-          <DialogFooter>
-            <Button type="submit" disabled={createColumn.isPending}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.addColumnSubmit} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }
