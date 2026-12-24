@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01DXAkw18uZcj8WfdZEYW1q7",
+  "agent_id": "a8d97538f097f7853",
+  "subagent_type": "general-purpose",
+  "task_description": "TM projects, settings, analysis, provider access",
+  "token_usage": {
+    "input_tokens": 334,
+    "cache_creation_tokens": 1603413,
+    "cache_read_tokens": 37393053,
+    "output_tokens": 293718,
+    "api_call_count": 161
+  },
+  "started_at": "2026-12-24T23:43:51.370061+11:00",
+  "completed_at": "2026-12-25T01:05:06.584396+11:00"
+}
