@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,7 @@ export function StoryblokConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client, loading: sessionLoading } = useGoSvcClient();
   const displayNameId = useId();
@@ -119,6 +121,7 @@ export function StoryblokConnectionPanel({
   }, [connection]);
 
   const discoverMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (input: { spaceId?: string }) => {
       const trimmedToken = accessToken.trim();
       try {
@@ -143,13 +146,12 @@ export function StoryblokConnectionPanel({
       }
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.discoverFailed),
-      );
+      failure.show(intl.formatMessage(messages.discoverFailed), error);
     },
   });
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const token = accessToken.trim();
       if (!connection && !token) {
@@ -197,11 +199,12 @@ export function StoryblokConnectionPanel({
       toast.success(intl.formatMessage(messages.saveSuccess));
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
+      failure.show(intl.formatMessage(messages.saveFailed), error);
     },
   });
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       if (!connection) {
         return;
@@ -221,9 +224,7 @@ export function StoryblokConnectionPanel({
       toast.success(intl.formatMessage(messages.deleteSuccess));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.deleteFailed),
-      );
+      failure.show(intl.formatMessage(messages.deleteFailed), error);
     },
   });
 
@@ -239,7 +240,13 @@ export function StoryblokConnectionPanel({
   return (
     <CollapsibleIntegrationRow
       name={providerName}
-      description={summary?.detail ?? ""}
+      description={
+        connectionsQuery.isError
+          ? intl.formatMessage(messages.fetchConnectionsFailed)
+          : (summary?.detail ?? "")
+      }
+      loadFailed={connectionsQuery.isError}
+      failure={failure.notice}
       icon={
         summary?.logoSrc ? (
           <IntegrationLogo src={summary.logoSrc} muted={!isConnected} />

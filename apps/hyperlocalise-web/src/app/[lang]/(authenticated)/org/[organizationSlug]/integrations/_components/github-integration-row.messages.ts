@@ -244,6 +244,27 @@ export const githubIntegrationRowMessages = defineMessages({
     id: "JUd9Wc4aKV",
     description: "Count of further projects that link a GitHub repository, after the first three",
   },
+  connectFailed: {
+    defaultMessage: "Couldn't connect GitHub",
+    id: "oxrf7aOEyV",
+    description: "Title of the message shown when connecting GitHub failed",
+  },
+  refreshFailed: {
+    defaultMessage: "Couldn't refresh the repository list",
+    id: "xTE7JAPY+f",
+    description:
+      "Title of the message shown when refreshing the list of GitHub repositories failed",
+  },
+  updateFailed: {
+    defaultMessage: "Couldn't change which repositories are on",
+    id: "+RxMpuUILf",
+    description: "Title of the message shown when turning GitHub repositories on or off failed",
+  },
+  disconnectFailed: {
+    defaultMessage: "Couldn't disconnect GitHub",
+    id: "1Y7sBApi/0",
+    description: "Title of the message shown when disconnecting GitHub failed",
+  },
 });
 
 const GITHUB_CONNECT_ERROR_MESSAGES: Record<string, MessageDescriptor> = {

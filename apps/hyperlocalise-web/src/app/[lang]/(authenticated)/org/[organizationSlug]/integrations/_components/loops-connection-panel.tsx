@@ -18,6 +18,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -45,6 +46,7 @@ export function LoopsConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const apiKeyFieldId = useId();
@@ -59,6 +61,7 @@ export function LoopsConnectionPanel({
   const apiKeyLast4 = statusQuery.data?.apiKeyLast4 ?? null;
 
   const disconnect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         await goSvcClient.pipes.disconnect(organizationSlug, LOOPS_PIPES_SLUG);
@@ -75,15 +78,12 @@ export function LoopsConnectionPanel({
       toast.success(intl.formatMessage(loopsConnectionPanelMessages.disconnectedToast));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(loopsConnectionPanelMessages.disconnectFailed),
-      );
+      failure.show(intl.formatMessage(loopsConnectionPanelMessages.disconnectFailed), error);
     },
   });
 
   const saveConnection = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: { secret?: string }) => {
       try {
         await goSvcClient.marketing.saveSettings(organizationSlug, LOOPS_PIPES_SLUG, payload);
@@ -101,11 +101,7 @@ export function LoopsConnectionPanel({
       toast.success(intl.formatMessage(loopsConnectionPanelMessages.savedToast));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(loopsConnectionPanelMessages.saveFailed),
-      );
+      failure.show(intl.formatMessage(loopsConnectionPanelMessages.saveFailed), error);
     },
   });
 
@@ -123,6 +119,8 @@ export function LoopsConnectionPanel({
             ? intl.formatMessage(pipesConnectionPanelMessages.reconnectHint, { providerName })
             : (summary?.detail ?? "")
       }
+      loadFailed={statusQuery.isError}
+      failure={failure.notice}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/loops-logo.png"} />}
       isConnected={isConnected}
       userIsAdmin={userCanManage}

@@ -17,6 +17,8 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { siZendesk } from "simple-icons";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
+
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -91,6 +93,7 @@ export function ZendeskConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
   /** The connection in the form, or "new". */
@@ -111,6 +114,7 @@ export function ZendeskConnectionPanel({
   const connections = connectionsQuery.data ?? [];
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       const response = await connectionsApi[":connectionId"].$delete({
         param: { organizationSlug, connectionId },
@@ -124,7 +128,7 @@ export function ZendeskConnectionPanel({
       toast.success(intl.formatMessage(messages.deleteSucceeded));
       await queryClient.invalidateQueries({ queryKey });
     },
-    onError: () => toast.error(intl.formatMessage(messages.deleteFailed)),
+    onError: () => failure.show(intl.formatMessage(messages.deleteFailed)),
   });
 
   const formTarget =
@@ -134,6 +138,7 @@ export function ZendeskConnectionPanel({
     <CollapsibleIntegrationRow
       name={summary?.name ?? ""}
       description={summary?.detail ?? ""}
+      failure={failure.notice}
       icon={<SimpleBrandIcon icon={siZendesk} colored={connections.length > 0} />}
       isConnected={connections.length > 0}
       userIsAdmin={!disabled}
@@ -249,6 +254,7 @@ function ZendeskConnectionForm({
   onCancel?: () => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const formId = useId();
   const [form, setForm] = useState<ConnectionForm>(
     connection
@@ -267,6 +273,7 @@ function ZendeskConnectionForm({
   const secretRequired = !connection || form.clientId.trim() !== connection.clientId;
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const displayName = form.displayName.trim() || "Zendesk";
       const credentials = {
@@ -298,7 +305,7 @@ function ZendeskConnectionForm({
       toast.success(intl.formatMessage(messages.saveSucceeded));
       await onSaved();
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   const complete =
@@ -364,6 +371,7 @@ function ZendeskConnectionForm({
             <FormattedMessage {...messages.save} />
           </Button>
         </Row>
+        {failure.notice}
       </Rows>
     </form>
   );

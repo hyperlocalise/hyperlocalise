@@ -25,11 +25,10 @@ const mocks = vi.hoisted(() => ({
   authorizeUrl: vi.fn(),
   disconnect: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -106,7 +105,7 @@ describe("MailchimpConnectionPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Connect" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't start Mailchimp authorization."),
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't start Mailchimp authorization"),
     );
   });
 
@@ -120,9 +119,9 @@ describe("MailchimpConnectionPanel", () => {
   });
 
   it.each([
-    [true, "toastSuccess", "Mailchimp disconnected."],
-    [false, "toastError", "Couldn't disconnect Mailchimp."],
-  ] as const)("reports a disconnect (worked: %s)", async (worked, toast, text) => {
+    [true, "Mailchimp disconnected."],
+    [false, "Couldn't disconnect Mailchimp"],
+  ] as const)("reports a disconnect (worked: %s)", async (worked, text) => {
     answer({ connected: true });
     if (worked) {
       mocks.disconnect.mockResolvedValue(undefined);
@@ -134,7 +133,11 @@ describe("MailchimpConnectionPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Manage" }));
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
 
-    await waitFor(() => expect(mocks[toast]).toHaveBeenCalledWith(text));
+    if (worked) {
+      await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith(text));
+    } else {
+      expect(await screen.findByRole("alert")).toHaveTextContent(text);
+    }
     expect(mocks.disconnect).toHaveBeenCalledWith("acme", "mailchimp");
   });
 

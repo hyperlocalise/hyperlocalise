@@ -16,8 +16,8 @@
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Button } from "@/components/ui/button";
@@ -56,6 +56,7 @@ export function GoogleDriveFolderManagement({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client, loading: sessionLoading } = useGoSvcClient();
   const [showTranslations, setShowTranslations] = useState(false);
@@ -153,17 +154,14 @@ export function GoogleDriveFolderManagement({
   });
 
   const removeFolder = useMutation({
+    onMutate: failure.clear,
     mutationFn: (folderRecordId: string) =>
       client.googleDrive.deleteFolder(organizationSlug, folderRecordId),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ["google-drive-folders", organizationSlug] }),
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(
-          error,
-          intl.formatMessage(googleDriveFolderManagementMessages.browseFailed),
-        ),
-      );
+      const title = intl.formatMessage(googleDriveFolderManagementMessages.removeFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -267,6 +265,7 @@ export function GoogleDriveFolderManagement({
               </Rows>
             </ScrollArea>
           )}
+          {failure.notice}
         </Rows>
       </Column>
     </Columns>

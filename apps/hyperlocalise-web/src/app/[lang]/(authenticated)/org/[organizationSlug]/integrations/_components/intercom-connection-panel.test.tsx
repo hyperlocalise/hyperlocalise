@@ -34,13 +34,11 @@ const mocks = vi.hoisted(() => ({
   disconnectDelete: vi.fn(),
   helpCentersGet: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
   toast: {
     success: (...args: unknown[]) => mocks.toastSuccess(...args),
-    error: (...args: unknown[]) => mocks.toastError(...args),
   },
 }));
 
@@ -101,7 +99,6 @@ describe("IntercomConnectionPanel", () => {
       ],
     });
     mocks.toastSuccess.mockReset();
-    mocks.toastError.mockReset();
     window.location.href = "http://localhost/";
   });
 

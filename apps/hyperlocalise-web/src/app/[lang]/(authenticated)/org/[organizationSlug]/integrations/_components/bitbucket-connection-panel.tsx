@@ -18,6 +18,7 @@ import { siBitbucket } from "simple-icons";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
@@ -93,6 +94,7 @@ export function BitbucketConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
@@ -111,6 +113,7 @@ export function BitbucketConnectionPanel({
   }, [organizationSlug, queryClient]);
 
   const connect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const body = await goSvcClient.devTools
         .bitbucketAuthorizeUrl(organizationSlug)
@@ -128,7 +131,7 @@ export function BitbucketConnectionPanel({
       }
       const popup = openSignInWindow(url);
       if (!popup) {
-        toast.error(intl.formatMessage(messages.popupBlocked));
+        failure.show(intl.formatMessage(messages.popupBlocked));
         return;
       }
       signInWindowRef.current = popup;
@@ -136,13 +139,12 @@ export function BitbucketConnectionPanel({
     onError: (error) => {
       signInWindowRef.current?.close();
       signInWindowRef.current = null;
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.connectFailed),
-      );
+      failure.show(intl.formatMessage(messages.connectFailed), error);
     },
   });
 
   const disconnect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         await goSvcClient.devTools.disconnectBitbucket(organizationSlug);
@@ -156,9 +158,7 @@ export function BitbucketConnectionPanel({
       toast.success(intl.formatMessage(messages.disconnectedToast));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.disconnectFailed),
-      );
+      failure.show(intl.formatMessage(messages.disconnectFailed), error);
     },
   });
 
@@ -204,12 +204,12 @@ export function BitbucketConnectionPanel({
     // Opened on the click itself, so the browser doesn't block it while the address loads.
     const popup = openSignInWindow("about:blank");
     if (!popup) {
-      toast.error(intl.formatMessage(messages.popupBlocked));
+      failure.show(intl.formatMessage(messages.popupBlocked));
       return;
     }
     signInWindowRef.current = popup;
     connect.mutate();
-  }, [connect, intl]);
+  }, [connect, failure, intl]);
 
   const description = statusQuery.isError
     ? intl.formatMessage(messages.loadError)
@@ -228,6 +228,8 @@ export function BitbucketConnectionPanel({
     <IntegrationRow
       name={intl.formatMessage(messages.name)}
       description={description}
+      loadFailed={statusQuery.isError}
+      failure={failure.notice}
       icon={<SimpleBrandIcon icon={siBitbucket} colored={isConnected} />}
       action={action}
       expanded={expanded}

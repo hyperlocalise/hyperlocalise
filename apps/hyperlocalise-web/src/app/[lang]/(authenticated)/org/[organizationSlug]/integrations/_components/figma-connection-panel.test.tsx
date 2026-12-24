@@ -31,11 +31,10 @@ const mocks = vi.hoisted(() => ({
   regenerateFigmaConnectionToken: vi.fn(),
   listApiKeys: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -105,11 +104,17 @@ describe("FigmaConnectionPanel", () => {
     expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
   });
 
+  it("says when connections do not load", async () => {
+    mocks.listFigmaConnections.mockRejectedValue(new Error("down"));
+    renderWithProviders(<FigmaConnectionPanel organizationSlug="acme" />);
+    expect(await screen.findByText("Couldn't load Figma connections.")).toBeInTheDocument();
+  });
+
   it("asks for a key before saving", async () => {
     await openPanel("Connect");
     await userEvent.click(await screen.findByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith("Choose an API key."));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Choose an API key."));
     expect(mocks.createFigmaConnection).not.toHaveBeenCalled();
   });
 
@@ -143,7 +148,9 @@ describe("FigmaConnectionPanel", () => {
     await chooseKeyAndSave();
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("API key was not found for this workspace."),
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "API key was not found for this workspace.",
+      ),
     );
   });
 

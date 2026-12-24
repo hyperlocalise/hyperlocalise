@@ -28,11 +28,10 @@ const mocks = vi.hoisted(() => ({
   getEmailAgent: vi.fn(),
   updateEmailAgent: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -123,7 +122,7 @@ describe("EmailIntegrationRow", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Connect" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't update the email agent"),
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't update the email agent"),
     );
   });
 

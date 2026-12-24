@@ -18,6 +18,7 @@ import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -50,6 +51,7 @@ export function IntercomConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
@@ -87,6 +89,7 @@ export function IntercomConnectionPanel({
   const restEndpoint = detailsQuery.data?.restEndpoint ?? null;
 
   const connect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       let url = "";
       try {
@@ -107,15 +110,15 @@ export function IntercomConnectionPanel({
       window.location.href = url;
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(intercomConnectionPanelMessages.authorizeUrlFailedToast),
+      failure.show(
+        intl.formatMessage(intercomConnectionPanelMessages.authorizeUrlFailedToast),
+        error,
       );
     },
   });
 
   const disconnect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         await goSvcClient.pipes.disconnect(organizationSlug, INTERCOM_PIPES_SLUG);
@@ -131,11 +134,7 @@ export function IntercomConnectionPanel({
       toast.success(intl.formatMessage(intercomConnectionPanelMessages.disconnectedToast));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(intercomConnectionPanelMessages.disconnectFailed),
-      );
+      failure.show(intl.formatMessage(intercomConnectionPanelMessages.disconnectFailed), error);
     },
   });
 
@@ -154,6 +153,8 @@ export function IntercomConnectionPanel({
     <IntegrationRow
       name={providerName}
       description={description}
+      loadFailed={statusQuery.isError}
+      failure={failure.notice}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/intercom-logo.svg"} />}
       iconMuted={!isConnected}
       action={action}

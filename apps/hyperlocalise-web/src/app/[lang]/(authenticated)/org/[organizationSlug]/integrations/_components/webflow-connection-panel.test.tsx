@@ -32,11 +32,10 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -211,7 +210,9 @@ describe("WebflowConnectionPanel", () => {
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Test token" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't find Webflow sites for this token."),
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Couldn't find Webflow sites for this token",
+      ),
     );
   });
 
@@ -241,7 +242,7 @@ describe("WebflowConnectionPanel", () => {
     );
     await connectWithToken();
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
+      expect(screen.getByRole("alert")).toHaveTextContent(
         "Missing cms:read scope. Add CMS read access to the site token.",
       ),
     );
@@ -250,14 +251,14 @@ describe("WebflowConnectionPanel", () => {
   it("shows the plan limit in the server's words", async () => {
     mocks.create.mockRejectedValue(limitReached);
     await connectWithToken();
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(limitReached.message));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(limitReached.message));
   });
 
   it("shows its own message when saving fails without one", async () => {
     mocks.create.mockRejectedValue(noMessage);
     await connectWithToken();
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't save the Webflow connection."),
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't save the Webflow connection"),
     );
   });
 
@@ -275,7 +276,7 @@ describe("WebflowConnectionPanel", () => {
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't remove the Webflow connection."),
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't remove the Webflow connection"),
     );
   });
 });

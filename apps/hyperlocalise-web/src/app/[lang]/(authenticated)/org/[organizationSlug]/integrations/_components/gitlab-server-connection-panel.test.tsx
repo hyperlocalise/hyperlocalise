@@ -27,13 +27,11 @@ const mocks = vi.hoisted(() => ({
   defaultPost: vi.fn(),
   egressOrg: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
   toast: {
     success: (...args: unknown[]) => mocks.toastSuccess(...args),
-    error: (...args: unknown[]) => mocks.toastError(...args),
   },
 }));
 
@@ -251,7 +249,7 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Check and save" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("The server refused this token."),
+      expect(screen.getByRole("alert")).toHaveTextContent("The server refused this token."),
     );
     expect(screen.getByLabelText("Access token")).toHaveProperty("value", "glpat-bad");
   });
@@ -522,7 +520,7 @@ describe("GitLabServerConnectionPanel", () => {
     await waitFor(() =>
       expect(mocks.toastSuccess).toHaveBeenCalledWith("GitLab connection removed."),
     );
-    expect(mocks.toastError).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows the server's reason when removing fails", async () => {
@@ -536,7 +534,7 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.click(within(website).getByRole("button", { name: "Remove" }));
     fireEvent.click(within(website).getByRole("button", { name: "Remove connection" }));
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith("Still in use."));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Still in use."));
   });
 
   it("stops live checks still running when the row is closed", async () => {

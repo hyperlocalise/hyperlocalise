@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -122,6 +123,7 @@ export function McpServerConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const connectionsQuery = useMcpServerConnections(organizationSlug);
   const [expanded, setExpanded] = useState(false);
@@ -131,6 +133,7 @@ export function McpServerConnectionPanel({
   const [addedConnectionId, setAddedConnectionId] = useState<string | null>(null);
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (payload: McpServerConnectionForm) => {
       const headersResult = parseHeadersJson(payload.headersJson);
       if (!headersResult.ok) {
@@ -171,11 +174,12 @@ export function McpServerConnectionPanel({
       });
     },
     onError: (error: Error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(mcpServerConnectionPanelMessages.saveFailed), error);
     },
   });
 
   const deleteMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connectionId: string) => {
       const response = await api.api.orgs[":organizationSlug"]["mcp-server-connections"][
         ":connectionId"
@@ -193,7 +197,7 @@ export function McpServerConnectionPanel({
       });
     },
     onError: (error: Error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(mcpServerConnectionPanelMessages.deleteFailed), error);
     },
   });
 
@@ -216,7 +220,13 @@ export function McpServerConnectionPanel({
   return (
     <CollapsibleIntegrationRow
       name={intl.formatMessage(mcpServerConnectionPanelMessages.rowName)}
-      description={intl.formatMessage(mcpServerConnectionPanelMessages.rowDescription)}
+      description={
+        connectionsQuery.isError
+          ? intl.formatMessage(mcpServerConnectionPanelMessages.fetchFailed)
+          : intl.formatMessage(mcpServerConnectionPanelMessages.rowDescription)
+      }
+      loadFailed={connectionsQuery.isError}
+      failure={failure.notice}
       icon={<CodeIcon className="size-5" />}
       isConnected={isConnected}
       userIsAdmin={!disabled}
