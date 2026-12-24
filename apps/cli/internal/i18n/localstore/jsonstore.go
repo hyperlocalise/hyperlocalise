@@ -89,6 +89,7 @@ func (s *JSONStore) readSnapshot(_ context.Context, req syncsvc.LocalReadRequest
 			if meta, ok := metaMap[entryMetaID(key, "")]; ok {
 				entry.Provenance = meta.Provenance
 				entry.Remote = meta.Remote
+				entry.SyncedHash = meta.SyncedHash
 			}
 			if strings.TrimSpace(entry.Provenance.Origin) == "" {
 				entry.Provenance.Origin = storage.OriginUnknown
@@ -157,6 +158,7 @@ func (s *JSONStore) ApplyPull(_ context.Context, plan syncsvc.ApplyPullPlan) (sy
 			metaMap[entryMetaID(entry.Key, entry.Context)] = entryMeta{
 				Provenance: entry.Provenance,
 				Remote:     entry.Remote,
+				SyncedHash: syncsvc.SyncedHash(entry.Value),
 			}
 			applied = append(applied, entry.ID())
 		}
@@ -170,6 +172,47 @@ func (s *JSONStore) ApplyPull(_ context.Context, plan syncsvc.ApplyPullPlan) (sy
 	}
 
 	return syncsvc.ApplyResult{Applied: applied}, nil
+}
+
+// RecordSynced notes in the sidecar that the TMS has these entries. It leaves the locale files alone,
+// and writes no sidecar that already says so.
+func (s *JSONStore) RecordSynced(_ context.Context, entries []storage.Entry) error {
+	byLocale := make(map[string][]storage.Entry)
+	for _, entry := range entries {
+		byLocale[entry.Locale] = append(byLocale[entry.Locale], entry)
+	}
+
+	for locale, entries := range byLocale {
+		path, err := s.localePath(locale)
+		if err != nil {
+			return fmt.Errorf("resolve locale path for %q: %w", locale, err)
+		}
+		metaPath := metaPathFor(path)
+		metaMap, err := readLocaleMeta(metaPath)
+		if err != nil {
+			return fmt.Errorf("read locale metadata %q: %w", metaPath, err)
+		}
+
+		changed := false
+		for _, entry := range entries {
+			id := entryMetaID(entry.Key, entry.Context)
+			meta := metaMap[id]
+			hash := syncsvc.SyncedHash(entry.Value)
+			if meta.SyncedHash == hash {
+				continue
+			}
+			meta.SyncedHash = hash
+			metaMap[id] = meta
+			changed = true
+		}
+		if !changed {
+			continue
+		}
+		if err := writeJSONAtomic(metaPath, metaMap); err != nil {
+			return fmt.Errorf("write locale metadata %q: %w", metaPath, err)
+		}
+	}
+	return nil
 }
 
 func (s *JSONStore) localePath(locale string) (string, error) {
@@ -265,8 +308,10 @@ func validateFlatJSONPlan(plan syncsvc.ApplyPullPlan) error {
 }
 
 type entryMeta struct {
-	Provenance storage.EntryProvenance `json:"provenance,omitempty"`
-	Remote     storage.RemoteMeta      `json:"remote,omitempty"`
+	Provenance storage.EntryProvenance `json:"provenance,omitzero"`
+	Remote     storage.RemoteMeta      `json:"remote,omitzero"`
+	// SyncedHash tells a later sync which side changed a text since then.
+	SyncedHash string `json:"synced_hash,omitempty"`
 }
 
 func readLocaleValues(path string) (map[string]string, error) {

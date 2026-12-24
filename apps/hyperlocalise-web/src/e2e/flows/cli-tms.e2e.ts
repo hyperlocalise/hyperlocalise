@@ -465,4 +465,40 @@ describe("hl with another translation tool", () => {
       expect(await french()).toEqual({ help: "Aide", title: "Panier", pay: "Payer" });
     });
   });
+
+  // @journey dev.tms.others
+  it("brings the changes of the team at POEditor back, and keeps the person's own", async () => {
+    const poeditor = await createPoeditorForHl();
+    const files = {
+      [CONFIG]: hlConfig({
+        targets: ["fr"],
+        files: [{ from: "lang/en-US.json", to: "lang/{{target}}.json" }],
+        storage: { adapter: "poeditor", config: { projectID: poeditor.projectId } },
+      }),
+      "lang/en-US.json": json({ title: "Your cart", pay: "Pay now" }),
+      "lang/fr.json": json({ title: "Panier", pay: "Payer" }),
+    };
+    await inFolder(files, poeditor.env, async (folder) => {
+      const pull = ["sync", "pull"];
+      const french = () => readJson(folder, "lang/fr.json");
+      await runHl(folder, ["sync", "push"]);
+
+      await poeditor.translate("title", "Votre panier");
+      expect(await runHl(folder, pull)).toContain("updates=1");
+      expect(await french()).toEqual({ title: "Votre panier", pay: "Payer" });
+
+      // The same string again, after a pull. An old text here doesn't replace the new one there.
+      await poeditor.translate("title", "Mon panier");
+      await runHlRefused(folder, ["sync", "push", "--fail-on-conflict"], "conflicts detected: 1");
+      expect(await runHl(folder, pull)).toContain("updates=1");
+      expect(await french()).toEqual({ title: "Mon panier", pay: "Payer" });
+
+      // Both sides changed the string, so the person has to decide.
+      await folder.write("lang/fr.json", json({ title: "Mon panier", pay: "Régler" }));
+      await poeditor.translate("pay", "Payer maintenant");
+      expect(await runHl(folder, pull)).toContain("updates=0");
+      expect(await french()).toEqual({ title: "Mon panier", pay: "Régler" });
+      await runHlRefused(folder, [...pull, "--fail-on-conflict"], "conflicts detected: 1");
+    });
+  });
 });

@@ -162,10 +162,6 @@
               "who": "Developer",
               "bugs": [
                 {
-                  "ticket": "HL-2415",
-                  "title": "A pull never brings a team's changed translations"
-                },
-                {
                   "ticket": "HL-2416",
                   "title": "LILT sync calls addresses that LILT doesn't document"
                 }

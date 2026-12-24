@@ -3,9 +3,25 @@ title: "Conflict handling"
 description: "Understand sync pull and push conflicts in Hyperlocalise CLI and pick a safe way to resolve them without losing translations."
 ---
 
+These rules are for [TMS entry sync](/cli/commands/sync-pull#tms-entry-sync).
+
+## How sync decides which text wins
+
+After a push or a pull, the sidecar file (for example `fr.meta.json`) keeps a hash of each text that both sides then had. The next sync compares both sides with it:
+
+| Changed since the last sync | `sync pull` | `sync push` |
+| --- | --- | --- |
+| Only in the TMS | Updates the local file | Conflict `remote_changed_since_sync`. Pull first |
+| Only in the local file | Conflict. The local text stays | Sends the text, unless it is a draft or its origin is unknown |
+| On both sides | Conflict. The local text stays | Conflict `remote_changed_since_sync` |
+
+Commit the sidecar files with your locale files. Without them, for example when CI pushes and you pull on your computer, sync can't tell which side changed. It then reports `unknown_provenance_mismatch` or `curated_value_mismatch`, and keeps the local text.
+
+Releases up to v1.21.0 don't keep this hash. There, a pull brings only strings that have no local translation, and AI drafts with `--apply-curated-over-draft`. After you upgrade, run `sync pull` once to record the texts that are the same on both sides, and settle each conflict that is left by hand.
+
 ## Pull conflicts
 
-Typical case: local curated value differs from remote value.
+Typical case: the local text and the TMS have both changed since the last sync.
 
 Safe resolution:
 
@@ -16,7 +32,7 @@ Safe resolution:
 
 ## Push conflicts
 
-Typical case: local draft differs from remote curated value.
+Typical cases: the team changed a text in the TMS after your last sync, or a local draft differs from the remote curated value.
 
 Safe resolution:
 
