@@ -50,6 +50,11 @@ func (p marketingProvider) failure(status int, code, message string) error {
 	return pipesFailure(status, p.codePrefix+"_"+code, message)
 }
 
+// reconnect answers a member whose connection no longer works.
+func (p marketingProvider) reconnect() error {
+	return p.failure(p.connectStatus, "pipes_needs_reauthorization", "Reconnect "+p.name+" in Integrations, then try again.")
+}
+
 // connectionFailure names the provider in a failure to read the member's connection.
 func (p marketingProvider) connectionFailure(err error) error {
 	var failure *pipesError
@@ -60,7 +65,7 @@ func (p marketingProvider) connectionFailure(err error) error {
 	case "pipes_not_connected":
 		return p.failure(p.connectStatus, "not_connected", "Connect "+p.name+" in Integrations before using it.")
 	case "pipes_needs_reauthorization":
-		return p.failure(p.connectStatus, "pipes_needs_reauthorization", "Reconnect "+p.name+" in Integrations, then try again.")
+		return p.reconnect()
 	case "pipes_unavailable":
 		return p.failure(http.StatusServiceUnavailable, "pipes_unavailable", p.name+" isn't available right now. Contact support if this continues.")
 	default:
@@ -78,6 +83,8 @@ func (p marketingProvider) listFailure(ctx context.Context, list string, err err
 			return mailchimpCredentialsInvalid()
 		case brazeProvider.slug, iterableProvider.slug:
 			return p.failure(http.StatusBadRequest, "credentials_invalid", p.name+" rejected the saved API key. Check the key and its permissions in Integrations.")
+		case hubspotProvider.slug:
+			return p.reconnect()
 		}
 	}
 	code := "temporarily_unavailable"
