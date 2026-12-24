@@ -174,6 +174,8 @@ const meta = {
   title: "App/Automations/Editor",
   component: WorkspaceAutomationEditorStory,
   parameters: {
+    // The automation editor without its page, which brings the title.
+    pageText: { disable: true },
     layout: "fullscreen",
     msw: {
       handlers: automationEditorMswHandlers,

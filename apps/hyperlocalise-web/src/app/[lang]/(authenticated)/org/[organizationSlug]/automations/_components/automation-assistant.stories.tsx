@@ -227,6 +227,8 @@ const meta = {
   title: "App/Automations/Assistant",
   component: AssistantStory,
   parameters: {
+    // The automation editor without its page, which brings the title.
+    pageText: { disable: true },
     layout: "fullscreen",
     msw: {
       handlers: automationEditorMswHandlers,
