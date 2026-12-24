@@ -140,7 +140,8 @@ describe("TranslationMemoriesPageContent", () => {
       vi.fn(async () => new Response(null, { status: 500 })),
     );
     renderPage("?create=1");
-    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(await screen.findByRole("button", { name: "Import from a file instead" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create a memory from a file" });
     const input = dialog.querySelector<HTMLInputElement>('input[type="file"]')!;
     fireEvent.change(input, {
       target: { files: [new File(["en-US,fr-FR,Save,Enregistrer"], "product.csv")] },

@@ -58,13 +58,14 @@ export function tmMatchBand(matchPercent: number): TmMatchBand {
  * Matches come best first.
  */
 export function bestInlineTmMatch<
-  T extends { matchPercent: number; matchKind?: ContentEditorTmMatchKind },
+  T extends { matchPercent: number; matchKind?: ContentEditorTmMatchKind; matchLocale?: string },
 >(matches: readonly T[] | undefined): T | undefined {
   const best = matches?.[0];
   if (!best) {
     return undefined;
   }
-  if (best.matchKind === "fuzzy") {
+  // A match borrowed from another language needs a look, and the Details panel names the language.
+  if (best.matchKind === "fuzzy" || best.matchLocale !== undefined) {
     return undefined;
   }
   // The grid applies it in one click, so leave out anything the Details panel would confirm first.

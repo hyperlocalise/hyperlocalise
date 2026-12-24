@@ -27,27 +27,29 @@ describe("TranslationMemoryDetailStore", () => {
 
     store.openAddEntry();
     store.patchEntryForm({ sourceText: "Hello", targetText: "Bonjour", sourceLocale: "en-US" });
-    expect(store.addEntryOpen).toBe(true);
+    expect(store.dialog).toBe("add-entry");
     // No target language is chosen for the user.
     expect(store.canSubmitEntry).toBe(false);
     store.patchEntryForm({ targetLocale: "fr-FR" });
     expect(store.canSubmitEntry).toBe(true);
 
-    store.setAddEntryOpen(false);
-    expect(store.addEntryOpen).toBe(false);
+    store.closeDialog("add-entry");
+    expect(store.dialog).toBeNull();
     expect(store.entryForm).toEqual(emptyTmEntryForm());
     expect(store.canSubmitEntry).toBe(false);
   });
 
-  it("clears the selected project after a successful attach", () => {
+  it("has one dialog open at a time, and closes only the one that asks", () => {
     const store = new TranslationMemoryDetailStore();
-    store.setProjectsOpen(true);
-    store.setSelectedProjectId("proj_docs");
+    store.openDialog("details");
+    store.openDialog("delete");
+    expect(store.dialog).toBe("delete");
 
-    expect(store.selectedProjectId).toBe("proj_docs");
-    store.clearSelectedProject();
-    expect(store.selectedProjectId).toBe("");
-    expect(store.projectsOpen).toBe(true);
+    // A save in the first dialog that finishes late does not close the second.
+    store.closeDialog("details");
+    expect(store.dialog).toBe("delete");
+    store.closeDialog("delete");
+    expect(store.dialog).toBeNull();
   });
 
   it("toggles explorer selection and replaces it with the visible page", () => {
