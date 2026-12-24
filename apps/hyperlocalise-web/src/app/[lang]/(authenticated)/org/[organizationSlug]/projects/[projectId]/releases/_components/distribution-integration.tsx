@@ -49,10 +49,14 @@ import { distributionIntegrationMessages as messages } from "./distribution-inte
 import { distributionsApi, requireOk, type DistributionsScope } from "./distributions-api";
 import {
   curlSnippet,
+  experimentSnippet,
   fetchSnippet,
   formatSnippet,
   hyperlabRequestSnippet,
   hyperlabResponseSnippet,
+  iosSdkSnippet,
+  OTA_IOS_SDK_PACKAGE,
+  OTA_IOS_SDK_PUBLISHED,
   OTA_SDK_INSTALL,
   OTA_SDK_PUBLISHED,
   sdkSnippet,
@@ -62,6 +66,7 @@ import type { OtaDistributionView } from "./releases-overview-model";
 import { ReleasesLoadingRows } from "./releases-states";
 
 const SDK_DOCS_URL = `${HYPERLOCALISE_DOCS_ORIGIN}/platform/developers/ota-javascript-sdk`;
+const IOS_SDK_DOCS_URL = `${HYPERLOCALISE_DOCS_ORIGIN}/platform/developers/ota-ios-sdk`;
 const CDN_DOCS_URL = `${HYPERLOCALISE_DOCS_ORIGIN}/platform/developers/cdn-distributions`;
 
 const STATUS_MESSAGES = {
@@ -175,6 +180,8 @@ function IntegrationSetup({
   const locale =
     chosenLocale !== null && locales.includes(chosenLocale) ? chosenLocale : (locales[0] ?? "");
 
+  const isIos = OTA_IOS_SDK_PUBLISHED && integration.format === "ios-strings";
+
   return (
     <Rows spacing="3u">
       <Box tagName="section" display="grid" spacing="1.5u">
@@ -198,7 +205,9 @@ function IntegrationSetup({
               <FormattedMessage {...messages.openManifest} />
               <ArrowSquareOutIcon data-icon="inline-end" />
             </Button>
-            {OTA_SDK_PUBLISHED ? (
+            {isIos ? (
+              <DocsLink href={IOS_SDK_DOCS_URL} label={messages.documentation} />
+            ) : OTA_SDK_PUBLISHED ? (
               <DocsLink href={SDK_DOCS_URL} label={messages.documentation} />
             ) : (
               <DocsLink href={CDN_DOCS_URL} label={messages.cdnDocumentation} />
@@ -261,9 +270,15 @@ function SetupPanels({
 }) {
   const intl = useIntl();
   const isJson = integration.format === "json";
+  const isIos = OTA_IOS_SDK_PUBLISHED && integration.format === "ios-strings";
   return (
-    <Tabs defaultValue="javascript" spacing="3u">
+    <Tabs defaultValue={isIos ? "ios" : "javascript"} spacing="3u">
       <TabsList variant="line" aria-label={intl.formatMessage(messages.panelsLabel)}>
+        {isIos ? (
+          <TabsTrigger value="ios">
+            <FormattedMessage {...messages.panelIos} />
+          </TabsTrigger>
+        ) : null}
         <TabsTrigger value="javascript">
           <FormattedMessage {...messages.panelJavaScript} />
         </TabsTrigger>
@@ -274,6 +289,18 @@ function SetupPanels({
           <FormattedMessage {...messages.panelHyperlab} />
         </TabsTrigger>
       </TabsList>
+
+      {isIos ? (
+        <TabsContent value="ios" spacing="2u">
+          <Step title={messages.iosInstall}>
+            <CodeBlock snippet={{ fileName: "Swift Package Manager", code: OTA_IOS_SDK_PACKAGE }} />
+          </Step>
+          <CodeBlock snippet={iosSdkSnippet(integration)} />
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.iosNote} />
+          </TypographyP>
+        </TabsContent>
+      ) : null}
 
       <TabsContent value="javascript" spacing="2u">
         {OTA_SDK_PUBLISHED ? (
@@ -310,7 +337,7 @@ function SetupPanels({
         <Step title={FORMAT_HEADINGS[integration.format]}>
           <CodeBlock snippet={formatSnippet(integration, locale)} />
         </Step>
-        {isJson ? null : (
+        {isJson || isIos ? null : (
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.httpNative} />
           </TypographyP>
@@ -318,6 +345,13 @@ function SetupPanels({
       </TabsContent>
 
       <TabsContent value="hyperlab" spacing="2u">
+        {isIos || OTA_SDK_PUBLISHED ? (
+          <Step title={messages.hyperlabSdk} hint={messages.hyperlabSdkHint}>
+            <CodeBlock
+              snippet={experimentSnippet(integration, locale, isIos ? "ios" : "javascript")}
+            />
+          </Step>
+        ) : null}
         <Step title={messages.hyperlabAsk} hint={messages.hyperlabAskHint}>
           <CodeBlock snippet={hyperlabRequestSnippet()} />
         </Step>

@@ -48,9 +48,12 @@ import { deliveryDistribution } from "./distribution-delivery.fixture";
 import { DistributionIntegration } from "./distribution-integration";
 import {
   curlSnippet,
+  experimentSnippet,
   fetchSnippet,
   formatSnippet,
   hyperlabResponseSnippet,
+  iosSdkSnippet,
+  OTA_IOS_SDK_PUBLISHED,
   OTA_SDK_PUBLISHED,
   sdkSnippet,
 } from "./integration-snippets";
@@ -111,6 +114,25 @@ describe("snippets", () => {
     expect(formatSnippet(integrationOf({ format: "ios-strings" }), "fr-FR").fileName).toBe(
       "OtaStrings.swift",
     );
+  });
+
+  it("starts the iOS SDK with a base URL only for the workspace's own storage", () => {
+    expect(iosSdkSnippet(integrationOf()).code).toContain(
+      `Hyperlocalise.start(OTAConfiguration(hash: "${HASH}"))`,
+    );
+    expect(iosSdkSnippet(custom).code).toContain(
+      'baseURL: URL(string: "https://cdn.example.com/strings")',
+    );
+  });
+
+  it("names the default distribution and the visitor for an app in an experiment", () => {
+    for (const sdk of ["javascript", "ios"] as const) {
+      const { code } = experimentSnippet(custom, "ja-JP", sdk);
+      expect(code).toContain(`hash: "${HASH}"`);
+      expect(code).toContain("https://cdn.example.com/strings");
+      expect(code).toContain('targetingKey: "visitor-123"');
+      expect(experimentSnippet(integrationOf(), "ja-JP", sdk).code).not.toMatch(/baseUrl/i);
+    }
   });
 
   it("escapes file names that would end a shell or code string", () => {
@@ -186,6 +208,14 @@ describe("DistributionIntegration", () => {
     show();
     await screen.findByText("Release 24");
     expect(screen.queryAllByText(/npm install/)).toHaveLength(OTA_SDK_PUBLISHED ? 1 : 0);
+  });
+
+  it("offers the iOS SDK only for iOS files, and only once its package is out", async () => {
+    show({}, integrationOf({ format: "ios-strings" }));
+    await screen.findByText("Release 24");
+    expect(screen.queryAllByRole("tab", { name: "iOS SDK" })).toHaveLength(
+      OTA_IOS_SDK_PUBLISHED ? 1 : 0,
+    );
   });
 
   it("asks for a release first, without a URL that does not work yet", async () => {

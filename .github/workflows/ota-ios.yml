@@ -1,0 +1,42 @@
+name: iOS OTA SDK CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - apps/ota-ios/**
+      - apps/ota-js/test-vectors/**
+      - .github/workflows/ota-ios.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ota-ios-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ota-ios-check:
+    name: iOS OTA SDK Check
+    # Plural forms and the main bundle can only be tested on Apple's Foundation.
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/ota-ios
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Test on macOS
+        run: swift test
+
+      - name: Test on the iOS simulator
+        run: |
+          set -euo pipefail
+          DEVICE="$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries[] | select(.key | contains(".iOS-")) | .value[]
+              | select(.name | startswith("iPhone"))] | last | .udid')"
+          xcodebuild test -scheme HyperlocaliseOTA -destination "id=${DEVICE}"

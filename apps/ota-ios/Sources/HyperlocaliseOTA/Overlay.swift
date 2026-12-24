@@ -124,7 +124,8 @@ struct OverlayStore {
     }
 
     func write(
-        _ identity: Overlay.Identity, files: [OTAContentFile], over app: BundledStrings, onError: ((OTAError) -> Void)? = nil
+        _ identity: Overlay.Identity, files: [OTAContentFile], over app: BundledStrings,
+        onError: ((OTAError) -> Void)? = nil
     ) throws -> Overlay {
         let appLanguage = app.resolve(identity.locale)
         let fallbacks = [app.developmentLanguage, appLanguage].compactMap { $0 }

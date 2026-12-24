@@ -133,3 +133,21 @@ vp test
 vp check --fix
 vp pack
 ```
+
+## Release
+
+1. Update `version` in `package.json` (`0.2.0`, or `0.2.0-beta.1` for a prerelease).
+2. Merge to `main`, then tag the merge commit and push the tag:
+
+   ```bash
+   git tag ota-js-v0.2.0
+   git push origin ota-js-v0.2.0
+   ```
+
+3. The **JavaScript OTA SDK Publish** workflow checks the tag against the version, tests, builds and
+   stages the release on npm with provenance. Prereleases are tagged `next` on npm.
+4. A maintainer approves the staged release on npmjs.com (**Staged Packages → Approve**) or
+   with `npm stage approve <stage-id>`.
+
+Run the workflow by hand with **dry run** on to check a release without publishing. The npm
+package must have this repository and workflow set up as a trusted publisher.
