@@ -180,6 +180,7 @@ export function JobDetailView({
   buildJobsListHref: buildJobsListHrefProp = buildJobsListHref,
   error,
   headerActions,
+  headerDone,
   headerNotice,
   isLoading,
   jobId,
@@ -197,6 +198,8 @@ export function JobDetailView({
   buildJobsListHref?: typeof buildJobsListHref;
   error?: unknown;
   headerActions?: ReactNode;
+  /** The `markAt()` of `useDoneMark`, for what the header's buttons did. */
+  headerDone?: ReactNode;
   /** What the header's buttons could not do, shown under them. */
   headerNotice?: ReactNode;
   isLoading: boolean;
@@ -267,8 +270,21 @@ export function JobDetailView({
           ) : null}
         </Box>
         {headerActions ? (
-          <Box display="flex" flexWrap="wrap" flexSize="fixed" alignY="center" spacing="1u">
+          <Box
+            position="relative"
+            display="flex"
+            flexWrap="wrap"
+            flexSize="fixed"
+            alignY="center"
+            spacing="1u"
+          >
             {headerActions}
+            {/* In the space under the buttons, so a long title doesn't wrap again while it shows. */}
+            {headerDone ? (
+              <div className="absolute start-0 top-full mt-1 sm:start-auto sm:end-0">
+                {headerDone}
+              </div>
+            ) : null}
           </Box>
         ) : null}
       </Row>

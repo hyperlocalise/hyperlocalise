@@ -14,8 +14,9 @@
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { UrgentIcon } from "@/components/ui/app-icons";
 import { PropertyPill } from "@/components/ui/property-menu";
@@ -44,6 +45,7 @@ export function JobUrgentField({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const save = useMutation({
@@ -55,10 +57,10 @@ export function JobUrgentField({
       });
       return job;
     },
-    onSuccess: async (job, next) => {
+    onSuccess: async (job) => {
       queryClient.setQueryData(queryKey, job);
-      toast.success(intl.formatMessage(next ? messages.marked : messages.unmarked));
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: async (error) => {
       const finished = error instanceof GoSvcClientError && error.code === "job_finished";
@@ -78,7 +80,7 @@ export function JobUrgentField({
       : undefined;
 
   return (
-    <WithFailureNotice notice={failure.notice}>
+    <WithFailureNotice notice={failure.notice} done={done.markAt()}>
       <PropertyPill
         icon={
           urgent ? (

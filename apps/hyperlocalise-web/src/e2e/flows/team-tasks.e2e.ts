@@ -22,6 +22,7 @@ import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(aut
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
+import { waitForDone, waitForDoneOrToast } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, loginAsIdentity, useE2eBrowser } from "../fixtures/browser";
 import { openSecondBrowser } from "../helpers/access-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -164,7 +165,7 @@ describe("a task given to a team", () => {
         button: "claimTask",
       });
       await claim(page);
-      await expectToast(page, uiText(jobMessages.taskClaimed));
+      await waitForDone(page, jobMessages.taskClaimed);
       await expectOwner(proofread, ana);
       await announceChanges([proofread]);
       // She claimed it herself, so nobody is told.
@@ -178,7 +179,7 @@ describe("a task given to a team", () => {
       await switchTo(page, ana);
       await openTask(page, project, proofread);
       await jobButton(page, jobMessages.releaseTask).click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(jobMessages.taskReleased));
+      await waitForDoneOrToast(page, jobMessages.taskReleased);
       await expectOwner(proofread, null);
       await announceChanges([proofread]);
       await expectNotices(project, proofread, [
@@ -194,7 +195,7 @@ describe("a task given to a team", () => {
       await expectAvailable(page, organizationSlug, proofread);
       await openTask(page, project, proofread);
       await claim(page);
-      await expectToast(page, uiText(jobMessages.taskClaimed));
+      await waitForDone(page, jobMessages.taskClaimed);
       await expectOwner(proofread, ben);
     },
     TEST_TIMEOUT_MS,
@@ -254,7 +255,7 @@ describe("a task given to a team", () => {
         const [winner, winnerPage, loserPage] = anaWon
           ? [ana, page, other.page]
           : [ben, other.page, page];
-        await expectToast(winnerPage, uiText(jobMessages.taskClaimed));
+        await waitForDone(winnerPage, jobMessages.taskClaimed);
         await expectToast(loserPage, uiText(jobMessages.taskAlreadyClaimed));
         await expectOwner(task, winner);
         // One change of owner was recorded, the winner's.
@@ -391,7 +392,7 @@ describe("a task given to a team", () => {
       await switchTo(page, ana);
       await openTask(page, project, task);
       await claim(page);
-      await expectToast(page, uiText(jobMessages.taskClaimed));
+      await waitForDone(page, jobMessages.taskClaimed);
       await expectOwner(task, ana);
 
       // Ana's tab still shows the task as hers after it went to Ben.
@@ -410,7 +411,7 @@ describe("a task given to a team", () => {
       await switchTo(page, ben);
       await openTask(page, project, task);
       await markDone(page);
-      await expectToast(page, uiText(jobMessages.taskMarkedDone));
+      await waitForDoneOrToast(page, jobMessages.taskMarkedDone);
       expect(await readJob(task.id)).toMatchObject({
         status: "succeeded",
         ownerUserId: ben.userId,

@@ -23,8 +23,6 @@ const mocks = vi.hoisted(() => ({
   addReferenceFile: vi.fn(),
   removeReferenceFile: vi.fn(),
   uploadProjectFile: vi.fn(),
-  toastError: vi.fn(),
-  toastWarning: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -39,9 +37,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => {
 });
 vi.mock("@/lib/projects/files/project-upload-client", () => ({
   uploadProjectFile: mocks.uploadProjectFile,
-}));
-vi.mock("sonner", () => ({
-  toast: { error: mocks.toastError, warning: mocks.toastWarning, success: vi.fn() },
 }));
 
 import { JobReferenceFiles } from "./job-reference-files";
@@ -108,18 +103,15 @@ describe("JobReferenceFiles", () => {
     await screen.findByRole("button", { name: "Add reference files" });
     await pick(container, [new File(["a"], "a.txt"), new File(["b"], "b.txt")]);
 
-    await waitFor(() =>
-      expect(mocks.toastWarning).toHaveBeenCalledWith(
-        "1 of 2 reference files added.",
-        expect.anything(),
-      ),
-    );
-    mocks.toastWarning.mock.calls[0]![1].action.onClick();
+    const problem = await screen.findByRole("alert");
+    expect(problem).toHaveTextContent("1 of 2 reference files added");
+    await userEvent.click(within(problem).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(mocks.addReferenceFile).toHaveBeenCalledTimes(2));
     expect(mocks.addReferenceFile.mock.calls.map(([, , body]) => body)).toEqual([
       { uploadId: "up_b", jobIds: ["job_1"] },
       { uploadId: "up_a", jobIds: ["job_1"] },
     ]);
+    await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 
   it("offers to load the files again when they don't load", async () => {

@@ -229,15 +229,10 @@ export const createJobDialogMessages = defineMessages({
     id: "TDQxQUihFM",
     description: "Validation error when selected files are not supported for translation",
   },
-  createSuccessOne: {
-    defaultMessage: "Job created",
-    id: "US//RTOcgM",
-    description: "Toast when a single job is created successfully",
-  },
   createSuccessMany: {
     defaultMessage: "{count, plural, one {# job created} other {# jobs created}}",
-    id: "ZWcPNOLEZG",
-    description: "Toast when multiple jobs are created successfully",
+    id: "NMD9xJyLCx",
+    description: "Shown for two seconds beside the New job button after jobs were created",
   },
   partialCreateWarning: {
     defaultMessage:

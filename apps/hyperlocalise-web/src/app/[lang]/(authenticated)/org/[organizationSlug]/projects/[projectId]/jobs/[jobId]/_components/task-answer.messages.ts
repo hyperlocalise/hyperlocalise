@@ -32,13 +32,13 @@ export const taskAnswerMessages = defineMessages({
   },
   accepted: {
     defaultMessage: "Task accepted",
-    id: "snBZI1VWyT",
-    description: "Toast after the reader accepts a task",
+    id: "gXjYv4qCoo",
+    description: "Shown for two seconds under the page's buttons after the reader accepts a task",
   },
   declined: {
     defaultMessage: "Task declined",
-    id: "cn8LzyInVL",
-    description: "Toast after the reader declines a task",
+    id: "0omk4thQsV",
+    description: "Shown for a moment after the reader declines a task",
   },
   acceptFailed: {
     defaultMessage: "Couldn't accept this task",

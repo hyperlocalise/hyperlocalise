@@ -17,6 +17,7 @@
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { jobDetailAssigneeFieldMessages as assigneeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
@@ -27,6 +28,7 @@ import { projectFileCatMapperMessages } from "@/components/content-editor/projec
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   dismissUpdateAnnouncer,
@@ -280,7 +282,7 @@ describe("TMS jobs", () => {
       });
       await typedDate.fill("2027-03-15");
       await typedDate.press("Enter");
-      await expectToast(page, uiText(dueDateMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await patches()).toEqual([
         [{ op: "replace", path: "/deadline", value: expect.any(String) }],
       ]);
@@ -290,7 +292,7 @@ describe("TMS jobs", () => {
       await openJobPage(page, workspace, translate);
       await assigneesButton(page, [ana.fullName]).click();
       await page.getByRole("option").filter({ hasText: ben.fullName }).click();
-      await expectToast(page, uiText(assigneeMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
       expect((await patches()).slice(1)).toEqual([
         [{ op: "replace", path: "/assignees", value: [{ id: ana.id }, { id: ben.id }] }],
       ]);

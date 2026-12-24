@@ -29,6 +29,7 @@ import { contentEditorFileViewMessages } from "@/components/content-editor/file-
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
+import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
   editorRow,
@@ -354,7 +355,7 @@ describe("a person's task when something around it changes", () => {
       const aiJobId = (await readJob(edit.id)).afterJobId!;
       await openJobPage(page, project, aiJobId);
       await jobButton(page, jobMessages.retryJob).first().click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(jobMessages.jobQueuedForRetry));
+      await waitForDone(page, jobMessages.jobQueuedForRetry);
       await vi.waitFor(async () => {
         expect((await readJob(aiJobId)).status).toBe("succeeded");
       }, BACKGROUND_WORK);
@@ -396,7 +397,7 @@ describe("a person's task when something around it changes", () => {
       const retried = await stuckChain();
       await openJobPage(page, project, retried.aiJobId);
       await jobButton(page, jobMessages.retryJob).first().click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(jobMessages.jobQueuedForRetry));
+      await waitForDone(page, jobMessages.jobQueuedForRetry);
       await vi.waitFor(async () => {
         expect((await readJob(retried.aiJobId)).status).toBe("succeeded");
       }, BACKGROUND_WORK);
@@ -410,7 +411,7 @@ describe("a person's task when something around it changes", () => {
       await openJobPage(page, project, givenUp.aiJobId);
       await chooseJobAction(page, jobMessages.markAsFailed);
       await confirmInDialog(page, jobMessages.markFailedConfirm);
-      await expectToast(page, uiText(jobMessages.jobMarkedAsFailed));
+      await waitForDone(page, jobMessages.jobMarkedAsFailed);
       expect(await readJob(givenUp.aiJobId)).toMatchObject({
         status: "failed",
         lastError: "Marked failed by user",

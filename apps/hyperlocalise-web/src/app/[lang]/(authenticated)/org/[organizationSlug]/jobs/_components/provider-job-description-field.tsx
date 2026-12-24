@@ -16,7 +16,6 @@ import { useState } from "react";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
@@ -196,12 +195,14 @@ export function ProviderJobDescriptionField({
   description,
   editable,
   queryKey,
+  onSaved,
 }: {
   organizationSlug: string;
   encodedJobId: string;
   description: string;
   editable: boolean;
   queryKey: readonly unknown[];
+  onSaved?: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -246,9 +247,7 @@ export function ProviderJobDescriptionField({
 
       return nextDescription;
     },
-    onSuccess: () => {
-      toast.success(intl.formatMessage(providerJobDescriptionFieldMessages.saveSuccess));
-    },
+    onSuccess: onSaved,
   });
 
   return (

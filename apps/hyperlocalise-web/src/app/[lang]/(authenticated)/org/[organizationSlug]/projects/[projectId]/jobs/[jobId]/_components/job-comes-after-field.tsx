@@ -16,8 +16,9 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { type DoneMarkState, useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { type FailureNoticeState, useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import {
@@ -81,6 +82,7 @@ export function JobComesAfterField({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const { client: goSvcClient } = useGoSvcClient();
   const earlierJob = useQuery({
     queryKey: ["job", organizationSlug, projectId, afterJobId] as const,
@@ -119,8 +121,10 @@ export function JobComesAfterField({
             afterJobId={afterJobId}
             editing={editing}
             failure={failure}
+            done={done}
           />
         ) : null}
+        {done.markAt()}
       </Row>
       {waiting && afterJobId ? (
         <Text tagName="span" size="xsmall" tone="subtle">
@@ -157,11 +161,13 @@ function JobComesAfterPicker({
   afterJobId,
   editing,
   failure,
+  done,
 }: {
   organizationSlug: string;
   afterJobId: string | null;
   editing: JobComesAfterFieldEditing;
   failure: FailureNoticeState;
+  done: DoneMarkState;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -185,7 +191,6 @@ function JobComesAfterPicker({
           ? { ...current, afterJobId: job.afterJobId, status: job.status }
           : current,
       );
-      toast.success(intl.formatMessage(messages.saveSuccess));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey }),
         queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] }),
@@ -193,6 +198,7 @@ function JobComesAfterPicker({
           queryKey: ["job-after-candidates", organizationSlug, jobId],
         }),
       ]);
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(messages.saveFailed), saveErrorMessage(error, intl));
