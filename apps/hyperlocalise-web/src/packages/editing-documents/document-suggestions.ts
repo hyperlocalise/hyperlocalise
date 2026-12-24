@@ -10,12 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { changedTextMarks } from "@/components/ui/changed-text";
+import { diffWords } from "@/lib/primitives/diff-words";
 import { Extension, type Editor, type JSONContent } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-
-import { diffWords } from "./reviewing-suggestions/word-diff";
 
 export type DocumentSuggestionStatus = "pending" | "outdated";
 
@@ -173,6 +173,7 @@ function renderSuggestionWidget(
       const span = document.createElement(
         part.kind === "added" ? "ins" : part.kind === "removed" ? "del" : "span",
       );
+      if (part.kind !== "same") span.className = changedTextMarks[part.kind];
       span.textContent = part.text;
       diff.append(span);
     }

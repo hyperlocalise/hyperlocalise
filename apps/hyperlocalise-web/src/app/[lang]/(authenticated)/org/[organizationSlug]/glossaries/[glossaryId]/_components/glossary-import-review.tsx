@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isGlossaryTextField } from "./glossary-activity";
+import { ChangedText } from "@/components/ui/changed-text";
 import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRightIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -360,25 +361,14 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
                 <Text tagName="span" size="small" tone="subtle">
                   {change.locale ? `${change.locale} · ${fieldLabel}` : fieldLabel}
                 </Text>
-                {change.before !== null ? (
-                  <del
-                    className="text-muted-foreground"
-                    aria-label={intl.formatMessage(messages.changeBefore, { value: change.before })}
-                  >
-                    {change.before}
-                  </del>
-                ) : null}
-                {change.before !== null && change.after !== null ? (
-                  <ArrowRightIcon aria-hidden className="size-3 self-center rtl:rotate-180" />
-                ) : null}
-                {change.after !== null ? (
-                  <ins
-                    className="no-underline"
-                    aria-label={intl.formatMessage(messages.changeAfter, { value: change.after })}
-                  >
-                    {change.after}
-                  </ins>
-                ) : null}
+                <bdi className="wrap-anywhere">
+                  <ChangedText
+                    before={change.before}
+                    after={change.after}
+                    locale={change.locale ?? undefined}
+                    whole={!isGlossaryTextField(change.field)}
+                  />
+                </bdi>
               </Row>
             </ListItem>
           );

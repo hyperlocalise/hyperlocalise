@@ -106,18 +106,6 @@ export const tmFindReplaceMessages = defineMessages({
     id: "xc6kvkNPMW",
     description: "Below the number of entries a find and replace changes",
   },
-  before: {
-    defaultMessage: "Before:",
-    id: "dtFxVKOs+M",
-    description:
-      "For screen readers, before the current text of an entry in a find and replace preview",
-  },
-  after: {
-    defaultMessage: "After:",
-    id: "8SrtCpvFjS",
-    description:
-      "For screen readers, before the new text of an entry in a find and replace preview",
-  },
   replace: {
     defaultMessage:
       "{count, plural, =0 {Replace} one {Replace in # entry} other {Replace in # entries}}",

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ChangedText } from "@/components/ui/changed-text";
 import { useState } from "react";
 import { ArrowLeftIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -22,7 +23,6 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Table,
@@ -447,10 +447,10 @@ function ComparisonChanges({
                     </Text>
                   </TableRowHeader>
                   <TableCell>
-                    <PublishedValue value={change.before} side="before" />
+                    <PublishedValue change={change} side="before" />
                   </TableCell>
                   <TableCell>
-                    <PublishedValue value={change.after} side="after" />
+                    <PublishedValue change={change} side="after" />
                   </TableCell>
                 </TableRow>
               ))}
@@ -463,48 +463,33 @@ function ComparisonChanges({
   );
 }
 
-function PublishedValue({ value, side }: { value: string | null; side: "before" | "after" }) {
-  if (value === null) {
+/** One version of a string, with what changed marked. */
+function PublishedValue({ change, side }: { change: OtaHistoryChange; side: "before" | "after" }) {
+  const value = change[side];
+  if (!value) {
     return (
-      <Text tagName="span" tone="subtle" size="inherit">
-        <FormattedMessage {...messages.notPublished} />
+      <Text
+        tagName="span"
+        tone="subtle"
+        size="inherit"
+        fontStyle={value === "" ? "italic" : undefined}
+      >
+        <FormattedMessage {...(value === "" ? messages.emptyText : messages.notPublished)} />
       </Text>
     );
   }
   return (
-    <Box
+    // dir="auto" keeps right-to-left copy readable; pre-wrap shows the copy's own spaces.
+    <Text
       tagName="span"
-      display="flex"
-      spacing="1u"
-      borderRadius="standard"
-      background={side === "before" ? "critical" : "positive"}
-      paddingX="1u"
-      paddingY="0.5u"
-      textTone={side === "before" ? "critical" : "positive"}
+      display="block"
+      dir="auto"
+      lang={change.locale}
+      breakBehavior="word"
+      preserveWhitespace
+      size="inherit"
     >
-      <Text tagName="span" size="inherit" aria-hidden>
-        {side === "before" ? "−" : "+"}
-      </Text>
-      <VisuallyHidden>
-        <FormattedMessage {...(side === "before" ? messages.valueRemoved : messages.valueAdded)} />
-      </VisuallyHidden>
-      {value === "" ? (
-        <Text tagName="span" size="inherit" fontStyle="italic">
-          <FormattedMessage {...messages.emptyText} />
-        </Text>
-      ) : (
-        // dir="auto" keeps right-to-left copy readable; pre-wrap shows the copy's own spaces.
-        <Text
-          tagName="span"
-          dir="auto"
-          minWidth="0"
-          breakBehavior="word"
-          preserveWhitespace
-          size="inherit"
-        >
-          {value}
-        </Text>
-      )}
-    </Box>
+      <ChangedText show={side} before={change.before} after={change.after} locale={change.locale} />
+    </Text>
   );
 }
