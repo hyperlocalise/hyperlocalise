@@ -87,6 +87,7 @@ import {
 import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import { selectAllRows, selectionBar } from "../helpers/selection-bar";
 import { chooseProperty } from "../helpers/property-menu";
+import { deleteDialog } from "../helpers/delete-dialog";
 import { uiText } from "../helpers/ui-text";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
@@ -1321,20 +1322,15 @@ describe("translation memory entries", () => {
 
       await openMemoryPage(page, slug, memory.id);
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.deleteMemory));
-      const dialog = page.getByRole("alertdialog", {
-        name: uiText(deleteMemoryDialogMessages.title, { memoryName: memory.name }),
-        exact: true,
+      const { dialog, name, confirm } = deleteDialog(page, {
+        title: uiText(deleteMemoryDialogMessages.title, { memoryName: memory.name }),
+        confirm: uiText(deleteMemoryDialogMessages.confirm),
       });
       await dialog
         .getByText(project.projectName, { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await textField(
-        dialog,
-        uiText(deleteMemoryDialogMessages.confirmNameLabel, { memoryName: memory.name }),
-      ).fill(memory.name);
-      await dialog
-        .getByRole("button", { name: uiText(deleteMemoryDialogMessages.confirm), exact: true })
-        .click({ timeout: UI_TIMEOUT_MS });
+      await name.fill(memory.name);
+      await confirm.click({ timeout: UI_TIMEOUT_MS });
       await page.waitForURL((url) => url.pathname.endsWith("/translation-memories"), {
         timeout: UI_TIMEOUT_MS,
       });

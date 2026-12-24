@@ -18,7 +18,6 @@ import { PageHeaderTitle } from "@/components/ui/page-header";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { isComposing } from "@ui-sdk/core";
 import Link from "next/link";
@@ -102,6 +101,7 @@ import { leadTermsForBulkStatus } from "./glossary-term-lead";
 import { GlossaryActivityFeed } from "./glossary-activity-feed";
 import { GlossaryFindTermsTab } from "./glossary-find-terms-tab";
 import { glossaryFindTermsMessages as findTermsMessages } from "./glossary-find-terms.messages";
+import { DeleteGlossaryDialog } from "./delete-glossary-dialog";
 import { GlossaryProjectsDialog } from "./glossary-projects-dialog";
 import { glossaryProjectsDialogMessages as projectsMessages } from "./glossary-projects-dialog.messages";
 import { GlossaryProposalsTab } from "./glossary-proposals-tab";
@@ -1280,23 +1280,21 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         </DialogContent>
       </Dialog>
 
-      <ConfirmDialog
+      <DeleteGlossaryDialog
         open={store.deleteGlossaryDialogOpen}
         onOpenChange={(open) => {
           store.setDeleteGlossaryDialogOpen(open);
           if (!open) deleteGlossary.reset();
         }}
-        title={<FormattedMessage {...messages.confirmDeleteGlossaryTitle} />}
-        description={intl.formatMessage(messages.confirmDeleteGlossaryDescription, {
-          glossaryName: glossary.name,
-        })}
-        cancelLabel={<FormattedMessage {...messages.cancelEdit} />}
-        confirmLabel={<FormattedMessage {...messages.deleteGlossary} />}
-        icon={TrashIcon}
-        destructive
+        glossary={glossary}
+        projects={attachedProjectsQuery}
         pending={deleteGlossary.isPending}
         error={deleteGlossary.error?.message}
-        onConfirm={() => deleteGlossary.mutate()}
+        onExport={() => {
+          store.setDeleteGlossaryDialogOpen(false);
+          store.openExportDialog();
+        }}
+        onDelete={() => deleteGlossary.mutate()}
       />
     </Box>
   );

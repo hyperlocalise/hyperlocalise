@@ -45,6 +45,12 @@ type ConfirmDialogContentProps = {
   confirmDisabled?: boolean;
   /** Why the action failed. The dialog stays open so people can try again. */
   error?: React.ReactNode;
+  /** The same as a `FailureNotice`, which also has a reason. Use it instead of `error`. */
+  failure?: React.ReactNode;
+  /** What the action changes, under the description: a short list, or a link to something first. */
+  children?: React.ReactNode;
+  /** Another answer, at the start of the footer, such as an "Archive instead" button. */
+  otherAction?: React.ReactNode;
   /** Runs the action. Close the dialog yourself once it has worked. */
   onConfirm: () => void;
 };
@@ -58,8 +64,8 @@ type ConfirmDialogProps = ConfirmDialogContentProps & {
 };
 
 /**
- * Asks "are you sure" before an action. For a question with more than text or with other answers,
- * use the `AlertDialog` parts.
+ * Asks "are you sure" before an action. To delete something for good, use `DeleteDialog`. For a
+ * question that this layout can't hold, use the `AlertDialog` parts.
  */
 function ConfirmDialog({
   open: openProp,
@@ -111,6 +117,9 @@ const ConfirmDialogBody = React.memo(
     pending = false,
     confirmDisabled = false,
     error,
+    failure,
+    children,
+    otherAction,
     onConfirm,
   }: ConfirmDialogContentProps & { open: boolean }) {
     return (
@@ -119,13 +128,16 @@ const ConfirmDialogBody = React.memo(
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         {error && !pending ? (
           <Alert intent="destructive" announce="urgent">
             <WarningCircleIcon />
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         ) : null}
+        {pending ? null : failure}
         <AlertDialogFooter>
+          {otherAction ? <div className="flex flex-col sm:me-auto">{otherAction}</div> : null}
           <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
           <AlertDialogAction
             type="button"
@@ -144,4 +156,4 @@ const ConfirmDialogBody = React.memo(
   (_, next) => !next.open,
 );
 
-export { ConfirmDialog };
+export { ConfirmDialog, type ConfirmDialogProps };
