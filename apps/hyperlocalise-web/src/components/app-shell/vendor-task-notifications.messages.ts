@@ -80,6 +80,12 @@ export const vendorTaskNotificationsMessages = defineMessages({
     description:
       "Vendor task update: a reviewer sent one of the task's strings back to them to fix; the string's name is shown above",
   },
+  queryAnswered: {
+    defaultMessage: "Your query was answered",
+    id: "onZWfjTRSL",
+    description:
+      "Vendor task update: someone answered a query they created about a string of their task; the query is shown above and the answer below",
+  },
   dueSoon: {
     defaultMessage: "Due soon",
     id: "7UXH75Ri8Y",

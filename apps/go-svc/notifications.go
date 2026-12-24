@@ -244,7 +244,7 @@ func (api *notificationsAPI) listNotificationsHandler(r *http.Request, actor not
 	defer rows.Close()
 	notifications := []map[string]any{}
 	for rows.Next() {
-		notification, err := scanNotificationRow(rows)
+		notification, err := scanNotificationRow(rows, actor)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -272,7 +272,9 @@ func (api *notificationsAPI) unreadCountHandler(r *http.Request, actor notificat
 	return map[string]any{"unreadCount": count}, 200, nil
 }
 
-func scanNotificationRow(rows pgx.Rows) (map[string]any, error) {
+// scanNotificationRow reads one notification for its reader. A vendor sees the name of whoever acted,
+// never their email address.
+func scanNotificationRow(rows pgx.Rows, reader notificationsActor) (map[string]any, error) {
 	var (
 		id, organizationID, notifType                  string
 		issueID, qaRunID, jobID, translationCommentID  *string
@@ -289,6 +291,9 @@ func scanNotificationRow(rows pgx.Rows) (map[string]any, error) {
 		&actorUserID, &actorFirst, &actorLast, &actorEmail, &actorAvatar,
 	); err != nil {
 		return nil, err
+	}
+	if reader.vendor {
+		actorEmail = nil
 	}
 	actor := formatNotificationActor(actorUserID, actorFirst, actorLast, actorEmail, actorAvatar)
 	if actor == nil && notificationFromAgent(payloadRaw) {

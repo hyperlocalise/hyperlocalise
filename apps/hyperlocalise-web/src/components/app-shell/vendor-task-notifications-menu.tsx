@@ -21,10 +21,8 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { VENDOR_TASK_UPDATES_HASH } from "@/api/auth/vendor-access";
-import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -38,6 +36,7 @@ import {
 import { LoadError } from "@/components/ui/load-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { UserNotificationPreferences } from "@/lib/notifications/user-notification-preferences";
+import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";
 
@@ -49,7 +48,12 @@ type VendorTaskNotification = {
   projectId: string;
   jobId?: string | null;
   type: string;
-  payload: { issueTitle: string };
+  payload: {
+    issueTitle: string;
+    commentExcerpt?: string;
+    translationKeyId?: string;
+    targetLocale?: string | null;
+  };
   readAt: string | null;
   createdAt: string;
 };
@@ -68,6 +72,8 @@ function typeMessage(type: string): MessageDescriptor | null {
       return messages.available;
     case "sent_back":
       return messages.sentBack;
+    case "query_answered":
+      return messages.queryAnswered;
     case "job_due_soon":
       return messages.dueSoon;
     case "job_overdue":
@@ -129,7 +135,8 @@ function VendorTaskEmailItem({ organizationSlug }: { organizationSlug: string })
 
 /**
  * Task updates for a vendor, who has no Inbox: tasks given to them, opened, ready for review, due soon,
- * overdue or cancelled, and strings of their tasks sent back to them. Each opens the task's page.
+ * overdue or cancelled, strings of their tasks sent back to them, and answers to their queries. An
+ * answer opens its string in the editor; the rest open the task's page.
  */
 export function VendorTaskNotificationsMenu({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
@@ -194,22 +201,7 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
       <DropdownMenuContent width="lg" side="bottom" align="end" sideOffset={4}>
         <DropdownMenuGroup>
           <DropdownMenuLabel>
-            <Row spacing="1u" align="spaceBetween" alignY="center">
-              <Text tagName="span" size="inherit">
-                <FormattedMessage {...messages.title} />
-              </Text>
-              {unread > 0 ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 px-2 text-xs"
-                  onClick={() => markAllRead.mutate()}
-                  disabled={markAllRead.isPending}
-                >
-                  <FormattedMessage {...messages.markAllRead} />
-                </Button>
-              ) : null}
-            </Row>
+            <FormattedMessage {...messages.title} />
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
@@ -228,11 +220,13 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
                     markRead.mutate(item.id);
                   }
                   router.push(
-                    buildProjectPath(
+                    taskNotificationPath({
                       organizationSlug,
-                      item.projectId,
-                      `jobs/${encodeURIComponent(item.jobId!)}`,
-                    ),
+                      projectId: item.projectId,
+                      jobId: item.jobId!,
+                      type: item.type,
+                      payload: item.payload,
+                    }),
                   );
                 }}
               >
@@ -252,12 +246,26 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
                       <FormattedMessage {...label} />
                     </Text>
                   ) : null}
+                  {item.type === "query_answered" && item.payload.commentExcerpt ? (
+                    <Text tagName="span" size="small" tone="content" lineClamp={2}>
+                      {item.payload.commentExcerpt}
+                    </Text>
+                  ) : null}
                 </Box>
               </DropdownMenuItem>
             );
           })
         )}
         <DropdownMenuSeparator />
+        {unread > 0 ? (
+          <DropdownMenuItem
+            closeOnSelect={false}
+            disabled={markAllRead.isPending}
+            onClick={() => markAllRead.mutate()}
+          >
+            <FormattedMessage {...messages.markAllRead} />
+          </DropdownMenuItem>
+        ) : null}
         <VendorTaskEmailItem organizationSlug={organizationSlug} />
       </DropdownMenuContent>
     </DropdownMenu>
