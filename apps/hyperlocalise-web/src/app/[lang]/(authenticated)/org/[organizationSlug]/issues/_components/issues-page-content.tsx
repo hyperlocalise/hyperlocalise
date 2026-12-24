@@ -25,8 +25,10 @@ import { IssueBulkActionBar } from "../../_components/issue-bulk-action-bar";
 import { IssueListToolbar } from "../../_components/issue-list-toolbar";
 import {
   isIssueListFiltered,
+  issueListViewFormat,
   issueListStateToApiQuery,
 } from "../../_components/issue-list-url-state";
+import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
 import { useIssueBulkActions } from "../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../_components/use-issue-list-url-state";
@@ -36,6 +38,8 @@ import { issuesPageViewMessages } from "./issues-page-view.messages";
 
 const issuesQueryKey = (organizationSlug: string, query: OrganizationIssuesListQuery) =>
   ["organization-issues", organizationSlug, query] as const;
+
+const viewFormat = issueListViewFormat({ includeProject: true });
 
 export function IssuesPageContent({
   organizationSlug,
@@ -48,8 +52,16 @@ export function IssuesPageContent({
   const router = useRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const { state, searchDraft, setSearchDraft, updateState, clearFilters } = useIssueListUrlState({
-    includeProject: true,
+  const { state, searchDraft, setSearchDraft, updateState, replaceState, clearFilters } =
+    useIssueListUrlState({
+      includeProject: true,
+    });
+  const savedViews = useWorkspaceSavedViews({
+    organizationSlug,
+    list: "queries",
+    format: viewFormat,
+    state,
+    onOpen: replaceState,
   });
   const apiQuery = issueListStateToApiQuery(state, {
     includeProject: true,
@@ -228,6 +240,7 @@ export function IssuesPageContent({
           onSearchDraftChange={setSearchDraft}
           onStateChange={updateState}
           onClearFilters={clearFilters}
+          savedViews={savedViews}
           projects={projectsQuery.data ?? []}
           locales={localeOptions}
           searchPlaceholder={intl.formatMessage(issuesPageViewMessages.searchPlaceholder)}

@@ -202,8 +202,9 @@ func TestRecommendTranslationZero(t *testing.T) {
 			{op: opQueryRow, scan: []any{"Checkout", "Selling shoes"}},
 			// id, source term, target term, forbidden, case sensitive, word forms, priority: the term must be in the source text.
 			{op: opQuery, table: [][]any{{"g1", "Hello", "Commander", false, false, true, 0}}},
-			// The project's memories and their match penalties, then the words to search for.
-			{op: opQueryRow, scan: []any{[]string{"m1"}, []int32{0}}},
+			// The project's memories with their match penalties, draft penalties and lowest suggested
+			// scores, then the words to search for.
+			{op: opQueryRow, scan: []any{[]string{"m1"}, []int32{0}, []int32{0}, []int32{50}}},
 			{op: opQueryRow, scan: []any{[]string{"'hello'"}, []string{"'hello'"}}},
 			// id, memory, source, target, context key, memory name, needs review: the score is computed
 			// from the sources.

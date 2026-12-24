@@ -35,7 +35,6 @@ import {
   upsertOrganizationExternalTmsProviderCredential,
   upsertPhraseOAuthProviderCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
-import { EXAMPLE_CROWDIN_ENTERPRISE_API_BASE_URL } from "@/lib/providers/adapters/crowdin/crowdin-test-urls";
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 
@@ -511,7 +510,7 @@ describe("organization external TMS provider credentials", () => {
         providerKind: "crowdin",
         displayName: "Crowdin",
         secretMaterial: "legacy-shared-token",
-        baseUrl: EXAMPLE_CROWDIN_ENTERPRISE_API_BASE_URL,
+        baseUrl: "https://crowdin.test/api/v2",
       });
       const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
 

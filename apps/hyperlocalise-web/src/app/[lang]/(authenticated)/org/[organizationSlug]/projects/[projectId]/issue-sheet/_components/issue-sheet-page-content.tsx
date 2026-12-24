@@ -52,8 +52,10 @@ import { IssueGroupedList } from "../../../../_components/issue-grouped-list";
 import { IssueListToolbar } from "../../../../_components/issue-list-toolbar";
 import {
   isIssueListFiltered,
+  issueListViewFormat,
   issueListStateToApiQuery,
 } from "../../../../_components/issue-list-url-state";
+import { useWorkspaceSavedViews } from "@/components/saved-views/use-workspace-saved-views";
 import { useIssueBulkActions } from "../../../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../../../_components/use-issue-list-url-state";
@@ -101,6 +103,8 @@ function columnTypeLabel(intl: IntlShape, value: ColumnTypeValue) {
   }
 }
 
+const viewFormat = issueListViewFormat();
+
 export function IssueSheetPageContent({
   organizationSlug,
   projectId,
@@ -117,13 +121,21 @@ export function IssueSheetPageContent({
   const router = useRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const { state, searchDraft, setSearchDraft, updateState, clearFilters } = useIssueListUrlState();
+  const { state, searchDraft, setSearchDraft, updateState, replaceState, clearFilters } =
+    useIssueListUrlState();
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [importFormat, setImportFormat] = useState<IssueSheetImportFormat>("csv");
 
   const requestFailed = intl.formatMessage(messages.requestFailed);
+  const savedViews = useWorkspaceSavedViews({
+    organizationSlug,
+    list: "queries",
+    format: viewFormat,
+    state,
+    onOpen: replaceState,
+  });
   const apiQuery = issueListStateToApiQuery(state);
   const queryKey = ["issue-sheet", organizationSlug, projectId, apiQuery];
   const issueSheetQuery = useQuery({
@@ -198,6 +210,7 @@ export function IssueSheetPageContent({
           onSearchDraftChange={setSearchDraft}
           onStateChange={updateState}
           onClearFilters={clearFilters}
+          savedViews={savedViews}
           locales={projectQuery.data?.targetLocales ?? []}
           actions={
             canEditIssues ? (
