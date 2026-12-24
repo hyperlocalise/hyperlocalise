@@ -35,6 +35,7 @@ import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SearchField } from "@/components/ui/search-field";
+import { LanguageRoute } from "@/components/ui/language";
 import { useIsMac } from "@/hooks/use-is-mac";
 
 import {
@@ -261,9 +262,11 @@ function SearchResults({
                 ) : null}
                 <Text lineClamp={1} size="inherit">
                   {entry.memoryName ? `${entry.memoryName} · ` : null}
-                  <Text tagName="span" font="mono" size="inherit">
-                    {entry.sourceLocale} → {entry.targetLocale}
-                  </Text>
+                  <LanguageRoute
+                    source={entry.sourceLocale}
+                    targets={[entry.targetLocale]}
+                    show="code"
+                  />
                 </Text>
                 <Text lineClamp={1} size="inherit">
                   {entry.modifiedByName ? (

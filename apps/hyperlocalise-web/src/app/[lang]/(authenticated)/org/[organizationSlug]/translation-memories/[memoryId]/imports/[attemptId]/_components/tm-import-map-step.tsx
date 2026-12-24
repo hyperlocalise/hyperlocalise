@@ -30,6 +30,7 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
   initialMemoryImportLocaleMapping,
@@ -118,12 +119,7 @@ export function TmImportMapStep({
                 <TableRow key={fileLocale.locale}>
                   <TableRowHeader>
                     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                      <Text tagName="span" size="inherit">
-                        {language}
-                      </Text>
-                      <Text tagName="span" font="mono" tone="subtle" size="xsmall">
-                        {fileLocale.locale}
-                      </Text>
+                      <Language locale={fileLocale.locale} />
                       {fileLocale.sourceUnits > 0 ? (
                         <Badge variant="secondary">
                           <FormattedMessage {...messages.sourceLanguage} />

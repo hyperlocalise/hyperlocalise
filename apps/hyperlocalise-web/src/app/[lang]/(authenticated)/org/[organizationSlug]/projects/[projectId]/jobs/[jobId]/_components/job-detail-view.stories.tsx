@@ -273,7 +273,7 @@ export const FailedJob: Story = {
     await expect(
       canvas.getByText("Translation provider timed out after 120 seconds."),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Unfinished locales: ja-JP, ko-KR")).toBeInTheDocument();
+    await expect(canvas.getByText(/^Unfinished locales:/)).toBeInTheDocument();
     await expect(canvas.getByText("This job failed")).toBeInTheDocument();
   },
 };

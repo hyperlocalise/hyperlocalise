@@ -17,7 +17,7 @@ import { calendarDaysBetween, displayTimeZone } from "@/lib/time-zone/calendar-d
 
 import { overviewStateMessages as messages } from "./overview-state.messages";
 
-const VISIBLE_LANGUAGES = 3;
+export const VISIBLE_LANGUAGES = 3;
 const DAYS_NAMED_BY_WEEKDAY = 7;
 
 /** Calendar days from now to a date in the reader's time zone; negative once it has passed. */

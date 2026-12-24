@@ -16,9 +16,9 @@ import { defineMessages } from "react-intl";
 
 export const dictionaryLocalePickerMessages = defineMessages({
   triggerWords: {
-    defaultMessage: "{name} · {count, plural, one {# word} other {# words}}",
-    id: "ZMPEhuMzMb",
-    description: "Locale picker button: language name and how many words that locale has",
+    defaultMessage: "{count, plural, one {# word} other {# words}}",
+    id: "bMQ4BkXwGl",
+    description: "Locale picker button, after the language: how many words it has",
   },
   triggerLabel: {
     defaultMessage: "Locale: {locale}. Change locale",

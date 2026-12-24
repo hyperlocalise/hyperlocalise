@@ -36,6 +36,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -753,7 +754,9 @@ export function TmImportAttemptDetail({
                 >
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     {sample.sourceLocale ? (
-                      <Badge variant="secondary">{sample.sourceLocale}</Badge>
+                      <Badge variant="secondary">
+                        <Language locale={sample.sourceLocale} show="code" />
+                      </Badge>
                     ) : null}
                     <Text tagName="span" size="small" tone="content">
                       {sample.sourceText}
@@ -761,7 +764,9 @@ export function TmImportAttemptDetail({
                   </Row>
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     {sample.targetLocale ? (
-                      <Badge variant="secondary">{sample.targetLocale}</Badge>
+                      <Badge variant="secondary">
+                        <Language locale={sample.targetLocale} show="code" />
+                      </Badge>
                     ) : null}
                     <Text tagName="span" size="small" tone="subtle">
                       {sample.targetText}

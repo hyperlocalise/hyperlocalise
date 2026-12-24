@@ -75,9 +75,9 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
 import { IssueAssigneePicker } from "../../../../_components/issue-detail/issue-assignee-picker";
 import {
@@ -974,7 +974,7 @@ export function IssueSheetCreateIssueDialog({
                             </DropdownMenuRadioItem>
                             {buildIssueLocaleOptions(localeOptions, targetLocale).map((locale) => (
                               <DropdownMenuRadioItem key={locale} value={locale}>
-                                {formatLocaleOptionLabel(intl, locale)}
+                                <Language locale={locale} />
                               </DropdownMenuRadioItem>
                             ))}
                           </DropdownMenuRadioGroup>

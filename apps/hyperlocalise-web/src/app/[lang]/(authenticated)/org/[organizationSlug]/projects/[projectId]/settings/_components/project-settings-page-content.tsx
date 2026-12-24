@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useSearchParams } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   TranslateIcon,
   LinkIcon,
@@ -37,6 +37,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
+import { Language, LanguageList } from "@/components/ui/language";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -167,7 +168,7 @@ function focusFirstProjectFormError(errors: ProjectFormErrors) {
   }
 }
 
-function DetailRow({ label, value }: { label: string; value: string | null }) {
+function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   const intl = useIntl();
 
   return (
@@ -832,14 +833,18 @@ export function ProjectSettingsPageContent({
                       label={intl.formatMessage(
                         projectSettingsPageContentMessages.sourceLocaleDetail,
                       )}
-                      value={project.sourceLocale}
+                      value={
+                        project.sourceLocale ? <Language locale={project.sourceLocale} /> : null
+                      }
                     />
                     <DetailRow
                       label={intl.formatMessage(
                         projectSettingsPageContentMessages.targetLocalesDetail,
                       )}
                       value={
-                        project.targetLocales?.length > 0 ? project.targetLocales.join(", ") : null
+                        project.targetLocales?.length > 0 ? (
+                          <LanguageList locales={project.targetLocales} limit={4} />
+                        ) : null
                       }
                     />
                   </Grid>

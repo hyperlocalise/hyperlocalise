@@ -47,6 +47,7 @@ import type {
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { List, ListItem } from "@/components/ui/list";
+import { Language } from "@/components/ui/language";
 
 import { glossaryImportFieldMessage, glossaryImportSkipMessage } from "./glossary-import-labels";
 import { glossaryImportMessages as messages } from "./glossary-import.messages";
@@ -359,7 +360,13 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
                 wrap="wrap"
               >
                 <Text tagName="span" size="small" tone="subtle">
-                  {change.locale ? `${change.locale} · ${fieldLabel}` : fieldLabel}
+                  {change.locale ? (
+                    <>
+                      <Language locale={change.locale} show="name" /> · {fieldLabel}
+                    </>
+                  ) : (
+                    fieldLabel
+                  )}
                 </Text>
                 <bdi className="wrap-anywhere">
                   <ChangedText

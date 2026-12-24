@@ -120,7 +120,7 @@ export const Default: Story = {
       "checkout.summary.cta",
       "Proofread onboarding.json",
     ]);
-    await expect(rows[0]).toHaveTextContent("Overdue by 1 day · fr-FR");
+    await expect(rows[0]).toHaveTextContent("Overdue by 1 day · 🇫🇷French (France)");
     await expect(rows[1]).toHaveTextContent("Jonas Weber sent this back · Proofread checkout.json");
     await expect(rows[1]).toHaveTextContent("Too long for the button");
     await expect(rows[2]).toHaveTextContent("Due in 3 hours");
@@ -236,7 +236,7 @@ export const WorstCase: Story = {
       }
     };
     const waiting = await inbox.findAllByRole("listitem");
-    await expect(waiting[0]).toHaveTextContent("zh-Hant-HK, sr-Latn-RS +5");
+    await expect(waiting[0]).toHaveTextContent(/Chinese \(Traditional.*Serbian \(Latin.*\+5/);
     // Someone without a name is not called by their id.
     await expect(waiting[2]).toHaveTextContent("Sent back to you");
     await fits(waiting);

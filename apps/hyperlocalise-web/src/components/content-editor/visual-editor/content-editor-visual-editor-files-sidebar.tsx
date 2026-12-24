@@ -20,6 +20,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
+import { Language } from "@/components/ui/language";
 
 import { contentEditorVisualEditorMessages } from "./content-editor-visual-editor.messages";
 import type { ContentEditorVisualEditorProgress } from "./content-editor-visual-editor.types";
@@ -50,7 +51,9 @@ export function ContentEditorVisualEditorFilesSidebar({
               <FormattedMessage {...contentEditorVisualEditorMessages.progressTitle} />
             </Title>
             <Progress value={progress.percent}>
-              <ProgressLabel>{progress.locale}</ProgressLabel>
+              <ProgressLabel>
+                <Language locale={progress.locale} />
+              </ProgressLabel>
               <ProgressValue />
             </Progress>
           </Rows>

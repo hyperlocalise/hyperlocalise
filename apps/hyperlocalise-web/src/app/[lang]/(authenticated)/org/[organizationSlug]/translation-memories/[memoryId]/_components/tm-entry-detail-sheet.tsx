@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
@@ -529,7 +530,7 @@ export function TmEntryDetailSheet({
                       </TypographyP>
                       <TypographyP size="small">{detail.memoryEntry.sourceText}</TypographyP>
                       <TypographyP size="xsmall" tone="subtle">
-                        {formatLocaleOptionLabel(intl, detail.memoryEntry.sourceLocale)}
+                        <Language locale={detail.memoryEntry.sourceLocale} />
                       </TypographyP>
                     </Box>
                     <Box>
@@ -538,7 +539,7 @@ export function TmEntryDetailSheet({
                       </TypographyP>
                       <TypographyP size="small">{detail.memoryEntry.targetText}</TypographyP>
                       <TypographyP size="xsmall" tone="subtle">
-                        {formatLocaleOptionLabel(intl, detail.memoryEntry.targetLocale)}
+                        <Language locale={detail.memoryEntry.targetLocale} />
                       </TypographyP>
                     </Box>
                     <Box>

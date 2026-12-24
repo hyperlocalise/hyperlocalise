@@ -133,7 +133,6 @@ import {
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-crowdin";
 import { SlackChannelSelect } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/slack-channel-select";
 import { workspaceAutomationFormMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
-import { getLocaleLabel } from "@/lib/i18n/locales";
 import {
   WORKSPACE_AUTOMATION_MODELS,
   type WorkspaceAutomationRunRecord,
@@ -209,6 +208,7 @@ import { WorkspaceAutomationZendeskSettings } from "./workspace-automation-zende
 import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 import type { WebflowConnectionSummary } from "@/lib/webflow/types";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Language } from "@/components/ui/language";
 import { useScrollToFirstFieldError } from "./use-scroll-to-first-field-error";
 
 const api = createApiClient();
@@ -2093,10 +2093,6 @@ function AddToolMenu({
   );
 }
 
-function formatLocalePill(locale: string) {
-  return `${getLocaleLabel(locale)} (${locale})`;
-}
-
 function ContentfulTargetLocalesPicker({
   availableLocales,
   disabled,
@@ -2157,7 +2153,7 @@ function ContentfulTargetLocalesPicker({
               disabled={disabled}
               onClick={() => toggleLocale(locale)}
             >
-              {formatLocalePill(locale)}
+              <Language locale={locale} />
             </Button>
           );
         })}

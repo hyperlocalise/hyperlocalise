@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { Language } from "@/components/ui/language";
 import { cn } from "@/lib/primitives/cn";
 import {
   MAX_SOURCE_PATH_PATTERNS,
@@ -102,14 +103,6 @@ export function workStepName(
   return config.kind === "action.create_task"
     ? intl.formatMessage(messages.afterStepNamed, { title, detail: workStepVerb(intl, config) })
     : title;
-}
-
-function localeName(intl: IntlShape, code: string): string {
-  try {
-    return intl.formatDisplayName(code, { type: "language" }) ?? code;
-  } catch {
-    return code;
-  }
 }
 
 type Choice<T extends string> = {
@@ -520,12 +513,7 @@ function LocaleChecklist({
                   />
                   <Box minWidth="0">
                     <Label htmlFor={id} weight="regular">
-                      <Text tagName="span" lineClamp={1} size="inherit">
-                        {localeName(intl, code)}
-                      </Text>
-                      <Text tagName="span" font="mono" size="xxsmall" tone="subtle">
-                        {code}
-                      </Text>
+                      <Language locale={code} />
                     </Label>
                   </Box>
                 </Row>

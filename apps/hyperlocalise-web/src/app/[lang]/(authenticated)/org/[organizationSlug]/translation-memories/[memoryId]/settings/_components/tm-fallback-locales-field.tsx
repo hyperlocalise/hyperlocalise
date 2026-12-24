@@ -27,6 +27,7 @@ import {
   ComboboxValue,
 } from "@/components/ui/combobox";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Language } from "@/components/ui/language";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
@@ -80,7 +81,7 @@ export function TmFallbackLocalesField({
                   language: formatLocaleDisplayName(intl, locale),
                 })}
               >
-                {formatLocaleDisplayName(intl, locale)}
+                <Language locale={locale} show="name" />
               </ComboboxChip>
             ))}
           </ComboboxValue>
@@ -99,7 +100,7 @@ export function TmFallbackLocalesField({
           <ComboboxList>
             {(locale: string) => (
               <ComboboxItem key={locale} value={locale}>
-                {formatLocaleOptionLabel(intl, locale)}
+                <Language locale={locale} />
               </ComboboxItem>
             )}
           </ComboboxList>

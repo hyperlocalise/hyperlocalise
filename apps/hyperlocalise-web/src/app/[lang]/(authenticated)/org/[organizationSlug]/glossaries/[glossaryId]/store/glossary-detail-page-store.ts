@@ -57,6 +57,14 @@ export type ConceptFilters = {
   author: string;
 };
 
+/** What the concept list shows, which a saved view holds. */
+export type ConceptListState = {
+  search: string;
+  usageStatus: ConceptUsageStatus;
+  filters: ConceptFilters;
+  sort: ConceptSortDir;
+};
+
 export type ConceptFilterField = keyof ConceptFilters;
 
 export type GlossaryFilteredExportInput = {
@@ -314,6 +322,25 @@ export class GlossaryDetailPageStore {
     this.conceptSearch = "";
     this.conceptUsageStatus = "";
     this.conceptFilters = EMPTY_CONCEPT_FILTERS;
+  }
+
+  get conceptListState(): ConceptListState {
+    return {
+      search: this.conceptSearch,
+      usageStatus: this.conceptUsageStatus,
+      filters: this.conceptFilters,
+      sort: this.conceptSort,
+    };
+  }
+
+  /** Shows the filters of a saved view. */
+  openConceptListState({ search, usageStatus, filters, sort }: ConceptListState) {
+    this.resetConceptCursor();
+    this.conceptSearch = search;
+    this.conceptUsageStatus = usageStatus;
+    this.conceptFilters = filters;
+    this.conceptModifiedFrom = modifiedFromIso(filters.modified);
+    this.conceptSort = sort;
   }
 
   setDeleteGlossaryDialogOpen(open: boolean) {

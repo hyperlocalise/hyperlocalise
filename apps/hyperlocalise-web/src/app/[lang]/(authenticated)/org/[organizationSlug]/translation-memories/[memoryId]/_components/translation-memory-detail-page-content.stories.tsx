@@ -233,7 +233,9 @@ export const Default: Story = {
     await expect(await canvas.findByText("Save changes")).toBeInTheDocument();
     await expect(await canvas.findByRole("button", { name: "Add entry" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Import" })).not.toBeInTheDocument();
-    await expect(await canvas.findByText("Source · en-US")).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("columnheader", { name: /^Source · English/ }),
+    ).toBeInTheDocument();
     await userEvent.click(
       await canvas.findByRole("button", { name: "More translation memory actions" }),
     );

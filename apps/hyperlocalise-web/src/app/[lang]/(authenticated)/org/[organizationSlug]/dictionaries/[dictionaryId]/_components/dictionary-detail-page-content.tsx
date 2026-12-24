@@ -53,6 +53,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -717,7 +718,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 intent={entry.locale === locale ? "primary" : undefined}
                 appearance={entry.locale === locale ? "muted" : undefined}
               >
-                {entry.locale} {intl.formatNumber(entry.count)}
+                <Language locale={entry.locale} show="code" /> {intl.formatNumber(entry.count)}
               </Badge>
             ))}
             {hiddenLocales > 0 ? (

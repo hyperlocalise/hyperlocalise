@@ -47,6 +47,7 @@ import {
   waitForTranslationBuild,
 } from "@/lib/projects/files/translation-build-client";
 import { List, ListItem } from "@/components/ui/list";
+import { Language } from "@/components/ui/language";
 
 import { DeliveryNeeds } from "../../_components/delivery-needs";
 import { downloadTranslationsDialogMessages as messages } from "./download-translations-dialog.messages";
@@ -191,7 +192,10 @@ function LeftOutFiles({ files }: { files: readonly { sourcePath: string; locale:
       {files.slice(0, MAX_LEFT_OUT_FILES_SHOWN).map(({ sourcePath, locale }) => (
         <ListItem key={`${locale}:${sourcePath}`}>
           <Text tagName="span" breakBehavior="all" size="inherit">
-            <FormattedMessage {...messages.buildLeftOutFile} values={{ sourcePath, locale }} />
+            <FormattedMessage
+              {...messages.buildLeftOutFile}
+              values={{ sourcePath, locale: <Language locale={locale} show="code" /> }}
+            />
           </Text>
         </ListItem>
       ))}
@@ -413,7 +417,7 @@ export function DownloadTranslationsDialog({
               >
                 {targetLocales.map((targetLocale) => (
                   <RadioGroupItem key={targetLocale} value={targetLocale}>
-                    {targetLocale}
+                    <Language locale={targetLocale} />
                   </RadioGroupItem>
                 ))}
                 {targetLocales.length > 1 ? (

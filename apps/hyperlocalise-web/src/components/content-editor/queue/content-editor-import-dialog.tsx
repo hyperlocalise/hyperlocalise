@@ -42,6 +42,7 @@ import {
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 
 export function ContentEditorImportDialog({
@@ -84,7 +85,10 @@ export function ContentEditorImportDialog({
             <FormattedMessage {...messages.title} />
           </DialogTitle>
           <DialogDescription>
-            <FormattedMessage {...messages.description} values={{ locale }} />
+            <FormattedMessage
+              {...messages.description}
+              values={{ locale: <Language locale={locale} show="code" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
 

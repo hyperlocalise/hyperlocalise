@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { Language } from "@/components/ui/language";
 import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -336,13 +337,13 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
                     >
                       <SelectTrigger id="tm-segment-target-locale" width="full">
                         <SelectValue>
-                          {formatLocaleDisplayName(intl, pickedRecord.locale)}
+                          <Language locale={pickedRecord.locale} show="name" />
                         </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {targetRecords.map((record) => (
                           <SelectItem key={draftKey(record)} value={draftKey(record)}>
-                            {formatLocaleDisplayName(intl, record.locale)}
+                            <Language locale={record.locale} show="name" />
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -426,7 +427,9 @@ function TmSegmentRecordField({
   return (
     <Field>
       <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-        <FieldLabel htmlFor={id}>{formatLocaleDisplayName(intl, record.locale)}</FieldLabel>
+        <FieldLabel htmlFor={id}>
+          <Language locale={record.locale} show="name" />
+        </FieldLabel>
         {onDelete ? (
           <Button
             type="button"

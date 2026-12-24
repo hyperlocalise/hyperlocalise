@@ -63,6 +63,8 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { startTranslationImport } from "@/lib/projects/files/translation-import-client";
 import { getSupportedFileTranslationAccept } from "@/lib/translation/file-formats";
 import { List, ListItem } from "@/components/ui/list";
+import { Language } from "@/components/ui/language";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
 import { importTranslationsDialogMessages as messages } from "./import-translations-dialog.messages";
 import { translationAsSourceSendsQueryKey } from "./translation-as-source-sent-mark";
@@ -616,10 +618,10 @@ function ImportFileRowItem({
                   row.localeFromFile ? (
                     <FormattedMessage
                       {...messages.localeFromFile}
-                      values={{ locale: row.locale }}
+                      values={{ locale: <Language locale={row.locale} show="name" /> }}
                     />
                   ) : (
-                    row.locale
+                    <Language locale={row.locale} show="name" />
                   )
                 ) : (
                   <Text tagName="span" tone="subtle" size="inherit">
@@ -630,8 +632,12 @@ function ImportFileRowItem({
             </SelectTrigger>
             <SelectContent>
               {targetLocales.map((locale) => (
-                <SelectItem key={locale} value={locale} label={locale}>
-                  {locale}
+                <SelectItem
+                  key={locale}
+                  value={locale}
+                  label={formatLocaleOptionLabel(intl, locale)}
+                >
+                  <Language locale={locale} />
                 </SelectItem>
               ))}
             </SelectContent>
@@ -651,7 +657,10 @@ function ImportFileRowItem({
             <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <FormattedMessage
               {...messages.localeNotInProject}
-              values={{ locale: row.fileLocale, count: row.fileLocaleCount }}
+              values={{
+                locale: row.fileLocale ? <Language locale={row.fileLocale} show="code" /> : null,
+                count: row.fileLocaleCount,
+              }}
             />
           </Row>
         ) : row.totalUnits && row.translatedUnits !== null ? (

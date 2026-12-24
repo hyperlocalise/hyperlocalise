@@ -19,12 +19,12 @@ import { createElement } from "react";
 import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Language } from "@/components/ui/language";
 
 import { getNotificationListItemVisual, INBOX_ICON_TILE_TONES } from "./inbox-list-item-visuals";
 import type { InboxIssueNotification } from "./inbox-notifications-api";
@@ -108,7 +108,11 @@ export function InboxGlossaryProposalPanel({
             <Text size="small" tone="subtle">
               {visual.typeIconLabel}
               {" · "}
-              {targetLocale ? `${formatLocaleDisplayName(intl, targetLocale)} · ` : null}
+              {targetLocale ? (
+                <>
+                  <Language locale={targetLocale} show="name" /> ·{" "}
+                </>
+              ) : null}
               <RelativeTime value={notification.createdAt} format="compact" />
             </Text>
           </Rows>

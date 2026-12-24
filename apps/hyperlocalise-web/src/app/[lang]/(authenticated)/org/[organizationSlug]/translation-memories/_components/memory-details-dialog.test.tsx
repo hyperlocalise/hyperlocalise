@@ -157,9 +157,9 @@ describe("MemoryDetailsDialog", () => {
     const source = await screen.findByRole("combobox", { name: "Source locale" });
     expect(source).toHaveTextContent("English (United States) (en-US)");
     await user.click(source);
-    await user.click(await screen.findByRole("option", { name: /\(ja-JP\)$/ }));
+    await user.click(await screen.findByRole("option", { name: /ja-JP$/ }));
     await user.click(screen.getByRole("combobox", { name: "Target locales" }));
-    await user.click(await screen.findByRole("option", { name: /\(de-DE\)$/ }));
+    await user.click(await screen.findByRole("option", { name: /de-DE$/ }));
     await user.click(save());
     await waitFor(() =>
       expect(updateMock).toHaveBeenCalledWith("acme", "memory-1", {

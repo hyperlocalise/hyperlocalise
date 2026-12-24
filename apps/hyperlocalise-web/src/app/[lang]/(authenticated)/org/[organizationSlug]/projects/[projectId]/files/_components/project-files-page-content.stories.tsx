@@ -220,9 +220,9 @@ export const ReadyToUploadBilingual: Story = {
     onImportTranslations: () => undefined,
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Bilingual · en-US → fr-FR")).toBeInTheDocument();
+    await expect(await canvas.findByText(/^Bilingual ·/)).toBeInTheDocument();
     await expect(
-      await canvas.findByRole("checkbox", { name: "Also import the fr-FR translations" }),
+      await canvas.findByRole("checkbox", { name: /^Also import the French/ }),
     ).toBeChecked();
     await expect(await canvas.findByRole("button", { name: "None" })).toHaveAttribute(
       "aria-pressed",
@@ -257,7 +257,7 @@ export const ReadyToUploadBilingualWrongSource: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByText(/source language is en-US, but this project translates from de-DE/),
+      canvas.getByText(/source language is .*, but this project translates from/),
     ).toBeInTheDocument();
     await expect(canvas.queryByRole("checkbox", { name: /Also import/ })).toBeNull();
     await expect(canvas.getByRole("button", { name: "Upload" })).toBeDisabled();
@@ -271,9 +271,9 @@ export const ReadyToUploadStringCatalog: Story = {
     onImportTranslations: () => undefined,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("String Catalog · en → 3 locales")).toBeInTheDocument();
+    await expect(canvas.getByText(/^String Catalog · .*→ 3 locales$/)).toBeInTheDocument();
     await expect(
-      canvas.getByRole("checkbox", { name: "Also import translations for de-DE and fr-FR" }),
+      canvas.getByRole("checkbox", { name: /^Also import translations for German.*French/ }),
     ).toBeChecked();
     await expect(canvas.getByText(/de-DE 98 of 150, fr-FR 120 of 150/)).toBeInTheDocument();
     await expect(

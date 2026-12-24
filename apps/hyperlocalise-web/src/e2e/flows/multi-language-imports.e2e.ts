@@ -42,7 +42,7 @@ import {
   uploadPickedFile,
 } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiText } from "../helpers/ui-text";
+import { escapeRegExp, languageNameText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const PROJECT_LOCALES = ["fr-FR", "de-DE"];
@@ -210,13 +210,19 @@ describe("uploading a file that already holds translations", () => {
 
   function alsoImportXliff(page: Page, locale = "fr-FR") {
     return page.getByRole("checkbox", {
-      name: uiText(projectFilesPageContentMessages.bilingualAlsoImport, { locale }),
+      name: uiText(projectFilesPageContentMessages.bilingualAlsoImport, {
+        locale: languageNameText(locale),
+      }),
     });
   }
 
-  function alsoImportCatalog(page: Page, locales: string) {
+  function alsoImportCatalog(page: Page, locales: readonly string[]) {
     return page.getByRole("checkbox", {
-      name: uiText(projectFilesPageContentMessages.catalogAlsoImport, { locales }),
+      name: new RegExp(
+        uiText(projectFilesPageContentMessages.catalogAlsoImport, {
+          locales: locales.map((locale) => escapeRegExp(languageNameText(locale))).join(".*"),
+        }),
+      ),
     });
   }
 
@@ -228,12 +234,7 @@ describe("uploading a file that already holds translations", () => {
       const file = xliffFile(CHECKOUT);
       await pickUploadFileInBrowser(page, project, file);
       await page
-        .getByText(
-          uiText(projectFilesPageContentMessages.bilingualBadge, {
-            source: "en-US",
-            target: "fr-FR",
-          }),
-        )
+        .getByText(uiPattern(projectFilesPageContentMessages.bilingualBadge))
         .waitFor({ state: "visible" });
       await alsoImportXliff(page).check();
 
@@ -285,7 +286,7 @@ describe("uploading a file that already holds translations", () => {
           uiText(projectFilesPageContentMessages.catalogBadge, { source: "en-US", count: 2 }),
         )
         .waitFor({ state: "visible" });
-      await alsoImportCatalog(page, "de-DE and fr-FR").check();
+      await alsoImportCatalog(page, ["de-DE", "fr-FR"]).check();
 
       await uploadPickedFile(page, file.name);
       await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);
@@ -321,7 +322,7 @@ describe("uploading a file that already holds translations", () => {
           }),
         )
         .waitFor({ state: "visible" });
-      await alsoImportCatalog(page, "de-DE and fr-FR").check();
+      await alsoImportCatalog(page, ["de-DE", "fr-FR"]).check();
 
       await uploadPickedFile(page, file.name);
       await waitForResult(page, importTranslationsDialogMessages.resultsTitleDone);

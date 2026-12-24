@@ -81,7 +81,7 @@ describe("ContentEditorKeyTaskDialog", () => {
 
     expect(screen.getByText(/The 2 ticked strings go into a task/)).toBeInTheDocument();
     await user.type(screen.getByLabelText("Title"), "Release 7");
-    await user.click(screen.getByRole("checkbox", { name: "de-DE" }));
+    await user.click(screen.getByRole("checkbox", { name: "German (Germany) de-DE" }));
     await user.click(screen.getByRole("button", { name: "Create task" }));
 
     await waitFor(() => expect(createJob).toHaveBeenCalledTimes(1));
@@ -100,8 +100,8 @@ describe("ContentEditorKeyTaskDialog", () => {
     expect(create).toBeDisabled();
     await user.type(screen.getByLabelText("Title"), "Release 7");
     expect(create).toBeEnabled();
-    await user.click(screen.getByRole("checkbox", { name: "fr-FR" }));
-    await user.click(screen.getByRole("checkbox", { name: "de-DE" }));
+    await user.click(screen.getByRole("checkbox", { name: "French (France) fr-FR" }));
+    await user.click(screen.getByRole("checkbox", { name: "German (Germany) de-DE" }));
     expect(create).toBeDisabled();
   });
 
@@ -118,8 +118,8 @@ describe("ContentEditorKeyTaskDialog", () => {
     expect(screen.getByText(/The 2 ticked strings are translated with AI/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Title")).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Due date/)).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "de-DE" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "fr-FR" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "German (Germany) de-DE" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "French (France) fr-FR" })).not.toBeChecked();
     await user.click(screen.getByRole("button", { name: "Translate" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
@@ -147,9 +147,9 @@ describe("ContentEditorKeyTaskDialog", () => {
 
     await chooseAiTranslation(user);
     const translate = screen.getByRole("button", { name: "Translate" });
-    await user.click(screen.getByRole("checkbox", { name: "de-DE" }));
+    await user.click(screen.getByRole("checkbox", { name: "German (Germany) de-DE" }));
     expect(translate).toBeDisabled();
-    await user.click(screen.getByRole("checkbox", { name: "fr-FR" }));
+    await user.click(screen.getByRole("checkbox", { name: "French (France) fr-FR" }));
     await user.click(
       screen.getByRole("checkbox", { name: "Also replace translations that are not approved yet" }),
     );

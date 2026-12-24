@@ -75,11 +75,6 @@ export const jobsKanbanBoardMessages = defineMessages({
     id: "2d92l/sm+5",
     description: "Accessible label for the link that covers a kanban job card",
   },
-  moreLocales: {
-    defaultMessage: "+{count}",
-    id: "FUr8tWqfQs",
-    description: "Chip showing how many more target locales a kanban job card has",
-  },
   moreAssignees: {
     defaultMessage: "+{count}",
     id: "EpcpRJ0HL9",

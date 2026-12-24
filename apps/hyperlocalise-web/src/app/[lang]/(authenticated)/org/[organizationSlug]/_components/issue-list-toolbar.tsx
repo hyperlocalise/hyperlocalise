@@ -42,7 +42,7 @@ import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
 import type { SavedViews } from "@/packages/saving-views/saved-views-store";
 import { ViewToolbarSavedViews } from "@/packages/saving-views/view-toolbar-saved-views";
 import { ExpandingSearchField } from "@/components/ui/search-field";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
 import {
   ISSUE_LIST_SORT_FIELDS,
   ISSUE_LIST_VIEWS,
@@ -229,10 +229,7 @@ export function IssueListToolbar({
             id: "locale" as const,
             label: intl.formatMessage(messages.localeLabel),
             icon: <GlobeIcon className="size-3.5" aria-hidden />,
-            options: localeOptions.map((value) => ({
-              value,
-              label: formatLocaleOptionLabel(intl, value),
-            })),
+            options: localeOptions.map((value) => languageFilterOption(intl, value)),
           },
         ]
       : []),

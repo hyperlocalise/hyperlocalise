@@ -34,6 +34,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 
 import {
@@ -528,7 +529,7 @@ function TranslationReadiness({
             <ListItem key={locale.locale}>
               <Row spacing="1u" wrap="wrap" alignX="spaceBetween" alignY="center">
                 <Text tagName="span" weight="medium" size="inherit">
-                  {locale.locale}
+                  <Language locale={locale.locale} />
                 </Text>
                 <Row
                   tagName="span"

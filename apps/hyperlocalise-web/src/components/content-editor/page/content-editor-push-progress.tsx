@@ -24,6 +24,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Meter } from "@/components/ui/meter";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 
 import { contentEditorPushProgressMessages as messages } from "./content-editor-push-progress.messages";
 
@@ -129,8 +130,8 @@ export function ContentEditorPushLocaleProgressRows({
     >
       {locales.map((row) => (
         <Row tagName="span" key={row.locale} spacing="1u" alignY="center" textTone="subtle">
-          <Text tagName="span" flexSize="fixed" font="mono" size="inherit">
-            {row.locale}
+          <Text tagName="span" flexSize="fixed" size="inherit">
+            <Language locale={row.locale} show="code" />
           </Text>
           <Column tagName="span" minWidth="2.5rem" alignY="center">
             <ContentEditorPushProgressBar

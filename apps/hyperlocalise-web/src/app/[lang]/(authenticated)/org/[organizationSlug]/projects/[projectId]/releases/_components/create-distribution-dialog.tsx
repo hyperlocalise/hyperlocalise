@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { Language } from "@/components/ui/language";
 import { Rows } from "@/components/ui/layout/rows";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
@@ -336,7 +338,11 @@ export function CreateDistributionDialog({
                     <SelectionList
                       title={intl.formatMessage(tabMessages.localesLabel)}
                       searchLabel={intl.formatMessage(messages.searchLocales)}
-                      options={data.locales.map((locale) => ({ value: locale, label: locale }))}
+                      options={data.locales.map((locale) => ({
+                        value: locale,
+                        label: formatLocaleOptionLabel(intl, locale),
+                        content: <Language locale={locale} />,
+                      }))}
                       selected={draft.locales}
                       onChange={(locales) => update({ locales })}
                       empty={<FormattedMessage {...messages.noLocales} />}
@@ -654,7 +660,7 @@ function SelectionList({
 }: {
   title: string;
   searchLabel: string;
-  options: { value: string; label: string; isConflict?: boolean }[];
+  options: { value: string; label: string; content?: ReactNode; isConflict?: boolean }[];
   selected: string[];
   onChange: (selected: string[]) => void;
   empty: ReactNode;
@@ -747,7 +753,7 @@ function SelectionList({
                   breakBehavior="all"
                   tone={option.isConflict ? "critical" : "inherit"}
                 >
-                  {option.label}
+                  {option.content ?? option.label}
                 </Text>
               </label>
             ))}

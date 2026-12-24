@@ -42,6 +42,7 @@ import { DEFAULT_OTA_PUBLIC_BASE_URL } from "@/lib/ota/default-base-url";
 import type { OtaAccessCheck, OtaAccessStatus, OtaIntegration } from "@/lib/ota/integration";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { Language } from "@/components/ui/language";
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../../../_components/overview/overview-developer-resource-urls";
 import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
@@ -602,7 +603,10 @@ function AccessResult({
           {blocksBrowsers ? (
             <FormattedMessage {...messages.accessCors} />
           ) : (
-            <FormattedMessage {...messages.accessOkBody} values={{ locale }} />
+            <FormattedMessage
+              {...messages.accessOkBody}
+              values={{ locale: <Language locale={locale} show="code" /> }}
+            />
           )}
         </AlertDescription>
       </Alert>

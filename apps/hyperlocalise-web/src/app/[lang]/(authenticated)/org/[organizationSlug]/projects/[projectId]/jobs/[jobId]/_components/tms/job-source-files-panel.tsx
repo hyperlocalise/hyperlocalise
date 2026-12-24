@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
 import { jobContentEditorQueueFilterParam } from "@/lib/projects/job-content-editor-routing";
@@ -277,7 +278,9 @@ export function JobSourceFilesPanel({
                   {selectedTargetLocale ? (
                     <FormattedMessage
                       {...messages.contentEditorWorkspaceHintWithLocale}
-                      values={{ targetLocale: selectedTargetLocale }}
+                      values={{
+                        targetLocale: <Language locale={selectedTargetLocale} show="code" />,
+                      }}
                     />
                   ) : (
                     <FormattedMessage {...messages.noTargetLocaleForTaskFile} />

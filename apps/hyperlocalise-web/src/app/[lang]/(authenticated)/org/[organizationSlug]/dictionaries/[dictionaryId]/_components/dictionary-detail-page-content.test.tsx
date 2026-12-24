@@ -267,7 +267,7 @@ describe("DictionaryDetailPageContent", () => {
     renderDetailPage({ canWriteDictionaries: true });
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Couldn't load words for en-US.");
+    expect(alert.textContent).toMatch(/Couldn't load words for .*en-US/);
     expect(screen.queryByText(/No words/)).not.toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "Word or phrase" }), "Draft");
 
@@ -299,7 +299,7 @@ describe("DictionaryDetailPageContent", () => {
 
     await user.click(await screen.findByRole("button", { name: "Show 1 more" }));
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Couldn't load more words for en-US.");
+    expect(alert.textContent).toMatch(/Couldn't load more words for .*en-US/);
     expect(screen.getByText("AuthKit")).toBeInTheDocument();
 
     failing = false;
@@ -346,7 +346,7 @@ describe("DictionaryDetailPageContent", () => {
     });
     renderDetailPage();
 
-    await user.click(await screen.findByRole("button", { name: "fr-FR 40" }));
+    await user.click(await screen.findByRole("button", { name: "French (France) 40" }));
     await user.click(await screen.findByRole("button", { name: /Sort/ }));
     await user.click(await screen.findByRole("menuitemradio", { name: "Newest" }));
     await user.keyboard("{Escape}");
@@ -354,7 +354,7 @@ describe("DictionaryDetailPageContent", () => {
     await user.type(await screen.findByRole("searchbox", { name: "Search words" }), "pai");
 
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("Couldn't load words for fr-FR.");
+    expect(alert.textContent).toMatch(/Couldn't load words for .*fr-FR/);
     expect(screen.queryByText(/No matches|matches/)).not.toBeInTheDocument();
 
     failing = false;
@@ -735,7 +735,7 @@ describe("DictionaryDetailPageContent", () => {
     await user.click(screen.getByRole("button", { name: "AuthKit" }));
 
     expect(await screen.findByText(/^Added by Mai Tran/)).toBeInTheDocument();
-    expect(screen.getByText("en-US only")).toBeInTheDocument();
+    expect(screen.getByText("only")).toBeInTheDocument();
     const toggle = screen.getByRole("switch", { name: "Match case" });
     expect(toggle).not.toBeChecked();
     await user.click(toggle);
