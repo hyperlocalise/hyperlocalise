@@ -257,15 +257,16 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
         </Grid>
       </Box>
       {providerUrl ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="mt-4"
-          render={<a href={providerUrl} target="_blank" rel="noopener noreferrer" />}
-        >
-          <FormattedMessage {...projectSettingsPageContentMessages.openInProvider} />
-        </Button>
+        <Box paddingTop="2u">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            render={<a href={providerUrl} target="_blank" rel="noopener noreferrer" />}
+          >
+            <FormattedMessage {...projectSettingsPageContentMessages.openInProvider} />
+          </Button>
+        </Box>
       ) : null}
     </Box>
   );

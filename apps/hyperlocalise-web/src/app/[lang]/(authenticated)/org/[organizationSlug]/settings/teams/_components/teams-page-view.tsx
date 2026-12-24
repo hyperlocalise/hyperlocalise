@@ -141,7 +141,6 @@ function TeamRowActions({
             type="button"
             variant="quiet"
             size="icon-sm"
-            className="hover:bg-accent-muted"
             aria-label={intl.formatMessage(teamsPageViewMessages.actionsForTeam, {
               teamName: team.name,
             })}

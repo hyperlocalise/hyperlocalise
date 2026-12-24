@@ -123,7 +123,6 @@ const PinEditor = observer(function PinEditor({
                 disabled={store.referencesLeft === 0}
                 aria-label={intl.formatMessage(messages.addReference)}
                 onClick={() => picker.current?.click()}
-                className="rounded-md"
               />
             }
           >
@@ -148,7 +147,6 @@ const PinEditor = observer(function PinEditor({
           size="icon-compact"
           aria-label={intl.formatMessage(messages.removeNote)}
           onClick={() => store.removePin(index)}
-          className="rounded-md"
         >
           <XIcon aria-hidden />
         </Button>

@@ -153,11 +153,10 @@ export function DictionaryProjectsPanel({
                 <Button
                   type="button"
                   variant="quiet"
-                  size="icon-xs"
+                  size="icon-compact"
                   aria-label={intl.formatMessage(messages.remove, { name: project.name })}
                   disabled={removing}
                   onClick={() => setConfirming(project)}
-                  className="size-7"
                 >
                   <XIcon weight="bold" />
                 </Button>

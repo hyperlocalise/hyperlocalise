@@ -1205,8 +1205,10 @@ function readableJobFileName(name: string | null | undefined) {
 
 function BackToJobButton({ href }: { href: string }) {
   return (
-    <Button className="mt-4" variant="outline" size="sm" render={<Link href={href} />}>
-      <FormattedMessage {...jobCatPageContentMessages.backToJob} />
-    </Button>
+    <Box paddingTop="2u">
+      <Button variant="outline" size="sm" render={<Link href={href} />}>
+        <FormattedMessage {...jobCatPageContentMessages.backToJob} />
+      </Button>
+    </Box>
   );
 }

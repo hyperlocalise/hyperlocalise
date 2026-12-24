@@ -267,7 +267,6 @@ export function ContentEditorQueueToolbar({
       variant="ghost"
       size="compact"
       // The same height as the other bulk buttons, so the bar is no taller than the toolbar it replaces.
-
       onClick={onSelectAllVisible}
       disabled={selectableVisibleCount === 0 || isBulkActionPending}
     >
@@ -307,8 +306,7 @@ export function ContentEditorQueueToolbar({
           <Button
             type="button"
             variant="link"
-            size="sm"
-            className="text-xs"
+            size="xs"
             onClick={() => {
               const rest = { ...queueAdvanced };
               delete rest.jobId;
@@ -335,13 +333,7 @@ export function ContentEditorQueueToolbar({
           textSize="xsmall"
         >
           <FormattedMessage {...contentEditorQueuePanelMessages.newTaskHint} />
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            className="text-xs"
-            onClick={onDismissNewTaskHint}
-          >
+          <Button type="button" variant="link" size="xs" onClick={onDismissNewTaskHint}>
             <FormattedMessage {...contentEditorQueuePanelMessages.newTaskHintDismiss} />
           </Button>
         </Box>
@@ -648,7 +640,7 @@ function ContentEditorBulkBar({
                 type="button"
                 variant="ghost"
                 size="compact"
-                className="font-normal"
+                weight="regular"
                 disabled={isBulkActionPending}
               />
             }
@@ -696,7 +688,7 @@ function ContentEditorBulkBar({
         type="button"
         variant="ghost"
         size="compact"
-        className="ms-auto"
+        selfAlign="end"
         onClick={onDone}
         disabled={isBulkActionPending}
       >

@@ -291,7 +291,7 @@ export function SourceUploadTriggerFields({
               type="button"
               variant="ghost"
               size="xs"
-              className="font-mono"
+              font="mono"
               disabled={!canAddPattern || patterns.includes(example)}
               aria-label={intl.formatMessage(messages.addExample, { pattern: example })}
               onClick={() => addPattern(example)}

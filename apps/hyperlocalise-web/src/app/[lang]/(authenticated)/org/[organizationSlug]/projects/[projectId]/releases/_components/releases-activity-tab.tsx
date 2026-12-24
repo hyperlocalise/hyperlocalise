@@ -317,7 +317,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
               type="button"
               size="sm"
               variant="outline"
-              className="self-center"
+              selfAlign="center"
               pending={query.isFetchingNextPage}
               disabled={query.isPlaceholderData}
               onClick={() => void query.fetchNextPage()}

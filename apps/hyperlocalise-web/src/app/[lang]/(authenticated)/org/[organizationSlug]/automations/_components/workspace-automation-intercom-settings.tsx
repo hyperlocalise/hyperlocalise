@@ -464,7 +464,7 @@ export function WorkspaceAutomationIntercomSettings({
                   disabled={!intercomConnected || collections.length === 0}
                   width="full"
                   align="between"
-                  className="font-normal"
+                  weight="regular"
                   id="intercom-collections"
                 />
               }

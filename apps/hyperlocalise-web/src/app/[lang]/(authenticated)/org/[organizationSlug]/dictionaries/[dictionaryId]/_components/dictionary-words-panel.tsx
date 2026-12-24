@@ -190,11 +190,10 @@ export function DictionaryWordsPanel({
       <Button
         type="button"
         variant="quiet"
-        size="icon-xs"
+        size="icon-compact"
         aria-label={intl.formatMessage(messages.removeWord, { word: word.word })}
         disabled={removing}
         onClick={() => onRemove(word)}
-        className="size-7"
       >
         <XIcon className="size-3" weight="bold" />
       </Button>

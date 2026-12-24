@@ -316,10 +316,12 @@ function ProjectFileContentEditorPageContentInner({
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.chooseSourceFile} />
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
         </Box>
       </ProjectPageShell>
     );
@@ -366,10 +368,12 @@ function ProjectFileContentEditorPageContentInner({
                 ? filesQuery.error.message
                 : intl.formatMessage(messages.unableToLoad)}
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
         </Box>
       </ProjectPageShell>
     );
@@ -399,10 +403,12 @@ function ProjectFileContentEditorPageContentInner({
               <FormattedMessage {...messages.sourceFileMissing} />
             </TypographyP>
           </Box>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
         </Box>
       </ProjectPageShell>
     );
@@ -415,10 +421,12 @@ function ProjectFileContentEditorPageContentInner({
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.providerTypeUnsupported} />
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
         </Box>
       </ProjectPageShell>
     );
@@ -474,10 +482,12 @@ function ProjectFileContentEditorPageContentInner({
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.chooseTargetLocale} />
           </TypographyP>
-          <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
-            <ArrowLeftIcon />
-            <FormattedMessage {...messages.files} />
-          </Button>
+          <Box paddingTop="2u">
+            <Button variant="outline" size="sm" render={<Link href={filesHref} />}>
+              <ArrowLeftIcon />
+              <FormattedMessage {...messages.files} />
+            </Button>
+          </Box>
         </Box>
       </ProjectPageShell>
     );

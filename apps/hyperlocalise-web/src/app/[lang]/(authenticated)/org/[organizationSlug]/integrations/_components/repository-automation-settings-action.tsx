@@ -53,9 +53,7 @@ export function RepositoryAutomationSettingsAction({
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger
-        render={<Button type="button" variant="outline" size="sm" className="whitespace-nowrap" />}
-      >
+      <SheetTrigger render={<Button type="button" variant="outline" size="sm" />}>
         <FormattedMessage {...repositoryAutomationSettingsActionMessages.automationButton} />
       </SheetTrigger>
       <SheetContent size="xl" scroll="content">

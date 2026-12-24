@@ -331,7 +331,7 @@ export function GlossaryActivityFeed({
             <Button
               type="button"
               variant="outline"
-              className="mx-auto"
+              selfAlign="center"
               disabled={historyQuery.isFetchingNextPage}
               onClick={() => void historyQuery.fetchNextPage()}
             >

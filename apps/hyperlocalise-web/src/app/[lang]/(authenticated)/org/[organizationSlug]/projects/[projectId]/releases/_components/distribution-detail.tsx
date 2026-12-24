@@ -713,7 +713,7 @@ function PreviousAddresses({
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="ms-auto"
+                    selfAlign="end"
                     onClick={() => {
                       deleteFiles.reset();
                       setDeleting(location);
@@ -732,7 +732,7 @@ function PreviousAddresses({
           type="button"
           size="sm"
           variant="outline"
-          className="justify-self-start"
+          width="content"
           disabled={cleanUp.isPending}
           onClick={() => cleanUp.mutate()}
         >

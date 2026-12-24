@@ -59,7 +59,7 @@ function UploadSourceButton({
   onClick: () => void;
 }) {
   return (
-    <Button type="button" variant="outline" align="start" className="gap-2" onClick={onClick}>
+    <Button type="button" variant="outline" align="start" onClick={onClick}>
       <span className="inline-flex size-4 shrink-0 items-center justify-center">{icon}</span>
       {label}
     </Button>

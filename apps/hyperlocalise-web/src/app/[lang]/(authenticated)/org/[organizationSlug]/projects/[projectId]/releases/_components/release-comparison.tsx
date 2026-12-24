@@ -120,7 +120,7 @@ export function ReleaseComparison({
 
   return (
     <Rows tagName="article" spacing="2u" data-testid="release-comparison">
-      <Button type="button" size="sm" variant="ghost" className="self-start" onClick={onBack}>
+      <Button type="button" size="sm" variant="ghost" width="content" onClick={onBack}>
         <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
         <FormattedMessage {...messages.backToHistory} values={{ name: distribution.name }} />
       </Button>

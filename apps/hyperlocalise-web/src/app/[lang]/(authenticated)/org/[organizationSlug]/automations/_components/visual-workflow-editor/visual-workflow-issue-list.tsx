@@ -242,23 +242,25 @@ export function VisualWorkflowIssueList({
             </Box>
           )}
           {onShowNode ? (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    className="mt-1"
-                    aria-label={intl.formatMessage(messages.showStepOnCanvas)}
-                    onClick={() => onShowNode(node.id)}
-                  />
-                }
-              >
-                <CrosshairSimpleIcon />
-              </TooltipTrigger>
-              <TooltipContent>{intl.formatMessage(messages.showStepOnCanvas)}</TooltipContent>
-            </Tooltip>
+            <Box paddingTop="0.5u">
+              {" "}
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={intl.formatMessage(messages.showStepOnCanvas)}
+                      onClick={() => onShowNode(node.id)}
+                    />
+                  }
+                >
+                  <CrosshairSimpleIcon />
+                </TooltipTrigger>
+                <TooltipContent>{intl.formatMessage(messages.showStepOnCanvas)}</TooltipContent>
+              </Tooltip>
+            </Box>
           ) : null}
         </Row>
       )}

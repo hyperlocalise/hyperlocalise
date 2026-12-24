@@ -502,7 +502,7 @@ export function TmEntryListToolbar({
             size="xs"
             onClick={onClearFilters}
             tone="muted"
-            className="ms-auto"
+            selfAlign="end"
           >
             <FormattedMessage {...messages.clearFilters} />
           </Button>

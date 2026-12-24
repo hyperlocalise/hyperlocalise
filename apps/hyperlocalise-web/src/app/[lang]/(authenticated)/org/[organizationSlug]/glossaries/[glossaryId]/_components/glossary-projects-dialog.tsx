@@ -149,7 +149,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
                       variant="ghost"
                       width="full"
                       align="start"
-                      className="font-normal"
+                      weight="regular"
                       aria-label={intl.formatMessage(messages.add, { name: project.name })}
                       onClick={() => store.add(project)}
                     >

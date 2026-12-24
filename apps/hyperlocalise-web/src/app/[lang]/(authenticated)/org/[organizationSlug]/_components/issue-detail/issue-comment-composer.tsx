@@ -163,7 +163,6 @@ export function IssueCommentComposer({
               type="button"
               variant="ghost"
               size="compact"
-              className="px-2"
               onClick={onCancel}
               disabled={isSubmitting}
             >
@@ -221,7 +220,7 @@ export function IssueCommentComposer({
             type="button"
             variant="ghost"
             size="compact"
-            className="me-auto px-2"
+            selfAlign="start"
             onClick={onCancel}
             disabled={isSubmitting}
           >

@@ -242,7 +242,6 @@ function GuidelineDocumentRow({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="mt-0.5"
                 aria-label={intl.formatMessage(
                   open ? messages.hideDocument : messages.showDocument,
                   { title: document.title },
