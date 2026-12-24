@@ -82,6 +82,8 @@ export type TmsStringActionRequest = {
   resourceType?: "file" | "key";
   sourcePath?: string;
   text?: string;
+  /** The translation the person saw. `save-translation` is refused if the TMS has another now. */
+  baseText?: string;
   commentType?: "comment" | "issue";
   issueType?: string;
   externalCommentId?: string;

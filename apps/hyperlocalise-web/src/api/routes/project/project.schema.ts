@@ -472,6 +472,11 @@ export const projectFileCatTranslationBodySchema = z.object({
   text: z.string().max(100_000),
   approve: z.boolean().optional(),
   /**
+   * TMS projects only. The translation this person saw, blank when there was none: the save is
+   * refused with `stale_base` when the TMS has another by now. Older clients send none.
+   */
+  baseText: z.string().max(100_000).optional(),
+  /**
    * Native only. Writes the translation to every unlocked identical source string in this
    * queue scope, or only to `occurrenceIds` when saving one translation variant.
    */

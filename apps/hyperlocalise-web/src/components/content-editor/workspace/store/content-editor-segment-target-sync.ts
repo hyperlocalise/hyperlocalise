@@ -241,7 +241,19 @@ export class ContentEditorSegmentTargetSync {
    */
   releaseDraft(segmentId: string, options?: { evenIfDirty?: boolean }) {
     const draft = this.stores.segments.drafts.get(segmentId);
-    if (!this.source || !draft || (draft.isDirty && !options?.evenIfDirty)) return false;
+    if (!draft || (draft.isDirty && !options?.evenIfDirty)) return false;
+    if (!this.source) {
+      // Without a lazy source, as on a TMS project, the draft itself holds the server's text.
+      const target = this.appliedTargets.get(segmentId);
+      if (!options?.evenIfDirty || target === undefined) return false;
+      this.committedTexts.delete(segmentId);
+      this.preSaveTexts.delete(segmentId);
+      draft.applyServerTarget(
+        target?.text ?? "",
+        this.localStatusOverrides.get(segmentId) ?? this.serverStatus(segmentId, target),
+      );
+      return true;
+    }
     this.stores.segments.drafts.delete(segmentId);
     this.committedTexts.delete(segmentId);
     this.preSaveTexts.delete(segmentId);

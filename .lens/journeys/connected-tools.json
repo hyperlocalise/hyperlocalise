@@ -113,12 +113,6 @@
           "id": "connect.lokalise",
           "title": "Work on a Lokalise project",
           "who": "Translator",
-          "bugs": [
-            {
-              "ticket": "HL-2158",
-              "title": "Saving a string silently overwrites a change made in the TMS meanwhile"
-            }
-          ],
           "steps": [
             {
               "id": "connect.lokalise.connect",
@@ -128,6 +122,11 @@
             {
               "id": "connect.lokalise.refused",
               "title": "Lokalise is down, or access is refused",
+              "who": "Translator"
+            },
+            {
+              "id": "connect.lokalise.changed",
+              "title": "Someone changed the translation in Lokalise meanwhile",
               "who": "Translator"
             }
           ]
@@ -141,12 +140,6 @@
               "id": "connect.smartling.refused",
               "title": "Smartling is down, or refuses the credentials",
               "who": "Admin"
-            }
-          ],
-          "bugs": [
-            {
-              "ticket": "HL-2162",
-              "title": "Projects page says the connection is active when Smartling refuses the credentials"
             }
           ]
         },
