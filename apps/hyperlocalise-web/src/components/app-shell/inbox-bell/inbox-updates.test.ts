@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { arrangeVendorUpdates, type VendorNotification } from "./vendor-inbox-updates";
+import { arrangeInboxUpdates, type InboxNotification } from "./inbox-updates";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");
 const hoursFromNow = (hours: number) => new Date(NOW + hours * 3_600_000).toISOString();
@@ -20,10 +20,10 @@ const hoursFromNow = (hours: number) => new Date(NOW + hours * 3_600_000).toISOS
 function notification(
   id: string,
   type: string,
-  overrides: Partial<Omit<VendorNotification, "task">> & {
-    task?: Partial<NonNullable<VendorNotification["task"]>> | null;
+  overrides: Partial<Omit<InboxNotification, "task">> & {
+    task?: Partial<NonNullable<InboxNotification["task"]>> | null;
   } = {},
-): VendorNotification {
+): InboxNotification {
   const { task, ...rest } = overrides;
   return {
     id,
@@ -49,13 +49,13 @@ function notification(
 }
 
 /** Each section as "id kind", in order. */
-function arrange(...notifications: VendorNotification[]) {
-  const { needsYou, answers, tasks } = arrangeVendorUpdates(notifications, NOW);
-  const names = (updates: typeof tasks) => updates.map(({ id, kind }) => `${id} ${kind}`);
-  return { needsYou: names(needsYou), answers: names(answers), tasks: names(tasks) };
+function arrange(...notifications: InboxNotification[]) {
+  const { needsYou, replies, news } = arrangeInboxUpdates(notifications, NOW);
+  const names = (updates: typeof news) => updates.map(({ id, kind }) => `${id} ${kind}`);
+  return { needsYou: names(needsYou), replies: names(replies), news: names(news) };
 }
 
-describe("arrangeVendorUpdates", () => {
+describe("arrangeInboxUpdates", () => {
   it("puts late work first, then strings sent back, then work due soon", () => {
     expect(
       arrange(
@@ -68,8 +68,8 @@ describe("arrangeVendorUpdates", () => {
       ),
     ).toEqual({
       needsYou: ["later overdue", "late overdue", "back sentBack", "soon dueSoon"],
-      answers: ["reply answered"],
-      tasks: ["given assigned"],
+      replies: ["reply answered"],
+      news: ["given assigned"],
     });
   });
 
@@ -85,8 +85,8 @@ describe("arrangeVendorUpdates", () => {
       ),
     ).toEqual({
       needsYou: [],
-      answers: [],
-      tasks: [
+      replies: [],
+      news: [
         "done done",
         "off cancelled",
         "moved dueLater",
@@ -105,7 +105,7 @@ describe("arrangeVendorUpdates", () => {
 
   it("shows one due date update per task, which stands for the older ones", () => {
     const task = { dueAt: hoursFromNow(-1) };
-    const { needsYou } = arrangeVendorUpdates(
+    const { needsYou } = arrangeInboxUpdates(
       [
         notification("overdue", "job_overdue", { jobId: "job", task, readAt: hoursFromNow(0) }),
         notification("soon", "job_due_soon", { jobId: "job", task }),
@@ -117,14 +117,14 @@ describe("arrangeVendorUpdates", () => {
   });
 
   it("opens nothing once the task has ended", () => {
-    const { answers } = arrangeVendorUpdates(
+    const { replies } = arrangeInboxUpdates(
       [
         notification("open", "query_answered"),
         notification("ended", "query_answered", { task: { status: "succeeded" } }),
       ],
       NOW,
     );
-    expect(answers.map(({ opens }) => opens)).toEqual([true, false]);
+    expect(replies.map(({ opens }) => opens)).toEqual([true, false]);
   });
 
   it("goes by the kind of update when the server does not send the task", () => {
@@ -136,8 +136,32 @@ describe("arrangeVendorUpdates", () => {
       ),
     ).toEqual({
       needsYou: ["late overdue", "back sentBack"],
-      answers: [],
-      tasks: ["off cancelled"],
+      replies: [],
+      news: ["off cancelled"],
     });
+  });
+
+  it("keeps what tells nothing about its state until it is read", () => {
+    const mention = notification("hello", "mentioned", { jobId: null, task: null });
+    const declined = notification("no", "job_declined", { readAt: hoursFromNow(0) });
+    expect(arrange(mention, declined)).toEqual({
+      needsYou: ["hello mentioned"],
+      replies: [],
+      news: ["no declined"],
+    });
+    const read = { ...mention, readAt: hoursFromNow(0) };
+    expect(arrange(read).replies).toEqual(["hello mentioned"]);
+    // Read a moment ago, it doesn't move from under the pointer.
+    expect(arrangeInboxUpdates([read], NOW, new Set(["hello"])).needsYou).toHaveLength(1);
+  });
+
+  it("asks nothing about a late task that someone else has now", () => {
+    expect(
+      arrange(
+        notification("given-away", "job_overdue", {
+          task: { dueAt: hoursFromNow(-2), isReaders: false },
+        }),
+      ),
+    ).toEqual({ needsYou: [], replies: [], news: ["given-away overdue"] });
   });
 });

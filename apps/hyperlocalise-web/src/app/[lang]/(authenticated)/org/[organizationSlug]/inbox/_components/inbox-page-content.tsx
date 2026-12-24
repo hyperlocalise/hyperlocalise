@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { startTransition, useCallback, useEffect, useMemo, useRef } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
@@ -27,14 +27,17 @@ import { isInboxNewRequestPath } from "@/components/app-shell/navigation-config"
 import { normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 
 import { InboxPageStoreProvider, useInboxPageStore } from "../store/inbox-page-store-context";
 import { conversationPanelMessages } from "./conversation-panel.messages";
 import { createInboxApi, type ChatComposerSendOptions, type InboxApi } from "./inbox-api";
 import {
+  buildInboxIndexItems,
   inboxSelectionsEqual,
   resolveInboxSelection,
+  rowSelection,
   type InboxItemHref,
   type InboxListItemSelection,
   type InboxSelection,
@@ -45,7 +48,11 @@ import {
   notificationsUnreadCountQueryKey,
   type InboxNotificationsApi,
 } from "./inbox-notifications-api";
-import { relatedJobNotifications } from "./inbox-list-grouping";
+import {
+  groupInboxIndexItems,
+  relatedJobNotifications,
+  sectionInboxRows,
+} from "./inbox-list-grouping";
 import { InboxPageView } from "./inbox-page-view";
 import type { InboxCurrentUser, StreamedAssistantMessage } from "./inbox-types";
 
@@ -181,16 +188,31 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
   }, [notificationsQuery.data?.pages]);
   const notificationsTotal = notificationsQuery.data?.pages[0]?.total ?? notifications.length;
 
+  // With nothing in the URL, the first row of the list opens: what needs the reader, then the newest.
+  // It stays open when something newer arrives, so a half-written reply doesn't lose its place.
+  const listsSettled = !conversationsQuery.isLoading && !notificationsQuery.isLoading;
+  const timeZone = displayTimeZone(intl);
+  const [firstItem, setFirstItem] = useState<InboxListItemSelection | null>(null);
+  const firstItemIsListed =
+    firstItem?.kind === "conversation"
+      ? conversations.some(({ id }) => id === firstItem.id)
+      : notifications.some(({ id }) => id === firstItem?.id);
+  if (listsSettled && !firstItemIsListed) {
+    const rows = groupInboxIndexItems(buildInboxIndexItems(conversations, notifications));
+    const row = sectionInboxRows(rows, timeZone)[0]?.rows[0];
+    if (row) setFirstItem(rowSelection(row));
+  }
+
   const urlSelection: InboxSelection = useMemo(
     () =>
       resolveInboxSelection({
         composeNew,
         urlConversationId,
         urlNotificationId,
-        firstConversationId: conversations[0]?.id,
-        firstNotificationId: notifications[0]?.id,
+        firstConversationId: firstItem?.kind === "conversation" ? firstItem.id : undefined,
+        firstNotificationId: firstItem?.kind === "notification" ? firstItem.id : undefined,
       }),
-    [composeNew, conversations, notifications, urlConversationId, urlNotificationId],
+    [composeNew, firstItem, urlConversationId, urlNotificationId],
   );
   const selection = store.pendingSelection ?? urlSelection;
 
@@ -434,6 +456,8 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
     markAllReadMutation.mutate();
   }, [markAllReadMutation]);
 
+  const onMarkRead = (notificationIds: string[]) => markReadMutation.mutate(notificationIds);
+
   const onLoadMoreNotifications = useCallback(() => {
     void notificationsQuery.fetchNextPage();
   }, [notificationsQuery]);
@@ -553,6 +577,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       onFiltersChange={(nextFilters) => store.setFilters(nextFilters)}
       onLoadMoreNotifications={onLoadMoreNotifications}
       onMarkAllRead={onMarkAllRead}
+      onMarkRead={onMarkRead}
       onSelectItem={onSelectItem}
       onDeletedQuery={onDeletedQuery}
       canDeleteQueries={canDeleteQueries}

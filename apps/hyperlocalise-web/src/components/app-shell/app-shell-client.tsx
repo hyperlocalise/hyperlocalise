@@ -47,6 +47,7 @@ import type { OrganizationCapability } from "@/api/auth/policy";
 import type { WorkspaceFeatureFlagState } from "@/lib/flags/workos-flag-entities";
 import type { TmsUserConnectCta } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { useTmsUserConnectCta } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
+import { InboxBell } from "./inbox-bell/inbox-bell";
 import { NavUser } from "./nav-user";
 import { OrganizationSwitcher } from "./organization-switcher";
 import { Separator } from "@/components/ui/separator";
@@ -209,6 +210,9 @@ export function AppShellClient({
                     providerDisplayName={resolvedTmsUserConnectCta.providerDisplayName}
                     connectMethod={resolvedTmsUserConnectCta.connectMethod}
                   />
+                ) : null}
+                {organizationSlug ? (
+                  <InboxBell organizationSlug={organizationSlug} audience="member" />
                 ) : null}
                 <NavUser
                   organizationSlug={activeOrganization.slug ?? ""}

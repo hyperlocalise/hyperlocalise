@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -56,23 +56,26 @@ describe("InboxList filters", () => {
     renderInboxList();
 
     expect(screen.getByText("Translate homepage hero copy")).toBeInTheDocument();
-    expect(screen.getByText("Checkout CTA tone feels off")).toBeInTheDocument();
+    // An unread mention waits for its reader, so it is in the other view.
+    expect(screen.queryByText("Checkout CTA tone feels off")).not.toBeInTheDocument();
 
     const unreadItem = screen.getByRole("link", { name: /Otto Klein assigned you/i });
     const readItem = screen.getByRole("link", { name: /Glossary term mismatch/i });
     expect(unreadItem).toHaveAttribute("data-unread", "true");
-    // Unread rows get a leading bar and a dot; only the selected row gets a filled background.
+    // Unread rows get a leading bar and a button to mark them read; only the selected row gets a filled background.
     expect(unreadItem.className).toMatch(/(?:^|\s)before:bg-primary-solid(?:\s|$)/);
-    expect(within(unreadItem).getByRole("img", { name: "Unread" })).toBeInTheDocument();
+    expect(unreadItem).toHaveAccessibleName(/Unread/);
+    expect(screen.getAllByRole("button", { name: "Mark as read" })).toHaveLength(1);
     expect(readItem).not.toHaveAttribute("data-unread");
     expect(readItem.className).not.toMatch(/(?:^|\s)before:bg-primary-solid(?:\s|$)/);
-    expect(within(readItem).queryByRole("img", { name: "Unread" })).not.toBeInTheDocument();
+    expect(readItem).not.toHaveAccessibleName(/Unread/);
 
     await user.click(screen.getByRole("button", { name: "Unread" }));
 
     expect(screen.queryByText("Translate homepage hero copy")).not.toBeInTheDocument();
     expect(screen.queryByText("Glossary term mismatch")).not.toBeInTheDocument();
     expect(screen.getByText("Checkout CTA tone feels off")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: /^Other/ }));
     expect(screen.getByText("Source string needs context")).toBeInTheDocument();
   });
 
@@ -101,7 +104,6 @@ describe("InboxList filters", () => {
     expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     expect(screen.getByText("Translate homepage hero copy")).toBeInTheDocument();
-    expect(screen.getByText("Checkout CTA tone feels off")).toBeInTheDocument();
   });
 
   it("keeps load more available when filters hide the loaded page", async () => {
@@ -214,7 +216,7 @@ describe("InboxList filters", () => {
       </IntlProvider>,
     );
 
-    fireEvent.click(screen.getByRole("link", { name: /Otto Klein assigned you/i }), {
+    fireEvent.click(screen.getByRole("link", { name: /Checkout CTA tone feels off/i }), {
       ctrlKey: true,
     });
 
