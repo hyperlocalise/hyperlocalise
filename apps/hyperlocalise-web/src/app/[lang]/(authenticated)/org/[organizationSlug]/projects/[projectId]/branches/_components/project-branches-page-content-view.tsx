@@ -14,6 +14,8 @@
  */
 import { Rows } from "@/components/ui/layout/rows";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { useId, type ReactNode } from "react";
 import { GitMergeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -440,16 +442,18 @@ export function ProjectBranchesPageContentView({
         onConfirm={onConfirmSync}
       />
 
-      <ConfirmDialog
+      <DeleteDialog
         open={Boolean(deleteBranch)}
         onOpenChange={(open) => !open && onCloseDelete()}
         title={<FormattedMessage {...messages.deleteTitle} values={{ name: deleteBranch ?? "" }} />}
         description={<FormattedMessage {...messages.deleteDescription} />}
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
         confirmLabel={<FormattedMessage {...messages.confirmDelete} />}
-        destructive
         pending={isDeleting}
-        error={deleteError}
+        failure={
+          deleteError ? (
+            <FailureNotice title={intl.formatMessage(messages.deleteFailed)} reason={deleteError} />
+          ) : null
+        }
         onConfirm={onConfirmDelete}
       />
     </ProjectPageShell>

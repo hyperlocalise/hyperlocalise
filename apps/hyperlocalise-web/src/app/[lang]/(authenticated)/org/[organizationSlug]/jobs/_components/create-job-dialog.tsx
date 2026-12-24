@@ -14,18 +14,9 @@
  */
 import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
-import {
-  MachineTranslationCost,
-  type MachineTranslationEstimateJob,
-} from "@/components/model-picker/machine-translation-estimate";
-import { engineNote } from "@/components/model-picker/engine-note";
-import { JobModelProperty } from "@/components/model-picker/job-model-property";
-import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { useModelSettings } from "@/components/model-picker/use-model-settings";
-import {
-  isMachineTranslationChoice,
-  type ModelChoice,
-} from "@/lib/providers/shared/model-preferences";
+import { type MachineTranslationEstimateJob } from "@/components/model-picker/machine-translation-estimate";
+import { useJobModel } from "@/components/model-picker/use-job-model";
+import { type ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, type IntlShape, useIntl } from "react-intl";
@@ -47,7 +38,6 @@ import { LocalesMenu } from "@/components/locale-menu/locales-menu";
 import { PeopleMenu, type PeopleMenuChoice } from "@/components/people-menu/people-menu";
 import { PropertyPill } from "@/components/ui/property-menu";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
-import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import {
   JOB_DESCRIPTION_MAX_LENGTH,
@@ -1136,17 +1126,15 @@ export function CreateJobDialog({
     !reviewerTranslates &&
     !nothingToDo;
 
-  const modelSettingsQuery = useModelSettings(organizationSlug, open && agentOnJob && !applyOnly);
-  const modelSettings = modelSettingsQuery.data;
-  const usedModel =
-    agentOnJob && !applyOnly ? (model ?? modelSettings?.preferences.translation ?? null) : null;
-  const usedEngine = usedModel && isMachineTranslationChoice(usedModel) ? usedModel : null;
-  const modelKeyMissing =
-    model?.source === "byok" &&
-    modelSettings !== undefined &&
-    ![...modelSettings.connections, ...modelSettings.engineConnections].some(
-      ({ provider }) => provider === model.provider,
-    );
+  const jobModel = useJobModel({
+    organizationSlug,
+    projectId,
+    enabled: open && agentOnJob && !applyOnly,
+    jobs: estimateJobs,
+    value: model,
+    onChange: setModel,
+    disabled: createJob.isPending,
+  });
 
   function footerNote() {
     if (stoppedNote) return stoppedNote;
@@ -1177,17 +1165,7 @@ export function CreateJobDialog({
     return (
       <>
         <span>{size}</span>
-        {usedEngine?.source === "managed" && estimateJobs.length > 0 ? (
-          <>
-            {" · "}
-            <MachineTranslationCost
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              engineId={usedEngine.id}
-              jobs={estimateJobs}
-            />
-          </>
-        ) : null}
+        {jobModel.cost ? <> · {jobModel.cost}</> : null}
       </>
     );
   }
@@ -1251,15 +1229,7 @@ export function CreateJobDialog({
           disabled={createJob.isPending}
         />
       ) : null}
-      {agentOnJob && !applyOnly ? (
-        <JobModelProperty
-          organizationSlug={organizationSlug}
-          query={modelSettingsQuery}
-          value={model}
-          onChange={setModel}
-          disabled={createJob.isPending}
-        />
-      ) : null}
+      {jobModel.property}
       {!isProviderProject && kind === "translation" && humanSteps === "none" ? (
         <ReviewerProperty
           reviewers={reviewerOptions}
@@ -1333,7 +1303,7 @@ export function CreateJobDialog({
         reviewerTranslates
           ? intl.formatMessage(createJobDialogMessages.reviewerTranslates)
           : undefined,
-        modelKeyMissing ? intl.formatMessage(modelMessages.missing) : undefined,
+        jobModel.error,
       ]}
       warning={
         selectedOpenJobFileIds.length > 0 ? (
@@ -1475,11 +1445,7 @@ export function CreateJobDialog({
             disabled={createJob.isPending}
           />
         ) : null}
-        {usedEngine ? (
-          <Text size="small" tone="subtle">
-            {engineNote(intl.formatMessage, [usedEngine])}
-          </Text>
-        ) : null}
+        {jobModel.note}
       </Box>
     </FormDialog>
   );

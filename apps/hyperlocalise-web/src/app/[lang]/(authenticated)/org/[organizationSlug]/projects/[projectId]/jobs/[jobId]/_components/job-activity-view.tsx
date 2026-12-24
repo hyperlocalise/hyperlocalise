@@ -265,7 +265,7 @@ function RunSummary({ run, explained }: { run: JobActivityRun; explained: boolea
 const RUN_STATUS = {
   preparing: "working",
   translating: "working",
-  succeeded: "finished",
+  succeeded: "passed",
   failed: "failed",
   stopped: "stopped",
 } as const satisfies Record<JobActivityRunStage, StatusPanelStatus>;

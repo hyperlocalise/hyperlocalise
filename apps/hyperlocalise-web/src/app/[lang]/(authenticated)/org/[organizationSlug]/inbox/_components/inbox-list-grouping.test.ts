@@ -214,19 +214,17 @@ describe("stripTitleLocaleSuffix", () => {
 describe("getInboxJobDue", () => {
   const now = new Date("2026-12-06T12:00:00Z");
 
-  it("marks past due dates overdue in red", () => {
+  it("marks past due dates overdue", () => {
     expect(getInboxJobDue("2026-12-06T06:00:00Z", intl, now)).toEqual({
       label: "Overdue by 6h",
-      tone: "red",
       isOverdue: true,
     });
   });
 
-  it("marks due dates within a day amber and later ones neutral", () => {
-    expect(getInboxJobDue("2026-12-06T15:00:00Z", intl, now)?.tone).toBe("amber");
-    expect(getInboxJobDue("2026-12-09T12:00:00Z", intl, now)).toMatchObject({
+  it("counts down to later due dates", () => {
+    expect(getInboxJobDue("2026-12-09T12:00:00Z", intl, now)).toEqual({
       label: "Due in 3d",
-      tone: "neutral",
+      isOverdue: false,
     });
   });
 

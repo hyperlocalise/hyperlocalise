@@ -25,6 +25,7 @@ import { isComposing } from "@ui-sdk/core";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ContentEditorSendBackInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
@@ -157,22 +158,20 @@ export function ContentEditorSegmentSendBackDialog({
   const reasonId = useId();
   const [reason, setReason] = useState("");
   const trimmed = reason.trim();
+  const failure = useFailureNotice();
   const canSubmit = trimmed !== "" && !isPending;
 
   const submit = async () => {
     if (!canSubmit) {
       return;
     }
+    failure.clear();
     try {
       const response = await onSendBack({ externalStringId, reason: trimmed });
       toast.success(intl.formatMessage(sentBackToastMessage(response)));
       onClose();
     } catch (error) {
-      toast.error(
-        error instanceof Error && error.message
-          ? error.message
-          : intl.formatMessage(messages.failedToSendBack),
-      );
+      failure.show(intl.formatMessage(messages.failedToSendBack), error);
     }
   };
 
@@ -223,6 +222,7 @@ export function ContentEditorSegmentSendBackDialog({
               }}
             />
           </Rows>
+          {failure.notice}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               <FormattedMessage {...messages.cancel} />

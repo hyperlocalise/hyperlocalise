@@ -114,8 +114,7 @@
         {
           "id": "connect.existing",
           "title": "Take in the translations that the repository already has",
-          "who": "Manager",
-          "missing": "No test."
+          "who": "Manager"
         },
         {
           "id": "connect.schedule.remove",
@@ -480,8 +479,7 @@
             {
               "id": "connect.figma.variables",
               "title": "Translate Figma variables",
-              "who": "Manager",
-              "missing": "No journey test. Only its parts are tested on their own."
+              "who": "Manager"
             }
           ]
         },

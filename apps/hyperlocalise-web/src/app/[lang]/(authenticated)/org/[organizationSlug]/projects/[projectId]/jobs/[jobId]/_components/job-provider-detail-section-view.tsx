@@ -17,6 +17,7 @@ import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { DueDate } from "@/components/ui/due-date";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +32,7 @@ import {
   getProviderPayloadString,
 } from "../../../../../jobs/_components/provider-crowdin-job-display";
 
-import { formatJobDetailDate, type ProviderBackedJobFields } from "./job-detail-types";
+import { type ProviderBackedJobFields } from "./job-detail-types";
 import { jobProviderDetailSectionViewMessages as messages } from "./job-provider-detail-section-view.messages";
 
 export type JobProviderExternalLinkRenderer = (props: { href: string; label: string }) => ReactNode;
@@ -181,7 +182,7 @@ export function JobProviderDetailSectionView({
             />
             <DetailRow
               label={intl.formatMessage(messages.labelDeadline)}
-              value={formatJobDetailDate(job.externalDueDate, intl)}
+              value={<DueDate value={job.externalDueDate} />}
             />
             <DetailRow
               label={intl.formatMessage(messages.labelExternalJobId)}

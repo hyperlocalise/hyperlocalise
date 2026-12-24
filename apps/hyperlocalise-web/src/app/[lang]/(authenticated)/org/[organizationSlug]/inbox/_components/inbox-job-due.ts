@@ -12,19 +12,15 @@
  */
 import type { IntlShape } from "react-intl";
 
-import type { InboxTone } from "./inbox-list-item-visuals";
 import { inboxListMessages } from "./inbox-list.messages";
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
-/** A task due within this window is shown as due soon. */
-const DUE_SOON_WINDOW_MS = DAY_MS;
 
 export type InboxJobDue = {
   /** "Due in 3h" or "Overdue by 6h". */
   label: string;
-  tone: InboxTone;
   isOverdue: boolean;
 };
 
@@ -52,7 +48,7 @@ export function formatShortDuration(ms: number, intl: IntlShape): string {
   });
 }
 
-/** How far a task is from its due date, as a chip label and tone; null without a valid due date. */
+/** How far a task is from its due date, in words; null without a valid due date. */
 export function getInboxJobDue(
   dueAt: string | null | undefined,
   intl: IntlShape,
@@ -70,13 +66,11 @@ export function getInboxJobDue(
   if (remaining < 0) {
     return {
       label: intl.formatMessage(inboxListMessages.overdueBy, { duration }),
-      tone: "red",
       isOverdue: true,
     };
   }
   return {
     label: intl.formatMessage(inboxListMessages.dueIn, { duration }),
-    tone: remaining <= DUE_SOON_WINDOW_MS ? "amber" : "neutral",
     isOverdue: false,
   };
 }

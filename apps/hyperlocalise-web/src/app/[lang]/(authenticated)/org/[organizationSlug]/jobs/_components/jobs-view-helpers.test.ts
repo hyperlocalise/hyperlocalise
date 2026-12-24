@@ -12,9 +12,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { getDueUrgency } from "@/lib/time-zone/due-urgency";
+
 import {
   buildJobDetailHref,
-  getDueUrgency,
   isKanbanStatus,
   jobDueDate,
   readJobsViewMode,

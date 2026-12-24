@@ -83,7 +83,10 @@ import {
 
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
-import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
+import {
+  buildJobDetailHref,
+  isTerminalBoardStatus,
+} from "../../../../../jobs/_components/jobs-view-helpers";
 import { urgentBadgeMessages } from "../../../../../jobs/_components/urgent-badge.messages";
 
 import { isJobStatusActive } from "./build-job-activity";
@@ -689,6 +692,7 @@ export function NativeJobDetailContent({
             organizationSlug={organizationSlug}
             jobId={jobId}
             dueAt={job.dueAt}
+            closed={isTerminalBoardStatus(job.status)}
             queryKey={jobQueryKey}
             disabled={propertyEditDisabled}
           />

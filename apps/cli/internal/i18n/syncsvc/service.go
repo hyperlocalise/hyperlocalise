@@ -36,6 +36,8 @@ type LocalStore interface {
 	ReadSnapshot(ctx context.Context, req LocalReadRequest) (storage.CatalogSnapshot, error)
 	ApplyPull(ctx context.Context, plan ApplyPullPlan) (ApplyResult, error)
 	BuildPushSnapshot(ctx context.Context, req LocalReadRequest) (storage.CatalogSnapshot, error)
+	// RecordSynced remembers that the TMS has these entries as they are in the local file.
+	RecordSynced(ctx context.Context, entries []storage.Entry) error
 }
 
 type Service struct {
@@ -119,6 +121,7 @@ func (s *Service) Pull(ctx context.Context, in PullInput) (Report, error) {
 		return report, fmt.Errorf("apply pull plan: %w", err)
 	}
 	report.Applied = apply.Applied
+	s.recordSynced(ctx, in.Local, pushedEntries(localSnapshot, report.Unchanged, nil), &report)
 
 	return report, nil
 }
@@ -153,7 +156,11 @@ func (s *Service) Push(ctx context.Context, in PushInput) (Report, error) {
 	if in.Options.FailOnConflict && len(report.Conflicts) > 0 {
 		return report, fmt.Errorf("push conflicts detected: %d", len(report.Conflicts))
 	}
-	if in.Options.DryRun || len(pushReq.Entries) == 0 {
+	if in.Options.DryRun {
+		return report, nil
+	}
+	if len(pushReq.Entries) == 0 {
+		s.recordSynced(ctx, in.Local, pushedEntries(localSnapshot, report.Unchanged, nil), &report)
 		return report, nil
 	}
 
@@ -177,8 +184,27 @@ func (s *Service) Push(ctx context.Context, in PushInput) (Report, error) {
 	if len(verifyConflicts) > 0 {
 		return report, fmt.Errorf("post-push verification detected %d conflict(s)", len(verifyConflicts))
 	}
+	verified := report.Applied
+	if len(verifyWarnings) > 0 {
+		verified = nil
+	}
+	s.recordSynced(ctx, in.Local, pushedEntries(localSnapshot, report.Unchanged, verified), &report)
 
 	return report, nil
+}
+
+// recordSynced only warns when it fails: the sync itself is done, and the next one asks about a
+// difference instead of settling it.
+func (s *Service) recordSynced(ctx context.Context, local LocalStore, entries []storage.Entry, report *Report) {
+	if len(entries) == 0 {
+		return
+	}
+	if err := local.RecordSynced(ctx, entries); err != nil {
+		report.Warnings = append(report.Warnings, storage.Warning{
+			Code:    "sync_state_not_saved",
+			Message: fmt.Sprintf("could not save what was synced: %v", err),
+		})
+	}
 }
 
 func buildPullReport(local, remote storage.CatalogSnapshot, opts PullOptions) Report {
@@ -267,6 +293,18 @@ func buildPushReport(local, remote storage.CatalogSnapshot, opts PushOptions) (R
 			continue
 		}
 
+		if changedSinceSync(localEntry.SyncedHash, remoteEntry.Value) && !opts.ForceConflicts {
+			report.Conflicts = append(report.Conflicts, storage.Conflict{
+				ID:          id,
+				Reason:      conflictReasonRemoteChanged,
+				LocalValue:  localEntry.Value,
+				RemoteValue: remoteEntry.Value,
+				LocalState:  localEntry.Provenance.State,
+				RemoteState: remoteEntry.Provenance.State,
+			})
+			continue
+		}
+
 		if isUnknownProvenance(localEntry.Provenance) {
 			if !opts.ForceConflicts {
 				report.Conflicts = append(report.Conflicts, storage.Conflict{
@@ -306,6 +344,12 @@ func buildPushReport(local, remote storage.CatalogSnapshot, opts PushOptions) (R
 }
 
 func decidePullDiff(localEntry, remoteEntry storage.Entry, opts PullOptions) (*storage.Conflict, *storage.Entry) {
+	// Nobody touched the local text since the last sync, so there is nothing to lose.
+	if onlyRemoteChanged(localEntry, remoteEntry) {
+		update := markRemoteCurated(remoteEntry)
+		return nil, &update
+	}
+
 	localState := strings.ToLower(strings.TrimSpace(localEntry.Provenance.State))
 	localOrigin := strings.ToLower(strings.TrimSpace(localEntry.Provenance.Origin))
 

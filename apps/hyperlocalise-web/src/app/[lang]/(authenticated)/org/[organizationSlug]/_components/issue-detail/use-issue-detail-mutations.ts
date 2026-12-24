@@ -85,7 +85,8 @@ export function useIssueDetailMutations({
   projectId: string;
   issueId: string;
   actorUserId?: string;
-  onSaved?: () => void;
+  /** `field` is the first one of the change, as for `onSaveFailed`. */
+  onSaved?: (field: string) => void;
   onSaveStarted?: () => void;
   /** `field` is the first one of the change: a key of the query, or of one of its columns. */
   onSaveFailed?: (field: string, error: Error) => void;
@@ -100,7 +101,7 @@ export function useIssueDetailMutations({
   const updateAbortControllersRef = useRef<Set<AbortController>>(new Set());
   const setValueAbortControllersRef = useRef<Set<AbortController>>(new Set());
 
-  const invalidate = async (body?: Record<string, unknown>) => {
+  const invalidate = async (body: Record<string, unknown>) => {
     const tasks = [
       queryClient.invalidateQueries({
         queryKey: issueDetailQueryKey(organizationSlug, projectId, issueId),
@@ -108,7 +109,7 @@ export function useIssueDetailMutations({
       queryClient.invalidateQueries({ queryKey: ["issue-sheet", organizationSlug, projectId] }),
       queryClient.invalidateQueries({ queryKey: ["organization-issues", organizationSlug] }),
     ];
-    if (body && FIELDS_IN_FEED.some((field) => Object.hasOwn(body, field))) {
+    if (FIELDS_IN_FEED.some((field) => Object.hasOwn(body, field))) {
       // The page may be open under the query's identifier, but its activity loads under the ID.
       const issue = queryClient.getQueryData<IssueDetailIssue>(
         issueDetailQueryKey(organizationSlug, projectId, issueId),
@@ -120,7 +121,7 @@ export function useIssueDetailMutations({
       );
     }
     await Promise.all(tasks);
-    onSaved?.();
+    onSaved?.(Object.keys(body)[0] ?? "");
   };
 
   const patchListCachesForAssignee = (issue: IssueDetailIssue) => {

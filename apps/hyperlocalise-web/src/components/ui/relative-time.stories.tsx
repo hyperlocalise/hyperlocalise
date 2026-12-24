@@ -72,8 +72,8 @@ export const Compact: Story = {
   ),
 };
 
-/** `distant="relative"` keeps counting after a month, for due dates. */
-export const DueDates: Story = {
+/** `distant="relative"` keeps counting after a month. */
+export const Distant: Story = {
   render: () => (
     <Rows spacing="1u">
       {["2026-06-12T12:00:00Z", "2026-08-10T12:00:00Z", "2027-07-01T12:00:00Z"].map((value) => (

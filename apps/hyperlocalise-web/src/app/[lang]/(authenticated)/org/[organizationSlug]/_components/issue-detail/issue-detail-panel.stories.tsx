@@ -12,7 +12,7 @@
  */
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, waitFor, screen } from "storybook/test";
+import { expect, userEvent, waitFor, screen, within } from "storybook/test";
 
 import {
   issueDetailColumnsErrorMswHandlers,
@@ -236,6 +236,96 @@ export const StatusNotSaved: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: /^Status: / }));
     await userEvent.click(await screen.findByRole("option", { name: "Resolved" }));
     await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save changes");
+  },
+};
+
+/** Each field says that it is saved, beside itself. */
+export const FieldsSaved: Story = {
+  parameters: { msw: { handlers: issueSheetMswHandlers } },
+  play: async ({ canvas }) => {
+    await userEvent.type(await canvas.findByDisplayValue("Source string needs context"), " soon");
+    await userEvent.tab();
+    await waitFor(() => expect(canvas.getByText("Saved")).toBeVisible());
+
+    const status = canvas.getByRole("button", { name: /^Status: / });
+    await waitFor(() => expect(status).toBeEnabled());
+    await userEvent.click(status);
+    await userEvent.click(await screen.findByRole("option", { name: "Resolved" }));
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: /^Status: / }).closest("li")).toHaveTextContent(
+        "Saved",
+      ),
+    );
+    await expect(document.querySelector("[data-sonner-toast]")).toBeNull();
+  },
+};
+
+const feedPath = "*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet/:issueId";
+
+function comment(id: string, body: string, parentId: string | null = null) {
+  return {
+    id,
+    issueId: issue.id,
+    projectId: issueSheetProjectId,
+    parentId,
+    path: parentId ? `${parentId}.${id}` : id,
+    depth: parentId ? 1 : 0,
+    body,
+    author: {
+      kind: "user",
+      userId: "user_mina",
+      displayName: "Mina Chen",
+      email: null,
+      avatarUrl: null,
+    },
+    createdAt: "2026-06-07T12:00:00.000Z",
+    canEdit: true,
+    canDelete: true,
+  };
+}
+
+/** A deleted comment stays for a moment to say so, and a new one is confirmed where it was written. */
+export const CommentsChanged: Story = {
+  decorators: [withAgent],
+  parameters: {
+    msw: {
+      handlers: [
+        http.get(`${feedPath}/feed`, () =>
+          HttpResponse.json({
+            items: [
+              {
+                kind: "comment_thread",
+                root: comment("c1", "Is this one item or many?"),
+                replies: [comment("c2", "Both can happen.", "c1")],
+              },
+            ],
+            total: 1,
+            nextCursor: null,
+          }),
+        ),
+        http.post(`${feedPath}/comments`, () => HttpResponse.json({}, { status: 201 })),
+        http.delete(
+          `${feedPath}/comments/:commentId`,
+          () => new HttpResponse(null, { status: 204 }),
+        ),
+        ...issueSheetMswHandlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const buttons = await canvas.findAllByRole("button", { name: "Delete" });
+    await userEvent.click(buttons[1]!);
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await userEvent.click(dialog.getByRole("button", { name: "Delete comment" }));
+    await waitFor(() => expect(canvas.getByText("Comment deleted")).toBeVisible());
+
+    const editors = document.querySelectorAll<HTMLElement>("[contenteditable=true]");
+    await userEvent.click(editors[editors.length - 1]!);
+    await userEvent.keyboard("Thanks, that helps.");
+    const send = canvas.getAllByRole("button", { name: "Send" }).at(-1)!;
+    await waitFor(() => expect(send).toBeEnabled());
+    await userEvent.click(send);
+    await waitFor(() => expect(canvas.getByText("Comment posted")).toBeVisible());
   },
 };
 

@@ -5,6 +5,8 @@
 // - A project's jobs: a file is uploaded and read, put in a job, and the job is started. Published
 //   translations of the file are downloaded for each language.
 // - The account's glossaries, downloaded as TBX, and its translation memories with their entries.
+// - What the hl command line does with `hl smartling`: it uploads source files, imports translated
+//   ones and downloads both. It also makes glossaries and memories, and imports TBX and TMX files.
 //
 // - docker/mock-gateway-e2e answers at the real https://api.smartling.com and passes each call on to
 //   port 4181.
@@ -14,6 +16,8 @@
 //     PUT    /accounts/{id}/mode      { "mode": "normal" | "fail" | "revoked" }
 //     PUT    /accounts/{id}/jobs/{jobId}  { status, files }: people finish or cancel a job. `files`
 //                                     holds the published file for each locale, as text
+//     PUT    /accounts/{id}/translations  { projectId, uri, localeId, content }: people translate a
+//                                     file without a job, and publish it
 //     GET    /accounts/{id}/requests  every request of the account, oldest first
 //     DELETE /accounts/{id}           forget the account
 //   "fail": every call answers 503, as in an outage. "revoked": Smartling refuses the user secret and
@@ -161,6 +165,53 @@ function memoryEntry(memory, entry, localeIds) {
   };
 }
 
+/** The elements with this tag in an XML file, as [their opening tag, what is inside]. */
+function elements(content, tag) {
+  const pattern = new RegExp(`(<${tag}\\b[^>]*>)([\\s\\S]*?)</${tag}>`, "g");
+  return [...content.matchAll(pattern)].map((match) => match.slice(1));
+}
+
+function languageOf(openingTag) {
+  return openingTag.match(/xml:lang="([^"]+)"/)?.[1];
+}
+
+function unescapeXml(text) {
+  return Object.entries(XML_ESCAPES)
+    .toReversed()
+    .reduce((result, [character, escaped]) => result.replaceAll(escaped, character), text);
+}
+
+/** The first text in an element, by language: the terms of a TBX entry, the texts of a TMX unit. */
+function textsByLanguage(content, languageTags, textTag) {
+  const languages = languageTags.flatMap((tag) => elements(content, tag));
+  return Object.fromEntries(
+    languages.map(([opening, inside]) => [
+      languageOf(opening),
+      unescapeXml(elements(inside, textTag)[0][1]),
+    ]),
+  );
+}
+
+/** Adds the entries of a TBX file, version 2 or 3. */
+function importTbx(glossary, tbx) {
+  const entries = [...elements(tbx, "termEntry"), ...elements(tbx, "conceptEntry")];
+  for (const [, entry] of entries) {
+    const terms = textsByLanguage(entry, ["langSet", "langSec"], "term");
+    glossary.entries.push({ uid: randomUUID(), terms });
+  }
+}
+
+/** Adds the units of a TMX file, and returns how many there were. */
+function importTmx(memory, tmx) {
+  const units = elements(tmx, "tu");
+  for (const [, unit] of units) {
+    const texts = textsByLanguage(unit, ["tuv"], "seg");
+    memory.entries.push({ uid: randomUUID(), texts });
+    memory.localeIds = [...new Set([...memory.localeIds, ...Object.keys(texts)])];
+  }
+  return units.length;
+}
+
 /** A job as Smartling answers it. `files` stays out. */
 function jobResource({ files: _files, percentComplete: _percentComplete, ...job }) {
   return { createdDate: CHANGED_AT, ...job };
@@ -229,7 +280,14 @@ function workResource(project, method, path, query, body) {
   const rest = path.replace(/^\/(files|jobs)-api\/v\d\/projects\/[^/]+/, "");
   const uri = query.get("fileUri");
   if (`${method} ${rest}` === "POST /file") {
-    const file = { uri: body.fileUri, type: body.fileType, content: body.file, strings: [] };
+    const known = project.files.find((item) => item.uri === body.fileUri);
+    const file = {
+      uri: body.fileUri,
+      type: body.fileType,
+      content: body.file,
+      strings: [],
+      translations: known?.translations ?? {},
+    };
     project.files = [...project.files.filter((item) => item.uri !== file.uri), file];
     return accepted({});
   }
@@ -237,13 +295,33 @@ function workResource(project, method, path, query, body) {
     const file = project.files.find((item) => item.uri === uri);
     if (!file) return notFound;
     file.looks = (file.looks ?? 0) + 1;
-    return file.looks > 1 ? { fileUri: uri, items: [] } : notFound;
+    if (file.looks === 1) return notFound;
+    const items = project.targetLocales.map((localeId) => ({ localeId }));
+    return { fileUri: uri, totalCount: items.length, items };
   }
   const published = method === "GET" && rest.match(/^\/locales\/([^/]+)\/file$/);
   if (published) {
     const jobs = project.jobs.filter((item) => item.files[published[1]] !== undefined);
     const job = jobs.findLast((item) => item.fileUris.includes(uri));
-    return job ? { file: job.files[published[1]] } : notFound;
+    if (job) return { file: job.files[published[1]] };
+    const translation = project.files.find((item) => item.uri === uri)?.translations?.[published[1]];
+    return translation === undefined ? notFound : { file: translation };
+  }
+  if (`${method} ${rest}` === "GET /file") {
+    const file = project.files.find((item) => item.uri === uri);
+    if (file?.content === undefined) return notFound;
+    file.looks = (file.looks ?? 0) + 1;
+    return { file: file.content };
+  }
+  const imported = method === "POST" && rest.match(/^\/locales\/([^/]+)\/file\/import$/);
+  if (imported) {
+    const file = project.files.find((item) => item.uri === body.fileUri);
+    if (!file) return notFound;
+    // What isn't published stays out of downloads of published translations.
+    if (body.translationState === "PUBLISHED") {
+      file.translations = { ...file.translations, [imported[1]]: body.file };
+    }
+    return { wordCount: 1, stringCount: 1, translationImportErrors: [] };
   }
 
   if (`${method} ${rest}` === "GET /jobs") {
@@ -312,6 +390,72 @@ function workResource(project, method, path, query, body) {
   }
 }
 
+/** New glossaries and memories, and imports into them. An import has to be confirmed. */
+function libraryResource(account, method, api, rest, body) {
+  const [collection, uid, action, importUid, confirm] = rest;
+  const glossary = account.glossaries.find((item) => item.uid === uid);
+  switch (`${method} ${api} ${collection} ${rest.length}`) {
+    case "POST glossary-api glossaries 1": {
+      const created = {
+        uid: randomUUID(),
+        name: body.glossaryName,
+        localeIds: body.localeIds,
+        entries: [],
+      };
+      account.glossaries.push(created);
+      return glossaryResource(account, created);
+    }
+    case "POST glossary-api glossaries 2": {
+      if (uid !== "search") return undefined;
+      const query = (body.query ?? "").toLowerCase();
+      const found = account.glossaries.filter((item) => item.name.toLowerCase().includes(query));
+      const { offset = 0, limit = 100 } = body.paging ?? {};
+      return {
+        totalCount: found.length,
+        items: found.slice(offset, offset + limit).map((item) => glossaryResource(account, item)),
+      };
+    }
+    case "POST glossary-api glossaries 3":
+    case "GET glossary-api glossaries 4":
+    case "POST glossary-api glossaries 5": {
+      if (!glossary || action !== "import") return glossary ? undefined : notFound;
+      if (!importUid) {
+        glossary.import = { importUid: randomUUID(), importStatus: "PENDING", tbx: body.importFile };
+      }
+      const { tbx, ...current } = glossary.import ?? {};
+      if (importUid && importUid !== current.importUid) return notFound;
+      if (confirm) {
+        importTbx(glossary, tbx);
+        glossary.import.importStatus = "SUCCESSFUL";
+      }
+      const answer = { glossaryUid: glossary.uid, ...current };
+      return importUid ? answer : { glossaryImport: answer };
+    }
+    case "POST tm-graphql-api graphql 1": {
+      const { name, sourceLocaleId } = body.variables?.createTm ?? {};
+      if (!body.query?.includes("createTm")) return undefined;
+      const memory = {
+        uid: randomUUID(),
+        name,
+        sourceLocale: sourceLocaleId,
+        localeIds: [sourceLocaleId],
+        entries: [],
+      };
+      account.memories.push(memory);
+      // GraphQL answers without Smartling's envelope.
+      return { json: { data: { createTm: { tmUid: memory.uid, name, sourceLocaleId } } } };
+    }
+    case "POST tm-tmx-api tmx 2": {
+      const memory = account.memories.find((item) => item.uid === body.tmUid);
+      if (!memory) return notFound;
+      const stringCount = importTmx(memory, body.file);
+      return { jobUid: randomUUID(), tmxUid: randomUUID(), stringCount, wordCount: stringCount };
+    }
+    default:
+      return undefined;
+  }
+}
+
 /** Answers with what the call reads, `notFound`, or undefined for a call this mock does not know. */
 function readResource(account, method, path, query, body) {
   const [api, version, scope, id, ...rest] = path.split("/").slice(1).map(decodeURIComponent);
@@ -346,7 +490,7 @@ function readResource(account, method, path, query, body) {
           query,
         );
       default:
-        return undefined;
+        return libraryResource(account, method, api, rest, body);
     }
   }
 
@@ -422,6 +566,7 @@ async function handleApi(req, res) {
     res.writeHead(200, { "content-type": "application/octet-stream" });
     return res.end(data.file);
   }
+  if (data?.json !== undefined) return send(res, 200, data.json);
   return success(res, data);
 }
 
@@ -475,6 +620,15 @@ async function handleControl(req, res) {
     if (!job) return send(res, 404, { error: "unknown_job" });
     const { status, files = {} } = await readJson(req);
     Object.assign(job, { jobStatus: status, files: { ...job.files, ...files } });
+    return send(res, 204);
+  }
+  if (call === "PUT translations") {
+    const { projectId, uri, localeId, content } = await readJson(req);
+    const file = account.projects
+      .find((project) => project.id === projectId)
+      ?.files.find((item) => item.uri === uri);
+    if (!file) return send(res, 404, { error: "unknown_file" });
+    file.translations = { ...file.translations, [localeId]: content };
     return send(res, 204);
   }
   if (call === "GET requests") return send(res, 200, { requests: account.requests });

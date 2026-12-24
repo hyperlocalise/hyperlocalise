@@ -36,7 +36,7 @@ Use `--dry-run` to preview the report without writing files. On the Hyperlocalis
 - `--skip-untranslated-strings`: Hyperlocalise API path only. Leave untranslated strings out of the file instead of writing the source text. JSON, JSONC, and YAML files only. Any other format is reported as a failed file and the pull exits non-zero after the other files are written. Default: `false`
 - `--skip-untranslated-files`: Hyperlocalise API path only. Do not write a file when none of its strings is translated. Such files are reported under `untranslated` (and counted in `skipped`) and do not fail the pull. Default: `false`
 - `--concurrency`: Hyperlocalise API path only. Number of files downloaded at once. Default: `4`
-- `--apply-curated-over-draft`: TMS adapters only. Allow remote curated values to replace local LLM drafts. Default: `false` (that case is reported as a conflict). Ignored on the Hyperlocalise API path.
+- `--apply-curated-over-draft`: TMS adapters only. Allow remote curated values to replace local LLM drafts that also changed since the last sync, or were never synced. Default: `false` (that case is reported as a conflict). Ignored on the Hyperlocalise API path.
 
 ## Documents and images
 
@@ -74,6 +74,8 @@ Flags:
 ## TMS entry sync
 
 TMS pull writes flat JSON locale files from the first bucket `files[].to` mapping (bucket names sorted) plus sidecar metadata. The mapping must be one concrete `.json` path template, not YAML/MDX/ARB or a glob. Nested JSON objects and contextual entries (the same key under more than one context) are not supported on this path. Provider file commands such as `crowdin` and `phrase` keep their own config and behavior.
+
+Pull replaces a local text when only the TMS has changed it since the last sync. When the local text has changed too, or was never synced, it stays and the report has a conflict. See [Conflict handling](/cli/troubleshooting/conflicts).
 
 `--output json` on the TMS path prints a `syncsvc` entry report (`creates`, `updates`, `conflicts`, …), not the Hyperlocalise file-count report.
 

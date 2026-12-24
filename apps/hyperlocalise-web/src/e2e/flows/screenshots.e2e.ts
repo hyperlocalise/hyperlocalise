@@ -45,6 +45,7 @@ import {
   openMergeDialog,
 } from "../helpers/project-branches";
 import { readPlaywrightDownload } from "../helpers/project-files";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import {
   button,
   card,
@@ -345,6 +346,41 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.manage.save
+  it(
+    "saves a search and a filter as a view, and opens it in another project",
+    async () => {
+      const { page, owner, project } = await provision();
+      await openScreenshotsPage(page, project);
+      await uploadScreenshots(page, [
+        await drawImage(page, "Cart page.png", "teal"),
+        await drawImage(page, "Receipt.png", "crimson"),
+      ]);
+      await toggleFilter(page, uiText(messages.stringsLabel), uiText(messages.filterUnbound));
+      await page.getByLabel(uiText(messages.searchLabel), { exact: true }).fill("Receipt");
+      await expectListed(page, ["Receipt"]);
+
+      await saveViewButton(page).click();
+      const newView = viewForm(page);
+      await newView.name.fill("Receipts to match");
+      await pickViewIcon(page, { icon: "warning", color: "Butter" });
+      await newView.create.click();
+      await savedView(page, "Receipts to match", { open: true }).waitFor();
+
+      const other = await provisionEditorFixture(owner, STRINGS);
+      await openScreenshotsPage(page, other.project);
+      await uploadScreenshots(page, [
+        await drawImage(page, "Receipt by email.png", "gold"),
+        await drawImage(page, "Terms.png", "navy"),
+      ]);
+      await expectListed(page, ["Receipt by email", "Terms"], { anyOrder: true });
+      await savedView(page, "Receipts to match").click();
+      await savedView(page, "Receipts to match", { open: true }).waitFor();
+      await expectListed(page, ["Receipt by email"]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey query.screenshot.manage
   it(
     "downloads two screenshots as a zip, then deletes them",
@@ -375,7 +411,9 @@ describe("project Screenshots page", () => {
       const confirmation = page.getByRole("alertdialog", {
         name: uiText(messages.deleteTitle, { count: 2 }),
       });
-      await button(confirmation, messages.deleteConfirm).click({ timeout: UI_TIMEOUT_MS });
+      await confirmation
+        .getByRole("button", { name: uiText(messages.deleteConfirm, { count: 2 }), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
       await confirmation.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
       await expectListed(page, ["Terms"]);
       await expectSaved(projectId, [savedPng("Terms")]);

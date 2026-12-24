@@ -99,28 +99,47 @@ describe("jobs list bulk actions", () => {
     mocks.bulk.mockResolvedValue({
       jobs: [
         { id: "job_queued", outcome: "deleted" },
-        { id: "job_running", outcome: "failed", error: "job_action_unavailable" },
+        { id: "job_started", outcome: "failed", error: "job_action_unavailable" },
       ],
     });
-    const store = renderJobs({ canManageJobs: true });
+    const store = renderJobs({
+      canManageJobs: true,
+      nativeJobs: [
+        job("job_queued", "queued"),
+        job("job_running", "running"),
+        // Starts to run while the question is open.
+        job("job_started", "queued"),
+      ],
+    });
 
     await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_queued" }));
     expect(screen.getByRole("toolbar")).toHaveTextContent("1 selected");
     await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_running" }));
-    expect(screen.getByRole("toolbar")).toHaveTextContent("2 selected");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select Copy job_started" }));
+    expect(screen.getByRole("toolbar")).toHaveTextContent("3 selected");
 
     await userEvent.click(
       within(screen.getByRole("toolbar")).getByRole("button", { name: "Delete" }),
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Delete 2 jobs" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete 2 jobs?" });
+    expect(
+      within(dialog)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual([
+      expect.stringContaining("Copy job_queued"),
+      expect.stringContaining("Copy job_started"),
+    ]);
+    expect(dialog).toHaveTextContent("1 job stays, because it's running");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete 2 jobs" }));
 
     await waitFor(() =>
       expect(mocks.bulk).toHaveBeenCalledWith("acme", {
         action: "delete",
-        jobIds: ["job_queued", "job_running"],
+        jobIds: ["job_queued", "job_started"],
       }),
     );
-    await waitFor(() => expect(store.selectedJobIds).toEqual(["job_running"]));
+    await waitFor(() => expect(store.selectedJobIds).toEqual(["job_running", "job_started"]));
     const bar = screen.getByRole("toolbar");
     expect(bar).toHaveTextContent("1 job deleted");
     expect(bar).toHaveTextContent("1 job is running or from a connected TMS and is still selected");
@@ -318,10 +337,10 @@ describe("jobs list bulk actions", () => {
       ],
     });
     expect(screen.getByText(/^Unfinished: Japanese.*Italian/)).toBeVisible();
-    const dueChip = document.querySelector("[data-slot='due-chip']")!;
-    expect(dueChip).toBeVisible();
-    await userEvent.hover(dueChip);
-    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Due /);
+    const dueDate = document.querySelector("[data-slot='due-date']")!;
+    expect(dueDate).toBeVisible();
+    await userEvent.hover(dueDate);
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(/^Nov 21, 2026/);
   });
 
   it.each([

@@ -38,6 +38,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { isUnansweredTask } from "@/lib/projects/jobs/person-task";
+import { DueDate } from "@/components/ui/due-date";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { LanguageList } from "@/components/ui/language";
 
@@ -46,7 +47,6 @@ import { columnStyles, useJobContentEditorHref, type ColumnKey } from "./jobs-ka
 import type { MyJobsTab } from "./jobs-list-url-state";
 import {
   formatJobKind,
-  formatJobTime,
   getJobName,
   getJobTargetLocaleIds,
   JobSourceLabel,
@@ -58,7 +58,6 @@ import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-vi
 import {
   buildJobDetailHref,
   compareUrgentFirst,
-  getDueUrgency,
   isKanbanStatus,
   jobDueDate,
 } from "./jobs-view-helpers";
@@ -165,28 +164,15 @@ function JobStatusText({ job }: { job: JobRow }) {
   );
 }
 
+/** When a job is due, or without a due date when it was finished or last changed. */
 function JobTime({ job, now }: { job: JobRow; now: number }) {
   const dueDate = jobDueDate(job);
-  const value = dueDate ?? job.completedAt ?? job.updatedAt;
-  const time = <RelativeTime value={value} distant="relative" now={now} />;
-  // Due dates only matter while the job is open.
-  const urgency = dueDate && !isClosedJob(job) ? getDueUrgency(dueDate, now) : null;
-
   return (
-    <span
-      className={cn(
-        "hidden min-w-[5.5rem] shrink-0 text-end text-xs tabular-nums sm:block",
-        urgency === "overdue"
-          ? "font-medium text-destructive"
-          : urgency === "soon"
-            ? "font-medium text-warning"
-            : "text-muted-foreground",
-      )}
-    >
+    <span className="hidden min-w-32 shrink-0 text-end text-xs text-muted-foreground tabular-nums sm:block">
       {dueDate ? (
-        <FormattedMessage {...jobsPageViewMessages.dueMeta} values={{ due: time }} />
+        <DueDate value={dueDate} closed={isClosedJob(job)} now={now} />
       ) : (
-        time
+        <RelativeTime value={job.completedAt ?? job.updatedAt} distant="relative" now={now} />
       )}
     </span>
   );
@@ -776,16 +762,13 @@ function AvailableJobsCard({
                     })
                   : myJobTitle(job, intl)}
                 <Text lineClamp={1} size="xsmall" tone="subtle">
-                  {[
-                    jobSubtitle(job, intl),
-                    due
-                      ? intl.formatMessage(messages.availableDue, {
-                          when: formatJobTime(due, intl, context.now),
-                        })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {jobSubtitle(job, intl)}
+                  {due ? (
+                    <>
+                      {" · "}
+                      <DueDate value={due} now={context.now} />
+                    </>
+                  ) : null}
                 </Text>
               </Column>
               {detailHref

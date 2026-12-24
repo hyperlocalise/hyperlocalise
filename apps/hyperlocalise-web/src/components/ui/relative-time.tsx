@@ -12,9 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
+import { useNow } from "@/hooks/use-now";
 import {
   formatCompactRelativeTimestamp,
   formatRelativeTimestamp,
@@ -22,32 +22,12 @@ import {
 } from "@/lib/time-zone/format-timestamp";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
-const REFRESH_MS = 60_000;
-
-const listeners = new Set<(now: number) => void>();
-let timer: ReturnType<typeof setInterval> | undefined;
-
-/** One timer for every time on the page, and none when there are no times. */
-function onMinute(listener: (now: number) => void) {
-  listeners.add(listener);
-  timer ??= setInterval(() => {
-    const now = Date.now();
-    for (const listen of listeners) listen(now);
-  }, REFRESH_MS);
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size > 0) return;
-    clearInterval(timer);
-    timer = undefined;
-  };
-}
-
 export type RelativeTimeProps = {
   /** When it happened, or will happen. */
   value: string | Date | null | undefined;
   /** `compact` is "5m" or "3d", for narrow columns. It is for the past only. */
   format?: "long" | "compact";
-  /** After a month: the date, or "2 months ago". Use `relative` for due dates. */
+  /** After a month: the date, or "2 months ago". */
   distant?: "date" | "relative";
   /** Shown when there is no time. */
   fallback?: string;
@@ -57,7 +37,10 @@ export type RelativeTimeProps = {
   showTooltip?: boolean;
 };
 
-/** How long ago or ahead something is, with the full date and time on hover. */
+/**
+ * How long ago or ahead something is, with the full date and time on hover. The day something is due
+ * is a `DueDate`.
+ */
 export function RelativeTime({
   value,
   format = "long",
@@ -67,16 +50,13 @@ export function RelativeTime({
   showTooltip = true,
 }: RelativeTimeProps) {
   const intl = useIntl();
-  const [clock, setClock] = useState(() => Date.now());
-  const follows = fixedNow === undefined;
-  useEffect(() => (follows ? onMinute(setClock) : undefined), [follows]);
+  const now = useNow(fixedNow);
 
   if (value === null || value === undefined || value === "") return fallback;
   const date = typeof value === "string" ? new Date(value) : value;
   if (Number.isNaN(date.getTime())) return fallback;
 
   const iso = date.toISOString();
-  const now = fixedNow ?? clock;
   const time = (
     <time
       data-slot="relative-time"

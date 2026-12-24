@@ -17,6 +17,7 @@ import {
   ProblemIcon,
   ProjectsIcon,
 } from "@/components/ui/app-icons";
+import { DueDate } from "@/components/ui/due-date";
 import { Rows } from "@/components/ui/layout/rows";
 import { LanguageRoute } from "@/components/ui/language";
 import {
@@ -27,6 +28,7 @@ import {
   UserIcon,
   type Icon,
 } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -38,7 +40,8 @@ import {
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../_components/overview/overview-developer-resource-urls";
 import { getJobName, getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
-import { getDueUrgency, jobDueDate } from "../../jobs/_components/jobs-view-helpers";
+import { getDueUrgency } from "@/lib/time-zone/due-urgency";
+import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import { stripDefaultTitleTimestamp } from "../../jobs/_components/my-jobs-model";
 import {
   OverviewActionRow,
@@ -46,7 +49,7 @@ import {
   type OverviewRowAction,
   type OverviewRowTone,
 } from "./overview-action-row";
-import { formatDueLabel, formatLanguageList, VISIBLE_LANGUAGES } from "./overview-format";
+import { formatLanguageList, VISIBLE_LANGUAGES } from "./overview-format";
 import {
   overviewAssignmentAction,
   type OverviewAssignmentActionKind,
@@ -83,7 +86,7 @@ function riskDetail(risk: OverviewRisk, intl: IntlShape) {
   return [risk.projectName, jobKind, owner].filter(Boolean).join(" · ");
 }
 
-function riskStatus(risk: OverviewRisk, now: number, intl: IntlShape) {
+function riskStatus(risk: OverviewRisk, now: number, intl: IntlShape): ReactNode {
   switch (risk.kind) {
     case "delivery_failed":
       return intl.formatMessage(
@@ -93,7 +96,7 @@ function riskStatus(risk: OverviewRisk, now: number, intl: IntlShape) {
       return intl.formatMessage(messages.jobFailed);
     case "overdue":
     case "due_soon":
-      return risk.dueAt ? formatDueLabel(risk.dueAt, now, intl) : null;
+      return risk.dueAt ? <DueDate value={risk.dueAt} now={now} /> : null;
     default:
       return assertNever(risk.kind);
   }
@@ -137,6 +140,7 @@ export function OverviewAttentionRows({
             title={riskTitle(risk, intl)}
             detail={riskDetail(risk, intl)}
             status={riskStatus(risk, now, intl)}
+            statusTone={risk.kind === "overdue" || risk.kind === "due_soon" ? "neutral" : undefined}
             action={
               risk.href
                 ? {
@@ -272,12 +276,13 @@ export function OverviewAssignmentRows({
               />
             }
             status={
-              kind === "error"
-                ? intl.formatMessage(messages.jobFailed)
-                : due && urgency
-                  ? formatDueLabel(due, now, intl, { withTime: true })
-                  : null
+              kind === "error" ? (
+                intl.formatMessage(messages.jobFailed)
+              ) : due && urgency ? (
+                <DueDate value={due} now={now} />
+              ) : null
             }
+            statusTone={kind === "error" ? undefined : "neutral"}
             action={action}
             renderLink={renderLink}
           />

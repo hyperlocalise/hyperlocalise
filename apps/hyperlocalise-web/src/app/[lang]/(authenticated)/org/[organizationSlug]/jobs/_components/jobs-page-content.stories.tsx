@@ -470,6 +470,31 @@ export const SelectedRows: Story = {
   },
 };
 
+/** The question names every job that goes, with its languages, and says which ones stay. */
+export const DeleteSelected: Story = {
+  ...SelectedRows,
+  args: {
+    ...SelectedRows.args,
+    nativeJobs: ["de-DE", "fr-FR", "ja-JP", "vi-VN"].map((locale, index) =>
+      nativeFileJob(`job_selected_${locale}`, locale, {
+        status: index === 2 ? "running" : "succeeded",
+        completedAt: null,
+      }),
+    ),
+  },
+  play: async ({ canvas, userEvent }) => {
+    for (const box of await canvas.findAllByRole("checkbox", { name: /^Select (?!all)/ })) {
+      if (box.getAttribute("aria-checked") !== "true") await userEvent.click(box);
+    }
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await userEvent.click(bar.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete 3 jobs?" });
+    await expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
+    await expect(within(dialog).getByText(/^1 job stays/)).toBeInTheDocument();
+    await waitFor(() => expect(dialog).toBeVisible());
+  },
+};
+
 /** Nothing changed, so the rows stay selected and the bar says why. */
 export const SelectedRowsNotUpdated: Story = {
   ...SelectedRows,

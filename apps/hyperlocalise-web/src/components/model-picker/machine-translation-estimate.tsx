@@ -13,21 +13,18 @@
  * Version 2.0 or later.
  */
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 import type { InferResponseType } from "hono/client";
 
 import type { MachineTranslationEstimateJob } from "@/api/routes/project/machine-translation-estimate.schema";
 import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 
-import { engineNote } from "./engine-note";
 import { modelMessages as m } from "./model-picker.messages";
 
 export type { MachineTranslationEstimateJob };
@@ -172,106 +169,5 @@ export function MachineTranslationCost(request: EstimateRequest) {
         </Rows>
       </PopoverContent>
     </Popover>
-  );
-}
-
-/**
- * What Lara would charge for the jobs about to be created, with the word count people budget in,
- * and what Lara does not use. Shown in a job dialog when Lara translates the job.
- */
-export function MachineTranslationEstimate({
-  organizationSlug,
-  projectId,
-  engineId,
-  jobs,
-  chosen,
-}: {
-  organizationSlug: string;
-  projectId: string;
-  engineId: LaraEngineId;
-  jobs: MachineTranslationEstimateJob[];
-  /** Lara was picked for this job, not inherited from the workspace default. */
-  chosen: boolean;
-}) {
-  const { formatMessage: t } = useIntl();
-  return (
-    <Rows spacing="0.5u">
-      {jobs.length > 0 ? (
-        <Estimate
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          engineId={engineId}
-          jobs={jobs}
-          chosen={chosen}
-        />
-      ) : null}
-      <Text size="small" tone="subtle">
-        {engineNote(t, [{ provider: "lara", id: engineId, source: "managed" }])}
-      </Text>
-    </Rows>
-  );
-}
-
-function Estimate({
-  organizationSlug,
-  projectId,
-  engineId,
-  jobs,
-  chosen,
-}: {
-  organizationSlug: string;
-  projectId: string;
-  engineId: LaraEngineId;
-  jobs: MachineTranslationEstimateJob[];
-  chosen: boolean;
-}) {
-  const intl = useIntl();
-  const { formatMessage: t } = intl;
-  const { estimate, outdated, failed, retry } = useMachineTranslationEstimate({
-    organizationSlug,
-    projectId,
-    engineId,
-    jobs,
-  });
-  const costRef = useRef<HTMLDivElement>(null);
-  const hasEstimate = estimate !== undefined;
-  // Dialogs scroll, and the cost can land below the fold right where Lara was picked.
-  useEffect(() => {
-    if (chosen && hasEstimate) costRef.current?.scrollIntoView({ block: "nearest" });
-  }, [chosen, hasEstimate]);
-
-  if (failed)
-    return (
-      <Row spacing="1u" alignY="center" textSize="small" textTone="subtle" width="auto">
-        {t(m.estimateFailed)}
-        <Button type="button" variant="ghost" onClick={retry}>
-          {t(m.retry)}
-        </Button>
-      </Row>
-    );
-  if (!estimate)
-    return (
-      <Rows spacing="0" role="status" aria-label={t(m.estimating)}>
-        <Skeleton height={5} width="full" />
-      </Rows>
-    );
-
-  if (estimate.characters === 0)
-    return (
-      <Text size="small" tone="subtle">
-        {uncountedNote(intl, estimate) ?? t(m.estimateNothing)}
-      </Text>
-    );
-  return (
-    <Rows ref={costRef} spacing="0" role="status" aria-busy={outdated}>
-      <Text size="small" weight="medium" tone={outdated ? "subtle" : undefined}>
-        {estimate.costUsd === null
-          ? t(m.estimateCostUnavailable)
-          : estimate.costUsd < SMALLEST_SHOWN_USD
-            ? t(m.estimateCostUnder, { cost: usd(intl, SMALLEST_SHOWN_USD) })
-            : t(m.estimateCost, { cost: usd(intl, estimate.costUsd) })}
-      </Text>
-      <EstimateDetails estimate={estimate} jobs={jobs} />
-    </Rows>
   );
 }

@@ -34,7 +34,9 @@ import { createApiKey, publicApiJson } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 import {
   addWebhookEndpoint,
+  deliveryRows,
   expectSignedWith,
+  expectTestFailed,
   finishTask,
   makeRetryDue,
   openAddEndpointDialog,
@@ -168,6 +170,74 @@ describe("outgoing webhooks", () => {
         .getByText(uiText(messages.deliverySucceeded), { exact: true })
         .waitFor({ state: "visible" });
       expect(await page.locator("body").innerText()).not.toContain(secret);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey dev.hook.test
+  it(
+    "sends a test event at once, shows whether it arrived, and never sends it twice",
+    async () => {
+      const { page, owner } = await provisionProject();
+      const inbox = await openWebhookInbox([{ status: 204 }, { status: 500 }]);
+      const endpoint = await addWebhookEndpoint(owner, { url: inbox.url });
+      await openWebhooksPage(page, owner);
+      const sendTest = page.getByRole("button", { name: uiText(messages.sendTest), exact: true });
+
+      await sendTest.click({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, messages.testSucceeded);
+      const [webhook, ...more] = await readWebhooks(inbox);
+      expect(more).toEqual([]);
+      expectSignedWith(webhook!, [endpoint.secret]);
+      const arrived = await readOnlyDelivery(endpoint.id);
+      expect(arrived).toMatchObject({
+        id: webhook!.headers["webhook-id"],
+        eventType: "webhook.test",
+        eventId: null,
+        status: "succeeded",
+        attemptCount: 1,
+        lastResponseStatus: 204,
+        lastError: null,
+      });
+      // An example without anything of the workspace in it.
+      expect(JSON.parse(webhook!.body)).toEqual({
+        id: expect.any(String),
+        type: "webhook.test",
+        createdAt: expect.any(String),
+        data: {},
+      });
+
+      // The page opens the endpoint's deliveries, where a test can't be sent again.
+      const row = deliveryRows(page).filter({ hasText: "webhook.test" });
+      await row
+        .getByText(uiText(messages.deliverySucceeded), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await row
+        .getByText(uiText(messages.testRedeliveryUnavailable), { exact: true })
+        .waitFor({ state: "visible" });
+      expect(
+        await row.getByRole("button", { name: uiText(messages.redeliver), exact: true }).count(),
+      ).toBe(0);
+
+      // The receiver breaks. The page gives the reason, and the test is not tried again.
+      await sendTest.click({ timeout: UI_TIMEOUT_MS });
+      await expectTestFailed(page, "http_500");
+      const [failed] = await readDeliveries(endpoint.id);
+      expect(failed).toMatchObject({
+        eventType: "webhook.test",
+        status: "failed",
+        attemptCount: 1,
+        lastResponseStatus: 500,
+        lastError: "http_500",
+      });
+      await makeRetryDue(failed!.id);
+      await sendDueWebhooks(endpoint.id);
+      expect(await readWebhooks(inbox)).toHaveLength(2);
+      // A failed test does not bring the endpoint closer to being switched off.
+      expect(await readWebhookEndpoint(endpoint.id)).toMatchObject({
+        consecutiveFailures: 0,
+        disabledAt: null,
+      });
     },
     TEST_TIMEOUT_MS,
   );
@@ -425,7 +495,7 @@ describe("outgoing webhooks", () => {
       await page
         .getByRole("button", { name: uiText(messages.sendTest), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
-      await expectToast(page, uiText(messages.testFailed, { reason: "unsafe_url" }));
+      await expectTestFailed(page, "unsafe_url");
       const blocked = { attemptCount: 1, lastError: "unsafe_url", lastResponseStatus: null };
       expect(await readOnlyDelivery(endpoint.id)).toMatchObject({
         eventType: "webhook.test",

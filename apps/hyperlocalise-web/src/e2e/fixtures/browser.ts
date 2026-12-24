@@ -243,8 +243,11 @@ export async function loginWithRole(
 }
 
 /** Provisions a user with its own workspace without signing in; cleaned up with the suite. */
-export async function provisionWorkspaceIdentity(role: OrganizationMembershipRole = "admin") {
-  const identity = await provisionEmulatorIdentity({ mode: "admin", role });
+export async function provisionWorkspaceIdentity(
+  role: OrganizationMembershipRole = "admin",
+  options: { emailDomain?: string } = {},
+) {
+  const identity = await provisionEmulatorIdentity({ mode: "admin", role, ...options });
   trackIdentity(identity);
   return identity;
 }

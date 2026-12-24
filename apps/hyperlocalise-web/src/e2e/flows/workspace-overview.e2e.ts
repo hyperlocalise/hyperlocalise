@@ -348,7 +348,7 @@ describe("workspace overview", () => {
         }),
       );
       await row(page, overdueTitle)
-        .getByText(uiText(messages.daysOverdue, { count: 2 }), { exact: true })
+        .locator('[data-slot="due-date"][data-urgency="overdue"]')
         .waitFor({ state: "visible" });
       await row(page, failedTitle)
         .getByText(uiText(messages.jobFailed), { exact: true })
