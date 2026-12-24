@@ -12,9 +12,10 @@
  */
 "use client";
 
+import { DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
-import { ArrowRightIcon, CheckCircleIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
@@ -273,9 +274,9 @@ export function TranslationImportResults({
 export function TranslationImportsTitleIcon({ phase }: { phase: TranslationImportsPhase }) {
   if (phase === "working") return <Spinner />;
   if (phase === "failed") {
-    return <WarningCircleIcon className="size-5 text-destructive" aria-hidden="true" />;
+    return <FailedIcon className="size-5 text-destructive" aria-hidden="true" />;
   }
-  return <CheckCircleIcon className="size-5 text-success" aria-hidden="true" />;
+  return <DoneIcon className="size-5 text-success" aria-hidden="true" />;
 }
 
 /**

@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ProblemIcon } from "@/components/ui/app-icons";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useState } from "react";
-import { CaretDownIcon, ArrowRightIcon, WarningIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
@@ -227,7 +228,7 @@ function JobListItemTitle({ job }: { job: JobRow }) {
               <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-destructive" />
             }
           >
-            <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
+            <ProblemIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
             <Text tagName="span" lineClamp={1} size="inherit">
               {failureSummary}
             </Text>

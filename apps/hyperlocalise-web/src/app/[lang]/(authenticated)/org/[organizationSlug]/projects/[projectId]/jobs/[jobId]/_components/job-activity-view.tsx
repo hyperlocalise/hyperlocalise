@@ -12,17 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CancelledIcon, DoneIcon, FailedIcon } from "@/components/ui/app-icons";
 import { List } from "@/components/ui/list";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
-  CheckCircleIcon,
   PencilSimpleIcon,
-  ProhibitIcon,
   UserCircleIcon,
-  WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -133,7 +131,7 @@ function ActionRow({
   let message: ReactNode;
   switch (action.type) {
     case "job_cancelled":
-      icon = <ProhibitIcon className="size-4" />;
+      icon = <CancelledIcon className="size-4" />;
       message = <FormattedMessage {...messages.jobCancelled} values={{ name: strong }} />;
       break;
     case "job_retried":
@@ -153,11 +151,11 @@ function ActionRow({
       );
       break;
     case "job_marked_failed":
-      icon = <WarningCircleIcon className="size-4" />;
+      icon = <FailedIcon className="size-4" />;
       message = <FormattedMessage {...messages.jobMarkedFailed} values={{ name: strong }} />;
       break;
     case "job_marked_done":
-      icon = <CheckCircleIcon className="size-4" />;
+      icon = <DoneIcon className="size-4" />;
       message = <FormattedMessage {...messages.jobMarkedDone} values={{ name: strong }} />;
       break;
     case "job_reopened":

@@ -10,16 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ProjectsIcon } from "@/components/ui/app-icons";
+import {
+  FailedIcon,
+  NeedsReviewIcon,
+  OverdueIcon,
+  ProblemIcon,
+  ProjectsIcon,
+} from "@/components/ui/app-icons";
 import { Rows } from "@/components/ui/layout/rows";
 import {
   CalendarBlankIcon,
   FileTextIcon,
   GitBranchIcon,
   NotePencilIcon,
-  SealCheckIcon,
   UserIcon,
-  WarningCircleIcon,
   type Icon,
 } from "@phosphor-icons/react";
 import { useIntl, type IntlShape } from "react-intl";
@@ -97,8 +101,9 @@ function riskStatus(risk: OverviewRisk, now: number, intl: IntlShape) {
 
 function riskIcon(risk: OverviewRisk): Icon {
   if (risk.kind === "delivery_failed") return GitBranchIcon;
-  if (risk.kind === "job_failed") return WarningCircleIcon;
-  return risk.status === "waiting_for_review" ? SealCheckIcon : CalendarBlankIcon;
+  if (risk.kind === "job_failed") return FailedIcon;
+  if (risk.status === "waiting_for_review") return NeedsReviewIcon;
+  return risk.kind === "overdue" ? OverdueIcon : CalendarBlankIcon;
 }
 
 function riskActionLabel(risk: OverviewRisk, canAssign: boolean) {
@@ -154,8 +159,8 @@ export function OverviewAttentionRows({
 const ASSIGNMENT_ICONS: Record<OverviewAssignmentActionKind, Icon> = {
   continue: NotePencilIcon,
   translate: FileTextIcon,
-  review: SealCheckIcon,
-  error: WarningCircleIcon,
+  review: NeedsReviewIcon,
+  error: ProblemIcon,
   view: FileTextIcon,
 };
 
