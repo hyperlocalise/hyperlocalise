@@ -154,6 +154,7 @@ function ConceptTermRow({
           {showUntranslatableBadge ? (
             <UntranslatableBadge intl={intl} />
           ) : (
+            // oxlint-disable-next-line hyperlocalise/status-badge -- How a term may be used, not how far work is.
             <Badge intent={status.intent} appearance="outline">
               <TermStatusIcon status={status.status} />
               {status.label}
@@ -194,6 +195,7 @@ function CollapsedTermRow({
       {showUntranslatableBadge ? (
         <UntranslatableBadge intl={intl} />
       ) : (
+        // oxlint-disable-next-line hyperlocalise/status-badge -- How a term may be used, not how far work is.
         <Badge intent={status.intent} appearance="outline">
           <TermStatusIcon status={status.status} />
           {status.label}

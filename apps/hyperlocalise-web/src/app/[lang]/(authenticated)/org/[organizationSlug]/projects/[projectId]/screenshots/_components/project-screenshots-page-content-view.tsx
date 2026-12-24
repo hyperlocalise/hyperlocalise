@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DoneIcon, FailedIcon, ProjectFilesIcon } from "@/components/ui/app-icons";
+import { ProjectFilesIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
 import { Rows } from "@/components/ui/layout/rows";
@@ -44,6 +44,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -210,6 +211,13 @@ function sourceLabel(source: ProjectScreenshotSource, intl: IntlShape) {
       return intl.formatMessage(messages.sourceCapture);
   }
 }
+
+const UPLOAD_STATUS_KINDS = {
+  queued: "queued",
+  uploading: "running",
+  done: "done",
+  failed: "failed",
+} as const satisfies Record<ProjectScreenshotUploadRow["status"], StatusKind>;
 
 function uploadStatusLabel(row: ProjectScreenshotUploadRow, intl: IntlShape) {
   switch (row.status) {
@@ -966,24 +974,11 @@ function UploadQueue({
                   </Text>
                 ) : null}
               </Box>
-              <Badge
-                variant={
-                  row.status === "failed"
-                    ? "destructive"
-                    : row.status === "done"
-                      ? "success"
-                      : row.status === "uploading"
-                        ? "default"
-                        : "secondary"
-                }
-              >
-                {row.status === "uploading" ? <Spinner /> : null}
-                {row.status === "done" ? <DoneIcon /> : null}
-                {row.status === "failed" ? <FailedIcon /> : null}
+              <StatusBadge status={UPLOAD_STATUS_KINDS[row.status]}>
                 {row.status === "failed"
                   ? intl.formatMessage(messages.uploadFailed)
                   : uploadStatusLabel(row, intl)}
-              </Badge>
+              </StatusBadge>
             </Box>
           </ListItem>
         ))}

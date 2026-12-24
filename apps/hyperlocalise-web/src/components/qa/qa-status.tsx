@@ -16,7 +16,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import type { ProjectQaReport } from "@/lib/qa/qa-report-client";
@@ -106,9 +106,9 @@ function QaFailureStatus({
         textSize="small"
         width="auto"
       >
-        <Badge variant={stopped ? "secondary" : "destructive"}>
+        <StatusBadge status={stopped ? "stopped" : "failed"}>
           {intl.formatMessage(stopped ? m.scanStoppedBadge : m.scanFailed)}
-        </Badge>
+        </StatusBadge>
         <Text tagName="span" wrapStyle="pretty" tone="subtle" size="inherit">
           {reason}
         </Text>

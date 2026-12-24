@@ -242,7 +242,8 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
                 <TooltipTrigger
                   render={
                     <Badge
-                      variant="success"
+                      intent="success"
+                      appearance="muted"
                       size="sm"
                       numeric="tabular"
                       aria-label={tmMatchCountLabel}

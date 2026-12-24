@@ -49,7 +49,7 @@ export const Kinds: Story = {
   render: () => (
     <Rows spacing="1.5u">
       {KINDS.map(({ status, meaning, names }) => (
-        <Row key={status} spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row key={status} spacing="2u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Text size="small" tone="subtle">
             {meaning}
           </Text>

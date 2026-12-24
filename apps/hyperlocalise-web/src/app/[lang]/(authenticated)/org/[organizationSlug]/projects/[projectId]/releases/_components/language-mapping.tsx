@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -228,17 +229,17 @@ export function LanguageMapping({
                 }
                 status={
                   mapping.status === "live" ? (
-                    <Badge intent="success">
+                    <StatusBadge status="done">
                       <FormattedMessage {...messages.statusLive} />
-                    </Badge>
+                    </StatusBadge>
                   ) : mapping.status === "pending" ? (
-                    <Badge intent="warning">
+                    <StatusBadge status="queued">
                       <FormattedMessage {...messages.nextRelease} />
-                    </Badge>
+                    </StatusBadge>
                   ) : (
-                    <Badge intent="destructive">
+                    <StatusBadge status="failed">
                       <FormattedMessage {...messages.statusUnmatched} />
-                    </Badge>
+                    </StatusBadge>
                   )
                 }
                 actions={
@@ -284,7 +285,7 @@ export function LanguageMapping({
                 target={locale}
                 isTargetOff={!delivery.next.languages.includes(locale)}
                 status={
-                  <Badge intent="neutral">
+                  <Badge intent="neutral" appearance="muted">
                     <FormattedMessage {...messages.statusProject} />
                   </Badge>
                 }
@@ -310,7 +311,7 @@ export function LanguageMapping({
                 target={target}
                 isTargetOff={false}
                 status={
-                  <Badge intent="warning">
+                  <Badge intent="warning" appearance="muted">
                     <FormattedMessage {...messages.statusRemoved} />
                   </Badge>
                 }
@@ -383,7 +384,7 @@ function MappingRow({
         >
           {localeName(target)}
           {isTargetOff ? (
-            <Badge intent="warning">
+            <Badge intent="warning" appearance="muted">
               <FormattedMessage {...messages.targetOff} />
             </Badge>
           ) : null}

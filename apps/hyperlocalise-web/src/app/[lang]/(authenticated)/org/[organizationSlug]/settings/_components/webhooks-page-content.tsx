@@ -28,6 +28,7 @@ import { toast } from "sonner";
 
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -448,19 +449,19 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
 function EndpointStatusBadge({ endpoint }: { endpoint: WebhookEndpoint }) {
   if (endpoint.enabled) {
     return (
-      <Badge variant="success">
+      <StatusBadge status="done">
         <FormattedMessage {...messages.statusEnabled} />
-      </Badge>
+      </StatusBadge>
     );
   }
   return (
-    <Badge variant={endpoint.disabledReason === "too_many_failures" ? "destructive" : "secondary"}>
+    <StatusBadge status={endpoint.disabledReason === "too_many_failures" ? "failed" : "stopped"}>
       <FormattedMessage
         {...(endpoint.disabledReason === "too_many_failures"
           ? messages.statusAutoDisabled
           : messages.statusDisabled)}
       />
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -535,17 +536,17 @@ function EndpointDeliveries({
               <Text tagName="span" font="mono" size="inherit">
                 {delivery.eventType}
               </Text>
-              <Badge
-                variant={
+              <StatusBadge
+                status={
                   delivery.status === "succeeded"
-                    ? "success"
+                    ? "done"
                     : delivery.status === "pending"
-                      ? "warning"
-                      : "destructive"
+                      ? "queued"
+                      : "failed"
                 }
               >
                 <FormattedMessage {...DELIVERY_STATUS_LABELS[delivery.status]} />
-              </Badge>
+              </StatusBadge>
               <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage
                   {...messages.deliveryAttempts}

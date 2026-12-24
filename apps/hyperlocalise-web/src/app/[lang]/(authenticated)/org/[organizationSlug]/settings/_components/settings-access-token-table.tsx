@@ -14,7 +14,7 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -83,7 +83,7 @@ export function SettingsAccessTokenTable({
               <Text size="small" weight="medium" tone="content">
                 {token.name}
               </Text>
-              {token.revokedAt ? <Badge variant="outline">{revokedLabel}</Badge> : null}
+              {token.revokedAt ? <StatusBadge status="stopped">{revokedLabel}</StatusBadge> : null}
             </TableRowHeader>
             <TableCell
               label={<FormattedMessage {...messages.columnPrefix} />}

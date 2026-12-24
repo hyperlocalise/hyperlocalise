@@ -29,6 +29,7 @@ import {
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -251,11 +252,6 @@ function QaListFooter({
   );
 }
 
-function findingStatusVariant(status: QaFindingRow["status"]) {
-  if (status === "resolved") return "success" as const;
-  if (status === "ignored") return "secondary" as const;
-  return "outline" as const;
-}
 export const QaFindingsTable = observer(function QaFindingsTable({
   organizationSlug,
   findings,
@@ -717,9 +713,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 </Text>
               ) : null}
               {status !== "open" ? (
-                <Badge variant={findingStatusVariant(status)}>
+                <StatusBadge status={status === "resolved" ? "done" : "stopped"}>
                   {intl.formatMessage(m[status])}
-                </Badge>
+                </StatusBadge>
               ) : null}
               {finding.needsRecheck ? (
                 <Badge variant="outline">{intl.formatMessage(m.needsRecheckBadge)}</Badge>
@@ -1055,7 +1051,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             </Badge>
           ) : null}
           {status !== "open" ? (
-            <Badge variant={findingStatusVariant(status)}>{intl.formatMessage(m[status])}</Badge>
+            <StatusBadge status={status === "resolved" ? "done" : "stopped"}>
+              {intl.formatMessage(m[status])}
+            </StatusBadge>
           ) : null}
           {finding.needsRecheck ? (
             <Badge variant="outline">{intl.formatMessage(m.needsRecheckBadge)}</Badge>

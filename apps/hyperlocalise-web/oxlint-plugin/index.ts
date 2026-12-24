@@ -34,6 +34,7 @@ import requireIconButtonName from "./rules/require-icon-button-name.ts";
 import requirePlural from "./rules/require-plural.ts";
 import requireTitleRole from "./rules/require-title-role.ts";
 import spacingSteps from "./rules/spacing-steps.ts";
+import statusBadge from "./rules/status-badge.ts";
 import titlePairs from "./rules/title-pairs.ts";
 
 // Our own UI rules, shared in spirit with Iris's tools/oxlint-plugin-iris.
@@ -62,6 +63,7 @@ export default definePlugin({
     "require-plural": requirePlural,
     "require-title-role": requireTitleRole,
     "spacing-steps": spacingSteps,
+    "status-badge": statusBadge,
     "title-pairs": titlePairs,
   },
 });

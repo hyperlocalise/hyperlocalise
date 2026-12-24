@@ -21,6 +21,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -46,7 +47,7 @@ function isAbandonedUpload(run: GlossaryInterchangeRun) {
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
+export function GlossaryRunStatusBadge({ status }: { status: string }) {
   const message =
     status === "completed"
       ? messages.completed
@@ -55,12 +56,18 @@ function StatusBadge({ status }: { status: string }) {
         : status === "upload_pending"
           ? messages.uploadPending
           : messages.running;
-  const variant =
-    status === "completed" ? "success" : status === "failed" ? "destructive" : "secondary";
+  const kind =
+    status === "completed"
+      ? "done"
+      : status === "failed"
+        ? "failed"
+        : status === "upload_pending"
+          ? "queued"
+          : "running";
   return (
-    <Badge variant={variant}>
+    <StatusBadge status={kind}>
       <FormattedMessage {...message} />
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -95,7 +102,7 @@ function RunCard({
               <FormattedMessage {...messages.preview} />
             </Badge>
           ) : null}
-          <StatusBadge status={run.status} />
+          <GlossaryRunStatusBadge status={run.status} />
         </Row>
         <Text size="xsmall" tone="subtle">
           {intl.formatDate(new Date(run.createdAt), { dateStyle: "medium", timeStyle: "short" })}

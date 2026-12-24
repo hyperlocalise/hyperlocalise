@@ -31,6 +31,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Row } from "@/components/ui/layout/row";
@@ -51,6 +52,7 @@ import {
   type MemoryImportOutcome,
 } from "@/lib/memory/memory-import-review";
 
+import { TM_IMPORT_STATUS_KINDS } from "../../../_components/tm-import-status-kind";
 import { tmImportAttemptDetailMessages as messages } from "./tm-import-attempt-detail.messages";
 import { TmImportOutcome } from "./tm-import-outcome";
 import { tmImportOutcomeMessages } from "./tm-import-outcome.messages";
@@ -170,7 +172,7 @@ function MetadataItem({ label, children }: { label: ReactNode; children: ReactNo
   );
 }
 
-function StatusBadge({
+function ImportStatusBadge({
   status,
   outcome,
 }: {
@@ -179,10 +181,8 @@ function StatusBadge({
 }) {
   if (outcome === "nothing" || outcome === "partial" || outcome === "cancelled") {
     return (
-      <Badge
-        variant={
-          outcome === "nothing" ? "destructive" : outcome === "partial" ? "warning" : "secondary"
-        }
+      <StatusBadge
+        status={outcome === "nothing" ? "failed" : outcome === "partial" ? "problem" : "stopped"}
       >
         <FormattedMessage
           {...(outcome === "nothing"
@@ -191,7 +191,7 @@ function StatusBadge({
               ? tmImportOutcomeMessages.partialTitle
               : tmImportOutcomeMessages.cancelledTitle)}
         />
-      </Badge>
+      </StatusBadge>
     );
   }
   const message =
@@ -208,19 +208,11 @@ function StatusBadge({
               : status === "partially_successful"
                 ? messages.partiallySuccessful
                 : messages.failed;
-  const variant =
-    status === "completed"
-      ? "success"
-      : status === "partially_successful"
-        ? "warning"
-        : status === "failed"
-          ? "destructive"
-          : "secondary";
 
   return (
-    <Badge variant={variant}>
+    <StatusBadge status={TM_IMPORT_STATUS_KINDS[status]}>
       <FormattedMessage {...message} />
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -490,7 +482,7 @@ export function TmImportAttemptDetail({
             {...(attempt.operation === "export" ? messages.exportTitle : messages.title)}
           />
         }
-        badge={<StatusBadge status={attempt.status} outcome={outcome} />}
+        badge={<ImportStatusBadge status={attempt.status} outcome={outcome} />}
         description={
           importReview ? (
             filename
@@ -606,7 +598,7 @@ export function TmImportAttemptDetail({
                 <FormattedMessage {...messages.overview} />
               </CardTitle>
               <CardAction>
-                <StatusBadge status={attempt.status} outcome={outcome} />
+                <ImportStatusBadge status={attempt.status} outcome={outcome} />
               </CardAction>
             </CardHeader>
             <CardContent>
@@ -656,7 +648,7 @@ export function TmImportAttemptDetail({
                   {attempt.headerSrclang || intl.formatMessage(messages.unknown)}
                 </MetadataItem>
                 <MetadataItem label={<FormattedMessage {...messages.status} />}>
-                  <StatusBadge status={attempt.status} outcome={outcome} />
+                  <ImportStatusBadge status={attempt.status} outcome={outcome} />
                 </MetadataItem>
                 <TmInterchangeFailureDetails
                   failureCode={attempt.failureCode}

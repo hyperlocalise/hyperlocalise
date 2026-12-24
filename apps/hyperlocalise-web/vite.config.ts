@@ -211,6 +211,7 @@ export default defineConfig({
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
       "hyperlocalise/one-changed-text": "error",
+      "hyperlocalise/status-badge": "error",
     },
     overrides: [
       {
@@ -307,6 +308,7 @@ export default defineConfig({
           "hyperlocalise/no-nested-cards": "off",
           "hyperlocalise/no-hand-made-scroll-list": "off",
           "hyperlocalise/one-changed-text": "off",
+          "hyperlocalise/status-badge": "off",
         },
       },
     ],

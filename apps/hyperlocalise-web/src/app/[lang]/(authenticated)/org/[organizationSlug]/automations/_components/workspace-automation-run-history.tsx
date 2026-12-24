@@ -21,10 +21,7 @@ import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import type {
-  WorkspaceAutomationRunRecord,
-  WorkspaceAutomationRunStatus,
-} from "@/lib/agents/workspace-automation-types";
+import type { WorkspaceAutomationRunRecord } from "@/lib/agents/workspace-automation-types";
 import { cn } from "@/lib/primitives/cn";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
@@ -43,6 +40,7 @@ import {
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
+import { AutomationRunStatusBadge } from "./automation-run-status-badge";
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 import {
   humanizeRunSummaryKey,
@@ -63,33 +61,6 @@ const RUN_REPORT_CONTENT_CLASS = cn(
   "[&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:text-muted-foreground [&_h3:first-child]:mt-0",
 );
 const COLUMN_COUNT = 5;
-
-const RUN_STATUS_BADGE_VARIANTS: Record<
-  WorkspaceAutomationRunStatus,
-  React.ComponentProps<typeof Badge>["variant"]
-> = {
-  queued: "warning",
-  // Drawn in the info tone below: the badge has no variant for it.
-  running: "outline",
-  succeeded: "success",
-  failed: "destructive",
-  cancelled: "outline",
-  skipped: "warning",
-};
-
-function formatRunStatus(intl: IntlShape, status: string) {
-  const statusMessages = {
-    queued: workspaceAutomationFormMessages.runStatusQueued,
-    running: workspaceAutomationFormMessages.runStatusRunning,
-    succeeded: workspaceAutomationFormMessages.runStatusSucceeded,
-    failed: workspaceAutomationFormMessages.runStatusFailed,
-    cancelled: workspaceAutomationFormMessages.runStatusCancelled,
-    skipped: workspaceAutomationFormMessages.runStatusSkipped,
-  } as const;
-
-  const message = statusMessages[status as keyof typeof statusMessages];
-  return message ? intl.formatMessage(message) : status;
-}
 
 function formatTriggerSource(intl: IntlShape, triggerSource: string) {
   const triggerMessages = {
@@ -360,13 +331,7 @@ function RunRow({ run, defaultOpen }: { run: WorkspaceAutomationRunRecord; defau
           ) : null}
         </TableCell>
         <TableRowHeader>
-          <Badge
-            variant={RUN_STATUS_BADGE_VARIANTS[run.status] ?? "outline"}
-            intent={run.status === "running" ? "info" : undefined}
-            appearance={run.status === "running" ? "muted" : undefined}
-          >
-            {formatRunStatus(intl, run.status)}
-          </Badge>
+          <AutomationRunStatusBadge status={run.status} />
         </TableRowHeader>
         <TableCell>{formatTriggerSource(intl, run.triggerSource)}</TableCell>
         <TableCell tone="subtle">

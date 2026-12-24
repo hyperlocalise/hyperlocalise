@@ -1194,6 +1194,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                           </SelectContent>
                                         </Select>
                                       ) : (
+                                        // oxlint-disable-next-line hyperlocalise/status-badge -- How a term may be used, not how far work is.
                                         <Badge
                                           intent={GLOSSARY_TERM_STATUS_INTENTS[term.status]}
                                           appearance="muted"

@@ -22,6 +22,7 @@ import { invalidateContentEditorTargets } from "../project-file/live-sync/conten
 import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/project-file/queue-sync/content-editor-queue-sync";
 import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
@@ -232,9 +233,9 @@ export function SegmentRevisions({
                     <TooltipContent>{intl.formatMessage(messages.originHint)}</TooltipContent>
                   </Tooltip>
                   {revision.isCurrent ? (
-                    <Badge variant="success">
+                    <StatusBadge status="done">
                       <FormattedMessage {...messages.current} />
-                    </Badge>
+                    </StatusBadge>
                   ) : null}
                 </Row>
                 {revision.restoredFromRevisionId ? (
