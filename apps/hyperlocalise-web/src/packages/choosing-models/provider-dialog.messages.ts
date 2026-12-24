@@ -102,9 +102,21 @@ export const providerDialogMessages = defineMessages({
     description: "AI engine and job model selection · removeTitle",
   },
   removeInfo: {
-    defaultMessage: "Jobs and automations using this key will fail until you reconnect it.",
-    id: "it3zqfwk1E",
+    defaultMessage: "Jobs and automations that use this key fail until you connect it again.",
+    id: "q0PTo4NtAV",
     description: "AI engine and job model selection · removeInfo",
+  },
+  removeWarning: {
+    defaultMessage: "To connect again, you need the API key.",
+    id: "rWggG3CSUw",
+    description:
+      "AI engine and job model selection · warning in the question before a provider is disconnected",
+  },
+  removeConfirm: {
+    defaultMessage: "Disconnect {provider}",
+    id: "og9w8tItmn",
+    description:
+      "AI engine and job model selection · button that disconnects a provider, in the question before it",
   },
   blocked: {
     defaultMessage: "Used by {tasks}. Change those defaults before disconnecting.",
@@ -124,9 +136,15 @@ export const providerDialogMessages = defineMessages({
       "Shown when the provider of a translation engine refused an API key or could not be reached",
   },
   deleteFailed: {
-    defaultMessage: "Couldn't disconnect this provider. Check your model defaults and try again.",
-    id: "qTPDROijAB",
+    defaultMessage: "Couldn't disconnect {provider}",
+    id: "PJWgdP0Ymh",
     description: "AI engine and job model selection · deleteFailed",
+  },
+  deleteFailedReason: {
+    defaultMessage: "Check your model defaults and try again.",
+    id: "Z32gJRMe1Y",
+    description:
+      "AI engine and job model selection · what to do when a provider could not be disconnected",
   },
   done: {
     defaultMessage: "Done",

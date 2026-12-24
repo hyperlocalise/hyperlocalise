@@ -30,11 +30,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "fxdG0zsb5y",
     description: "Accessible label for canceling the glossary name edit",
   },
-  glossaryNameUpdated: {
-    defaultMessage: "Glossary name updated",
-    id: "wOWEjY5VIH",
-    description: "Toast after the glossary name is updated successfully",
-  },
   updateGlossaryNameFailed: {
     defaultMessage: "Couldn't update the glossary name",
     id: "U5B8lNphXN",
@@ -539,19 +534,15 @@ export const glossaryDetailPageContentMessages = defineMessages({
     description: "Destructive action to delete a glossary concept",
   },
   confirmDeleteConceptTitle: {
-    defaultMessage: "Delete this concept?",
-    id: "iohWUTcDMv",
+    defaultMessage: "Delete {name}?",
+    id: "o3S1fklkZy",
     description: "Title of the dialog shown before a glossary concept is deleted",
   },
   confirmDeleteConceptDescription: {
-    defaultMessage: "The concept and all of its terms will be deleted.",
-    id: "QyelxfF17P",
+    defaultMessage:
+      "Its terms in every language are deleted too, and projects that use this glossary stop matching them.",
+    id: "BOXZxAkH4V",
     description: "Text of the dialog shown before a glossary concept is deleted",
-  },
-  cancelDeleteConcept: {
-    defaultMessage: "Cancel",
-    id: "u139JcB1di",
-    description: "Button that closes the dialog and keeps the glossary concept",
   },
   confirmDeleteTerm: {
     defaultMessage: "Delete this term?",
@@ -623,16 +614,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "SOURCE",
     id: "GwJAxTSF4k",
     description: "Badge identifying the glossary source locale",
-  },
-  conceptSaved: {
-    defaultMessage: "Concept saved",
-    id: "6V7dDBU2jk",
-    description: "Toast after a concept is saved",
-  },
-  conceptAdded: {
-    defaultMessage: "Concept added",
-    id: "C8o8YEkGLA",
-    description: "Toast after a concept is created",
   },
   conceptDeleted: {
     defaultMessage: "Concept deleted",

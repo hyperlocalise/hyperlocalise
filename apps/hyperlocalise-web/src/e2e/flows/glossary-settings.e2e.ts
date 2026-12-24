@@ -14,6 +14,8 @@
  * What a glossary's settings change: which of two glossaries wins in a project, how new terms
  * match, which languages every concept needs, and going back to an earlier version of a concept.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
 
 import { and, asc, eq } from "drizzle-orm";
@@ -322,7 +324,7 @@ describe("glossary settings, priority and restore", () => {
       await dialog
         .getByRole("button", { name: uiText(projectsMessages.save), exact: true })
         .click();
-      await waitForText(page, uiText(projectsMessages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await readGlossaryOrder(project.projectId)).toEqual([product.id, brand.id]);
 
       await expectEditorOffers(world, STRING, {
@@ -386,7 +388,7 @@ describe("glossary settings, priority and restore", () => {
       await openSettings(page, project, glossary);
       expect(await settingSwitch(page, "caseSensitive").getAttribute("aria-checked")).toBe("false");
       await turnOver(page, glossary, "caseSensitive", "defaultCaseSensitive");
-      await waitForText(page, uiText(messages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const conceptId = await addConceptInApp(
         page,
@@ -433,7 +435,7 @@ describe("glossary settings, priority and restore", () => {
       await page.getByRole("button", { name: uiText(messages.addLanguage), exact: true }).click();
       await page.getByPlaceholder(uiText(messages.searchLanguages)).fill(GERMAN);
       await page.getByRole("option").filter({ hasText: GERMAN }).click();
-      await waitForText(page, uiText(messages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       expect((await readGlossarySettings(glossary.id))?.requiredLocales).toEqual([GERMAN]);
       expect(await countConceptsWithout(glossary.id, GERMAN)).toBe(2);
       expect(await readMissingCount()).toBe(2);
@@ -451,7 +453,7 @@ describe("glossary settings, priority and restore", () => {
         "Preferred",
       );
       await saveChanges(page);
-      await waitForText(page, uiText(detailMessages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
       expect((await readConcept(cartId))?.terms).toContainEqual(
         expect.objectContaining({ locale: GERMAN, term: "Warenkorb" }),
       );
@@ -489,7 +491,7 @@ describe("glossary settings, priority and restore", () => {
       await definition.fill(NEW_DEFINITION);
       await saveChanges(page);
       // Until the page has taken the save in, it asks before leaving, which stops the next page.
-      await waitForText(page, uiText(detailMessages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(
         async () => expect((await readConcept(conceptId))?.definition).toBe(NEW_DEFINITION),
         STORED,
@@ -497,7 +499,7 @@ describe("glossary settings, priority and restore", () => {
       await openConcept(page, project, glossary, conceptId);
       await termText(page, FRENCH).fill("panneau");
       await saveChanges(page);
-      await waitForText(page, uiText(detailMessages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(
         async () =>
           expect(await offeredTerms(owner, project, STRING)).toEqual(["dashboard → panneau"]),

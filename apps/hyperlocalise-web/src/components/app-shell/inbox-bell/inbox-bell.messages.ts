@@ -388,6 +388,18 @@ export const inboxBellMessages = defineMessages({
     description:
       "Inbox update: a job the reader started, such as an AI translation, ended with an error",
   },
+  guidelineSourceFailed: {
+    defaultMessage: "Can't read the linked page any more",
+    id: "c7aaiBhZmN",
+    description:
+      "Inbox update: a guideline takes its text from a page in another tool that can't be read now; the guideline's title is shown above",
+  },
+  openGuideline: {
+    defaultMessage: "Open guideline",
+    id: "u/a+uSTj/r",
+    description:
+      "Button on an Inbox update about a guideline whose linked page can't be read: opens the guideline",
+  },
   runFailed: {
     defaultMessage: "The latest run failed",
     id: "ZJ5xv+BMj6",

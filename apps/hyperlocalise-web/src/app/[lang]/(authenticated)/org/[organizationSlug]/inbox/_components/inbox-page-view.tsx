@@ -42,6 +42,7 @@ import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
 import {
   InboxJobNotificationPanel,
   InboxGlossaryReviewPanel,
+  InboxGuidelineSourceFailedPanel,
   InboxRunFailedNotificationPanel,
   InboxSourceChangedNotificationPanel,
   InboxStringCommentNotificationPanel,
@@ -245,6 +246,11 @@ export function InboxPageView({
                   />
                 ) : selectedNotification.type === "run_failed" ? (
                   <InboxRunFailedNotificationPanel
+                    notification={selectedNotification}
+                    organizationSlug={organizationSlug}
+                  />
+                ) : selectedNotification.type === "guideline_source_failed" ? (
+                  <InboxGuidelineSourceFailedPanel
                     notification={selectedNotification}
                     organizationSlug={organizationSlug}
                   />

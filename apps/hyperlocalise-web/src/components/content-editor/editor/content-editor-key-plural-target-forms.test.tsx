@@ -84,7 +84,7 @@ describe("Edit string panel with a plural stored as a key per form", () => {
     );
 
     expect(screen.getByText("1 of 2 forms")).toBeInTheDocument();
-    expect(screen.getByText("%d items {name}")).toBeInTheDocument();
+    expect(screen.getAllByText("{name}")[0]?.parentElement).toHaveTextContent("%d items {name}");
     const other = screen.getByRole("textbox", { name: "Translation for the other form" });
     // Nothing is flagged on an empty form until one form has text; `one` has.
     expect(other).toHaveAttribute("aria-invalid", "true");

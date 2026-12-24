@@ -25,7 +25,7 @@ import { openIntegrations } from "./pipes-fixture";
 import { uiText } from "./ui-text";
 
 /** The control servers of docker/seo-tools-mock-e2e and docker/zernio-mock-e2e. */
-const SEO_TOOLS_MOCK_URL = process.env.E2E_SEO_TOOLS_MOCK_URL ?? "http://localhost:4400";
+const SEO_TOOLS_MOCK_URL = process.env.E2E_SEO_TOOLS_MOCK_URL ?? "http://localhost:4420";
 const ZERNIO_MOCK_URL = process.env.E2E_ZERNIO_MOCK_URL ?? "http://localhost:4410";
 const UI_TIMEOUT_MS = 30_000;
 

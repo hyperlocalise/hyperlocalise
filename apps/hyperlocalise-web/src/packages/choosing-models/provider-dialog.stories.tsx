@@ -148,7 +148,7 @@ export const Disconnect: Story = {
     await openDialog(canvas);
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await expect(await screen.findByText("Disconnect OpenAI?")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect OpenAI" }));
     await expect(args.onRemove).toHaveBeenCalledWith("openai");
     await waitFor(() => expect(args.onClose).toHaveBeenCalled());
   },
@@ -168,7 +168,7 @@ export const DisconnectFailed: Story = {
     await openDialog(canvas);
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await expect(await screen.findByText("Disconnect OpenAI?")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+    await userEvent.click(screen.getByRole("button", { name: "Disconnect OpenAI" }));
     await waitFor(() => expect(screen.getByText(/Couldn't disconnect/)).toBeVisible());
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await userEvent.click(await screen.findByRole("button", { name: "Replace key" }));

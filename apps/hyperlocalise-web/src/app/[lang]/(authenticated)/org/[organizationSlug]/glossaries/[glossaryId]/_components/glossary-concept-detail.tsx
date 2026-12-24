@@ -12,13 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { SearchField } from "@/components/ui/search-field";
 import { StatusDot } from "@/components/ui/status-dot";
 import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { Fragment, useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -353,6 +356,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     queryClient.invalidateQueries({
       queryKey: ["glossary-concept", organizationSlug, glossaryId, conceptId],
     });
+  const savedMark = useDoneMark();
   const saveConcept = useMutation({
     onMutate: saveFailure.clear,
     mutationFn: async () => {
@@ -391,16 +395,13 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     onSuccess: async ({ concept, created }) => {
       await Promise.all([invalidateConcepts(), invalidateConceptDetail()]);
       store.applySavedConcept(concept);
-      if (created) leaveTo(store.conceptHref(concept.id));
-      toast.success(
-        intl.formatMessage(
-          !created
-            ? messages.conceptSaved
-            : canReview
-              ? messages.conceptAdded
-              : messages.conceptSentForReview,
-        ),
-      );
+      if (!created) {
+        savedMark.show(intl.formatMessage(doneMarkMessages.saved));
+        return;
+      }
+      leaveTo(store.conceptHref(concept.id));
+      // The new page shows the concept, but not that a manager still has to approve it.
+      if (!canReview) toast.success(intl.formatMessage(messages.conceptSentForReview));
     },
     onError: (error) => saveFailure.show(intl.formatMessage(messages.saveConceptFailed), error),
   });
@@ -516,6 +517,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                   type="button"
 
                   pending={saveConcept.isPending}
+                  done={savedMark.labelAt()}
                   disabled={!store.canSave}
                   onClick={() => saveConcept.mutate()}
                 >
@@ -1613,21 +1615,30 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         </div>
         {canContribute ? (
           <Box display="flex" width="full" alignX="end" border="top" paddingTop="2u">
-            <ConfirmDialog
+            <DeleteDialog
               trigger={
                 <Button type="button" variant="destructive">
                   <TrashIcon />
                   <FormattedMessage {...messages.deleteConcept} />
                 </Button>
               }
-              title={<FormattedMessage {...messages.confirmDeleteConceptTitle} />}
+              title={
+                <FormattedMessage
+                  {...messages.confirmDeleteConceptTitle}
+                  values={{ name: conceptBreadcrumbLabel }}
+                />
+              }
               description={<FormattedMessage {...messages.confirmDeleteConceptDescription} />}
-              cancelLabel={<FormattedMessage {...messages.cancelDeleteConcept} />}
               confirmLabel={<FormattedMessage {...messages.deleteConcept} />}
-              icon={TrashIcon}
-              destructive
               pending={deleteConcept.isPending}
-              error={deleteConcept.error?.message}
+              failure={
+                deleteConcept.error ? (
+                  <FailureNotice
+                    title={intl.formatMessage(messages.deleteConceptFailed)}
+                    reason={deleteConcept.error.message}
+                  />
+                ) : null
+              }
               onOpenChange={(open) => {
                 if (!open) deleteConcept.reset();
               }}

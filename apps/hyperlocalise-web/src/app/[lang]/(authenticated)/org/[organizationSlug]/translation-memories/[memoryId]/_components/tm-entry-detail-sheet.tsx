@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type {
@@ -301,6 +303,7 @@ export function TmEntryDetailSheet({
     ]);
   }
 
+  const done = useDoneMark();
   const saveEntry = useMutation({
     onMutate: saveFailure.clear,
     mutationFn: async (values: EntryForm) => {
@@ -339,7 +342,7 @@ export function TmEntryDetailSheet({
       await showSaved(body);
       setIsEditing(false);
       setStaleConflict(false);
-      toast.success(intl.formatMessage(messages.saved));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "entry");
     },
     onError: (error) => {
       if (isStaleMemoryEntryError(error)) {
@@ -361,9 +364,9 @@ export function TmEntryDetailSheet({
         expectedVersion: detail.memoryEntry.version,
       })) as MemoryEntryDetailResponse;
     },
-    onSuccess: async (body) => {
+    onSuccess: async (body, version) => {
       await showSaved(body);
-      toast.success(intl.formatMessage(messages.restored));
+      done.show(intl.formatMessage(doneMarkMessages.restored), `version-${version}`);
     },
     onError: (error) => {
       if (isStaleMemoryEntryError(error)) {
@@ -531,7 +534,9 @@ export function TmEntryDetailSheet({
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.sourceTextLabel} />
                       </TypographyP>
-                      <TypographyP size="small">{detail.memoryEntry.sourceText}</TypographyP>
+                      <TypographyP size="small">
+                        <MessageText text={detail.memoryEntry.sourceText} />
+                      </TypographyP>
                       <TypographyP size="xsmall" tone="subtle">
                         <Language locale={detail.memoryEntry.sourceLocale} />
                       </TypographyP>
@@ -540,7 +545,9 @@ export function TmEntryDetailSheet({
                       <TypographyP size="xsmall" weight="medium" tone="subtle">
                         <FormattedMessage {...messages.targetTextLabel} />
                       </TypographyP>
-                      <TypographyP size="small">{detail.memoryEntry.targetText}</TypographyP>
+                      <TypographyP size="small">
+                        <MessageText text={detail.memoryEntry.targetText} />
+                      </TypographyP>
                       <TypographyP size="xsmall" tone="subtle">
                         <Language locale={detail.memoryEntry.targetLocale} />
                       </TypographyP>
@@ -684,7 +691,7 @@ export function TmEntryDetailSheet({
                           />
                         </TypographyP>
                         <TypographyP size="xsmall" tone="subtle">
-                          {variant.targetText}
+                          <MessageText text={variant.targetText} />
                           {variant.context ? ` · ${variant.context}` : ""}
                         </TypographyP>
                       </button>
@@ -700,6 +707,7 @@ export function TmEntryDetailSheet({
                   onRestore={(version) => restoreVersion.mutate(version)}
                   failedVersion={restoreVersion.variables}
                   failure={restoreFailure.notice}
+                  restoredMarkAt={(version) => done.markAt(`version-${version}`)}
                 />
               </>
             ) : null}
@@ -738,7 +746,7 @@ export function TmEntryDetailSheet({
                 </Button>
               </Row>
             ) : (
-              <Button type="button" onClick={() => setIsEditing(true)}>
+              <Button type="button" done={done.labelAt("entry")} onClick={() => setIsEditing(true)}>
                 <PencilSimpleIcon data-icon="inline-start" />
                 <FormattedMessage {...(canEdit ? messages.edit : messages.changeReviewState)} />
               </Button>

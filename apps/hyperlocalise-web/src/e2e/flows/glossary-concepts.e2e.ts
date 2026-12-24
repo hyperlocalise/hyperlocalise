@@ -10,6 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -53,7 +56,7 @@ import {
   seedGlossary,
   type GlossaryContent,
 } from "../helpers/library-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const messages = glossaryDetailPageContentMessages;
 const TEST_TIMEOUT_MS = 240_000;
@@ -238,7 +241,6 @@ describe("glossary concepts and terms", () => {
       await page.waitForURL((url) => /\/concepts\/(?!new$)[^/]+$/.test(url.pathname), {
         timeout: UI_TIMEOUT_MS,
       });
-      await waitForText(page, uiText(messages.conceptAdded));
       const conceptId = decodeURIComponent(new URL(page.url()).pathname.split("/").at(-1)!);
 
       const expected: StoredConcept = { ...CART, translatable: false };
@@ -287,7 +289,7 @@ describe("glossary concepts and terms", () => {
 
       const response = await saveConcept(page, glossary, conceptId);
       expect(response.status()).toBe(200);
-      await waitForText(page, uiText(messages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const expected: StoredConcept = {
         ...CART,
@@ -340,7 +342,7 @@ describe("glossary concepts and terms", () => {
 
       const response = await saveConcept(page, glossary, conceptId);
       expect(response.status()).toBe(200);
-      await waitForText(page, uiText(messages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const withoutFrench: StoredConcept = {
         ...CART,
@@ -355,7 +357,7 @@ describe("glossary concepts and terms", () => {
       // The concept's delete button asks first.
       await page.getByRole("button", { name: uiText(messages.deleteConcept), exact: true }).click();
       await page
-        .getByRole("alertdialog", { name: uiText(messages.confirmDeleteConceptTitle) })
+        .getByRole("alertdialog", { name: uiPattern(messages.confirmDeleteConceptTitle) })
         .getByRole("button", { name: uiText(messages.deleteConcept), exact: true })
         .click();
       await waitForText(page, uiText(messages.conceptDeleted));
@@ -419,7 +421,6 @@ describe("glossary concepts and terms", () => {
         await page.waitForURL((url) => /\/concepts\/(?!new$)[^/]+$/.test(url.pathname), {
           timeout: UI_TIMEOUT_MS,
         });
-        await waitForText(page, uiText(messages.conceptAdded));
         const conceptId = decodeURIComponent(new URL(page.url()).pathname.split("/").at(-1)!);
 
         // Nothing is left to save on the new concept's page.
@@ -487,10 +488,10 @@ describe("glossary concepts and terms", () => {
           .getByRole("button", { name: uiText(messages.deleteConcept), exact: true })
           .click();
         const confirmConcept = page.getByRole("alertdialog", {
-          name: uiText(messages.confirmDeleteConceptTitle),
+          name: uiPattern(messages.confirmDeleteConceptTitle),
         });
         await confirmConcept
-          .getByRole("button", { name: uiText(messages.cancelDeleteConcept), exact: true })
+          .getByRole("button", { name: uiText(deleteDialogMessages.cancel), exact: true })
           .click();
         await confirmConcept.waitFor({ state: "hidden" });
         expect(new URL(page.url()).pathname).toMatch(new RegExp(`/concepts/${conceptId}$`));
@@ -568,7 +569,7 @@ describe("glossary concepts and terms", () => {
       } finally {
         await route.remove();
       }
-      await waitForText(page, uiText(messages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect(await readConcept(conceptId)).toEqual(edited);
       }, DB_WAIT);

@@ -411,7 +411,9 @@ export const EditApprovedEntry: Story = {
     ],
   }),
   play: async ({ canvas }) => {
-    await userEvent.click(await canvas.findByText("<b>Hi {name}</b>, you have {count} files"));
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "<b>Hi {name}</b>, you have {count} files" }),
+    );
     const sheet = within(await screen.findByRole("dialog", { name: "Translation memory entry" }));
     await userEvent.click(await sheet.findByRole("button", { name: "Edit" }));
     await expect(
@@ -746,5 +748,15 @@ export const UnusedFilterNotKnownYet: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Usage" }));
     await expect(await screen.findByText(/Suggestions are counted since/)).toBeInTheDocument();
+  },
+};
+
+export const DeleteEntry: Story = {
+  parameters: createDetailStoryParameters({ memory: memoryFixture }),
+  play: async ({ canvas }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: /^Actions for / }))[0]!);
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete this entry?" }));
+    await expect(dialog.getByRole("listitem")).toHaveTextContent("→");
   },
 };

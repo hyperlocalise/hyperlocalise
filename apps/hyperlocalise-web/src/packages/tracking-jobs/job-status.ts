@@ -28,6 +28,18 @@ export const JOB_STATUSES = [
 
 export type JobStatus = (typeof JOB_STATUSES)[number];
 
+/** The statuses that a list can be narrowed to, in the order that its filter shows them. */
+export const JOB_STATUS_FILTERS = [
+  "queued",
+  "running",
+  "succeeded",
+  "failed",
+  "waiting_for_review",
+  "cancelled",
+] as const satisfies readonly JobStatus[];
+
+export type JobStatusFilter = "all" | JobStatus;
+
 /** A status, or "other" for one this app doesn't know. */
 export type JobStatusKey = JobStatus | "other";
 

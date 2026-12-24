@@ -12,26 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useState } from "react";
-import { CheckIcon, XCircleIcon } from "@phosphor-icons/react";
+import { useState } from "react";
+import { CheckIcon, EyeIcon, XCircleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { FailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Box } from "@/components/ui/layout/box";
-import { Textarea } from "@/components/ui/textarea";
-import { Text } from "@/components/ui/typography";
+import { FormDialog, FormDialogText } from "@/components/ui/form-dialog";
+import { Row } from "@/components/ui/layout/row";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -68,8 +57,6 @@ export function TaskAnswerActions({
   const { client } = useGoSvcClient();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
-  const reasonId = useId();
-  const reasonHelpId = useId();
 
   const answer = useMutation({
     onMutate: failure.clear,
@@ -126,60 +113,46 @@ export function TaskAnswerActions({
         <XCircleIcon />
         <FormattedMessage {...declineLabel} />
       </Button>
-      <AlertDialog
+      <FormDialog
         open={open}
         onOpenChange={(next) => {
           if (answer.isPending) return;
           setOpen(next);
           if (!next) answer.reset();
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage
-                {...(state === "accepted" ? messages.giveBackTitle : messages.declineTitle)}
-              />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.declineDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <Box display="grid" spacing="1u">
-            <Label htmlFor={reasonId}>
-              <FormattedMessage {...messages.reasonLabel} />
-            </Label>
-            <Textarea
-              id={reasonId}
-              value={reason}
-              rows={3}
-              maxLength={MAX_REASON_LENGTH}
-              aria-describedby={reasonHelpId}
-              disabled={answer.isPending}
-              onChange={(event) => setReason(event.target.value)}
-            />
-            <Text id={reasonHelpId} size="xsmall" tone="subtle">
-              <FormattedMessage {...messages.reasonHelp} />
-            </Text>
-          </Box>
-          {answer.isError && answer.variables === "declined" ? (
+        size="lg"
+        title={
+          <FormattedMessage
+            {...(state === "accepted" ? messages.giveBackTitle : messages.declineTitle)}
+          />
+        }
+        description={<FormattedMessage {...messages.declineDescription} />}
+        showDescription
+        failure={
+          answer.isError && answer.variables === "declined" ? (
             <FailureNotice title={intl.formatMessage(messages.declineFailed)} />
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={answer.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              pending={answer.isPending}
-              pendingLabel={<FormattedMessage {...messages.declining} />}
-              onClick={() => answer.mutate("declined")}
-            >
-              <XCircleIcon data-icon="inline-start" />
-              <FormattedMessage {...declineLabel} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+          ) : null
+        }
+        note={
+          <Row spacing="1u" alignY="center" width="auto">
+            <EyeIcon aria-hidden className="size-4 shrink-0" />
+            <FormattedMessage {...messages.reasonHelp} />
+          </Row>
+        }
+        submitIcon={<XCircleIcon data-icon="inline-start" />}
+        submitLabel={<FormattedMessage {...declineLabel} />}
+        pending={answer.isPending}
+        onSubmit={() => answer.mutate("declined")}
+      >
+        <FormDialogText
+          label={intl.formatMessage(messages.reasonLabel)}
+          placeholder={intl.formatMessage(messages.reasonPlaceholder)}
+          value={reason}
+          maxLength={MAX_REASON_LENGTH}
+          disabled={answer.isPending}
+          onValueChange={setReason}
+        />
+      </FormDialog>
     </>
   );
 }

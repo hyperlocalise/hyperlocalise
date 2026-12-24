@@ -16,7 +16,6 @@ import { memo, useId, useState, type FormEvent } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { LockSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -59,11 +58,14 @@ type MemoryChanges = {
 export function MemoryDetailsDialog({
   organizationSlug,
   memory,
+  onSaved,
   onClose,
 }: {
   organizationSlug: string;
   /** The memory to edit, or null while the dialog is closed. */
   memory: MemoryDetails | null;
+  /** Runs once the page has the new details. */
+  onSaved: (memoryId: string) => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
@@ -79,8 +81,8 @@ export function MemoryDetailsDialog({
           queryKey: translationMemoryQueryKey(organizationSlug, id),
         }),
       ]);
-      toast.success(intl.formatMessage(messages.saved));
       onClose();
+      onSaved(id);
     },
   });
 

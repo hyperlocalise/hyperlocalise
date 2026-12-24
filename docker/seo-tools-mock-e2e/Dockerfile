@@ -3,6 +3,6 @@
 FROM node:24-alpine
 COPY docker/seo-tools-mock-e2e/server.mjs /app/server.mjs
 USER node
-# 4401: the two MCP servers. 4400: the test controls.
-EXPOSE 4401 4400
+# 4421: the two MCP servers. 4420: the test controls.
+EXPOSE 4421 4420
 CMD ["node", "/app/server.mjs"]

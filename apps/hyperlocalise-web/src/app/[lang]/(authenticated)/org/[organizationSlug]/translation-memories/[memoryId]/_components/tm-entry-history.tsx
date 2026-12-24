@@ -127,6 +127,7 @@ export function TmEntryHistory({
   onRestore,
   failedVersion,
   failure,
+  restoredMarkAt,
 }: {
   detail: MemoryEntryDetailResponse;
   canRestore: boolean;
@@ -135,6 +136,8 @@ export function TmEntryHistory({
   /** The version that was not restored, and the notice that says so. */
   failedVersion?: number;
   failure?: ReactNode;
+  /** Shows on the version that was just restored. */
+  restoredMarkAt?: (version: number) => ReactNode;
 }) {
   const intl = useIntl();
   const events = detail.auditEvents;
@@ -160,6 +163,7 @@ export function TmEntryHistory({
                     <FormattedMessage {...messages.currentVersion} />
                   </Badge>
                 ) : null}
+                {restoredMarkAt?.(event.version)}
               </Row>
               <TypographyP size="xsmall" tone="subtle">
                 {event.actorDisplayName ??

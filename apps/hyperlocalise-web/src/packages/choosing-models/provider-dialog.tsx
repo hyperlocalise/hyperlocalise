@@ -12,11 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LinkBreakIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import {
   Dialog,
   DialogContent,
@@ -104,7 +106,7 @@ export function ProviderDialog<Id extends ModelProvider>({
   };
   if (confirm)
     return (
-      <ConfirmDialog
+      <DeleteDialog
         open
         onOpenChange={(open) => {
           if (open || busy) return;
@@ -113,11 +115,18 @@ export function ProviderDialog<Id extends ModelProvider>({
         }}
         title={t(m.removeTitle, { provider: name })}
         description={t(m.removeInfo)}
-        cancelLabel={t(m.cancel)}
-        confirmLabel={t(m.remove)}
-        destructive
+        warning={t(m.removeWarning)}
+        icon={LinkBreakIcon}
+        confirmLabel={t(m.removeConfirm, { provider: name })}
         pending={busy}
-        error={failed ? t(m.deleteFailed) : null}
+        failure={
+          failed ? (
+            <FailureNotice
+              title={t(m.deleteFailed, { provider: name })}
+              reason={t(m.deleteFailedReason)}
+            />
+          ) : null
+        }
         onConfirm={() => void remove()}
       />
     );

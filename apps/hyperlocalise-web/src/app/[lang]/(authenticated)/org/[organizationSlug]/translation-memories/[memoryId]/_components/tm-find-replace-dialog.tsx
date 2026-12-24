@@ -18,7 +18,6 @@ import { useMutation } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -54,6 +53,7 @@ import type {
   MemoryEntryReplaceRequest,
 } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import type { SelectionResult } from "@/components/ui/selection-result";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import {
@@ -92,13 +92,17 @@ export function TmFindReplaceDialog({
   organizationSlug,
   memoryId,
   localeCoverage,
+  onChanged,
   onReplaced,
   onClose,
 }: {
   organizationSlug: string;
   memoryId: string;
   localeCoverage: string[];
-  onReplaced: () => unknown;
+  /** Runs after a failure too, which can have changed some entries. */
+  onChanged: () => unknown;
+  /** What was changed, to show with the entries. */
+  onReplaced: (result: SelectionResult) => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
@@ -157,22 +161,17 @@ export function TmFindReplaceDialog({
       });
     },
     onSuccess: (result) => {
-      const text = [
-        intl.formatMessage(result.stopped ? messages.stopped : messages.replaced, {
-          count: result.updated,
-        }),
-        ...(result.skipped > 0
-          ? [intl.formatMessage(messages.skipped, { count: result.skipped })]
-          : []),
-      ].join(" ");
-      if (result.stopped || result.skipped > 0) {
-        toast.warning(text);
-      } else {
-        toast.success(text);
-      }
+      const changed = intl.formatMessage(result.stopped ? messages.stopped : messages.replaced, {
+        count: result.updated,
+      });
+      const skipped =
+        result.skipped > 0 ? [intl.formatMessage(messages.skipped, { count: result.skipped })] : [];
       onClose();
+      onReplaced(
+        result.stopped ? { reasons: [changed, ...skipped] } : { title: changed, reasons: skipped },
+      );
     },
-    onSettled: () => onReplaced(),
+    onSettled: () => onChanged(),
   });
 
   const change = (patch: Partial<typeof input>) => {

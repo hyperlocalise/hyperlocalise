@@ -15,6 +15,8 @@
  * people push the approved translations back from the editor as languages of the same template. Iterable is
  * docker/iterable-mock-e2e, at its real addresses.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import { randomUUID } from "node:crypto";
 
 import type { Page } from "playwright";
@@ -210,10 +212,7 @@ describe("Iterable emails", () => {
         .waitFor({ timeout: UI_TIMEOUT_MS });
       expect((await requestIterableLibrary({ identity: owner })).status).not.toBe(200);
       await save("eu");
-      await page
-        .getByText(uiText(panelMessages.savedToast))
-        .first()
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
       await manage.waitFor({ timeout: UI_TIMEOUT_MS });
       // Copies that we made are not there to choose.
       const library = (await requestIterableLibrary({ identity: owner })).body as {

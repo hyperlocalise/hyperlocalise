@@ -37,7 +37,8 @@ export type EmailNotificationSubjectKind =
   | "strings"
   | "glossary"
   | "approval"
-  | "run";
+  | "run"
+  | "guideline";
 
 export type EmailNotificationItem = {
   id: string;
@@ -145,6 +146,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "is late with the task";
     case "job_failed":
       return "failed:";
+    case "guideline_source_failed":
+      return "can't be read any more:";
     case "sent_back":
       return "sent you back";
     case "source_changed":
@@ -301,6 +304,9 @@ function eventSummary(item: EmailNotificationItem): string | null {
     return count === 1
       ? "1 proposed term waits for your review."
       : `${count} proposed terms wait for your review.`;
+  }
+  if (item.type === "guideline_source_failed") {
+    return "The page this guideline is linked to can't be read any more. The guideline keeps its last text. Open it to see why.";
   }
   if (item.type === "run_failed") {
     return "The latest run failed. Open it to see why. You will not hear of more failures until a run works again.";

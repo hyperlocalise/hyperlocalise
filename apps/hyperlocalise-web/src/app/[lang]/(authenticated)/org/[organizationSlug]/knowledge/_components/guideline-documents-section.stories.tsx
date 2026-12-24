@@ -19,6 +19,7 @@ import {
   createGuidelineAssignmentMswHandlers,
   createGuidelineDocumentsMswHandlers,
   storyGuidelineDocument,
+  storyNotionSource,
 } from "./guideline-story-fixtures";
 
 const organizationSlug = "acme";
@@ -32,6 +33,20 @@ function populatedDocuments() {
       mandatory: true,
       isGlobal: true,
       characterCount: 1204,
+    }),
+    storyGuidelineDocument({
+      id: "doc-notion",
+      title: "Tone of voice",
+      isGlobal: true,
+      characterCount: 3120,
+      source: storyNotionSource(),
+    }),
+    storyGuidelineDocument({
+      id: "doc-notion-lost",
+      title: "Words we avoid",
+      isGlobal: true,
+      characterCount: 940,
+      source: storyNotionSource({ title: "Words we avoid", errorCode: "source_not_found" }),
     }),
     storyGuidelineDocument({
       id: "doc-tone",

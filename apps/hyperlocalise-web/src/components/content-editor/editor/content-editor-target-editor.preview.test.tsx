@@ -24,10 +24,9 @@ import {
 
 import { recoverMarkdownMarkupTokens } from "@/components/content-editor/message-format/content-editor-markdown-markup";
 
-import {
-  ContentEditorMessagePreview,
-  ContentEditorTargetEditor,
-} from "./content-editor-target-editor";
+import { ContentEditorMessagePreview } from "@/components/content-editor/message-format/content-editor-message-preview";
+
+import { ContentEditorTargetEditor } from "./content-editor-target-editor";
 import { insertTextIntoActiveContentEditorTarget } from "./content-editor-target-insert";
 
 const md0 = "\u001eHLMDPH_8E6DFE8F53EA_0\u001f";

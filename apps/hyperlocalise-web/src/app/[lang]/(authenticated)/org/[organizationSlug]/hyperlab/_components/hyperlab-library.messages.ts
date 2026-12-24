@@ -502,19 +502,18 @@ export const hyperlabLibraryMessages = defineMessages({
     description: "Title of the confirmation for deleting a shared item",
   },
   deleteAudienceBody: {
-    defaultMessage: "No experiment uses this audience. This cannot be undone.",
-    id: "Cs6kaLwpNO",
+    defaultMessage: "No experiment uses this audience.",
+    id: "J2E16Jc/pK",
     description: "Confirmation for deleting an audience",
   },
   deleteFlagBody: {
-    defaultMessage:
-      "Apps that still read this flag will get their own default. This cannot be undone.",
-    id: "Ym+yCp2KKF",
+    defaultMessage: "Apps that still read this flag get their own default.",
+    id: "wxwV0LALpL",
     description: "Confirmation for deleting an experiment flag",
   },
   deleteConfigBody: {
-    defaultMessage: "Apps will no longer receive this JSON value. This cannot be undone.",
-    id: "DHfqO51M1D",
+    defaultMessage: "Apps no longer receive this JSON value.",
+    id: "WSS7Pcz5fq",
     description: "Confirmation for deleting an always-on setting",
   },
   deleteAudienceUsed: {
@@ -549,14 +548,9 @@ export const hyperlabLibraryMessages = defineMessages({
     id: "ZziKwHlvPR",
     description: "Confirmation after deleting a shared item",
   },
-  deleting: {
-    defaultMessage: "Deleting…",
-    id: "3yv5S006Da",
-    description: "Shown while a shared item is being deleted",
-  },
   deleteFailedTitle: {
-    defaultMessage: "Nothing was deleted",
-    id: "9N37k8iRbn",
+    defaultMessage: "Couldn't delete {name}",
+    id: "Dfk6/lni+u",
     description: "Error title when deleting a shared item failed",
   },
   deleteFailed: {
@@ -727,6 +721,16 @@ export const hyperlabLibraryMessages = defineMessages({
     defaultMessage: "Remove {flag} from {variant}?",
     id: "hixBoR05Iw",
     description: "Title of the confirmation for removing a flag from a variant",
+  },
+  removeWarning: {
+    defaultMessage: "To use the flag here again, you need to assign it and enter its value again.",
+    id: "mjLobhH4U/",
+    description: "Warning in the question that removes a flag from a variant",
+  },
+  removeConfirm: {
+    defaultMessage: "Remove flag",
+    id: "lRmJ8tRdFd",
+    description: "Button that removes a flag from a variant, in the question before it",
   },
   assignmentSaved: {
     defaultMessage: "Assignment saved",

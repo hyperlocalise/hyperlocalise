@@ -16,7 +16,6 @@ import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -55,11 +54,13 @@ export function TmExportSelectionDialog({
   organizationSlug,
   memoryId,
   selection,
+  onExported,
   onClose,
 }: {
   organizationSlug: string;
   memoryId: string;
   selection: TmExportSelection;
+  onExported: (count: number) => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
@@ -91,8 +92,8 @@ export function TmExportSelectionDialog({
     onSuccess: ({ count, ...file }) => {
       if (abortRef.current?.signal.aborted) return;
       saveGoSvcDownload(file, file.filename);
-      toast.success(intl.formatMessage(messages.done, { count }));
       onClose();
+      onExported(count);
     },
     onError: (error) => {
       if (abortRef.current?.signal.aborted) return;

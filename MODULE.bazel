@@ -118,7 +118,6 @@ use_repo(
     "com_github_invopop_jsonschema",
     "com_github_jackc_pgx_v5",
     "com_github_klippa_app_go_pdfium",
-    "com_github_lokalise_go_lokalise_api_v5",
     "com_github_masterminds_semver_v3",
     "com_github_mattn_go_isatty",
     "com_github_openai_openai_go_v4",

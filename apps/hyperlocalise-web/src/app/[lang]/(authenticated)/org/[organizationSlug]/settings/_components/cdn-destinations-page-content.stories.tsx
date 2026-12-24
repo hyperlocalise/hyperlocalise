@@ -114,8 +114,8 @@ export const RemoveRefused: Story = {
   parameters: { ...openDestination, msw: { handlers: cdnHandlers({ inUse: true }) } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Remove destination" }));
-    const dialog = within(await within(document.body).findByRole("dialog"));
-    const remove = dialog.getByRole("button", { name: "Remove" });
+    const dialog = within(await within(document.body).findByRole("alertdialog"));
+    const remove = dialog.getByRole("button", { name: "Remove destination" });
     await waitFor(() => expect(remove).toBeEnabled());
     await userEvent.click(remove);
     const refusal = await dialog.findByText(

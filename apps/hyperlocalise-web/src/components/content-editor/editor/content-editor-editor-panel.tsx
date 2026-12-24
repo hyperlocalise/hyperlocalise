@@ -20,6 +20,7 @@ import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shar
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
 import { observer } from "mobx-react-lite";
+import { useTranslationsToCompare } from "@/components/content-editor/message-format/use-translations-to-compare";
 import { useIntl } from "react-intl";
 
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -126,6 +127,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   showKeyboardHints = false,
 }: ContentEditorEditorPanelProps) {
   const intl = useIntl();
+  const translationsToCompare = useTranslationsToCompare(segment);
   const isMac = useIsMac();
   const upgradeHref = useAiFeaturesUpgradeHref();
   const resolvedPrimaryActionLabel =
@@ -239,6 +241,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
               <ContentEditorEditorSourceSection
                 sourceText={segment.sourceText}
                 targetText={segment.targetText}
+                translations={translationsToCompare}
                 sourceLocale={segment.sourceLocale}
                 segmentKey={segment.key}
                 sourcePath={segment.sourcePath}

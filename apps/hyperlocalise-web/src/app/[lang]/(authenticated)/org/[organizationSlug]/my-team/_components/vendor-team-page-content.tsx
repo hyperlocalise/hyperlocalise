@@ -12,11 +12,11 @@
  */
 "use client";
 
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { List } from "@/components/ui/list";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { type FormEvent, useId, useState, type ReactNode } from "react";
-import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { PlusIcon, TrashIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -216,7 +216,7 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
         />
       ) : null}
 
-      <ConfirmDialog
+      <DeleteDialog
         open={removing !== null}
         onOpenChange={(open) => {
           if (open) return;
@@ -230,14 +230,17 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
           />
         }
         description={<FormattedMessage {...messages.removeDescription} />}
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
-        confirmLabel={<FormattedMessage {...messages.remove} />}
-        destructive
+        warning={<FormattedMessage {...messages.removeWarning} />}
+        icon={UserMinusIcon}
+        confirmLabel={<FormattedMessage {...messages.removeConfirm} />}
         pending={remove.isPending}
-        error={
-          remove.isError
-            ? goSvcErrorMessage(remove.error, intl.formatMessage(messages.removeFailed))
-            : null
+        failure={
+          remove.isError ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.removeFailed)}
+              reason={goSvcErrorMessage(remove.error, "")}
+            />
+          ) : null
         }
         onConfirm={() => {
           if (removing) remove.mutate(removing);

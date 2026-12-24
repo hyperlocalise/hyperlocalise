@@ -8,7 +8,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock seo-tools-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock zernio-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock jira-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock notion-mock phrase-mock poeditor-mock lilt-mock resend-mock sanity-mock seo-tools-mock slack-mock smartling-mock storyblok-mock string-tms-mock turbopuffer-mock webflow-mock webhook-receiver website-mock zendesk-mock zernio-mock mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -171,6 +171,8 @@ x-app: &app
       condition: service_healthy
     mailchimp-mock:
       condition: service_healthy
+    notion-mock:
+      condition: service_healthy
     iterable-mock:
       condition: service_healthy
     phrase-mock:
@@ -178,6 +180,8 @@ x-app: &app
     poeditor-mock:
       condition: service_healthy
     lilt-mock:
+      condition: service_healthy
+    string-tms-mock:
       condition: service_healthy
     smartling-mock:
       condition: service_healthy
@@ -475,6 +479,22 @@ services:
       - "127.0.0.1:4390:4390"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4390/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for the APIs of Weblate, Tolgee and Transifex, behind mock-gateway.
+  # docker/string-tms-mock-e2e/server.mjs keeps each project's strings in memory. Tests load and read
+  # them on the published control port.
+  string-tms-mock:
+    build:
+      context: .
+      dockerfile: docker/string-tms-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4400:4400"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4400/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -886,9 +906,9 @@ services:
       dockerfile: docker/seo-tools-mock-e2e/Dockerfile
     init: true
     ports:
-      - "127.0.0.1:4400:4400"
+      - "127.0.0.1:4420:4420"
     healthcheck:
-      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4400/health"]
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4420/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -905,6 +925,22 @@ services:
       - "127.0.0.1:4410:4410"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4410/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for the Notion API, behind mock-gateway at https://api.notion.com.
+  # docker/notion-mock-e2e/server.mjs says how it answers. Tests load the pages a person shared, change
+  # them as someone in Notion does, and make Notion fail or refuse the token on the published control port.
+  notion-mock:
+    build:
+      context: .
+      dockerfile: docker/notion-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4490:4490"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4490/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -991,6 +1027,10 @@ services:
           - api.phrase.com
           - api.poeditor.com
           - api.lilt.com
+          - hosted.weblate.org
+          - weblate.harbour-e2e.test
+          - app.tolgee.io
+          - rest.api.transifex.com
           - slack.com
           - api.github.com
           - github.com
@@ -1012,6 +1052,7 @@ services:
           - app.loops.so
           - login.mailchimp.com
           - us21.api.mailchimp.com
+          - api.notion.com
           - harbour-e2e.zendesk.com
           - harbour-shop-e2e.zendesk.com
           - vacant-e2e.zendesk.com

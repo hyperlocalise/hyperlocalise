@@ -19,6 +19,7 @@ import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org
 import { db, schema } from "@/lib/database/client";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import { taskOverlapErrorMessages } from "@/lib/projects/jobs/task-overlap-error.messages";
+import { jobPropertiesMessages } from "@/packages/creating-jobs/job-properties.messages";
 
 import { organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -68,7 +69,7 @@ const TEST_TIMEOUT_MS = 480_000;
 const FRENCH = "fr-FR";
 const GERMAN = "de-DE";
 
-const { scopeAll, scopeUntranslated, scopeUnapproved, taskTypeProofread } = createJobDialogMessages;
+const { scopeAll, scopeUntranslated, scopeUnapproved, taskTypeProofread } = jobPropertiesMessages;
 
 type JobInput = { sourceFileId?: string; targetLocales: string[] };
 

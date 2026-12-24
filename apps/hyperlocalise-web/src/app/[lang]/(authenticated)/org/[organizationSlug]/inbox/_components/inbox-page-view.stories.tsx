@@ -25,6 +25,7 @@ import {
   currentUserFixture,
   issueNotificationsFixture,
   glossaryProposalsWaitingFixture,
+  guidelineSourceFailedNotificationFixture,
   runFailedNotificationFixture,
   sourceChangedNotificationFixture,
   taskNotificationsFixture,
@@ -376,6 +377,24 @@ export const RunFailedNotificationSelected: Story = {
       "href",
       `/org/acme/automations/visual-workflows/${visualWorkflowId}?run=${runId}`,
     );
+  },
+};
+
+export const GuidelineSourceFailedNotificationSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [guidelineSourceFailedNotificationFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: guidelineSourceFailedNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: guidelineSourceFailedNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("region", { name: "Guideline with a page that can't be read" }),
+    ).toBeVisible();
   },
 };
 

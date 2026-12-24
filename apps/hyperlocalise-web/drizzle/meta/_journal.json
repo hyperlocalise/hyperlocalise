@@ -2374,6 +2374,13 @@
       "when": 1798149282088,
       "tag": "0339_visual_context_video_suggestions",
       "breakpoints": true
+    },
+    {
+      "idx": 340,
+      "version": "7",
+      "when": 1798150704205,
+      "tag": "0340_guideline_document_sources",
+      "breakpoints": true
     }
   ]
 }

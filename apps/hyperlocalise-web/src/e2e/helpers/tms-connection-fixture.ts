@@ -21,7 +21,7 @@ import { tmsUserConnectButtonMessages } from "@/components/app-shell/tms-user-co
 import { db, schema } from "@/lib/database/client";
 
 import { waitForDone } from "./done-mark";
-import { uiText } from "./ui-text";
+import { uiPattern, uiText } from "./ui-text";
 
 const UI_WAIT = { timeout: 30_000 };
 
@@ -117,7 +117,7 @@ export async function disconnectTms(page: Page, name: string) {
   await page
     .getByRole("alertdialog")
     .or(page.getByRole("dialog"))
-    .getByRole("button", { name: uiText(integrationsPageContentMessages.disconnect), exact: true })
+    .getByRole("button", { name: uiPattern(integrationsPageContentMessages.disconnectTmsConfirm) })
     .click();
   await waitForDone(page, doneMarkMessages.disconnected);
   await connect.waitFor({ state: "visible", ...UI_WAIT });

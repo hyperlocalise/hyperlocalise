@@ -185,6 +185,11 @@
             },
             { "id": "flow.automation.clash", "title": "Two people edit it", "who": "Manager" },
             {
+              "id": "flow.automation.save",
+              "title": "Save the filters of the list as a view, and open it again",
+              "who": "Manager"
+            },
+            {
               "id": "flow.automation.roles",
               "title": "A translator can't use it",
               "who": "Translator"

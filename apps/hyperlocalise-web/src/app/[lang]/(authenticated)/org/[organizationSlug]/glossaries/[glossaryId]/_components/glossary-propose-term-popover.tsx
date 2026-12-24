@@ -16,8 +16,9 @@ import { useId, useMemo, useState, type FormEvent } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -66,6 +67,7 @@ export function GlossaryProposeTermPopover({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const sentMark = useDoneMark();
   const id = useId();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -99,7 +101,7 @@ export function GlossaryProposeTermPopover({
       setSourceTerm("");
       setTranslation("");
       setReason("");
-      toast.success(intl.formatMessage(messages.sent));
+      sentMark.show(intl.formatMessage(doneMarkMessages.sent));
       await invalidateGlossaryContents(queryClient, organizationSlug, glossaryId);
     },
     onError: (error) => {
@@ -115,7 +117,7 @@ export function GlossaryProposeTermPopover({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button type="button" size="sm" />}>
+      <PopoverTrigger render={<Button type="button" size="sm" done={sentMark.labelAt()} />}>
         <PlusIcon data-icon="inline-start" />
         <FormattedMessage {...messages.proposeTerm} />
       </PopoverTrigger>

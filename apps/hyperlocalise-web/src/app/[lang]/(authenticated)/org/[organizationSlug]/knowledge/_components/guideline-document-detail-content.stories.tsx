@@ -18,6 +18,7 @@ import {
   createGuidelineAssignmentMswHandlers,
   createGuidelineDocumentsMswHandlers,
   storyGuidelineDocument,
+  storyNotionSource,
 } from "./guideline-story-fixtures";
 
 const organizationSlug = "acme";
@@ -66,6 +67,30 @@ export const ReadyWithAssignments: Story = {
         ...createGuidelineAssignmentMswHandlers({ assignedProjectIds: ["project_1"] }),
       ],
     },
+  },
+};
+
+function linkedHandlers(source: ReturnType<typeof storyNotionSource>) {
+  return [
+    ...createGuidelineDocumentsMswHandlers({
+      documents: [storyGuidelineDocument({ id: "doc-notion", title: "Tone of voice", source })],
+      contents: { "doc-notion": "# Tone of voice\n\nWrite to one person. Use short sentences." },
+    }),
+    ...createGuidelineAssignmentMswHandlers({
+      assignedDocuments: [{ documentId: "doc-notion", projectIds: ["project_1"] }],
+    }),
+  ];
+}
+
+export const LinkedToNotion: Story = {
+  args: { documentId: "doc-notion" },
+  parameters: { msw: { handlers: linkedHandlers(storyNotionSource()) } },
+};
+
+export const NotionPageLost: Story = {
+  args: { documentId: "doc-notion" },
+  parameters: {
+    msw: { handlers: linkedHandlers(storyNotionSource({ errorCode: "source_trashed" })) },
   },
 };
 

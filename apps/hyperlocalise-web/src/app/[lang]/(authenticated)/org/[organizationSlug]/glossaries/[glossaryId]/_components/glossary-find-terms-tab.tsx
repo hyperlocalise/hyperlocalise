@@ -22,7 +22,10 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark, type DoneMarkState } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useSelectionResult } from "@/components/ui/selection-result";
+import { useRemovedRow, type RemovedRowState } from "@/hooks/use-removed-row";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -83,6 +86,8 @@ const MINIMUM_USES = [2, 3, 5, 10, 25, 50];
 const MAX_WORDS = [1, 2, 3, 4, 5, 6];
 /** The most files go-svc lists at once. */
 const FILE_LIMIT = 1000;
+const NO_CANDIDATES: GlossaryTermCandidate[] = [];
+const candidateKey = (candidate: GlossaryTermCandidate) => candidate.term;
 
 type CandidateFilters = {
   projectId: string;
@@ -153,6 +158,12 @@ export function GlossaryFindTermsTab({
     placeholderData: keepPreviousData,
   });
 
+  const data = candidatesQuery.data;
+  const candidates = data?.candidates ?? NO_CANDIDATES;
+  const result = useSelectionResult();
+  const handledRow = useRemovedRow(candidates, candidateKey, JSON.stringify(filters));
+  const restoredMark = useDoneMark();
+
   const changeFilters = (change: Partial<CandidateFilters>) => {
     setFilters((current) => ({ ...current, ...change }));
     setSelectedTerms(new Set());
@@ -174,8 +185,15 @@ export function GlossaryFindTermsTab({
   };
   const invalidate = () => invalidateGlossaryContents(queryClient, organizationSlug, glossaryId);
 
+  /** The row a single term was acted on in. The bar shows what happened to selected terms. */
+  const rowOf = (terms: readonly string[]) =>
+    terms.length === 1 && !selectedTerms.has(terms[0]!)
+      ? candidates.find(({ term }) => term === terms[0])
+      : undefined;
+
   const startAction = (terms: readonly string[]) => {
     failure.clear();
+    result.clear();
     setActedTerms(terms);
   };
 
@@ -184,20 +202,30 @@ export function GlossaryFindTermsTab({
     mutationFn: (terms: readonly string[]) =>
       goSvcClient.glossary.termCandidates.accept(organizationSlug, glossaryId, terms),
     onSuccess: ({ added, skipped, proposed }, terms) => {
-      removeFromList(terms);
-      const skippedText =
-        skipped > 0 ? intl.formatMessage(messages.skipped, { count: skipped }) : undefined;
-      if (added === 0) {
-        toast.info(skippedText);
-        return;
+      const row = rowOf(terms);
+      if (row) {
+        handledRow.remove(
+          row,
+          intl.formatMessage(
+            added === 0
+              ? messages.alreadyAddedMark
+              : proposed
+                ? messages.proposedMark
+                : doneMarkMessages.added,
+          ),
+        );
+      } else {
+        result.show({
+          title:
+            added > 0
+              ? intl.formatMessage(proposed ? messages.proposed : messages.added, { count: added })
+              : undefined,
+          detail:
+            added > 0 && !proposed ? intl.formatMessage(messages.addedDescription) : undefined,
+          reasons: skipped > 0 ? [intl.formatMessage(messages.skipped, { count: skipped })] : [],
+        });
       }
-      toast.success(
-        intl.formatMessage(proposed ? messages.proposed : messages.added, { count: added }),
-        {
-          description:
-            skippedText ?? (proposed ? undefined : intl.formatMessage(messages.addedDescription)),
-        },
-      );
+      removeFromList(terms);
     },
     onError: (error) => {
       const title = intl.formatMessage(messages.addFailed);
@@ -214,7 +242,13 @@ export function GlossaryFindTermsTab({
       const title = intl.formatMessage(messages.restoreFailed);
       restoreFailure.show(title, goSvcErrorMessage(error, title));
     },
-    onSettled: invalidate,
+    onSettled: async (_, error, terms) => {
+      await invalidate();
+      if (error) return;
+      result.clear();
+      if (terms.some((term) => handledRow.markAt(term) !== null)) handledRow.clear();
+      restoredMark.show(intl.formatMessage(doneMarkMessages.restored), terms);
+    },
   });
 
   const ignore = useMutation({
@@ -222,13 +256,19 @@ export function GlossaryFindTermsTab({
     mutationFn: (terms: readonly string[]) =>
       goSvcClient.glossary.termCandidates.ignore(organizationSlug, glossaryId, terms),
     onSuccess: (_, terms) => {
+      const row = rowOf(terms);
+      if (row) {
+        handledRow.remove(row, intl.formatMessage(messages.ignoredMark), { canUndo: true });
+      } else {
+        result.show({
+          title: intl.formatMessage(messages.ignored, { count: terms.length }),
+          action: {
+            label: intl.formatMessage(doneMarkMessages.undo),
+            onClick: () => restore.mutate(terms),
+          },
+        });
+      }
       removeFromList(terms);
-      toast.success(intl.formatMessage(messages.ignored, { count: terms.length }), {
-        action: {
-          label: intl.formatMessage(messages.undo),
-          onClick: () => restore.mutate(terms),
-        },
-      });
     },
     onError: (error) => {
       const title = intl.formatMessage(messages.ignoreFailed);
@@ -270,8 +310,6 @@ export function GlossaryFindTermsTab({
     );
   }
 
-  const data = candidatesQuery.data;
-  const candidates = data?.candidates ?? [];
   const selected = candidates.filter(({ term }) => selectedTerms.has(term)).map(({ term }) => term);
   const pending = add.isPending || ignore.isPending;
   const failedTerm =
@@ -396,7 +434,7 @@ export function GlossaryFindTermsTab({
             </Row>
           </Row>
           {ignoredOpen ? null : restoreFailure.notice}
-          {candidates.length === 0 ? (
+          {handledRow.rows.length === 0 ? (
             <Empty size="compact" frame="dashed">
               <EmptyHeader>
                 <EmptyTitle>
@@ -414,6 +452,11 @@ export function GlossaryFindTermsTab({
           ) : (
             <CandidatesTable
               candidates={candidates}
+              handledRow={handledRow}
+              restoredMark={restoredMark}
+              restoring={restore.isPending}
+              ignoredTerm={ignore.variables?.length === 1 ? ignore.variables[0] : null}
+              onRestore={(term) => restore.mutate([term])}
               busy={candidatesQuery.isPlaceholderData}
               disabled={pending}
               selectedCount={selected.length}
@@ -443,6 +486,7 @@ export function GlossaryFindTermsTab({
             onClear={clearSelection}
             busy={pending}
             failure={failedTerm ? null : failure.notice}
+            result={result}
           >
             <SelectionBarAction
               icon={<PlusIcon />}
@@ -588,6 +632,11 @@ function FileFilter({
 
 function CandidatesTable({
   candidates,
+  handledRow,
+  restoredMark,
+  restoring,
+  ignoredTerm,
+  onRestore,
   busy,
   disabled,
   selectedCount,
@@ -600,6 +649,13 @@ function CandidatesTable({
   failure,
 }: {
   candidates: readonly GlossaryTermCandidate[];
+  /** Keeps the term that was just added or ignored in its place. */
+  handledRow: RemovedRowState<GlossaryTermCandidate>;
+  restoredMark: DoneMarkState;
+  restoring: boolean;
+  /** The term that was ignored in its own row, which can come back. */
+  ignoredTerm: string | null | undefined;
+  onRestore: (term: string) => void;
   busy: boolean;
   disabled: boolean;
   selectedCount: number;
@@ -613,7 +669,7 @@ function CandidatesTable({
   failure: ReactNode;
 }) {
   const intl = useIntl();
-  const allSelected = selectedCount === candidates.length;
+  const allSelected = candidates.length > 0 && selectedCount === candidates.length;
   const select = useRangeSelection({
     ids: candidates.map(({ term }) => term),
     selectedCount,
@@ -651,58 +707,79 @@ function CandidatesTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {candidates.map(({ term, occurrences, examples }) => (
-          <TableRow key={term} selected={isSelected(term)} alignY="top">
-            <TableCell>
-              <Checkbox
-                checked={isSelected(term)}
-                disabled={disabled}
-                onCheckedChange={(checked, { shiftKey }) =>
-                  select(term, checked === true, shiftKey)
-                }
-                aria-label={intl.formatMessage(messages.selectTerm, { term })}
-              />
-            </TableCell>
-            <TableCell maxWidth="medium">
-              <Text weight="medium" breakBehavior="anywhere" size="inherit">
-                {term}
-              </Text>
-            </TableCell>
-            <TableCell numeric>{intl.formatNumber(occurrences)}</TableCell>
-            <TableCell maxWidth="large">
-              <Rows spacing="1u">
-                <CandidateExamples term={term} examples={examples} />
-                {term === failedTerm ? failure : null}
-              </Rows>
-            </TableCell>
-            <TableCell>
-              <Row spacing="1u" alignX="end" width="auto">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={disabled}
-                  aria-label={intl.formatMessage(messages.ignoreTerm, { term })}
-                  onClick={() => onIgnore(term)}
-                >
-                  <EyeSlashIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.ignore} />
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={disabled}
-                  aria-label={intl.formatMessage(messages.addTerm, { term })}
-                  onClick={() => onAdd(term)}
-                >
-                  <PlusIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.add} />
-                </Button>
-              </Row>
-            </TableCell>
-          </TableRow>
-        ))}
+        {handledRow.rows.map(({ term, occurrences, examples }) => {
+          const handledMark = handledRow.markAt(term);
+          return (
+            <TableRow key={term} selected={isSelected(term)} alignY="top">
+              <TableCell>
+                <Checkbox
+                  checked={isSelected(term)}
+                  disabled={disabled || handledMark !== null}
+                  onCheckedChange={(checked, { shiftKey }) =>
+                    select(term, checked === true, shiftKey)
+                  }
+                  aria-label={intl.formatMessage(messages.selectTerm, { term })}
+                />
+              </TableCell>
+              <TableCell maxWidth="medium">
+                <Text weight="medium" breakBehavior="anywhere" size="inherit">
+                  {term}
+                </Text>
+              </TableCell>
+              <TableCell numeric>{intl.formatNumber(occurrences)}</TableCell>
+              <TableCell maxWidth="large">
+                <Rows spacing="1u">
+                  <CandidateExamples term={term} examples={examples} />
+                  {term === failedTerm ? failure : null}
+                </Rows>
+              </TableCell>
+              <TableCell>
+                <Row spacing="1u" alignX="end" alignY="center" width="auto">
+                  {handledMark ?? restoredMark.markAt(term)}
+                  {handledMark ? (
+                    term === ignoredTerm ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        pending={restoring}
+                        aria-label={intl.formatMessage(messages.undoIgnoreTerm, { term })}
+                        onClick={() => onRestore(term)}
+                      >
+                        <FormattedMessage {...doneMarkMessages.undo} />
+                      </Button>
+                    ) : null
+                  ) : (
+                    <>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={disabled}
+                        aria-label={intl.formatMessage(messages.ignoreTerm, { term })}
+                        onClick={() => onIgnore(term)}
+                      >
+                        <EyeSlashIcon data-icon="inline-start" />
+                        <FormattedMessage {...messages.ignore} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={disabled}
+                        aria-label={intl.formatMessage(messages.addTerm, { term })}
+                        onClick={() => onAdd(term)}
+                      >
+                        <PlusIcon data-icon="inline-start" />
+                        <FormattedMessage {...messages.add} />
+                      </Button>
+                    </>
+                  )}
+                </Row>
+              </TableCell>
+            </TableRow>
+          );
+        })}
       </TableBody>
     </Table>
   );

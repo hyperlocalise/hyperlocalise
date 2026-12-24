@@ -31,7 +31,6 @@ import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type { JobTemplateBody } from "@/lib/projects/job-templates/job-template-types";
 
 import { waitForDone } from "../helpers/done-mark";
-import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
 import {

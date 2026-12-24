@@ -53,8 +53,7 @@ func NewHTTPClient(cfg Config) (*HTTPClient, error) {
 	if timeout <= 0 {
 		timeout = 30 * time.Second
 	}
-	client := &http.Client{Timeout: timeout}
-	return newHTTPClient(defaultBaseURL, client), nil
+	return NewHTTPClientWithBaseURL(cfg, cfg.APIBaseURL, &http.Client{Timeout: timeout})
 }
 
 func NewHTTPClientWithBaseURL(cfg Config, baseURL string, client *http.Client) (*HTTPClient, error) {
@@ -67,7 +66,7 @@ func NewHTTPClientWithBaseURL(cfg Config, baseURL string, client *http.Client) (
 	if err := validatePhraseBaseURL(baseURL); err != nil {
 		return nil, err
 	}
-	return newHTTPClient(baseURL, client), nil
+	return newHTTPClient(strings.TrimSpace(baseURL), client), nil
 }
 
 func validatePhraseBaseURL(baseURL string) error {

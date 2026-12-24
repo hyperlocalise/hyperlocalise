@@ -15,6 +15,17 @@
 import { defineMessages } from "react-intl";
 
 export const guidelineTextDocumentDialogMessages = defineMessages({
+  editLinkedDescription: {
+    defaultMessage: "Change the title of this guideline.",
+    id: "HuFqWAQ9Fj",
+    description: "Description of the dialog that edits a guideline which follows a Notion page",
+  },
+  linkedHint: {
+    defaultMessage:
+      "This guideline takes its text from Notion. Edit the text there, or unlink the page to edit it here.",
+    id: "k+YMrSMprw",
+    description: "Why the text of a guideline that follows a Notion page can't be edited",
+  },
   createTitle: {
     defaultMessage: "New guideline",
     id: "SQWxPmzi1h",

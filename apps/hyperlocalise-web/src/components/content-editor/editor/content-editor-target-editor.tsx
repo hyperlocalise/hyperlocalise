@@ -34,7 +34,6 @@ import {
   markdownDisplayModel,
   persistMarkdownCatTarget,
   serializeMarkdownEditorDoc,
-  shouldUseMarkdownCatDisplay,
   sourceHeadingIdLiteral,
 } from "@/components/content-editor/message-format/content-editor-markdown-display";
 import {
@@ -43,17 +42,13 @@ import {
 } from "@/components/content-editor/message-format/content-editor-internal-markup";
 import {
   joinOfficeTarget,
-  officeRunDisplayLines,
   officeRunDocFromLines,
   officeRunLayout,
   serializeOfficeRunDoc,
   splitOfficeTarget,
   type OfficeRunLayout,
 } from "@/components/content-editor/message-format/content-editor-office-runs";
-import {
-  formatMarkdownMarkupForDisplay,
-  recoverMarkdownMarkupTokens,
-} from "@/components/content-editor/message-format/content-editor-markdown-markup";
+import { recoverMarkdownMarkupTokens } from "@/components/content-editor/message-format/content-editor-markdown-markup";
 import {
   analyzeCatMessageFormat,
   contentEditorMessageTokenSignature,
@@ -63,11 +58,16 @@ import {
   type ContentEditorMessageAnalysis,
   type ContentEditorMessageToken,
 } from "@/components/content-editor/message-format/content-editor-message-format";
+import { messageChipTones } from "@/components/ui/message-chip";
 import {
-  contentEditorMessageTokenToneClass,
-  type ContentEditorMessageTokenVisualKind,
-} from "@/components/content-editor/message-format/content-editor-message-token-styles";
-import { glossaryTermRanges } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
+  highlightRangesForTokens,
+  qaHighlightClassName,
+} from "@/components/content-editor/message-format/content-editor-message-preview";
+import {
+  messageChips,
+  unmatchedChips,
+  type MessageTextChip,
+} from "@/components/content-editor/message-format/message-chips";
 import { ContentEditorCharacterMeter } from "@/components/content-editor/segment/content-editor-character-meter";
 import {
   markContentEditorTargetInsertFocused,
@@ -85,7 +85,6 @@ import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const TEXT_BLOCK_SEPARATOR = "\n";
 const TEXT_LEAF_TEXT = "\n";
@@ -196,29 +195,17 @@ function editorText(editor: NonNullable<ReturnType<typeof useEditor>>) {
   return editor.getText({ blockSeparator: "\n" });
 }
 
-function tokenVisualKind(token: ContentEditorMessageToken): ContentEditorMessageTokenVisualKind {
-  switch (token.kind) {
-    case "icu":
-      return "icu";
-    case "pound":
-      return "pound";
-    case "tag":
-      return "tag";
-    case "markup":
-      return "markup";
-    default:
-      return "placeholder";
-  }
-}
-
-function tokenClassName(token: ContentEditorMessageToken) {
-  const kind = tokenVisualKind(token);
-  return cn("cat-mf-token", `cat-mf-${kind}`, contentEditorMessageTokenToneClass(kind));
+function chipClassName(chip: MessageTextChip, isUnmatched: boolean) {
+  return cn(
+    "cat-mf-token",
+    chip.markup && "cat-mf-markup-chip",
+    messageChipTones[isUnmatched ? "problem" : chip.kind],
+  );
 }
 
 function decorationRangesForToken(
   textRanges: Array<{ offsetStart: number; offsetEnd: number; posStart: number }>,
-  token: ContentEditorMessageToken,
+  token: { start: number; end: number },
 ) {
   return textRanges.flatMap((range) => {
     const start = Math.max(token.start, range.offsetStart);
@@ -256,14 +243,7 @@ function createQaHighlightExtension(
               const text = documentSearchText(state.doc);
               const decorations = highlightRangesForTokens(text, tokens, wholeTerm).flatMap(
                 (range) =>
-                  decorationRangesForToken(textRanges, {
-                    id: `qa-${range.start}`,
-                    kind: "argument",
-                    name: "qa",
-                    literal: "",
-                    start: range.start,
-                    end: range.end,
-                  }).map(({ from, to }) =>
+                  decorationRangesForToken(textRanges, range).map(({ from, to }) =>
                     Decoration.inline(from, to, {
                       class: qaHighlightClassName(status),
                       "data-qa-highlight": "true",
@@ -281,12 +261,13 @@ function createQaHighlightExtension(
 }
 
 function createCatMessageFormatExtension(
-  getPlaceholderPatterns: () => readonly string[] | undefined,
+  getContext: () => { source: string; placeholderPatterns: readonly string[] | undefined },
 ) {
   return Extension.create({
     name: "contentEditorMessageFormatDecorations",
     addProseMirrorPlugins() {
       let previousDocument: unknown;
+      let previousSource: string | undefined;
       let previousPatterns: readonly string[] | undefined;
       let previousDecorations = DecorationSet.empty;
       return [
@@ -294,48 +275,48 @@ function createCatMessageFormatExtension(
           key: new PluginKey("contentEditorMessageFormatDecorations"),
           props: {
             decorations(state) {
-              const placeholderPatterns = getPlaceholderPatterns();
-              if (state.doc === previousDocument && placeholderPatterns === previousPatterns) {
+              const { source, placeholderPatterns } = getContext();
+              if (
+                state.doc === previousDocument &&
+                source === previousSource &&
+                placeholderPatterns === previousPatterns
+              ) {
                 return previousDecorations;
               }
               const textRanges = contentEditorTextOffsetRanges(state.doc);
               const text = documentSearchText(state.doc);
-              const analysis = analyzeCatMessageFormat(text, { placeholderPatterns });
-              const decorations: Decoration[] = [];
+              const message = messageChips(text, { placeholderPatterns });
+              const unmatched = source.trim()
+                ? unmatchedChips(message, messageChips(source, { placeholderPatterns }))
+                : new Set<MessageTextChip>();
+              const decorations = message.chips.flatMap((chip) =>
+                decorationRangesForToken(textRanges, chip).map(({ from, to }) =>
+                  Decoration.inline(from, to, {
+                    class: chipClassName(chip, unmatched.has(chip)),
+                    ...(chip.markup ? { "data-cat-label": chip.label } : {}),
+                  }),
+                ),
+              );
 
-              analysis.tokens.forEach((token) => {
-                decorationRangesForToken(textRanges, token).forEach(({ from, to }) => {
-                  if (token.kind === "markup") {
-                    decorations.push(
-                      Decoration.inline(from, to, {
-                        class: cn(tokenClassName(token), "cat-mf-markup-chip"),
-                        "data-cat-label": token.displayLabel ?? token.name,
-                      }),
-                    );
-                    return;
-                  }
-                  decorations.push(Decoration.inline(from, to, { class: tokenClassName(token) }));
-                });
-              });
-
-              if (analysis.parseError) {
-                decorationRangesForToken(textRanges, {
-                  id: "parse-error",
-                  kind: "argument",
-                  name: "parse-error",
-                  literal: "",
-                  start: analysis.parseError.start,
-                  end: analysis.parseError.end,
-                }).forEach(({ from, to }) => {
+              // A mistake in the message syntax, such as a brace that is never closed.
+              const { parseError } = message;
+              if (
+                parseError &&
+                !message.chips.some(
+                  (chip) => chip.start < parseError.end && parseError.start < chip.end,
+                )
+              ) {
+                decorationRangesForToken(textRanges, parseError).forEach(({ from, to }) => {
                   decorations.push(
                     Decoration.inline(from, to, {
-                      class: cn("cat-mf-error", contentEditorMessageTokenToneClass("error")),
+                      class: cn("cat-mf-error rounded-md", messageChipTones.problem),
                     }),
                   );
                 });
               }
 
               previousDocument = state.doc;
+              previousSource = source;
               previousPatterns = placeholderPatterns;
               previousDecorations = DecorationSet.create(state.doc, decorations);
               return previousDecorations;
@@ -410,317 +391,6 @@ function presentTokenSignatures(analysis: ContentEditorMessageAnalysis) {
   return new Set(analysis.tokens.map((token) => contentEditorMessageTokenSignature(token)));
 }
 
-function highlightRangesForTokens(text: string, tokens: string[], wholeTerm = false) {
-  const ranges: Array<{ start: number; end: number }> = [];
-  for (const token of tokens) {
-    if (!token) {
-      continue;
-    }
-    if (wholeTerm) {
-      ranges.push(...glossaryTermRanges(text, token));
-      continue;
-    }
-    let from = 0;
-    while (from < text.length) {
-      const index = text.indexOf(token, from);
-      if (index < 0) {
-        break;
-      }
-      ranges.push({ start: index, end: index + token.length });
-      from = index + token.length;
-    }
-  }
-  return ranges.toSorted((first, second) => first.start - second.start);
-}
-
-/**
- * How preview text marks its highlighted terms: a QA issue's terms as a warning or a failure, or
- * the string's glossary terms in its source.
- */
-export type ContentEditorPreviewHighlightStatus = "warn" | "fail" | "glossary";
-
-function qaHighlightClassName(status: "warn" | "fail" = "warn") {
-  return cn(
-    "box-decoration-clone rounded-sm",
-    status === "fail" ? "bg-destructive-muted" : "bg-warning-muted",
-  );
-}
-
-function renderHighlightedPlainText(
-  text: string,
-  tokens: string[],
-  status: ContentEditorPreviewHighlightStatus,
-  keyPrefix: string,
-  wholeTerm: boolean,
-) {
-  const ranges = highlightRangesForTokens(text, tokens, wholeTerm);
-  if (ranges.length === 0) {
-    return text;
-  }
-
-  const parts: Array<{ key: string; text: string; highlighted: boolean }> = [];
-  let cursor = 0;
-  ranges.forEach((range, index) => {
-    if (range.start < cursor) {
-      return;
-    }
-    if (cursor < range.start) {
-      parts.push({
-        key: `${keyPrefix}-text-${cursor}`,
-        text: text.slice(cursor, range.start),
-        highlighted: false,
-      });
-    }
-    parts.push({
-      key: `${keyPrefix}-mark-${index}`,
-      text: text.slice(range.start, range.end),
-      highlighted: true,
-    });
-    cursor = range.end;
-  });
-  if (cursor < text.length) {
-    parts.push({
-      key: `${keyPrefix}-text-${cursor}`,
-      text: text.slice(cursor),
-      highlighted: false,
-    });
-  }
-
-  return parts.map((part) =>
-    part.highlighted ? (
-      status === "glossary" ? (
-        <mark
-          key={part.key}
-          data-glossary-term="true"
-          className="box-decoration-clone rounded-sm bg-info-muted text-inherit"
-        >
-          {part.text}
-        </mark>
-      ) : (
-        <mark key={part.key} data-qa-highlight="true" className={qaHighlightClassName(status)}>
-          {part.text}
-        </mark>
-      )
-    ) : (
-      <Text tagName="span" size="inherit" key={part.key}>
-        {part.text}
-      </Text>
-    ),
-  );
-}
-
-/** Markup shows as a short chip, so hovering it gives the tag as written. */
-function ContentEditorMessageTokenChip({
-  token,
-  text,
-}: {
-  token: ContentEditorMessageToken;
-  text: string;
-}) {
-  const chip = (
-    <span
-      className={cn(
-        "rounded-md border px-1 py-0.5 font-mono text-[0.9em] in-data-[density=compact]:text-xs",
-        contentEditorMessageTokenToneClass(tokenVisualKind(token)),
-      )}
-    >
-      {text}
-    </span>
-  );
-  if (token.kind !== "markup") return chip;
-  return (
-    <Tooltip>
-      <TooltipTrigger render={chip} />
-      <TooltipContent>{token.literal}</TooltipContent>
-    </Tooltip>
-  );
-}
-
-function ContentEditorMessageFormatParts({
-  message,
-  companionMessage,
-  placeholderPatterns,
-  highlightTokens,
-  highlightStatus,
-  highlightWholeTerm,
-}: {
-  message: string;
-  companionMessage?: string;
-  placeholderPatterns?: readonly string[];
-  highlightTokens: string[];
-  highlightStatus: ContentEditorPreviewHighlightStatus;
-  highlightWholeTerm: boolean;
-}) {
-  const analysis = analyzeCatMessageFormat(message, { placeholderPatterns });
-  const displayMessage = analysis.message;
-  const ranges = analysis.tokens
-    .filter(
-      (token) =>
-        token.kind !== "pound" &&
-        !isStructuralMarkdownMarkupToken(token, message, companionMessage),
-    )
-    .toSorted((first, second) => first.start - second.start)
-    .reduce<ContentEditorMessageToken[]>((items, token) => {
-      const previous = items.at(-1);
-      if (previous && token.start < previous.end) {
-        return items;
-      }
-      return [...items, token];
-    }, []);
-
-  if (ranges.length === 0) {
-    return renderHighlightedPlainText(
-      displayMessage,
-      highlightTokens,
-      highlightStatus,
-      "plain",
-      highlightWholeTerm,
-    );
-  }
-
-  let cursor = 0;
-  const parts: Array<{ text: string; token?: ContentEditorMessageToken; key: string }> = [];
-  ranges.forEach((token) => {
-    if (cursor < token.start) {
-      parts.push({ key: `text-${cursor}`, text: displayMessage.slice(cursor, token.start) });
-    }
-    parts.push({
-      key: token.id,
-      text:
-        token.kind === "markup"
-          ? (token.displayLabel ?? token.name)
-          : displayMessage.slice(token.start, token.end),
-      token,
-    });
-    cursor = token.end;
-  });
-
-  if (cursor < displayMessage.length) {
-    parts.push({ key: `text-${cursor}`, text: displayMessage.slice(cursor) });
-  }
-
-  return parts.map((part) =>
-    part.token ? (
-      <ContentEditorMessageTokenChip key={part.key} token={part.token} text={part.text} />
-    ) : (
-      <Text tagName="span" size="inherit" key={part.key}>
-        {renderHighlightedPlainText(
-          part.text,
-          highlightTokens,
-          highlightStatus,
-          part.key,
-          highlightWholeTerm,
-        )}
-      </Text>
-    ),
-  );
-}
-
-export function ContentEditorMessagePreview({
-  message,
-  companionMessage,
-  className,
-  placeholderPatterns,
-  highlightTokens = [],
-  highlightStatus = "warn",
-  highlightWholeTerm = false,
-}: {
-  message: string;
-  companionMessage?: string;
-  className?: string;
-  /** The file's custom placeholder regular expressions. */
-  placeholderPatterns?: readonly string[];
-  highlightTokens?: string[];
-  highlightStatus?: ContentEditorPreviewHighlightStatus;
-  highlightWholeTerm?: boolean;
-}) {
-  const markdown = useMemo(() => {
-    if (!shouldUseMarkdownCatDisplay(message, companionMessage)) {
-      return null;
-    }
-    return markdownDisplayModel(message, companionMessage);
-  }, [companionMessage, message]);
-  const displayMessage = useMemo(
-    () => formatMarkdownMarkupForDisplay(message, companionMessage),
-    [companionMessage, message],
-  );
-
-  const officeLines = useMemo(() => officeRunDisplayLines(message), [message]);
-
-  if (officeLines) {
-    return (
-      <span className={cn("block whitespace-pre-wrap", className)}>
-        {officeLines.map((line, index) => (
-          <Text tagName="span" key={index} display="block" size="inherit">
-            {renderHighlightedPlainText(
-              line,
-              highlightTokens,
-              highlightStatus,
-              `office-run-${index}`,
-              highlightWholeTerm,
-            )}
-          </Text>
-        ))}
-      </span>
-    );
-  }
-
-  if (markdown) {
-    return (
-      <span className={className}>
-        {markdown.spans.map((span, index) =>
-          span.type === "link" ? (
-            <Tooltip key={`link-${index}`}>
-              <TooltipTrigger
-                render={
-                  <a
-                    href={span.href || undefined}
-                    className="text-primary underline"
-                    onClick={(event) => event.preventDefault()}
-                  />
-                }
-              >
-                <ContentEditorMessageFormatParts
-                  message={span.label}
-                  companionMessage={companionMessage}
-                  placeholderPatterns={placeholderPatterns}
-                  highlightTokens={highlightTokens}
-                  highlightStatus={highlightStatus}
-                  highlightWholeTerm={highlightWholeTerm}
-                />
-              </TooltipTrigger>
-              <TooltipContent>{span.href}</TooltipContent>
-            </Tooltip>
-          ) : (
-            <Text tagName="span" size="inherit" key={`text-${index}`}>
-              <ContentEditorMessageFormatParts
-                message={span.text}
-                companionMessage={companionMessage}
-                placeholderPatterns={placeholderPatterns}
-                highlightTokens={highlightTokens}
-                highlightStatus={highlightStatus}
-                highlightWholeTerm={highlightWholeTerm}
-              />
-            </Text>
-          ),
-        )}
-      </span>
-    );
-  }
-
-  return (
-    <span className={className}>
-      <ContentEditorMessageFormatParts
-        message={displayMessage}
-        placeholderPatterns={placeholderPatterns}
-        highlightTokens={highlightTokens}
-        highlightStatus={highlightStatus}
-        highlightWholeTerm={highlightWholeTerm}
-      />
-    </span>
-  );
-}
-
 export function ContentEditorIcuStructureSummary({
   blocks,
 }: {
@@ -755,7 +425,7 @@ export function ContentEditorIcuStructureSummary({
                     <span
                       className={cn(
                         "rounded-md border px-1.5 py-0.5 text-foreground",
-                        contentEditorMessageTokenToneClass("icu"),
+                        messageChipTones.form,
                       )}
                     >
                       {block.arg}
@@ -954,7 +624,10 @@ export function ContentEditorTargetEditor({
     extensions: [
       ...contentEditorTargetEditorExtensions,
       createWordCompletionExtension({ listId: completionListId, getVocabulary }),
-      createCatMessageFormatExtension(() => placeholderPatternsRef.current),
+      createCatMessageFormatExtension(() => ({
+        source: sourceTextRef.current,
+        placeholderPatterns: placeholderPatternsRef.current,
+      })),
       createQaHighlightExtension(() => highlightRef.current),
     ],
     content: editorContentFromValue(),
@@ -1020,11 +693,11 @@ export function ContentEditorTargetEditor({
   }, [autoFocus, editor]);
 
   useEffect(() => {
-    // Redraw placeholder chips when the file's patterns load or change.
+    // Redraw the chips when the source changes, or the file's patterns load or change.
     if (editor && !editor.isDestroyed) {
       editor.view.dispatch(editor.state.tr.setMeta("addToHistory", false));
     }
-  }, [editor, placeholderPatterns]);
+  }, [editor, placeholderPatterns, sourceText]);
 
   useEffect(() => {
     if (!editor || disabled) {
@@ -1093,7 +766,7 @@ export function ContentEditorTargetEditor({
               : "rounded-2xl border border-border bg-background shadow-resting transition-colors",
           !bare &&
             "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50",
-          "[&_.cat-mf-token]:rounded-md [&_.cat-mf-token]:px-1 [&_.cat-mf-token]:py-0.5 [&_.cat-mf-token]:font-mono [&_.cat-mf-token]:text-[0.9em] in-data-[density=compact]:[&_.cat-mf-token]:text-xs",
+          "[&_.cat-mf-token]:rounded-md [&_.cat-mf-token]:border [&_.cat-mf-token]:mx-px [&_.cat-mf-token]:px-1 [&_.cat-mf-token]:py-px [&_.cat-mf-token]:font-mono [&_.cat-mf-token]:text-xs",
           // Collapse raw HL*PH sentinel glyphs; ::before paints the short MD#n / HT#n / LQ#n chip.
           "[&_.cat-mf-token.cat-mf-markup-chip]:text-[0px] [&_.cat-mf-token.cat-mf-markup-chip]:leading-none",
           "[&_.cat-mf-markup-chip::before]:content-[attr(data-cat-label)] [&_.cat-mf-markup-chip::before]:text-sm",

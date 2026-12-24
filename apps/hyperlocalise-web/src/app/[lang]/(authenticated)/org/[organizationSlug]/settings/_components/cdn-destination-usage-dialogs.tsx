@@ -12,9 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { TrashIcon, WarningIcon } from "@phosphor-icons/react";
+import { WarningIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -205,95 +207,94 @@ export function RemoveCdnDestinationDialog({
     onError: () => usageQuery.refetch(),
   });
   const active = usageQuery.data?.distributions.filter((item) => item.revokedAt === null) ?? [];
-  const isBlocked = active.length > 0;
+  // Before the usage is loaded, the count of the list says which of the two to open.
+  const isBlocked = usageQuery.isSuccess
+    ? active.length > 0
+    : (destination.activeDistributionCount ?? 0) > 0;
 
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !remove.isPending) {
-          onClose();
-        }
-      }}
-    >
-      <DialogContent scroll="content">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.removeTitle} values={{ name: destination.name }} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.removeDescription} />
-          </DialogDescription>
-        </DialogHeader>
-        <Box display="grid" spacing="2u">
-          {remove.isError ? (
-            <Alert announce="urgent" intent="destructive">
-              <AlertDescription>
-                {goSvcErrorMessage(remove.error, intl.formatMessage(messages.actionFailed))}
-              </AlertDescription>
-            </Alert>
-          ) : null}
+  if (isBlocked) {
+    return (
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <DialogContent scroll="content">
+          <DialogHeader>
+            <DialogTitle>
+              <FormattedMessage
+                {...messages.removeBlockedTitle}
+                values={{ name: destination.name }}
+              />
+            </DialogTitle>
+            <DialogDescription>
+              <FormattedMessage {...messages.activeHelp} />
+            </DialogDescription>
+          </DialogHeader>
           <UsageState query={usageQuery}>
-            {(usage) => (
-              <>
-                {isBlocked ? (
-                  <Alert announce="polite" intent="warning">
-                    <WarningIcon />
-                    <AlertTitle>
-                      <FormattedMessage {...messages.removeBlockedTitle} />
-                    </AlertTitle>
-                  </Alert>
-                ) : usage.distributions.length === 0 ? (
-                  <Text size="small" tone="subtle">
-                    <FormattedMessage {...messages.notUsed} />
-                  </Text>
-                ) : null}
-                <UsageList
-                  organizationSlug={organizationSlug}
-                  heading={messages.activeHeading}
-                  help={messages.activeHelp}
-                  distributions={active}
-                />
-                <UsageList
-                  organizationSlug={organizationSlug}
-                  heading={messages.revokedHeading}
-                  help={messages.revokedHelp}
-                  distributions={usage.distributions.filter((item) => item.revokedAt !== null)}
-                />
-                {usage.leftoverLocationCount > 0 ? (
-                  <Alert announce="static" intent="warning">
-                    <WarningIcon />
-                    <AlertDescription>
-                      <FormattedMessage
-                        {...messages.leftovers}
-                        values={{ count: usage.leftoverLocationCount }}
-                      />
-                    </AlertDescription>
-                  </Alert>
-                ) : null}
-              </>
+            {() => (
+              <UsageList
+                organizationSlug={organizationSlug}
+                heading={messages.activeHeading}
+                distributions={active}
+              />
             )}
           </UsageState>
-        </Box>
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={remove.isPending} onClick={onClose}>
-            <FormattedMessage {...(isBlocked ? messages.close : messages.cancel)} />
-          </Button>
-          {isBlocked ? null : (
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={!usageQuery.isSuccess || usageQuery.isFetching || remove.isPending}
-              aria-busy={remove.isPending}
-              onClick={() => remove.mutate()}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.remove} />
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              <FormattedMessage {...messages.close} />
             </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  return (
+    <DeleteDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={<FormattedMessage {...messages.removeTitle} values={{ name: destination.name }} />}
+      description={<FormattedMessage {...messages.removeDescription} />}
+      warning={<FormattedMessage {...messages.removeWarning} />}
+      confirmLabel={<FormattedMessage {...messages.removeDestination} />}
+      confirmDisabled={!usageQuery.isSuccess || usageQuery.isFetching}
+      pending={remove.isPending}
+      failure={
+        remove.isError ? (
+          <FailureNotice
+            title={intl.formatMessage(messages.removeFailed, { name: destination.name })}
+            reason={goSvcErrorMessage(remove.error, "")}
+          />
+        ) : null
+      }
+      onConfirm={() => remove.mutate()}
+    >
+      <UsageState query={usageQuery}>
+        {(usage) => (
+          <>
+            {usage.distributions.length === 0 ? (
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.notUsed} />
+              </Text>
+            ) : null}
+            <UsageList
+              organizationSlug={organizationSlug}
+              heading={messages.revokedHeading}
+              help={messages.revokedHelp}
+              distributions={usage.distributions.filter((item) => item.revokedAt !== null)}
+            />
+            {usage.leftoverLocationCount > 0 ? (
+              <Alert announce="static" intent="warning">
+                <WarningIcon />
+                <AlertDescription>
+                  <FormattedMessage
+                    {...messages.leftovers}
+                    values={{ count: usage.leftoverLocationCount }}
+                  />
+                </AlertDescription>
+              </Alert>
+            ) : null}
+          </>
+        )}
+      </UsageState>
+    </DeleteDialog>
   );
 }
 

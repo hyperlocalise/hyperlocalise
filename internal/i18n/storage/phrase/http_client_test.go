@@ -715,3 +715,18 @@ func TestValidatePhraseBaseURLAllowsHTTPSAndLoopbackHTTP(t *testing.T) {
 		})
 	}
 }
+
+func TestNewHTTPClientUsesTheConfiguredDataCenter(t *testing.T) {
+	for configured, want := range map[string]string{
+		"":                                   defaultBaseURL,
+		"https://api.us.app.phrase.com/v2/ ": "https://api.us.app.phrase.com/v2",
+	} {
+		client, err := NewHTTPClient(Config{APIBaseURL: configured})
+		if err != nil || client.baseURL != want {
+			t.Errorf("base URL for %q = %+v, %v; want %s", configured, client, err, want)
+		}
+	}
+	if _, err := NewHTTPClient(Config{APIBaseURL: "https://phrase.example.com/v2"}); err == nil {
+		t.Error("expected an error for a host that isn't Phrase's")
+	}
+}

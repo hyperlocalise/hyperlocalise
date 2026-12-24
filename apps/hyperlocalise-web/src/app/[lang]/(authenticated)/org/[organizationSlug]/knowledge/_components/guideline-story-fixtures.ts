@@ -13,7 +13,7 @@
 import { http, HttpResponse } from "msw";
 
 import type { ProjectRecord } from "@/lib/go-svc/go-svc-client.types";
-import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
+import type { GuidelineDocument, GuidelineSource } from "@/lib/go-svc/go-svc-guidelines-api";
 
 export function storyGuidelineDocument(
   overrides: Partial<GuidelineDocument> = {},
@@ -38,6 +38,18 @@ export function storyGuidelineDocument(
     indexed: true,
     createdAt: "2026-10-10T00:00:00Z",
     updatedAt: "2026-10-10T00:00:00Z",
+    ...overrides,
+  };
+}
+
+export function storyNotionSource(overrides: Partial<GuidelineSource> = {}): GuidelineSource {
+  return {
+    provider: "notion",
+    url: "https://www.notion.so/acme/Tone-of-voice-2f0c1d3e4b5a4c6d8e9f0a1b2c3d4e5f",
+    title: "Tone of voice",
+    checkedAt: new Date(Date.now() - 12 * 60_000).toISOString(),
+    errorCode: null,
+    incomplete: false,
     ...overrides,
   };
 }
@@ -144,6 +156,22 @@ export function createGuidelineDocumentsMswHandlers(
           "Content-Disposition": `attachment; filename="${document.filename}"`,
         },
       });
+    }),
+    http.post("*/guidelines/documents/:documentId/source/check", ({ params }) => {
+      const document = documents.find((item) => item.id === params.documentId);
+      if (!document?.source) {
+        return HttpResponse.json({ message: "not found" }, { status: 404 });
+      }
+      document.source = { ...document.source, checkedAt: new Date().toISOString() };
+      return HttpResponse.json({ guidelineDocument: { ...document }, changed: false });
+    }),
+    http.delete("*/guidelines/documents/:documentId/source", ({ params }) => {
+      const document = documents.find((item) => item.id === params.documentId);
+      if (!document) {
+        return HttpResponse.json({ message: "not found" }, { status: 404 });
+      }
+      document.source = null;
+      return HttpResponse.json({ guidelineDocument: { ...document } });
     }),
     http.post("*/guidelines/documents", async ({ request }) => {
       const form = await request.formData();

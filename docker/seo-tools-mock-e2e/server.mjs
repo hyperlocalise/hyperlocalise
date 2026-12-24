@@ -3,14 +3,14 @@
 // app is unchanged: it calls https://api.ahrefs.com and https://mcp.semrush.com, and
 // docker/mock-gateway-e2e answers there.
 //
-// - Port 4401 has both servers, over streamable HTTP without sessions or streams: Ahrefs at /mcp/mcp,
+// - Port 4421 has both servers, over streamable HTTP without sessions or streams: Ahrefs at /mcp/mcp,
 //   with "Authorization: Bearer <key>", and Semrush at /v2/mcp, with "Authorization: Apikey <key>".
 //   Each tool answers from the keywords that a test gave the key, so a test knows every number. A
 //   keyword it was not given has no rows. A key of the other service, or that no test made, gets 401.
 //     Ahrefs has keywords-explorer-overview. Of its inputs the mock reads `country` and `keywords`.
 //     Semrush has keyword_research, which names the reports, get_report_schema, and execute_report.
 //     Of the reports it has phrase_this, a keyword in one country's database.
-// - Tests use the control API on plain HTTP port 4400:
+// - Tests use the control API on plain HTTP port 4420:
 //     PUT /keys/<key> { service, keywords }   makes a key of "ahrefs" or "semrush". A keyword is
 //       { keyword, country, volume, difficulty }
 //     DELETE /keys/<key>   the service refuses the key from now on. Its calls stay
@@ -18,8 +18,8 @@
 //       { name, arguments }
 import { createServer } from "node:http";
 
-const CONTROL_PORT = 4400;
-const API_PORT = 4401;
+const CONTROL_PORT = 4420;
+const API_PORT = 4421;
 
 /** Key -> { service, keywords, calls, revoked } */
 const keys = new Map();

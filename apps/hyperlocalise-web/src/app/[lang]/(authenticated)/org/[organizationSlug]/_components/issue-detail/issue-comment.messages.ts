@@ -156,19 +156,25 @@ export const issueCommentMessages = defineMessages({
     description: "Button to delete an issue comment",
   },
   deleteConfirmTitle: {
-    defaultMessage: "Delete comment?",
-    id: "q94QnHzO33",
+    defaultMessage: "Delete the comment from {author}?",
+    id: "R5ioBjZRdD",
     description: "Title for the delete issue comment confirmation dialog",
   },
   deleteConfirmDescription: {
-    defaultMessage: "This cannot be undone. Any replies to this comment will also be deleted.",
-    id: "5mb6txBSWX",
+    defaultMessage:
+      "{count, plural, =0 {It has no replies yet. The query stays.} one {Its reply is deleted too. The query stays.} other {Its # replies are deleted too. The query stays.}}",
+    id: "iXDtj6vKPN",
     description: "Description for the delete issue comment confirmation dialog",
   },
   deleteConfirmAction: {
     defaultMessage: "Delete comment",
     id: "ZSs7hAN64v",
     description: "Confirm button to permanently delete an issue comment",
+  },
+  deleteFailed: {
+    defaultMessage: "Couldn't delete the comment",
+    id: "llvQDyopHW",
+    description: "Error in the question that deletes an issue comment",
   },
   save: {
     defaultMessage: "Save",

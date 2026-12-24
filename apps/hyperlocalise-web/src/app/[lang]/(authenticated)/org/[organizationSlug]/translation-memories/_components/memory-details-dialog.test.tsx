@@ -53,6 +53,7 @@ function renderDialog(overrides: Partial<MemoryDetails> = {}) {
       <MemoryDetailsDialog
         organizationSlug="acme"
         memory={open ? { ...memory, ...refreshed } : null}
+        onSaved={vi.fn()}
         onClose={() => setOpen(false)}
       />
     );

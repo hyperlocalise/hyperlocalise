@@ -15,6 +15,8 @@
  * translations back from the editor into the languages of the same message. Customer.io is
  * docker/customer-io-mock-e2e, at its real addresses.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -607,10 +609,7 @@ describe("Customer.io messages", () => {
         .waitFor({ timeout: UI_TIMEOUT_MS });
       await region("eu").click();
       await save.click();
-      await page
-        .getByText(uiText(panelMessages.savedToast))
-        .first()
-        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.saved);
 
       const automationId = await seedCustomerIoAutomation(project, owner);
       const run = (inputs?: { sourcePaths: string[] }) =>

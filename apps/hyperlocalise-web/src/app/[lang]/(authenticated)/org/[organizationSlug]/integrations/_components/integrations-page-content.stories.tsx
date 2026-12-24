@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import {
   integrationsConnectedMswHandlers,
@@ -274,5 +274,30 @@ export const OAuthError: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("alert")).toBeInTheDocument();
     await expect(canvas.getByText("Crowdin account link failed")).toBeInTheDocument();
+  },
+};
+
+/** Opens the question of a connected service in its row. */
+async function askToDisconnect(canvas: ReturnType<typeof within>, name: string) {
+  const title: HTMLElement = await canvas.findByText(name);
+  const row = title.closest<HTMLElement>("[data-testid='integration-row']")!;
+  await userEvent.click(await within(row).findByRole("button", { name: "Manage" }));
+  await userEvent.click(await within(row).findByRole("button", { name: "Disconnect" }));
+  return within(await screen.findByRole("alertdialog", { name: `Disconnect ${name}?` }));
+}
+
+export const DisconnectCrowdin: Story = {
+  parameters: Default.parameters,
+  play: async ({ canvas }) => {
+    const dialog = await askToDisconnect(canvas, "Crowdin");
+    await expect(dialog.getByRole("button", { name: "Disconnect Crowdin" })).toBeEnabled();
+  },
+};
+
+export const DisconnectContentful: Story = {
+  parameters: Default.parameters,
+  play: async ({ canvas }) => {
+    const dialog = await askToDisconnect(canvas, "Contentful");
+    await expect(dialog.getByRole("button", { name: "Disconnect Contentful" })).toBeEnabled();
   },
 };

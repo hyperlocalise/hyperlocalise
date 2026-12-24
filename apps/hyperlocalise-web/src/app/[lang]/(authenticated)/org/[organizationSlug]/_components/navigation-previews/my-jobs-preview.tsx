@@ -30,17 +30,18 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { isOverviewJobKind } from "@/lib/workspace/overview-snapshot-model";
 import { JOB_STATUS_STYLES, isJobStatus } from "@/packages/tracking-jobs/job-status";
-
-import { formatOverviewJobKind } from "../../dashboard/_components/overview-titles";
-import { getJobName, getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
-import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-content.messages";
-import { getJobDisplayStatusMessage } from "../../jobs/_components/jobs-page-view.messages";
-import { buildJobDetailHref, jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import {
   buildMyJobsSections,
-  stripDefaultTitleTimestamp,
   type MyJobsItem,
-} from "../../jobs/_components/my-jobs-model";
+  type SortableJob,
+} from "@/packages/tracking-jobs/my-jobs-sections";
+
+import { formatOverviewJobKind } from "../../dashboard/_components/overview-titles";
+import { getJobName, type JobRow } from "../../jobs/_components/job-row";
+import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-content.messages";
+import { getJobDisplayStatusMessage } from "../../jobs/_components/jobs-page-view.messages";
+import { buildJobDetailHref } from "../../jobs/_components/jobs-view-helpers";
+import { myJobFacts, stripDefaultTitleTimestamp } from "../../jobs/_components/my-job-facts";
 import {
   fetchTmsWorkspaceJobs,
   fetchUnfinishedJobs,
@@ -73,15 +74,15 @@ function JobPreviewRow({
   now,
   organizationSlug,
 }: {
-  item: MyJobsItem;
+  item: MyJobsItem<JobRow & SortableJob>;
   now: number;
   organizationSlug: string;
 }) {
   const intl = useIntl();
   const job = item.jobs[0]!;
   const href = buildJobDetailHref(organizationSlug, job.projectId, job.id);
-  const due = jobDueDate(job);
-  const locales = [...new Set(item.jobs.flatMap(getJobTargetLocaleIds))];
+  const due = job.dueDate;
+  const locales = [...new Set(item.jobs.flatMap((related) => related.locales))];
 
   return (
     <HoverPreviewRow
@@ -153,7 +154,7 @@ export function MyJobsPreview({ organizationSlug }: { organizationSlug: string }
   const jobs = [
     ...toNativeJobRows(toJobRows(nativeQuery.data?.jobs ?? [])),
     ...toJobRows(connectedQuery.data ?? []),
-  ];
+  ].map((job) => ({ ...job, ...myJobFacts(job) }));
   const isIncomplete = !nativeQuery.data || !connectedQuery.data;
   const isCapped = nativeQuery.data?.isCapped ?? false;
   let rowsLeft = PREVIEW_ROW_LIMIT;

@@ -31,10 +31,10 @@ export const dictionaryEditDetailsMessages = defineMessages({
     id: "VcSjqH2OCD",
     description: "Label of the dictionary name field",
   },
-  nameHelp: {
-    defaultMessage: "Use a name that's unique in this workspace.",
-    id: "hs0MpO5zbq",
-    description: "Help text under the dictionary name field",
+  namePlaceholder: {
+    defaultMessage: "Dictionary name",
+    id: "tIUa9K7IOM",
+    description: "In the empty name field of a dictionary",
   },
   nameRequired: {
     defaultMessage: "Enter a name.",
@@ -46,10 +46,10 @@ export const dictionaryEditDetailsMessages = defineMessages({
     id: "uQ520V6ItE",
     description: "Label of the dictionary description field",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "lgysusthF+",
-    description: "Closes the edit dictionary details dialog without saving",
+  descriptionPlaceholder: {
+    defaultMessage: "What the words are for",
+    id: "g5gM2f9+HR",
+    description: "In the empty description field of a dictionary",
   },
   save: {
     defaultMessage: "Save changes",

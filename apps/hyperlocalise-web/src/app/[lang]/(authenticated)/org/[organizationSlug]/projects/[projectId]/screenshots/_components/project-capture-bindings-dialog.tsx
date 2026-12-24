@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useEffect, useState, type ReactNode } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -146,7 +147,7 @@ function StringLine({ value }: { value: ProjectCaptureNodeString }) {
     <Box minWidth="0" flexSize="grow">
       <Tooltip whenTruncated>
         <TooltipTrigger render={<Text lineClamp={1} size="small" />}>
-          {value.sourceText}
+          <MessageText text={value.sourceText} />
         </TooltipTrigger>
         <TooltipContent>{value.sourceText}</TooltipContent>
       </Tooltip>
@@ -317,7 +318,7 @@ export function ProjectCaptureStringSearch({
               <Row spacing="1u" alignY="center">
                 <Column alignY="center">
                   <Text lineClamp={1} size="small">
-                    {option.sourceText}
+                    <MessageText text={option.sourceText} />
                   </Text>
                   <Text lineClamp={1} font="mono" size="xsmall" tone="subtle">
                     {option.key}

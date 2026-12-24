@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { MessageText } from "@/components/content-editor/message-format/message-text";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -28,19 +28,13 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, FormattedNumber, useIntl, type IntlShape } from "react-intl";
-import { toast } from "sonner";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useSelectionResult } from "@/components/ui/selection-result";
+import type { SelectionResultState } from "@/components/ui/selection-result";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import type { MemoryEntryRecord, MemoryProjectRecord } from "@/api/routes/memory/memory.schema";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -107,6 +101,7 @@ import {
   tmEntryReviewSummaryQueryKey,
   type TmEntryBulkTarget,
 } from "./tm-entry-review";
+import { tmExportSelectionDialogMessages as exportMessages } from "./tm-export-selection-dialog.messages";
 import { TmExportSelectionDialog, type TmExportSelection } from "./tm-export-selection-dialog";
 import { TmEntryOrigin } from "./tm-entry-origin";
 import { TmEntryReviewBadge } from "./tm-entry-review-state";
@@ -136,6 +131,9 @@ function sharedLocalePair(
   return shared ? { sourceLocale, targetLocale } : null;
 }
 
+const NO_ENTRIES: MemoryEntryRecord[] = [];
+const entryKey = (entry: MemoryEntryRecord) => entry.id;
+
 const BULK_REVIEW_MESSAGES = {
   approved: { running: messages.bulkApproving, done: messages.bulkApproved },
   rejected: { running: messages.bulkRejecting, done: messages.bulkRejected },
@@ -143,6 +141,25 @@ const BULK_REVIEW_MESSAGES = {
 } satisfies Record<MemoryEntryBulkReviewStatus, unknown>;
 
 /** The locales of the entries a bulk action covers, for the line in the delete dialog. */
+/** An entry in the question that deletes it. */
+function TmEntryPair({ entry }: { entry: Pick<MemoryEntryRecord, "sourceText" | "targetText"> }) {
+  return (
+    <Text tagName="span" size="inherit" lineClamp={2}>
+      <FormattedMessage
+        {...messages.deletePreviewPair}
+        values={{
+          sourceText: (
+            <Text tagName="span" weight="medium" size="inherit">
+              <MessageText text={entry.sourceText} />
+            </Text>
+          ),
+          targetText: <MessageText text={entry.targetText} />,
+        }}
+      />
+    </Text>
+  );
+}
+
 function bulkLocalesLabel(
   intl: IntlShape,
   target: TmEntryBulkTarget,
@@ -189,6 +206,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   canExport = false,
   onDeleteEntry,
   isDeleting = false,
+  result: pageResult,
   emptyActions,
 }: {
   organizationSlug: string;
@@ -205,6 +223,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   /** Rejects with the reason, which the confirmation then shows. */
   onDeleteEntry?: (entryId: string) => Promise<unknown>;
   isDeleting?: boolean;
+  /** Says what the last action on many entries did, when the page around the list also has one. */
+  result?: SelectionResultState;
   emptyActions?: ReactNode;
 }) {
   const intl = useIntl();
@@ -213,10 +233,12 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const { state, searchDraft, setSearchDraft, updateState, clearFilters, openView } =
     useTmEntryListUrlState();
   const pageStore = useOptionalTranslationMemoryDetailStore();
+  const ownResult = useSelectionResult();
+  const result = pageResult ?? ownResult;
   const bulkFailure = useFailureNotice();
   const deleteFailure = useFailureNotice();
   const [entryDeleteError, setEntryDeleteError] = useState<string | null>(null);
-  const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
+  const [entryToDelete, setEntryToDelete] = useState<MemoryEntryRecord | null>(null);
   const [exportSelection, setExportSelection] = useState<TmExportSelection | null>(null);
   // Progress of a "select all matching" action, which runs one batch per request.
   const [bulkDone, setBulkDone] = useState(0);
@@ -337,7 +359,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     listRef.current.scrollTop = stored;
   }, [memoryId, entriesQuery.dataUpdatedAt]);
 
-  const entries = entriesQuery.data?.memoryEntries ?? [];
+  const entries = entriesQuery.data?.memoryEntries ?? NO_ENTRIES;
+  const deletedRow = useRemovedRow(entries, entryKey, `${filterKey} ${state.cursor ?? ""}`);
   const usage = entriesQuery.data?.usage;
   const total = entriesQuery.data?.total ?? 0;
   const hasMore = entriesQuery.data?.pagination.hasMore ?? Boolean(entriesQuery.data?.nextCursor);
@@ -426,7 +449,10 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   };
 
   const bulkReview = useMutation({
-    onMutate: bulkFailure.clear,
+    onMutate: () => {
+      bulkFailure.clear();
+      result.clear();
+    },
     mutationFn: ({ reviewStatus, target }: TmEntryReviewRun) =>
       bulkReviewTmEntries({
         client: goSvcClient,
@@ -438,15 +464,12 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         onProgress: recordBulkDone,
         signal: beginBulk(),
       }),
-    onSuccess: async (result, { reviewStatus }) => {
+    onSuccess: async ({ stopped, updated: count }, { reviewStatus }) => {
       await invalidateMemoryEntries();
-      toast.success(
-        intl.formatMessage(
-          result.stopped ? messages.bulkReviewStopped : BULK_REVIEW_MESSAGES[reviewStatus].done,
-          {
-            count: result.updated,
-          },
-        ),
+      result.show(
+        stopped
+          ? { reasons: [intl.formatMessage(messages.bulkReviewStopped, { count })] }
+          : { title: intl.formatMessage(BULK_REVIEW_MESSAGES[reviewStatus].done, { count }) },
       );
     },
     onError: async (error) => {
@@ -472,6 +495,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     onMutate: () => {
       bulkFailure.clear();
       deleteFailure.clear();
+      result.clear();
     },
     mutationFn: (target: TmEntryBulkTarget) =>
       bulkDeleteTmEntries({
@@ -483,17 +507,17 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         onProgress: recordBulkDone,
         signal: beginBulk(),
       }),
-    onSuccess: async (result) => {
+    onSuccess: async ({ stopped, deleted: count }) => {
       if (state.entry && (matchingScope || selectedVisibleIds.includes(state.entry))) {
         closeEntry();
       }
       await invalidateMemoryEntries();
       store.setConfirmBulkDeleteOpen(false);
       store.clearCleanupRequest();
-      toast.success(
-        intl.formatMessage(result.stopped ? messages.bulkDeleteStopped : messages.bulkDeleted, {
-          count: result.deleted,
-        }),
+      result.show(
+        stopped
+          ? { reasons: [intl.formatMessage(messages.bulkDeleteStopped, { count })] }
+          : { title: intl.formatMessage(messages.bulkDeleted, { count }) },
       );
     },
     onError: async (error) => {
@@ -701,7 +725,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         />
       ) : null}
 
-      {entriesQuery.isSuccess && entries.length === 0 ? (
+      {entriesQuery.isSuccess && deletedRow.rows.length === 0 ? (
         <Empty frame="outline">
           <EmptyHeader>
             <EmptyDescription>
@@ -725,7 +749,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         </Empty>
       ) : null}
 
-      {entriesQuery.isSuccess && entries.length > 0 ? (
+      {entriesQuery.isSuccess && deletedRow.rows.length > 0 ? (
         <Rows spacing="1u">
           {canSelectEntries ? (
             <Box display="flex" alignY="center" spacing="1u" paddingX="1.5u" hideAbove="medium">
@@ -806,21 +830,24 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {entries.map((entry) => {
+              {deletedRow.rows.map((entry) => {
+                const deletedMark = deletedRow.markAt(entry.id);
+                const isDeleted = deletedMark !== null;
                 const isSelected = entry.id === state.entry;
-                const isChecked = matchingScope || selectedEntryIds.includes(entry.id);
+                const isChecked =
+                  !isDeleted && (matchingScope || selectedEntryIds.includes(entry.id));
                 return (
                   // A bigger target for the pointer. The keyboard opens the entry with its source text.
                   <TableRow
                     key={entry.id}
                     selected={isSelected || isChecked}
-                    onClick={() => openEntry(entry)}
+                    onClick={isDeleted ? undefined : () => openEntry(entry)}
                   >
                     {canSelectEntries ? (
                       <TableCell stackAtStart onClick={(event) => event.stopPropagation()}>
                         <Checkbox
                           checked={isChecked}
-                          disabled={bulkBusy}
+                          disabled={bulkBusy || isDeleted}
                           onCheckedChange={(checked, { shiftKey }) =>
                             select(entry.id, checked === true, shiftKey)
                           }
@@ -839,13 +866,14 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                         height="content"
                         tone="content"
                         data-entry-id={entry.id}
+                        disabled={isDeleted}
                         aria-current={isSelected ? "true" : undefined}
                         onClick={(event) => {
                           event.stopPropagation();
                           openEntry(entry);
                         }}
                       >
-                        {entry.sourceText}
+                        <MessageText text={entry.sourceText} />
                       </Button>
                       {localePair ? null : (
                         <TypographyP size="xsmall" tone="subtle">
@@ -859,14 +887,18 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                         </TypographyP>
                       )}
                     </TableRowHeader>
-                    <TableCell overflow="anywhere">{entry.targetText}</TableCell>
+                    <TableCell overflow="anywhere">
+                      <MessageText text={entry.targetText} />
+                    </TableCell>
                     <TableCell>
-                      <Rows spacing="0.25u" alignX="start">
-                        <TmEntryReviewBadge status={entry.reviewStatus} />
-                        <Text tagName="span" size="xsmall">
-                          <TmEntryOrigin origin={entry.provenance} />
-                        </Text>
-                      </Rows>
+                      {deletedMark ?? (
+                        <Rows spacing="0.25u" alignX="start">
+                          <TmEntryReviewBadge status={entry.reviewStatus} />
+                          <Text tagName="span" size="xsmall">
+                            <TmEntryOrigin origin={entry.provenance} />
+                          </Text>
+                        </Rows>
+                      )}
                     </TableCell>
                     {usage ? (
                       <TableCell numeric>
@@ -874,7 +906,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                       </TableCell>
                     ) : null}
                     <TableCell align="end" onClick={(event) => event.stopPropagation()}>
-                      {canEdit ? (
+                      {canEdit && !isDeleted ? (
                         <DropdownMenu>
                           <DropdownMenuTrigger
                             render={
@@ -897,7 +929,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                             <DropdownMenuItem
                               variant="destructive"
                               disabled={isDeleting}
-                              onClick={() => setEntryToDelete(entry.id)}
+                              onClick={() => setEntryToDelete(entry)}
                             >
                               <FormattedMessage {...messages.deleteEntry} />
                             </DropdownMenuItem>
@@ -971,6 +1003,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           }}
           busy={bulkBusy}
           failure={bulkFailure.notice}
+          result={result}
           progress={
             reviewRun
               ? {
@@ -1035,7 +1068,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         </SelectionBar>
       ) : null}
 
-      <ConfirmDialog
+      <DeleteDialog
         open={entryToDelete !== null}
         onOpenChange={(open) => {
           if (open) return;
@@ -1044,102 +1077,108 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         }}
         title={<FormattedMessage {...messages.confirmEntryDeleteTitle} />}
         description={<FormattedMessage {...messages.confirmEntryDeleteBody} />}
-        cancelLabel={<FormattedMessage {...messages.cancelBulkDelete} />}
         confirmLabel={<FormattedMessage {...messages.confirmEntryDeleteAction} />}
-        icon={TrashIcon}
-        destructive
         pending={isDeleting}
-        error={entryDeleteError}
+        failure={
+          entryDeleteError ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.entryDeleteFailed)}
+              reason={entryDeleteError}
+            />
+          ) : null
+        }
         onConfirm={() => {
           if (!entryToDelete || !onDeleteEntry) return;
           setEntryDeleteError(null);
-          onDeleteEntry(entryToDelete).then(
-            () => setEntryToDelete(null),
+          onDeleteEntry(entryToDelete.id).then(
+            () => {
+              const entry = entries.find(({ id }) => id === entryToDelete.id);
+              if (entry) deletedRow.remove(entry, intl.formatMessage(doneMarkMessages.deleted));
+              setEntryToDelete(null);
+              void refreshMemoryEntries();
+            },
             (error: Error) => setEntryDeleteError(error.message),
           );
         }}
-      />
+      >
+        {entryToDelete ? (
+          <DeleteDialogAffected
+            title={
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                <Language locale={entryToDelete.sourceLocale} />
+                <Language locale={entryToDelete.targetLocale} />
+              </Row>
+            }
+            items={[{ id: entryToDelete.id, name: <TmEntryPair entry={entryToDelete} /> }]}
+          />
+        ) : null}
+      </DeleteDialog>
 
-      <AlertDialog
+      <DeleteDialog
         // The export opens over this dialog, which comes back when it closes.
         open={(confirmBulkDeleteOpen || cleanupRequest !== null) && exportSelection === null}
         onOpenChange={(nextOpen) => {
-          if (bulkDelete.isPending || nextOpen) {
-            return;
-          }
+          if (nextOpen) return;
           store.setConfirmBulkDeleteOpen(false);
           store.clearCleanupRequest();
           deleteFailure.clear();
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage
-                {...messages.confirmBulkDeleteTitle}
-                values={{ count: deleteDialogCount }}
-              />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {cleanupRequest?.kind === "rejected" ? (
-                <FormattedMessage
-                  {...messages.confirmCleanupRejectedBody}
-                  values={{ count: deleteDialogCount }}
-                />
-              ) : cleanupRequest?.kind === "sameAsSource" ? (
-                <FormattedMessage
-                  {...messages.confirmCleanupSameAsSourceBody}
-                  values={{ count: deleteDialogCount }}
-                />
-              ) : matchingScope ? (
-                <FormattedMessage
-                  {...messages.confirmBulkDeleteMatchingBody}
-                  values={{ count: deleteDialogCount }}
-                />
-              ) : (
-                <FormattedMessage
-                  {...messages.confirmBulkDeleteBody}
-                  values={{ count: deleteDialogCount }}
-                />
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {deletePreview.length > 0 ? (
-            <Box
-              display="grid"
-              spacing="1u"
-              borderRadius="medium"
-              border="standard"
-              background="faint"
-              paddingX="1.5u"
-              paddingY="1u"
+        title={
+          <FormattedMessage
+            {...messages.confirmBulkDeleteTitle}
+            values={{ count: deleteDialogCount }}
+          />
+        }
+        description={
+          cleanupRequest?.kind === "rejected" ? (
+            <FormattedMessage
+              {...messages.confirmCleanupRejectedBody}
+              values={{ count: deleteDialogCount }}
+            />
+          ) : cleanupRequest?.kind === "sameAsSource" ? (
+            <FormattedMessage
+              {...messages.confirmCleanupSameAsSourceBody}
+              values={{ count: deleteDialogCount }}
+            />
+          ) : matchingScope ? (
+            <FormattedMessage
+              {...messages.confirmBulkDeleteMatchingBody}
+              values={{ count: deleteDialogCount }}
+            />
+          ) : (
+            <FormattedMessage
+              {...messages.confirmBulkDeleteBody}
+              values={{ count: deleteDialogCount }}
+            />
+          )
+        }
+        warning={canExport ? <FormattedMessage {...messages.deleteExportHint} /> : undefined}
+        confirmLabel={
+          <FormattedMessage
+            {...messages.confirmBulkDeleteAction}
+            values={{ count: deleteDialogCount }}
+          />
+        }
+        confirmDisabled={deleteDialogCount === 0}
+        pending={bulkDelete.isPending}
+        failure={deleteFailure.notice}
+        otherAction={
+          canExport ? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={bulkDelete.isPending}
+              onClick={() => openExport(deleteTarget, deleteDialogCount)}
             >
-              {deletePreviewShown.map((entry) => (
-                <TypographyP lineClamp={1} key={entry.id} size="small">
-                  <FormattedMessage
-                    {...messages.deletePreviewPair}
-                    values={{
-                      sourceText: (
-                        <Text tagName="span" weight="medium" size="inherit">
-                          {entry.sourceText}
-                        </Text>
-                      ),
-                      targetText: entry.targetText,
-                    }}
-                  />
-                </TypographyP>
-              ))}
-              {deletePreviewMore > 0 ? (
-                <TypographyP size="xsmall" tone="subtle">
-                  <FormattedMessage
-                    {...messages.deletePreviewMore}
-                    values={{ count: deletePreviewMore }}
-                  />
-                </TypographyP>
-              ) : null}
-            </Box>
-          ) : null}
-          <TypographyP size="small" tone="subtle">
+              <DownloadSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.exportSelected} />
+            </Button>
+          ) : null
+        }
+        onConfirm={() => bulkDelete.mutate(deleteTarget)}
+      >
+        <DeleteDialogAffected
+          title={
             <FormattedMessage
               {...(cleanupRequest ? messages.deleteScopeWholeMemory : messages.deleteScope)}
               values={{
@@ -1148,69 +1187,44 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 locales: bulkLocalesLabel(intl, deleteTarget, selectedVisibleEntries),
               }}
             />
-          </TypographyP>
-          {canExport && !bulkDelete.isPending ? (
-            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.deleteExportHint} />
-              </TypographyP>
-              <Button
-                type="button"
-                size="sm"
-                variant="link"
-                onClick={() => openExport(deleteTarget, deleteDialogCount)}
-              >
-                <FormattedMessage {...messages.exportSelected} />
-              </Button>
-            </Row>
-          ) : null}
-          {bulkDelete.isPending && bulkDeleteBatched ? (
-            <Box display="grid" spacing="1u">
-              <OperationProgress
-                label={intl.formatMessage(messages.bulkDeletingLabel)}
-                completed={bulkDone}
-                total={deleteDialogCount}
-                onStop={stopBulk}
-                isStopping={bulkStopping}
-              />
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.bulkDeletingHint} />
-              </TypographyP>
-            </Box>
-          ) : null}
-          {deleteFailure.notice}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={bulkDelete.isPending}>
-              <FormattedMessage {...messages.cancelBulkDelete} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              type="button"
-              variant="destructive"
-              pending={bulkDelete.isPending}
-              pendingLabel={
-                <FormattedMessage
-                  {...messages.bulkDeleting}
-                  values={{ count: deleteDialogCount }}
-                />
-              }
-              disabled={deleteDialogCount === 0}
-              onClick={() => bulkDelete.mutate(deleteTarget)}
-            >
-              <TrashIcon data-icon="inline-start" />
+          }
+          items={deletePreviewShown.map((entry) => ({
+            id: entry.id,
+            name: <TmEntryPair entry={entry} />,
+          }))}
+          note={
+            deletePreviewMore > 0 ? (
               <FormattedMessage
-                {...messages.confirmBulkDeleteAction}
-                values={{ count: deleteDialogCount }}
+                {...messages.deletePreviewMore}
+                values={{ count: deletePreviewMore }}
               />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            ) : null
+          }
+        />
+        {bulkDelete.isPending && bulkDeleteBatched ? (
+          <Box display="grid" spacing="1u">
+            <OperationProgress
+              label={intl.formatMessage(messages.bulkDeletingLabel)}
+              completed={bulkDone}
+              total={deleteDialogCount}
+              onStop={stopBulk}
+              isStopping={bulkStopping}
+            />
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.bulkDeletingHint} />
+            </TypographyP>
+          </Box>
+        ) : null}
+      </DeleteDialog>
 
       {exportSelection ? (
         <TmExportSelectionDialog
           organizationSlug={organizationSlug}
           memoryId={memoryId}
           selection={exportSelection}
+          onExported={(count) =>
+            result.show({ title: intl.formatMessage(exportMessages.done, { count }) })
+          }
           onClose={() => setExportSelection(null)}
         />
       ) : null}

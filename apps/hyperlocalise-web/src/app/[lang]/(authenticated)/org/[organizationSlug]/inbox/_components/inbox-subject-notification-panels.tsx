@@ -27,6 +27,8 @@ import { Alert } from "@/components/ui/alert";
 import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
 import { failedRunPath } from "@/lib/notifications/failed-run-path";
+import { guidelineDocumentPath } from "@/lib/notifications/guideline-document-path";
+import { guidelineSourceProblem } from "@/components/guideline-source/guideline-source";
 import { List, ListItem } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -346,6 +348,53 @@ export function InboxGlossaryReviewPanel({
             width="content"
           >
             {intl.formatMessage(messages.reviewProposals)}
+          </Button>
+        ) : null}
+      </Box>
+    </Box>
+  );
+}
+
+/** A guideline that keeps its last text because its linked page can't be read. */
+export function InboxGuidelineSourceFailedPanel({
+  notification,
+  organizationSlug,
+}: {
+  notification: InboxIssueNotification;
+  organizationSlug: string;
+}) {
+  const intl = useIntl();
+  const { payload } = notification;
+
+  return (
+    <Box
+      tagName="section"
+      aria-label={intl.formatMessage(messages.guidelineSourceFailedPanelLabel)}
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2u"
+    >
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
+        <PanelHeader notification={notification} icon={<FailedIcon className="size-4" />} />
+        <Text size="small" wrapStyle="pretty">
+          {guidelineSourceProblem(payload.errorCode, intl)}{" "}
+          {intl.formatMessage(messages.guidelineSourceFailedPanel)}
+        </Text>
+        {payload.guidelineDocumentId ? (
+          <Button
+            render={
+              <Link href={guidelineDocumentPath(organizationSlug, payload.guidelineDocumentId)} />
+            }
+            size="sm"
+            variant="outline"
+            width="content"
+          >
+            {intl.formatMessage(inboxBellMessages.openGuideline)}
           </Button>
         ) : null}
       </Box>
