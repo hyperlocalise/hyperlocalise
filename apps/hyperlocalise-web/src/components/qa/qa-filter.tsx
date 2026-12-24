@@ -148,7 +148,7 @@ export function QaFindingFilterBar({
   const active = fields.filter((field) => field.value !== QA_FILTER_ALL);
   return (
     <Box>
-      <ViewToolbar className="border-0 bg-transparent px-0 pt-0">
+      <ViewToolbar variant="page" divider={false}>
         <ViewToolbarViews
           views={[...STATUSES, QA_FILTER_ALL].map((id) => ({
             id,
@@ -158,33 +158,37 @@ export function QaFindingFilterBar({
           selectedViewId={values.status}
           onSelectView={(status) => onChange("status", status)}
         />
-        <ViewToolbarControls className="ms-auto gap-2">
-          {total !== undefined ? (
-            <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular" role="status">
-              {intl.formatMessage(m.resultCount, { count: total })}
-            </Text>
-          ) : null}
-          {/* The column beside the findings has the same filters where it fits. */}
-          <Box hideAbove="large">
-            <ViewToolbarFilterMenu<MenuField>
-              ariaLabel={intl.formatMessage(m.filterFindings)}
-              categories={fields.map((field) => ({
-                id: field.id,
-                label: field.label,
-                options: field.options.map((option) => ({
-                  value: option.value,
-                  label: option.label,
-                  badge: option.count === undefined ? undefined : intl.formatNumber(option.count),
-                })),
-              }))}
-              selectedValues={Object.fromEntries(active.map((field) => [field.id, [field.value]]))}
-              onToggleValue={(field, value) =>
-                onChange(field, values[field] === value ? QA_FILTER_ALL : value)
-              }
-              activeCount={active.length}
-            />
-          </Box>
-        </ViewToolbarControls>
+        <Box pushToEnd>
+          <ViewToolbarControls>
+            {total !== undefined ? (
+              <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular" role="status">
+                {intl.formatMessage(m.resultCount, { count: total })}
+              </Text>
+            ) : null}
+            {/* The column beside the findings has the same filters where it fits. */}
+            <Box hideAbove="large">
+              <ViewToolbarFilterMenu<MenuField>
+                ariaLabel={intl.formatMessage(m.filterFindings)}
+                categories={fields.map((field) => ({
+                  id: field.id,
+                  label: field.label,
+                  options: field.options.map((option) => ({
+                    value: option.value,
+                    label: option.label,
+                    badge: option.count === undefined ? undefined : intl.formatNumber(option.count),
+                  })),
+                }))}
+                selectedValues={Object.fromEntries(
+                  active.map((field) => [field.id, [field.value]]),
+                )}
+                onToggleValue={(field, value) =>
+                  onChange(field, values[field] === value ? QA_FILTER_ALL : value)
+                }
+                activeCount={active.length}
+              />
+            </Box>
+          </ViewToolbarControls>
+        </Box>
       </ViewToolbar>
       <ViewToolbarActiveFilters<MenuField>
         filters={active.map((field) => ({

@@ -271,7 +271,9 @@ function FieldSeparator({
       {...withoutLayoutOverrides(props)}
       className="relative -my-2 h-5 text-sm group-data-[variant=outline]/field-group:-mb-2"
     >
-      <Separator className="absolute inset-0 top-1/2" />
+      <div className="absolute inset-x-0 top-1/2">
+        <Separator />
+      </div>
       {children && (
         <span
           className="relative mx-auto block w-fit bg-background px-2 text-muted-foreground"
