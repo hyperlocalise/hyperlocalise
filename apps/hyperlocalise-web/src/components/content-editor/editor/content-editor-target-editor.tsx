@@ -501,7 +501,7 @@ function ContentEditorMessageTokenChip({
   const chip = (
     <span
       className={cn(
-        "rounded-md border px-1 py-0.5 font-mono text-[0.9em]",
+        "rounded-md border px-1 py-0.5 font-mono text-[0.9em] in-data-[density=compact]:text-xs",
         contentEditorMessageTokenToneClass(tokenVisualKind(token)),
       )}
     >
@@ -1067,7 +1067,7 @@ export function ContentEditorTargetEditor({
               : "rounded-2xl border border-border bg-background shadow-resting transition-colors",
           !bare &&
             "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50",
-          "[&_.cat-mf-token]:rounded-md [&_.cat-mf-token]:px-1 [&_.cat-mf-token]:py-0.5 [&_.cat-mf-token]:font-mono [&_.cat-mf-token]:text-[0.9em]",
+          "[&_.cat-mf-token]:rounded-md [&_.cat-mf-token]:px-1 [&_.cat-mf-token]:py-0.5 [&_.cat-mf-token]:font-mono [&_.cat-mf-token]:text-[0.9em] in-data-[density=compact]:[&_.cat-mf-token]:text-xs",
           // Collapse raw HL*PH sentinel glyphs; ::before paints the short MD#n / HT#n / LQ#n chip.
           "[&_.cat-mf-token.cat-mf-markup-chip]:text-[0px] [&_.cat-mf-token.cat-mf-markup-chip]:leading-none",
           "[&_.cat-mf-markup-chip::before]:content-[attr(data-cat-label)] [&_.cat-mf-markup-chip::before]:text-sm",

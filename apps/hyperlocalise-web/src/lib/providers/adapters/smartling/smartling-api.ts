@@ -451,6 +451,26 @@ export interface SmartlingJobSummary {
 
 export type SmartlingJobDetails = SmartlingJobSummary;
 
+export type SmartlingJobCreateInput = {
+  jobName: string;
+  targetLocaleIds: string[];
+  description?: string;
+  /** ISO date and time. */
+  dueDate?: string;
+};
+
+export type SmartlingAddFileResult = {
+  /** Set when Smartling adds the file in the background. */
+  processUid: string | null;
+  failCount: number;
+};
+
+export type SmartlingJobProgress = {
+  percentComplete: number;
+  totalWordCount: number;
+  locales: Array<{ localeId: string; percentComplete: number; totalWordCount: number }>;
+};
+
 export interface SmartlingContextCoordinates {
   left: number;
   top: number;
@@ -926,7 +946,10 @@ export class SmartlingApiClient {
     return { strings, hasMore, totalCount };
   }
 
-  async listJobs(projectId: string): Promise<SmartlingJobSummary[]> {
+  async listJobs(
+    projectId: string,
+    options?: { statuses?: readonly string[]; jobName?: string },
+  ): Promise<SmartlingJobSummary[]> {
     const jobs: SmartlingJobSummary[] = [];
 
     await paginateSmartlingList({
@@ -936,6 +959,10 @@ export class SmartlingApiClient {
           limit: String(limit),
           offset: String(offset),
         });
+        if (options?.jobName) params.set("jobName", options.jobName);
+        for (const status of options?.statuses ?? []) {
+          params.append("translationJobStatus", status);
+        }
         const data = await this.get<{ items?: SmartlingJobSummary[]; totalCount?: number }>(
           `${this.jobsBaseUrl}/projects/${encodeURIComponent(projectId)}/jobs?${params.toString()}`,
           token,
@@ -958,6 +985,102 @@ export class SmartlingApiClient {
       token,
     );
     return normalizeSmartlingJobSummary(data);
+  }
+
+  async createJob(projectId: string, input: SmartlingJobCreateInput): Promise<SmartlingJobDetails> {
+    const token = await this.getAccessToken();
+    const data = await this.post<SmartlingJobDetails>(
+      `${this.jobsBaseUrl}/projects/${encodeURIComponent(projectId)}/jobs`,
+      token,
+      input,
+    );
+    return normalizeSmartlingJobSummary(data);
+  }
+
+  async addFileToJob(
+    projectId: string,
+    translationJobUid: string,
+    input: { fileUri: string; targetLocaleIds: string[] },
+  ): Promise<SmartlingAddFileResult> {
+    const token = await this.getAccessToken();
+    const data = await this.post<{ failCount?: number; processUid?: string | null } | null>(
+      `${this.jobUrl(projectId, translationJobUid)}/file/add`,
+      token,
+      { ...input, moveEnabled: false },
+    );
+    return { processUid: data?.processUid ?? null, failCount: data?.failCount ?? 0 };
+  }
+
+  /** The state of work Smartling does in the background: IN_PROGRESS, COMPLETED or FAILED. */
+  async getJobProcessState(
+    projectId: string,
+    translationJobUid: string,
+    processUid: string,
+  ): Promise<string> {
+    const token = await this.getAccessToken();
+    const data = await this.get<{ processState?: string }>(
+      `${this.jobUrl(projectId, translationJobUid)}/processes/${encodeURIComponent(processUid)}`,
+      token,
+    );
+    return data.processState ?? "IN_PROGRESS";
+  }
+
+  /** Starts the job in each language's default workflow. */
+  async authorizeJob(projectId: string, translationJobUid: string): Promise<void> {
+    const token = await this.getAccessToken();
+    await this.post<unknown>(`${this.jobUrl(projectId, translationJobUid)}/authorize`, token);
+  }
+
+  async getJobProgress(
+    projectId: string,
+    translationJobUid: string,
+  ): Promise<SmartlingJobProgress> {
+    type Progress = { percentComplete?: number; totalWordCount?: number } | null;
+    const token = await this.getAccessToken();
+    const data = await this.get<{
+      progress?: Progress;
+      contentProgressReport?: Array<{ targetLocaleId: string; progress?: Progress }>;
+    }>(`${this.jobUrl(projectId, translationJobUid)}/progress`, token);
+    const read = (progress: Progress | undefined) => ({
+      percentComplete: progress?.percentComplete ?? 0,
+      totalWordCount: progress?.totalWordCount ?? 0,
+    });
+    return {
+      ...read(data.progress),
+      locales: (data.contentProgressReport ?? []).map((item) => ({
+        localeId: item.targetLocaleId,
+        ...read(item.progress),
+      })),
+    };
+  }
+
+  /** Downloads a file with its published translations. Strings without one are left out. */
+  async downloadTranslatedFile(
+    projectId: string,
+    input: { fileUri: string; localeId: string },
+  ): Promise<Uint8Array> {
+    const token = await this.getAccessToken();
+    const params = new URLSearchParams({
+      fileUri: input.fileUri,
+      retrievalType: "published",
+      includeOriginalStrings: "false",
+    });
+    const url = `${this.filesBaseUrl}/projects/${encodeURIComponent(projectId)}/locales/${encodeURIComponent(input.localeId)}/file?${params.toString()}`;
+    const response = await this.fetchFn(url, {
+      method: "GET",
+      redirect: "error",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) {
+      const body: unknown = await response.json().catch(() => null);
+      const classified = classifySmartlingHttpError(response.status, body);
+      throw new SmartlingApiError(classified.message, response.status, classified.errorCode, body);
+    }
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
+  private jobUrl(projectId: string, translationJobUid: string) {
+    return `${this.jobsBaseUrl}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(translationJobUid)}`;
   }
 
   async listContextBindings(
@@ -1609,7 +1732,8 @@ export class SmartlingApiClient {
     return parseSmartlingResponse<T>(response, url);
   }
 
-  private async post<T>(url: string, token: string, payload: unknown): Promise<T> {
+  /** Sends no body when there is no payload, which some Smartling endpoints ask for. */
+  private async post<T>(url: string, token: string, payload?: unknown): Promise<T> {
     const response = await this.fetchFn(url, {
       method: "POST",
       redirect: "error",
@@ -1617,7 +1741,7 @@ export class SmartlingApiClient {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(payload),
+      ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
     });
 
     return parseSmartlingResponse<T>(response, url);
@@ -1914,7 +2038,8 @@ async function parseSmartlingResponse<T>(response: Response, url: string): Promi
     );
   }
 
-  if (envelope.response.code !== "SUCCESS") {
+  // Smartling answers 202 ACCEPTED when it goes on working on a request, such as a large upload.
+  if (envelope.response.code !== "SUCCESS" && envelope.response.code !== "ACCEPTED") {
     const classified = classifySmartlingHttpError(response.status, body);
     throw new SmartlingApiError(classified.message, response.status, classified.errorCode, body);
   }

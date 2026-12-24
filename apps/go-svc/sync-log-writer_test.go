@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -22,9 +22,7 @@ func TestSyncLogConcurrentWriter(t *testing.T) {
 	if projectID == "" {
 		t.Skip("run by TestConcurrentWritersAcrossCodebases in internal/synclog")
 	}
-	pool, err := pgxpool.New(t.Context(), os.Getenv("DATABASE_URL"))
-	require.NoError(t, err)
-	defer pool.Close()
+	pool := testenv.NewPool(t)
 	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}}
 	actor := editorCatActor{UserID: os.Getenv("SYNC_LOG_USER"), OrganizationID: os.Getenv("SYNC_LOG_ORG"), OrganizationSlug: "sync-log", Role: "admin"}
 	project := editorCatProject{ID: projectID, Source: "native", SourceLocale: "en"}

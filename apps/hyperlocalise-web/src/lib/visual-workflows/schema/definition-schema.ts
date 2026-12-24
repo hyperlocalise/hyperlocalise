@@ -19,6 +19,7 @@ import {
   visualDecideInputSchema,
   visualDecideQuestionSchema,
 } from "./decide-config";
+import { VISUAL_TMS_PROVIDERS } from "./types";
 import { isValidTextPlaceholderName, parseTextTemplate } from "./text-template";
 import {
   MAX_SOURCE_PATH_PATTERN_LENGTH,
@@ -130,6 +131,9 @@ export const visualNotifySendSchema = z.discriminatedUnion("mode", [
 
 const visualIdListSchema = z.string().trim().max(2000);
 const visualCrowdinIdSchema = z.string().trim().max(256);
+const visualTmsIdSchema = z.string().trim().max(256);
+/** Empty until the person picks a TMS; publishing asks for one. */
+const visualTmsProviderSchema = z.enum(["", ...VISUAL_TMS_PROVIDERS]);
 const visualDueAtSchema = z.string().trim().max(256).optional();
 /** Up to a year ahead, in whole hours. */
 const MAX_DUE_IN_HOURS = 24 * 366;
@@ -196,6 +200,9 @@ export const visualCatalogTypeSchema = z.enum([
   "action.crowdin_pre_translate",
   "action.crowdin_create_task",
   "action.crowdin_check_progress",
+  "action.tms_create_job",
+  "action.tms_check_progress",
+  "action.tms_get_translations",
   "logic.if",
   "logic.switch",
   "logic.set",
@@ -763,6 +770,38 @@ const visualNodeConfigBaseSchema = z.discriminatedUnion("kind", [
     languageIds: visualTargetLocalesSchema,
     taskIds: visualIdListSchema,
     preTranslationId: z.string().trim().max(256),
+    workosUserId: z.string().trim().min(1).max(128).optional(),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("action.tms_create_job"),
+    provider: visualTmsProviderSchema,
+    tmsProjectId: visualTmsIdSchema,
+    sourceFileId: z.string().trim().max(256),
+    languageIds: visualTargetLocalesSchema,
+    title: z.string().max(256),
+    description: z.string().max(1900),
+    dueAt: visualDueAtSchema,
+    assigneeIds: visualIdListSchema,
+    workosUserId: z.string().trim().min(1).max(128).optional(),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("action.tms_check_progress"),
+    provider: visualTmsProviderSchema,
+    tmsProjectId: visualTmsIdSchema,
+    jobIds: visualIdListSchema,
+    workosUserId: z.string().trim().min(1).max(128).optional(),
+    onError: visualNodeErrorBehaviorSchema.optional(),
+  }),
+  z.object({
+    kind: z.literal("action.tms_get_translations"),
+    provider: visualTmsProviderSchema,
+    tmsProjectId: visualTmsIdSchema,
+    jobIds: visualIdListSchema,
+    sourceFileId: z.string().trim().max(256),
+    languageIds: visualTargetLocalesSchema,
+    importMode: z.enum(["needs_review", "approve_changed"]),
     workosUserId: z.string().trim().min(1).max(128).optional(),
     onError: visualNodeErrorBehaviorSchema.optional(),
   }),

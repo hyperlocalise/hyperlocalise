@@ -547,6 +547,36 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "AIftE8iyYl",
     description: "Catalog description for the Crowdin progress node",
   },
+  nodeTmsCreateJob: {
+    defaultMessage: "TMS job",
+    id: "PgnjBhJ5Wr",
+    description: "Catalog title for the step that opens a job in Smartling, Phrase or Lokalise",
+  },
+  nodeTmsCreateJobHint: {
+    defaultMessage: "Send a file to Smartling, Phrase or Lokalise and open a job for it.",
+    id: "LtGJcRT6P+",
+    description: "Catalog description for the TMS job step",
+  },
+  nodeTmsCheckProgress: {
+    defaultMessage: "TMS progress",
+    id: "s3bj4xnpov",
+    description: "Catalog title for the step that reads the progress of TMS jobs",
+  },
+  nodeTmsCheckProgressHint: {
+    defaultMessage: "Check jobs in Smartling, Phrase or Lokalise, or find the late ones.",
+    id: "nBda8I9VO/",
+    description: "Catalog description for the TMS progress step",
+  },
+  nodeTmsGetTranslations: {
+    defaultMessage: "Get translations from TMS",
+    id: "I4e+sjSr3t",
+    description: "Catalog title for the step that brings translations back from a TMS",
+  },
+  nodeTmsGetTranslationsHint: {
+    defaultMessage: "Bring finished translations of TMS jobs back into the project.",
+    id: "sRI50ejcPB",
+    description: "Catalog description for the step that brings translations back from a TMS",
+  },
   nodeIf: {
     defaultMessage: "If",
     id: "5ECVkGCnpd",
@@ -3599,6 +3629,120 @@ export const visualWorkflowEditorMessages = defineMessages({
       "To wait for Crowdin, put this step in a Wait step's condition, for example tasksDone or isApproved.",
     id: "2CRZfybkI6",
     description: "Help text on the Crowdin progress step",
+  },
+  tmsProvider: {
+    defaultMessage: "TMS",
+    id: "61v5cMGSG4",
+    description: "Picker for the translation management system a TMS step works with",
+  },
+  tmsProviderPlaceholder: {
+    defaultMessage: "Select a TMS",
+    id: "HPkgS8UBu0",
+    description: "Placeholder when no translation management system is picked on a TMS step",
+  },
+  tmsProviderHint: {
+    defaultMessage: "Runs with your connection to this TMS once you save the workflow.",
+    id: "dwxBiBzyzk",
+    description: "Help text on TMS steps explaining whose account they use",
+  },
+  tmsProviderSmartling: {
+    defaultMessage: "Smartling",
+    id: "9PZ9rbH4uy",
+    description: "Smartling option in the TMS picker",
+  },
+  tmsProviderPhrase: {
+    defaultMessage: "Phrase",
+    id: "wGJtB3lUrS",
+    description: "Phrase option in the TMS picker",
+  },
+  tmsProviderLokalise: {
+    defaultMessage: "Lokalise",
+    id: "exQvUaaACO",
+    description: "Lokalise option in the TMS picker",
+  },
+  tmsProjectId: {
+    defaultMessage: "TMS project ID",
+    id: "oA/I9MpKdy",
+    description: "Setting for the ID of the project in Smartling, Phrase or Lokalise",
+  },
+  tmsProjectIdHint: {
+    defaultMessage: "Copy it from the address or the settings of the project in your TMS.",
+    id: "6Mo3J1l5Fz",
+    description: "Help text for the TMS project ID setting",
+  },
+  tmsLanguageIds: {
+    defaultMessage: "Languages",
+    id: "ExrLgi/raB",
+    description: "Comma-separated languages of a TMS job",
+  },
+  tmsLanguageIdsHint: {
+    defaultMessage:
+      "Separate codes with commas, for example fr, de. Leave empty for every target language of the TMS project.",
+    id: "FegsSt764r",
+    description: "Help text for the languages of the TMS job step",
+  },
+  tmsJobLanguageIdsHint: {
+    defaultMessage:
+      "Separate codes with commas, for example fr, de. Leave empty for every language of the jobs.",
+    id: "erntgs3m1v",
+    description: "Help text for the languages of the step that brings translations back",
+  },
+  tmsJobTitle: {
+    defaultMessage: "Job title",
+    id: "V8W9SIyW+S",
+    description: "Title of the job that the TMS job step opens",
+  },
+  tmsJobTitlePhraseHint: {
+    defaultMessage:
+      "Phrase names a job after its file and shows neither a title nor a description.",
+    id: "yq4TGeGnjL",
+    description: "Help text for the job title of the TMS job step when Phrase is picked",
+  },
+  tmsJobDescription: {
+    defaultMessage: "Description (optional)",
+    id: "TF2nAb0LDI",
+    description: "Description of the job that the TMS job step opens",
+  },
+  tmsAssigneeIds: {
+    defaultMessage: "Lokalise user IDs (optional)",
+    id: "9419HSQ5Mh",
+    description: "Comma-separated IDs of the Lokalise users a task goes to",
+  },
+  tmsJobIds: {
+    defaultMessage: "Job IDs",
+    id: "h6UjTiBsEB",
+    description: "Comma-separated IDs of TMS jobs to bring translations back from",
+  },
+  tmsJobIdsOptional: {
+    defaultMessage: "Job IDs (optional)",
+    id: "0G+Pbv9iJ4",
+    description: "Comma-separated IDs of TMS jobs whose progress the step reads",
+  },
+  tmsProgressHint: {
+    defaultMessage:
+      "Leave empty to look over every open job of the project. To wait for jobs, put jobsEnded in a Wait step's condition.",
+    id: "HzMDxF0KHM",
+    description: "Help text for the job IDs of the TMS progress step",
+  },
+  tmsImportMode: {
+    defaultMessage: "Imported translations",
+    id: "grcTv3Al3p",
+    description: "Picker for what happens to translations that were brought back from a TMS",
+  },
+  tmsImportModeReview: {
+    defaultMessage: "Send changes to review",
+    id: "sJ8iRRhEBL",
+    description: "Option: translations brought back from a TMS go to review",
+  },
+  tmsImportModeApprove: {
+    defaultMessage: "Approve changes",
+    id: "RvcjP37TrK",
+    description: "Option: translations brought back from a TMS are approved",
+  },
+  tmsImportModeHint: {
+    defaultMessage: "Translations that are already approved are never replaced.",
+    id: "SZ8smVkspP",
+    description: "Help text for what happens to translations that were brought back from a TMS",
   },
   selectProject: {
     defaultMessage: "Select a project",

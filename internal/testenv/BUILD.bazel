@@ -8,6 +8,7 @@ go_library(
     name = "testenv",
     srcs = [
         "at-once.go",
+        "held-connections.go",
         "quiet-logs.go",
         "statement-hook.go",
         "statements.go",
@@ -31,11 +32,14 @@ go_integration_test(
     name = "testenv_test",
     srcs = [
         "deps_test.go",
+        "held-connections_test.go",
         "statements_test.go",
     ],
     embed = [":testenv"],
     deps = [
+        "//internal/synctag",
         "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgxpool",
         "@com_github_stretchr_testify//require",
     ],
 )

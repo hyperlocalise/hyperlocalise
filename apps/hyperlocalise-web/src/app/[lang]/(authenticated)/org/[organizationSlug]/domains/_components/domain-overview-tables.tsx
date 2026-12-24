@@ -58,6 +58,7 @@ export function DomainOverviewTables({ overview }: { overview: DomainOverview })
 
       {rows.length === 0 ? (
         <DomainResearchEmpty
+          size="compact"
           title={
             tab === "pages" ? (
               <FormattedMessage {...messages.emptyPages} />

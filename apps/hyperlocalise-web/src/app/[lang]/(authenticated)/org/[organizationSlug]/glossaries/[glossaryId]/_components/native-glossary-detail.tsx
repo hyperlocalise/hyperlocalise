@@ -289,7 +289,7 @@ function TabLink({
       className={cn(
         "-mb-px inline-flex shrink-0 items-center gap-1.5 rounded-t-sm border-b-2 px-1 pb-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
         active
-          ? "border-foreground font-semibold text-foreground"
+          ? "border-foreground font-medium text-foreground"
           : "border-transparent font-medium text-muted-foreground hover:text-foreground",
       )}
     >

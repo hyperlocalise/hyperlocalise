@@ -81,7 +81,7 @@ export async function linkTmsAccount(
   tms: {
     name: string;
     /** As in the app's callback address. */
-    kind: "lokalise" | "phrase";
+    kind: "crowdin" | "lokalise" | "phrase";
     authorizeUrl: string;
     mockUrl: string;
     /** The mock's account to sign in as. */
