@@ -112,14 +112,24 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     description: "Button to delete a custom issue column",
   },
   deleteTitle: {
-    defaultMessage: "Delete column?",
-    id: "SlLtLEkppm",
+    defaultMessage: "Delete {label}?",
+    id: "dXJzJNTsan",
     description: "Title for delete issue column confirmation dialog",
+  },
+  deleteConfirm: {
+    defaultMessage: "Delete column",
+    id: "XfiOOoWBTy",
+    description: "Button that confirms deleting a column of the queries list",
+  },
+  deleteFailed: {
+    defaultMessage: "Couldn't delete the column",
+    id: "ANiAIuQJIU",
+    description: "In the question before deleting a column of the queries list, when it fails",
   },
   deleteDescription: {
     defaultMessage:
-      "Delete “{label}”? Values stored for this column on existing issues will be removed.",
-    id: "fZ6vM82PvA",
+      "The column goes from every query in this project, with the values people entered in it.",
+    id: "/T8bx5C3uu",
     description: "Description for delete issue column confirmation dialog",
   },
   cancel: {

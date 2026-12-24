@@ -1,6 +1,6 @@
 {
-  "id": "54c7cf59-4257-488f-874d-89473e38423a",
-  "prevId": "9bdce253-2642-4cef-9176-b508d0bf521b",
+  "id": "eaef460a-392c-42f1-ae90-51a8ea3609ce",
+  "prevId": "ce8127bd-c81f-4850-bb3f-acc0cd93bd4d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -38644,6 +38644,428 @@
         "project_visual_context_screenshots_content_type_check": {
           "name": "project_visual_context_screenshots_content_type_check",
           "value": "\"project_visual_context_screenshots\".\"content_type\" in ('image/png', 'image/jpeg', 'image/webp')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.project_visual_context_video_scans": {
+      "name": "project_visual_context_video_scans",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision_id": {
+          "name": "revision_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'upload_pending'"
+        },
+        "frames": {
+          "name": "frames",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "object_location": {
+          "name": "object_location",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "object_key": {
+          "name": "object_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "checked_strings_count": {
+          "name": "checked_strings_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error_code": {
+          "name": "error_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "created_by_user_id": {
+          "name": "created_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "project_visual_context_video_scans_revision": {
+          "name": "project_visual_context_video_scans_revision",
+          "columns": [
+            {
+              "expression": "revision_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_project_visual_context_video_scans_org_project": {
+          "name": "idx_project_visual_context_video_scans_org_project",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "project_visual_context_video_scans_organization_id_organizations_id_fk": {
+          "name": "project_visual_context_video_scans_organization_id_organizations_id_fk",
+          "tableFrom": "project_visual_context_video_scans",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_visual_context_video_scans_project_id_projects_id_fk": {
+          "name": "project_visual_context_video_scans_project_id_projects_id_fk",
+          "tableFrom": "project_visual_context_video_scans",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_visual_context_video_scans_revision_id_project_visual_context_asset_revisions_id_fk": {
+          "name": "project_visual_context_video_scans_revision_id_project_visual_context_asset_revisions_id_fk",
+          "tableFrom": "project_visual_context_video_scans",
+          "tableTo": "project_visual_context_asset_revisions",
+          "columnsFrom": [
+            "revision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_visual_context_video_scans_created_by_user_id_users_id_fk": {
+          "name": "project_visual_context_video_scans_created_by_user_id_users_id_fk",
+          "tableFrom": "project_visual_context_video_scans",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "project_visual_context_video_scans_status_check": {
+          "name": "project_visual_context_video_scans_status_check",
+          "value": "\"project_visual_context_video_scans\".\"status\" in ('upload_pending', 'queued', 'in_progress', 'completed', 'failed')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.project_visual_context_video_suggestions": {
+      "name": "project_visual_context_video_suggestions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revision_id": {
+          "name": "revision_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "translation_key_id": {
+          "name": "translation_key_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "start_ms": {
+          "name": "start_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "end_ms": {
+          "name": "end_ms",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confidence": {
+          "name": "confidence",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "project_visual_context_video_suggestions_group_key": {
+          "name": "project_visual_context_video_suggestions_group_key",
+          "columns": [
+            {
+              "expression": "revision_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "translation_key_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_project_visual_context_video_suggestions_org_project": {
+          "name": "idx_project_visual_context_video_suggestions_org_project",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_project_visual_context_video_suggestions_key": {
+          "name": "idx_project_visual_context_video_suggestions_key",
+          "columns": [
+            {
+              "expression": "translation_key_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "project_visual_context_video_suggestions_organization_id_organizations_id_fk": {
+          "name": "project_visual_context_video_suggestions_organization_id_organizations_id_fk",
+          "tableFrom": "project_visual_context_video_suggestions",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_visual_context_video_suggestions_project_id_projects_id_fk": {
+          "name": "project_visual_context_video_suggestions_project_id_projects_id_fk",
+          "tableFrom": "project_visual_context_video_suggestions",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_visual_context_video_suggestions_revision_id_project_visual_context_asset_revisions_id_fk": {
+          "name": "project_visual_context_video_suggestions_revision_id_project_visual_context_asset_revisions_id_fk",
+          "tableFrom": "project_visual_context_video_suggestions",
+          "tableTo": "project_visual_context_asset_revisions",
+          "columnsFrom": [
+            "revision_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_visual_context_video_suggestions_translation_key_id_project_translation_keys_id_fk": {
+          "name": "project_visual_context_video_suggestions_translation_key_id_project_translation_keys_id_fk",
+          "tableFrom": "project_visual_context_video_suggestions",
+          "tableTo": "project_translation_keys",
+          "columnsFrom": [
+            "translation_key_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "project_visual_context_video_suggestions_status_check": {
+          "name": "project_visual_context_video_suggestions_status_check",
+          "value": "\"project_visual_context_video_suggestions\".\"status\" in ('pending', 'dismissed')"
+        },
+        "project_visual_context_video_suggestions_range_check": {
+          "name": "project_visual_context_video_suggestions_range_check",
+          "value": "\"project_visual_context_video_suggestions\".\"start_ms\" >= 0 and \"project_visual_context_video_suggestions\".\"end_ms\" > \"project_visual_context_video_suggestions\".\"start_ms\""
+        },
+        "project_visual_context_video_suggestions_confidence_check": {
+          "name": "project_visual_context_video_suggestions_confidence_check",
+          "value": "\"project_visual_context_video_suggestions\".\"confidence\" >= 0 and \"project_visual_context_video_suggestions\".\"confidence\" <= 1"
         }
       },
       "isRLSEnabled": false

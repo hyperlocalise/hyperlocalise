@@ -2369,10 +2369,17 @@
       "breakpoints": true
     },
     {
-      "idx": 338,
+      "idx": 339,
       "version": "7",
-      "when": 1798143583280,
-      "tag": "0338_guideline_document_sources",
+      "when": 1798149282088,
+      "tag": "0339_visual_context_video_suggestions",
+      "breakpoints": true
+    },
+    {
+      "idx": 340,
+      "version": "7",
+      "when": 1798150704205,
+      "tag": "0340_guideline_document_sources",
       "breakpoints": true
     }
   ]
