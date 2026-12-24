@@ -492,13 +492,16 @@ export function qaProjectFinishingMswHandlers() {
 }
 
 /** A running scan whose last progress was long ago, so the page offers to stop it. */
-export const qaProjectStalledMswHandlers = createQaMswHandlers({
-  projectReports: [
-    { ...qaRunningReport, projectId: qaWebsiteProjectId, updatedAt: "2026-10-02T01:05:00.000Z" },
-    qaWebsiteReport,
-  ],
-  projectFindings: [],
-});
+export const createQaProjectStalledMswHandlers = () =>
+  createQaMswHandlers({
+    projectReports: [
+      { ...qaRunningReport, projectId: qaWebsiteProjectId, updatedAt: "2026-10-02T01:05:00.000Z" },
+      qaWebsiteReport,
+    ],
+    projectFindings: [],
+  });
+
+export const qaProjectStalledMswHandlers = createQaProjectStalledMswHandlers();
 
 export const qaProjectFailedMswHandlers = createQaMswHandlers({
   projectReports: [

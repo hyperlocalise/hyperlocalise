@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   CheckIcon,
   ImageIcon,
@@ -76,6 +76,8 @@ export type ProjectScreenshotEditModeViewProps = {
   markerOverrides?: Record<string, ProjectScreenshotMarker>;
   /** Bindings with a request in flight. */
   busyBindingIds?: ReadonlySet<string>;
+  /** Shown in the side panel, above the strings. */
+  failure?: ReactNode;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onCreateBinding: (
     option: ProjectScreenshotKeyOption,
@@ -103,6 +105,7 @@ export function ProjectScreenshotEditModeView({
   isError,
   markerOverrides = {},
   busyBindingIds = new Set(),
+  failure,
   onSearchKeys,
   onCreateBinding,
   onUpdateMarker,
@@ -203,6 +206,7 @@ export function ProjectScreenshotEditModeView({
       draft={draft}
       onCancelDraft={() => setDraft(null)}
       busyBindingIds={busyBindingIds}
+      failure={failure}
       onSearchKeys={onSearchKeys}
       onPick={(option) => createBinding(option, draft)}
       onRemoveBinding={onRemoveBinding}
@@ -343,6 +347,7 @@ function EditModeSidePanel({
   draft,
   onCancelDraft,
   busyBindingIds,
+  failure,
   onSearchKeys,
   onPick,
   onRemoveBinding,
@@ -359,6 +364,7 @@ function EditModeSidePanel({
   draft: ProjectScreenshotMarker | null;
   onCancelDraft: () => void;
   busyBindingIds: ReadonlySet<string>;
+  failure?: ReactNode;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onPick: (option: ProjectScreenshotKeyOption) => void;
   onRemoveBinding: (id: string) => void;
@@ -461,6 +467,12 @@ function EditModeSidePanel({
           <FormattedMessage {...(canManage ? messages.hint : messages.readOnlyHint)} />
         </Text>
       </Box>
+
+      {failure ? (
+        <Box border="bottom" paddingX="2u" paddingY="1.5u">
+          {failure}
+        </Box>
+      ) : null}
 
       <Box minHeight="0" flexSize="grow" overflow="scrollY">
         {draft && canManage ? (

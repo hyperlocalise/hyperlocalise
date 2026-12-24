@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { DoneIcon, FailedIcon, ProjectFilesIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
@@ -191,8 +192,10 @@ export type ProjectScreenshotsPageContentViewProps = {
   onDownload: (screenshotIds: string[]) => void;
   /** How many screenshots the zip being prepared holds; 0 when there is none. */
   downloadingCount: number;
-  /** Resolves true once saved; the dialog stays open after a failure. */
-  onRename: (screenshotId: string, name: string) => Promise<boolean>;
+  /** Shown in the bar for the selected screenshots. */
+  downloadFailure?: ReactNode;
+  /** Rejects with the reason when the name was not saved; the dialog stays open. */
+  onRename: (screenshotId: string, name: string) => Promise<void>;
   isRenaming: boolean;
   onDelete: (screenshotIds: string[]) => Promise<void>;
 };
@@ -273,6 +276,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
     bulkRun,
     onDownload,
     downloadingCount,
+    downloadFailure,
     onRename,
     isRenaming,
     onDelete,
@@ -540,6 +544,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           <SelectionBar
             count={selectedIds.size}
             total={screenshots.length}
+            failure={downloadFailure}
             scope={total > screenshots.length ? "page" : "list"}
             allSelected={allOnPageSelected}
             onSelectAll={() => setSelected(pageIds, true)}
@@ -625,10 +630,9 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           initialName={screenshotName(renameTarget, intl)}
           isSaving={isRenaming}
           onCancel={() => setRenameTarget(null)}
-          onSave={(name) => {
-            void onRename(renameTarget.id, name).then((saved) => {
-              if (saved) setRenameTarget(null);
-            });
+          onSave={async (name) => {
+            await onRename(renameTarget.id, name);
+            setRenameTarget(null);
           }}
         />
       ) : null}
@@ -1335,9 +1339,10 @@ function RenameDialog({
   initialName: string;
   isSaving: boolean;
   onCancel: () => void;
-  onSave: (name: string) => void;
+  onSave: (name: string) => Promise<void>;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const [name, setName] = useState(initialName);
   const trimmed = name.trim();
 
@@ -1353,7 +1358,11 @@ function RenameDialog({
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (trimmed) onSave(trimmed);
+            if (!trimmed) return;
+            failure.clear();
+            onSave(trimmed).catch((error: unknown) =>
+              failure.show(intl.formatMessage(messages.renameFailed), error),
+            );
           }}
         >
           <DialogHeader>
@@ -1368,6 +1377,7 @@ function RenameDialog({
             onChange={(event) => setName(event.target.value)}
             aria-label={intl.formatMessage(messages.renameLabel)}
           />
+          {failure.notice}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onCancel}>
               <FormattedMessage {...messages.cancel} />

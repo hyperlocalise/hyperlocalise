@@ -29,11 +29,11 @@ const mocks = vi.hoisted(() => ({
   createJiraQaFindingIssues: vi.fn(),
   authorizeUrl: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
+  showFailure: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -73,6 +73,7 @@ async function openMenu(findingIds: string[] = ["f1"]) {
       organizationSlug="acme"
       findingIds={findingIds}
       disabled={false}
+      failure={{ show: mocks.showFailure, clear: vi.fn() }}
       onSent={onSent}
     />,
   );
@@ -196,12 +197,14 @@ describe("QaSendToJiraMenu", () => {
       goSvcError("jira_credentials_invalid", 400),
       "Connect your Jira account to send findings there.",
     ],
-    [goSvcError("jira_request_failed", 503), "Couldn't create Jira issues."],
+    [goSvcError("jira_request_failed", 503), undefined],
   ])("explains why nothing was sent: %s", async (error, text) => {
     mocks.createJiraQaFindingIssues.mockRejectedValue(error);
     const onSent = await openMenu();
     await chooseProject();
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(text));
+    await waitFor(() =>
+      expect(mocks.showFailure).toHaveBeenCalledWith("Couldn't create Jira issues.", text),
+    );
     expect(onSent).not.toHaveBeenCalled();
     expect(mocks.listJiraProjects).toHaveBeenCalledTimes(2);
   });

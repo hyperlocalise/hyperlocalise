@@ -15,6 +15,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import type { IssueTrackerMenuFailure } from "@/components/issue-tracker/use-issue-tracker-menu";
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import {
   IssueTrackerIcon,
   type IssueTrackerName,
@@ -51,9 +53,11 @@ export function IssueTrackerRow({
     trigger: (state: { sending: boolean }) => ReactElement;
     /** Tells the person about the issue and shows it here. */
     onCreated: (created: QueryIssue, destination: string) => Promise<void>;
+    failure: IssueTrackerMenuFailure;
   }) => ReactElement;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
 
   if (trackerIssue) {
@@ -92,18 +96,21 @@ export function IssueTrackerRow({
 
   return (
     <StatusPanelControl>
-      {menu({
-        onCreated,
-        trigger: ({ sending }) => (
-          <PropertyPill
-            icon={<IssueTrackerIcon tracker={tracker} />}
-            empty
-            disabled={disabled || sending}
-          >
-            <FormattedMessage {...messages.trigger} />
-          </PropertyPill>
-        ),
-      })}
+      <WithFailureNotice notice={failure.notice}>
+        {menu({
+          onCreated,
+          failure,
+          trigger: ({ sending }) => (
+            <PropertyPill
+              icon={<IssueTrackerIcon tracker={tracker} />}
+              empty
+              disabled={disabled || sending}
+            >
+              <FormattedMessage {...messages.trigger} />
+            </PropertyPill>
+          ),
+        })}
+      </WithFailureNotice>
     </StatusPanelControl>
   );
 }

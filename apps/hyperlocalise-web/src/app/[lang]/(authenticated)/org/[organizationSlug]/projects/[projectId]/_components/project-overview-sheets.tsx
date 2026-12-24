@@ -18,6 +18,7 @@ import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -154,6 +155,7 @@ export function FailedJobSheet({
   viewOnly: boolean;
 }) {
   const intl = useIntl();
+  const retryFailure = useFailureNotice();
   const eventsQuery = useJobEvents(organizationSlug, open && job ? job.id : null);
   const retry = useRetryJob(organizationSlug, projectId);
   if (!job) return null;
@@ -167,7 +169,8 @@ export function FailedJobSheet({
   const localesLeft = remainingJobLocales(localeIds, events);
   // With nothing finished, or nothing left, only the whole job can be retried.
   const canRetryLeft = localesLeft.length > 0 && localesLeft.length < localeIds.length;
-  const retryJob = (scope?: "remaining") =>
+  const retryJob = (scope?: "remaining") => {
+    retryFailure.clear();
     retry.mutate(
       { jobId: job.id, scope },
       {
@@ -175,9 +178,10 @@ export function FailedJobSheet({
           toast.success(intl.formatMessage(messages.retryQueued));
           onOpenChange(false);
         },
-        onError: () => toast.error(intl.formatMessage(messages.retryFailed)),
+        onError: () => retryFailure.show(intl.formatMessage(messages.retryFailed)),
       },
     );
+  };
   const file = jobFileName(job);
   const history = events
     .filter((event) => event.type in RUN_EVENT_MESSAGES)
@@ -201,38 +205,41 @@ export function FailedJobSheet({
         )
       }
       footer={
-        <Row spacing="1u" align="end" wrap="wrap">
-          <Button render={<Link href={jobHref} />} variant="outline">
-            <FormattedMessage {...messages.viewFullJob} />
-          </Button>
-          {viewOnly ? null : (
-            <Button
-              type="button"
-              variant={canRetryLeft ? "outline" : "default"}
-              pending={retry.isPending && !retry.variables.scope}
-              pendingLabel={<FormattedMessage {...messages.retrying} />}
-              // Until the events load, the sheet can't tell which languages finished.
-              disabled={retry.isPending || eventsQuery.isLoading}
-              onClick={() => retryJob()}
-            >
-              <FormattedMessage {...messages.retryJob} />
+        <Rows spacing="1.5u">
+          {retryFailure.notice}
+          <Row spacing="1u" align="end" wrap="wrap">
+            <Button render={<Link href={jobHref} />} variant="outline">
+              <FormattedMessage {...messages.viewFullJob} />
             </Button>
-          )}
-          {!viewOnly && canRetryLeft ? (
-            <Button
-              type="button"
-              pending={retry.isPending && retry.variables.scope === "remaining"}
-              pendingLabel={<FormattedMessage {...messages.retrying} />}
-              disabled={retry.isPending}
-              onClick={() => retryJob("remaining")}
-            >
-              <FormattedMessage
-                {...messages.retryLanguages}
-                values={{ count: localesLeft.length }}
-              />
-            </Button>
-          ) : null}
-        </Row>
+            {viewOnly ? null : (
+              <Button
+                type="button"
+                variant={canRetryLeft ? "outline" : "default"}
+                pending={retry.isPending && !retry.variables.scope}
+                pendingLabel={<FormattedMessage {...messages.retrying} />}
+                // Until the events load, the sheet can't tell which languages finished.
+                disabled={retry.isPending || eventsQuery.isLoading}
+                onClick={() => retryJob()}
+              >
+                <FormattedMessage {...messages.retryJob} />
+              </Button>
+            )}
+            {!viewOnly && canRetryLeft ? (
+              <Button
+                type="button"
+                pending={retry.isPending && retry.variables.scope === "remaining"}
+                pendingLabel={<FormattedMessage {...messages.retrying} />}
+                disabled={retry.isPending}
+                onClick={() => retryJob("remaining")}
+              >
+                <FormattedMessage
+                  {...messages.retryLanguages}
+                  values={{ count: localesLeft.length }}
+                />
+              </Button>
+            ) : null}
+          </Row>
+        </Rows>
       }
     >
       <Rows spacing="3u">

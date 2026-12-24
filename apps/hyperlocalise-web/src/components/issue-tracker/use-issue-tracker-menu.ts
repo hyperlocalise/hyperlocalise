@@ -15,11 +15,13 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { openPipesSignInWindow, waitForSignInWindowToClose } from "@/lib/pipes/sign-in-window";
+
+export type IssueTrackerMenuFailure = Pick<FailureNoticeState, "show" | "clear">;
 
 /** What is sent has its own words for these. */
 export type IssueTrackerMenuCopy = Record<
@@ -39,7 +41,7 @@ export function errorCode(error: unknown) {
 /**
  * Lists where the person can create issues in a tracker, sends something to the place they pick,
  * and connects their account when there is none or its access ended. `onSend` tells the person when
- * it worked; this tells them when it did not.
+ * it worked; `failure` shows when it did not.
  */
 export function useIssueTrackerMenu<D>({
   organizationSlug,
@@ -49,6 +51,7 @@ export function useIssueTrackerMenu<D>({
   messages,
   copy,
   onSend,
+  failure,
   sendErrorText,
 }: {
   organizationSlug: string;
@@ -60,7 +63,9 @@ export function useIssueTrackerMenu<D>({
   messages: Record<"connectBlocked" | "connectError", MessageDescriptor>;
   copy: IssueTrackerMenuCopy;
   onSend: (destination: D) => Promise<void>;
-  /** A better text than `copy.sendError` for an error the tracker explains. */
+  /** The `useFailureNotice` of the place the menu is in, which shows its `notice`. */
+  failure: IssueTrackerMenuFailure;
+  /** The reason, for an error the tracker explains. */
   sendErrorText?: (error: unknown) => string | null;
 }) {
   const intl = useIntl();
@@ -92,12 +97,14 @@ export function useIssueTrackerMenu<D>({
   });
 
   const send = useMutation({
+    onMutate: failure.clear,
     mutationFn: onSend,
     onError: (error) => {
-      toast.error(
+      failure.show(
+        intl.formatMessage(copy.sendError),
         isNotConnected(error)
           ? intl.formatMessage(copy.notConnected)
-          : (sendErrorText?.(error) ?? intl.formatMessage(copy.sendError)),
+          : (sendErrorText?.(error) ?? undefined),
       );
       // The list the menu has kept may be why: access ended, or the place is gone.
       void destinationsQuery.refetch();
@@ -105,6 +112,7 @@ export function useIssueTrackerMenu<D>({
   });
 
   const connectMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (signInWindow: Window) => {
       try {
         const { url } = await goSvcClient.pipes.authorizeUrl(organizationSlug, tracker);
@@ -121,7 +129,7 @@ export function useIssueTrackerMenu<D>({
       if (data?.kind === "ready") setOpen(true);
     },
     onError: () => {
-      toast.error(intl.formatMessage(messages.connectError));
+      failure.show(intl.formatMessage(messages.connectError));
     },
   });
 
@@ -130,7 +138,10 @@ export function useIssueTrackerMenu<D>({
     if (signInWindow) {
       connectMutation.mutate(signInWindow);
     } else {
-      toast.error(intl.formatMessage(messages.connectBlocked));
+      failure.show(
+        intl.formatMessage(messages.connectError),
+        intl.formatMessage(messages.connectBlocked),
+      );
     }
   }
 

@@ -20,7 +20,7 @@ import {
   SettingsIcon,
 } from "@/components/ui/app-icons";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   ArrowRightIcon,
   CaretDownIcon,
@@ -242,6 +242,8 @@ export type ProjectOverviewHeaderProps = {
   /** Saves when the whole project is due. Left out for people who can't change the project. */
   onDueDateChange?: (dueAt: string | null) => void;
   isSavingDueDate?: boolean;
+  /** Shown under the due date. */
+  dueDateFailure?: ReactNode;
 };
 
 export function ProjectOverviewHeader({
@@ -261,6 +263,7 @@ export function ProjectOverviewHeader({
   onCreateJob,
   onDueDateChange,
   isSavingDueDate = false,
+  dueDateFailure,
 }: ProjectOverviewHeaderProps) {
   const intl = useIntl();
   const [branchController] = useState(() => createPopoverController());
@@ -511,6 +514,7 @@ export function ProjectOverviewHeader({
             </Text>
           ) : null}
           {meta}
+          {dueDateFailure}
           {isError ? (
             <Row spacing="1u" wrap="wrap" alignY="center">
               <Text tagName="span" size="small" tone="subtle">
