@@ -31,3 +31,14 @@ export const IN_CONTEXT_MEMORY_MATCH_SCORE = 101;
 export function isConfirmableMemoryMatchScore(score: number): boolean {
   return score === EXACT_MEMORY_MATCH_SCORE || score === IN_CONTEXT_MEMORY_MATCH_SCORE;
 }
+
+/**
+ * The score of a match from a memory with a match penalty (`project_memories.match_penalty`), in
+ * percentage points. The penalty comes off an exact score at most, so a match with any penalty is
+ * never exact or in context, and so never confirmed without a person. Keep it in step with
+ * PenalizedMatchScore in internal/i18n/memoryinterchange/match_score.go.
+ */
+export function penalizedMemoryMatchScore(score: number, penalty: number): number {
+  if (penalty <= 0) return score;
+  return Math.max(0, Math.min(score, EXACT_MEMORY_MATCH_SCORE) - penalty);
+}

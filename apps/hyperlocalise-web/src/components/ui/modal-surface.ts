@@ -18,7 +18,9 @@ export const MODAL_BACKDROP_CLASS_NAME =
 /**
  * A panel in the middle of the screen. Dialogs belong to the page rather than to a trigger, so they
  * grow from their own center. They leave faster than they arrive, and only fade under reduced
- * motion. Auto margins center it, so the scale needs no translate beside it.
+ * motion. Auto margins center it, so the scale needs no translate beside it. `content-start` keeps the
+ * panel as tall as its content in WebKit, which otherwise stretches a grid with `inset-0` over the
+ * whole screen, whatever its height says.
  */
 export const MODAL_PANEL_CLASS_NAME =
-  "fixed inset-0 m-auto grid h-fit w-full overflow-visible rounded-lg bg-surface-raised text-popover-foreground shadow-raised ring-1 ring-border outline-none transition-[opacity,scale] duration-enter ease-out-quint data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-exit motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95";
+  "fixed inset-0 m-auto grid h-fit w-full content-start overflow-visible rounded-lg bg-surface-raised text-popover-foreground shadow-raised ring-1 ring-border outline-none transition-[opacity,scale] duration-enter ease-out-quint data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-exit motion-safe:data-starting-style:scale-95 motion-safe:data-ending-style:scale-95";

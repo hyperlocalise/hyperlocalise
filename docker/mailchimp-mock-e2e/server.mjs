@@ -4,14 +4,14 @@
 //
 // - docker/mock-gateway-e2e answers at the real https://login.mailchimp.com, which tells the app the
 //   account's data center, and at https://us21.api.mailchimp.com, the one that every account here is
-//   in. It passes each call on to port 4291.
+//   in. It passes each call on to port 4341.
 // - Each access token reaches an account of its own, so tests never see each other's. An account that no
 //   test filled is empty. A call without a token gets 401.
 // - Every account has one audience, "Harbour passengers".
 // - A template's own calls never answer with its HTML, as in the real API: only a campaign made from it
 //   shows it. Its default content has the parts that people can edit.
 // - A new campaign has no HTML until its content is saved.
-// - Tests use the control API on plain HTTP port 4290:
+// - Tests use the control API on plain HTTP port 4340:
 //     PUT    /accounts/{token}                  { "campaigns": [{ id, title, subject, preview, fromName,
 //                                                 html }], "templates": [{ id, name, html, sections }] }
 //     PUT    /accounts/{token}/mode             { "mode": "normal" | "expired" | "busy" | "failing",
@@ -25,8 +25,8 @@
 // - Any other call gets 404 and a log line.
 import { createServer } from "node:http";
 
-const API_PORT = 4291;
-const CONTROL_PORT = 4290;
+const API_PORT = 4341;
+const CONTROL_PORT = 4340;
 const API_ENDPOINT = "https://us21.api.mailchimp.com";
 const MODES = new Set(["normal", "expired", "busy", "failing"]);
 const AUDIENCE = {

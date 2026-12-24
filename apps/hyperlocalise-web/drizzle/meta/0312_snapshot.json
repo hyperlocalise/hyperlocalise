@@ -1,5 +1,5 @@
 {
-  "id": "e43f037c-4d13-4cbe-90f1-c3cba29b5787",
+  "id": "5bab14fa-64c6-480d-a02e-4bf431134e50",
   "prevId": "e54b30ce-9546-437e-a98e-1ea42f036801",
   "version": "7",
   "dialect": "postgresql",
@@ -7969,6 +7969,13 @@
           "notNull": true,
           "default": "'none'"
         },
+        "match_penalty": {
+          "name": "match_penalty",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -8110,6 +8117,10 @@
         "project_memories_master_not_writable": {
           "name": "project_memories_master_not_writable",
           "value": "not (\"project_memories\".\"master_promotion\" <> 'none' and \"project_memories\".\"writable\")"
+        },
+        "project_memories_match_penalty_check": {
+          "name": "project_memories_match_penalty_check",
+          "value": "\"project_memories\".\"match_penalty\" between 0 and 50"
         }
       },
       "isRLSEnabled": false
@@ -17241,13 +17252,6 @@
         },
         "last_push_content_hash": {
           "name": "last_push_content_hash",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::jsonb"
-        },
-        "imported_translation_hashes": {
-          "name": "imported_translation_hashes",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": true,

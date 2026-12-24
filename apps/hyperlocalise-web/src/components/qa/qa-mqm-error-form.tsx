@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { useIntl, type IntlShape } from "react-intl";
 import { XIcon } from "@phosphor-icons/react";
 
@@ -313,6 +314,7 @@ export function QaMqmErrorForm({
         });
       }}
       onKeyDown={(event) => {
+        if (isComposing(event)) return;
         // A dropdown's popup renders outside the form; its Escape only closes the popup.
         if (event.key === "Escape" && event.currentTarget.contains(event.target as Node)) {
           event.stopPropagation();

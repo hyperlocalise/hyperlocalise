@@ -20,7 +20,7 @@ import { seedServiceAutomation } from "./marketing-email-fixture";
 import { requestAs } from "./person-task-fixture";
 
 /** The test controls of docker/mailchimp-mock-e2e/server.mjs, published on the host. */
-const MAILCHIMP_MOCK_URL = process.env.E2E_MAILCHIMP_MOCK_URL ?? "http://localhost:4290";
+const MAILCHIMP_MOCK_URL = process.env.E2E_MAILCHIMP_MOCK_URL ?? "http://localhost:4340";
 
 export type MailchimpCampaign = {
   id: string;

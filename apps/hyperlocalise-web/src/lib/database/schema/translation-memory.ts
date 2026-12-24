@@ -818,6 +818,10 @@ export const projectMemories = pgTable(
     // 'auto' promotes when a task chain finishes, 'manual' only on request, 'none' is a Working
     // (writable) or Reference (read-only) attachment. A Master TM is never writable.
     masterPromotion: text("master_promotion").notNull().default("none"),
+    // Percentage points taken off the score of this memory's matches in this project, for a memory
+    // the project trusts less. 0 leaves scores as they are. A match with a penalty never counts as
+    // exact, so it is never confirmed or locked by itself.
+    matchPenalty: integer("match_penalty").notNull().default(0),
     // When the attachment was first created.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     // When the attachment last changed.
@@ -839,5 +843,6 @@ export const projectMemories = pgTable(
       "project_memories_master_not_writable",
       sql`not (${table.masterPromotion} <> 'none' and ${table.writable})`,
     ),
+    check("project_memories_match_penalty_check", sql`${table.matchPenalty} between 0 and 50`),
   ],
 );

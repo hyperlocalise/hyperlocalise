@@ -121,7 +121,9 @@ async function createProject(page: Page, identity: EmulatorIdentity) {
     page.getByRole("button", { name: uiText(projectsPageContentMessages.createProject) }),
     uiText(projectsPageContentMessages.createProjectTitle),
   );
-  await dialog.getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) }).fill(name);
+  await dialog
+    .getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) })
+    .pressSequentially(name);
   await dialog.getByRole("button", { name: uiText(projectDialogMessages.saveProject) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 
@@ -187,7 +189,7 @@ async function provisionSharedProject(strings: SeededString[]) {
 describe("main flow", () => {
   useE2eBrowser();
 
-  // @journey files.upload > translate.file > review.approve > deliver.file.approved
+  // @journey files.upload > translate.file > review.approve > deliver.file.approved > home.safari > home.firefox
   it(
     "goes from an uploaded file to a download of its approved translations",
     async () => {

@@ -3,6 +3,6 @@
 FROM node:24-alpine
 COPY docker/mailchimp-mock-e2e/server.mjs /app/server.mjs
 USER node
-# 4291: Mailchimp. 4290: the test controls.
-EXPOSE 4290 4291
+# 4341: Mailchimp. 4340: the test controls.
+EXPOSE 4340 4341
 CMD ["node", "/app/server.mjs"]

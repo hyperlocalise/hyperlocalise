@@ -49,6 +49,11 @@
               "id": "tm.approve.roles",
               "title": "Set each memory's role: working, reference or master",
               "who": "Manager"
+            },
+            {
+              "id": "tm.approve.penalty",
+              "title": "Lower the match score of a memory you trust less",
+              "who": "Manager"
             }
           ]
         },

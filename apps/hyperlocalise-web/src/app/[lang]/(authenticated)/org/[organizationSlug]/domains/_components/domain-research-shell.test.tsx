@@ -162,20 +162,22 @@ describe("domain research locale URL", () => {
     expect(screen.getByText("Domain not found")).toBeInTheDocument();
   });
 
-  it("renders Search Console when the locale has no keyword catalog", () => {
-    mocks.search = "locale=germany-de";
-    renderShell(
-      <DomainResearchShell
-        organizationSlug="acme"
-        linkedDomainId="hyperlocalise-com"
-        surface="search-console"
-      >
-        search console body
-      </DomainResearchShell>,
-    );
-    expect(screen.getByText("search console body")).toBeInTheDocument();
-    expect(screen.queryByText("No research for this locale yet")).not.toBeInTheDocument();
-  });
+  it.each(["search-console", "keywords"] as const)(
+    "opens %s when only other locales have research",
+    (surface) => {
+      mocks.search = "locale=germany-de";
+      renderShell(
+        <DomainResearchShell
+          organizationSlug="acme"
+          linkedDomainId="hyperlocalise-com"
+          surface={surface}
+        >
+          page body
+        </DomainResearchShell>,
+      );
+      expect(screen.getByText("page body")).toBeInTheDocument();
+    },
+  );
 
   it("opens Edit locales from research when the domain is verified", async () => {
     const domain = getResearchPrototypeDomain("hyperlocalise-com")!;

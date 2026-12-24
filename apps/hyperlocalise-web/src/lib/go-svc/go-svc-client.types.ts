@@ -648,6 +648,8 @@ export type MemoryProject = {
   role: MemoryAttachmentRole;
   /** A Master TM promotes approved translations when a task chain finishes. */
   autoPromote: boolean;
+  /** Points taken off the memory's match scores in this project, 0 to 50. */
+  matchPenalty: number;
   sourceLocale: string | null;
   targetLocales: string[];
 };
@@ -662,6 +664,8 @@ export type ProjectMemoryAttachment = {
   writable: boolean;
   role: MemoryAttachmentRole;
   autoPromote: boolean;
+  /** Points taken off the memory's match scores in this project, 0 to 50. */
+  matchPenalty: number;
   /** On a Master TM, the approved translations it does not hold yet; null otherwise. */
   pendingPromotionCount: number | null;
 };

@@ -230,23 +230,17 @@
         {
           "id": "home.safari",
           "title": "Work in Safari",
-          "who": "Anyone",
-          "missing": "The tests run in Chromium only.",
-          "ticket": "HL-1941"
+          "who": "Anyone"
         },
         {
           "id": "home.firefox",
           "title": "Work in Firefox",
-          "who": "Anyone",
-          "missing": "The tests run in Chromium only.",
-          "ticket": "HL-1941"
+          "who": "Anyone"
         },
         {
           "id": "home.ime",
           "title": "Type Japanese, Chinese or Korean with an input method",
-          "who": "Translator",
-          "missing": "No test.",
-          "ticket": "HL-1941"
+          "who": "Translator"
         }
       ]
     }
