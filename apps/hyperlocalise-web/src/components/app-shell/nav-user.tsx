@@ -147,7 +147,7 @@ export function NavUser({
             </Box>
             <Row
               tagName="span"
-              spacing="0.75u"
+              spacing="1u"
               alignY="center"
               textSize="xsmall"
               textTone="subtle"

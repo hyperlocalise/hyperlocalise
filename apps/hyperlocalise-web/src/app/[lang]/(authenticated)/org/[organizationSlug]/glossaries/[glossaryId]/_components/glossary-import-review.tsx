@@ -342,8 +342,8 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
   const visible = expanded ? row.changes : row.changes.slice(0, VISIBLE_CHANGES);
   const hidden = row.changes.length - visible.length;
   return (
-    <Rows spacing="0.75u" alignX="start">
-      <List spacing="0.75u">
+    <Rows spacing="1u" alignX="start">
+      <List spacing="1u">
         {visible.map((change, index) => {
           const field = glossaryImportFieldMessage(change.field);
           const fieldLabel = field ? intl.formatMessage(field) : change.field;

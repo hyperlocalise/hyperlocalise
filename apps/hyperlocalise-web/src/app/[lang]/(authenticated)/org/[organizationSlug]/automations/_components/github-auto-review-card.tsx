@@ -122,7 +122,7 @@ function GithubAutoReviewSettingsForm({
   }
 
   return (
-    <Rows spacing="2.5u">
+    <Rows spacing="3u">
       <Row spacing="2u" alignX="spaceBetween" alignY="center">
         <Label htmlFor="github-auto-review-enabled">
           <FormattedMessage {...messages.enabledLabel} />

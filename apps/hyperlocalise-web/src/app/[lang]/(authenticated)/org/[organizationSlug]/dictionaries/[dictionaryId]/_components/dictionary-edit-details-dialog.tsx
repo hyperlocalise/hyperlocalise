@@ -109,7 +109,7 @@ function DictionaryEditDetailsForm({
           <FormattedMessage {...messages.description} />
         </DialogDescription>
       </DialogHeader>
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor={nameId}>
           <FormattedMessage {...messages.nameLabel} />
         </Label>
@@ -126,7 +126,7 @@ function DictionaryEditDetailsForm({
           {intl.formatMessage(submitted && nameMissing ? messages.nameRequired : messages.nameHelp)}
         </Text>
       </Box>
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor={descriptionId}>
           <FormattedMessage {...messages.descriptionLabel} />
         </Label>

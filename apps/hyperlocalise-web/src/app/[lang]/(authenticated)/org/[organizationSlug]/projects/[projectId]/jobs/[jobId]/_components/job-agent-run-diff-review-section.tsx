@@ -92,7 +92,7 @@ function WarningBadges({ item }: { item: AgentRunProposalItem }) {
   }
 
   return (
-    <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
+    <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
       {kinds.map((kind) => (
         <Badge key={kind} intent="warning" appearance="muted">
           {getWarningLabel(kind, intl)}
@@ -388,13 +388,7 @@ export function JobAgentRunDiffReviewSection({
   }
 
   return (
-    <Box
-      tagName="section"
-      borderRadius="medium"
-      border="standard"
-      background="muted"
-      padding="2.5u"
-    >
+    <Box tagName="section" borderRadius="medium" border="standard" background="muted" padding="2u">
       <Row
         spacing="1.5u"
         alignX="spaceBetween"

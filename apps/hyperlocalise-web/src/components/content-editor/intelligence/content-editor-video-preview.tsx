@@ -378,7 +378,7 @@ function TimeRow({
   const intl = useIntl();
   return (
     <Row
-      spacing="0.75u"
+      spacing="1u"
       alignY="center"
       wrap="wrap"
       constrainChildren={false}

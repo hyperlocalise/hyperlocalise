@@ -591,7 +591,7 @@ export function ProjectSettingsPageContent({
           onSelect={selectNavItem}
         />
 
-        <Box display="grid" maxWidth="article" flexSize="grow" spacing="2.5u">
+        <Box display="grid" maxWidth="article" flexSize="grow" spacing="3u">
           {activeNavItem === "general" ? (
             <>
               <Box

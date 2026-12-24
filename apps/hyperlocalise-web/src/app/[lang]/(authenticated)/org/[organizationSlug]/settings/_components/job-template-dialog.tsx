@@ -233,7 +233,7 @@ export function JobTemplateDialog({
           </DialogHeader>
 
           <ScrollArea overscroll="contain" height="fill">
-            <Box display="grid" spacing="2.5u" paddingX="3u" paddingY="2u">
+            <Box display="grid" spacing="3u" paddingX="3u" paddingY="2u">
               {conflict ? (
                 <Alert announce="urgent" intent="warning" size="compact">
                   <WarningIcon weight="fill" />

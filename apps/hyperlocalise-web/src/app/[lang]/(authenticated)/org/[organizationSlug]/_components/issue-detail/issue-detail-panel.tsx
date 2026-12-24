@@ -149,7 +149,7 @@ function IssueDetailSkeleton() {
         spacing="2u"
         overflow="scrollY"
         paddingX="3u"
-        paddingY="2.5u"
+        paddingY="2u"
       >
         <Skeleton height={8} width="2/3" />
         <Skeleton height={40} width="full" />
@@ -420,7 +420,7 @@ const IssueDetailPanelView = observer(
 
     if (issueQuery.isError) {
       return (
-        <Box paddingX="3u" paddingY="2.5u">
+        <Box paddingX="3u" paddingY="2u">
           <LoadError
             title={<FormattedMessage {...messages.loadError} />}
             onRetry={() => void issueQuery.refetch()}
@@ -431,7 +431,7 @@ const IssueDetailPanelView = observer(
 
     if (!issue) {
       return (
-        <Box paddingX="3u" paddingY="2.5u">
+        <Box paddingX="3u" paddingY="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.notFound} />
           </TypographyP>
@@ -506,7 +506,7 @@ const IssueDetailPanelView = observer(
             spacing="1.5u"
             overflow="scrollY"
             paddingX="3u"
-            paddingY="2.5u"
+            paddingY="2u"
           >
             <IssueDuplicateBanner
               organizationSlug={organizationSlug}

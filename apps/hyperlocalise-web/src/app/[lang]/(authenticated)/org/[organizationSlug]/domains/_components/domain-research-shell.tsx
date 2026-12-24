@@ -149,7 +149,7 @@ export function DomainResearchShell({
   const showNoLocalesState = isVerified && domain.locales.length === 0 && needsResearch;
 
   return (
-    <PageShell spacing="2.5u">
+    <PageShell spacing="3u">
       <DomainPageHeader
         titleVisibility="visible"
         title={domain.domainKey}

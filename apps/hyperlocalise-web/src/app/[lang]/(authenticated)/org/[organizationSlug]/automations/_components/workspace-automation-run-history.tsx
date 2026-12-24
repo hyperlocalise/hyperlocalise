@@ -155,7 +155,7 @@ function RunSummaryValue({
     }
     if (value.every((entry) => !isRunSummaryRecord(entry) && !Array.isArray(entry))) {
       return (
-        <Row tagName="span" spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
+        <Row tagName="span" spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           {value.map((entry, index) => (
             <Badge key={index} variant="outline" weight="regular">
               <RunSummaryScalar value={entry} />
@@ -200,7 +200,7 @@ function RunSummaryValue({
 
           if (!plainText && isMarkdownField(key, entry)) {
             return (
-              <Rows key={key} spacing="0.75u" minWidth="0">
+              <Rows key={key} spacing="1u" minWidth="0">
                 <dt className="text-xs leading-5 text-muted-foreground">{label}</dt>
                 <dd className="min-w-0 text-sm break-words whitespace-normal text-foreground">
                   <MarkdownContent

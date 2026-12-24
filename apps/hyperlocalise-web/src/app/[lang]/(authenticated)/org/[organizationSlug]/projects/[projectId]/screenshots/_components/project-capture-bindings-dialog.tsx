@@ -293,7 +293,7 @@ export function ProjectCaptureStringSearch({
     <Box
       display="flex"
       flexDirection="column"
-      spacing="0.75u"
+      spacing="1u"
       borderRadius="medium"
       background="faint"
       padding="1u"

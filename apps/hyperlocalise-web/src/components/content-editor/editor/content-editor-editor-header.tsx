@@ -80,7 +80,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
       alignY="center"
       spacing="1.5u"
       border="bottom"
-      paddingX={{ base: "2u", large: "2.5u" }}
+      paddingX={{ base: "2u", large: "2u" }}
       paddingY="1.5u"
     >
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">

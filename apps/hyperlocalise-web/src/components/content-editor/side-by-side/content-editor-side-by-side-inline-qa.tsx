@@ -231,7 +231,7 @@ export function ContentEditorSideBySideQaLines({
       {issues.map((check) => {
         const { label, message } = presentQaIssue(check);
         return (
-          <Row tagName="span" key={check.id} spacing="0.75u" alignY="start">
+          <Row tagName="span" key={check.id} spacing="1u" alignY="start">
             <ContentEditorFormatCheckStatusIcon status={check.status} className="mt-px size-3.5" />
             <Text tagName="span" size="xsmall" wrapStyle="pretty" lineClamp={2} tone="content">
               <VisuallyHidden>{label}</VisuallyHidden> {message}

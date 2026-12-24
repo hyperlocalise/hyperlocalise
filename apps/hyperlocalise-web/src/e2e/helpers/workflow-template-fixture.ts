@@ -47,7 +47,11 @@ export async function startFromTemplate(
     "page-automations-create",
   );
   await waitForSettledPage(page);
-  await page.getByRole("button", { name: uiText(title), exact: true }).click();
+  // The card is one button, named by everything on it.
+  await page
+    .getByRole("button")
+    .filter({ has: page.getByText(uiText(title), { exact: true }) })
+    .click();
   await page.waitForURL(/\/visual-workflows\/[0-9a-f-]{36}$/, { timeout: 60_000 });
   return new URL(page.url()).pathname.split("/").at(-1)!;
 }

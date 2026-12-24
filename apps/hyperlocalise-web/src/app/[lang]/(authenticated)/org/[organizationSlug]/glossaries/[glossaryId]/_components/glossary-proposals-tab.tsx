@@ -320,7 +320,7 @@ export function GlossaryProposalsTab({
                 </TableCell>
                 {canReview ? (
                   <TableCell>
-                    <Row spacing="0.75u" alignX="end" width="auto">
+                    <Row spacing="1u" alignX="end" width="auto">
                       <GlossaryProposalRejectPopover
                         count={1}
                         disabled={review.isPending}

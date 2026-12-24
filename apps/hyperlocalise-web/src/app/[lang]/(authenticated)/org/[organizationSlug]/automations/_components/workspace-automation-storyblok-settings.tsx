@@ -211,7 +211,7 @@ export function WorkspaceAutomationStoryblokSettings({
             <FormattedMessage {...connectorSettingsMessages.noFolders} />
           </Text>
         ) : (
-          <List spacing="0.75u">
+          <List spacing="1u">
             {folders.map((folder) => (
               <ListItem key={folder.id}>
                 <label className="flex items-center gap-2 text-sm">

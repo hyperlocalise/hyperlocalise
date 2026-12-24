@@ -190,13 +190,7 @@ export function WorkflowPastSyncPicker({
                         className="grid w-full gap-0.5 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 disabled:opacity-50"
                         onClick={() => use.mutate(batch.id)}
                       >
-                        <Row
-                          tagName="span"
-                          spacing="0.75u"
-                          alignY="center"
-                          width="auto"
-                          minWidth="0"
-                        >
+                        <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
                           <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                             {source}
                           </Text>

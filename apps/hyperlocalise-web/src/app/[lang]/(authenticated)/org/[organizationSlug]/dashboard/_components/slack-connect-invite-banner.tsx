@@ -72,7 +72,7 @@ export function SlackConnectInviteBannerView({
 }) {
   return (
     <div className="flex h-full w-full flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 lg:w-[380px] lg:shrink-0">
-      <Row spacing="1.25u" alignY="center">
+      <Row spacing="1u" alignY="center">
         <IconTile tone="outline" size="sm">
           <IntegrationLogo src="/images/slack-logo.svg" className="size-4" />
         </IconTile>

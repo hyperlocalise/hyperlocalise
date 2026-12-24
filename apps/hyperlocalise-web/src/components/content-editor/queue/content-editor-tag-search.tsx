@@ -254,7 +254,7 @@ export function useContentEditorTagSearch({
                 ))}
               </ul>
             ) : (
-              <Box paddingX="1u" paddingY="0.75u">
+              <Box paddingX="1u" paddingY="0.5u">
                 <Text size="inherit" breakBehavior="word" tone="subtle">
                   {pending && isValidLabelId(pending)
                     ? intl.formatMessage(messages.noMatch, { tag: pending })

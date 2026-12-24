@@ -416,7 +416,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         <QaProjectOverview report={report} reports={reports} cadence={settings?.cadence} />
       ) : null}
       {list.isSuccess ? (
-        <Rows tagName="section" spacing="2.5u">
+        <Rows tagName="section" spacing="3u">
           {report?.status === "succeeded" ? null : (
             <QaRunStatus
               report={report}

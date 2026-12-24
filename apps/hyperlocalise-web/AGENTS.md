@@ -22,6 +22,11 @@ invalid states. After changing one, run its story in Chromium in light, dark and
 accessibility checks: `vp test run --config vite.ui-stories.config.ts src/components/ui/<name>`.
 `vp run test:ui-stories` runs them all. It doesn't run in CI, so run it before you open a pull request.
 `vp run test:stories` runs every story in the app once, in light mode (about 10 minutes).
+It also fails when a story that shows a whole page has more than six text styles, or not exactly one
+24px `h1` ([`page-text.ts`](.storybook/page-text.ts)). After you fix a page in
+[`page-text-known-problems.json`](.storybook/page-text-known-problems.json), the run tells you to
+take it off that list. For a story that wraps a part of a page in its own `main`, set
+`parameters: { pageText: { disable: true } }`.
 
 Design system stories are also the documentation, for people and for agents. Follow
 [`button.stories.tsx`](src/components/ui/button.stories.tsx): `tags: ["autodocs"]` on the meta, a

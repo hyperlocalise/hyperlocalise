@@ -153,7 +153,7 @@ export function DictionaryStatusMenu({
             }}
             align="start"
           >
-            <Box tagName="span" paddingTop="0.75u">
+            <Box tagName="span" paddingTop="0.5u">
               <DictionaryStatusDot status={option} />
             </Box>
             <Box tagName="span" display="grid" minWidth="0" flexSize="grow" spacing="0.25u">

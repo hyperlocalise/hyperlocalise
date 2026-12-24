@@ -78,7 +78,7 @@ function MergedRowContextBody(props: MergedRowContextProps) {
       {props.note}
       {groups ? <ContentEditorGroupCopyNotes groups={groups} showNotes={false} /> : null}
       {isLoading ? (
-        <Rows spacing="0.75u" aria-hidden>
+        <Rows spacing="1u" aria-hidden>
           <Skeleton shape="round" height={3} width={24} />
           <Skeleton shape="round" height={3} width={40} />
         </Rows>
@@ -128,7 +128,7 @@ export function ContentEditorGroupCopyNotes({
                 <Row
                   tagName="li"
                   key={copy.id}
-                  spacing="0.75u"
+                  spacing="1u"
                   alignY="center"
                   width="auto"
                   minWidth="0"

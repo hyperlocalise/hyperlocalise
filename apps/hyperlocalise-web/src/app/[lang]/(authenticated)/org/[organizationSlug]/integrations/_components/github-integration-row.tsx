@@ -415,7 +415,7 @@ export function GitHubIntegrationRow({
           </Button>
         </Rows>
       ) : connected ? (
-        <Rows spacing="2u">
+        <Rows spacing="3u">
           <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             {installationSettingsUrl ? (
               <Button

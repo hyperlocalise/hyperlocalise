@@ -175,7 +175,7 @@ export function JobProviderDetailSectionView({
           borderRadius="medium"
           border="standard"
           background="muted"
-          padding="2.5u"
+          padding="2u"
         >
           <Row
             spacing="1.5u"
@@ -280,7 +280,7 @@ export function JobProviderDetailSectionView({
           borderRadius="medium"
           border="standard"
           background="muted"
-          padding="2.5u"
+          padding="2u"
         >
           <Row
             spacing="1.5u"
@@ -317,7 +317,7 @@ export function JobProviderDetailSectionView({
           borderRadius="medium"
           border="standard"
           background="muted"
-          padding="2.5u"
+          padding="2u"
         >
           <Title tagName="h2" typographyRole="card-title">
             <FormattedMessage {...messages.agentActionsHeading} />
@@ -358,7 +358,7 @@ export function JobProviderDetailSectionView({
         borderRadius="medium"
         border="standard"
         background="muted"
-        padding="2.5u"
+        padding="2u"
       >
         <Title tagName="h2" typographyRole="card-title">
           <FormattedMessage {...messages.agentActivityHeading} />

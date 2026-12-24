@@ -220,7 +220,7 @@ export function JobSourceFilesPanel({
       borderRadius="medium"
       border="standard"
       background="surface"
-      padding="2.5u"
+      padding="2u"
     >
       <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.sourceFilesHeading} />

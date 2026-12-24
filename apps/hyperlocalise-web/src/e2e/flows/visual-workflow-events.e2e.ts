@@ -24,14 +24,7 @@ import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenti
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
 
-import { organizationPath } from "../constants";
-import {
-  getE2ePage,
-  loginAsAdmin,
-  openPage,
-  useE2eBrowser,
-  waitForSettledPage,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { runCron } from "../helpers/cron";
 import { FILE_JOB_WORK, waitForFileJob } from "../helpers/file-job-fixture";
 import {
@@ -57,6 +50,7 @@ import {
   workflowDefinition,
   type WorkflowDefinition,
 } from "../helpers/visual-workflow-fixture";
+import { startFromTemplate } from "../helpers/workflow-template-fixture";
 
 const TEST_TIMEOUT_MS = 600_000;
 /** Goes on with waiting runs, among other work. */
@@ -131,20 +125,11 @@ describe("visual workflows that wait for something", () => {
         })
         .where(eq(schema.projects.id, project.projectId));
 
-      await openPage(
+      const id = await startFromTemplate(
         page,
-        organizationPath(project.organizationSlug, "/automations/create"),
-        "page-automations-create",
+        project,
+        createPageMessages.workflowTemplateAiTranslateTitle,
       );
-      await waitForSettledPage(page);
-      await page
-        .getByRole("button", {
-          name: uiText(createPageMessages.workflowTemplateAiTranslateTitle),
-          exact: true,
-        })
-        .click();
-      await page.waitForURL(/\/visual-workflows\/[0-9a-f-]{36}$/, { timeout: 60_000 });
-      const id = new URL(page.url()).pathname.split("/").at(-1)!;
 
       // The Slack steps have no channel, so the workflow cannot be published, here or by the API.
       await openWorkflowEditor(page, project.organizationSlug, id);

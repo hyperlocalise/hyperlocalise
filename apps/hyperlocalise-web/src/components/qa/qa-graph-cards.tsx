@@ -73,7 +73,7 @@ export type QaPart = { id: string; label: string; count: number; tone: MeterTone
 export function QaSplitBar({ parts }: { parts: readonly QaPart[] }) {
   const intl = useIntl();
   return (
-    <Rows spacing="1u">
+    <Rows spacing="2u">
       <Meter
         size="large"
         segments={parts.map((part) => ({ value: part.count, tone: part.tone }))}
@@ -113,7 +113,7 @@ export function QaTopBars({
     .slice(0, 3);
   const max = top[0]?.count ?? 1;
   return (
-    <Rows spacing="0.75u">
+    <Rows spacing="1u">
       {top.map((row) => (
         <Rows key={row.id} spacing="0.25u">
           <Row spacing="1u" alignX="spaceBetween">

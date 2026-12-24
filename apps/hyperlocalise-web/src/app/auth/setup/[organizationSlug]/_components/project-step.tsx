@@ -57,7 +57,7 @@ export const ProjectStep = observer(function ProjectStep() {
           void controller.createProject();
         }}
       >
-        <Box width="full" maxWidth="step" display="flex" flexDirection="column" spacing="2.5u">
+        <Box width="full" maxWidth="step" display="flex" flexDirection="column" spacing="3u">
           {store.projectRequestError ? (
             <Alert variant="destructive">
               <AlertDescription>{store.projectRequestError}</AlertDescription>

@@ -82,7 +82,7 @@ export function DocumentSuggestionBar({
         {progress ? (
           <>
             <Spinner size="sm" />
-            <Box tagName="span" paddingStart="0.75u" textNumeric="tabular">
+            <Box tagName="span" paddingStart="1u" textNumeric="tabular">
               {intl.formatMessage(messages.translateProgress, progress)}
             </Box>
             <Button size="xs" variant="ghost" shape="pill" onClick={onStop}>

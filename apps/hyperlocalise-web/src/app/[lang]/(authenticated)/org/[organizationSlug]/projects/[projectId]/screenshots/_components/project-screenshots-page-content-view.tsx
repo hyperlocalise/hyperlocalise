@@ -517,7 +517,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
             <Grid
               columns={{ base: 1, small: 2, extraLarge: 3 }}
               spacingX="2u"
-              spacingY="2.5u"
+              spacingY="2u"
               aria-busy="true"
             >
               {Array.from({ length: SKELETON_CARDS }, (_, index) => (
@@ -554,7 +554,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               role="list"
               columns={{ base: 1, small: 2, extraLarge: 3 }}
               spacingX="2u"
-              spacingY="2.5u"
+              spacingY="2u"
             >
               {screenshots.map((screenshot) => (
                 <ScreenshotCard
@@ -788,7 +788,7 @@ function ScreenshotCardSkeleton() {
       <CardPreview>
         <Skeleton shape="square" width="full" height="full" />
       </CardPreview>
-      <Box display="flex" flexDirection="column" spacing="0.75u" padding="1.5u">
+      <Box display="flex" flexDirection="column" spacing="1u" padding="1.5u">
         <CardRow kind="name">
           <Skeleton shape="tile" height={4} width="2/5" />
           <Skeleton shape="tile" size={5} />
@@ -1185,7 +1185,7 @@ function ScreenshotCard({
           />
         </div>
       </CardPreview>
-      <Box display="flex" flexDirection="column" spacing="0.75u" padding="1.5u">
+      <Box display="flex" flexDirection="column" spacing="1u" padding="1.5u">
         <CardRow kind="name">
           <Tooltip whenTruncated>
             <TooltipTrigger render={<Text lineClamp={1} size="small" weight="semibold" />}>
@@ -1272,7 +1272,7 @@ function ScreenshotCard({
                 render={
                   <Row
                     tagName="p"
-                    spacing="0.75u"
+                    spacing="1u"
                     pushToEnd
                     alignY="center"
                     textSize="xsmall"

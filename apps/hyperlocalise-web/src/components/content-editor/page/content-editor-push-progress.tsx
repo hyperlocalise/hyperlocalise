@@ -128,7 +128,7 @@ export function ContentEditorPushLocaleProgressRows({
       paddingTop="0.5u"
     >
       {locales.map((row) => (
-        <Row tagName="span" key={row.locale} spacing="0.75u" alignY="center" textTone="subtle">
+        <Row tagName="span" key={row.locale} spacing="1u" alignY="center" textTone="subtle">
           <Text tagName="span" flexSize="fixed" font="mono" size="inherit">
             {row.locale}
           </Text>

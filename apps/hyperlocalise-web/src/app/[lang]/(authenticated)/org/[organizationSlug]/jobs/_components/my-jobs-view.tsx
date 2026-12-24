@@ -763,7 +763,7 @@ function AvailableJobsCard({
               alignY="center"
               spacing="1.5u"
               paddingX="2u"
-              paddingY="1.25u"
+              paddingY="1u"
             >
               <Column alignY="center">
                 {detailHref

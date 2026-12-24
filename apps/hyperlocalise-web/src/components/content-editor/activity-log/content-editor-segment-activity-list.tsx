@@ -159,8 +159,8 @@ function RevisionChange({ before, after }: { before: string; after: string }) {
     return null;
   }
   return (
-    <Box paddingTop="0.75u">
-      <Box borderRadius="standard" background="faint" paddingX="1u" paddingY="0.75u">
+    <Box paddingTop="0.5u">
+      <Box borderRadius="standard" background="faint" paddingX="1u" paddingY="0.5u">
         <Text
           role="group"
           size="xsmall"
@@ -216,7 +216,7 @@ function ActivityEntry({
     : undefined;
 
   return (
-    <Box tagName="li" paddingY="1.25u" data-activity-kind={kind}>
+    <Box tagName="li" paddingY="1u" data-activity-kind={kind}>
       <Columns spacing="1u" alignY="start">
         <Column width="content">
           <IconTile tone={visual.iconTone} size="xs" shape="circle" align="text">
@@ -317,7 +317,7 @@ export function ContentEditorSegmentActivityList({
         >
           <Row
             tagName="p"
-            spacing="0.75u"
+            spacing="1u"
             alignY="center"
             textSize="small"
             textWeight="medium"

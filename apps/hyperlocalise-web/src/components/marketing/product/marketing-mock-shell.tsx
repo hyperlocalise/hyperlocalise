@@ -77,7 +77,12 @@ export function MarketingMockShell({
           )}
         />
       ) : null}
-      <div className="relative flex h-full items-center p-5 sm:p-7 lg:p-8">{visual}</div>
+      <div
+        data-slot="marketing-mock-visual"
+        className="relative flex h-full items-center p-5 sm:p-7 lg:p-8"
+      >
+        {visual}
+      </div>
     </div>
   );
 

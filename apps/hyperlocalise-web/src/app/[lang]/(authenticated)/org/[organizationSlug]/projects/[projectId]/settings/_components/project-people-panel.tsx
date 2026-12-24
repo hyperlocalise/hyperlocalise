@@ -576,7 +576,7 @@ export function ProjectAccessPeopleSection({
             {people.map((person) => (
               <TableRow key={person.workosUserId}>
                 <TableRowHeader weight="regular">
-                  <Row spacing="1.25u" alignY="center" width="auto" minWidth="0">
+                  <Row spacing="1u" alignY="center" width="auto" minWidth="0">
                     <Avatar size="md">
                       {person.avatarUrl ? (
                         <AvatarImage src={person.avatarUrl} alt={accessPersonName(person)} />

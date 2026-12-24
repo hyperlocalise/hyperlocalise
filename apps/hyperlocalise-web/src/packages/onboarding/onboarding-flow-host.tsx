@@ -282,7 +282,7 @@ function CoachMarkBody(props: StepFrameProps): ReactNode {
           </PopoverDescription>
         ) : null}
       </PopoverHeader>
-      <Row spacing="0.75u" alignX="end" alignY="center" width="auto">
+      <Row spacing="1u" alignX="end" alignY="center" width="auto">
         <OnboardingStepActions {...props} />
       </Row>
     </>

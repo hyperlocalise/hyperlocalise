@@ -144,14 +144,7 @@ function ConceptTermRow({
       <Badge variant="outline" size="sm">
         {canonicalizeLocale(term.locale) ?? term.locale}
       </Badge>
-      <Box
-        display="flex"
-        minWidth="0"
-        flexSize="grow"
-        flexWrap="wrap"
-        alignY="center"
-        spacing="0.75u"
-      >
+      <Box display="flex" minWidth="0" flexSize="grow" flexWrap="wrap" alignY="center" spacing="1u">
         <Column minWidth="6rem" alignY="center">
           <Text size="small" weight="medium" lineHeight="snug" breakBehavior="word" tone="content">
             {term.text}

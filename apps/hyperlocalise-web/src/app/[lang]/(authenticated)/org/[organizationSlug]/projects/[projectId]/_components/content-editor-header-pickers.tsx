@@ -241,7 +241,7 @@ export function ContentEditorFileTreePicker({
           ) : null}
 
           {showRepositorySelect && repositoryFullNames ? (
-            <Box display="flex" flexSize="fixed" flexDirection="column" spacing="0.75u">
+            <Box display="flex" flexSize="fixed" flexDirection="column" spacing="1u">
               <Text size="xxsmall" weight="medium" tone="subtle" capitalization="label">
                 <FormattedMessage {...contentEditorHeaderPickersMessages.repositoryDialogLabel} />
               </Text>

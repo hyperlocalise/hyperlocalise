@@ -659,7 +659,7 @@ const TrafficStep = observer(function TrafficStep({
   const intl = useIntl();
   const splitProblem = store.problemFor(null, ["split_total"]);
   return (
-    <Rows spacing="3u">
+    <Rows spacing="4u">
       <Rows spacing="2u">
         <HyperlabAudienceSelector
           organizationSlug={organizationSlug}

@@ -24,6 +24,7 @@ const meta = {
   argTypes: {
     width: { control: "number" },
     height: { control: "number" },
+    shape: { control: "inline-radio", options: ["block", "control"] },
     revealSrc: { control: false },
   },
   decorators: [
@@ -64,6 +65,11 @@ export const Portrait: Story = {
 /** Four by three while the size is not known. */
 export const UnknownDimensions: Story = {
   args: { width: undefined, height: undefined },
+};
+
+/** `shape="control"` matches the smaller corners of images in a gallery. */
+export const InGallery: Story = {
+  args: { shape: "control", progress: 45 },
 };
 
 const REVEAL_SAMPLE_SRC = "/images/vimal-s-GBg3jyGS-Ug-unsplash.jpg";

@@ -85,7 +85,7 @@ export function GlossaryProposalRejectPopover({
         <Row
           role="group"
           aria-label={intl.formatMessage(messages.rejectReasons)}
-          spacing="0.75u"
+          spacing="1u"
           wrap="wrap"
           constrainChildren={false}
           width="auto"

@@ -220,7 +220,7 @@ export function ContentEditorSegmentMaxLengthEditor({
     const shownLimit = showEditor ? (parsedDraft ?? maxLength) : maxLength;
     return (
       <Rows spacing={showEditor ? "1u" : "0"}>
-        <Row spacing="0.75u" alignY="center" minWidth="0">
+        <Row spacing="1u" alignY="center" minWidth="0">
           {characterCount != null ? (
             <ContentEditorCharacterMeter
               count={characterCount}
