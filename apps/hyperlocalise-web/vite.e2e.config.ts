@@ -85,6 +85,10 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/report-filters-quotes.e2e.ts",
   // Runs the same job, and job-change-events to open the task that waits for another.
   "src/e2e/flows/agency-project.e2e.ts",
+  // Runs the same job, and compares what people are paid with sums worked out by hand.
+  "src/e2e/flows/linguist-pay.e2e.ts",
+  // Runs the global job-change-events job, and counts the notices of a string sent back.
+  "src/e2e/flows/send-back.e2e.ts",
   // Runs the same job, and pauses the file translation workers.
   "src/e2e/flows/translation-job-numbers.e2e.ts",
 ];

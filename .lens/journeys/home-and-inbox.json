@@ -59,9 +59,7 @@
             {
               "id": "home.jobs.mine",
               "title": "My jobs puts the next task first",
-              "who": "Translator",
-              "missing": "Tests open My jobs to reach one task. None checks its sections, their order, the grouped rows or the button on a row.",
-              "ticket": "HL-2050"
+              "who": "Translator"
             },
             {
               "id": "home.jobs.panel",
