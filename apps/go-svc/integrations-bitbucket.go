@@ -6,20 +6,26 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/workos/workos-go/v11"
+	"golang.org/x/sync/errgroup"
 )
 
 const (
 	bitbucketPipesSlug          = "bitbucket"
 	bitbucketAPIOrigin          = "https://api.bitbucket.org"
-	bitbucketRepositoryPages    = 3
+	bitbucketListPages          = 3
+	bitbucketWorkspaceRequests  = 5
 	bitbucketUnavailableCode    = "bitbucket_unavailable"
 	bitbucketUnavailableMessage = "Bitbucket isn't available right now. Contact support if this continues."
 	// pipesEstablisherLeft is WorkOS's reason when the member who set up a shared connection left.
 	pipesEstablisherLeft = "establishing_member_membership_ended"
 )
+
+var errBitbucketRefused = errors.New("bitbucket refused the list")
 
 // bitbucketConnection is the workspace's one shared Bitbucket connection, as Integrations shows it.
 type bitbucketConnection struct {
@@ -146,60 +152,138 @@ func (api *pipesAPI) listBitbucketRepositories(r *http.Request, actor pipesActor
 	return map[string]any{"connected": true, "repositories": repositories}, http.StatusOK, nil
 }
 
+// fetchBitbucketRepositories reads each Bitbucket workspace of the connected account: Bitbucket has
+// no list across workspaces since April 2026.
 func (api *pipesAPI) fetchBitbucketRepositories(ctx context.Context, token string) ([]bitbucketRepository, error) {
-	query := url.Values{
-		"role":    {"member"},
-		"pagelen": {"100"},
-		"sort":    {"-updated_on"},
-		"fields":  {"next,values.uuid,values.full_name,values.name,values.mainbranch.name"},
+	workspaces, err := api.fetchBitbucketWorkspaces(ctx, token)
+	if err != nil {
+		return nil, err
 	}
-	next := bitbucketAPIOrigin + "/2.0/repositories?" + query.Encode()
-	repositories := []bitbucketRepository{}
-	for page := 0; next != "" && page < bitbucketRepositoryPages; page++ {
+	type listedRepository struct {
+		bitbucketRepository
+		updatedOn time.Time
+	}
+	listed := make([][]listedRepository, len(workspaces))
+	refused := make([]error, len(workspaces))
+	group, groupCtx := errgroup.WithContext(ctx)
+	group.SetLimit(bitbucketWorkspaceRequests)
+	for index, workspace := range workspaces {
+		group.Go(func() error {
+			query := url.Values{
+				"role":    {"member"},
+				"pagelen": {"100"},
+				"sort":    {"-updated_on"},
+				"fields":  {"next,values.uuid,values.full_name,values.mainbranch.name,values.updated_on"},
+			}
+			first := bitbucketAPIOrigin + "/2.0/repositories/" + url.PathEscape(workspace) + "?" + query.Encode()
+			err := api.fetchBitbucketPages(groupCtx, token, first, func(raw json.RawMessage) error {
+				var value struct {
+					UUID       string `json:"uuid"`
+					FullName   string `json:"full_name"`
+					UpdatedOn  string `json:"updated_on"`
+					MainBranch *struct {
+						Name string `json:"name"`
+					} `json:"mainbranch"`
+				}
+				if err := json.Unmarshal(raw, &value); err != nil {
+					return err
+				}
+				repository := bitbucketRepository{UUID: strings.TrimSpace(value.UUID), FullName: strings.TrimSpace(value.FullName)}
+				if repository.UUID == "" || repository.FullName == "" {
+					return nil
+				}
+				if value.MainBranch != nil {
+					if name := strings.TrimSpace(value.MainBranch.Name); name != "" {
+						repository.MainBranch = &name
+					}
+				}
+				// A date that can't be read sorts last.
+				updatedOn, _ := time.Parse(time.RFC3339, value.UpdatedOn)
+				listed[index] = append(listed[index], listedRepository{repository, updatedOn})
+				return nil
+			})
+			// A workspace can refuse the account, such as by its address. The others are still listed.
+			if errors.Is(err, errBitbucketRefused) {
+				refused[index] = err
+				return nil
+			}
+			return err
+		})
+	}
+	if err := group.Wait(); err != nil {
+		return nil, err
+	}
+	if len(workspaces) > 0 && !slices.Contains(refused, nil) {
+		return nil, refused[0]
+	}
+	all := slices.Concat(listed...)
+	slices.SortStableFunc(all, func(a, b listedRepository) int { return b.updatedOn.Compare(a.updatedOn) })
+	repositories := make([]bitbucketRepository, 0, len(all))
+	for _, repository := range all {
+		repositories = append(repositories, repository.bitbucketRepository)
+	}
+	return repositories, nil
+}
+
+// fetchBitbucketWorkspaces lists the slugs of the Bitbucket workspaces the token can reach.
+func (api *pipesAPI) fetchBitbucketWorkspaces(ctx context.Context, token string) ([]string, error) {
+	var workspaces []string
+	first := bitbucketAPIOrigin + "/2.0/user/workspaces?" + url.Values{"pagelen": {"100"}}.Encode()
+	err := api.fetchBitbucketPages(ctx, token, first, func(raw json.RawMessage) error {
+		var value struct {
+			Workspace struct {
+				Slug string `json:"slug"`
+			} `json:"workspace"`
+		}
+		if err := json.Unmarshal(raw, &value); err != nil {
+			return err
+		}
+		if slug := strings.TrimSpace(value.Workspace.Slug); slug != "" {
+			workspaces = append(workspaces, slug)
+		}
+		return nil
+	})
+	return workspaces, err
+}
+
+// fetchBitbucketPages reads a list from its first page, a few pages at most.
+func (api *pipesAPI) fetchBitbucketPages(ctx context.Context, token, first string, read func(json.RawMessage) error) error {
+	next := first
+	for page := 0; next != "" && page < bitbucketListPages; page++ {
 		target, err := url.Parse(next)
 		// The next link is followed only on the API's own origin, so the token never goes elsewhere.
 		if err != nil || target.Scheme+"://"+target.Host != bitbucketAPIOrigin {
-			return nil, errors.New("bitbucket gave a link to another host")
+			return errors.New("bitbucket gave a link to another host")
 		}
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		req.Header.Set("Authorization", "Bearer "+token)
 		req.Header.Set("Accept", "application/json")
 		status, _, body, err := api.sendIntegration(req)
 		if err != nil {
-			return nil, err
+			return err
+		}
+		if status == http.StatusForbidden || status == http.StatusNotFound {
+			return errBitbucketRefused
 		}
 		if status < 200 || status >= 300 {
-			return nil, errors.New("bitbucket refused the repository list")
+			return errors.New("bitbucket could not answer the list")
 		}
 		var result struct {
-			Next   string `json:"next"`
-			Values []struct {
-				UUID       string `json:"uuid"`
-				FullName   string `json:"full_name"`
-				MainBranch *struct {
-					Name string `json:"name"`
-				} `json:"mainbranch"`
-			} `json:"values"`
+			Next   string            `json:"next"`
+			Values []json.RawMessage `json:"values"`
 		}
 		if err := json.Unmarshal(body, &result); err != nil {
-			return nil, err
+			return err
 		}
 		for _, value := range result.Values {
-			repository := bitbucketRepository{UUID: strings.TrimSpace(value.UUID), FullName: strings.TrimSpace(value.FullName)}
-			if repository.UUID == "" || repository.FullName == "" {
-				continue
+			if err := read(value); err != nil {
+				return err
 			}
-			if value.MainBranch != nil {
-				if name := strings.TrimSpace(value.MainBranch.Name); name != "" {
-					repository.MainBranch = &name
-				}
-			}
-			repositories = append(repositories, repository)
 		}
 		next = strings.TrimSpace(result.Next)
 	}
-	return repositories, nil
+	return nil
 }

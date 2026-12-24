@@ -1,0 +1,167 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+/** What tests of a project's sync with a code host share, whichever host it is. */
+import { eq } from "drizzle-orm";
+import type { Locator, Page } from "playwright";
+import { expect, vi } from "vite-plus/test";
+
+import { projectContentSyncPanelMessages as syncMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-sync-panel.messages";
+import { db, schema } from "@/lib/database/client";
+
+import { e2eUrl, organizationPath } from "../constants";
+import { openPage } from "../fixtures/browser";
+import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { uiText } from "./ui-text";
+
+const UI_TIMEOUT = 30_000;
+/** Time for a sync to end. It waits up to two minutes for its files to be read. */
+const SYNC_WORK = { timeout: 180_000, interval: 1_000 };
+
+/** The folder a sync reads in the repository, and how a language names its file there. */
+export const REPOSITORY_FOLDER = "locales";
+export const PATH_TEMPLATE = "{{locale}}.json";
+
+/** Files by path. */
+export type RepositoryFiles = Record<string, string>;
+
+/** A sync run, as the app reports it. */
+export type SyncRun = {
+  id: string;
+  status: "running" | "succeeded" | "failed";
+  pulled: { uploaded: number; skipped: number; failed: number; unmatched: number } | null;
+  hiddenKeys: { path: string; keys: string[] }[];
+  written: number | null;
+  pushError: { code: string; message: string } | null;
+  pullRequestUrl: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+  trigger: "manual" | "scheduled" | "push";
+};
+
+/** A project that syncs with a code host, and the page of someone who may change it. */
+export type SyncWorld = { page: Page; project: NativeProjectFixture };
+
+/** Opens the Sync section of a project's settings. */
+export async function openSyncSettings(page: Page, project: NativeProjectFixture) {
+  await openPage(
+    page,
+    organizationPath(
+      project.organizationSlug,
+      `/projects/${project.projectId}/settings?section=sync`,
+    ),
+    "page-project-settings",
+  );
+}
+
+/** Sets up a project's sync with a repository in its settings, which stay open. */
+export async function setUpSync(
+  page: Page,
+  project: NativeProjectFixture,
+  { provider, repository }: { provider: "GitLab" | "Bitbucket"; repository: string },
+) {
+  await openSyncSettings(page, project);
+  await chooseOption(
+    page.getByRole("combobox", { name: uiText(syncMessages.providerLabel), exact: true }),
+    provider,
+  );
+  await chooseOption(
+    page.getByRole("combobox", { name: uiText(syncMessages.repositoryLabel), exact: true }),
+    repository,
+  );
+  await page
+    .getByRole("textbox", { name: uiText(syncMessages.providerFolderLabel), exact: true })
+    .fill(REPOSITORY_FOLDER);
+  await page
+    .getByRole("textbox", { name: uiText(syncMessages.pathTemplateLabel), exact: true })
+    .fill(PATH_TEMPLATE);
+  await saveSyncSettings(page);
+}
+
+/** Saves the open settings. Only a saved sync can be started. */
+export async function saveSyncSettings(page: Page) {
+  const save = page.getByRole("button", { name: uiText(syncMessages.save), exact: true });
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.request().method() === "PUT" && response.url().endsWith("/content-sync"),
+      { timeout: UI_TIMEOUT },
+    ),
+    save.click(),
+  ]);
+  await expect.poll(() => syncNowButton(page).isEnabled(), { timeout: UI_TIMEOUT }).toBe(true);
+}
+
+function syncNowButton(page: Page) {
+  return page.getByRole("button", { name: uiText(syncMessages.syncNow), exact: true });
+}
+
+/** Starts a sync with the button on the open settings page, and waits until it ends. */
+export async function syncNowInBrowser(page: Page, project: NativeProjectFixture) {
+  const earlier = await readSyncRuns(page, project);
+  await syncNowButton(page).click({ timeout: UI_TIMEOUT });
+  return waitForSync(page, project, earlier);
+}
+
+/** The newest run in the list on the open settings page. */
+export function newestSyncRun(page: Page): Locator {
+  return page
+    .getByRole("listitem")
+    .filter({ hasText: uiText(syncMessages.runManual) })
+    .first();
+}
+
+export function contentSyncUrl(project: NativeProjectFixture, path = "") {
+  return e2eUrl(
+    `/api/orgs/${project.organizationSlug}/projects/${project.projectId}/content-sync${path}`,
+  );
+}
+
+export async function readSyncRuns(page: Page, project: NativeProjectFixture): Promise<SyncRun[]> {
+  const response = await page.request.get(contentSyncUrl(project));
+  expect(response.status(), await response.text()).toBe(200);
+  return ((await response.json()) as { contentSync: { runs: SyncRun[] } }).contentSync.runs;
+}
+
+/** Waits until a run that is not one of the `earlier` ones ends. */
+export async function waitForSync(page: Page, project: NativeProjectFixture, earlier: SyncRun[]) {
+  const known = new Set(earlier.map(({ id }) => id));
+  return vi.waitFor(async () => {
+    const run = (await readSyncRuns(page, project)).find(({ id }) => !known.has(id));
+    expect(run, "a new sync run").toBeDefined();
+    expect(run!.status).not.toBe("running");
+    return run!;
+  }, SYNC_WORK);
+}
+
+/** Starts a sync as the signed-in person, without a page, and waits until it ends. */
+export async function runSync({ page, project }: SyncWorld): Promise<SyncRun> {
+  const earlier = await readSyncRuns(page, project);
+  const response = await page.request.post(contentSyncUrl(project, "/runs"));
+  expect(response.status(), await response.text()).toBe(202);
+  return waitForSync(page, project, earlier);
+}
+
+/** The strings of a project, by key, and whether each is hidden. */
+export async function readStrings(projectId: string) {
+  const keys = schema.projectTranslationKeys;
+  const rows = await db
+    .select({ key: keys.key, text: keys.sourceText, hidden: keys.isHidden })
+    .from(keys)
+    .where(eq(keys.projectId, projectId));
+  return Object.fromEntries(rows.map(({ key, ...string }) => [key, string]));
+}
+
+export async function chooseOption(combobox: Locator, name: string) {
+  await combobox.click({ timeout: UI_TIMEOUT });
+  await combobox.page().getByRole("option", { name, exact: true }).click({ timeout: UI_TIMEOUT });
+}
