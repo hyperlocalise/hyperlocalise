@@ -26,6 +26,7 @@ const COMMON_PROPS = [
   "collapsible",
   "collapsedSize",
   "withHandle",
+  "hideBelow",
 ];
 
 const meta = {
@@ -65,5 +66,28 @@ export const Default: Story = {
     await expect(handle).toHaveFocus();
     await userEvent.keyboard("{ArrowRight}");
     await expect(Number(handle.getAttribute("aria-valuenow"))).not.toBe(before);
+  },
+};
+
+/** `orientation="vertical"` stacks the panels, with a line to drag up and down. */
+export const Vertical: Story = {
+  args: { orientation: "vertical" },
+  render: (args) => (
+    <div className="h-64 max-w-2xl rounded-2xl border">
+      <ResizablePanelGroup {...args}>
+        <ResizablePanel defaultSize="60%" minSize="20%">
+          <Box padding="2u">Translation editor</Box>
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize="40%" minSize="20%">
+          <Box padding="2u">Preview</Box>
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const line = canvas.getByRole("separator").getBoundingClientRect();
+    await expect(line.height).toBe(1);
+    await expect(line.width).toBeGreaterThan(100);
   },
 };
