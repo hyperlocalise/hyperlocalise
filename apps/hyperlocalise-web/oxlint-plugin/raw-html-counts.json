@@ -75,7 +75,7 @@
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-keys.tsx": 2,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-library.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/hyperlab/_components/hyperlab-usage-ui.tsx": 2,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list.tsx": 2,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-message-list.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/human-approval-panel.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-issue-panel.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-list.tsx": 4,
