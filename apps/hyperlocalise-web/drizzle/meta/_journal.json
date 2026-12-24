@@ -2143,6 +2143,13 @@
       "when": 1798080964011,
       "tag": "0305_clear_variants_source_outdated",
       "breakpoints": true
+    },
+    {
+      "idx": 306,
+      "version": "7",
+      "when": 1798085084079,
+      "tag": "0306_sync_change_scopes",
+      "breakpoints": true
     }
   ]
 }

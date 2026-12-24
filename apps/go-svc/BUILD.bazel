@@ -589,6 +589,7 @@ go_integration_test(
         "harmonia-drain_test.go",
         "harmonia-gateway_test.go",
         "harmonia-mutator_test.go",
+        "harmonia-status_test.go",
         "hyperlab-lifecycle_test.go",
         "hyperlab-usage_test.go",
         "hyperlab_find_unit_test.go",

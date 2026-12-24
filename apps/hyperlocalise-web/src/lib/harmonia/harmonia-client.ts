@@ -13,7 +13,6 @@
 import { Connection, SessionMismatch, type SessionOptions } from "./connection";
 import { HARMONIA_PROTOCOL_VERSION } from "./codec";
 import type { ServerMessage } from "./gen/harmonia/v1/envelope_pb";
-import type { Comment, Key, SegmentLock, Translation } from "./gen/harmonia/v1/entities_pb";
 import { ErrorCode, type Error as ProtocolError } from "./gen/harmonia/v1/error_pb";
 import type { Rejected } from "./gen/harmonia/v1/mutation_pb";
 import type { Peer } from "./gen/harmonia/v1/presence_pb";
@@ -23,12 +22,15 @@ import {
   applyRecord,
   confirmedVersion,
   emptyCache,
+  isStored,
   overlay,
   pendingEdit,
   scopeKey,
   settleQueue,
   upsert,
   type Cache,
+  type CacheKind,
+  type CacheRows,
   type EditContext,
   type EditIntent,
   type Outcome,
@@ -48,16 +50,14 @@ import {
  */
 export type ScopeStatus = "connecting" | "live" | "unavailable" | "denied";
 
+/**
+ * A scope's rows by id; translations (`rows`) and segment locks by key id. Unsent edits are on top.
+ * A scope of one kind leaves the maps of the others empty.
+ */
 export type ScopeView = {
   status: ScopeStatus;
-  /** Translations by key id, with unsent edits on top. */
-  rows: ReadonlyMap<string, Translation>;
-  keys: ReadonlyMap<string, Key>;
-  comments: ReadonlyMap<string, Comment>;
-  /** Segment locks by key id. */
-  locks: ReadonlyMap<string, SegmentLock>;
   pending: readonly Pending[];
-};
+} & { [K in CacheKind]: ReadonlyMap<string, CacheRows[K]> };
 type Listener = (view: ScopeView) => void;
 
 /** Someone else in a scope, once for each page they have open. */
@@ -261,7 +261,9 @@ export class HarmoniaClient {
     const key = scopeKey(scope);
     const current = this.subscriptions.get(key);
     if (current) return current;
-    const cache = await this.options.replica.load(this.options.owner, scope);
+    const cache = isStored(scope)
+      ? await this.options.replica.load(this.options.owner, scope)
+      : emptyCache();
     if (this.closed) throw new Error("Harmonia closed");
     const sub: Subscription = {
       scope,
@@ -281,6 +283,8 @@ export class HarmoniaClient {
 
   private request(sub: Subscription) {
     if (sub.refused) return;
+    // A scope that is not stored is a live signal, which the server cannot give over HTTP.
+    if (this.connection?.isHttp && !isStored(sub.scope)) return;
     sub.snapshot = emptyCache();
     this.connection?.send({
       case: "subscribe",
@@ -373,12 +377,16 @@ export class HarmoniaClient {
     const rows = new Map(sub.cache.rows);
     const comments = new Map(sub.cache.comments);
     for (const edit of pending) overlay({ rows, comments }, edit, this.options.owner);
+    const { keys, locks, jobs, scans, imports } = sub.cache;
     const view: ScopeView = {
       status: this.status(sub),
       rows,
-      keys: new Map(sub.cache.keys),
+      keys: new Map(keys),
       comments,
-      locks: new Map(sub.cache.locks),
+      locks: new Map(locks),
+      jobs: new Map(jobs),
+      scans: new Map(scans),
+      imports: new Map(imports),
       pending,
     };
     for (const listener of sub.listeners) {
@@ -415,8 +423,8 @@ export class HarmoniaClient {
     void this.serial(async () => {
       if (!active) return;
       if (this.closed) {
-        const { rows, keys, comments, locks } = emptyCache();
-        notify({ status: "unavailable", rows, keys, comments, locks, pending: [] });
+        const { cursor: _none, ...rows } = emptyCache();
+        notify({ status: "unavailable", ...rows, pending: [] });
         return;
       }
       this.queue ??= await this.options.replica.queue(this.options.owner);
@@ -697,7 +705,7 @@ export class HarmoniaClient {
    * the cursor they are from.
    */
   private async saveRows({ scope, cache }: Subscription) {
-    if (this.closed) return;
+    if (this.closed || !isStored(scope)) return;
     await this.options.replica.store(this.options.owner, scope, cache).catch(this.options.onError);
   }
 }

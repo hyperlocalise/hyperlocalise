@@ -95,6 +95,9 @@ function view(input: {
     locks: new Map(
       (input.locked ?? []).map((keyId) => [keyId, create(SegmentLockSchema, { keyId })]),
     ),
+    jobs: new Map(),
+    scans: new Map(),
+    imports: new Map(),
     pending: [],
   };
 }
@@ -224,6 +227,7 @@ describe("ContentEditorLiveSync", () => {
         owner: { userId: "me", organizationId: "org" },
         userName: "Me",
         setFocus,
+        subscribeToStatus: () => () => {},
         edit,
         dismiss,
         watchEdits: (listener) => {

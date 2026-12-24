@@ -45,15 +45,22 @@ func (g *Gateway) ServePull(w http.ResponseWriter, r *http.Request) {
 		writePull(w, format, http.StatusBadRequest, errorMessage(0, failure))
 		return
 	}
-	if err := validateScope(subscribe.GetScope()); err != nil {
+	scope := subscribe.GetScope()
+	source, err := g.source(scope)
+	if err != nil {
 		failure := subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, err.Error(), false, id)
 		writePull(w, format, http.StatusBadRequest, errorMessage(0, failure))
 		return
 	}
-	scope := subscribe.GetScope()
 	identifyScope(ctx, id, scope)
+	if source.Watch != nil {
+		failure := subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "this scope needs a WebSocket", true, id)
+		servicelog.NoteContext(ctx, "code", errorCode(failure))
+		writePull(w, format, statusFor(failure), errorMessage(0, failure))
+		return
+	}
 	authCtx, cancel := context.WithTimeout(ctx, authTimeout)
-	err := g.cfg.Authorizer.Authorize(authCtx, identity, scope)
+	err = source.Authorizer.Authorize(authCtx, identity, scope)
 	cancel()
 	if err != nil {
 		failure := accessError(err, id)
@@ -68,11 +75,11 @@ func (g *Gateway) ServePull(w http.ResponseWriter, r *http.Request) {
 	var messages []*harmoniav1.ServerMessage
 	if subscribe.GetCursor() == "" {
 		servicelog.NoteContext(ctx, "mode", "snapshot")
-		messages, failure = g.pullSnapshot(ctx, id, scope)
+		messages, failure = g.pullSnapshot(ctx, id, source, scope)
 	} else {
 		servicelog.NoteContext(ctx, "mode", "resume")
 		wait := min(time.Duration(request.GetWaitSeconds())*time.Second, g.cfg.MaxPullWait)
-		messages, failure = g.pullDeltas(ctx, id, scope, subscribe.GetCursor(), wait)
+		messages, failure = g.pullDeltas(ctx, id, source, scope, subscribe.GetCursor(), wait)
 	}
 	for _, message := range messages {
 		if reset := message.GetReset_(); reset != nil {
@@ -91,9 +98,9 @@ func (g *Gateway) ServePull(w http.ResponseWriter, r *http.Request) {
 	writePull(w, format, http.StatusOK, messages...)
 }
 
-func (g *Gateway) pullSnapshot(ctx context.Context, id string, scope *harmoniav1.Scope) ([]*harmoniav1.ServerMessage, *harmoniav1.Error) {
+func (g *Gateway) pullSnapshot(ctx context.Context, id string, source ScopeSource, scope *harmoniav1.Scope) ([]*harmoniav1.ServerMessage, *harmoniav1.Error) {
 	var messages []*harmoniav1.ServerMessage
-	snapshot, err := g.cfg.Store.Snapshot(ctx, scope, g.cfg.SnapshotPageSize, func(records []*harmoniav1.Record) error {
+	snapshot, err := source.Store.Snapshot(ctx, scope, g.cfg.SnapshotPageSize, func(records []*harmoniav1.Record) error {
 		messages = append(messages, snapshotMessage(0, &harmoniav1.Snapshot{SubscriptionId: id, Records: records}))
 		return nil
 	})
@@ -122,14 +129,14 @@ func (g *Gateway) pullSnapshot(ctx context.Context, id string, scope *harmoniav1
 
 // pullDeltas returns the changes after cursor. When there are none it waits up to wait for
 // some, then returns an empty Delta that carries the newest cursor.
-func (g *Gateway) pullDeltas(ctx context.Context, id string, scope *harmoniav1.Scope, cursor string, wait time.Duration) ([]*harmoniav1.ServerMessage, *harmoniav1.Error) {
+func (g *Gateway) pullDeltas(ctx context.Context, id string, source ScopeSource, scope *harmoniav1.Scope, cursor string, wait time.Duration) ([]*harmoniav1.ServerMessage, *harmoniav1.Error) {
 	snapshot, reason := g.decodeClientCursor(cursor)
 	if reason != harmoniav1.ResetReason_RESET_REASON_UNSPECIFIED {
 		return []*harmoniav1.ServerMessage{resetMessage(0, id, reason)}, nil
 	}
 	feedCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	feed, err := g.cfg.Feed.Subscribe(feedCtx, scope.GetOrganizationId(), scope.GetProjectId(), snapshot)
+	feed, err := g.follow(feedCtx, source, scope, snapshot)
 	if err != nil {
 		if reason := feedResetReason(err); reason != harmoniav1.ResetReason_RESET_REASON_UNSPECIFIED {
 			return []*harmoniav1.ServerMessage{resetMessage(0, id, reason)}, nil
@@ -166,7 +173,7 @@ func (g *Gateway) pullDeltas(ctx context.Context, id string, scope *harmoniav1.S
 				}
 				return nil, subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "could not follow changes", true, id)
 			}
-			message, reset, err := g.delta(ctx, id, scope, batch)
+			message, reset, err := g.delta(ctx, id, source, scope, batch)
 			if err != nil {
 				g.log.WarnContext(ctx, "harmonia_delta_failed", withError(nil, err)...)
 				return nil, subscriptionError(harmoniav1.ErrorCode_ERROR_CODE_UNAVAILABLE, "could not read changes", true, id)

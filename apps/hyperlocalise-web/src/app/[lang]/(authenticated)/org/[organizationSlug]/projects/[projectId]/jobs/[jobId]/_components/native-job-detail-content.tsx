@@ -19,6 +19,7 @@ import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { modelPickerMessages } from "@/packages/choosing-models/model-picker.messages";
 import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -195,6 +196,10 @@ class OpenQueriesBlockMarkDoneError extends Error {
   }
 }
 
+/** Whether the job's agent is at work, so that its page has something to wait for. */
+const isAtWork = (job: JobDetailRecord | undefined) =>
+  job !== undefined && hasJobActivityFeed(job) && isJobStatusActive(job.status);
+
 export function NativeJobDetailContent({
   jobId,
   organizationSlug,
@@ -247,6 +252,7 @@ export function NativeJobDetailContent({
   const myJobsHref = `/org/${organizationSlug}/my-jobs`;
   const jobQueryKey = ["job", organizationSlug, projectId, jobId] as const;
 
+  const [isJobLive, setIsJobLive] = useState(false);
   const jobQuery = useQuery({
     queryKey: jobQueryKey,
     queryFn: async () => {
@@ -281,12 +287,18 @@ export function NativeJobDetailContent({
       }
       return body.job;
     },
-    refetchInterval: (query) => {
-      const current = query.state.data;
-      return current && hasJobActivityFeed(current) && isJobStatusActive(current.status)
-        ? JOB_ACTIVITY_POLL_INTERVAL_MS
-        : false;
-    },
+    refetchInterval: (query) =>
+      isAtWork(query.state.data)
+        ? livePollInterval(isJobLive, query, JOB_ACTIVITY_POLL_INTERVAL_MS)
+        : false,
+  });
+  useProjectStatusChanges({
+    projectId,
+    kind: "jobs",
+    ids: [jobId],
+    enabled: isAtWork(jobQuery.data),
+    onChange: () => void queryClient.invalidateQueries({ queryKey: jobQueryKey }),
+    onLive: setIsJobLive,
   });
 
   const retryJob = useMutation({
@@ -490,7 +502,11 @@ export function NativeJobDetailContent({
   const job = jobQuery.data;
   const layout = job ? jobDetailTaskLayoutFromRecord(job, intl) : null;
   const hasActivity = Boolean(job && !taskOwnerOnly && hasJobActivityFeed(job));
-  const activity = useJobActivity({ organizationSlug, job: job && hasActivity ? job : null });
+  const activity = useJobActivity({
+    organizationSlug,
+    projectId,
+    job: job && hasActivity ? job : null,
+  });
   const showAgentPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
   const claimTask = useMutation({
     mutationFn: async (action: "claim" | "release") => {

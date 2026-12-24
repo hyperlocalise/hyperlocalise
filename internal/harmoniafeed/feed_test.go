@@ -67,7 +67,7 @@ func (f fixture) feed(t *testing.T, cfg Config) *Feed {
 
 func (f fixture) subscribe(t *testing.T, feed *Feed, cursor string) *Subscription {
 	t.Helper()
-	sub, err := feed.Subscribe(t.Context(), f.OrganizationID, f.ProjectID, cursor)
+	sub, err := feed.Subscribe(t.Context(), Filter{OrganizationID: f.OrganizationID, ProjectID: f.ProjectID}, cursor)
 	require.NoError(t, err)
 	return sub
 }
@@ -259,7 +259,7 @@ func TestSubscribeRejectsInvalidCursor(t *testing.T) {
 	f := newFixture(t)
 	feed := New(Config{Pool: f.Pool})
 	for _, cursor := range []string{"", "not-a-snapshot", "10:5:"} {
-		_, err := feed.Subscribe(t.Context(), f.OrganizationID, f.ProjectID, cursor)
+		_, err := feed.Subscribe(t.Context(), Filter{OrganizationID: f.OrganizationID, ProjectID: f.ProjectID}, cursor)
 		require.ErrorIs(t, err, ErrInvalidCursor, cursor)
 	}
 }
@@ -283,15 +283,69 @@ func TestSubscriptionEndsWhenFeedStops(t *testing.T) {
 }
 
 func TestRoute(t *testing.T) {
-	sub := &Subscription{organizationID: "org-a", projectID: "p1"}
+	sub := &Subscription{filter: Filter{OrganizationID: "org-a", ProjectID: "p1", Topics: []string{"glossary:1"}}}
 	changes := []Change{
 		{Seq: 1, OrganizationID: "org-a", ProjectID: "p1"},
 		{Seq: 2, OrganizationID: "org-a", ProjectID: "p2"},
 		{Seq: 3, OrganizationID: "org-a", Kind: KindReset},
 		{Seq: 4, OrganizationID: "org-b", Kind: KindReset},
+		{Seq: 5, OrganizationID: "org-a", Topic: "glossary:1"},
+		{Seq: 6, OrganizationID: "org-a", Topic: "glossary:2"},
+		{Seq: 7, OrganizationID: "org-b", Topic: "glossary:1"},
+		{Seq: 8, OrganizationID: "org-a", Topic: "glossary:2", Kind: KindReset},
 	}
-	routed := route(changes, sub)
-	require.Len(t, routed, 2)
-	require.Equal(t, int64(1), routed[0].Seq)
-	require.Equal(t, int64(3), routed[1].Seq)
+	var routed []int64
+	for _, c := range route(changes, sub) {
+		routed = append(routed, c.Seq)
+	}
+	require.Equal(t, []int64{1, 3, 5}, routed)
+}
+
+func TestScopesNamesEachOnce(t *testing.T) {
+	projects, organizations, topics := scopes([]*Subscription{
+		{filter: Filter{OrganizationID: "org-a", ProjectID: "p1"}},
+		{filter: Filter{OrganizationID: "org-a", ProjectID: "p1", Topics: []string{"glossary:1"}}},
+		{filter: Filter{OrganizationID: "org-a", Topics: []string{"glossary:1", "glossary:2"}}},
+	})
+	require.Equal(t, []string{"p1"}, projects)
+	require.Equal(t, []string{"org-a"}, organizations)
+	require.Equal(t, []string{"glossary:1", "glossary:2"}, topics)
+
+	_, _, topics = scopes([]*Subscription{{filter: Filter{OrganizationID: "org-a", ProjectID: "p1"}}})
+	require.NotNil(t, topics, "Postgres would read nil as null")
+}
+
+func TestSubscribeNeedsSomethingToFollow(t *testing.T) {
+	_, err := New(Config{}).Subscribe(t.Context(), Filter{OrganizationID: "org-a"}, "10:10:")
+	require.ErrorContains(t, err, "project or topics")
+}
+
+// A change outside any project reaches those who follow its topic, and nobody else.
+func TestTopicChangesReachTheirFollowers(t *testing.T) {
+	f := newFixture(t)
+	feed := f.feed(t, Config{PollInterval: 20 * time.Millisecond})
+	cursor := f.cursor(t)
+	follower, err := feed.Subscribe(t.Context(), Filter{
+		OrganizationID: f.OrganizationID, ProjectID: f.ProjectID, Topics: []string{"glossary:1"},
+	}, cursor)
+	require.NoError(t, err)
+	other := f.subscribe(t, feed, cursor)
+	joined(t, follower)
+	joined(t, other)
+
+	_, err = f.Pool.Exec(t.Context(), `INSERT INTO sync_changes (organization_id, topic, entity_kind, reset_family)
+		VALUES ($1, 'glossary:1', 'reset', 'glossary')`, f.OrganizationID)
+	require.NoError(t, err)
+	f.setText(t, "Salut")
+
+	var topics []string
+	for len(topics) < 2 {
+		for _, c := range next(t, follower, 5*time.Second).Changes {
+			topics = append(topics, c.Topic+"/"+string(c.ResetFamily))
+		}
+	}
+	require.Equal(t, []string{"glossary:1/glossary", "/editor"}, topics)
+	batch := next(t, other, 5*time.Second)
+	require.Len(t, batch.Changes, 1)
+	require.Equal(t, KindTranslation, batch.Changes[0].Kind)
 }

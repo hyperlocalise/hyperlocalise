@@ -108,13 +108,14 @@ type Store interface {
 	// pageSize records.
 	Snapshot(ctx context.Context, scope *harmoniav1.Scope, pageSize int, emit func([]*harmoniav1.Record) error) (string, error)
 	// Changes turns feed changes of the scope's project into the scope's changes, in order. The
-	// gateway has already handled reset markers and dropped changes for other locales.
+	// gateway has already handled reset markers and dropped changes of other kinds and, for a file,
+	// other branches and locales.
 	Changes(ctx context.Context, scope *harmoniav1.Scope, changes []harmoniafeed.Change) ([]*harmoniav1.Change, error)
 }
 
 // Feed is the feed reader (harmoniafeed.Feed, through FromFeed).
 type Feed interface {
-	Subscribe(ctx context.Context, organizationID, projectID, cursor string) (FeedSubscription, error)
+	Subscribe(ctx context.Context, filter harmoniafeed.Filter, cursor string) (FeedSubscription, error)
 }
 
 // FeedSubscription is a harmoniafeed.Subscription.
@@ -129,8 +130,8 @@ func FromFeed(feed *harmoniafeed.Feed) Feed { return feedAdapter{feed} }
 
 type feedAdapter struct{ feed *harmoniafeed.Feed }
 
-func (a feedAdapter) Subscribe(ctx context.Context, organizationID, projectID, cursor string) (FeedSubscription, error) {
-	sub, err := a.feed.Subscribe(ctx, organizationID, projectID, cursor)
+func (a feedAdapter) Subscribe(ctx context.Context, filter harmoniafeed.Filter, cursor string) (FeedSubscription, error) {
+	sub, err := a.feed.Subscribe(ctx, filter, cursor)
 	if err != nil {
 		return nil, err
 	}
@@ -168,12 +169,16 @@ type People interface {
 // Config configures a Gateway. Presence needs People. Authenticator, Authorizer, Store, Feed and Epoch are required.
 type Config struct {
 	Authenticator Authenticator
-	Authorizer    Authorizer
-	Store         Store
-	Feed          Feed
-	Mutator       Mutator
-	Presence      Presence
-	People        People
+	// Authorizer and Store serve the file scopes.
+	Authorizer Authorizer
+	Store      Store
+	// Scopes serves the other kinds of scope. A kind without a source is refused, and its clients
+	// read over REST.
+	Scopes   map[harmoniav1.ScopeKind]ScopeSource
+	Feed     Feed
+	Mutator  Mutator
+	Presence Presence
+	People   People
 	// Epoch names the database's transaction id history. Change it after a restore or a
 	// replication cutover, so clients holding older cursors re-snapshot.
 	Epoch         string
@@ -212,8 +217,9 @@ type Config struct {
 // Gateway serves Harmonia clients. Mount ServeWebSocket, ServePull and ServePush, and call
 // Drain before the process exits: http.Server.Shutdown does not close hijacked connections.
 type Gateway struct {
-	cfg Config
-	log *slog.Logger
+	cfg     Config
+	log     *slog.Logger
+	sources map[harmoniav1.ScopeKind]ScopeSource
 
 	mu            sync.Mutex
 	closing       bool
@@ -233,6 +239,10 @@ type Gateway struct {
 func New(cfg Config) (*Gateway, error) {
 	if cfg.Authenticator == nil || cfg.Authorizer == nil || cfg.Store == nil || cfg.Feed == nil {
 		return nil, errors.New("harmoniagateway: authenticator, authorizer, store and feed are required")
+	}
+	sources, err := scopeSources(cfg)
+	if err != nil {
+		return nil, err
 	}
 	if cfg.Presence != nil && cfg.People == nil {
 		return nil, errors.New("harmoniagateway: presence needs people")
@@ -270,6 +280,7 @@ func New(cfg Config) (*Gateway, error) {
 	g := &Gateway{
 		cfg:           cfg,
 		log:           cfg.Logger,
+		sources:       sources,
 		draining:      make(chan struct{}),
 		connections:   map[*connection]struct{}{},
 		perUser:       map[string]int{},
@@ -389,34 +400,6 @@ func (g *Gateway) releaseOrganization(organizationID string) {
 }
 
 // validateScope checks that a scope names one file in one locale.
-func validateScope(scope *harmoniav1.Scope) error {
-	if scope == nil {
-		return errors.New("scope is required")
-	}
-	fields := []struct{ name, value string }{
-		{"organization_id", scope.GetOrganizationId()},
-		{"project_id", scope.GetProjectId()},
-		{"branch", scope.GetBranch()},
-		{"file_id", scope.GetFileId()},
-		{"locale", scope.GetLocale()},
-	}
-	for _, field := range fields {
-		if field.value == "" {
-			return fmt.Errorf("scope.%s is required", field.name)
-		}
-		if len(field.value) > maxScopeFieldLength {
-			return fmt.Errorf("scope.%s is too long", field.name)
-		}
-	}
-	return nil
-}
-
-// presenceScope is the Valkey presence key for a scope. Braces would break the key's hash tag.
-func presenceScope(scope *harmoniav1.Scope) string {
-	return fmt.Sprintf("%s/%s/%s/%s/%s", scope.GetOrganizationId(), scope.GetProjectId(),
-		scope.GetBranch(), scope.GetFileId(), scope.GetLocale())
-}
-
 func protoError(code harmoniav1.ErrorCode, message string, retryable bool) *harmoniav1.Error {
 	return &harmoniav1.Error{Code: code, Message: message, Retryable: retryable}
 }
@@ -462,28 +445,4 @@ func feedResetReason(err error) harmoniav1.ResetReason {
 	default:
 		return harmoniav1.ResetReason_RESET_REASON_UNSPECIFIED
 	}
-}
-
-// splitBatch takes a batch apart for one scope: the changes that may concern it, and whether a
-// reset marker covers it. Locale-bound changes for other locales and keys of other branches are
-// dropped here; the Store decides the rest.
-func splitBatch(scope *harmoniav1.Scope, changes []harmoniafeed.Change) ([]harmoniafeed.Change, bool) {
-	var out []harmoniafeed.Change
-	for _, c := range changes {
-		switch c.Kind {
-		case harmoniafeed.KindReset:
-			if c.Branch == "" || c.Branch == scope.GetBranch() {
-				return nil, true
-			}
-		case harmoniafeed.KindTranslationKey:
-			if c.Branch == "" || c.Branch == scope.GetBranch() {
-				out = append(out, c)
-			}
-		case harmoniafeed.KindTranslation, harmoniafeed.KindTranslationComment, harmoniafeed.KindSegmentLock:
-			if c.Locale == scope.GetLocale() {
-				out = append(out, c)
-			}
-		}
-	}
-	return out, false
 }

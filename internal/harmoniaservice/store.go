@@ -83,21 +83,31 @@ func scopeArgs(scope *harmoniav1.Scope) []any {
 	return []any{scope.GetOrganizationId(), scope.GetProjectId(), scope.GetFileId(), scope.GetBranch(), scope.GetLocale()}
 }
 
+// beginSnapshot starts the transaction a snapshot is read in. The rows and the cursor come from one
+// database snapshot, so the feed continues exactly where the rows end (harmoniafeed.Feed.Subscribe).
+func beginSnapshot(ctx context.Context, pool contenteditor.Pool) (pgx.Tx, string, error) {
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	var cursor string
+	_, err = tx.Exec(ctx, `set transaction isolation level repeatable read, read only`)
+	if err == nil {
+		err = tx.QueryRow(ctx, `select pg_current_snapshot()::text`).Scan(&cursor)
+	}
+	if err != nil {
+		_ = tx.Rollback(context.WithoutCancel(ctx))
+		return nil, "", err
+	}
+	return tx, cursor, nil
+}
+
 func (s Store) Snapshot(ctx context.Context, scope *harmoniav1.Scope, pageSize int, emit func([]*harmoniav1.Record) error) (string, error) {
-	tx, err := s.Pool.Begin(ctx)
+	tx, cursor, err := beginSnapshot(ctx, s.Pool)
 	if err != nil {
 		return "", err
 	}
 	defer func() { _ = tx.Rollback(context.WithoutCancel(ctx)) }()
-	// The rows and the cursor come from one snapshot, so the feed continues exactly where the
-	// snapshot ends (harmoniafeed.Feed.Subscribe).
-	if _, err := tx.Exec(ctx, `set transaction isolation level repeatable read, read only`); err != nil {
-		return "", err
-	}
-	var cursor string
-	if err := tx.QueryRow(ctx, `select pg_current_snapshot()::text`).Scan(&cursor); err != nil {
-		return "", err
-	}
 	page := make([]*harmoniav1.Record, 0, pageSize)
 	args := scopeArgs(scope)
 	for _, query := range scopeQueries {
@@ -321,6 +331,12 @@ func recordID(record *harmoniav1.Record) string {
 		return entity.Comment.GetId()
 	case *harmoniav1.Record_SegmentLock:
 		return entity.SegmentLock.GetId()
+	case *harmoniav1.Record_JobStatus:
+		return entity.JobStatus.GetId()
+	case *harmoniav1.Record_QaScanStatus:
+		return entity.QaScanStatus.GetId()
+	case *harmoniav1.Record_SourceImportStatus:
+		return entity.SourceImportStatus.GetId()
 	default:
 		return ""
 	}
@@ -343,6 +359,12 @@ func entityKind(kind harmoniafeed.EntityKind) harmoniav1.EntityKind {
 		return harmoniav1.EntityKind_ENTITY_KIND_COMMENT
 	case harmoniafeed.KindSegmentLock:
 		return harmoniav1.EntityKind_ENTITY_KIND_SEGMENT_LOCK
+	case kindJob:
+		return harmoniav1.EntityKind_ENTITY_KIND_JOB_STATUS
+	case kindQARun:
+		return harmoniav1.EntityKind_ENTITY_KIND_QA_SCAN_STATUS
+	case kindSourceImport:
+		return harmoniav1.EntityKind_ENTITY_KIND_SOURCE_IMPORT_STATUS
 	default:
 		return harmoniav1.EntityKind_ENTITY_KIND_UNSPECIFIED
 	}
