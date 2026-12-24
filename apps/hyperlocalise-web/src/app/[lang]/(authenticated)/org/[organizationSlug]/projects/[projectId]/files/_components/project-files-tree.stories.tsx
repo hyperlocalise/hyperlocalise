@@ -109,3 +109,19 @@ export const SearchWithNoMatch: Story = {
     await waitFor(() => expect(searchInput).toBeVisible());
   },
 };
+
+/** A file's row says what was just done to it, for two seconds. */
+export const FileJustSaved: Story = {
+  args: {
+    doneLabelAt: (sourcePath) => (sourcePath === "marketing/pricing.json" ? "Saved" : null),
+  },
+  play: async ({ canvasElement }) => {
+    await waitFor(() => {
+      const row = canvasElement
+        .querySelector("file-tree-container")
+        ?.shadowRoot?.querySelector('[data-item-path="marketing/pricing.json"]');
+      void expect(row).toHaveTextContent("Saved");
+      void expect(row?.querySelector('use[href$="file-tree-custom-done"]')).toBeTruthy();
+    });
+  },
+};

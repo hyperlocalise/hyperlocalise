@@ -16,7 +16,6 @@ import { useState, type ReactNode } from "react";
 import { ClockIcon, FileTextIcon, PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -141,12 +140,15 @@ export function UseTranslationAsSourceDialog({
   organizationSlug,
   projectId,
   sourcePath,
+  onSent,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   organizationSlug: string;
   projectId: string;
   sourcePath: string;
+  /** Called once the other project has the file. */
+  onSent?: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -267,12 +269,12 @@ export function UseTranslationAsSourceDialog({
     },
     // The chosen project's file is read again after any send, so the notice stays true.
     onSettled: () => queryClient.invalidateQueries({ queryKey: destinationFileQueryKey }),
-    onSuccess: (target) => {
+    onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: translationAsSourceSendsQueryKey(organizationSlug, projectId),
       });
-      toast.success(intl.formatMessage(messages.sendSuccess, { project: target.name }));
       onOpenChange(false);
+      onSent?.();
     },
   });
 

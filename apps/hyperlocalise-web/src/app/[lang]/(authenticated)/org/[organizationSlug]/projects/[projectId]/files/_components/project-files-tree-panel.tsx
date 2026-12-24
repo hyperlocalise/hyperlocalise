@@ -24,6 +24,7 @@ import type {
 } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
@@ -250,6 +251,7 @@ function ProjectFilesTreeBody({
   fileSends,
   fileReceipts,
   canUploadSources,
+  doneLabelAt,
 }: {
   projectId: string;
   files: ProjectFileRecord[];
@@ -261,6 +263,7 @@ function ProjectFilesTreeBody({
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
   canUploadSources: boolean;
+  doneLabelAt?: (sourcePath: string) => string | null;
 }) {
   const projectCapabilities = getProjectWorkspaceCapabilities({ projectId });
   const isProviderProject = projectCapabilities.isProviderProject;
@@ -303,6 +306,7 @@ function ProjectFilesTreeBody({
           fileActions={fileActions}
           fileSends={fileSends}
           fileReceipts={fileReceipts}
+          doneLabelAt={doneLabelAt}
         />
       </Box>
     </Box>
@@ -321,6 +325,7 @@ function ProjectFilesTreeQueryResult({
   fileSends,
   fileReceipts,
   canUploadSources,
+  doneLabelAt,
 }: {
   error: unknown;
   projectId: string;
@@ -333,6 +338,7 @@ function ProjectFilesTreeQueryResult({
   fileSends?: ProjectFilesTreeFileSends;
   fileReceipts?: ProjectFilesTreeFileReceipts;
   canUploadSources: boolean;
+  doneLabelAt?: (sourcePath: string) => string | null;
 }) {
   if (error) {
     throw error;
@@ -350,6 +356,7 @@ function ProjectFilesTreeQueryResult({
       fileSends={fileSends}
       fileReceipts={fileReceipts}
       canUploadSources={canUploadSources}
+      doneLabelAt={doneLabelAt}
     />
   );
 }
@@ -366,6 +373,9 @@ export function ProjectFilesTreePanel({
   fileActions,
   branch = null,
   canUploadSources = true,
+  uploadedMark,
+  doneLabelAt,
+  deletedFile = null,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -379,6 +389,12 @@ export function ProjectFilesTreePanel({
   branch?: string | null;
   /** Whether the person's role may upload source files, so an empty list says how. */
   canUploadSources?: boolean;
+  /** Says that files were just uploaded, beside the title of the list they are now in. */
+  uploadedMark?: ReactNode;
+  /** What was just done to a file, shown on its row: `labelAt` of `useDoneMark`. */
+  doneLabelAt?: (sourcePath: string) => string | null;
+  /** Stays listed while it is set, so its row can say that it was deleted. */
+  deletedFile?: ProjectFileRecord | null;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -438,6 +454,10 @@ export function ProjectFilesTreePanel({
   const files = useMemo(
     () => sortFilesByPath(fetchedFiles.slice(0, fileLimit)),
     [fetchedFiles, fileLimit],
+  );
+  const shownFiles = useMemo(
+    () => (deletedFile ? sortFilesByPath([...files, deletedFile]) : files),
+    [deletedFile, files],
   );
 
   useEffect(() => {
@@ -506,9 +526,12 @@ export function ProjectFilesTreePanel({
         paddingY="1u"
       >
         <Rows spacing="0.25u" minWidth="0">
-          <ProjectSectionTitle>
-            <FormattedMessage {...messages.projectFilesTitle} />
-          </ProjectSectionTitle>
+          <Row spacing="1u" spacingY="0" alignY="center" wrap="wrap" constrainChildren={false}>
+            <ProjectSectionTitle>
+              <FormattedMessage {...messages.projectFilesTitle} />
+            </ProjectSectionTitle>
+            {uploadedMark}
+          </Row>
           <TypographyP size="small" tone="subtle">
             {filesQuery.isLoading ? (
               <FormattedMessage {...messages.loading} />
@@ -554,7 +577,7 @@ export function ProjectFilesTreePanel({
           <ProjectFilesTreeQueryResult
             error={filesQuery.isError ? filesQuery.error : null}
             projectId={projectId}
-            files={files}
+            files={shownFiles}
             selectedSourcePath={selectedSourcePath}
             onSelectSourcePath={onSelectSourcePath}
             onActivateFile={onActivateFile}
@@ -563,6 +586,7 @@ export function ProjectFilesTreePanel({
             fileSends={showsMarks ? sendsQuery.data : undefined}
             fileReceipts={showsMarks ? receiptsQuery.data : undefined}
             canUploadSources={canUploadSources}
+            doneLabelAt={doneLabelAt}
           />
           {hasMoreFiles ? (
             <Box flexSize="fixed" border="top" padding="1u">

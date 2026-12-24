@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useFailureNotice } from "@/components/ui/failure-notice";
+import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
 import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -42,7 +43,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Badge } from "@/components/ui/badge";
@@ -111,6 +113,7 @@ import {
   translationAsSourceReceiptsQueryKey,
   translationAsSourceSendsQueryKey,
 } from "./translation-as-source-sent-mark";
+import { translationAsSourceSentMarkMessages } from "./translation-as-source-sent-mark.messages";
 import { UseTranslationAsSourceDialog } from "./use-translation-as-source-dialog";
 import {
   PROJECT_FILES_MAX_UPLOAD,
@@ -176,6 +179,7 @@ function ProjectFileDialogHost({
   nativeSourcePaths,
   branch,
   canApproveImports,
+  onDone,
   onClose,
 }: {
   file: ProjectFileRecord;
@@ -188,6 +192,7 @@ function ProjectFileDialogHost({
   nativeSourcePaths: readonly string[];
   branch: string | null;
   canApproveImports: boolean;
+  onDone: (label: string) => void;
   onClose: () => void;
 }) {
   const actions = useProjectFileActions({
@@ -268,7 +273,12 @@ function ProjectFileDialogHost({
   ]);
 
   return (
-    <ProjectFileActionDialogs file={file} actions={actions} canApproveImports={canApproveImports} />
+    <ProjectFileActionDialogs
+      file={file}
+      actions={actions}
+      canApproveImports={canApproveImports}
+      onDone={onDone}
+    />
   );
 }
 
@@ -505,8 +515,16 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       }),
     ]);
 
+  // What was just done to a file, on its row. A place of "" is the title of the list.
+  const fileDone = useDoneMark();
+  const uploadResult = useSelectionResult();
+  const uploadFailure = useFailureNotice();
   const uploadRun = useBulkRun<"upload">();
   const uploadFiles = useMutation({
+    onMutate: () => {
+      uploadResult.clear();
+      uploadFailure.clear();
+    },
     mutationFn: async ({
       files,
       keepApproved,
@@ -629,27 +647,52 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       if (lastUploaded) {
         setSelectedSourcePath(sourcePathForFile(lastUploaded));
       }
+      const succeeded = result.succeeded.length;
+      const failed = result.failed.length;
+      const uploaded = intl.formatMessage(messages.uploadSuccess, { count: succeeded });
+      if (failed + result.skipped.length === 0) {
+        // One file says it on its row. Several say it once, at the title of the list they are in.
+        fileDone.show(
+          uploaded,
+          succeeded === 1 && lastUploaded ? sourcePathForFile(lastUploaded) : "",
+        );
+        return;
+      }
       const reason =
         result.firstError instanceof Error
           ? result.firstError.message
           : intl.formatMessage(messages.uploadFailed);
-      toastBulkResult(intl, result, {
-        success: (count) => intl.formatMessage(messages.uploadSuccess, { count }),
-        partial: ({ succeeded, total }) =>
-          intl.formatMessage(messages.uploadPartial, { succeeded, total, reason }),
-        failure: (count) =>
-          count === 1 ? reason : intl.formatMessage(messages.uploadNone, { count, reason }),
-        stopped: ({ succeeded, total }) =>
-          intl.formatMessage(messages.uploadStopped, { succeeded, total }),
+      if (succeeded === 0 && result.skipped.length === 0) {
+        if (failed === 1) uploadFailure.show(reason);
+        else uploadFailure.show(intl.formatMessage(messages.uploadNone, { count: failed }), reason);
+        return;
+      }
+      uploadResult.show({
+        title: succeeded > 0 ? uploaded : undefined,
+        reasons: [
+          ...(failed > 0
+            ? [
+                failed === 1 ? reason : intl.formatMessage(messages.uploadNone, { count: failed }),
+                ...(failed === 1 ? [] : [reason]),
+              ]
+            : []),
+          ...(result.skipped.length > 0
+            ? [intl.formatMessage(messages.uploadStopped, { count: result.skipped.length })]
+            : []),
+        ],
       });
     },
   });
 
+  const { clear: clearUploadResult } = uploadResult;
+  const { clear: clearUploadFailure } = uploadFailure;
   const addSelectedFiles = useCallback(
     (nextFiles: File[]) => {
+      clearUploadResult();
+      clearUploadFailure();
       pageStore.addSelectedFiles(nextFiles);
     },
-    [pageStore],
+    [clearUploadFailure, clearUploadResult, pageStore],
   );
 
   const removeSelectedFile = useCallback(
@@ -811,6 +854,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
     null,
   );
   const [fileToDelete, setFileToDelete] = useState<ProjectFileRecord | null>(null);
+  const [deletedFile, setDeletedFile] = useState<ProjectFileRecord | null>(null);
   const [fileToMove, setFileToMove] = useState<ProjectFileRecord | null>(null);
 
   const closeFileDialog = useCallback(() => {
@@ -881,6 +925,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           nativeSourcePaths={nativeSourcePaths}
           branch={selectedBranch}
           canApproveImports={canApproveImports}
+          onDone={(label) => fileDone.show(label, dialogRequest.file.sourcePath)}
           onClose={closeFileDialog}
         />
       ) : null}
@@ -895,6 +940,12 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           organizationSlug={organizationSlug}
           projectId={projectId}
           sourcePath={translationAsSourceFile.sourcePath}
+          onSent={() =>
+            fileDone.show(
+              intl.formatMessage(translationAsSourceSentMarkMessages.sent),
+              translationAsSourceFile.sourcePath,
+            )
+          }
         />
       ) : null}
       {fileToMove ? (
@@ -913,6 +964,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             if (file.sourcePath === selectedSourcePath) {
               setSelectedSourcePath(sourcePath);
             }
+            fileDone.show(intl.formatMessage(doneMarkMessages.moved), sourcePath);
           }}
         />
       ) : null}
@@ -932,6 +984,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             if (file.sourcePath === selectedSourcePath) {
               setSelectedSourcePath(null);
             }
+            setDeletedFile(file);
+            fileDone.show(intl.formatMessage(doneMarkMessages.deleted), file.sourcePath);
           }}
         />
       ) : null}
@@ -967,6 +1021,12 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         isUploading={uploadFiles.isPending}
         uploadProgress={uploadRun.progress}
         onStopUpload={uploadRun.stop}
+        uploadResult={
+          uploadFailure.notice ??
+          (uploadResult.shown ? (
+            <SelectionResultNotice result={uploadResult.shown} onDismiss={uploadResult.clear} />
+          ) : null)
+        }
         isStoppingUpload={uploadRun.isStopping}
         canUploadSources={canUploadSources}
         onSelectSourcePath={setSelectedSourcePath}
@@ -1035,6 +1095,11 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
               fileActions={treeFileActions}
               branch={selectedBranch}
               canUploadSources={canUploadSources}
+              uploadedMark={fileDone.markAt()}
+              doneLabelAt={fileDone.labelAt}
+              deletedFile={
+                deletedFile && fileDone.labelAt(deletedFile.sourcePath) ? deletedFile : null
+              }
               headerActions={
                 <ProjectFilesBranchFilter
                   organizationSlug={organizationSlug}
@@ -1077,6 +1142,7 @@ export function ProjectFilesPageContentView({
   uploadProgress = null,
   onStopUpload,
   isStoppingUpload = false,
+  uploadResult = null,
   canUploadSources = true,
   onSelectSourcePath,
   onSelectBranch,
@@ -1125,6 +1191,8 @@ export function ProjectFilesPageContentView({
   /** Ends the upload after the file being sent. The files left stay in the list. */
   onStopUpload?: () => void;
   isStoppingUpload?: boolean;
+  /** Why some of the files are still in the list after an upload. */
+  uploadResult?: ReactNode;
   /** Whether the person's role may upload source files. */
   canUploadSources?: boolean;
   onSelectSourcePath: (sourcePath: string | null) => void;
@@ -1305,6 +1373,7 @@ export function ProjectFilesPageContentView({
               />
             </Box>
           ) : null}
+          {uploadResult ? <Box paddingTop="1.5u">{uploadResult}</Box> : null}
           {offerKeepApprovedTranslations ? (
             <Box display="flex" alignY="start" spacing="1u" paddingTop="1.5u">
               <Checkbox

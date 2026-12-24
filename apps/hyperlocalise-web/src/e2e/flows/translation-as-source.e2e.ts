@@ -49,6 +49,8 @@ import {
 import { propertyField } from "../helpers/property-menu";
 import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { waitForDone } from "@/e2e/helpers/done-mark";
+import { translationAsSourceSentMarkMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/translation-as-source-sent-mark.messages";
 
 /** Several uploads and sends, and each import waits for background work. */
 const TEST_TIMEOUT_MS = 420_000;
@@ -198,10 +200,7 @@ async function confirmSend(page: Page, to: NativeProjectFixture, dialog: Locator
   await addVersion(to, async () => {
     // The button is off until the dialog knows what the other project has at that path.
     await button.click({ timeout: UI_TIMEOUT_MS });
-    await page
-      .locator("[data-sonner-toast]")
-      .filter({ hasText: uiText(dialogMessages.sendSuccess, { project: to.projectName }) })
-      .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    await waitForDone(page, translationAsSourceSentMarkMessages.sent);
     await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
   });
 }

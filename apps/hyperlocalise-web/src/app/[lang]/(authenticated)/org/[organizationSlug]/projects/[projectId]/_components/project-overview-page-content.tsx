@@ -17,6 +17,7 @@ import { useIntl } from "react-intl";
 import { useMemo, useState, type ReactNode } from "react";
 
 import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -184,6 +185,7 @@ export type ProjectOverviewPageContentViewProps = {
   ) => void;
   onReviewJob?: (job: ApiJob) => void;
   onDownloadTranslations?: () => void;
+  downloadedLabel?: string | null;
   onRetrySync?: () => void;
   isRetryingSync?: boolean;
   onReconnect?: () => void;
@@ -305,6 +307,7 @@ export function ProjectOverviewPageContentView({
   onTranslate = noop,
   onReviewJob = noop,
   onDownloadTranslations = noop,
+  downloadedLabel,
   onRetrySync,
   isRetryingSync = false,
   onReconnect = noop,
@@ -485,6 +488,7 @@ export function ProjectOverviewPageContentView({
       onChooseLanguages={() => onSelectionChange({ active: true, selected: new Set() })}
       onReviewJob={onReviewJob}
       onDownloadTranslations={onDownloadTranslations}
+      downloadedLabel={downloadedLabel}
       onRetrySync={onRetrySync ?? onRetryLocaleProgress}
       isRetryingSync={isRetryingSync}
       onReconnect={onReconnect}
@@ -625,6 +629,7 @@ export function ProjectOverviewPageContent({
   const [noCredits, setNoCredits] = useState<TranslateTarget[] | null>(null);
   const [reconnectOpen, setReconnectOpen] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
+  const downloaded = useDoneMark();
   const deliveryRequirement = useProjectDeliveryRequirement({
     organizationSlug,
     projectId,
@@ -841,6 +846,7 @@ export function ProjectOverviewPageContent({
         onTranslate={requestTranslation}
         onReviewJob={(job) => setReview({ job, locale: null })}
         onDownloadTranslations={() => setDownloadOpen(true)}
+        downloadedLabel={downloaded.labelAt()}
         onRetrySync={() => {
           void projectQuery.refetch();
           void localeProgressQuery.refetch();
@@ -955,6 +961,7 @@ export function ProjectOverviewPageContent({
           targetLocales={targetLocales}
           branch={selectedBranch}
           deliveryRequirement={deliveryRequirement}
+          onDownloaded={() => downloaded.show(intl.formatMessage(doneMarkMessages.downloaded))}
         />
       ) : null}
       <CreateJobDialog

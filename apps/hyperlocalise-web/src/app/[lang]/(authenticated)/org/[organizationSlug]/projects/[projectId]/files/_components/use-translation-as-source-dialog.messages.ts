@@ -196,11 +196,6 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
     id: "0K5vBEDr0e",
     description: "Shown when sending a file's translation to another project fails",
   },
-  sendSuccess: {
-    defaultMessage: "File sent to {project}.",
-    id: "kVuoK77keH",
-    description: "Toast after a file's translation is sent to another project as its source",
-  },
   lastSentLabel: {
     defaultMessage: "Last sent",
     id: "b24/h0kPt5",
