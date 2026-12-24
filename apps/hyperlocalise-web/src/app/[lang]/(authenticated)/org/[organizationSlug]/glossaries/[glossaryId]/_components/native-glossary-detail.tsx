@@ -431,16 +431,18 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   // after losing their membership; active members without recorded
   // concepts are appended so they can still be picked.
   const authorOptions = useMemo(() => {
-    const byId = new Map<string, string>();
-    for (const author of recordedAuthorsQuery.data?.authors ?? [])
-      byId.set(author.userId, author.displayName);
-    for (const member of membersQuery.data?.members ?? []) {
-      if (member.status === "active" && !byId.has(member.userId))
-        byId.set(member.userId, member.displayName);
+    const byId = new Map<
+      string,
+      { userId: string; displayName: string; avatarUrl?: string | null }
+    >();
+    for (const { userId, displayName } of recordedAuthorsQuery.data?.authors ?? [])
+      byId.set(userId, { userId, displayName });
+    for (const { userId, displayName, avatarUrl, status } of membersQuery.data?.members ?? []) {
+      const author = byId.get(userId);
+      if (author) author.avatarUrl = avatarUrl;
+      else if (status === "active") byId.set(userId, { userId, displayName, avatarUrl });
     }
-    return [...byId]
-      .map(([userId, displayName]) => ({ userId, displayName }))
-      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+    return [...byId.values()].sort((a, b) => a.displayName.localeCompare(b.displayName));
   }, [recordedAuthorsQuery.data, membersQuery.data]);
   const attachedProjects = attachedProjectsQuery.data ?? [];
   const concepts = conceptsQuery.data?.concepts ?? [];
