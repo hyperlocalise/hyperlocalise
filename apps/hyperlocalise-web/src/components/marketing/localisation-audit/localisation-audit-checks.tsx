@@ -358,43 +358,41 @@ function CheckGroup({
     </ul>
   );
 
-  if (!collapsible) {
-    return (
-      <div className="mt-8 first:mt-0">
-        <h3 className="font-medium">{heading}</h3>
-        {description ? (
-          <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
-            {description}
-          </TypographyP>
-        ) : null}
-        {list}
-      </div>
-    );
-  }
+  const descriptionText = description ? (
+    <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
+      {description}
+    </TypographyP>
+  ) : null;
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="mt-8 first:mt-0">
-      <Row
-        spacing="1.5u"
-        alignX="spaceBetween"
-        alignY="center"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <h3 className="font-medium">{heading}</h3>
-        <CollapsibleTrigger className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-          {open ? collapseLabel : expandLabel}
-          <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
-        </CollapsibleTrigger>
-      </Row>
-      {description ? (
-        <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
-          {description}
-        </TypographyP>
-      ) : null}
-      <CollapsibleContent>{list}</CollapsibleContent>
-    </Collapsible>
+    <div className="mt-8 first:mt-0">
+      {collapsible ? (
+        <Collapsible open={open} onOpenChange={setOpen}>
+          <Row
+            spacing="1.5u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
+            <h3 className="font-medium">{heading}</h3>
+            <CollapsibleTrigger variant="text">
+              {open ? collapseLabel : expandLabel}
+              <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
+            </CollapsibleTrigger>
+          </Row>
+          {descriptionText}
+          <CollapsibleContent>{list}</CollapsibleContent>
+        </Collapsible>
+      ) : (
+        <>
+          <h3 className="font-medium">{heading}</h3>
+          {descriptionText}
+          {list}
+        </>
+      )}
+    </div>
   );
 }
 

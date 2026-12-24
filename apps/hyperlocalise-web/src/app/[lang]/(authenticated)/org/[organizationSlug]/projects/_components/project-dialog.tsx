@@ -275,7 +275,7 @@ export function ProjectDialog({
                     </Button>
                   }
                 />
-                <CollapsibleContent className="pt-2">
+                <CollapsibleContent paddingTop="1u">
                   <Field density="compact">
                     <FieldLabel htmlFor={descriptionId}>
                       <FormattedMessage {...projectDialogMessages.descriptionLabel} />

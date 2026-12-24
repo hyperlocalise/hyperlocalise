@@ -146,23 +146,26 @@ function PropertiesCard({
               ))}
             </CollapsibleContent>
           </dl>
-          <CollapsibleTrigger
-            className="mt-3 inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:text-foreground"
-            aria-label={intl.formatMessage(
-              showMore
-                ? messages.hideSecondaryPropertiesAriaLabel
-                : messages.showSecondaryPropertiesAriaLabel,
-            )}
-          >
-            {showMore ? (
-              <FormattedMessage {...messages.showLess} />
-            ) : (
-              <FormattedMessage {...messages.showMore} />
-            )}
-            <CaretDownIcon
-              className={cn("size-4 transition-transform", showMore && "rotate-180")}
-            />
-          </CollapsibleTrigger>
+          <Box paddingTop="1u">
+            {" "}
+            <CollapsibleTrigger
+              variant="text"
+              aria-label={intl.formatMessage(
+                showMore
+                  ? messages.hideSecondaryPropertiesAriaLabel
+                  : messages.showSecondaryPropertiesAriaLabel,
+              )}
+            >
+              {showMore ? (
+                <FormattedMessage {...messages.showLess} />
+              ) : (
+                <FormattedMessage {...messages.showMore} />
+              )}
+              <CaretDownIcon
+                className={cn("size-4 transition-transform", showMore && "rotate-180")}
+              />
+            </CollapsibleTrigger>
+          </Box>
         </Collapsible>
       ) : (
         <dl className={framed ? "mt-3" : "mt-1.5"}>

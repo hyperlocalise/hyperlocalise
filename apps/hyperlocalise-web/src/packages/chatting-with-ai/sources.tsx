@@ -14,25 +14,27 @@
  */
 import { CaretDownIcon, BookOpenIcon } from "@phosphor-icons/react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { cn } from "@/lib/primitives/cn";
 import type { ComponentProps } from "react";
 import { FormattedMessage } from "react-intl";
+import { Box } from "@/components/ui/layout/box";
 import { Text, TypographyP } from "@/components/ui/typography";
 
 import { sourcesMessages } from "./sources.messages";
 
-export type SourcesProps = ComponentProps<"div">;
+export type SourcesProps = ComponentProps<typeof Collapsible>;
 
-export const Sources = ({ className, ...props }: SourcesProps) => (
-  <Collapsible className={cn("not-prose mb-4 text-primary text-xs", className)} {...props} />
+export const Sources = (props: SourcesProps) => (
+  <Box paddingBottom="1.5u" textSize="xsmall" textTone="subtle">
+    <Collapsible {...props} />
+  </Box>
 );
 
 export type SourcesTriggerProps = ComponentProps<typeof CollapsibleTrigger> & {
   count: number;
 };
 
-export const SourcesTrigger = ({ className, count, children, ...props }: SourcesTriggerProps) => (
-  <CollapsibleTrigger className={cn("flex items-center gap-2", className)} {...props}>
+export const SourcesTrigger = ({ count, children, ...props }: SourcesTriggerProps) => (
+  <CollapsibleTrigger variant="text" size="xsmall" {...props}>
     {children ?? (
       <>
         <TypographyP weight="medium">
@@ -46,8 +48,8 @@ export const SourcesTrigger = ({ className, count, children, ...props }: Sources
 
 export type SourcesContentProps = ComponentProps<typeof CollapsibleContent>;
 
-export const SourcesContent = ({ className, ...props }: SourcesContentProps) => (
-  <CollapsibleContent className={cn("mt-3 flex w-fit flex-col gap-2", className)} {...props} />
+export const SourcesContent = (props: SourcesContentProps) => (
+  <CollapsibleContent paddingTop="1.5u" spacing="1u" {...props} />
 );
 
 export type SourceProps = ComponentProps<"a">;
