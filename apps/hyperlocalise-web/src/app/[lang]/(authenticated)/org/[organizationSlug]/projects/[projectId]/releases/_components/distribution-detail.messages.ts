@@ -206,11 +206,6 @@ export const distributionDetailMessages = defineMessages({
     id: "IJo4iZq2aa",
     description: "Explains what deleting the files at a previous URL does",
   },
-  filesDeleted: {
-    defaultMessage: "Files deleted.",
-    id: "RCoai8Gg6D",
-    description: "Toast after the files at a previous URL were deleted",
-  },
   cleanUp: {
     defaultMessage: "Try deleting old files again",
     id: "fYZyNUxv+c",

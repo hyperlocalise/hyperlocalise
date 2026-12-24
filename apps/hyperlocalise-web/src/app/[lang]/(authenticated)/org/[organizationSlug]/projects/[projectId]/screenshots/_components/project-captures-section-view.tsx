@@ -107,6 +107,8 @@ export type ProjectCaptureUploadRow = {
 
 export type ProjectCapturesSectionViewProps = {
   captures: ProjectCapture[];
+  /** "Deleted" on the card of the preview that was just deleted. */
+  deletedMarkAt?: (captureId: string) => ReactNode;
   truncated: boolean;
   canManage: boolean;
   isLoading: boolean;
@@ -127,6 +129,7 @@ export type ProjectCapturesSectionViewProps = {
 export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProps) {
   const {
     captures,
+    deletedMarkAt,
     truncated,
     canManage,
     isLoading,
@@ -257,6 +260,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
                 key={group.key}
                 group={group}
                 canManage={canManage}
+                deletedMarkAt={deletedMarkAt}
                 onReplace={(capture) => pickFiles(capture)}
                 onDelete={setDeleteTarget}
                 onOpenBindings={onOpenBindings}
@@ -321,6 +325,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
 function CaptureGroupCard({
   group,
   canManage,
+  deletedMarkAt,
   onReplace,
   onDelete,
   onOpenBindings,
@@ -328,6 +333,7 @@ function CaptureGroupCard({
 }: {
   group: ProjectCaptureGroup;
   canManage: boolean;
+  deletedMarkAt?: (captureId: string) => ReactNode;
   onReplace: (capture: ProjectCapture) => void;
   onDelete: (capture: ProjectCapture) => void;
   onOpenBindings: (capture: ProjectCapture) => void;
@@ -341,6 +347,7 @@ function CaptureGroupCard({
   const shown = captureChoiceOf(capture);
   const latest = capture.latest;
   const canChange = canManage && !capture.inherited;
+  const deletedMark = deletedMarkAt?.(capture.id);
   const choose = (field: keyof ProjectCaptureChoice) => (values: string[]) => {
     const value = values[0];
     if (!value) return;
@@ -405,45 +412,47 @@ function CaptureGroupCard({
               <TooltipContent>{group.screenId}</TooltipContent>
             </Tooltip>
           </Column>
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  size="icon-sm"
-                  variant="ghost"
-                  aria-label={intl.formatMessage(messages.actions)}
-                />
-              }
-            >
-              <DotsThreeIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {latest?.mediaType === "html" ? (
-                <DropdownMenuItem onClick={() => onOpenBindings(capture)}>
-                  <LinkIcon />
-                  <FormattedMessage {...messages.viewBindings} />
-                </DropdownMenuItem>
-              ) : null}
-              {latest?.mediaType === "video" ? (
-                <DropdownMenuItem onClick={() => onOpenVideo(capture)}>
-                  <FilmStripIcon />
-                  <FormattedMessage {...messages.viewVideo} />
-                </DropdownMenuItem>
-              ) : null}
-              {canChange ? (
-                <>
-                  <DropdownMenuItem onClick={() => onReplace(capture)}>
-                    <UploadSimpleIcon />
-                    <FormattedMessage {...messages.replace} />
+          {deletedMark ?? (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label={intl.formatMessage(messages.actions)}
+                  />
+                }
+              >
+                <DotsThreeIcon />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {latest?.mediaType === "html" ? (
+                  <DropdownMenuItem onClick={() => onOpenBindings(capture)}>
+                    <LinkIcon />
+                    <FormattedMessage {...messages.viewBindings} />
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={() => onDelete(capture)}>
-                    <FormattedMessage {...messages.delete} />
+                ) : null}
+                {latest?.mediaType === "video" ? (
+                  <DropdownMenuItem onClick={() => onOpenVideo(capture)}>
+                    <FilmStripIcon />
+                    <FormattedMessage {...messages.viewVideo} />
                   </DropdownMenuItem>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                ) : null}
+                {canChange ? (
+                  <>
+                    <DropdownMenuItem onClick={() => onReplace(capture)}>
+                      <UploadSimpleIcon />
+                      <FormattedMessage {...messages.replace} />
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onClick={() => onDelete(capture)}>
+                      <FormattedMessage {...messages.delete} />
+                    </DropdownMenuItem>
+                  </>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </Row>
 
         <ChoiceRow

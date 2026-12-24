@@ -15,7 +15,6 @@
 import { useState } from "react";
 import { ClockIcon, TranslateIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { NeedsReviewIcon } from "@/components/ui/app-icons";
@@ -45,6 +44,7 @@ export function LogTimeDialog({
   jobId: fixedJobId,
   languages: fixedLanguages,
   step: initialStep = "translation",
+  onSaved,
   onClose,
 }: {
   organizationSlug: string;
@@ -56,6 +56,8 @@ export function LogTimeDialog({
   languages?: string[];
   /** The step the dialog opens on: the fixed task's own step, so time lands on the right line. */
   step?: ReportStep;
+  /** Called once the page has the new figures. */
+  onSaved: () => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
@@ -98,7 +100,7 @@ export function LogTimeDialog({
         minutes,
         ...(note.trim() ? { note: note.trim() } : {}),
       });
-      toast.success(intl.formatMessage(messages.saved));
+      onSaved();
       onClose();
     } catch (cause) {
       failure.show(

@@ -18,8 +18,9 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -128,6 +129,8 @@ export function ReleaseDistributionsTab({
   const api = distributionsApi();
   const param = { organizationSlug, projectId };
   const listQuery = useOtaDistributionsQuery(organizationSlug, projectId);
+
+  const done = useDoneMark();
 
   const invalidate = () => invalidateReleaseData(queryClient, param);
 
@@ -271,6 +274,7 @@ export function ReleaseDistributionsTab({
         onNavigate={(to) => openLocation({ ...to, distributionId: detail.id })}
         onBack={() => openDetail(null)}
         onOpenSettings={() => setSettingsId(detail.id)}
+        settingsMark={done.markAt(detail.id)}
         onReview={() => updateReview(detail.id, EMPTY_REVIEW_FILTERS)}
         onChanged={invalidate}
       />
@@ -437,6 +441,7 @@ export function ReleaseDistributionsTab({
                             <FormattedMessage {...messages.copyUrl} />
                           </CopyButton>
                         ) : null}
+                        {done.markAt(distribution.id)}
                         <Button
                           type="button"
                           size="sm"
@@ -534,13 +539,6 @@ export function ReleaseDistributionsTab({
               }),
               intl.formatMessage(messages.actionFailed),
             );
-            toast.success(
-              intl.formatMessage(
-                settingsDistribution.latestRelease?.status === "success"
-                  ? settingsMessages.savedPendingToast
-                  : settingsMessages.savedToast,
-              ),
-            );
             setSettingsId(null);
             await Promise.all([
               invalidate(),
@@ -553,6 +551,7 @@ export function ReleaseDistributionsTab({
                 ),
               }),
             ]);
+            done.show(intl.formatMessage(doneMarkMessages.saved), settingsDistribution.id);
           }}
         />
       ) : null}

@@ -21,7 +21,6 @@ import {
   WalletIcon,
 } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -46,12 +45,15 @@ export function TaskPricingDialog({
   jobId,
   pricing,
   rateCardNames,
+  onSaved,
   onClose,
 }: {
   organizationSlug: string;
   jobId: string;
   pricing: StepPricing;
   rateCardNames: string[];
+  /** Called once the page has the new figures. */
+  onSaved: () => void;
   onClose: () => void;
 }) {
   const intl = useIntl();
@@ -89,7 +91,7 @@ export function TaskPricingDialog({
         estimatedMinutes,
         overrideUsd,
       });
-      toast.success(intl.formatMessage(messages.pricingSaved));
+      onSaved();
       onClose();
     } catch (cause) {
       failure.show(

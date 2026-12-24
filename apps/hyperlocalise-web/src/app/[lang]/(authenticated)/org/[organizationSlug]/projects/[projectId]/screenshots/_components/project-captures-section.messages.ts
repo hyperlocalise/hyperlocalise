@@ -217,11 +217,6 @@ export const projectCapturesSectionMessages = defineMessages({
     id: "tk56LOo/B8",
     description: "Button that confirms deleting a capture",
   },
-  deleted: {
-    defaultMessage: "Preview deleted",
-    id: "yOBQFdQK3C",
-    description: "Toast after a capture was deleted",
-  },
   deleteFailed: {
     defaultMessage: "Couldn't delete the preview.",
     id: "NuwFW5/mPN",

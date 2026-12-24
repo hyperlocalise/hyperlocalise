@@ -49,6 +49,7 @@ function renderDialog(
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <LogTimeDialog
+          onSaved={vi.fn()}
           organizationSlug="acme"
           settings={createReportsSettings()}
           projectId={task.projectId}

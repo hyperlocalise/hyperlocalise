@@ -43,6 +43,7 @@ function renderDialog(projectId: string | null) {
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
         <SetBudgetDialog
+          onSaved={vi.fn()}
           organizationSlug="acme"
           settings={createReportsSettings()}
           projectId={projectId}

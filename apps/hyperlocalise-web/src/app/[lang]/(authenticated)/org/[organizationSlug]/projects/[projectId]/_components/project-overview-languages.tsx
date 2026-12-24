@@ -310,6 +310,7 @@ function LanguageRow({
   onToggleExpanded,
   onAction,
   details,
+  flash,
   selecting,
 }: {
   model: LanguageRowModel;
@@ -318,6 +319,7 @@ function LanguageRow({
   onToggleExpanded: () => void;
   onAction: (action: LanguageRowAction) => void;
   details: ReactNode;
+  flash: boolean;
   selecting: SelectionProps | null;
 }) {
   const intl = useIntl();
@@ -330,6 +332,7 @@ function LanguageRow({
     <>
       <TableRow
         selected={checked}
+        flash={flash}
         onClick={
           canExpand
             ? (event) => {
@@ -602,6 +605,8 @@ export type ProjectOverviewLanguagesProps = {
   onOpenLanguage: (row: ProjectLocaleProgressRow) => void;
   /** Detail shown when a desktop row is expanded; null keeps rows closed. */
   renderDetails?: (model: LanguageRowModel, collapse: () => void) => ReactNode;
+  /** Flashes the rows whose translation just started. */
+  isJustStarted?: (locale: string) => boolean;
   /** When set, rows show checkboxes and the header turns into a selection bar. */
   selection?: {
     selected: ReadonlySet<string>;
@@ -626,6 +631,7 @@ export function ProjectOverviewLanguages({
   onOpenLanguage,
   renderDetails,
   selection,
+  isJustStarted,
 }: ProjectOverviewLanguagesProps) {
   const intl = useIntl();
   const [query, setQuery] = useState("");
@@ -884,6 +890,7 @@ export function ProjectOverviewLanguages({
                         )
                       }
                       onAction={onAction}
+                      flash={isJustStarted?.(model.row.locale) ?? false}
                       details={renderDetails?.(model, () => setExpandedLocale(null)) ?? null}
                       selecting={selecting}
                     />

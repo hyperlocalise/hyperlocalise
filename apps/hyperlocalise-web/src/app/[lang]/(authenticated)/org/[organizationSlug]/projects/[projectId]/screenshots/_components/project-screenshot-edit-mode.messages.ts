@@ -224,13 +224,15 @@ export const projectScreenshotEditModeMessages = defineMessages({
   },
   replaced: {
     defaultMessage: "Image replaced. Moving the tags onto the new image…",
-    id: "RgoDyo6SG4",
-    description: "Toast after a screenshot's image was replaced, while tags are being moved",
+    id: "WSiBvLVzOp",
+    description:
+      "Beside a spinner in the side panel after a screenshot's image was replaced, while tags are being moved",
   },
   replacedNoMatching: {
     defaultMessage: "Image replaced. Tags were kept where they were; check that they still fit.",
-    id: "IbSLUfowrz",
-    description: "Toast after an image was replaced when automatic matching is not available",
+    id: "uL6u3C8qUc",
+    description:
+      "Warning in the side panel after an image was replaced when automatic matching is not available",
   },
   relocated: {
     defaultMessage:

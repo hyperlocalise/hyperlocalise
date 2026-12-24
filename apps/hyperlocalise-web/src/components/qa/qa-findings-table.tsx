@@ -25,7 +25,6 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
 import {
   CaretDownIcon,
   CheckCircleIcon,
@@ -62,7 +61,14 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import {
+  bulkSelectionResult,
+  type SelectionResult,
+  useSelectionResult,
+} from "@/components/ui/selection-result";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
@@ -266,6 +272,11 @@ function QaListFooter({
   );
 }
 
+const findingKey = (finding: QaFindingRow) => finding.id;
+
+/** Where `useDoneMark` shows what was done in a finding's details, rather than on its row. */
+const detailsPlace = (id: string) => `details:${id}`;
+
 export const QaFindingsTable = observer(function QaFindingsTable({
   organizationSlug,
   findings,
@@ -281,6 +292,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   isLoadingMore,
   onLoadMore,
   onPromoted,
+  onKeepOpen,
   showsOpenOnly = false,
 }: {
   organizationSlug: string;
@@ -301,9 +313,21 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
   onPromoted?: () => void;
+  /** Called with true while the table shows a result or an Undo, so keep it even when no finding is left. */
+  onKeepOpen?: (keepOpen: boolean) => void;
 }) {
   const intl = useIntl();
   const bulkFailure = useFailureNotice();
+  const bulkResult = useSelectionResult();
+  const done = useDoneMark();
+  const handledRow = useRemovedRow(findings, findingKey);
+  /** Brings back the finding that `handledRow` keeps in the list. */
+  const [undoHandled, setUndoHandled] = useState<(() => void) | null>(null);
+  const keepsOpen = handledRow.hasRemoved || bulkResult.shown !== null;
+  useEffect(() => {
+    onKeepOpen?.(keepsOpen);
+    return () => onKeepOpen?.(false);
+  }, [keepsOpen, onKeepOpen]);
   const failure = useFailureNotice();
   const [failedId, setFailedId] = useState<string | null>(null);
   /** Says it in the finding's details, or above the list when they are closed. */
@@ -351,12 +375,23 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   });
   const annotate = useMutation({
     onMutate: failure.clear,
-    mutationFn: ({ anchorId, body }: { anchorId: string; body: QaAnnotationBody }) =>
-      client.qaReport.findings.annotate(organizationSlug, anchorId, body),
-    onSuccess: async () => {
+    mutationFn: ({
+      anchorId,
+      body,
+    }: {
+      anchorId: string;
+      body: QaAnnotationBody;
+      /** It was removed a moment ago, so its old row makes way for the new one. */
+      restores?: boolean;
+    }) => client.qaReport.findings.annotate(organizationSlug, anchorId, body),
+    onSuccess: async (_, { anchorId, restores }) => {
       store.closeMqmForms();
-      toast.success(intl.formatMessage(mqmMessages.errorAdded));
       await refresh();
+      if (restores) handledRow.clear();
+      done.show(
+        intl.formatMessage(restores ? doneMarkMessages.restored : doneMarkMessages.added),
+        restores ? anchorId : detailsPlace(anchorId),
+      );
     },
     onError: (_, { anchorId }) => showFailure(anchorId, mqmMessages.annotateFailed),
   });
@@ -368,10 +403,10 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         id,
         values === "reset" ? { reset: true } : classificationBody(values),
       ),
-    onSuccess: async () => {
+    onSuccess: async (_, { id }) => {
       store.closeMqmForms();
-      toast.success(intl.formatMessage(mqmMessages.classificationSaved));
       await refresh();
+      done.show(intl.formatMessage(doneMarkMessages.saved), detailsPlace(id));
     },
     onError: (_, { id }) => showFailure(id, mqmMessages.classifyFailed),
   });
@@ -384,24 +419,25 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       // Undo marks the same error again, on the segment of another finding that stays.
       const undo =
         restoreAnchorId && mqm?.dimension
-          ? {
-              label: intl.formatMessage(mqmMessages.undoRemove),
-              onClick: () =>
-                annotate.mutate({
-                  anchorId: restoreAnchorId,
-                  body: {
-                    dimension: mqm.dimension!,
-                    subcategory: mqm.subcategory,
-                    severity: mqm.severity,
-                    ...(mqm.spanStart != null && mqm.spanEnd != null
-                      ? { spanStart: mqm.spanStart, spanEnd: mqm.spanEnd }
-                      : {}),
-                    comment: finding.message,
-                  },
-                }),
-            }
-          : undefined;
-      toast.success(intl.formatMessage(mqmMessages.errorRemoved), { action: undo });
+          ? () =>
+              annotate.mutate({
+                restores: true,
+                anchorId: restoreAnchorId,
+                body: {
+                  dimension: mqm.dimension!,
+                  subcategory: mqm.subcategory,
+                  severity: mqm.severity,
+                  ...(mqm.spanStart != null && mqm.spanEnd != null
+                    ? { spanStart: mqm.spanStart, spanEnd: mqm.spanEnd }
+                    : {}),
+                  comment: finding.message,
+                },
+              })
+          : null;
+      setUndoHandled(() => undo);
+      handledRow.remove(finding, intl.formatMessage(doneMarkMessages.removed), {
+        canUndo: undo !== null,
+      });
       await refresh();
     },
     onError: (_, { finding }) => showFailure(finding.id, mqmMessages.removeFailed),
@@ -424,26 +460,34 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       store.closeIgnore();
       if (status !== "ignored") {
         await refresh();
+        handledRow.clear();
+        done.show(intl.formatMessage(doneMarkMessages.restored), [id, detailsPlace(id)]);
         return;
       }
-      toast.success(intl.formatMessage(originalMessages.findingIgnored), {
-        action: {
-          label: intl.formatMessage(mqmMessages.undoRemove),
-          onClick: () => review.mutate({ id, status: "open" }),
-        },
-      });
-      const unfold = await foldRows([id]);
+      const ignored = findings.find((finding) => finding.id === id);
+      if (ignored) {
+        setUndoHandled(() => () => review.mutate({ id, status: "open" }));
+        handledRow.remove(ignored, intl.formatMessage(m.ignored), { canUndo: true });
+      }
       // The finding leaves the open list, so the details go on to the next one.
       if (showsOpenOnly && id === activeId) {
         const index = findings.findIndex((f) => f.id === id);
         setActiveId((findings[index + 1] ?? findings[index - 1])?.id ?? null);
       }
       await refresh();
-      unfold();
     },
   });
   const bulkRun = useBulkRun<"ignore" | "promote">();
+  const showBulkResult = (result: SelectionResult | null) => {
+    if (result) bulkResult.show(result);
+  };
+  const startBulk = () => {
+    bulkFailure.clear();
+    bulkResult.clear();
+    handledRow.clear();
+  };
   const ignoreMany = async (ids: string[], reviewReason: string) => {
+    startBulk();
     const result = await bulkRun.run("ignore", {
       items: ids,
       batchSize: BULK_REVIEW_BATCH_SIZE,
@@ -456,13 +500,15 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     });
     // Findings that could not be ignored stay selected, with the form open to try again.
     store.finishBulkIgnore(result.succeeded);
-    toastBulkResult(intl, result, {
-      success: (count) => intl.formatMessage(m.bulkIgnored, { count }),
-      partial: (counts) => intl.formatMessage(m.bulkIgnoredPartial, counts),
-      failure: (count) => intl.formatMessage(m.bulkIgnoreFailed, { count }),
-      stopped: (counts) => intl.formatMessage(m.bulkIgnoreStopped, counts),
-      onRetry: (failed) => void ignoreMany(failed, reviewReason),
-    });
+    showBulkResult(
+      bulkSelectionResult(intl, result, {
+        success: (count) => intl.formatMessage(m.bulkIgnored, { count }),
+        partial: (counts) => intl.formatMessage(m.bulkIgnoredPartial, counts),
+        failure: (count) => intl.formatMessage(m.bulkIgnoreFailed, { count }),
+        stopped: (counts) => intl.formatMessage(m.bulkIgnoreStopped, counts),
+        onRetry: (failed) => void ignoreMany(failed, reviewReason),
+      }),
+    );
     const unfold = await foldRows(result.succeeded);
     await refresh();
     unfold();
@@ -512,6 +558,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     </form>
   );
   const promoteMany = async (ids: string[]) => {
+    startBulk();
     const result = await bulkRun.run("promote", {
       items: ids,
       batchSize: BULK_REVIEW_BATCH_SIZE,
@@ -530,13 +577,15 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       },
     });
     store.setManySelected(result.succeeded, false);
-    toastBulkResult(intl, result, {
-      success: (count) => intl.formatMessage(m.bulkPromoted, { count }),
-      partial: (counts) => intl.formatMessage(m.bulkPromotedPartial, counts),
-      failure: () => intl.formatMessage(originalMessages.promoteError),
-      stopped: (counts) => intl.formatMessage(m.bulkPromoteStopped, counts),
-      onRetry: (failed) => void promoteMany(failed),
-    });
+    showBulkResult(
+      bulkSelectionResult(intl, result, {
+        success: (count) => intl.formatMessage(m.bulkPromoted, { count }),
+        partial: (counts) => intl.formatMessage(m.bulkPromotedPartial, counts),
+        failure: () => intl.formatMessage(originalMessages.promoteError),
+        stopped: (counts) => intl.formatMessage(m.bulkPromoteStopped, counts),
+        onRetry: (failed) => void promoteMany(failed),
+      }),
+    );
     await refresh();
   };
   const eligibleIds = new Set(eligible.map((f) => f.id));
@@ -616,7 +665,22 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     ],
   });
   // The server sends errors first, so this keeps its order and each page adds rows at the end.
-  const groups = [...Map.groupBy(findings, (f) => (isErrorFinding(f) ? "error" : "warning"))];
+  const groups = [
+    ...Map.groupBy(handledRow.rows, (f) => (isErrorFinding(f) ? "error" : "warning")),
+  ];
+
+  const undoButton = (finding: QaFindingRow) =>
+    undoHandled ? (
+      <Button
+        size="xs"
+        variant="outline"
+        pending={review.isPending || annotate.isPending}
+        aria-label={intl.formatMessage(originalMessages.undoFor, { key: finding.key })}
+        onClick={undoHandled}
+      >
+        {intl.formatMessage(doneMarkMessages.undo)}
+      </Button>
+    ) : null;
 
   const textsOf = (finding: QaFindingRow) => {
     const canShowWhitespace =
@@ -637,6 +701,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     const tone = findingTone(finding);
     const tokens = finding.relatedTokens ?? [];
     const isActive = finding.id === active?.id;
+    const handledMark = handledRow.markAt(finding.id);
     const compared = tone !== "settled";
     // Below the check's name, the texts line up with it; beside it, they need no inset.
     const textInset = beside ? "ps-6" : "ps-6 xl:ps-0";
@@ -782,11 +847,33 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           </div>
         </Box>
         <div className="relative z-10">
-          <Button render={<Link href={finding.editorHref} />} size="xs" variant="outline">
-            {intl.formatMessage(m.review)}
-          </Button>
+          <Row spacing="1u" alignX="end" alignY="center" wrap="wrap" constrainChildren={false}>
+            {handledMark ?? done.markAt(finding.id)}
+            {!handledMark ? (
+              <Button render={<Link href={finding.editorHref} />} size="xs" variant="outline">
+                {intl.formatMessage(m.review)}
+              </Button>
+            ) : (
+              undoButton(finding)
+            )}
+          </Row>
         </div>
       </div>
+    );
+  };
+
+  /** On a phone the details cover the list, so the last finding that was handled shows here too. */
+  const handledNotice = () => {
+    const handled = handledRow.rows.find((row) => handledRow.markAt(row.id));
+    if (!handled || !undoHandled) return null;
+    return (
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+        {handledRow.markAt(handled.id)}
+        <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
+          {handled.key}
+        </Text>
+        {undoButton(handled)}
+      </Row>
     );
   };
 
@@ -814,7 +901,11 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         glides={panelGlides}
         onMove={step}
         onClose={() => openFinding(null)}
-        failure={failedId === finding.id ? failure.notice : null}
+        failure={
+          (failedId === finding.id ? failure.notice : null) ??
+          done.markAt(detailsPlace(finding.id)) ??
+          (beside ? null : handledNotice())
+        }
         footer={
           <>
             <Button render={<Link href={finding.editorHref} />} size="sm">
@@ -1134,6 +1225,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       onSelectAll={() => store.selectAll(eligible.map((f) => f.id))}
       onClear={() => store.clearSelection()}
       failure={bulkFailure.notice}
+      result={bulkResult}
       note={
         store.isBulkIgnoring && selected.length
           ? ignoreForm(() => ignoreSelected(store.reason))
@@ -1166,7 +1258,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           findingIds={sendableToLinear.map((f) => f.id)}
           disabled={bulkRun.isRunning}
           failure={bulkFailure}
-          onSent={(findingIds) => {
+          onSent={(findingIds, result) => {
+            startBulk();
+            bulkResult.show(result);
             store.setManySelected(findingIds, false);
             void refresh();
           }}
@@ -1178,7 +1272,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           findingIds={sendableToJira.map((f) => f.id)}
           disabled={bulkRun.isRunning}
           failure={bulkFailure}
-          onSent={(findingIds) => {
+          onSent={(findingIds, result) => {
+            startBulk();
+            bulkResult.show(result);
             store.setManySelected(findingIds, false);
             void refresh();
           }}

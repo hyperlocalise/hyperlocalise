@@ -175,16 +175,6 @@ export const distributionSettingsDialogMessages = defineMessages({
     id: "6fy2weyoCK",
     description: "Title of the error shown when saving CDN distribution settings fails",
   },
-  savedToast: {
-    defaultMessage: "Settings saved.",
-    id: "bea6CiGvH/",
-    description: "Toast after saving the settings of a CDN distribution that is not live",
-  },
-  savedPendingToast: {
-    defaultMessage: "Settings saved. Release to deliver them.",
-    id: "wlKK7JvJgE",
-    description: "Toast after saving the settings of a live CDN distribution",
-  },
   discardTitle: {
     defaultMessage: "Discard unsaved changes?",
     id: "uFJ3nRm5FJ",

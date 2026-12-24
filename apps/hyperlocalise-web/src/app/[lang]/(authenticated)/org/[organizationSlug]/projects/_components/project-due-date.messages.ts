@@ -25,15 +25,15 @@ export const projectDueDateMessages = defineMessages({
   },
   saved: {
     defaultMessage:
-      "{count, plural, =0 {Project due date saved.} one {Project due date saved. # open job moved with it.} other {Project due date saved. # open jobs moved with it.}}",
-    id: "EXbcxgYY4p",
+      "{count, plural, =0 {Saved} one {Saved, # job moved too} other {Saved, # jobs moved too}}",
+    id: "SNwNeduXqN",
     description:
-      "Toast after a project's due date changes. Open jobs that were due on the old date get the new one.",
+      "Shown for two seconds beside a project's due date after it was saved. The number is how many open jobs that were due on the old date moved to the new one.",
   },
   removed: {
-    defaultMessage: "Project due date removed.",
-    id: "b4HhWr6DGF",
-    description: "Toast after a project's due date is cleared",
+    defaultMessage: "Removed",
+    id: "0nKosMOU2O",
+    description: "Shown for two seconds beside a project's due date after it was cleared",
   },
   saveFailed: {
     defaultMessage: "Couldn't save the project's due date.",

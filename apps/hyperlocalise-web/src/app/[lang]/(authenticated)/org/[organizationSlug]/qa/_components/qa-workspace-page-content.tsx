@@ -117,6 +117,8 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   const severity = pageStore.severity;
   const status = pageStore.status;
   const search = pageStore.search.text;
+  /** The last finding was just handled, and the list still says so. */
+  const [keepsTable, setKeepsTable] = useState(false);
   const tab = pageStore.tab;
   const filtered = pageStore.isFiltered;
   const reportsQuery = useWorkspaceQaReports(organizationSlug, { staleTime: 0 });
@@ -378,9 +380,12 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                   }}
                 />
               ) : null}
-              {findingsQuery.isSuccess && !findings.length && isClean ? (
+              {findingsQuery.isSuccess && !findings.length && !keepsTable && isClean ? (
                 <QaCleanScan />
-              ) : findingsQuery.isSuccess && !findings.length && !selectedFailedWithoutResults ? (
+              ) : findingsQuery.isSuccess &&
+                !findings.length &&
+                !keepsTable &&
+                !selectedFailedWithoutResults ? (
                 <QaNoMatches
                   message={intl.formatMessage(
                     !hasCompletedScan ? messages.noCompletedScan : filtered ? m.noMatches : m.clean,
@@ -388,10 +393,11 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                   onClear={filtered ? () => pageStore.clearFilters() : undefined}
                 />
               ) : null}
-              {findings.length ? (
+              {findings.length || keepsTable ? (
                 <Box entrance="fade" pending={findingsQuery.isPlaceholderData}>
                   <QaFindingsTable
                     showsOpenOnly={status === "open"}
+                    onKeepOpen={setKeepsTable}
                     key={`${projectId}-${locale}-${checkType}-${severity}-${status}-${search}`}
                     organizationSlug={organizationSlug}
                     findings={findings}

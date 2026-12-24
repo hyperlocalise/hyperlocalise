@@ -388,11 +388,6 @@ export const taskReportMessages = defineMessages({
     defaultMessage: "Save pricing",
     description: "Button that saves a step's pricing",
   },
-  pricingSaved: {
-    id: "QXD+22ZDb1",
-    defaultMessage: "Pricing saved.",
-    description: "Message shown after a step's pricing is saved",
-  },
   editTimeTitle: {
     id: "t4eO7Nji1M",
     defaultMessage: "Edit time",
@@ -412,16 +407,6 @@ export const taskReportMessages = defineMessages({
     id: "i4rxR8ZBA6",
     defaultMessage: "Save",
     description: "Button that saves a changed time entry",
-  },
-  timeSaved: {
-    id: "CikP+wjwXP",
-    defaultMessage: "Time entry saved.",
-    description: "Message shown after a time entry is changed",
-  },
-  timeDeleted: {
-    id: "+kvZ9NRM24",
-    defaultMessage: "Time entry deleted.",
-    description: "Message shown after a time entry is deleted",
   },
   noCard: {
     defaultMessage: "The project budget's card",

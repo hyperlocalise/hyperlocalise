@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import type { OtaAccessCheck, OtaIntegration } from "@/lib/ota/integration";
 
@@ -78,6 +78,48 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Availability: Story = {};
+
+let isFrenchOff = false;
+const withoutFrench = {
+  ...deliveryFixture,
+  locales: deliveryFixture.locales.map((locale) =>
+    locale.locale === "fr-FR" ? { ...locale, isEnabled: false } : locale,
+  ),
+};
+
+/** The row says that it is saved, and when apps notice. */
+export const TurnLanguageOff: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.patch(`${API}/dist_1/locales/:locale`, () => {
+          isFrenchOff = true;
+          return HttpResponse.json({
+            delivery: withoutFrench,
+            appliedToLiveRelease: true,
+            cachePurge: "purged",
+          });
+        }),
+        http.get(`${API}/dist_1/delivery`, () =>
+          HttpResponse.json({ delivery: isFrenchOff ? withoutFrench : deliveryFixture }),
+        ),
+        ...handlers(),
+      ],
+    },
+  },
+  beforeEach: () => {
+    isFrenchOff = false;
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("switch", { name: /Apps can load French/ }));
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await body.findByRole("button", { name: /^Turn off French/ }));
+    await expect(await canvas.findByText("Saved")).toBeInTheDocument();
+    await expect(
+      canvas.getByText("Apps stop loading it after their next refresh."),
+    ).toBeInTheDocument();
+  },
+};
 
 export const LastLanguage: Story = {
   parameters: {

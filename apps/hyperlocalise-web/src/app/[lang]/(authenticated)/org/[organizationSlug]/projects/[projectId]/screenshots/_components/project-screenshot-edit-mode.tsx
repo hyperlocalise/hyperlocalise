@@ -14,8 +14,10 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { FormattedMessage, useIntl } from "react-intl";
+import { Row } from "@/components/ui/layout/row";
+import { SelectionResultNotice, useSelectionResult } from "@/components/ui/selection-result";
+import { Spinner } from "@/components/ui/spinner";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -94,6 +96,9 @@ export function ProjectScreenshotEditMode({
   const [isReplacing, setIsReplacing] = useState(false);
   const [matchDialogOpen, setMatchDialogOpen] = useState(false);
   const [isStartingMatch, setIsStartingMatch] = useState(false);
+  /** What happened to the tags after the image was replaced. */
+  const imageResult = useSelectionResult();
+  const { show: showImageResult, clear: clearImageResult } = imageResult;
   const saveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const queryKey = projectScreenshotDetailQueryKey(organizationSlug, projectId, screenshotId ?? "");
@@ -156,16 +161,27 @@ export function ProjectScreenshotEditMode({
     handledRun.current = process.id;
     if (tracked?.processId === process.id && tracked.kind === "relocate") {
       if (process.status === "completed") {
-        toast.success(
-          intl.formatMessage(messages.relocated, { missing: process.missingStringsCount ?? 0 }),
-        );
+        const missing = process.missingStringsCount ?? 0;
+        const text = intl.formatMessage(messages.relocated, { missing });
+        showImageResult(missing === 0 ? { title: text } : { reasons: [text] });
       } else {
+        clearImageResult();
         showFailure(intl.formatMessage(messages.relocateFailed));
       }
     }
     setTracked(null);
     void refresh();
-  }, [hasActiveRun, process, isRunFinished, tracked, intl, refresh, showFailure]);
+  }, [
+    hasActiveRun,
+    process,
+    isRunFinished,
+    tracked,
+    intl,
+    refresh,
+    showFailure,
+    showImageResult,
+    clearImageResult,
+  ]);
 
   const isMatching = Boolean(activeRun) && !isRunFinished;
 
@@ -301,6 +317,7 @@ export function ProjectScreenshotEditMode({
   const onReplaceImage = (file: File) => {
     if (!screenshotId) return;
     clearFailure();
+    clearImageResult();
     setIsReplacing(true);
     void (async () => {
       try {
@@ -315,9 +332,8 @@ export function ProjectScreenshotEditMode({
         });
         if (result.process) {
           setTracked({ processId: result.process.id, kind: "relocate" });
-          toast.success(intl.formatMessage(messages.replaced));
         } else {
-          toast.success(intl.formatMessage(messages.replacedNoMatching));
+          imageResult.show({ reasons: [intl.formatMessage(messages.replacedNoMatching)] });
         }
         await refresh();
       } catch (error) {
@@ -347,6 +363,16 @@ export function ProjectScreenshotEditMode({
         onRemoveBinding={onRemoveBinding}
         onAcceptBinding={onAcceptBinding}
         failure={failure.notice}
+        imageNotice={
+          isMatching && activeRun?.kind === "relocate" ? (
+            <Row spacing="1u" alignY="center" textSize="small">
+              <Spinner size="xs" />
+              <FormattedMessage {...messages.replaced} />
+            </Row>
+          ) : imageResult.shown ? (
+            <SelectionResultNotice result={imageResult.shown} onDismiss={clearImageResult} />
+          ) : null
+        }
         onMatchAgain={() => {
           matchFailure.clear();
           setMatchDialogOpen(true);

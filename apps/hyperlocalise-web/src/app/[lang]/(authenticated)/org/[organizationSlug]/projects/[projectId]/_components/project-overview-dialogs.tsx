@@ -133,7 +133,8 @@ export function TranslateConfirmDialog({
   /** The changed strings, for the `changesOnly` targets. */
   changes?: ProjectSourceChanges | null;
   onBack: () => void;
-  onStarted: () => void;
+  /** With what to say, such as "Started 2 agent jobs". */
+  onStarted: (label: string) => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -266,8 +267,7 @@ export function TranslateConfirmDialog({
     const { succeeded, failed, skipped } = result;
     const total = succeeded.length + failed.length + skipped.length;
     if (failed.length + skipped.length === 0) {
-      toast.success(intl.formatMessage(messages.translationStarted, { count: total }));
-      onStarted();
+      onStarted(intl.formatMessage(messages.translationStarted, { count: total }));
       return;
     }
     if (succeeded.length === 0 && failed.length > 0) {

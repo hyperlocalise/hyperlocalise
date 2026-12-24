@@ -16,7 +16,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
+import { announce } from "@ui-sdk/core";
 
 import { DueDate } from "@/components/ui/due-date";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -176,7 +176,8 @@ export function FailedJobSheet({
       { jobId: job.id, scope },
       {
         onSuccess: () => {
-          toast.success(intl.formatMessage(messages.retryQueued));
+          // Its row in "Needs attention" now says that it is queued again.
+          announce(intl.formatMessage(messages.retryQueued));
           onOpenChange(false);
         },
         onError: () => retryFailure.show(intl.formatMessage(messages.retryFailed)),

@@ -15,7 +15,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { contextCoverageQueryKey } from "@/components/visual-context/context-coverage-card";
@@ -59,6 +60,9 @@ import type { ProjectScreenshotKeyOption } from "./project-screenshots-match-dia
 const SEARCH_DEBOUNCE_MS = 300;
 const UPLOAD_CONCURRENCY = 3;
 const VIDEO_SEARCH_POLL_MS = 3000;
+
+const NO_CAPTURES: ProjectCapture[] = [];
+const captureId = (capture: ProjectCapture) => capture.id;
 
 export const projectCapturesQueryKey = (organizationSlug: string, projectId: string) =>
   ["project-captures", organizationSlug, projectId] as const;
@@ -132,7 +136,7 @@ export function ProjectCapturesSection({
     queryFn: ({ signal }) =>
       client.cat.listVisualContextCaptures(organizationSlug, projectId, listQuery, { signal }),
   });
-  const captures = capturesQuery.data?.captures ?? [];
+  const captureRows = useRemovedRow(capturesQuery.data?.captures ?? NO_CAPTURES, captureId, branch);
   const canManage = capturesQuery.data?.canManage ?? false;
 
   const revisionId = bindingsCapture?.latest?.id ?? null;
@@ -277,7 +281,7 @@ export function ProjectCapturesSection({
     setIsDeleting(true);
     try {
       await client.cat.deleteVisualContextCapture(organizationSlug, projectId, capture.id);
-      toast.success(intl.formatMessage(messages.deleted));
+      captureRows.remove(capture, intl.formatMessage(doneMarkMessages.deleted));
       await invalidate();
     } catch (error) {
       throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.deleteFailed)), {
@@ -409,7 +413,8 @@ export function ProjectCapturesSection({
         // A new branch starts the view afresh, dropping the delete and replace targets of
         // the old one.
         key={branch}
-        captures={captures}
+        captures={captureRows.rows}
+        deletedMarkAt={captureRows.markAt}
         truncated={capturesQuery.data?.truncated ?? false}
         canManage={canManage}
         isLoading={capturesQuery.isPending}

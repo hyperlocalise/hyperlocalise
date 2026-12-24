@@ -187,11 +187,6 @@ export const manageRatesSheetMessages = defineMessages({
     defaultMessage: "Saving…",
     description: "Button text while saving",
   },
-  saved: {
-    id: "+1Os87roDD",
-    defaultMessage: "Rate card saved.",
-    description: "Message shown after a rate card is saved",
-  },
   nameRequired: {
     id: "b27U5B72Hl",
     defaultMessage: "Give the rate card a name.",

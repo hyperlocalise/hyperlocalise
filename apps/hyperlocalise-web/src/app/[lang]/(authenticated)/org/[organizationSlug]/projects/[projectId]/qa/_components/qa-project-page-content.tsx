@@ -26,7 +26,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -139,6 +140,8 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   const severity = pageStore.severity;
   const status = pageStore.status;
   const search = pageStore.search.text;
+  /** The last finding was just handled, and the list still says so. */
+  const [keepsTable, setKeepsTable] = useState(false);
   const selectedRunId = pageStore.selectedRunId;
   const listKey = ["project-qa-reports", organizationSlug, projectId];
   const param = { organizationSlug, projectId };
@@ -301,11 +304,12 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
       stopFailure.show(intl.formatMessage(m.stopScanError));
     },
   });
+  const settingsMark = useDoneMark();
   const settingsMutation = useMutation({
     mutationFn: (json: ProjectQaSettingsUpdate) => api.updateSettings({ param, json }),
     onSuccess: async () => {
       pageStore.closeSettings();
-      toast.success(intl.formatMessage(m.policySaved));
+      settingsMark.show(intl.formatMessage(doneMarkMessages.saved));
       await queryClient.invalidateQueries({ queryKey: listKey });
     },
   });
@@ -353,6 +357,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                 <GearIcon data-icon="inline-start" />
                 {intl.formatMessage(messages.openSettings)}
               </Button>
+              {settingsMark.markAt()}
               {settings?.canRun ? (
                 <Button
                   size="sm"
@@ -492,9 +497,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                       }}
                     />
                   ) : null}
-                  {detail.isSuccess && findings.length === 0 && isClean ? (
+                  {detail.isSuccess && findings.length === 0 && !keepsTable && isClean ? (
                     <QaCleanScan />
-                  ) : detail.isSuccess && findings.length === 0 ? (
+                  ) : detail.isSuccess && findings.length === 0 && !keepsTable ? (
                     <QaNoMatches
                       message={intl.formatMessage(
                         report.findingCount === 0 && !filtered ? m.clean : m.noMatches,
@@ -502,10 +507,11 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                       onClear={filtered ? () => pageStore.clearFindingFilters() : undefined}
                     />
                   ) : null}
-                  {findings.length ? (
+                  {findings.length || keepsTable ? (
                     <Box entrance="fade" pending={detail.isPlaceholderData}>
                       <QaFindingsTable
                         showsOpenOnly={status === "open"}
+                        onKeepOpen={setKeepsTable}
                         key={`${report.id}-${locale}-${checkType}-${severity}-${status}-${search}`}
                         organizationSlug={organizationSlug}
                         projectId={projectId}
