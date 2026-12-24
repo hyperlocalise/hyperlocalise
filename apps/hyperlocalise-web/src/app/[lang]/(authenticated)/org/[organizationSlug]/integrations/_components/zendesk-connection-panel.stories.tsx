@@ -44,7 +44,7 @@ export const NotConnected: Story = {
 export const Connected: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
-    await waitFor(() => expect(canvas.getByText(/acme.zendesk.com/)).toBeVisible());
+    await waitFor(() => expect(canvas.getByText(/acme\.zendesk\.com/)).toBeVisible());
   },
 };
 

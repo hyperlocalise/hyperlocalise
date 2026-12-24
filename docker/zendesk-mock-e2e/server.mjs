@@ -12,7 +12,7 @@
 // - A help center has languages, categories, sections and articles. Each of those has a text in every
 //   language it was translated to, and one source language.
 // - Lists come in pages of at most 3, whatever size is asked for, so that every test reads more than one.
-// - A text is stored without `<script>` and with `<br/>` spelled `<br>`, because Zendesk cleans HTML too.
+// - A text is stored with `<br/>` spelled `<br>`, because Zendesk rewrites HTML too.
 // - Tests use the control API on plain HTTP port 4360:
 //     PUT    /clients/{client}         load a help center: { secret, brand: "harbour-e2e", locales,
 //                                      defaultLocale, categories, sections, articles }. An item is
@@ -83,8 +83,7 @@ function found(map, id) {
 
 // ---- A help center ------------------------------------------------------------------------------
 
-const clean = (html) =>
-  html.replace(/<script[\s\S]*?<\/script>/g, "").replaceAll(/<br\s*\/>/g, "<br>");
+const clean = (html) => html.replaceAll(/<br\s*\/>/g, "<br>");
 
 function saveText(item, locale, { title, body, draft, outdated }) {
   const before = item.texts[locale] ?? { title: "", body: "", draft: false, outdated: false };
