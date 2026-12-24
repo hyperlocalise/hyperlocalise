@@ -276,6 +276,20 @@ func isHyphen(r rune) bool {
 	}
 }
 
+const middleDot = '\u00B7'
+
+// joinsWord reports whether r joins the letters around it into one word: an
+// apostrophe, a hyphen, or the middle dot of the Catalan "l·l" ("instal·lació").
+// Elsewhere a middle dot separates words ("Preu·Data").
+func joinsWord(before string, r rune, after string) bool {
+	next, _ := utf8.DecodeRuneInString(after)
+	if r == middleDot {
+		last, _ := utf8.DecodeLastRuneInString(before)
+		return unicode.ToLower(last) == 'l' && unicode.ToLower(next) == 'l'
+	}
+	return (isApostrophe(r) || isHyphen(r)) && isWordChar(next)
+}
+
 const softHyphen = '\u00AD'
 
 func isInvisibleJoiner(r rune) bool {
@@ -312,15 +326,12 @@ func scanWordRun(fragment string, start int) (string, int) {
 				continue
 			}
 			if i > start {
-				if r, single := decodedSingleRune(decoded); single && (isApostrophe(r) || isHyphen(r)) {
-					nr, nsize := utf8.DecodeRuneInString(fragment[end:])
-					if nsize > 0 && isWordChar(nr) {
-						b.WriteString(fragment[litStart:i])
-						b.WriteRune(r)
-						i = end
-						litStart = i
-						continue
-					}
+				if r, single := decodedSingleRune(decoded); single && joinsWord(fragment[start:i], r, fragment[end:]) {
+					b.WriteString(fragment[litStart:i])
+					b.WriteRune(r)
+					i = end
+					litStart = i
+					continue
 				}
 			}
 			break
@@ -347,12 +358,9 @@ func scanWordRun(fragment string, start int) (string, int) {
 				continue
 			}
 		}
-		if isApostrophe(r) || isHyphen(r) {
-			nr, nsize := utf8.DecodeRuneInString(fragment[i+size:])
-			if nsize > 0 && isWordChar(nr) {
-				i += size
-				continue
-			}
+		if joinsWord(fragment[start:i], r, fragment[i+size:]) {
+			i += size
+			continue
 		}
 		break
 	}
