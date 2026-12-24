@@ -386,7 +386,7 @@ describe("the side panels of queries and tasks", () => {
         expect(await page.getByRole("button", { name }).count(), name).toBe(0);
       }
       const job = e2eUrl(`/api/orgs/${project.organizationSlug}/jobs/${task!.id}`);
-      for (const data of [{ dueAt: null }, { ownerUserId: first.userId }]) {
+      for (const data of [{ dueAt: null }, { ownerWorkosUserId: first.identity.workosUserId }]) {
         const refused = await page.request.patch(job, { data });
         expect(REFUSED_STATUSES).toContain(refused.status());
       }
