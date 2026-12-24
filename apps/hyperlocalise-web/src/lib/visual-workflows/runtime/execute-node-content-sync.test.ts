@@ -18,7 +18,8 @@ const mocks = vi.hoisted(() => ({
   executeContentSyncConfig: vi.fn(),
 }));
 
-vi.mock("@/lib/database/client", () => ({
+vi.mock("@/lib/database/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/database/client")>()),
   db: {
     select: vi.fn(() => ({
       from: vi.fn(() => ({
@@ -27,12 +28,6 @@ vi.mock("@/lib/database/client", () => ({
         }),
       })),
     })),
-  },
-  schema: {
-    projects: {
-      id: "id",
-      organizationId: "organizationId",
-    },
   },
 }));
 

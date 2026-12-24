@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { modelSettings } from "@/lib/providers/model-preferences";
 import {
   translationModelMetadata,
@@ -325,6 +326,10 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
           route: "project.jobs.create",
         });
         return projectNotFoundResponse(c);
+      }
+
+      if (await projectIsArchived(project.id)) {
+        return conflictResponse(c, PROJECT_ARCHIVED_ERROR.code, PROJECT_ARCHIVED_ERROR.message);
       }
 
       // A model is pinned only from `payload.model` or the workspace preference, below.

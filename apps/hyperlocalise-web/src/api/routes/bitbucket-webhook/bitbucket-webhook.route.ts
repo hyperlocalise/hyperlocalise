@@ -115,8 +115,8 @@ export function createBitbucketWebhookRoutes(
         queue: options.projectContentSyncQueue ?? createProjectContentSyncQueue(),
       });
       if (isErr(started)) {
-        // A run already going will read the branch as it is now.
-        log.info("bitbucket push while a sync is running; not queued again");
+        // A run already going will read the branch as it is now; an archived project takes no files.
+        log.info({ reason: started.error.code }, "bitbucket push did not start a content sync run");
         return c.body(null, 202);
       }
       log.info({ runId: started.value.id }, "bitbucket push started a content sync run");

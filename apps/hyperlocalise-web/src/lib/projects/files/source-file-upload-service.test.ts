@@ -19,6 +19,7 @@ const {
   enqueueFileUploadedActivityMock,
   enqueueSourceFileIngestAfterUploadMock,
   loggerWarnMock,
+  projectIsArchivedMock,
 } = vi.hoisted(() => ({
   createRepositorySourceFileVersionMock: vi.fn(),
   createStoredFileMock: vi.fn(),
@@ -26,6 +27,12 @@ const {
   enqueueFileUploadedActivityMock: vi.fn(),
   enqueueSourceFileIngestAfterUploadMock: vi.fn(),
   loggerWarnMock: vi.fn(),
+  projectIsArchivedMock: vi.fn(async () => false),
+}));
+
+vi.mock("@/lib/projects/archived-project", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/archived-project")>()),
+  projectIsArchived: projectIsArchivedMock,
 }));
 
 vi.mock("@/lib/database/client", () => ({
@@ -103,6 +110,15 @@ describe("uploadSourceFile", () => {
     });
     createRepositorySourceFileVersionMock.mockResolvedValue({ id: "version_1" });
     enqueueFileUploadedActivityMock.mockResolvedValue(undefined);
+  });
+
+  it("refuses an archived project without storing the file", async () => {
+    projectIsArchivedMock.mockResolvedValueOnce(true);
+
+    const result = await uploadSourceFile(uploadInput);
+
+    expect(result).toEqual({ ok: false, error: { code: "project_archived" } });
+    expect(createStoredFileMock).not.toHaveBeenCalled();
   });
 
   it("defers source-ingest dispatch without delaying the upload result", async () => {

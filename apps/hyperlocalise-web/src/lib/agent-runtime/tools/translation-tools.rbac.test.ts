@@ -80,6 +80,11 @@ vi.mock("@/lib/agent-runtime/tools/tool-access", () => ({
   toolAccessibleJobsWhere: vi.fn(async () => ({})),
 }));
 
+vi.mock("@/lib/projects/archived-project", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/archived-project")>()),
+  projectIsArchived: vi.fn(async () => false),
+}));
+
 import {
   createAssetManagementJobTool,
   createGetJobStatusTool,

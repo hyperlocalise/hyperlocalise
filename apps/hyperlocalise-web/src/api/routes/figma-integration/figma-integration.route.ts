@@ -18,7 +18,12 @@ import {
   type FigmaConnectionVariables,
 } from "@/api/auth/figma-connection";
 import { figmaCorsMiddleware } from "@/api/auth/figma-cors";
-import { badRequestResponse, forbiddenResponse, notFoundResponse } from "@/api/response.schema";
+import {
+  badRequestResponse,
+  conflictResponse,
+  forbiddenResponse,
+  notFoundResponse,
+} from "@/api/response.schema";
 import {
   getFigmaConnectionSession,
   resolveTeamAccessForFigmaConnection,
@@ -44,6 +49,7 @@ import {
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { createLogger } from "@/lib/log";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
+import { PROJECT_ARCHIVED_ERROR } from "@/lib/projects/archived-project";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 import { env } from "@/lib/env";
 
@@ -208,6 +214,9 @@ function localizeErrorResponse(
   ]);
   if (notFoundCodes.has(message)) {
     return notFoundResponse(c, message);
+  }
+  if (message === PROJECT_ARCHIVED_ERROR.code) {
+    return conflictResponse(c, message, PROJECT_ARCHIVED_ERROR.message);
   }
 
   if (message === "figma_api_key_unauthorized") {

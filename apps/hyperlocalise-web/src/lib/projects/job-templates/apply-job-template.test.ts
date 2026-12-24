@@ -190,6 +190,25 @@ describe("applyJobTemplate", () => {
     ]);
   });
 
+  it("makes nothing in an archived project", async () => {
+    const { organization, project, user, file, template } = await setup();
+    await db
+      .update(schema.projects)
+      .set({ isActive: false })
+      .where(eq(schema.projects.id, project.id));
+
+    const result = await applyJobTemplate({
+      organizationId: organization.id,
+      templateId: template.id,
+      userId: user.id,
+      jobQueue,
+      body: { projectId: project.id, sourceFileIds: [file.id] },
+    });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "project_archived" } });
+    expect(await templateJobs(template.id)).toHaveLength(0);
+  });
+
   it("keeps the workflow that applied it, so its author is told about the tasks", async () => {
     const { organization, project, file, template } = await setup();
     const result = await applyJobTemplate({

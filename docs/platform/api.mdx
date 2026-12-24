@@ -404,6 +404,7 @@ curl --fail-with-body "https://hyperlocalise.com/api/v1/jobs" \
 | 400 | `mixed_branches` | A key job's `stringIds` are on more than one branch |
 | 400 | `too_many_strings` | A key job's selection matches more than 5,000 strings |
 | 409 | `project_not_native` | A key job names an external TMS project |
+| 409 | `project_archived` | The project is archived. Restore it first |
 | 409 | `strings_in_active_task` | A task for people would hold strings that another unfinished task of the same step and target language in the project holds. `details.jobIds` names those tasks. Finish or cancel them first |
 | 400 | `after_job_not_found` | `after` names no job in the same project |
 | 400 | `assignee_same_as_previous_review` | `ownerEmail` owns an earlier job that `differentReviewer` rules out |
@@ -685,6 +686,7 @@ The call makes every job or none. Add `?dryRun=true` to check the request and se
 | 404 | `job_template_not_found`, `project_not_found`, `source_file_not_found`, `after_job_not_found` | |
 | 409 | `job_template_revision_conflict` | The template is not at `revision`; `details.revision` is the current one |
 | 409 | `job_template_archived` | The template is archived |
+| 409 | `project_archived` | The project is archived. Restore it first |
 | 409 | `idempotency_key_conflict` | The key was used for a different request |
 | 429 | `organization_job_budget_exceeded` | The apply needs more jobs than the workspace has left this hour. A dry run checks this too |
 

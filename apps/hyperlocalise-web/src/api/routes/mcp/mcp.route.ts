@@ -25,6 +25,7 @@ import {
   organizationIssuesQuerySchema,
   type OrganizationIssuesQuery,
 } from "@/api/routes/issues/issues.schema";
+import { PROJECT_ARCHIVED_ERROR } from "@/lib/projects/archived-project";
 import {
   organizationIssueService,
   type OrganizationIssueListItem,
@@ -2434,6 +2435,9 @@ async function createMcpServerForRequest(
           case "translation_job_project_inaccessible":
             return mcpToolError("project_not_found", jobError.message);
 
+          case "translation_job_project_archived":
+            return mcpToolError(PROJECT_ARCHIVED_ERROR.code, jobError.message);
+
           case "translation_job_source_file_missing":
             return mcpToolError("file_not_found", jobError.message);
 
@@ -2800,6 +2804,9 @@ async function createMcpServerForRequest(
 
           case "protected_branch":
             return mcpToolError("protected_branch", "This branch is protected");
+
+          case PROJECT_ARCHIVED_ERROR.code:
+            return mcpToolError(PROJECT_ARCHIVED_ERROR.code, PROJECT_ARCHIVED_ERROR.message);
 
           case "branch_not_found":
             return mcpToolError("branch_not_found", "Branch not found");

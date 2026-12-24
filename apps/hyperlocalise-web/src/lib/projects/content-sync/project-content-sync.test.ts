@@ -328,6 +328,27 @@ describe("runDueProjectContentSyncs", () => {
     expect(manualRuns).toHaveLength(0);
   });
 
+  it("starts no run for an archived project", async () => {
+    const past = new Date(Date.now() - 2 * HOUR_MS);
+    const { project, sync } = await createSync({ schedule: "hourly", now: past });
+    await db
+      .update(schema.projects)
+      .set({ isActive: false })
+      .where(eq(schema.projects.id, project.id));
+    const { queue } = recordingQueue();
+
+    await runDueProjectContentSyncs({ limit: 100, queue });
+    expect(
+      await startProjectContentSyncRun({ sync, trigger: "manual", userId: null, queue }),
+    ).toEqual(err({ code: "project_archived" }));
+
+    const runs = await db
+      .select({ id: schema.projectContentSyncRuns.id })
+      .from(schema.projectContentSyncRuns)
+      .where(eq(schema.projectContentSyncRuns.syncId, sync.id));
+    expect(runs).toHaveLength(0);
+  });
+
   it("moves the next time of a due sync whose last run is still going", async () => {
     const past = new Date(Date.now() - 2 * HOUR_MS);
     const { sync } = await createSync({ schedule: "hourly", now: past });

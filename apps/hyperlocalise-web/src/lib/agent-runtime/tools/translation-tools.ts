@@ -26,6 +26,7 @@ import {
   maxTranslationMetadataEntries,
   targetLocalesSchema,
 } from "@/api/routes/project/job.schema";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import {
   inferSupportedFileTranslationFileFormat,
   supportedFileTranslationFileFormats,
@@ -101,6 +102,7 @@ export type TranslationJobError =
   | { code: "translation_job_permission_denied"; message: string }
   | { code: "translation_job_project_missing"; message: string }
   | { code: "translation_job_project_inaccessible"; message: string }
+  | { code: "translation_job_project_archived"; message: string }
   | { code: "translation_job_invalid_input"; message: string }
   | { code: "translation_job_source_file_missing"; message: string }
   | { code: "translation_job_source_file_format_unsupported"; message: string }
@@ -481,6 +483,13 @@ async function prepareTranslationJobInput(
     return err({
       code: "translation_job_project_inaccessible",
       message: "The attached project is not accessible in this workspace.",
+    });
+  }
+
+  if (await projectIsArchived(ctx.projectId)) {
+    return err({
+      code: "translation_job_project_archived",
+      message: PROJECT_ARCHIVED_ERROR.message,
     });
   }
 
