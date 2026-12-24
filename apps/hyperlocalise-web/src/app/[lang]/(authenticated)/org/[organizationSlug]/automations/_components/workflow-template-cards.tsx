@@ -12,13 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
   CaretRightIcon,
+  ClockIcon,
+  CloudArrowDownIcon,
   GitForkIcon,
   ScalesIcon,
   CheckCircleIcon,
+  PaperPlaneTiltIcon,
   PencilSimpleLineIcon,
   SealCheckIcon,
   SlackLogoIcon,
@@ -38,9 +42,10 @@ import {
   type VisualWorkflowTemplateId,
 } from "@/lib/visual-workflows/templates/visual-workflow-templates";
 import { Box } from "@/components/ui/layout/box";
+import { Badge } from "@/components/ui/badge";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 
 import type { AutomationWorkflowAccess } from "./automations-create-page-view";
 import { automationsCreatePageViewMessages as messages } from "./automations-create-page-view.messages";
@@ -54,6 +59,8 @@ const STEP = {
   postEdit: { icon: PencilSimpleLineIcon, label: messages.stepPostEdit },
   edit: { icon: PencilSimpleLineIcon, label: messages.stepEdit },
   proofread: { icon: UserCheckIcon, label: messages.stepProofread },
+  firstReview: { icon: UserCheckIcon, label: messages.stepFirstReview },
+  secondReview: { icon: UserCheckIcon, label: messages.stepSecondReview },
   taskDone: { icon: CheckCircleIcon, label: messages.stepTaskDone },
   qa: { icon: SealCheckIcon, label: messages.stepQa },
   fixOrShip: { icon: ArrowsClockwiseIcon, label: messages.stepFixOrShip },
@@ -61,6 +68,10 @@ const STEP = {
   slack: { icon: SlackLogoIcon, label: messages.stepSlack },
   decide: { icon: ScalesIcon, label: messages.stepDecide },
   route: { icon: GitForkIcon, label: messages.stepRoute },
+  tmsJob: { icon: PaperPlaneTiltIcon, label: messages.stepTmsJob },
+  getTranslations: { icon: CloudArrowDownIcon, label: messages.stepGetTranslations },
+  everyMorning: { icon: ClockIcon, label: messages.stepEveryMorning },
+  lateJobs: { icon: ArrowsClockwiseIcon, label: messages.stepLateJobs },
 } satisfies Record<string, FlowStep>;
 
 const WORKFLOW_TEMPLATES: Record<
@@ -82,6 +93,11 @@ const WORKFLOW_TEMPLATES: Record<
     description: messages.workflowTemplateTepDescription,
     steps: [STEP.upload, STEP.translate, STEP.edit, STEP.proofread],
   },
+  "two-step-review-on-upload": {
+    title: messages.workflowTemplateTwoStepReviewTitle,
+    description: messages.workflowTemplateTwoStepReviewDescription,
+    steps: [STEP.upload, STEP.aiTranslate, STEP.firstReview, STEP.secondReview],
+  },
   "review-done-qa": {
     title: messages.workflowTemplateReviewDoneTitle,
     description: messages.workflowTemplateReviewDoneDescription,
@@ -102,6 +118,16 @@ const WORKFLOW_TEMPLATES: Record<
     description: messages.workflowTemplateApproveImageDescription,
     steps: [STEP.upload, STEP.decide, STEP.slack],
   },
+  "translate-in-tms": {
+    title: messages.workflowTemplateTranslateInTmsTitle,
+    description: messages.workflowTemplateTranslateInTmsDescription,
+    steps: [STEP.upload, STEP.tmsJob, STEP.getTranslations, STEP.qa],
+  },
+  "late-tms-jobs": {
+    title: messages.workflowTemplateLateTmsJobsTitle,
+    description: messages.workflowTemplateLateTmsJobsDescription,
+    steps: [STEP.everyMorning, STEP.lateJobs, STEP.slack],
+  },
 };
 
 function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
@@ -120,7 +146,7 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
               borderRadius="standard"
               border="standard"
               background="canvas"
-              paddingX="0.75u"
+              paddingX="1u"
               paddingY="0.25u"
               textSize="xsmall"
               textTone="content"
@@ -154,25 +180,16 @@ function WorkflowTemplateCardBody({
         constrainChildren={false}
         width="auto"
       >
-        <span
-          id={`workflow-template-${templateId}-title`}
-          className="font-sans text-base font-medium text-balance text-foreground"
-        >
+        <Title tagName="span" typographyRole="card-title" tone="content" wrapStyle="balance">
           <FormattedMessage {...workflow.title} />
-        </span>
+        </Title>
         {recommended ? (
-          <span className="rounded-full bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary">
+          <Badge intent="info" appearance="muted">
             <FormattedMessage {...messages.workflowTemplateRecommended} />
-          </span>
+          </Badge>
         ) : null}
       </Row>
-      <Text
-        tagName="span"
-        id={`workflow-template-${templateId}-description`}
-        size="small"
-        wrapStyle="pretty"
-        tone="subtle"
-      >
+      <Text tagName="span" size="small" wrapStyle="pretty" tone="subtle">
         <FormattedMessage {...workflow.description} />
       </Text>
       <FlowStrip steps={workflow.steps} />
@@ -230,7 +247,7 @@ export function WorkflowTemplateCards({
         </Text>
       ) : null}
 
-      <ul className="grid gap-4 md:grid-cols-2">
+      <Grid tagName="ul" role="list" columns={{ base: 1, medium: 2 }} spacing="2u">
         {VISUAL_WORKFLOW_TEMPLATE_IDS.map((templateId) => {
           const creating = creatingTemplateId === templateId;
           return (
@@ -249,7 +266,16 @@ export function WorkflowTemplateCards({
                   <WorkflowTemplateCardBody
                     templateId={templateId}
                     footer={
-                      <span className="inline-flex items-center gap-1 pt-1 text-xs font-medium text-primary">
+                      <Box
+                        tagName="span"
+                        display="inline-flex"
+                        alignY="center"
+                        spacing="0.5u"
+                        paddingTop="0.5u"
+                        textSize="xsmall"
+                        textWeight="medium"
+                        textTone="info"
+                      >
                         <FormattedMessage
                           {...(creating ? messages.workflowCreating : messages.useTemplate)}
                         />
@@ -259,7 +285,7 @@ export function WorkflowTemplateCards({
                             className="size-3 transition-transform group-hover:translate-x-0.5"
                           />
                         )}
-                      </span>
+                      </Box>
                     }
                   />
                 </button>
@@ -271,7 +297,7 @@ export function WorkflowTemplateCards({
             </Box>
           );
         })}
-      </ul>
+      </Grid>
     </Rows>
   );
 }

@@ -26,36 +26,43 @@ import {
   CommandShortcut,
 } from "./command";
 import { Button } from "./button";
+import { Box } from "./layout/box";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 const meta = {
   title: "UI/Command",
   component: Command,
+  subcomponents: { CommandInput, CommandItems, CommandItem, CommandGroup },
+  tags: ["autodocs"],
+  argTypes: { filter: { control: false }, children: { control: false } },
 } satisfies Meta<typeof Command>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <Command className="max-w-md border shadow-resting">
-      <CommandInput placeholder="Search commands..." />
-      <CommandList>
-        <CommandGroup heading="Project">
-          <CommandItem value="sync">Sync provider</CommandItem>
-          <CommandItem value="review">
-            Open review queue
-            <CommandShortcut>R</CommandShortcut>
-          </CommandItem>
-        </CommandGroup>
-        <CommandSeparator />
-        <CommandGroup heading="Automation">
-          <CommandItem value="pull-request">Create pull request</CommandItem>
-        </CommandGroup>
-      </CommandList>
-      <CommandEmpty>No commands found.</CommandEmpty>
-    </Command>
+/** Rows in groups. Typing hides the rows that don't match, and arrow keys move between the rest. */
+export const Default: Story = {
+  render: (args) => (
+    <Box maxWidth="step" border="standard" borderRadius="medium" shadow="resting">
+      <Command {...args}>
+        <CommandInput placeholder="Search commands..." />
+        <CommandList>
+          <CommandGroup heading="Project">
+            <CommandItem value="sync">Sync provider</CommandItem>
+            <CommandItem value="review">
+              Open review queue
+              <CommandShortcut>R</CommandShortcut>
+            </CommandItem>
+          </CommandGroup>
+          <CommandSeparator />
+          <CommandGroup heading="Automation">
+            <CommandItem value="pull-request">Create pull request</CommandItem>
+          </CommandGroup>
+        </CommandList>
+        <CommandEmpty>No commands found.</CommandEmpty>
+      </Command>
+    </Box>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("option", { name: "Sync provider" })).toHaveAttribute(
@@ -145,6 +152,7 @@ export const PickerInPopover: Story = {
 
 /** Escape clears the search, then closes the picker, then the dialog around it. */
 export const PickerInDialog: Story = {
+  tags: ["!autodocs"],
   render: () => (
     <Dialog defaultOpen>
       <DialogContent>
@@ -175,15 +183,18 @@ export const PickerInDialog: Story = {
   },
 };
 
+/** `CommandEmpty` says that nothing matches, and screen readers read it out. */
 export const NoMatches: Story = {
   render: () => (
-    <Command className="max-w-md border shadow-resting" defaultQuery="zzz">
-      <CommandInput placeholder="Search languages" />
-      <CommandList>
-        <CommandItem value="en">English</CommandItem>
-      </CommandList>
-      <CommandEmpty>No languages found.</CommandEmpty>
-    </Command>
+    <Box maxWidth="step" border="standard" borderRadius="medium" shadow="resting">
+      <Command defaultQuery="zzz">
+        <CommandInput placeholder="Search languages" />
+        <CommandList>
+          <CommandItem value="en">English</CommandItem>
+        </CommandList>
+        <CommandEmpty>No languages found.</CommandEmpty>
+      </Command>
+    </Box>
   ),
   play: async ({ canvas }) => {
     await waitFor(() =>

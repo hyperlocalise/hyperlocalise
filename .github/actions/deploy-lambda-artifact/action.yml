@@ -8,6 +8,9 @@ inputs:
   binary-path:
     description: Path to the Lambda executable produced by the build command
     required: true
+  assets-path:
+    description: Folder whose contents go into the artifact next to the executable
+    default: ""
   s3-key:
     description: S3 object key for the Lambda artifact
     required: true
@@ -42,6 +45,7 @@ runs:
       with:
         build-command: ${{ inputs.build-command }}
         binary-path: ${{ inputs.binary-path }}
+        assets-path: ${{ inputs.assets-path }}
         s3-key: ${{ inputs.s3-key }}
         bucket-parameter-name: ${{ inputs.bucket-parameter-name }}
 

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { CaretDownIcon, ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +20,8 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { createHoverCardController, HoverCard, HoverCardContent } from "@/components/ui/hover-card";
+import { HoverPreview } from "@/components/ui/hover-preview";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -31,6 +33,7 @@ import {
   SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -67,6 +70,7 @@ import {
   type NavigationGroup,
   type NavigationItem,
 } from "./navigation-config";
+import { useNavigationPreviews, type NavigationPreviewPage } from "./navigation-previews";
 import { useOptionalAppShellSession } from "./store/app-shell-session-context";
 import { useAppShellStore } from "./store/app-shell-store-context";
 import { createElement } from "react";
@@ -202,6 +206,57 @@ export const AppShellNavigation = observer(function AppShellNavigation({
   );
 });
 
+type RailPreview = { item: NavigationItem; content: ReactNode };
+type RailPreviewController = ReturnType<typeof createHoverCardController<RailPreview>>;
+
+/** Long enough that a pointer on its way to the page doesn't open one. */
+const PREVIEW_OPEN_DELAY_MS = 300;
+const PREVIEW_CLOSE_DELAY_MS = 150;
+
+/** One card for the whole rail, so it follows the pointer from icon to icon. */
+function RailPreviewCard({
+  controller,
+  pathname,
+}: {
+  controller: RailPreviewController;
+  pathname: string;
+}) {
+  const { isMobile, state } = useSidebar();
+  // Following a link in the card leaves the pointer on it, which would keep it open.
+  useEffect(() => {
+    controller.close();
+  }, [controller, pathname]);
+
+  return (
+    <HoverCard
+      controller={controller}
+      disabled={isMobile || state !== "collapsed"}
+      openDelay={PREVIEW_OPEN_DELAY_MS}
+      closeDelay={PREVIEW_CLOSE_DELAY_MS}
+    >
+      <HoverCardContent<RailPreview>
+        side="inline-end"
+        align="start"
+        alignOffset={0}
+        sideOffset={8}
+        width="lg"
+        padding="1u"
+      >
+        {({ payload }) =>
+          payload ? (
+            <HoverPreview
+              title={payload.item.label}
+              shortcut={payload.item.shortcut ? <Shortcut keys={payload.item.shortcut} /> : null}
+            >
+              {payload.content}
+            </HoverPreview>
+          ) : null
+        }
+      </HoverCardContent>
+    </HoverCard>
+  );
+}
+
 function GlobalNavigation({
   organizationSlug,
   groups,
@@ -217,6 +272,8 @@ function GlobalNavigation({
     intl.formatMessage(appShellNavigationMessages.trySection),
   );
 
+  const [previewController] = useState(() => createHoverCardController<RailPreview>());
+
   return (
     <Rows spacing="1.5u">
       {grouped.map((group, groupIndex) => {
@@ -225,6 +282,7 @@ function GlobalNavigation({
             group={group}
             pathname={pathname}
             organizationSlug={organizationSlug}
+            previewController={previewController}
           />
         );
 
@@ -239,6 +297,7 @@ function GlobalNavigation({
           </NavigationGroupSection>
         );
       })}
+      <RailPreviewCard controller={previewController} pathname={pathname} />
     </Rows>
   );
 }
@@ -293,7 +352,7 @@ function ProjectNavigation({
                 tooltip={allProjectsLabel}
                 className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
-                <ArrowLeftIcon className="size-4" />
+                <ArrowLeftIcon className="size-4 rtl:rotate-180" />
                 <Text tagName="span" size="inherit">
                   <FormattedMessage {...appShellNavigationMessages.allProjects} />
                 </Text>
@@ -437,7 +496,7 @@ function ResourceScopedNavigation({
                 tooltip={backLabel}
                 className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
-                <ArrowLeftIcon className="size-4" />
+                <ArrowLeftIcon className="size-4 rtl:rotate-180" />
                 <Text tagName="span" size="inherit">
                   {backLabel}
                 </Text>
@@ -509,7 +568,7 @@ function HyperlabNavigation({
                 tooltip={workspaceLabel}
                 className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
-                <ArrowLeftIcon className="size-4" />
+                <ArrowLeftIcon className="size-4 rtl:rotate-180" />
                 <Text tagName="span" size="inherit">
                   <FormattedMessage {...appShellNavigationMessages.workspace} />
                 </Text>
@@ -580,13 +639,20 @@ function LabeledNavigationSection({
   children: ReactNode;
 }) {
   return (
-    <Collapsible defaultOpen className={cn(offset && "mt-2")}>
-      <SidebarGroup className="p-0">
-        <CollapsibleTrigger className="group/collapsible-trigger flex h-7 w-full items-center gap-2 rounded-md px-3 text-start text-xs font-medium tracking-wider text-subtle-foreground uppercase outline-hidden transition-[margin,opacity,color] duration-move motion-reduce:transition-[opacity,color] hover:text-sidebar-foreground focus-visible:text-sidebar-foreground group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
+    <Collapsible defaultOpen>
+      <SidebarGroup className={cn("p-0", offset && "mt-2")}>
+        <CollapsibleTrigger
+          render={
+            <SidebarGroupLabel
+              render={<button type="button" />}
+              className="group h-7 w-full gap-2 text-start tracking-wider text-subtle-foreground uppercase hover:text-sidebar-foreground focus-visible:text-sidebar-foreground"
+            />
+          }
+        >
           <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
             {label}
           </Text>
-          <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded/collapsible-trigger:rotate-180" />
+          <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent hiddenUntilFound>{children}</CollapsibleContent>
       </SidebarGroup>
@@ -601,6 +667,7 @@ function NavigationGroupItems({
   projectId,
   linkedDomainId,
   itemSearch,
+  previewController,
 }: {
   group: { items: readonly NavigationItem[] };
   pathname: string;
@@ -608,8 +675,11 @@ function NavigationGroupItems({
   projectId?: string;
   linkedDomainId?: string;
   itemSearch?: string;
+  /** Opens the card with what is waiting on a page, for the pages that have a preview. */
+  previewController?: RailPreviewController;
 }) {
   const intl = useIntl();
+  const previews = useNavigationPreviews();
   const { client: goSvcClient } = useGoSvcClient();
   const inboxNotificationsApi = createInboxNotificationsApi(goSvcClient.inbox);
   const inboxHref = buildOrganizationPath(organizationSlug, "inbox");
@@ -672,6 +742,11 @@ function NavigationGroupItems({
                 ),
               }
             : tooltipLabel;
+          const page = item.href.slice(buildOrganizationPath(organizationSlug, "").length);
+          const previewContent =
+            previewController && !item.preview && !item.disabled
+              ? previews[page as NavigationPreviewPage]
+              : null;
           const href = itemSearch ? `${item.href}?${itemSearch}` : item.href;
 
           return (
@@ -681,6 +756,11 @@ function NavigationGroupItems({
                 isActive={!item.disabled && isActive}
                 disabled={item.disabled}
                 tooltip={tooltip}
+                preview={
+                  previewContent
+                    ? { controller: previewController, payload: { item, content: previewContent } }
+                    : undefined
+                }
                 className={cn(
                   navigationButtonClass(!item.disabled && isActive),
                   dynamicBadge && "pe-7",

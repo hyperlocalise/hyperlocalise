@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Skeleton } from "@/components/ui/skeleton";
+import { Column } from "@/components/ui/layout/column";
 import { ArrowLeftIcon, ArrowRightIcon, FileIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useCallback, useMemo, type ComponentProps } from "react";
@@ -202,14 +204,16 @@ function SideBySideFileToolbar({
           onClick={onPrevious}
           aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.previousString)}
         >
-          <ArrowLeftIcon className="size-3.5" />
+          <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
         </Button>
-        <p className="min-w-14 text-center font-mono text-xs text-muted-foreground tabular-nums">
-          <FormattedMessage
-            {...contentEditorSideBySidePanelMessages.segmentPosition}
-            values={{ position, total: totalCount ?? "…" }}
-          />
-        </p>
+        <Column width="3.5rem" alignY="center">
+          <Text font="mono" size="xsmall" numeric="tabular" alignment="center" tone="subtle">
+            <FormattedMessage
+              {...contentEditorSideBySidePanelMessages.segmentPosition}
+              values={{ position, total: totalCount ?? "…" }}
+            />
+          </Text>
+        </Column>
         <Button
           type="button"
           variant="outline"
@@ -219,7 +223,7 @@ function SideBySideFileToolbar({
           onClick={onNext}
           aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.nextString)}
         >
-          <ArrowRightIcon className="size-3.5" />
+          <ArrowRightIcon className="size-3.5 rtl:rotate-180" />
         </Button>
       </Box>
     </Box>
@@ -239,7 +243,7 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
           paddingX="2u"
           paddingY="1u"
         >
-          <div className="h-7 w-32 rounded-sm bg-skeleton" />
+          <Skeleton shape="tile" height={7} width={32} />
         </Box>
         <SideBySideColumnHeader
           sourceLocale={fileContext.sourceLocale}

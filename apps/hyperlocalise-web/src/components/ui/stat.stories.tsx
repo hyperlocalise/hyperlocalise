@@ -12,20 +12,42 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { Box } from "./layout/box";
+import { Rows } from "./layout/rows";
 import { Sparkline } from "./sparkline";
 import { Stat, StatGroup, StatGroupSkeleton } from "./stat";
 
 const WORDS = [820, 1140, 960, 1480, 1320, 1710, 1890];
 const DAYS = WORDS.map((words, index) => `Sep ${index + 4}: ${words.toLocaleString("en")}`);
 
-const meta = { title: "UI/Stat", component: Stat } satisfies Meta<typeof Stat>;
+const meta = {
+  title: "UI/Stat",
+  component: Stat,
+  subcomponents: { StatGroup, StatGroupSkeleton },
+  tags: ["autodocs"],
+  args: {
+    label: "Words finished",
+    value: "9,320",
+    change: "+18% vs previous 7 days",
+    trend: "up",
+    goodWhen: "up",
+  },
+  argTypes: {
+    value: { control: "text" },
+    change: { control: "text" },
+    detail: { control: "text" },
+    chart: { control: false },
+  },
+} satisfies Meta<typeof Stat>;
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** The default: one strip, split by hairlines, with the headline first. */
+/** One figure. `goodWhen` says which way is good, and colors the change. */
+export const Default: Story = {};
+
+/** One strip, split by hairlines, with the headline first. */
 export const Strip: Story = {
-  args: { label: "Words finished", value: "9,320" },
   render: () => (
     <StatGroup>
       <Stat
@@ -55,7 +77,6 @@ export const Strip: Story = {
 
 /** Every figure with a chart the reader can move through, by mouse, touch or arrow keys. */
 export const WithCharts: Story = {
-  args: Strip.args,
   render: () => (
     <StatGroup>
       <Stat
@@ -83,9 +104,8 @@ export const WithCharts: Story = {
 
 /** Separate cards, for figures over an image. */
 export const Cards: Story = {
-  args: Strip.args,
   render: () => (
-    <div className="rounded-2xl bg-muted p-3">
+    <Box background="muted" borderRadius="large" padding="1.5u">
       <StatGroup variant="cards">
         <Stat
           label="Jobs"
@@ -105,16 +125,16 @@ export const Cards: Story = {
         <Stat label="Automations" value="6" detail="All active" />
         <Stat label="Queries" value="3" detail="No P1 queries" />
       </StatGroup>
-    </div>
+    </Box>
   ),
 };
 
+/** `StatGroupSkeleton` keeps the room while the figures load. */
 export const Loading: Story = {
-  args: Strip.args,
   render: () => (
-    <div className="flex flex-col gap-6">
+    <Rows spacing="3u">
       <StatGroupSkeleton count={5} />
       <StatGroupSkeleton count={3} variant="cards" charts />
-    </div>
+    </Rows>
   ),
 };

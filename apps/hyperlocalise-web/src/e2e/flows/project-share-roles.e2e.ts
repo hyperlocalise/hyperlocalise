@@ -24,10 +24,12 @@ import {
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
+import { organizationPath } from "../constants";
 import {
   getE2ePage,
   loginAsAdmin,
   loginAsIdentity,
+  openPage,
   provisionWorkspaceMember,
   useE2eBrowser,
 } from "../fixtures/browser";
@@ -49,11 +51,21 @@ import {
   typeTranslation,
 } from "../helpers/content-editor-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
+import { attachGlossary, readConceptTermIds } from "../helpers/glossary-access-fixture";
 import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
-import { createTeam, localIds, moveToTeam, setProjectTeam } from "../helpers/library-fixture";
+import {
+  attachMemory,
+  createTeam,
+  localIds,
+  moveToTeam,
+  seedGlossary,
+  seedMemory,
+  seedMemoryEntries,
+  setProjectTeam,
+} from "../helpers/library-fixture";
 import { callMcpTool, signInMcpClient } from "../helpers/mcp-client";
 import { openMembersPage, orgRequest } from "../helpers/members";
 import { downloadTranslations, openFilesPage } from "../helpers/project-files";
@@ -290,6 +302,7 @@ async function expectReadOnlyEditor(page: Page, text: string) {
 describe("project sharing levels", () => {
   useE2eBrowser();
 
+  // @journey people.share.level
   it(
     "lets a reviewer with a Reviewer share for French approve French, in the editor and the public API, and nothing in German",
     async () => {
@@ -358,6 +371,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share
   it(
     "opens a project shared with a team to each person in it, and closes it for someone who leaves",
     async () => {
@@ -431,6 +445,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share.level
   it(
     "lets a developer upload, import and change settings and branches with a Manager share, but not with a Reviewer share, and never approve",
     async () => {
@@ -530,6 +545,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share.level
   it(
     "lets a workspace reviewer with a Viewer share read and download, and refuses a save, an approval and an import in the app, the API and MCP",
     async () => {
@@ -658,6 +674,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share.level
   it(
     "does not let a translator approve with a Reviewer share",
     async () => {
@@ -718,6 +735,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share.level
   it(
     "adds up a Viewer share for every language and a team's Translator share for French: French is edited, German is only read",
     async () => {
@@ -779,6 +797,7 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.share.live
   it(
     "applies a lower level to the next save of someone who has the editor open",
     async () => {
@@ -820,6 +839,92 @@ describe("project sharing levels", () => {
       // Opened again, the editor offers no more than a Viewer share does.
       await openContentEditor(page, project, file.sourcePath);
       await expectReadOnlyEditor(page, TITLE.sourceText);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey people.share.language
+  it.each(["share", "owning team"] as const)(
+    "shows a person whose %s covers only French only French in the project's translation memory and glossary",
+    async (access) => {
+      const { page, admin, adminAuthorization, project } = await provisionSharedProject();
+      const { organizationId, organizationSlug, projectId } = project;
+      const source = "Checkout";
+      const french = "Paiement";
+      const german = "Kasse";
+      const memory = await seedMemory(organizationId);
+      await seedMemoryEntries(memory.id, { [source]: french });
+      await seedMemoryEntries(memory.id, { [source]: german }, GERMAN);
+      await attachMemory(project, memory.id);
+      const glossary = await seedGlossary(organizationId, {
+        localeCoverage: [FRENCH, GERMAN],
+        // Another team's glossary, so that only the project opens it.
+        teamId: await createTeam(organizationId, `E2E Terms Team ${randomUUID().slice(0, 8)}`),
+        concepts: { [source]: { "en-US": source, [FRENCH]: french, [GERMAN]: german } },
+      });
+      await attachGlossary(project, glossary.id);
+      const { conceptId } = await readConceptTermIds(glossary.id);
+
+      const person = await provisionMember(admin, "translator");
+      if (access === "share") {
+        await shareProjectWithPerson(adminAuthorization, organizationSlug, {
+          projectId,
+          workosUserId: person.identity.workosUserId,
+          locales: [FRENCH],
+          role: "viewer",
+        });
+      }
+      const authorization = await signInAs(page, person.identity);
+      if (access === "owning team") {
+        const owningTeamId = await createTeam(
+          organizationId,
+          `E2E French Team ${randomUUID().slice(0, 8)}`,
+        );
+        await setProjectTeam(projectId, owningTeamId);
+        await moveToTeam((await localIds(person.identity)).userId, owningTeamId);
+        expect(
+          await orgRequest(
+            adminAuthorization,
+            organizationSlug,
+            "PUT",
+            `/projects/${projectId}/owning-team-locales`,
+            { locales: [FRENCH] },
+          ),
+        ).toMatchObject({ status: 200, body: { owningTeamLocales: [FRENCH] } });
+      }
+      const read = async (caller: string, path: string) => {
+        const response = await orgRequest(caller, organizationSlug, "GET", path);
+        expect(response.status, `${path}: ${JSON.stringify(response.body)}`).toBe(200);
+        return JSON.stringify(response.body);
+      };
+
+      for (const path of [
+        `/translation-memories/${memory.id}/entries`,
+        `/glossaries/${glossary.id}/concepts/page`,
+        `/glossaries/${glossary.id}/concepts/${conceptId}`,
+      ]) {
+        // The admin reads every language first, so go-svc has their answer in its cache.
+        expect(await read(adminAuthorization, path), path).toContain(german);
+        const shared = await read(authorization, path);
+        expect(shared, path).toContain(source);
+        expect(shared, path).toContain(french);
+        expect(shared, path).not.toContain(german);
+      }
+      for (const path of [
+        `/translation-memories/${memory.id}/entries?search=${german}`,
+        `/glossaries/${glossary.id}/concepts/page?search=${german}`,
+      ]) {
+        expect(JSON.parse(await read(authorization, path)), path).toMatchObject({ total: 0 });
+      }
+
+      for (const [path, testId] of [
+        [`/translation-memories/${memory.id}`, "page-translation-memory"],
+        [`/glossaries/${glossary.id}`, "page-glossary"],
+      ] as const) {
+        await openPage(page, organizationPath(organizationSlug, path), testId);
+        await page.getByText(french).first().waitFor({ state: "visible", timeout: 30_000 });
+        expect(await page.locator("body").innerText(), path).not.toContain(german);
+      }
     },
     TEST_TIMEOUT_MS,
   );

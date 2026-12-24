@@ -70,6 +70,7 @@ import {
   type ProjectFileContentEditorQueuePage,
   type ProjectFileContentEditorQueuePageParam,
 } from "./project-file-content-editor-api";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import {
   isSourceFileIngestInProgress,
   sourceFileIngestPollIntervalMs,
@@ -443,6 +444,7 @@ export function useContentEditorSegmentQuery(input: {
     liveSync,
   });
 
+  const [isImportLive, setIsImportLive] = useState(false);
   // The offset of the next page when it is read to find a linked string, not to be shown.
   const seekPageOffsetRef = useRef<number | null>(null);
   const contentEditorQuery = useInfiniteQuery<
@@ -474,7 +476,7 @@ export function useContentEditorSegmentQuery(input: {
         return KEPT_ROWS_RETRY_MS;
       }
       return isSourceFileIngestInProgress(page.ingestState)
-        ? sourceFileIngestPollIntervalMs
+        ? livePollInterval(isImportLive, query, sourceFileIngestPollIntervalMs)
         : false;
     },
     // Infinite scroll keeps every page it has loaded: scrolling back up never
@@ -504,6 +506,15 @@ export function useContentEditorSegmentQuery(input: {
       prepared.commit();
       return page;
     },
+  });
+
+  useProjectStatusChanges({
+    projectId: input.projectId,
+    kind: "imports",
+    enabled: isSourceFileIngestInProgress(contentEditorQuery.data?.pages[0]?.ingestState),
+    onChange: () => void queryClient.invalidateQueries({ queryKey: baseQueryKey }),
+    onLive: setIsImportLive,
+    minIntervalMs: sourceFileIngestPollIntervalMs,
   });
 
   // Edits waiting on the server are shown on top of the rows the server last sent.

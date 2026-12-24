@@ -128,6 +128,7 @@ async function pushReadme(repository: GithubRepository, text: string) {
 describe("GitHub sync", () => {
   useE2eBrowser();
 
+  // @journey connect.github
   it(
     "takes in a pushed source file and opens a pull request with its approved translations",
     async () => {
@@ -232,6 +233,7 @@ describe("GitHub sync", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.github.once
   it(
     "starts one run for a push, and none for a forged push, another branch or a removed app",
     async () => {
@@ -314,6 +316,7 @@ describe("GitHub sync", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey connect.github.check
   it(
     "checks the files of a repository's first commit, and the translation that corrects them",
     async () => {

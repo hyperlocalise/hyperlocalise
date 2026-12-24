@@ -13,7 +13,7 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { applySanityTranslationsToDocument } from "./apply-translations";
+import { applySanityTranslationsToDocument, mergeSanityTranslation } from "./apply-translations";
 
 describe("applySanityTranslationsToDocument", () => {
   it("document-level copies strings onto a language-specific document", () => {
@@ -192,5 +192,44 @@ describe("applySanityTranslationsToDocument", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("mergeSanityTranslation", () => {
+  const block = (key: string, text: string, href?: string) => ({
+    _type: "block",
+    _key: key,
+    children: [{ _type: "span", _key: `${key}1`, text, marks: href ? ["link"] : [] }],
+    ...(href ? { markDefs: [{ _type: "link", _key: "link", href }] } : {}),
+  });
+
+  it("follows the source where there is text, and keeps what belongs to the translation", () => {
+    const merged = mergeSanityTranslation(
+      {
+        _type: "page",
+        title: "Harbour",
+        slug: { _type: "slug", current: "harbour" },
+        cover: { _type: "image", asset: { _ref: "image-en" } },
+        body: [block("a", "Read the guide", "https://harbour.example/en"), block("b", "New")],
+      },
+      {
+        _type: "page",
+        title: "Le port",
+        slug: { _type: "slug", current: "le-port" },
+        cover: { _type: "image", asset: { _ref: "image-fr" } },
+        body: [block("old", "Ancien"), block("a", "Lisez", "https://harbour.example/fr")],
+      },
+    );
+    expect(merged).toEqual({
+      _type: "page",
+      title: "Le port",
+      slug: { _type: "slug", current: "le-port" },
+      cover: { _type: "image", asset: { _ref: "image-fr" } },
+      body: [block("a", "Lisez", "https://harbour.example/fr"), block("b", "New")],
+    });
+  });
+
+  it("is the source when there is no translation yet", () => {
+    expect(mergeSanityTranslation({ title: "Harbour" }, undefined)).toEqual({ title: "Harbour" });
   });
 });

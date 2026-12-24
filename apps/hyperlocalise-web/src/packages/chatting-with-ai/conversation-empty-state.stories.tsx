@@ -19,13 +19,22 @@ import { ConversationEmptyState } from "./conversation-empty-state";
 const meta = {
   title: "Packages/Chatting with AI/Conversation Empty State",
   component: ConversationEmptyState,
+  tags: ["autodocs"],
+  argTypes: {
+    icon: { control: false },
+    children: { control: false },
+    title: { control: "text" },
+    description: { control: "text" },
+  },
 } satisfies Meta<typeof ConversationEmptyState>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** It has its own words, for a conversation without messages. */
 export const Default: Story = {};
 
+/** Say what people can ask here. */
 export const WithPicture: Story = {
   args: {
     icon: <EmptyScene scene="hello" />,

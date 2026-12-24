@@ -38,6 +38,8 @@ export const SYNC_CHANGE_ENTITY_KINDS = [
   "translation_key",
   "translation_comment",
   "segment_lock",
+  "query",
+  "query_reply",
   "reset",
 ] as const;
 
@@ -49,9 +51,10 @@ export const SYNC_CHANGE_ACTOR_KINDS = ["user", "agent", "system"] as const;
 export type SyncChangeActorKind = (typeof SYNC_CHANGE_ACTOR_KINDS)[number];
 
 /**
- * The Harmonia change log (HL-1098). Database triggers on every synced table write it, so go-svc,
- * the web app and the public API all feed it without code changes; nothing else may insert rows.
- * See `drizzle/0241_sync_changes_triggers.sql` for the triggers and the reader contract.
+ * The Harmonia change log (HL-1098). Database triggers on the editor's tables write it, so go-svc,
+ * the web app and the public API all feed it without code changes. Queries and their replies have no
+ * trigger: their writers log them with `internal/querylog` or `query-changes.ts`, and nothing else
+ * may insert rows. See `drizzle/0241_sync_changes_triggers.sql` for the triggers and the reader contract.
  *
  * No foreign keys: a tombstone or a reset marker outlives the rows it names.
  */
@@ -64,11 +67,18 @@ export const syncChanges = pgTable(
       .notNull()
       .default(sql`pg_current_xact_id()`),
     organizationId: uuid("organization_id").notNull(),
-    /** Null only on a reset marker for a whole organization. */
+    /** Null on a change with a topic, and on a reset marker for a whole organization. */
     projectId: text("project_id"),
+    /** What a change outside any project belongs to, for example `glossary:<id>`. Else null. */
+    topic: text("topic"),
     /** Null when unknown: segment locks, and translation tombstones whose key is already gone. */
     branchName: text("branch_name"),
     entityKind: text("entity_kind").$type<SyncChangeEntityKind>().notNull(),
+    /**
+     * The entities a reset marker covers: `editor` or `queries`. The triggers do not name it: they
+     * log the editor's rows only. It means nothing on other rows, and a `deleted` marker covers everything.
+     */
+    resetFamily: text("reset_family").notNull().default("editor"),
     /** Null only on a reset marker. */
     entityId: uuid("entity_id"),
     /** The key a translation, comment or key change belongs to, so clients route tombstones. */
@@ -98,7 +108,7 @@ export const syncChanges = pgTable(
   (table) => [
     // The snapshot cursor reader: one project's changes after a transaction id, in seq order.
     index("idx_sync_changes_project_txid").on(table.projectId, table.txid, table.seq),
-    // Organization-wide reset markers, which carry no project.
+    // Organization-wide reset markers and changes with a topic, which carry no project.
     index("idx_sync_changes_org_reset")
       .on(table.organizationId, table.txid, table.seq)
       .where(sql`${table.projectId} IS NULL`),
@@ -106,7 +116,7 @@ export const syncChanges = pgTable(
     index("idx_sync_changes_created_at").using("brin", table.createdAt),
     check(
       "sync_changes_entity_kind_check",
-      sql`${table.entityKind} IN ('translation', 'translation_key', 'translation_comment', 'segment_lock', 'reset')`,
+      sql`${table.entityKind} IN ('translation', 'translation_key', 'translation_comment', 'segment_lock', 'query', 'query_reply', 'reset')`,
     ),
     check(
       "sync_changes_reset_shape_check",
@@ -118,7 +128,7 @@ export const syncChanges = pgTable(
     ),
     check(
       "sync_changes_project_check",
-      sql`${table.projectId} IS NOT NULL OR ${table.entityKind} = 'reset'`,
+      sql`${table.projectId} IS NOT NULL OR ${table.topic} IS NOT NULL OR ${table.entityKind} = 'reset'`,
     ),
   ],
 );

@@ -241,6 +241,9 @@ export function createRunContentfulTranslationTool(session: WorkspaceOrchestrato
         fieldsDetected: result.value.fieldsDetected,
         localeValuesWritten: result.value.localeValuesWritten,
         qaFindingCount: result.value.qaFindingCount,
+        ...(result.value.skippedLocales?.length
+          ? { skippedLocales: result.value.skippedLocales }
+          : {}),
       };
       session.stepResults.run_contentful_translation = success;
       return success;

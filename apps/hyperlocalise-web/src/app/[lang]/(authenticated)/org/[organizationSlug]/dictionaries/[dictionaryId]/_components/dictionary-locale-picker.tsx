@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useState } from "react";
 import { CaretUpDownIcon, CheckCircleIcon, PlusCircleIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -104,7 +105,7 @@ export function DictionaryLocalePicker({
         </Text>
         <CaretUpDownIcon aria-hidden className="size-4 text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent align="start" padding="0" className="w-88" sideOffset={6}>
+      <PopoverContent align="start" padding="0" width="xl" sideOffset={6}>
         <Command filter={false} query={query} onQueryChange={setQuery}>
           <CommandInput placeholder={intl.formatMessage(messages.search)} />
           <CommandList>
@@ -140,16 +141,15 @@ export function DictionaryLocalePicker({
                 value="add-locale"
                 disabled={!canAddTyped}
                 onSelect={() => typed && select(typed)}
-                className="gap-2 text-primary"
               >
-                <PlusCircleIcon aria-hidden className="size-4" />
+                <PlusCircleIcon aria-hidden className="size-4 text-primary" />
                 <Text tagName="span" weight="semibold" size="inherit">
                   {canAddTyped && typed
                     ? intl.formatMessage(messages.addTypedLocale, { locale: typed })
                     : intl.formatMessage(messages.addLocale)}
                 </Text>
                 {canAddTyped ? null : (
-                  <Text tagName="span" size="xsmall" tone="subtle">
+                  <Text tagName="span" size="small" tone="subtle">
                     {intl.formatMessage(messages.addLocaleHint)}
                   </Text>
                 )}
@@ -176,8 +176,10 @@ function LocaleItem({
 }) {
   const intl = useIntl();
   return (
-    <CommandItem value={locale} onSelect={() => onSelect(locale)} className="gap-3">
-      <span className="w-14 shrink-0 font-semibold">{locale}</span>
+    <CommandItem value={locale} onSelect={() => onSelect(locale)}>
+      <Column tagName="span" width="3.5rem" alignY="center" textWeight="semibold">
+        {locale}
+      </Column>
       <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
         {getLocaleLabel(locale)}
       </Text>

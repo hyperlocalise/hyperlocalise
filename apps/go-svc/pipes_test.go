@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -125,14 +126,18 @@ func (s *stubPipesAccounts) DeleteOrganizationConnectedAccount(_ context.Context
 }
 
 type stubDriveHTTP struct {
-	status   int
-	body     string
-	err      error
+	status int
+	body   string
+	err    error
+	// Folder details are fetched several at a time.
+	mu       sync.Mutex
 	lastAuth string
 }
 
 func (s *stubDriveHTTP) Do(req *http.Request) (*http.Response, error) {
+	s.mu.Lock()
 	s.lastAuth = req.Header.Get("Authorization")
+	s.mu.Unlock()
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -564,7 +569,9 @@ func TestPipesGoogleDriveFolders(t *testing.T) {
 
 	drive.body = `{"id":"file-1","name":"notes.txt","mimeType":"text/plain"}`
 	rec = pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/pipes/google-drive/folders"), `{"folderId":"file-1","pathLabel":"My Drive/notes.txt"}`)
-	requirePipesError(t, rec, http.StatusBadRequest, "invalid_payload")
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"mimeType":"text/plain"`)
+	require.Contains(t, rec.Body.String(), `"isFolder":false`)
 
 	drive.body = `{"id":"root","name":"My Drive","mimeType":"application/vnd.google-apps.folder"}`
 	rec = pipesRequest(t, h, scope, http.MethodPost, scope.OrgPath("/pipes/google-drive/folders"), `{"folderId":"root","pathLabel":"My Drive"}`)

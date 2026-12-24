@@ -48,15 +48,21 @@ export type EmailNotificationItem = {
   actionHref: string;
   excerpt?: string | null;
   errorsChange?: number | null;
+  dueAt?: string | null;
+  previousDueAt?: string | null;
 };
 
 export type IssueInboxNotificationsEmailProps = {
   unreadCount: number;
   notifications: EmailNotificationItem[];
   inboxUrl: string;
+  /** What the button to `inboxUrl` says, for people who have another page in place of the Inbox. */
+  inboxLabel?: string;
   unsubscribeUrl: string;
   brandLogoUrl: string;
 };
+
+const DEFAULT_INBOX_LABEL = "Open your Inbox";
 
 const PAGE_BG = "#F7F7F7";
 const CARD_BG = "#FFFFFF";
@@ -107,6 +113,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "can be claimed:";
     case "job_unclaimed":
       return "is still unclaimed:";
+    case "job_declined":
+      return "was declined:";
     case "job_completed":
       return "is done:";
     case "job_cancelled":
@@ -115,8 +123,16 @@ export function actionVerb(type: IssueNotificationType): string {
       return "is due soon:";
     case "job_overdue":
       return "is overdue:";
+    case "job_due_changed":
+      return "has a new due date:";
+    case "job_late":
+      return "is late with the task";
+    case "job_failed":
+      return "failed:";
     case "sent_back":
       return "sent you back";
+    case "query_answered":
+      return "answered your query";
     case "glossary_proposal_approved":
       return "approved the term you proposed:";
     case "glossary_proposal_rejected":
@@ -137,18 +153,52 @@ function isJobNotification(item: EmailNotificationItem): boolean {
     item.type === "job_opened" ||
     item.type === "job_available" ||
     item.type === "job_unclaimed" ||
+    item.type === "job_declined" ||
     item.type === "job_completed" ||
     item.type === "job_cancelled" ||
     item.type === "job_due_soon" ||
-    item.type === "job_overdue"
+    item.type === "job_overdue" ||
+    item.type === "job_due_changed" ||
+    item.type === "job_late" ||
+    item.type === "job_failed"
   );
+}
+
+/** The words after the verb, or nothing where the verb already says what it is about. */
+function subjectPhrase(item: EmailNotificationItem): string {
+  if (item.type === "query_answered") {
+    return "";
+  }
+  return ` ${subjectNoun(item)}`;
 }
 
 function subjectNoun(item: EmailNotificationItem): string {
   if (item.subjectKind === "glossary") {
     return item.issueTitle;
   }
-  return item.subjectKind === "string" ? "the string" : "the issue";
+  // A string sent back to someone who reaches it only through their task is about that task.
+  return item.subjectKind === "string" || item.type === "sent_back" ? "the string" : "the issue";
+}
+
+/** Dates in UTC: the email does not know its reader's time zone. */
+function emailDate(value: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(new Date(value));
+}
+
+function dueDateChangeSummary({ dueAt, previousDueAt }: EmailNotificationItem): string {
+  if (!dueAt) {
+    return "This task no longer has a due date.";
+  }
+  return previousDueAt
+    ? `This task is now due ${emailDate(dueAt)}. It was due ${emailDate(previousDueAt)}.`
+    : `This task is now due ${emailDate(dueAt)}.`;
 }
 
 export function jobNotificationSummary(item: EmailNotificationItem): string {
@@ -163,6 +213,10 @@ export function jobNotificationSummary(item: EmailNotificationItem): string {
       return "You can claim this task. The first to claim it does it.";
     case "job_unclaimed":
       return "Nobody has claimed this task yet. Give it to someone, or remind the people who can claim it.";
+    case "job_declined":
+      return item.excerpt
+        ? `${item.actorName} declined this task: ${item.excerpt}`
+        : `${item.actorName} declined this task. Give it to someone else.`;
     case "job_completed":
       return "This task is marked done.";
     case "job_cancelled":
@@ -171,6 +225,12 @@ export function jobNotificationSummary(item: EmailNotificationItem): string {
       return "This task is due within a day.";
     case "job_overdue":
       return "This task is past its due date.";
+    case "job_due_changed":
+      return dueDateChangeSummary(item);
+    case "job_late":
+      return `${item.actorName} has not finished this task, and it is past its due date.`;
+    case "job_failed":
+      return "This job failed. Open it to see why and try again.";
     default:
       return actionVerb(item.type);
   }
@@ -310,7 +370,7 @@ function NotificationRow({ item }: { item: EmailNotificationItem }) {
             ) : item.subjectKind === "glossary" ? (
               ` ${subjectNoun(item)}`
             ) : (
-              ` ${subjectNoun(item)}:`
+              `${subjectPhrase(item)}:`
             )}
           </Text>
           {item.excerpt ? (
@@ -337,6 +397,7 @@ export function IssueInboxNotificationsEmail({
   unreadCount,
   notifications,
   inboxUrl,
+  inboxLabel = DEFAULT_INBOX_LABEL,
   unsubscribeUrl,
   brandLogoUrl,
 }: IssueInboxNotificationsEmailProps) {
@@ -441,7 +502,7 @@ export function IssueInboxNotificationsEmail({
                 textDecoration: "none",
               }}
             >
-              Open your Inbox
+              {inboxLabel}
             </Button>
           </Section>
         </Container>
@@ -481,7 +542,7 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
         continue;
       }
       const verb = actionVerb(item.type);
-      lines.push(`- ${item.actorName} ${verb} ${subjectNoun(item)}`);
+      lines.push(`- ${item.actorName} ${verb}${subjectPhrase(item)}`);
       if (item.excerpt) {
         lines.push(`  "${item.excerpt}"`);
       }
@@ -489,7 +550,7 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
     lines.push("");
   }
 
-  lines.push(`Open your Inbox: ${props.inboxUrl}`);
+  lines.push(`${props.inboxLabel ?? DEFAULT_INBOX_LABEL}: ${props.inboxUrl}`);
   lines.push(`Unsubscribe: ${props.unsubscribeUrl}`);
   return lines.join("\n");
 }

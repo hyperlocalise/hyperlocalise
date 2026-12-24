@@ -291,7 +291,14 @@ export async function listSanityDocumentsForImport(input: {
   });
 }
 
-const SANITY_SYSTEM_FIELD_KEYS = new Set(["_id", "_rev", "_createdAt", "_updatedAt"]);
+const SANITY_SYSTEM_FIELD_KEYS = new Set([
+  "_id",
+  "_rev",
+  "_createdAt",
+  "_updatedAt",
+  "_originalId",
+  "_system",
+]);
 const TRANSLATION_METADATA_TYPE = "translation.metadata";
 const TRANSLATION_METADATA_REF_ITEM_TYPE = "internationalizedArrayReferenceValue";
 
@@ -460,77 +467,70 @@ export async function fetchSanityDocumentById(
   });
 }
 
-export async function fetchSanityPublishedOrDraftDocument(
-  client: SanityClient,
-  documentId: string,
-): Promise<SanityDocumentRecord | null> {
-  const publishedId = normalizeSanityPublishedDocumentId(documentId);
-  return (
-    (await fetchSanityDocumentById(client, `drafts.${publishedId}`)) ??
-    (await fetchSanityDocumentById(client, publishedId))
-  );
-}
-
-export async function patchSanityDraftDocument(input: {
+/** Saves the whole document as the draft of `publishedDocumentId`. */
+export async function saveSanityDraftDocument(input: {
   client: SanityClient;
   publishedDocumentId: string;
   document: SanityDocumentRecord;
 }): Promise<void> {
-  const draftId = `drafts.${normalizeSanityPublishedDocumentId(input.publishedDocumentId)}`;
-  await input.client.createOrReplace({
-    ...input.document,
-    _id: draftId,
-  } as { _id: string; _type: string });
+  await input.client.createOrReplace(sanityDraft(input.publishedDocumentId, input.document));
 }
 
-export async function createSanityDraftTranslationDocument(input: {
-  client: SanityClient;
-  document: SanityDocumentRecord;
-}): Promise<string> {
-  const publishedId = crypto.randomUUID();
-  const documentType = input.document._type;
-  if (typeof documentType !== "string" || !documentType.trim()) {
+function sanityDraft(
+  publishedDocumentId: string,
+  document: SanityDocumentRecord,
+): SanityFieldObject & { _id: string; _type: string } {
+  if (typeof document._type !== "string" || !document._type.trim()) {
     throw new Error("sanity_translation_document_type_required");
   }
-  await input.client.create({
-    ...omitSanitySystemFields(input.document),
-    _id: `drafts.${publishedId}`,
-    _type: documentType,
-  } as { _id: string; _type: string });
-  return publishedId;
+  return {
+    ...omitSanitySystemFields(document),
+    ...(typeof document._createdAt === "string" ? { _createdAt: document._createdAt } : {}),
+    _id: `drafts.${normalizeSanityPublishedDocumentId(publishedDocumentId)}`,
+    _type: document._type,
+  };
 }
 
-export async function upsertSanityTranslationMetadataLink(input: {
+/**
+ * Saves a translation as a draft and links it to its source, both or neither: a draft without a link
+ * would be made again by the next push.
+ */
+export async function saveLinkedSanityTranslation(input: {
   client: SanityClient;
+  targetDocumentId: string;
+  document: SanityDocumentRecord;
   sourceDocumentId: string;
   sourceLocale: string;
   targetLocale: string;
-  targetDocumentId: string;
-  documentType: string;
 }): Promise<void> {
+  const draft = sanityDraft(input.targetDocumentId, input.document);
   const sourceId = normalizeSanityPublishedDocumentId(input.sourceDocumentId);
-  const existing = await input.client.fetch<SanityDocumentRecord | null>(
-    `*[_type == "translation.metadata" && references($id)][0]`,
-    { id: sourceId },
-  );
-  const document = nextSanityTranslationMetadataDocument({
+  const existing = await fetchSanityTranslationMetadata(input.client, sourceId);
+  const metadata = nextSanityTranslationMetadataDocument({
     existing,
     sourceLocale: input.sourceLocale,
     sourceDocumentId: sourceId,
     targetLocale: input.targetLocale,
     targetDocumentId: input.targetDocumentId,
-    documentType: input.documentType,
+    documentType: draft._type,
   });
-  const existingId = typeof existing?._id === "string" ? existing._id.trim() : "";
-  if (existingId) {
-    await input.client.createOrReplace({
-      ...document,
-      _id: existingId,
-    } as { _id: string; _type: string });
-    return;
-  }
+  const metadataId =
+    typeof existing?._id === "string" && existing._id.trim() ? existing._id : crypto.randomUUID();
+  await input.client
+    .transaction()
+    .createOrReplace(draft)
+    .createOrReplace({ ...metadata, _id: metadataId, _type: TRANSLATION_METADATA_TYPE })
+    .commit();
+}
 
-  await input.client.create(document as { _type: string });
+function fetchSanityTranslationMetadata(
+  client: SanityClient,
+  documentId: string,
+): Promise<SanityDocumentRecord | null> {
+  return client.fetch<SanityDocumentRecord | null>(
+    `*[_type == "translation.metadata" && references($id)][0]`,
+    { id: documentId },
+  );
 }
 
 export type SanityTranslationMetadataLink = {
@@ -565,4 +565,39 @@ export async function fetchSanityTranslationMetadataLinks(
     { id: publishedId },
   );
   return readSanityTranslationMetadataLinks(row?.translations);
+}
+
+type SanityMetadataRow = {
+  translations?: Array<{ _key?: string; language?: string; ref?: string }>;
+};
+
+/**
+ * Documents whose translations changed, or were linked, since the watermark. A translation is a document
+ * of its own in Sanity, so its source does not change with it.
+ */
+export async function listSanityDocumentsWithChangedTranslations(input: {
+  client: SanityClient;
+  documentTypes: readonly string[];
+  watermarkIso: string;
+  changed: readonly SanityStoredDocument[];
+  isSourceLocale: (sanityLocale: string) => boolean;
+}): Promise<SanityStoredDocument[]> {
+  const changedIds = new Set(
+    input.changed.map((doc) => normalizeSanityPublishedDocumentId(doc._id)),
+  );
+  const rows = await input.client.fetch<SanityMetadataRow[]>(
+    `*[_type == "translation.metadata" && (_updatedAt > $watermark || references($ids))]{ translations[]{ _key, language, "ref": value._ref } }`,
+    { watermark: input.watermarkIso, ids: [...changedIds] },
+  );
+  const sourceIds = rows
+    .flatMap((row) => readSanityTranslationMetadataLinks(row.translations))
+    .filter((link) => input.isSourceLocale(link.sanityLocale) && !changedIds.has(link.documentRef))
+    .map((link) => link.documentRef);
+  if (sourceIds.length === 0) {
+    return [];
+  }
+  return input.client.fetch<SanityStoredDocument[]>(`*[_id in $ids && _type in $types]{ ... }`, {
+    ids: [...new Set(sourceIds)],
+    types: input.documentTypes,
+  });
 }

@@ -121,7 +121,9 @@ async function createProject(page: Page, identity: EmulatorIdentity) {
     page.getByRole("button", { name: uiText(projectsPageContentMessages.createProject) }),
     uiText(projectsPageContentMessages.createProjectTitle),
   );
-  await dialog.getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) }).fill(name);
+  await dialog
+    .getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) })
+    .pressSequentially(name);
   await dialog.getByRole("button", { name: uiText(projectDialogMessages.saveProject) }).click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
 
@@ -187,6 +189,7 @@ async function provisionSharedProject(strings: SeededString[]) {
 describe("main flow", () => {
   useE2eBrowser();
 
+  // @journey files.upload > translate.file > review.approve > deliver.file.approved > home.safari > home.firefox
   it(
     "goes from an uploaded file to a download of its approved translations",
     async () => {
@@ -238,6 +241,7 @@ describe("main flow", () => {
     MAIN_FLOW_TIMEOUT_MS,
   );
 
+  // @journey editor.type > review.approve
   it(
     "lets a translator save a draft that a reviewer then approves",
     async () => {
@@ -279,6 +283,7 @@ describe("main flow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.role > review.refused
   it(
     "keeps a translator from approving, and from changing approved or locked text",
     async () => {

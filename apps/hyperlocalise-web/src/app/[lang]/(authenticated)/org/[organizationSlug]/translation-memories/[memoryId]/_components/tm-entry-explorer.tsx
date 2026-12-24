@@ -44,14 +44,23 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableLoadingRows,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text, TypographyP, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { translationMemoryQueryKey } from "@/lib/memory/translation-memory-query";
-import { cn } from "@/lib/primitives/cn";
 
 import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.messages";
 import { TM_ENTRY_DETAIL_QUERY_KEY } from "./tm-entry-detail";
@@ -566,8 +575,17 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       />
 
       {canSelectEntries && (selectionCount > 0 || reviewRun) ? (
-        <div
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-border bg-primary-muted px-3 py-2"
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          borderTone="primary"
+          background="primary"
+          paddingX="1.5u"
+          paddingY="1u"
           role="region"
           aria-label={intl.formatMessage(messages.selectionBarLabel)}
         >
@@ -684,7 +702,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               </Button>
             ) : null}
           </Row>
-        </div>
+        </Box>
       ) : null}
 
       <VisuallyHidden tagName="div" role="status" aria-live="polite">
@@ -697,25 +715,16 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       ) : null}
 
       {entriesQuery.isLoading ? (
-        <Box
-          role="group"
-          overflow="hidden"
-          borderRadius="medium"
-          border="standard"
-          aria-busy="true"
+        <Table
+          frame="outline"
+          stackBelow="medium"
+          busy
           aria-label={intl.formatMessage(messages.loadingAria)}
         >
-          {Array.from({ length: 5 }).map((_, index) => (
-            <div
-              key={index}
-              className="grid gap-2 border-b border-border px-4 py-3 last:border-b-0 md:grid-cols-[1fr_1fr_auto]"
-            >
-              <Skeleton height={5} width="3/4" />
-              <Skeleton height={5} width="2/3" />
-              <Skeleton height={8} width={24} />
-            </div>
-          ))}
-        </Box>
+          <TableBody>
+            <TableLoadingRows rows={5} columns={[{}, {}, { width: "compact" }]} />
+          </TableBody>
+        </Table>
       ) : null}
 
       {entriesQuery.isError && !isInvalidCursorError(entriesQuery.error) ? (
@@ -754,66 +763,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       ) : null}
 
       {entriesQuery.isSuccess && entries.length > 0 ? (
-        <div
-          ref={listRef}
-          className="max-h-[40rem] overflow-auto rounded-lg border border-border"
-          aria-busy={entriesQuery.isFetching}
-        >
-          <div
-            className={cn(
-              "sticky top-0 z-10 hidden items-center gap-4 border-b border-border bg-muted-opaque px-4 py-2 text-xs font-medium text-muted-foreground md:grid",
-              canSelectEntries
-                ? "md:grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)_7rem_2rem]"
-                : "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_2rem]",
-            )}
-          >
-            {canSelectEntries ? (
-              <Checkbox
-                checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
-                disabled={bulkBusy}
-                onCheckedChange={(checked) => {
-                  store.setVisibleSelection(visibleEntryIds, checked === true);
-                }}
-                aria-label={intl.formatMessage(messages.selectAllAria)}
-              />
-            ) : null}
-            <Text tagName="span" size="inherit">
-              {localePair ? (
-                <FormattedMessage
-                  {...messages.sourceColumnWithLocale}
-                  values={{ locale: localePair.sourceLocale }}
-                />
-              ) : (
-                <FormattedMessage {...messages.sourceColumn} />
-              )}
-            </Text>
-            <Text tagName="span" size="inherit">
-              {localePair ? (
-                <FormattedMessage
-                  {...messages.targetColumnWithLocale}
-                  values={{ locale: localePair.targetLocale }}
-                />
-              ) : (
-                <FormattedMessage {...messages.targetColumn} />
-              )}
-            </Text>
-            <Text tagName="span" size="inherit">
-              <FormattedMessage {...messages.reviewColumn} />
-            </Text>
-            <VisuallyHidden>
-              <FormattedMessage {...messages.actionsColumn} />
-            </VisuallyHidden>
-          </div>
+        <Rows spacing="1u">
           {canSelectEntries ? (
-            <Box
-              display="flex"
-              alignY="center"
-              spacing="1u"
-              border="bottom"
-              paddingX="2u"
-              paddingY="1u"
-              hideAbove="medium"
-            >
+            <Box display="flex" alignY="center" spacing="1u" paddingX="1.5u" hideAbove="medium">
               <Checkbox
                 checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
                 disabled={bulkBusy}
@@ -827,131 +779,166 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               </TypographyP>
             </Box>
           ) : null}
-          {entries.map((entry) => {
-            const isSelected = entry.id === state.entry;
-            const isChecked = matchingScope || selectedEntryIds.includes(entry.id);
-            return (
-              <div
-                key={entry.id}
-                // A bigger target for the pointer. The keyboard opens the entry with its source text.
-                role="presentation"
-                className={cn(
-                  "grid cursor-pointer gap-x-4 gap-y-1 border-b border-border px-4 py-3 last:border-b-0 hover:bg-accent-muted md:items-center",
-                  canSelectEntries
-                    ? "grid-cols-[1rem_minmax(0,1fr)] md:grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)_7rem_2rem]"
-                    : "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_2rem]",
-                  (isSelected || isChecked) && "bg-primary-muted/60",
-                )}
-                onClick={() => openEntry(entry)}
-              >
+          <Table
+            scrollRef={listRef}
+            frame="outline"
+            layout="fixed"
+            maxHeight="large"
+            stickyHeader
+            stackBelow="medium"
+            rowHover
+            busy={entriesQuery.isFetching}
+            aria-label={intl.formatMessage(messages.entriesTable)}
+          >
+            <TableHeader>
+              <TableRow>
                 {canSelectEntries ? (
-                  <div
-                    className="flex items-center md:row-auto"
-                    onClick={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
-                  >
+                  <TableHead width="icon">
                     <Checkbox
-                      checked={isChecked}
+                      checked={
+                        allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false
+                      }
                       disabled={bulkBusy}
                       onCheckedChange={(checked) => {
-                        if (matchingScope) {
-                          store.setVisibleSelection(visibleEntryIds, true);
-                        }
-                        store.toggleEntryId(entry.id, checked === true);
+                        store.setVisibleSelection(visibleEntryIds, checked === true);
                       }}
-                      aria-label={intl.formatMessage(messages.selectEntryAria, {
-                        sourceText: entry.sourceText,
-                      })}
+                      aria-label={intl.formatMessage(messages.selectAllAria)}
                     />
-                  </div>
+                  </TableHead>
                 ) : null}
-                <Box minWidth="0">
-                  <Button
-                    type="button"
-                    variant="link"
-                    align="start"
-                    className="max-w-full wrap-break-word whitespace-normal text-foreground"
-                    data-entry-id={entry.id}
-                    aria-current={isSelected ? "true" : undefined}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      openEntry(entry);
-                    }}
+                <TableHead>
+                  {" "}
+                  {localePair ? (
+                    <FormattedMessage
+                      {...messages.sourceColumnWithLocale}
+                      values={{ locale: localePair.sourceLocale }}
+                    />
+                  ) : (
+                    <FormattedMessage {...messages.sourceColumn} />
+                  )}
+                </TableHead>
+                <TableHead>
+                  {" "}
+                  {localePair ? (
+                    <FormattedMessage
+                      {...messages.targetColumnWithLocale}
+                      values={{ locale: localePair.targetLocale }}
+                    />
+                  ) : (
+                    <FormattedMessage {...messages.targetColumn} />
+                  )}
+                </TableHead>
+                <TableHead width="compact">
+                  {" "}
+                  <FormattedMessage {...messages.reviewColumn} />
+                </TableHead>
+                <TableHead width="icon" hideLabel>
+                  <FormattedMessage {...messages.actionsColumn} />
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {entries.map((entry) => {
+                const isSelected = entry.id === state.entry;
+                const isChecked = matchingScope || selectedEntryIds.includes(entry.id);
+                return (
+                  // A bigger target for the pointer. The keyboard opens the entry with its source text.
+                  <TableRow
+                    key={entry.id}
+                    selected={isSelected || isChecked}
+                    onClick={() => openEntry(entry)}
                   >
-                    {entry.sourceText}
-                  </Button>
-                  {localePair ? null : (
-                    <TypographyP size="xsmall" tone="subtle">
-                      <FormattedMessage
-                        {...messages.localePair}
-                        values={{
-                          sourceLocale: formatLocaleOptionLabel(intl, entry.sourceLocale),
-                          targetLocale: formatLocaleOptionLabel(intl, entry.targetLocale),
+                    {canSelectEntries ? (
+                      <TableCell stackAtStart onClick={(event) => event.stopPropagation()}>
+                        <Checkbox
+                          checked={isChecked}
+                          disabled={bulkBusy}
+                          onCheckedChange={(checked) => {
+                            if (matchingScope) {
+                              store.setVisibleSelection(visibleEntryIds, true);
+                            }
+                            store.toggleEntryId(entry.id, checked === true);
+                          }}
+                          aria-label={intl.formatMessage(messages.selectEntryAria, {
+                            sourceText: entry.sourceText,
+                          })}
+                        />
+                      </TableCell>
+                    ) : null}
+                    <TableRowHeader overflow="anywhere">
+                      <Button
+                        type="button"
+                        variant="link"
+                        align="start"
+                        className="max-w-full wrap-break-word whitespace-normal text-foreground"
+                        data-entry-id={entry.id}
+                        aria-current={isSelected ? "true" : undefined}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openEntry(entry);
                         }}
-                      />
-                    </TypographyP>
-                  )}
-                </Box>
-                <TypographyP
-                  size="small"
-                  className={cn(
-                    "min-w-0 break-words",
-                    canSelectEntries && "col-start-2 md:col-auto",
-                  )}
-                >
-                  {entry.targetText}
-                </TypographyP>
-                <div
-                  className={cn(
-                    "flex flex-wrap items-center gap-1.5 md:flex-col md:items-start md:gap-0.5",
-                    canSelectEntries && "col-start-2 md:col-auto",
-                  )}
-                >
-                  {reviewBadge(intl, entry.reviewStatus)}
-                  <TypographyP size="xsmall" tone="subtle">
-                    {originLabel(intl, entry.provenance)}
-                  </TypographyP>
-                </div>
-                <div
-                  className={cn("flex justify-end", canSelectEntries && "col-start-2 md:col-auto")}
-                  onClick={(event) => event.stopPropagation()}
-                  onKeyDown={(event) => event.stopPropagation()}
-                >
-                  {canEdit ? (
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <Button
-                            type="button"
-                            size="icon-sm"
-                            variant="ghost"
-                            aria-label={intl.formatMessage(messages.entryActionsAria, {
-                              sourceText: entry.sourceText,
-                            })}
-                          />
-                        }
                       >
-                        <DotsThreeIcon className="size-4" />
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" minWidth="3xs">
-                        <DropdownMenuItem onClick={() => openEntry(entry, { edit: true })}>
-                          <FormattedMessage {...messages.editEntry} />
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          variant="destructive"
-                          disabled={isDeleting}
-                          onClick={() => setEntryToDelete(entry.id)}
-                        >
-                          <FormattedMessage {...messages.deleteEntry} />
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                        {entry.sourceText}
+                      </Button>
+                      {localePair ? null : (
+                        <TypographyP size="xsmall" tone="subtle">
+                          <FormattedMessage
+                            {...messages.localePair}
+                            values={{
+                              sourceLocale: formatLocaleOptionLabel(intl, entry.sourceLocale),
+                              targetLocale: formatLocaleOptionLabel(intl, entry.targetLocale),
+                            }}
+                          />
+                        </TypographyP>
+                      )}
+                    </TableRowHeader>
+                    <TableCell overflow="anywhere">{entry.targetText}</TableCell>
+                    <TableCell>
+                      <Rows spacing="0.25u" alignX="start">
+                        {reviewBadge(intl, entry.reviewStatus)}
+                        <TypographyP size="xsmall" tone="subtle">
+                          {originLabel(intl, entry.provenance)}
+                        </TypographyP>
+                      </Rows>
+                    </TableCell>
+                    <TableCell align="end" onClick={(event) => event.stopPropagation()}>
+                      {canEdit ? (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger
+                            render={
+                              <Button
+                                type="button"
+                                size="icon-sm"
+                                variant="ghost"
+                                aria-label={intl.formatMessage(messages.entryActionsAria, {
+                                  sourceText: entry.sourceText,
+                                })}
+                              />
+                            }
+                          >
+                            <DotsThreeIcon className="size-4" />
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" minWidth="3xs">
+                            <DropdownMenuItem onClick={() => openEntry(entry, { edit: true })}>
+                              <FormattedMessage {...messages.editEntry} />
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              variant="destructive"
+                              disabled={isDeleting}
+                              onClick={() => setEntryToDelete(entry.id)}
+                            >
+                              <FormattedMessage {...messages.deleteEntry} />
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Rows>
       ) : null}
 
       {entriesQuery.isSuccess && entries.length > 0 ? (
@@ -1061,15 +1048,15 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           {deletePreview.length > 0 ? (
             <Box
               display="grid"
-              spacing="0.75u"
+              spacing="1u"
               borderRadius="medium"
               border="standard"
               background="faint"
               paddingX="1.5u"
-              paddingY="1.25u"
+              paddingY="1u"
             >
               {deletePreview.slice(0, DELETE_PREVIEW_LIMIT).map((entry) => (
-                <TypographyP key={entry.id} size="small" className="truncate">
+                <TypographyP lineClamp={1} key={entry.id} size="small">
                   <FormattedMessage
                     {...messages.deletePreviewPair}
                     values={{
@@ -1102,7 +1089,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 onStop={stopBulk}
                 isStopping={bulkStopping}
               />
-              <TypographyP size="xsmall" tone="subtle">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.bulkDeletingHint} />
               </TypographyP>
             </Box>

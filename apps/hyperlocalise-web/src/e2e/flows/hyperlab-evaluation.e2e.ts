@@ -161,6 +161,7 @@ async function changeExperiment(page: Page, action: "start" | "end") {
 describe("Hyperlab evaluation: keys", () => {
   useE2eBrowser();
 
+  // @journey deliver.visitors.key
   it(
     "shows a new key once, and refuses no key, a wrong key and a key that was turned off",
     { timeout: TEST_TIMEOUT },
@@ -202,6 +203,7 @@ describe("Hyperlab evaluation: keys", () => {
     },
   );
 
+  // @journey deliver.visitors.key
   it("never returns another workspace's flags", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
     const seedWorkspace = async (value: string, onlyHere: string) => {
@@ -231,6 +233,7 @@ describe("Hyperlab evaluation: keys", () => {
     expect(await missing.json()).toMatchObject({ errorCode: "FLAG_NOT_FOUND" });
   });
 
+  // @journey deliver.visitors.key
   it("says that the visitor's ID is missing", { timeout: TEST_TIMEOUT }, async () => {
     const page = getE2ePage();
     const { identity, authorization } = await signInWithHyperlab(page);
@@ -251,6 +254,7 @@ describe("Hyperlab evaluation: keys", () => {
 describe("Hyperlab evaluation: experiments", () => {
   useE2eBrowser();
 
+  // @journey deliver.visitors.market > deliver.visitors > deliver.visitors.try
   it(
     "keeps each visitor in Japan in one version, as Test visitor says, until the test ends",
     { timeout: 240_000 },
@@ -340,6 +344,7 @@ describe("Hyperlab evaluation: experiments", () => {
     },
   );
 
+  // @journey deliver.visitors.copy
   it(
     "sends each version's visitors to its own translations",
     { timeout: TEST_TIMEOUT },
@@ -378,6 +383,7 @@ describe("Hyperlab evaluation: experiments", () => {
     },
   );
 
+  // @journey deliver.visitors.schedule
   it(
     "gives visitors nothing from a draft or a scheduled experiment",
     { timeout: TEST_TIMEOUT },
@@ -417,6 +423,7 @@ describe("Hyperlab evaluation: experiments", () => {
     },
   );
 
+  // @journey deliver.visitors.change
   it(
     "moves the visitors of a removed version to the control, and nobody else",
     { timeout: TEST_TIMEOUT },
@@ -468,6 +475,7 @@ describe("Hyperlab evaluation: experiments", () => {
 describe("Hyperlab evaluation: always-on flags", () => {
   useE2eBrowser();
 
+  // @journey deliver.flag
   it(
     "returns a changed JSON value to every visitor within a minute",
     { timeout: 240_000 },
@@ -514,6 +522,7 @@ describe("Hyperlab evaluation: always-on flags", () => {
 describe("Hyperlab evaluation: who may change what visitors get", () => {
   useE2eBrowser();
 
+  // @journey deliver.visitors.key
   it(
     "keeps a translator from creating a key or starting an experiment",
     { timeout: TEST_TIMEOUT },

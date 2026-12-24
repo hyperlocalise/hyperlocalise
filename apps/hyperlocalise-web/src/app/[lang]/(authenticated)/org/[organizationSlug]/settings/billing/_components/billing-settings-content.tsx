@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react";
@@ -396,7 +397,7 @@ function ConfiguredBillingSettingsPanel({
         }
       />
       {!canManageBilling ? (
-        <Text className="-mt-4" size="xsmall" tone="subtle">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...billingSettingsContentMessages.adminOnlyPortal} />
         </Text>
       ) : null}
@@ -585,10 +586,10 @@ function ConfiguredBillingSettingsPanel({
               <Box key={plan.id} border="top" paddingY="1.5u">
                 <Row spacing="2u" align="spaceBetween" alignY="center">
                   <Rows spacing="0.5u">
-                    <Text className="leading-tight" size="small" weight="medium" tone="content">
+                    <Text size="small" weight="medium" tone="content">
                       {plan.name}
                     </Text>
-                    <Text className="leading-tight" size="small" tone="subtle">
+                    <Text size="small" tone="subtle">
                       {plan.description ?? (
                         <FormattedMessage
                           {...billingSettingsContentMessages.planDescriptionFallback}
@@ -619,9 +620,11 @@ function ConfiguredBillingSettingsPanel({
             );
           })}
           {!plans?.length ? (
-            <Text className="border-t border-border py-3" size="small" tone="subtle">
-              <FormattedMessage {...billingSettingsContentMessages.noPlansConfigured} />
-            </Text>
+            <Box border="top" paddingY="1.5u">
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...billingSettingsContentMessages.noPlansConfigured} />
+              </Text>
+            </Box>
           ) : null}
         </Box>
       </BillingCard>
@@ -632,16 +635,30 @@ function ConfiguredBillingSettingsPanel({
 function InvoiceStatus({ status }: { status: string }) {
   if (status === "paid") {
     return (
-      <span className="w-12 shrink-0 text-end font-medium text-success">
+      <Column
+        tagName="span"
+        width="3rem"
+        alignY="center"
+        textAlign="end"
+        textWeight="medium"
+        textTone="positive"
+      >
         <FormattedMessage {...billingSettingsContentMessages.invoicePaid} />
-      </span>
+      </Column>
     );
   }
   if (status === "open") {
     return (
-      <span className="w-12 shrink-0 text-end font-medium text-warning">
+      <Column
+        tagName="span"
+        width="3rem"
+        alignY="center"
+        textAlign="end"
+        textWeight="medium"
+        textTone="warn"
+      >
         <FormattedMessage {...billingSettingsContentMessages.invoiceOpen} />
-      </span>
+      </Column>
     );
   }
   return (
@@ -780,7 +797,7 @@ export function BillingSettingsPageContent({
   organizationSlug: string;
 }) {
   return (
-    <div className="w-full max-w-[71rem] py-3 sm:px-4">
+    <main className="w-full max-w-[71rem] py-3 sm:px-4">
       <PlanUsageHashScroll organizationSlug={organizationSlug} />
       {autumnConfigured ? (
         <ConfiguredBillingSettingsPanel
@@ -793,6 +810,6 @@ export function BillingSettingsPageContent({
           <BillingUnavailableCard />
         </Rows>
       )}
-    </div>
+    </main>
   );
 }

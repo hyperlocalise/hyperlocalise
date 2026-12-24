@@ -141,7 +141,7 @@ export function DistributionIntegration({
         <AlertTitle>
           <FormattedMessage {...messages.unreleasedTitle} />
         </AlertTitle>
-        <AlertDescription className="flex flex-col items-start gap-3">
+        <AlertDescription spacing="1.5u">
           <FormattedMessage {...messages.unreleasedBody} />
           <Button type="button" size="sm" onClick={onReview}>
             <FormattedMessage {...messages.reviewFirst} />
@@ -186,7 +186,7 @@ function IntegrationSetup({
           constrainChildren={false}
           width="auto"
         >
-          <Title tagName="h3" typographyRole="card-title" weight="medium">
+          <Title tagName="h3" typographyRole="group-title">
             <FormattedMessage {...messages.title} />
           </Title>
           <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
@@ -364,7 +364,7 @@ function Step({
 }) {
   return (
     <Box tagName="section" display="grid" spacing="1u">
-      <Title tagName="h4" size="xxsmall" weight="medium">
+      <Title tagName="h4" typographyRole="group-title">
         <FormattedMessage {...title} />
       </Title>
       {hint ? (
@@ -420,12 +420,14 @@ function LiveRelease({
 
   return (
     <Rows tagName="aside" spacing="2u" minWidth="0">
-      <h3 className="flex items-center gap-2 text-base font-medium">
-        <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
+      <Row spacing="1u" alignY="center">
+        <Title tagName="h3" typographyRole="group-title">
+          <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
+        </Title>
         <Badge intent="success">
           <FormattedMessage {...messages.live} />
         </Badge>
-      </h3>
+      </Row>
       <Field>
         <FieldLabel htmlFor="integration-locale">
           <FormattedMessage {...messages.previewLocale} />
@@ -489,7 +491,7 @@ function LiveRelease({
         </List>
       )}
       <Box tagName="section" display="grid" spacing="1u">
-        <Title tagName="h3" size="xxsmall" weight="medium">
+        <Title tagName="h3" typographyRole="group-title">
           <FormattedMessage {...messages.behaviour} />
         </Title>
         <TypographyP size="small">
@@ -612,7 +614,7 @@ function AccessResult({
       <AlertTitle>
         <FormattedMessage {...messages.accessBad} />
       </AlertTitle>
-      <AlertDescription className="flex min-w-0 flex-col items-start gap-3">
+      <AlertDescription spacing="1.5u">
         <List spacing="0.5u">
           {problems.map(({ url, status }) => (
             <ListItem key={url}>

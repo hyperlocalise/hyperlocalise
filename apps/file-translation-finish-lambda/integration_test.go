@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -25,6 +24,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/hyperlocalise/hyperlocalise/internal/storedfile"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
@@ -33,14 +33,7 @@ import (
 // These tests run against a migrated database: set DATABASE_URL to one created for tests.
 func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run file translation finish database tests")
-	}
-	pool, err := pgxpool.New(context.Background(), url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
-	return pool
+	return testenv.NewPool(t)
 }
 
 // trackingAutumn counts the usage Autumn is asked to track.
@@ -184,8 +177,10 @@ func seedFinish(t *testing.T, segments map[string][][3]string) *finishFixture {
 	f.jobs = &flakyJobs{lifecycleJobs: lifecycleJobs{Store: &joblifecycle.Store{Pool: pool, Autumn: f.autumn.client(t), Logger: logger}}}
 	f.queue = &fakeQueue{}
 	f.handler = &finishHandler{
-		logger:      logger,
-		store:       &postgresStore{pool: pool},
+		logger: logger,
+		// The lock keeps its connection while the job finishes, so it has a pool of its own, as in
+		// production behind PgBouncer.
+		store:       &postgresStore{pool: pool, lockPool: testenv.NewPool(t)},
 		results:     &postgresResults{pool: pool},
 		files:       &storedFiles{service: &storedfile.Service{DB: pool, Objects: objects}},
 		jobs:        f.jobs,
@@ -344,8 +339,8 @@ func TestFinishDropsAnotherRunsMessage(t *testing.T) {
 
 func TestFinishLockKeepsASecondDeliveryOut(t *testing.T) {
 	f := seedFinish(t, bothTranslated)
-	store := f.handler.store.(*postgresStore)
-	unlock, acquired, err := store.Lock(context.Background(), f.jobID)
+	otherLambda := &postgresStore{pool: testenv.NewPool(t)}
+	unlock, acquired, err := otherLambda.Lock(context.Background(), f.jobID)
 	require.NoError(t, err)
 	require.True(t, acquired)
 	require.False(t, f.message("1"), "a delivery that finds the job in progress is dropped")

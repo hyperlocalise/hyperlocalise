@@ -179,7 +179,7 @@ export function VisualWorkflowIssueList({
       textTone="critical"
     >
       {stops.length > 1 ? (
-        <div className="mb-1 flex items-center justify-between gap-2">
+        <Box display="flex" alignX="spaceBetween" alignY="center" spacing="1u" paddingBottom="0.5u">
           <Text tagName="span" size="xsmall" weight="medium">
             <FormattedMessage
               {...messages.issuePosition}
@@ -206,7 +206,7 @@ export function VisualWorkflowIssueList({
               <CaretRightIcon />
             </Button>
           </Row>
-        </div>
+        </Box>
       ) : null}
       {!node ? (
         <Rows tagName="p" spacing="0">
@@ -330,10 +330,10 @@ export function VisualWorkflowSetupChecklist({
       className="flex max-h-[45%] shrink-0 flex-col gap-2 overflow-y-auto border-b border-border px-4 py-3"
     >
       <Rows spacing="0.25u">
-        <Title tagName="h2" id="vw-setup-checklist-title" size="xxsmall" weight="medium">
+        <Title tagName="h2" id="vw-setup-checklist-title" typographyRole="group-title">
           <FormattedMessage {...messages.setupChecklistTitle} />
         </Title>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.setupChecklistHint} values={{ count: stops.length }} />
         </Text>
       </Rows>

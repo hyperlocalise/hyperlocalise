@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import { ArrowRightIcon, ClockIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -77,7 +78,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
         ) : null}
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <Text tagName="span" size="xxlarge" weight="bold" numeric="tabular">
+        <Text tagName="span" size="xxlarge" weight="semibold" numeric="tabular">
           <FormattedMessage
             {...messages.percentValue}
             values={{ percent: totals.translatedPercent }}
@@ -99,7 +100,7 @@ function LegendRow({ tone, label, value }: { tone: MeterTone; label: string; val
       <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {label}
       </Text>
-      <Text tagName="span" size="small" weight="bold" numeric="tabular">
+      <Text tagName="span" size="small" weight="medium" numeric="tabular">
         {intl.formatNumber(value)}
       </Text>
     </Row>
@@ -154,7 +155,7 @@ export function ProjectOverviewWordProgress({
       {state === "ready" ? (
         <Row spacing="3u" alignY="center" wrap="wrap" constrainChildren={false}>
           <WordProgressRing totals={totals} />
-          <div className="min-w-44 flex-1">
+          <Column minWidth="11rem" alignY="center">
             <Rows spacing="1.5u">
               <LegendRow
                 tone="positive"
@@ -172,7 +173,7 @@ export function ProjectOverviewWordProgress({
                 value={totals.untranslated}
               />
             </Rows>
-          </div>
+          </Column>
         </Row>
       ) : (
         <Row spacing="1u" alignY="center" role="status">
@@ -232,41 +233,32 @@ export function ProjectOverviewWordProgressBar({
         ]}
       />
       <Row spacing="1u" align="spaceBetween" alignY="center">
-        <Text
-          tagName="span"
-          size="xsmall"
-          tone="subtle"
-          className="inline-flex items-center gap-1.5"
-        >
-          <MeterSwatch tone="positive" />
-          <FormattedMessage
-            {...messages.compactApproved}
-            values={{ count: intl.formatNumber(totals.approved) }}
-          />
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <MeterSwatch tone="positive" />
+            <FormattedMessage
+              {...messages.compactApproved}
+              values={{ count: intl.formatNumber(totals.approved) }}
+            />
+          </Row>
         </Text>
-        <Text
-          tagName="span"
-          size="xsmall"
-          tone="subtle"
-          className="inline-flex items-center gap-1.5"
-        >
-          <MeterSwatch tone="primary" />
-          <FormattedMessage
-            {...messages.compactInReview}
-            values={{ count: intl.formatNumber(totals.awaitingReview) }}
-          />
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <MeterSwatch tone="primary" />
+            <FormattedMessage
+              {...messages.compactInReview}
+              values={{ count: intl.formatNumber(totals.awaitingReview) }}
+            />
+          </Row>
         </Text>
-        <Text
-          tagName="span"
-          size="xsmall"
-          tone="subtle"
-          className="inline-flex items-center gap-1.5"
-        >
-          <MeterSwatch tone="neutral" />
-          <FormattedMessage
-            {...messages.compactLeft}
-            values={{ count: intl.formatNumber(totals.untranslated) }}
-          />
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <MeterSwatch tone="neutral" />
+            <FormattedMessage
+              {...messages.compactLeft}
+              values={{ count: intl.formatNumber(totals.untranslated) }}
+            />
+          </Row>
         </Text>
       </Row>
     </Rows>

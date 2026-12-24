@@ -15,6 +15,7 @@ import type { ProjectContentSyncEventData } from "@/lib/workflow/types";
 import {
   failProjectContentSyncStep,
   runProjectContentSyncStep,
+  startWaitingProjectContentSyncStep,
 } from "./steps/project-content-sync";
 
 export async function projectContentSyncWorkflow(event: ProjectContentSyncEventData) {
@@ -24,6 +25,8 @@ export async function projectContentSyncWorkflow(event: ProjectContentSyncEventD
     await runProjectContentSyncStep(event);
   } catch (error) {
     await failProjectContentSyncStep(event);
+    await startWaitingProjectContentSyncStep(event);
     throw error;
   }
+  await startWaitingProjectContentSyncStep(event);
 }

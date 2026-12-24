@@ -14,13 +14,20 @@
  */
 import { Badge } from "@/components/ui/badge";
 import { IconTile } from "@/components/ui/icon-tile";
-import { StatusDot } from "@/components/ui/status-dot";
 import { createElement, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ChatCircleIcon, FunnelIcon } from "@phosphor-icons/react";
+import { ChatCircleIcon, ChecksIcon, FunnelIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { formatNewDueDate } from "@/components/app-shell/inbox-bell/inbox-update-row";
+import { isDueType } from "@/components/app-shell/inbox-bell/inbox-updates";
+import {
+  InboxViewSwitch,
+  type InboxView,
+} from "@/components/app-shell/inbox-bell/inbox-view-switch";
+import { UnreadDot } from "@/components/app-shell/inbox-bell/unread-dot";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -42,6 +49,8 @@ import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Text, TypographyMuted, TypographySmall } from "@/components/ui/typography";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -60,9 +69,12 @@ import {
 } from "./inbox-list-item-visuals";
 import {
   groupInboxIndexItems,
+  notificationAsOfNow,
+  rowNotifications,
   sectionInboxRows,
   stripTitleLocaleSuffix,
   type InboxListRow,
+  type InboxListSection,
   type InboxListSectionId,
 } from "./inbox-list-grouping";
 import { getInboxJobDue } from "./inbox-job-due";
@@ -203,46 +215,16 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
     case "slack_agent":
     case "web_chat":
       return getSourceLabel(type, intl);
-    case "assigned":
-      return intl.formatMessage(inboxNotificationsMessages.assignedType);
-    case "mentioned":
-      return intl.formatMessage(inboxNotificationsMessages.mentionedType);
-    case "comment":
-      return intl.formatMessage(inboxNotificationsMessages.commentType);
-    case "status_changed":
-      return intl.formatMessage(inboxNotificationsMessages.statusChangedType);
-    case "assignee_changed":
-      return intl.formatMessage(inboxNotificationsMessages.assigneeChangedType);
-    case "source_mistake_raised":
-      return intl.formatMessage(inboxNotificationsMessages.sourceMistakeRaisedType);
-    case "qa_errors_increased":
-      return intl.formatMessage(inboxNotificationsMessages.qaErrorsIncreasedType);
-    case "qa_scan_failed":
-      return intl.formatMessage(inboxNotificationsMessages.qaScanFailedType);
-    case "job_assigned":
-      return intl.formatMessage(inboxNotificationsMessages.jobAssignedType);
-    case "job_ready_for_review":
-      return intl.formatMessage(inboxNotificationsMessages.jobReadyForReviewType);
-    case "job_opened":
-      return intl.formatMessage(inboxNotificationsMessages.jobOpenedType);
-    case "job_available":
-      return intl.formatMessage(inboxNotificationsMessages.jobAvailableType);
-    case "job_unclaimed":
-      return intl.formatMessage(inboxNotificationsMessages.jobUnclaimedType);
-    case "job_completed":
-      return intl.formatMessage(inboxNotificationsMessages.jobCompletedType);
-    case "job_cancelled":
-      return intl.formatMessage(inboxNotificationsMessages.jobCancelledType);
-    case "job_due_soon":
-      return intl.formatMessage(inboxNotificationsMessages.jobDueSoonType);
-    case "job_overdue":
-      return intl.formatMessage(inboxNotificationsMessages.jobOverdueType);
-    case "sent_back":
-      return intl.formatMessage(inboxNotificationsMessages.sentBackType);
-    case "glossary_proposal_approved":
-      return intl.formatMessage(inboxNotificationsMessages.glossaryProposalApprovedType);
-    case "glossary_proposal_rejected":
-      return intl.formatMessage(inboxNotificationsMessages.glossaryProposalRejectedType);
+    case "mentions":
+      return intl.formatMessage(inboxListMessages.filterTypeMentions);
+    case "tasks":
+      return intl.formatMessage(inboxListMessages.filterTypeTasks);
+    case "queries":
+      return intl.formatMessage(inboxListMessages.filterTypeQueries);
+    case "qa":
+      return intl.formatMessage(inboxListMessages.filterTypeQa);
+    case "glossary":
+      return intl.formatMessage(inboxListMessages.filterTypeGlossary);
     default:
       return assertNever(type);
   }
@@ -267,10 +249,12 @@ function inboxPriorityFilterLabel(priority: InboxPriorityFilter, intl: IntlShape
 
 function InboxListFiltersToolbar({
   filters,
+  viewSwitch,
   onFiltersChange,
   onMarkAllRead,
 }: {
   filters: InboxListFilters;
+  viewSwitch: ReactNode;
   onFiltersChange: (filters: InboxListFilters) => void;
   onMarkAllRead?: () => void;
 }) {
@@ -283,11 +267,32 @@ function InboxListFiltersToolbar({
       display="flex"
       flexSize="fixed"
       flexDirection="column"
-      spacing="0.75u"
+      spacing="1u"
       border="bottom"
-      paddingX="1u"
-      paddingY="0.75u"
+      padding="1u"
     >
+      <Box display="flex" alignX="spaceBetween" alignY="center" spacing="1u">
+        {viewSwitch}
+        {onMarkAllRead ? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={intl.formatMessage(inboxNotificationsMessages.markAllRead)}
+                  onClick={onMarkAllRead}
+                >
+                  <ChecksIcon />
+                </Button>
+              }
+            />
+            <TooltipContent>
+              <FormattedMessage {...inboxNotificationsMessages.markAllRead} />
+            </TooltipContent>
+          </Tooltip>
+        ) : null}
+      </Box>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Row
           role="group"
@@ -335,7 +340,9 @@ function InboxListFiltersToolbar({
               }
             >
               <FunnelIcon className="size-3" />
-              <span className="max-w-24 truncate">{inboxTypeFilterLabel(filters.type, intl)}</span>
+              <Text tagName="span" maxWidth="6rem" lineClamp={1} size="inherit">
+                {inboxTypeFilterLabel(filters.type, intl)}
+              </Text>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" width="xs">
               <DropdownMenuRadioGroup
@@ -384,9 +391,9 @@ function InboxListFiltersToolbar({
                 />
               }
             >
-              <span className="max-w-20 truncate">
+              <Text tagName="span" maxWidth="5rem" lineClamp={1} size="inherit">
                 {inboxPriorityFilterLabel(filters.priority, intl)}
-              </span>
+              </Text>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" width="2xs">
               <DropdownMenuRadioGroup
@@ -405,13 +412,6 @@ function InboxListFiltersToolbar({
           </DropdownMenu>
         </Row>
       </Row>
-      {onMarkAllRead ? (
-        <Row spacing="0" alignX="end" alignY="center">
-          <Button type="button" variant="ghost" size="xs" onClick={onMarkAllRead}>
-            <FormattedMessage {...inboxNotificationsMessages.markAllRead} />
-          </Button>
-        </Row>
-      ) : null}
     </Box>
   );
 }
@@ -440,25 +440,47 @@ export function notificationPreviewText(
       return intl.formatMessage(inboxNotificationsMessages.jobAvailable);
     case "job_unclaimed":
       return intl.formatMessage(inboxNotificationsMessages.jobUnclaimed);
+    case "job_declined":
+      return notification.payload.declineReason
+        ? intl.formatMessage(inboxNotificationsMessages.jobDeclinedWithReason, {
+            actor: actorName,
+            reason: notification.payload.declineReason,
+          })
+        : intl.formatMessage(inboxNotificationsMessages.jobDeclined, { actor: actorName });
     case "job_completed":
       return intl.formatMessage(inboxNotificationsMessages.jobCompleted);
     case "job_cancelled":
       return intl.formatMessage(inboxNotificationsMessages.jobCancelled);
+    case "job_failed":
+      return intl.formatMessage(inboxNotificationsMessages.jobFailed);
     case "job_due_soon":
     case "job_overdue":
+    case "job_due_changed":
+    case "job_late":
+      if (!notification.payload.dueAt) {
+        return intl.formatMessage(inboxBellMessages.dueRemoved);
+      }
+      if (notification.type === "job_due_changed") {
+        return formatNewDueDate(
+          notification.payload.dueAt,
+          notification.payload.previousDueAt,
+          intl,
+        );
+      }
       return intl.formatMessage(
         notification.type === "job_due_soon"
           ? inboxNotificationsMessages.jobDueSoon
-          : inboxNotificationsMessages.jobOverdue,
+          : notification.type === "job_late"
+            ? inboxNotificationsMessages.jobLate
+            : inboxNotificationsMessages.jobOverdue,
         {
-          dueAt: notification.payload.dueAt
-            ? intl.formatDate(notification.payload.dueAt, {
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-              })
-            : "",
+          actor: actorName,
+          dueAt: intl.formatDate(notification.payload.dueAt, {
+            month: "short",
+            day: "numeric",
+            hour: "numeric",
+            minute: "2-digit",
+          }),
         },
       );
     case "sent_back":
@@ -468,6 +490,11 @@ export function notificationPreviewText(
           actor: actorName,
           key: notification.payload.issueTitle,
         }),
+      );
+    case "query_answered":
+      return notificationSecondaryText(
+        notification.payload.commentExcerpt,
+        intl.formatMessage(inboxNotificationsMessages.queryAnswered, { actor: actorName }),
       );
     case "glossary_proposal_approved":
     case "glossary_proposal_rejected":
@@ -525,6 +552,7 @@ export const InboxList = memo(function InboxList({
   onFiltersChange,
   onLoadMoreNotifications,
   onMarkAllRead,
+  onMarkRead,
   onSelectItem,
   itemHref,
   selection,
@@ -541,6 +569,7 @@ export const InboxList = memo(function InboxList({
   onFiltersChange?: (filters: InboxListFilters) => void;
   onLoadMoreNotifications: () => void;
   onMarkAllRead?: () => void;
+  onMarkRead?: (notificationIds: string[]) => void;
   onSelectItem: (selection: InboxListItemSelection) => void;
   itemHref?: InboxItemHref;
   selection: InboxSelection;
@@ -558,11 +587,8 @@ export const InboxList = memo(function InboxList({
   );
   const items = useMemo(() => filterInboxIndexItems(allItems, filters), [allItems, filters]);
   const timeZone = displayTimeZone(intl);
-  const sections = useMemo(
-    () => sectionInboxRows(groupInboxIndexItems(items), timeZone),
-    [items, timeZone],
-  );
-  useInboxListKeyboardNavigation({ sections, selection });
+  const { needsYou, sections, view, showView } = useInboxViews({ items, selection, timeZone });
+  useInboxListKeyboardNavigation({ sections, selection, showView });
   const filtersActive = isInboxListFiltersActive(filters);
   const isComposingNew = selection?.kind === "new";
   const showMarkAllRead = unreadNotificationCount > 0 && onMarkAllRead;
@@ -596,15 +622,26 @@ export const InboxList = memo(function InboxList({
         filters={filters}
         onFiltersChange={setFilters}
         onMarkAllRead={showMarkAllRead ? onMarkAllRead : undefined}
+        viewSwitch={
+          <InboxViewSwitch
+            view={view}
+            needsYouCount={needsYou.count}
+            otherUnread={needsYou.otherUnread}
+            shortcutKeys={VIEW_SHORTCUTS}
+            onViewChange={showView}
+          />
+        }
       />
       <ScrollArea height="fill">
         <Box padding="1u">
           {isLoading ? (
             <ConversationListSkeleton />
           ) : isError ? (
-            <TypographyMuted className="px-3 py-4">
-              <FormattedMessage {...inboxNotificationsMessages.loadError} />
-            </TypographyMuted>
+            <Box paddingX="1.5u" paddingY="2u">
+              <TypographyMuted>
+                <FormattedMessage {...inboxNotificationsMessages.loadError} />
+              </TypographyMuted>
+            </Box>
           ) : items.length === 0 && !isComposingNew ? (
             <Box
               display="flex"
@@ -643,14 +680,30 @@ export const InboxList = memo(function InboxList({
           ) : (
             <Rows spacing="0.5u">
               {isComposingNew ? <NewRequestListItem /> : null}
+              {sections.length === 0 ? (
+                <Box paddingX="1.5u" paddingY="2u">
+                  <TypographyMuted>
+                    <FormattedMessage
+                      {...(view === "needsYou"
+                        ? inboxBellMessages.nothingNeedsYou
+                        : inboxBellMessages.nothingOther)}
+                    />
+                  </TypographyMuted>
+                </Box>
+              ) : null}
               {sections.map((section) => (
                 <Rows
                   key={section.id}
                   role="group"
-                  aria-labelledby={`inbox-section-${section.id}`}
+                  {...(section.id === "needsYou"
+                    ? { "aria-label": intl.formatMessage(inboxBellMessages.needsYou) }
+                    : { "aria-labelledby": `inbox-section-${section.id}` })}
                   spacing="0.25u"
                 >
-                  <InboxListSectionHeading id={section.id} count={section.rows.length} />
+                  {/* The pill above names this one. */}
+                  {section.id === "needsYou" ? null : (
+                    <InboxListSectionHeading id={section.id} count={section.rows.length} />
+                  )}
                   {section.rows.map((row) =>
                     row.kind === "conversation" ? (
                       <ConversationListItem
@@ -673,6 +726,7 @@ export const InboxList = memo(function InboxList({
                             row.earlier.some((earlier) => earlier.id === selection.id))
                         }
                         href={itemHref?.({ kind: "notification", id: row.notification.id })}
+                        onMarkRead={onMarkRead}
                         onSelect={(id) => onSelectItem({ kind: "notification", id })}
                       />
                     ),
@@ -693,14 +747,65 @@ export const InboxList = memo(function InboxList({
   );
 });
 
-const sectionHeadingMessage: Record<InboxListSectionId, MessageDescriptor> = {
-  attention: inboxListMessages.sectionAttention,
+const VIEW_SHORTCUTS: Record<InboxView, string> = { needsYou: "1", other: "2" };
+
+/**
+ * The two views of the list: what waits for the reader, and the rest by day. The open row's view
+ * shows until a pill is pressed, and again once another row opens, such as from the bell.
+ */
+function useInboxViews({
+  items,
+  selection,
+  timeZone,
+}: {
+  items: InboxIndexItem[];
+  selection: InboxSelection;
+  timeZone: string;
+}) {
+  const openId = selection && selection.kind !== "new" ? selection.id : null;
+  const all = useMemo(() => {
+    const rows = groupInboxIndexItems(items);
+    const openRow = rows.find((row) => rowContainsSelection(row, selection));
+    // Opening a mention marks it read. It keeps its place until another row opens.
+    const justRead = new Set(openRow ? rowNotifications(openRow).map(({ id }) => id) : []);
+    return sectionInboxRows(rows, timeZone, { justRead });
+  }, [items, selection, timeZone]);
+
+  const [chosen, setChosen] = useState<{ view: InboxView; openId: string | null } | null>(null);
+  const waiting = all.filter(({ id }) => id === "needsYou");
+  const rest = all.filter(({ id }) => id !== "needsYou");
+  const holdsOpenRow = (sections: InboxListSection[]) =>
+    sections.some(({ rows }) => rows.some((row) => rowContainsSelection(row, selection)));
+  const followed: InboxView =
+    waiting.length > 0 && selection?.kind !== "new" && !holdsOpenRow(rest) ? "needsYou" : "other";
+  const view = chosen && chosen.openId === openId ? chosen.view : followed;
+
+  return {
+    view,
+    sections: view === "needsYou" ? waiting : rest,
+    needsYou: {
+      count: waiting[0]?.rows.length ?? 0,
+      otherUnread: rest.some(({ rows }) =>
+        rows.some((row) => row.kind === "notification" && row.isUnread),
+      ),
+    },
+    showView: (next: InboxView) => setChosen({ view: next, openId }),
+  };
+}
+
+const sectionHeadingMessage: Record<Exclude<InboxListSectionId, "needsYou">, MessageDescriptor> = {
   today: inboxListMessages.sectionToday,
   yesterday: inboxListMessages.sectionYesterday,
   earlier: inboxListMessages.sectionEarlier,
 };
 
-function InboxListSectionHeading({ id, count }: { id: InboxListSectionId; count: number }) {
+function InboxListSectionHeading({
+  id,
+  count,
+}: {
+  id: Exclude<InboxListSectionId, "needsYou">;
+  count: number;
+}) {
   return (
     <div
       id={`inbox-section-${id}`}
@@ -716,7 +821,7 @@ function InboxListSectionHeading({ id, count }: { id: InboxListSectionId; count:
   );
 }
 
-function rowSelection(row: InboxListRow): InboxListItemSelection {
+export function rowSelection(row: InboxListRow): InboxListItemSelection {
   return row.kind === "conversation"
     ? { kind: "conversation", id: row.conversation.id }
     : { kind: "notification", id: row.notification.id };
@@ -737,15 +842,17 @@ function rowContainsSelection(row: InboxListRow, selection: InboxSelection): boo
 }
 
 /**
- * j / k (or Alt with the down / up arrows) move to the next or previous row. The row is clicked, so
- * it navigates and selects exactly as a pointer click does.
+ * j / k (or Alt with the down / up arrows) move to the next or previous row of the view. The row is
+ * clicked, so it navigates and selects exactly as a pointer click does. 1 and 2 switch the view.
  */
 function useInboxListKeyboardNavigation({
   sections,
   selection,
+  showView,
 }: {
   sections: { rows: InboxListRow[] }[];
   selection: InboxSelection;
+  showView: (view: InboxView) => void;
 }) {
   const intl = useIntl();
   function move(step: 1 | -1) {
@@ -789,6 +896,20 @@ function useInboxListKeyboardNavigation({
         allowInInput: false,
         repeat: true,
         run: () => move(-1),
+      },
+      {
+        id: "inbox-needs-you",
+        label: intl.formatMessage(inboxListMessages.showNeedsYou),
+        keys: VIEW_SHORTCUTS.needsYou,
+        allowInInput: false,
+        run: () => showView("needsYou"),
+      },
+      {
+        id: "inbox-other",
+        label: intl.formatMessage(inboxListMessages.showOther),
+        keys: VIEW_SHORTCUTS.other,
+        allowInInput: false,
+        run: () => showView("other"),
       },
     ],
   });
@@ -871,17 +992,16 @@ function InboxListItemAvatar({
 function InboxListItemContent({
   title,
   subtitle,
-  subtitleClassName,
   chips,
   footer,
   timestamp,
   titleWeight = "regular",
   showMeta = true,
   isUnread = false,
+  hasDot = false,
 }: {
   title: ReactNode;
   subtitle: ReactNode;
-  subtitleClassName?: string;
   /** Small pills shown before the subtitle, such as the task's languages. */
   chips?: ReactNode;
   footer?: ReactNode;
@@ -889,6 +1009,7 @@ function InboxListItemContent({
   titleWeight?: "regular" | "bold";
   showMeta?: boolean;
   isUnread?: boolean;
+  hasDot?: boolean;
 }) {
   const intl = useIntl();
   return (
@@ -901,18 +1022,16 @@ function InboxListItemContent({
           <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
             {timestamp}
             {isUnread ? (
-              <StatusDot
-                tone="primary"
-                size="small"
-                label={intl.formatMessage(inboxListMessages.unreadLabel)}
-              />
+              <VisuallyHidden>{intl.formatMessage(inboxListMessages.unreadLabel)}</VisuallyHidden>
             ) : null}
+            {/* Room for the unread dot, a button over the row. */}
+            {hasDot ? <Box tagName="span" paddingStart="2u" /> : null}
           </span>
         ) : null}
       </Row>
-      <Box display="flex" minWidth="0" alignY="center" spacing="0.75u" paddingTop="0.25u">
+      <Box display="flex" minWidth="0" alignY="center" spacing="1u" paddingTop="0.25u">
         {chips}
-        <TypographyMuted className={cn("min-w-0", subtitleClassName)} lineClamp={1}>
+        <TypographyMuted minWidth="0" lineClamp={1}>
           {subtitle}
         </TypographyMuted>
       </Box>
@@ -923,7 +1042,7 @@ function InboxListItemContent({
 
 function InboxListChip({ tone = "neutral", children }: { tone?: InboxTone; children: ReactNode }) {
   return (
-    <Badge intent={INBOX_BADGE_INTENTS[tone]} appearance="muted" size="xs">
+    <Badge intent={INBOX_BADGE_INTENTS[tone]} appearance="muted">
       {children}
     </Badge>
   );
@@ -960,7 +1079,7 @@ function ConversationListSkeleton() {
   return (
     <Rows spacing="1u">
       {Array.from({ length: 5 }).map((_, index) => (
-        <Box key={index} display="flex" spacing="1.5u" paddingX="1u" paddingY="1.25u">
+        <Box key={index} display="flex" spacing="1.5u" paddingX="1u" paddingY="1u">
           <Skeleton shape="round" size={8} fixed />
           <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
@@ -1043,15 +1162,18 @@ const NotificationListItem = memo(function NotificationListItem({
   href,
   row,
   isSelected,
+  onMarkRead,
   onSelect,
 }: {
   href?: string;
   row: Extract<InboxListRow, { kind: "notification" }>;
   isSelected: boolean;
+  onMarkRead?: (notificationIds: string[]) => void;
   onSelect: (notificationId: string) => void;
 }) {
   const intl = useIntl();
-  const { notification, earlier, isUnread } = row;
+  const { earlier, isUnread } = row;
+  const notification = notificationAsOfNow(row.notification);
   const actorName =
     notification.actor?.displayName || intl.formatMessage(inboxNotificationsMessages.someone);
   const secondary = notificationPreviewText(notification, actorName, intl);
@@ -1065,11 +1187,9 @@ const NotificationListItem = memo(function NotificationListItem({
   const title = notification.jobId
     ? stripTitleLocaleSuffix(notification.payload.issueTitle, locales)
     : notification.payload.issueTitle;
-  // Due-soon and overdue rows already say when the task is due in their subtitle.
+  // Rows about the due date already say it in their subtitle.
   const due =
-    notification.jobId &&
-    notification.type !== "job_due_soon" &&
-    notification.type !== "job_overdue"
+    notification.jobId && !isDueType(notification.type)
       ? getInboxJobDue(notification.payload.dueAt, intl)
       : null;
 
@@ -1116,13 +1236,14 @@ const NotificationListItem = memo(function NotificationListItem({
         timestamp={<RelativeTime value={notification.createdAt} format="compact" />}
         titleWeight={isUnread ? "bold" : "regular"}
         isUnread={isUnread}
+        hasDot
       />
     </>
   );
 
   const className = cn(listItemClassName(isSelected, isUnread), "no-underline");
 
-  return href ? (
+  const item = href ? (
     <Link
       href={href}
       aria-current={isSelected ? "page" : undefined}
@@ -1144,5 +1265,22 @@ const NotificationListItem = memo(function NotificationListItem({
     >
       {content}
     </button>
+  );
+  return (
+    <Box position="relative">
+      {item}
+      <span className="absolute end-1 top-1.5 flex">
+        <UnreadDot
+          unread={isUnread}
+          onRead={() =>
+            onMarkRead?.(
+              rowNotifications(row)
+                .filter(({ readAt }) => !readAt)
+                .map(({ id }) => id),
+            )
+          }
+        />
+      </span>
+    </Box>
   );
 });

@@ -225,15 +225,16 @@ func editorCatRecommendationUser(body editorCatRecommendationBody, displayLocale
 	return strings.Join(parts, "\n\n")
 }
 
-// translatesWithLara reports whether the workspace chose Lara, or Lara Think, for translation.
-func (api *editorCatAPI) translatesWithLara(ctx context.Context, organizationID string) (bool, error) {
-	var onLara bool
+// usesMachineTranslation reports whether the workspace translates with a machine translation
+// engine: Lara on our account, or DeepL or Google Translate on its own key.
+func (api *editorCatAPI) usesMachineTranslation(ctx context.Context, organizationID string) (bool, error) {
+	var onEngine bool
 	err := api.Pool.QueryRow(ctx, `select exists (
         select 1 from organization_model_preferences
          where organization_id = $1
-           and preferences -> 'translation' ->> 'source' = 'managed'
-           and preferences -> 'translation' ->> 'provider' = 'lara')`, organizationID).Scan(&onLara)
-	return onLara, err
+           and (preferences -> 'translation' ->> 'source', preferences -> 'translation' ->> 'provider')
+               in (('managed', 'lara'), ('byok', 'deepl'), ('byok', 'google_translate')))`, organizationID).Scan(&onEngine)
+	return onEngine, err
 }
 
 // recommendWithWebApp asks the web app for the suggestion its own editor would show. The caller
@@ -309,11 +310,11 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
-	onLara, err := api.translatesWithLara(r.Context(), actor.OrganizationID)
+	onEngine, err := api.usesMachineTranslation(r.Context(), actor.OrganizationID)
 	if err != nil {
 		return nil, 0, err
 	}
-	if onLara {
+	if onEngine {
 		return recommendWithWebApp(r.Context(), actor, project, editorCatRecommendationBody{
 			SourcePath: sourcePath, TargetLocale: targetLocale, SourceLocale: sourceLocale, Key: key,
 			SourceText: body.SourceText, DisplayLocale: body.DisplayLocale, TargetText: body.TargetText,

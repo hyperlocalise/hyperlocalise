@@ -30,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -66,6 +67,7 @@ export function ProjectDialog({
   projectSource = "native",
   initialValues,
   templates = [],
+  canCopyAccess = false,
   isSaving,
   onOpenChange,
   onSubmit,
@@ -78,6 +80,8 @@ export function ProjectDialog({
   initialValues: ProjectFormValues;
   /** Templates a new project can start from. Shown in create mode when there are any. */
   templates?: readonly ProjectTemplateRecord[];
+  /** Offers to share a copy with the people its original is shared with. */
+  canCopyAccess?: boolean;
   isSaving: boolean;
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: ProjectFormValues) => void;
@@ -92,6 +96,7 @@ export function ProjectDialog({
   const descriptionId = useId();
   const descriptionCountId = useId();
   const templateId = useId();
+  const copyAccessId = useId();
 
   useEffect(() => {
     if (open) {
@@ -103,7 +108,7 @@ export function ProjectDialog({
   }, [initialValues, open]);
 
   const showLocaleFields = projectFormRequiresLocales(mode, projectSource);
-  const showTemplatePicker = mode === "create" && templates.length > 0;
+  const showTemplatePicker = mode === "create" && !values.copyFromProjectId && templates.length > 0;
   const templateItems = [
     { value: BLANK_TEMPLATE_VALUE, label: intl.formatMessage(projectDialogMessages.blankProject) },
     ...templates.map((template) => ({ value: template.id, label: template.name })),
@@ -254,6 +259,22 @@ export function ProjectDialog({
                 </>
               ) : null}
 
+              {values.copyFromProjectId && canCopyAccess ? (
+                <Field orientation="horizontal">
+                  <Checkbox
+                    id={copyAccessId}
+                    checked={values.copyAccess ?? false}
+                    disabled={isSaving}
+                    onCheckedChange={(checked) => {
+                      setValues((current) => ({ ...current, copyAccess: checked === true }));
+                    }}
+                  />
+                  <FieldLabel htmlFor={copyAccessId}>
+                    <FormattedMessage {...projectDialogMessages.copyAccessLabel} />
+                  </FieldLabel>
+                </Field>
+              ) : null}
+
               <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
                 <CollapsibleTrigger
                   render={
@@ -275,7 +296,7 @@ export function ProjectDialog({
                     </Button>
                   }
                 />
-                <CollapsibleContent className="pt-2">
+                <CollapsibleContent paddingTop="1u">
                   <Field density="compact">
                     <FieldLabel htmlFor={descriptionId}>
                       <FormattedMessage {...projectDialogMessages.descriptionLabel} />

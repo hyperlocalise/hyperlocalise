@@ -51,7 +51,11 @@ labels, as the integration badges and filters do.
 To stack a row on small screens, set `collapseBelow` to `small`, `medium` or `large`
 (as on Columns). A Box that lays out a row as a card takes it too. Below that breakpoint the children stack and stretch to full width.
 Use Rows for groups that are always vertical. Its `dividers` prop draws a line between the
-children, for a panel of settings or results that bring their own padding.
+children, for a panel of settings or results that bring their own padding. `dividers="faint"` draws
+paler lines, for rows inside another bordered area.
+
+Box's `padding`, `paddingX` and `paddingY` can grow with the screen, for the edges of a page or
+panel: `paddingX={{ base: "2u", small: "3u", large: "4u" }}`.
 
 Grid's `columns` is a number of equal columns or a list of column widths: `fill` for the space
 that is left, `2fr` for a share of it, `auto` for the content, a length such as `20rem`, or
@@ -64,7 +68,9 @@ Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`roun
 `borderTone="critical"` marks a group with invalid input. `background` also takes the tints behind a
 status (`info`, `positive`, `warn`, `critical`) and `primary` for a selection.
 
-`hideBelow` leaves a box out on narrow screens and `hideAbove` on wide ones. `minHeight="section"`
+`hideBelow` leaves a box out on narrow screens and `hideAbove` on wide ones. `minHeight="bar"`
+(40px) and `minHeight="header"` (48px) are for the strips at the edge of a panel.
+`minHeight="control"` (32px) keeps a row as tall as a button when none is showing. `minHeight="section"`
 keeps room for a loading, empty or error state, and `minHeight="frame"` for one that stands in for a
 file or picture, usually with `borderStyle="dashed"`. In a flex row, `pushToEnd` on Box or Row moves
 the last group to the far side and keeps it there when the row wraps.
@@ -78,17 +84,21 @@ Column fractions account for the parent Columns gap. When Columns collapses,
 children use full width and automatic flex basis, including in full-height
 editor layouts. Fluid and content widths retain their horizontal behavior.
 
+Column also takes a length in rem. Use `width="4rem"` for a label, number or meter that lines up
+from row to row, and `minWidth="12rem"` on a fluid Column in a wrapping Row, so the items after it
+move to the next line instead of squeezing it. For a label that is cut off, use
+`<Text maxWidth="10rem" lineClamp={1}>`.
+
 All primitives render `div` by default. `tagName` accepts `div`, `main`, `article`,
-`section`, `nav`, `aside`, `header`, `footer`, `li`, and `span`, with the selected tag's
+`section`, `nav`, `aside`, `header`, `footer`, `li`, `ul`, `ol`, and `span`, with the selected tag's
 native attributes and refs. Use `span` inside a button, label or paragraph, where a `div` is
 not valid HTML, and give it a flex or grid layout. Use `li` for a list item that lays out its
 own content, and `p` for a line of text with an icon beside it. Preserve `aria-label`, `aria-labelledby`, and heading IDs
 when migrating a semantic wrapper. `className` and `style` remain unavailable.
-Box's `maxWidth="page"` / `"article"`, `centered`, `minHeight="screen"`, and
+Box's `maxWidth="page"` / `"detail"` / `"article"`, `centered`, `minHeight="screen"`, and
 `textColor="foreground"` cover the blog containers without extra DOM wrappers.
 
-The Layout stories demonstrate wrapping groups, content width, grid spacing,
-and semantic containers. Run focused markup and API checks with:
+The stories under UI/Layout show each component and what its props are for. Run focused markup and API checks with:
 
 ```sh
 vp test src/components/ui/layout/layout.test.tsx

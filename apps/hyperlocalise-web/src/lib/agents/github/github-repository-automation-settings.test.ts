@@ -214,6 +214,20 @@ describe("github repository automation settings", () => {
     expect(next.toISOString()).toBe("2026-03-08T07:00:00.000Z");
   });
 
+  it("runs once when the clock goes back and the selected hour comes twice", () => {
+    const schedule = {
+      mode: "scheduled",
+      cadence: "daily",
+      hourUtc: 1,
+      timezone: "America/New_York",
+    } as const;
+    const first = computeNextScheduledRunAt(schedule, new Date("2026-11-01T04:30:00.000Z"));
+    const second = computeNextScheduledRunAt(schedule, first);
+
+    expect(first.toISOString()).toBe("2026-11-01T05:00:00.000Z");
+    expect(second.toISOString()).toBe("2026-11-02T06:00:00.000Z");
+  });
+
   it("schedules weekly runs at the local weekday and hour", () => {
     const from = new Date("2026-01-05T02:00:00.000Z");
     const next = computeNextScheduledRunAt(

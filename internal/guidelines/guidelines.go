@@ -298,7 +298,7 @@ func (s *Service) rerank(ctx context.Context, text string, passages []Chunk, lim
 		return nil, nil, ctx.Err()
 	}
 	if err != nil || len(order) == 0 {
-		return indexOrder, nil, nil
+		return indexOrder, nil, nil //nolint:nilerr // without the reranker the index order is good enough
 	}
 	ranked := make([]Chunk, 0, min(len(order), limit))
 	relevance := make(map[string]float64, len(order))

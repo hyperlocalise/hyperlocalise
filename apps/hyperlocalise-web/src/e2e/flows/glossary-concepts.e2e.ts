@@ -209,6 +209,7 @@ async function saveConcept(page: Page, glossary: Glossary, conceptId: string) {
 describe("glossary concepts and terms", () => {
   useE2eBrowser();
 
+  // @journey term.concept
   it(
     "HL-1389: creates a cart concept with a subject, definition, translatable setting and French and German terms, and reopens it by ID",
     async () => {
@@ -269,6 +270,7 @@ describe("glossary concepts and terms", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.concept.change
   it(
     "HL-1389: changes only the French text, part of speech and note, and keeps the German and source terms",
     async () => {
@@ -316,6 +318,7 @@ describe("glossary concepts and terms", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.concept.change
   it(
     "HL-1389: removes the French term and keeps the concept, then deleting the concept removes its other terms",
     async () => {
@@ -378,6 +381,7 @@ describe("glossary concepts and terms", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.concept.refused
   it(
     "HL-1389: blocks saving a blank or whitespace-only source term, then saves one concept",
     async () => {
@@ -444,6 +448,7 @@ describe("glossary concepts and terms", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.concept.change
   it(
     "HL-1389: cancelling the term removal and the concept deletion keeps the full record",
     async () => {
@@ -506,6 +511,7 @@ describe("glossary concepts and terms", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.concept.refused
   it(
     "HL-1389: a failed save shows an error, leaves no partial edit for another session, and a retry saves the edit",
     async () => {

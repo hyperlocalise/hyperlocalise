@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import {
   WarningIcon,
   WarningCircleIcon,
   CheckCircleIcon,
   InfinityIcon,
 } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 
@@ -137,6 +138,7 @@ export function ContentEditorCharacterMeter({
   maxLength,
   variant = "panel",
   unit = true,
+  countOnly = false,
   className,
 }: {
   count: number;
@@ -145,6 +147,8 @@ export function ContentEditorCharacterMeter({
   variant?: "panel" | "compact" | "inline";
   /** Turn off where the label beside it already says these are characters. */
   unit?: boolean;
+  /** `inline` only: ends at the slash, for a field beside it that holds the limit. */
+  countOnly?: boolean;
   className?: string;
 }) {
   const intl = useIntl();
@@ -180,7 +184,7 @@ export function ContentEditorCharacterMeter({
         aria-label={ariaLabel}
       >
         {hasLimit ? (
-          <span className="w-10 shrink-0">
+          <Column tagName="span" width="2.5rem" alignY="center">
             <CharacterMeterBar
               label={ariaLabel}
               state={state}
@@ -188,7 +192,7 @@ export function ContentEditorCharacterMeter({
               maxLength={maxLength}
               size="small"
             />
-          </span>
+          </Column>
         ) : null}
         <Text
           tagName="span"
@@ -200,7 +204,13 @@ export function ContentEditorCharacterMeter({
           weight={state === "over" ? "medium" : undefined}
           tone={state === "over" ? "critical" : "subtle"}
         >
-          {countLabel}
+          {countOnly ? (
+            <>
+              <FormattedNumber value={count} /> /
+            </>
+          ) : (
+            countLabel
+          )}
         </Text>
       </div>
     );
@@ -216,7 +226,7 @@ export function ContentEditorCharacterMeter({
         aria-label={ariaLabel}
       >
         {hasLimit ? (
-          <span className="w-14 shrink-0">
+          <Column tagName="span" width="3.5rem" alignY="center">
             <CharacterMeterBar
               label={ariaLabel}
               state={state}
@@ -224,7 +234,7 @@ export function ContentEditorCharacterMeter({
               maxLength={maxLength}
               size="small"
             />
-          </span>
+          </Column>
         ) : null}
         <Text
           tagName="span"

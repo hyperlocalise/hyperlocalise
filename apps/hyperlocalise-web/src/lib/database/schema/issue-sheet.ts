@@ -448,12 +448,22 @@ export type IssueNotificationType =
   | "job_opened"
   | "job_available"
   | "job_unclaimed"
+  /** Someone declined a task, and nobody is left who could do it (subject: the task). */
+  | "job_declined"
   | "job_completed"
   | "job_cancelled"
   | "job_due_soon"
   | "job_overdue"
+  /** The task's due date was changed or removed; for its owner. */
+  | "job_due_changed"
+  /** A task the reader made is past its due date in someone else's hands (actor: its owner). */
+  | "job_late"
+  /** A job the reader started ended with an error. */
+  | "job_failed"
   /** A reviewer sent a string back to the reader, its last translator (subject: the reason's comment). */
   | "sent_back"
+  /** Someone answered the reader's query about a string of their task (subject: the task). */
+  | "query_answered"
   /** A manager approved or rejected terms the reader proposed (subject: the glossary). */
   | "glossary_proposal_approved"
   | "glossary_proposal_rejected";
@@ -475,8 +485,14 @@ export type IssueNotificationPayload = {
   /** Why the terms were rejected: a preset reason and the reviewer's own words. */
   reasonCode?: string;
   reviewNote?: string;
+  /** The query a `query_answered` notification is about; its subject is the reader's task. */
+  queryId?: string;
   jobKind?: string;
+  /** `job_declined`: why, in the words of the person who declined. */
+  declineReason?: string;
   dueAt?: string | null;
+  /** `job_due_changed`: the due date the reader was last told, null when there was none. */
+  previousDueAt?: string | null;
   targetLocale?: string | null;
   targetLocales?: string[];
   translationKeyId?: string;

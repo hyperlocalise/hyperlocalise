@@ -20,6 +20,8 @@ import { ProjectIconPicker } from "./project-icon-picker";
 const meta = {
   title: "Packages/Choosing project icons/Project Icon Picker",
   component: ProjectIconPicker,
+  tags: ["autodocs"],
+  argTypes: { value: { control: false } },
   args: {
     value: { type: "icon", name: "rocket", color: "mint" },
     isCustom: true,
@@ -49,11 +51,14 @@ async function openPicker(canvas: { getByRole: typeof screen.getByRole }) {
   await waitFor(() => expect(screen.getByRole("searchbox")).toBeVisible());
 }
 
-export const Closed: Story = {};
+/** Click the icon to pick another one. */
+export const Default: Story = {};
 
+/** For people who may not edit the project. */
 export const Disabled: Story = { args: { disabled: true } };
 
 export const PickIcon: Story = {
+  tags: ["!autodocs"],
   play: async ({ args, canvas }) => {
     await openPicker(canvas);
     await userEvent.click(screen.getByRole("button", { name: "globe" }));
@@ -66,6 +71,7 @@ export const PickIcon: Story = {
 };
 
 export const PickEmoji: Story = {
+  tags: ["!autodocs"],
   play: async ({ args, canvas }) => {
     await openPicker(canvas);
     await userEvent.click(screen.getByRole("tab", { name: "Emojis" }));
@@ -80,6 +86,7 @@ export const PickEmoji: Story = {
 };
 
 export const NothingFound: Story = {
+  tags: ["!autodocs"],
   play: async ({ canvas }) => {
     await openPicker(canvas);
     await userEvent.type(screen.getByRole("searchbox"), "zzz");
@@ -89,6 +96,7 @@ export const NothingFound: Story = {
 
 /** The automatic icon has nothing to reset. */
 export const AutomaticIcon: Story = {
+  tags: ["!autodocs"],
   args: { isCustom: false },
   play: async ({ canvas }) => {
     await openPicker(canvas);

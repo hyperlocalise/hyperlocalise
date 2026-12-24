@@ -95,6 +95,11 @@ function view(input: {
     locks: new Map(
       (input.locked ?? []).map((keyId) => [keyId, create(SegmentLockSchema, { keyId })]),
     ),
+    jobs: new Map(),
+    scans: new Map(),
+    imports: new Map(),
+    queries: new Map(),
+    queryReplies: new Map(),
     pending: [],
   };
 }
@@ -224,6 +229,10 @@ describe("ContentEditorLiveSync", () => {
         owner: { userId: "me", organizationId: "org" },
         userName: "Me",
         setFocus,
+        subscribeToStatus: () => () => {},
+        subscribeToQueries: () => () => {},
+        canEditQueries: () => false,
+        editQueries: async () => "",
         edit,
         dismiss,
         watchEdits: (listener) => {
@@ -576,6 +585,12 @@ describe("ContentEditorLiveSync", () => {
     expect(isStale(targetKey("a"))).toBe(false);
     receive(view({ status: "unavailable", rows: [translation("a", "Bonjour", 1)] }));
     expect([isStale(targetKey("a")), sync.isLive("en.json", "fr")]).toEqual([true, false]);
+  });
+
+  it("leaves a whole image to REST, since the feed carries only strings", () => {
+    configure();
+    receive(view({ keys: [] }));
+    expect(sync.isLive("en.json", "fr")).toBe(false);
   });
 
   it("leaves image and video strings to REST, which has their file links", () => {

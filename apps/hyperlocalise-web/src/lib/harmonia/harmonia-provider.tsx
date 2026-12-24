@@ -26,7 +26,7 @@ import { useAccessToken } from "@workos-inc/authkit-nextjs/components";
 
 import { env } from "@/lib/env";
 
-import { ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
+import { ScopeKind, ScopeSchema } from "./gen/harmonia/v1/subscribe_pb";
 import { HarmoniaClient, type EditsState, type ScopePeer, type ScopeView } from "./harmonia-client";
 import { IndexedDbReplica } from "./indexed-db-replica";
 import type { EditContext, EditIntent, Outcome, Owner, Pending } from "./replica";
@@ -58,6 +58,14 @@ export type HarmoniaReads = {
     /** Called with the other people in the scope whenever they move. */
     onPeers?: (peers: readonly ScopePeer[]) => void,
   ) => () => void;
+  /** Follows the status of a project's jobs, QA scans and source file imports. */
+  subscribeToStatus: (projectId: string, listener: (view: ScopeView) => void) => () => void;
+  /** Follows a project's queries, with their column values, and the replies to them. */
+  subscribeToQueries: (projectId: string, listener: (view: ScopeView) => void) => () => void;
+  /** Whether {@link editQueries} can take an edit now. When it cannot, save over REST. */
+  canEditQueries: (projectId: string) => boolean;
+  /** Queues an edit to a project's queries, as {@link edit} does. */
+  editQueries: (projectId: string, intent: EditIntent) => Promise<string>;
   /** Tells the others which string this person is on, or that they left it. */
   setFocus: (focus: HarmoniaFocusInput | null) => void;
   /**
@@ -172,6 +180,8 @@ function HarmoniaConnection({
     };
     const toScope = (scope: HarmoniaScopeInput) =>
       create(ScopeSchema, { organizationId, ...scope });
+    const projectScope = (projectId: string, kind: ScopeKind) =>
+      create(ScopeSchema, { organizationId, projectId, kind });
     // Edits left from an earlier visit are sent without waiting for the editor to open.
     let disposed = false;
     if (typeof indexedDB !== "undefined") {
@@ -187,6 +197,14 @@ function HarmoniaConnection({
       userName,
       subscribe: (scope, listener, onPeers) =>
         connected().subscribe(toScope(scope), listener, onPeers),
+      subscribeToStatus: (projectId, listener) =>
+        connected().subscribe(projectScope(projectId, ScopeKind.PROJECT_STATUS), listener),
+      subscribeToQueries: (projectId, listener) =>
+        connected().subscribe(projectScope(projectId, ScopeKind.PROJECT_QUERIES), listener),
+      canEditQueries: (projectId) =>
+        client?.canEdit(projectScope(projectId, ScopeKind.PROJECT_QUERIES)) ?? false,
+      editQueries: (projectId, intent) =>
+        connected().edit(projectScope(projectId, ScopeKind.PROJECT_QUERIES), intent),
       setFocus: (focus) => client?.setFocus(focus && { ...focus, scope: toScope(focus.scope) }),
       edit: (scope, intent, context) => connected().edit(toScope(scope), intent, context),
       dismiss: async (mutationIds) => client?.dismiss(mutationIds),

@@ -23,8 +23,8 @@ const (
 )
 
 // bracketedLocaleCopyName matches the copies automations make in HubSpot and Mailchimp, such as
-// "Welcome [fr-FR]".
-var bracketedLocaleCopyName = regexp.MustCompile(`\[[^\]]+\]$`)
+// "Welcome [fr-FR]". "Newsletter [March]" is a source of its own.
+var bracketedLocaleCopyName = regexp.MustCompile(`\[[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*\]$`)
 
 func isBracketedLocaleCopyName(name string) bool {
 	return bracketedLocaleCopyName.MatchString(strings.TrimSpace(name))

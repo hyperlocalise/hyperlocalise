@@ -33,6 +33,7 @@ async function readStatus(jobId: string) {
 describe("scheduled jobs", () => {
   useE2eBrowser();
 
+  // @journey edit.done
   it("opens a waiting task once the step before it is done", async () => {
     const identity = await loginAsAdmin(getE2ePage());
     const { organizationId, projectId, userId } = await provisionNativeProjectFixture(

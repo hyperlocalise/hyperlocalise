@@ -548,6 +548,7 @@ const singleFieldCases: SingleFieldCase[] = [
 describe("advanced filter in the editor", () => {
   useE2eBrowser();
 
+  // @journey editor.find.advanced
   it(
     "shows exactly the right strings for each field alone",
     async () => {
@@ -575,6 +576,7 @@ describe("advanced filter in the editor", () => {
     TABLE_TIMEOUT,
   );
 
+  // @journey editor.find.advanced
   it(
     "combines fields, matches the API and downloads exactly the filtered strings",
     async () => {
@@ -633,6 +635,7 @@ describe("advanced filter in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.advanced
   it(
     "intersects the advanced filter with the search, tags and a quick filter",
     async () => {
@@ -704,6 +707,7 @@ describe("advanced filter in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.advanced
   it(
     "counts the days of a date range in the person's time zone",
     async () => {
@@ -762,6 +766,7 @@ describe("advanced filter in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.advanced
   it(
     "reads partial statuses across languages and the others in the open one",
     async () => {
@@ -875,6 +880,7 @@ describe("advanced filter in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.advanced.link
   it(
     "keeps the filter after a reload and on another file, and counts its fields",
     async () => {
@@ -922,6 +928,7 @@ describe("advanced filter in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.stay
   it(
     "keeps a saved row in place until the list is read again",
     async () => {
@@ -963,6 +970,7 @@ describe("advanced filter in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.advanced
   it(
     "cancels, resets and refuses a range that ends before it starts",
     async () => {
@@ -1045,6 +1053,7 @@ describe("advanced filter in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.advanced.link
   it(
     "keeps the valid fields of a hand-edited link and ignores the rest",
     async () => {
@@ -1078,6 +1087,7 @@ describe("advanced filter in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.advanced.link
   it(
     "stops at the label limit and survives a label that no string has any more",
     async () => {
@@ -1199,6 +1209,7 @@ describe("advanced filter in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.advanced.many
   it(
     "pages through a big result with the right count",
     async () => {

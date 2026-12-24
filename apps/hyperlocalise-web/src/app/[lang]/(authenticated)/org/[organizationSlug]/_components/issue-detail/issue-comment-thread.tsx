@@ -51,7 +51,7 @@ import {
   issueTypeLabel,
 } from "./issue-detail-utils";
 import { IssueRelationshipKindIcon } from "./issue-relationship-kind";
-import { IssueStatusIcon } from "./issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import { useIssueCommentMutations, type IssueComment } from "./use-issue-comments";
 import { useIssueFeedQuery } from "./use-issue-feed";
 import { useIssueMentionSearch } from "./use-issue-mention-search";
@@ -189,7 +189,7 @@ function IssueCommentBody({
         </Row>
 
         {isEditing ? (
-          <Box display="grid" spacing="0.75u" paddingTop="0.75u">
+          <Box display="grid" spacing="1u" paddingTop="0.5u">
             <MarkdownEditor
               value={draft}
               onChange={setDraft}
@@ -199,7 +199,7 @@ function IssueCommentBody({
               placeholder={intl.formatMessage(messages.editPlaceholder)}
               disabled={updateComment.isPending}
             />
-            <Row spacing="0.75u" width="auto">
+            <Row spacing="1u" width="auto">
               <Button
                 type="button"
                 size="sm"
@@ -336,7 +336,7 @@ function IssueCommentThreadCard({
       background="surface"
       shadow="resting"
     >
-      <Box display="grid" spacing="1.25u" padding="1.5u">
+      <Box display="grid" spacing="1u" padding="1.5u">
         {threadRows(root, replies).map(({ comment, part }) =>
           part === "agentReply" ? (
             <IssueCommentRow

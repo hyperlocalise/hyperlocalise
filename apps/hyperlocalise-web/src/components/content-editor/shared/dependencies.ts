@@ -109,6 +109,8 @@ export type ContentEditorImageEditInput = {
   mask: Blob | null;
   references: Blob[];
   force?: boolean;
+  /** The image the person drew on, so an edit never replaces one they have not seen. */
+  baseFileId?: string;
   signal?: AbortSignal;
 };
 

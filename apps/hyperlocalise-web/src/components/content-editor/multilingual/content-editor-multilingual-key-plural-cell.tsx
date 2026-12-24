@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useQueries } from "@tanstack/react-query";
+import { isComposing } from "@ui-sdk/core";
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
@@ -35,10 +37,10 @@ import {
   cellStatusLabel,
   matchesHighlight,
   pluralFieldTakesTab,
-  STATUS_BAR_CLASS_NAME,
   type CellHighlight,
   type CellStatus,
 } from "./content-editor-multilingual-cell-status";
+import { ContentEditorMultilingualStatusIcon } from "./content-editor-multilingual-status-icon";
 import type { MultilingualDrafts } from "./store/content-editor-multilingual-drafts-store";
 import { saveMultilingualDraft } from "./store/save-multilingual-draft";
 import type {
@@ -268,7 +270,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
             cancelled.current = false;
           }}
           onKeyDownCapture={(event) => {
-            if (event.nativeEvent.isComposing) return;
+            if (isComposing(event)) return;
             if (event.key === "Escape") {
               event.preventDefault();
               event.stopPropagation();
@@ -326,7 +328,6 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     );
     const status =
       STATUS_ORDER.find((candidate) => statuses.includes(candidate)) ?? ("missing" as const);
-    const statusBarClassName = STATUS_BAR_CLASS_NAME[status];
     const dimmed = !matchesHighlight(highlight, status, false);
     return (
       <button
@@ -335,7 +336,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
         disabled={!editable && !openTranslation}
         data-status={status}
         className={cn(
-          "relative row-span-full w-full ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "relative row-span-full w-full ps-8 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           dimmed && "opacity-35",
         )}
         aria-label={label}
@@ -349,16 +350,8 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
           onActivate();
         }}
       >
-        {statusBarClassName ? (
-          <span
-            aria-hidden
-            className={cn(
-              "absolute inset-y-2.5 start-1.5 w-[3px] rounded-full",
-              statusBarClassName,
-            )}
-          />
-        ) : null}
-        <ul className="space-y-0.5 py-2">
+        <ContentEditorMultilingualStatusIcon status={status} className="absolute start-2 top-2.5" />
+        <Box tagName="ul" display="flex" flexDirection="column" spacing="0.25u" paddingY="1u">
           {forms.map((form, index) => {
             const text = textOf(index);
             return (
@@ -370,22 +363,32 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
                 width="auto"
                 minWidth="0"
               >
-                <span className="w-10 shrink-0 font-mono text-2xs text-muted-foreground">
-                  {form.pluralCategory}
-                </span>
-                <span
+                <Column
+                  tagName="span"
+                  width="2.5rem"
+                  alignY="baseline"
+                  textSize="xxsmall"
+                  textTone="subtle"
+                >
+                  <Text tagName="span" font="mono" size="inherit">
+                    {form.pluralCategory}
+                  </Text>
+                </Column>
+                <Text
+                  tagName="span"
                   dir="auto"
-                  className={cn(
-                    "line-clamp-1 min-w-0 break-words",
-                    !text && "text-muted-foreground",
-                  )}
+                  display="block"
+                  size="inherit"
+                  minWidth="0"
+                  lineClamp={1}
+                  tone={text ? undefined : "subtle"}
                 >
                   {text || intl.formatMessage(messages.missing)}
-                </span>
+                </Text>
               </Row>
             );
           })}
-        </ul>
+        </Box>
       </button>
     );
   },

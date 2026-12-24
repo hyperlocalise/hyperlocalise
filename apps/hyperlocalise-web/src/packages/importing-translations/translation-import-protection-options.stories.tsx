@@ -22,6 +22,9 @@ import {
 const meta = {
   title: "Packages/Importing translations/Protection Options",
   component: TranslationImportProtectionOptions,
+  subcomponents: { TranslationImportReviewOnlyNote },
+  tags: ["autodocs"],
+  argTypes: { value: { control: false } },
   args: { value: { allowEqualToSource: false, overwriteApproved: false }, onChange: fn() },
   render: function Options(args) {
     const [value, setValue] = useState(args.value);
@@ -41,6 +44,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Both protections are on until someone turns them off. */
 export const Default: Story = {
   play: async ({ args, canvas }) => {
     const [overwrite] = canvas.getAllByRole("checkbox");
@@ -61,6 +65,8 @@ export const CannotApprove: Story = {
   },
 };
 
+/** While the import runs. */
 export const Disabled: Story = { args: { disabled: true } };
 
+/** `TranslationImportReviewOnlyNote` says why there is less to choose. */
 export const ReviewOnlyNote: Story = { render: () => <TranslationImportReviewOnlyNote /> };

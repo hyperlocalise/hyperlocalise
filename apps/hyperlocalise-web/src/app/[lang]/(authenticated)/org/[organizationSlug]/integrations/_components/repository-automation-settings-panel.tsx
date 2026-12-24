@@ -16,6 +16,7 @@ import { Grid } from "@/components/ui/layout/grid";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -57,7 +58,6 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { AutomationTimeZoneSelect } from "@/components/automation/automation-time-zone-select";
 import type { GithubRepositoryAutomationSettings } from "@/lib/agents/github/github-repository-automation-settings";
-import { cn } from "@/lib/primitives/cn";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 const MULTIPLICATION_SIGN = "×";
@@ -88,11 +88,11 @@ type RepositoryAutomationSettingsPanelProps = {
 
 function SectionHeading({ title, description }: { title: string; description: string }) {
   return (
-    <Rows spacing="0.5u">
-      <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+    <Rows spacing="0.25u">
+      <Title tagName="h3" typographyRole="group-title" tone="content">
         {title}
       </Title>
-      <Text lineHeight="loose" size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         {description}
       </Text>
     </Rows>
@@ -501,7 +501,7 @@ export function RepositoryAutomationSettingsPanel({
                     {...repositoryAutomationSettingsPanelMessages.pushSourceLabel}
                   />
                 </Label>
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.pushSourceDescription}
                   />
@@ -541,7 +541,7 @@ export function RepositoryAutomationSettingsPanel({
                     {...repositoryAutomationSettingsPanelMessages.pullTranslationsLabel}
                   />
                 </Label>
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.pullTranslationsDescription}
                   />
@@ -581,7 +581,7 @@ export function RepositoryAutomationSettingsPanel({
                     {...repositoryAutomationSettingsPanelMessages.validationLabel}
                   />
                 </Label>
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage
                     {...repositoryAutomationSettingsPanelMessages.validationDescription}
                     values={{
@@ -611,7 +611,7 @@ export function RepositoryAutomationSettingsPanel({
                       {...repositoryAutomationSettingsPanelMessages.validationBlockLabel}
                     />
                   </Label>
-                  <Text size="xsmall" tone="subtle">
+                  <Text size="small" tone="subtle">
                     <FormattedMessage
                       {...repositoryAutomationSettingsPanelMessages.validationBlockDescription}
                     />
@@ -671,7 +671,7 @@ export function RepositoryAutomationSettingsPanel({
                   {...repositoryAutomationSettingsPanelMessages.branchPatternsLabel}
                 />
               </Label>
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.branchPatternsDescription}
                   values={{
@@ -694,7 +694,7 @@ export function RepositoryAutomationSettingsPanel({
                   )}
                   className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary/40 focus:ring-[3px] focus:ring-inset focus:ring-primary/20"
                   onKeyDown={(event) => {
-                    if (event.key === "Enter") {
+                    if (event.key === "Enter" && !isComposing(event)) {
                       event.preventDefault();
                       handleAddBranchPattern();
                     }
@@ -881,7 +881,7 @@ export function RepositoryAutomationSettingsPanel({
                   {...repositoryAutomationSettingsPanelMessages.statusCheckEnabledLabel}
                 />
               </Label>
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.statusCheckEnabledDescription}
                 />
@@ -928,7 +928,7 @@ export function RepositoryAutomationSettingsPanel({
                   </SelectItem>
                 </SelectContent>
               </Select>
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.statusCheckBlockingDescription}
                   values={{
@@ -976,7 +976,7 @@ export function RepositoryAutomationSettingsPanel({
               </Text>
             ) : null}
             {formattedNextRun ? (
-              <p className={cn(metadata.configVersion > 0 && "mt-1")}>
+              <Box tagName="p" paddingTop={metadata.configVersion > 0 ? "0.5u" : undefined}>
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.nextScheduledRun}
                   values={{
@@ -988,7 +988,7 @@ export function RepositoryAutomationSettingsPanel({
                     ),
                   }}
                 />
-              </p>
+              </Box>
             ) : null}
           </Box>
         )}

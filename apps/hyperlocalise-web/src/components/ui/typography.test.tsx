@@ -95,6 +95,8 @@ describe("typography components", () => {
     ["page-title", "text-2xl"],
     ["section-title", "text-lg"],
     ["card-title", "text-base"],
+    ["group-title", "text-sm"],
+    ["row-title", "text-sm"],
     ["label-title", "text-xs"],
     ["display", "text-3xl"],
   ] as const)("keeps the requested h2 with the %s role", (typographyRole, sizeClass) => {
@@ -153,18 +155,13 @@ describe("typography components", () => {
     expect(markup).not.toContain("lineClamp=");
   });
 
-  it("clamps a single line with truncate and still accepts className", () => {
+  it("clamps a single line with truncate", () => {
     const markup = renderToStaticMarkup(
-      React.createElement(
-        Text,
-        { lineClamp: 1, className: "mt-2", tagName: "span" },
-        "A very long filename.json",
-      ),
+      React.createElement(Text, { lineClamp: 1, tagName: "span" }, "A very long filename.json"),
     );
 
     expect(markup).toMatch(/^<span /);
     expect(markup).toContain("truncate");
-    expect(markup).toContain("mt-2");
   });
 
   it("uses an inline clamp style when lineClamp is beyond the utility scale", () => {

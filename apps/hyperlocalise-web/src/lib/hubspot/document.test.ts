@@ -14,6 +14,8 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   applyEmailDocument,
+  countMissingEmailBlocks,
+  countUnplacedBlogTexts,
   applyStringTree,
   applyFormDocument,
   applyPageDocument,
@@ -721,6 +723,47 @@ describe("hubspot documents", () => {
     expect(html).not.toContain(">center<");
     expect(html).toContain("HubSpot logo white");
     expect(html).toContain("Share your latest news");
+  });
+
+  it("counts the translated blocks that a copy lacks", () => {
+    const translated = { widgets: { a: { body: { html: "A" } }, b: { body: { html: "B" } } } };
+    expect(countMissingEmailBlocks({ a: {}, b: {}, c: {} }, translated)).toBe(0);
+    expect(countMissingEmailBlocks({ a: {} }, translated)).toBe(1);
+    expect(countMissingEmailBlocks(null, translated)).toBe(2);
+  });
+
+  it("counts the translated section texts that a blog post has no place for", () => {
+    const copy = {
+      widgets: { banner: { body: { html: "A" } } },
+      layoutSections: null,
+      widgetContainers: null,
+    };
+    const banner = { body: { html: "Un" } };
+    expect(countUnplacedBlogTexts(copy, { name: "Titre", widgets: { banner } })).toBe(0);
+    expect(countUnplacedBlogTexts(copy, { widgets: { banner, footer: banner } })).toBe(1);
+  });
+
+  it("writes a label onto a field that has none in this language", () => {
+    const form = { fieldGroups: [{ fields: [{ name: "email" }] }] };
+    const applied = applyFormDocument(form, { fields: { email: { label: "Courriel" } } });
+    expect(applied.fieldGroups?.[0]?.fields?.[0]?.label).toBe("Courriel");
+  });
+
+  it("reads and writes the preview text where HubSpot keeps it", () => {
+    const widgets = {
+      greeting: { body: { html: "<p>Hello</p>", hs_wrapper_css: { "padding-top": "10px" } } },
+      preview_text: { id: "preview_text", type: "text", body: { value: "Tickets" } },
+    };
+    const document = buildEmailDocument({ subject: "Hi", widgets });
+    expect(document).toEqual({
+      subject: "Hi",
+      previewText: "Tickets",
+      widgets: { greeting: { body: { html: "<p>Hello</p>" } } },
+    });
+    expect(applyEmailDocument(widgets, { ...document, previewText: "Billets" }).widgets).toEqual({
+      ...widgets,
+      preview_text: { ...widgets.preview_text, body: { value: "Billets" } },
+    });
   });
 
   it("round-trips email text and rich-text widgets through the html envelope", () => {

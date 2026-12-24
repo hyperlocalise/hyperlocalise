@@ -66,8 +66,8 @@ export function getUseCaseRouteMetadata(slug: string, intl: IntlShape) {
         }),
         description: intl.formatMessage({
           defaultMessage:
-            "Research search demand, rankings, and AI visibility for up to 16 markets per domain, then create localised content that matches what each market searches for.",
-          id: "rUKZkVCp2n",
+            "Research search demand and rankings for up to 16 markets per domain, then create localised content that matches what each market searches for.",
+          id: "XdHFTdBjnX",
           description: "Meta description for the market-entry use case",
         }),
       };

@@ -27,6 +27,7 @@ const {
   getMock,
   installCommandMock,
   meteringSpy,
+  postGitHubRepositoryAnswerMock,
   resolveHyperlocaliseAgentLanguageModelMock,
   stopMock,
   toolLoopAgentCtor,
@@ -50,6 +51,7 @@ const {
   });
 
   const meteringSpy = vi.fn();
+  const postGitHubRepositoryAnswerMock = vi.fn(async () => undefined);
 
   return {
     authMock,
@@ -61,6 +63,7 @@ const {
     getMock,
     installCommandMock,
     meteringSpy,
+    postGitHubRepositoryAnswerMock,
     resolveHyperlocaliseAgentLanguageModelMock,
     stopMock,
     toolLoopAgentCtor,
@@ -73,6 +76,10 @@ vi.mock("ai", () => ({ ToolLoopAgent: toolLoopAgentCtor }));
 
 vi.mock("@/lib/agents/github/app", () => ({
   getInstallationOctokit: getInstallationOctokitMock,
+}));
+
+vi.mock("@/lib/agents/github/bot", () => ({
+  postGitHubRepositoryAnswer: postGitHubRepositoryAnswerMock,
 }));
 
 vi.mock("@/lib/agent-runtime/loops/hyperlocalise-agent", () => ({
@@ -146,6 +153,29 @@ describe("repositoryAgentWorkflow", () => {
       sourceReplyTarget: { source: "github", threadId: "thread_1" },
       summary: "done",
     });
+  });
+
+  it("answers in the pull request thread where the person asked", async () => {
+    await repositoryAgentWorkflow(baseTask as never);
+    expect(postGitHubRepositoryAnswerMock).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      sourceThreadId: "thread_1",
+      text: "done",
+    });
+
+    // The reason stays out of the pull request, which people outside the workspace can read.
+    generateMock.mockRejectedValueOnce(new Error("tool failed"));
+    await repositoryAgentWorkflow(baseTask as never);
+    expect(postGitHubRepositoryAnswerMock).toHaveBeenLastCalledWith({
+      organizationId: "org_1",
+      sourceThreadId: "thread_1",
+      text: expect.stringContaining("I could not finish this request."),
+    });
+  });
+
+  it("leaves the answer of other sources to their own channel", async () => {
+    await repositoryAgentWorkflow({ ...baseTask, source: "slack" } as never);
+    expect(postGitHubRepositoryAnswerMock).not.toHaveBeenCalled();
   });
 
   it("runs on the workspace's own model when it has one", async () => {

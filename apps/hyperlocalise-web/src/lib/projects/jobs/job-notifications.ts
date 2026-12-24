@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { and, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { IssueNotificationPayload } from "@/lib/database/schema/issue-sheet";
@@ -60,7 +60,7 @@ export type JobNotificationSnapshot = {
 
 export type JobNotificationDecision =
   | {
-      type: "job_assigned" | "job_ready_for_review" | "job_opened";
+      type: "job_assigned" | "job_ready_for_review" | "job_opened" | "job_due_changed";
       recipientUserId: string;
       actorUserId: string | null;
       dedupeKey: string;
@@ -72,6 +72,14 @@ export type JobNotificationDecision =
       /** The task has no maker to tell, so the workspace's localization managers hear instead. */
       tellLocalizationManagers: boolean;
       actorUserId: string | null;
+      dedupeKey: string;
+    }
+  | {
+      /** A job ended with an error. */
+      type: "job_failed";
+      recipientUserIds: string[];
+      tellLocalizationManagers: false;
+      actorUserId: null;
       dedupeKey: string;
     };
 
@@ -92,14 +100,16 @@ function isOpenStatus(status: string): boolean {
 /**
  * Who a job change should tell, if anyone. Assignment tells the new owner unless they created
  * the job for themselves. A job reaching review tells its owner; a task that waited for an earlier
- * one tells its owner it is open, so they can start. Agent jobs, finished jobs and
- * workspace-level jobs tell nobody. The event id is in the dedupe key, so a replayed event is a
- * no-op while assigning someone again later notifies them again. An unassignment (no assignee on
- * the event) tells nobody.
+ * one tells its owner it is open, so they can start; a new due date tells the owner of an open task
+ * for people. Agent jobs, finished jobs and workspace-level jobs tell nobody. The event id is in
+ * the dedupe key, so a replayed event is a no-op while assigning someone again later notifies them
+ * again. An unassignment (no assignee on the event) tells nobody.
  *
  * A task for people that is marked done or cancelled tells its maker, or the localization
  * managers when it has none; a cancelled one also tells its owner. Whoever did it is not told.
  * A done task that a send back opened again tells nobody: its owner was sent the string.
+ *
+ * A job that fails tells whoever started it, or the author of the workflow that did.
  */
 export function decideJobChangeNotification(
   event: Pick<JobChangeEventRecord, "id" | "type" | "fromStatus" | "toStatus" | "actorUserId"> &
@@ -111,10 +121,23 @@ export function decideJobChangeNotification(
     if (ended !== undefined) {
       return ended;
     }
+    if (event.toStatus === "failed") {
+      return decideFailedJobNotification(event, job);
+    }
   }
 
   if (!job.projectId || !job.ownerUserId || !isOpenStatus(job.status)) {
     return null;
+  }
+
+  if (event.type === "job.due_date_changed") {
+    if (taskStepOfJob(job) === null || event.actorUserId === job.ownerUserId) return null;
+    return {
+      type: "job_due_changed",
+      recipientUserId: job.ownerUserId,
+      actorUserId: event.actorUserId ?? null,
+      dedupeKey: `job_due_changed:${job.id}:${event.id}`,
+    };
   }
 
   if (event.type === "job.created" || event.type === "job.assignee_changed") {
@@ -209,6 +232,47 @@ function decideEndedTaskNotification(
   };
 }
 
+/** Null when the job was started again since, or nobody is known to have started it. */
+function decideFailedJobNotification(
+  event: Pick<JobChangeEventRecord, "id" | "fromStatus">,
+  job: JobNotificationSnapshot,
+): JobNotificationDecision | null {
+  const makerUserId = job.makerUserId === undefined ? job.createdByUserId : job.makerUserId;
+  if (!job.projectId || !makerUserId || job.status !== "failed" || event.fromStatus === "failed") {
+    return null;
+  }
+  return {
+    type: "job_failed",
+    recipientUserIds: [makerUserId],
+    tellLocalizationManagers: false,
+    actorUserId: null,
+    dedupeKey: `job_failed:${job.id}:${event.id}`,
+  };
+}
+
+/**
+ * Whether a change left an open task for people without its person, with nobody having decided so:
+ * they were removed from the workspace (`releaseRemovedMemberTasks`), which records no actor.
+ * Someone who takes a task off its owner by hand knows it, and is not told.
+ */
+export function isTaskLeftWithoutOwner(
+  event: Pick<JobChangeEventRecord, "type" | "assigneeType" | "actorUserId">,
+  job: Pick<
+    JobNotificationSnapshot,
+    "projectId" | "ownerUserId" | "status" | "kind" | "assigneeType" | "inputPayload"
+  >,
+): boolean {
+  return (
+    event.type === "job.assignee_changed" &&
+    event.assigneeType === null &&
+    !event.actorUserId &&
+    Boolean(job.projectId) &&
+    !job.ownerUserId &&
+    isOpenStatus(job.status) &&
+    taskStepOfJob(job) !== null
+  );
+}
+
 /**
  * Whether a change makes an unclaimed task available to its audience: it was made open, it
  * opened after the task before it, or its owner gave it back. A waiting task is not announced
@@ -281,10 +345,12 @@ export function isJobChangeEventSilent(
   switch (event.type) {
     case "job.created":
     case "job.assignee_changed":
+    case "job.due_date_changed":
       return event.assigneeType === "agent";
     case "job.status_changed":
       return (
         event.toStatus !== "waiting_for_review" &&
+        event.toStatus !== "failed" &&
         endedTaskNotificationType(event.toStatus) === null
       );
     default:
@@ -314,6 +380,13 @@ export async function notifyForJobChangeEvent(
     .limit(1);
   if (!job) {
     return [];
+  }
+
+  if (isTaskLeftWithoutOwner(event, job) && (await isTaskWithoutPeople(event, job, database))) {
+    if (await wasAssignedSince(event, database)) {
+      return [];
+    }
+    return notifyTaskHasNobody({ ...job, projectId: job.projectId! }, event.id, database);
   }
 
   if (isTaskNewlyAvailable(event, job)) {
@@ -379,6 +452,18 @@ export async function notifyForJobChangeEvent(
     });
   }
 
+  const payload = jobPayload(job);
+  if (decision.type === "job_due_changed") {
+    const known = await lastKnownDueDate(job.id, decision.recipientUserId, database);
+    // Moved away and back, or several times at once: the owner already has this date.
+    if (known && known.dueAt === payload.dueAt) {
+      return [];
+    }
+    if (known) {
+      payload.previousDueAt = known.dueAt;
+    }
+  }
+
   return issueNotificationService.notifyJob({
     organizationId: job.organizationId,
     projectId: job.projectId!,
@@ -387,10 +472,74 @@ export async function notifyForJobChangeEvent(
     recipientUserIds: [decision.recipientUserId],
     type: decision.type,
     dedupeKeyFor: () => decision.dedupeKey,
-    payload: jobPayload(job),
+    payload,
     deferEmail: true,
     database,
   });
+}
+
+/**
+ * The due date a person was last told a task has, from their newest notification about it, or null
+ * when they were told nothing yet. A change event does not say what the date was before.
+ */
+async function lastKnownDueDate(
+  jobId: string,
+  userId: string,
+  database: DatabaseClient,
+): Promise<{ dueAt: string | null } | null> {
+  const notifications = schema.issueNotifications;
+  const [last] = await database
+    .select({ payload: notifications.payload })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.jobId, jobId),
+        eq(notifications.recipientUserId, userId),
+        // An answered query or a string sent back is about the task too, without its date.
+        sql`jsonb_exists(${notifications.payload}, 'dueAt')`,
+      ),
+    )
+    .orderBy(desc(notifications.createdAt), desc(notifications.id))
+    .limit(1);
+  return last ? { dueAt: last.payload.dueAt ?? null } : null;
+}
+
+/**
+ * Whether nobody could take a task its person left: it was theirs alone, or nobody else in its
+ * audience is eligible. An `auto` task is given out again when it is open or opens, which tells
+ * people itself (`notifyTaskNobodyCouldTake`), also just before this when it became a `claim` task.
+ */
+async function isTaskWithoutPeople(
+  event: Pick<JobChangeEventRecord, "occurredAt">,
+  job: JobNotificationSnapshot,
+  database: DatabaseClient,
+): Promise<boolean> {
+  if (job.assignmentMode === "auto") {
+    return false;
+  }
+  if (job.assignmentMode !== "claim") {
+    return true;
+  }
+  const eligible = await listEligibleTaskOwnerIds({
+    organizationId: job.organizationId,
+    jobId: job.id,
+    database,
+  });
+  if (eligible.length > 0) {
+    return false;
+  }
+  const [told] = await database
+    .select({ id: schema.issueNotifications.id })
+    .from(schema.issueNotifications)
+    .where(
+      and(
+        eq(schema.issueNotifications.jobId, job.id),
+        eq(schema.issueNotifications.type, "job_unclaimed"),
+        gte(schema.issueNotifications.createdAt, event.occurredAt),
+      ),
+    )
+    .limit(1);
+  return told === undefined;
 }
 
 /** Whether the job was given to someone, or taken off them, after this event. */
@@ -435,8 +584,9 @@ export function decideJobDueReminder(
 }
 
 /**
- * Reminds owners of open tasks that are due within a day or are overdue. Safe to run often:
- * each due date reminds once per kind, and a new due date reminds again.
+ * Reminds owners of open tasks that are due within a day or are overdue. An overdue one also tells
+ * its maker, or the localization managers when it has none, that its owner is late. Safe to run
+ * often: each due date reminds once per kind, and a new due date reminds again.
  */
 export async function runJobDueReminderSweep(input?: {
   now?: Date;
@@ -446,7 +596,7 @@ export async function runJobDueReminderSweep(input?: {
   const database = input?.database ?? db;
 
   const jobs = await database
-    .select(jobSnapshotColumns)
+    .select({ ...jobSnapshotColumns, makerUserId: taskMakerUserIdSql })
     .from(schema.jobs)
     .where(
       and(
@@ -479,6 +629,11 @@ export async function runJobDueReminderSweep(input?: {
         database,
       });
       notificationIds.push(...ids);
+      if (reminder.type === "job_overdue") {
+        notificationIds.push(
+          ...(await notifyTaskIsLate({ ...job, projectId: job.projectId! }, database)),
+        );
+      }
     } catch (error) {
       logger.warn(
         { jobId: job.id, error: error instanceof Error ? error.name : "unknown" },
@@ -591,6 +746,77 @@ async function listLocalizationManagerIds(organizationId: string, database: Data
   return rows.map((row) => row.userId);
 }
 
+/** Whether the person is still an active member of the workspace. */
+async function isActiveMember(organizationId: string, userId: string, database: DatabaseClient) {
+  const [membership] = await database
+    .select({ userId: schema.organizationMemberships.userId })
+    .from(schema.organizationMemberships)
+    .where(
+      and(
+        eq(schema.organizationMemberships.organizationId, organizationId),
+        eq(schema.organizationMemberships.userId, userId),
+        sql`coalesce(${schema.organizationMemberships.workosMembershipId}, '') <> ''`,
+      ),
+    )
+    .limit(1);
+  return membership !== undefined;
+}
+
+/** Tells the people who wait for a task that its owner is late with it. Once per due date. */
+async function notifyTaskIsLate(
+  job: JobNotificationSnapshot & { projectId: string },
+  database: DatabaseClient,
+): Promise<string[]> {
+  const recipients = new Set<string>();
+  if (!job.makerUserId) {
+    for (const userId of await listLocalizationManagerIds(job.organizationId, database)) {
+      recipients.add(userId);
+    }
+  } else if (await isActiveMember(job.organizationId, job.makerUserId, database)) {
+    recipients.add(job.makerUserId);
+  }
+  return issueNotificationService.notifyJob({
+    organizationId: job.organizationId,
+    projectId: job.projectId,
+    jobId: job.id,
+    // The owner has their own reminder, so as the actor they are left out.
+    actorUserId: job.ownerUserId,
+    recipientUserIds: recipients,
+    type: "job_late",
+    dedupeKeyFor: () => `job_late:${job.id}:${job.dueAt?.getTime()}`,
+    payload: jobPayload(job),
+    deferEmail: true,
+    database,
+  });
+}
+
+/**
+ * Tells a task's maker, while they are in the workspace, and the localization managers that
+ * nobody has the task, so one of them gives it to someone. Once per person and `occurrence`.
+ */
+async function notifyTaskHasNobody(
+  job: JobNotificationSnapshot & { projectId: string },
+  occurrence: string,
+  database: DatabaseClient,
+): Promise<string[]> {
+  const recipients = new Set(await listLocalizationManagerIds(job.organizationId, database));
+  if (job.makerUserId && (await isActiveMember(job.organizationId, job.makerUserId, database))) {
+    recipients.add(job.makerUserId);
+  }
+  return issueNotificationService.notifyJob({
+    organizationId: job.organizationId,
+    projectId: job.projectId,
+    jobId: job.id,
+    actorUserId: null,
+    recipientUserIds: recipients,
+    type: "job_unclaimed",
+    dedupeKeyFor: (userId) => `job_unclaimed:nobody:${job.id}:${userId}:${occurrence}`,
+    payload: jobPayload(job),
+    deferEmail: true,
+    database,
+  });
+}
+
 /**
  * An `auto` task nobody could be given became a `claim` task (`autoAssignTask`): everyone
  * eligible (but `leaveOut`) hears it is available, and its maker and the localization managers
@@ -643,28 +869,9 @@ export async function notifyTaskNobodyCouldTake(input: {
       })),
     );
   }
-  const unclaimedRecipients = [
-    ...new Set([
-      ...(job.makerUserId ? [job.makerUserId] : []),
-      ...(await listLocalizationManagerIds(job.organizationId, database)),
-    ]),
-  ];
-  if (unclaimedRecipients.length > 0) {
-    ids.push(
-      ...(await issueNotificationService.notifyJob({
-        organizationId: job.organizationId,
-        projectId: job.projectId,
-        jobId: job.id,
-        actorUserId: null,
-        recipientUserIds: unclaimedRecipients,
-        type: "job_unclaimed",
-        dedupeKeyFor: (userId) => `job_unclaimed:nobody:${job.id}:${userId}:${occurrence}`,
-        payload: jobPayload(job),
-        deferEmail: true,
-        database,
-      })),
-    );
-  }
+  ids.push(
+    ...(await notifyTaskHasNobody({ ...job, projectId: job.projectId }, occurrence, database)),
+  );
   return ids;
 }
 

@@ -142,6 +142,17 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Inbox notification preview when a reviewer sends a translated string back to the reader. {key} is the string key",
   },
+  queryAnsweredType: {
+    defaultMessage: "Query answered",
+    id: "52BpcyoYud",
+    description:
+      "Short label for the notification type where someone answered the reader's query, in the inbox list",
+  },
+  queryAnswered: {
+    defaultMessage: "{actor} answered your query",
+    id: "/pRZgcLgGL",
+    description: "Inbox notification preview when someone answers a query the reader created",
+  },
   commentType: {
     defaultMessage: "Comment",
     id: "xz22Pvfb9j",
@@ -244,6 +255,33 @@ export const inboxNotificationsMessages = defineMessages({
     id: "J0suO2YH4H",
     description:
       "Inbox notification preview for the task's creator when a task given to a group is still unclaimed",
+  },
+  jobDeclined: {
+    defaultMessage: "{actor} declined this task. Give it to someone else",
+    id: "B6JylSYRkD",
+    description:
+      "Inbox notification preview for the managers of a task when the person it was given to declined it and nobody is left to do it",
+  },
+  jobDeclinedWithReason: {
+    defaultMessage: "{actor} declined this task: {reason}",
+    id: "dUpqXCUzm9",
+    description:
+      "Inbox notification preview when someone declined a task and wrote why; reason is their own words",
+  },
+  jobDeclinedType: {
+    defaultMessage: "Declined task",
+    id: "l9QkxKEkAf",
+    description: "Inbox filter and badge label for notifications that someone declined a task",
+  },
+  jobFactDeclinedBy: {
+    defaultMessage: "Declined by",
+    id: "6tbtevEpWV",
+    description: "Label in the inbox task notification panel for the person who declined the task",
+  },
+  jobFactDeclineReason: {
+    defaultMessage: "Reason",
+    id: "9SXGAqSrjC",
+    description: "Label in the inbox task notification panel for why someone declined the task",
   },
   jobAvailableType: {
     defaultMessage: "Task to claim",
@@ -443,5 +481,49 @@ export const inboxNotificationsMessages = defineMessages({
     defaultMessage: "Open concept",
     id: "k5JJB8C2zX",
     description: "Button in the inbox panel that opens the concept of an approved glossary term",
+  },
+  jobLate: {
+    defaultMessage: "{actor} has not finished this task. It was due {dueAt}",
+    id: "r8COvBM0K8",
+    description:
+      "Inbox notification preview for whoever made a task that is past its due date. {actor} is the person who has the task, {dueAt} a date and time",
+  },
+  jobFailed: {
+    defaultMessage: "This job failed. Open it to see why and try again",
+    id: "GkVMLlaaf4",
+    description: "Inbox notification preview for whoever started a job that ended with an error",
+  },
+  jobDueChangedType: {
+    defaultMessage: "New due date",
+    id: "7EfgbZQn3C",
+    description: "Inbox badge label for notifications that a task's due date changed",
+  },
+  jobLateType: {
+    defaultMessage: "Late task",
+    id: "39xDeh6zO8",
+    description:
+      "Inbox badge label for notifications that someone is late with a task the reader made",
+  },
+  jobFailedType: {
+    defaultMessage: "Job failed",
+    id: "w+xuIsV+m+",
+    description: "Inbox badge label for notifications that a job the reader started failed",
+  },
+  jobFactPreviousDue: {
+    defaultMessage: "Was due",
+    id: "kyhdtgKSsk",
+    description:
+      "Label in the inbox task notification panel for the due date a task had before it changed",
+  },
+  jobFactAssignedTo: {
+    defaultMessage: "Assigned to",
+    id: "XTHsJU/gfu",
+    description: "Label in the inbox task notification panel for the person who has the task",
+  },
+  jobFactChangedBy: {
+    defaultMessage: "Changed by",
+    id: "iaFK82Kn72",
+    description:
+      "Label in the inbox task notification panel for the person who changed the due date",
   },
 });

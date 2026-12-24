@@ -413,7 +413,7 @@ func ParseTMX(content string) ([]Candidate, []Issue, *string) {
 	unitIndex := 0
 	for {
 		tok, err := decoder.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

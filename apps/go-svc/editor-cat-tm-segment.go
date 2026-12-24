@@ -277,16 +277,20 @@ func (api *editorCatAPI) loadEditorCatTmEntries(ctx context.Context, db dictiona
 		return nil, err
 	}
 
+	// A person who reads only some languages of the project sees the translations they may read in
+	// the memory, which another of its projects can open too.
 	rows, err := db.Query(ctx, `
         select `+memoryEntryColumns+`, e.normalized_source_text
         from memory_entries e
-        where e.memory_id=$1 and (
+        join memories m on m.id = e.memory_id
+        where e.memory_id=$1 and ($6::boolean or `+memoryEntryReadPredicate("m", "e", 7, 8, 9)+`) and (
             (e.source_locale=$2 and e.normalized_source_text=$3)
             or ($4 <> '' and e.metadata->>'variantGroupId' = $4)
             or ($5 <> '' and e.normalized_source_text=$3 and e.metadata->>'context' = $5)
         )
         order by e.target_locale, e.id`,
-		memoryID, sourceLocale, normalized, variantGroupID, context)
+		memoryID, sourceLocale, normalized, variantGroupID, context,
+		actor.GrantScope == nil, actor.OrganizationID, actor.UserID, false)
 	if err != nil {
 		return nil, err
 	}

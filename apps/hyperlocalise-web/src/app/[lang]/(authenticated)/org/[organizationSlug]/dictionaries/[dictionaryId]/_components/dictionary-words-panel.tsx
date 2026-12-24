@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Column } from "@/components/ui/layout/column";
 import { useState } from "react";
 import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -134,9 +136,9 @@ export function DictionaryWordsPanel({
   if (loading) {
     return (
       <Box overflow="hidden" borderRadius="panel" border="standard">
-        <div className="border-b border-border bg-muted px-3.5 py-2.5">
+        <Box border="bottom" background="muted" paddingX="1.5u" paddingY="1u">
           <Skeleton height={4} width={28} />
-        </div>
+        </Box>
         <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-3 xl:grid-cols-4">
           {Array.from({ length: 12 }, (_, index) => (
             <div key={index} className="flex min-h-11 items-center bg-background px-3">
@@ -150,7 +152,16 @@ export function DictionaryWordsPanel({
 
   if (localeTotal === 0 && !searching) {
     return (
-      <div className="grid gap-1 rounded-xl border border-border bg-muted px-4 py-7 text-center">
+      <Box
+        display="grid"
+        spacing="0.5u"
+        borderRadius="panel"
+        border="standard"
+        background="muted"
+        paddingX="2u"
+        paddingY="3u"
+        textAlign="center"
+      >
         <Text size="small" weight="semibold">
           <FormattedMessage {...messages.emptyWords} values={{ locale }} />
         </Text>
@@ -159,7 +170,7 @@ export function DictionaryWordsPanel({
             <FormattedMessage {...messages.emptyWordsHelp} />
           </TypographyP>
         ) : null}
-      </div>
+      </Box>
     );
   }
 
@@ -199,7 +210,7 @@ export function DictionaryWordsPanel({
         spacing="1.5u"
         border="top"
         paddingX="1.5u"
-        paddingY="1.25u"
+        paddingY="1u"
         textSize="xsmall"
         textTone="subtle"
       >
@@ -227,9 +238,17 @@ export function DictionaryWordsPanel({
   if (!showTable) {
     return (
       <Box overflow="hidden" borderRadius="panel" border="standard">
-        <p className="border-b border-border bg-muted px-3.5 py-2 text-sm font-semibold">
+        <Box
+          tagName="p"
+          border="bottom"
+          background="muted"
+          paddingX="1.5u"
+          paddingY="1u"
+          textSize="small"
+          textWeight="semibold"
+        >
           <FormattedMessage {...messages.localeWordCount} values={{ count: localeTotal, locale }} />
-        </p>
+        </Box>
         <ul className="grid grid-cols-2 gap-px bg-border md:grid-cols-3 xl:grid-cols-4">
           {words.map((word) => (
             <li
@@ -257,9 +276,9 @@ export function DictionaryWordsPanel({
         spacing="1u"
         border="bottom"
         paddingX="1.5u"
-        paddingY="1.25u"
+        paddingY="1u"
       >
-        <div className="min-w-48 flex-1">
+        <Column minWidth="12rem" alignY="center">
           <SearchField
             pageSearch
             value={query}
@@ -267,7 +286,7 @@ export function DictionaryWordsPanel({
             label={intl.formatMessage(messages.searchLabel)}
             placeholder={intl.formatMessage(messages.search, { count: localeTotal })}
           />
-        </div>
+        </Column>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
             <Text tagName="span" tone="subtle" size="inherit">
@@ -307,7 +326,7 @@ export function DictionaryWordsPanel({
           border="bottom"
           background="primary"
           paddingX="1.5u"
-          paddingY="0.75u"
+          paddingY="0.5u"
         >
           <Checkbox
             checked={allShownSelected ? true : "indeterminate"}
@@ -317,9 +336,9 @@ export function DictionaryWordsPanel({
               setSelected(checked === true ? new Set(words.map((word) => word.id)) : new Set())
             }
           />
-          <span className="flex-1 text-sm font-semibold text-primary">
+          <Text tagName="span" flexSize="grow" size="small" weight="semibold" tone="info">
             <FormattedMessage {...messages.selectedCount} values={{ count: selectedIds.length }} />
-          </span>
+          </Text>
           {bulkPending ? (
             <OperationProgress
               layout="inline"
@@ -376,9 +395,16 @@ export function DictionaryWordsPanel({
       ) : null}
 
       {words.length === 0 ? (
-        <p className="px-4 py-7 text-center text-sm text-muted-foreground">
+        <Box
+          tagName="p"
+          paddingX="2u"
+          paddingY="3u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           <FormattedMessage {...messages.noMatches} values={{ query: query.trim() }} />
-        </p>
+        </Box>
       ) : (
         <table className="w-full text-sm">
           <thead className="bg-muted text-start text-xs font-semibold text-muted-foreground">
@@ -408,9 +434,9 @@ export function DictionaryWordsPanel({
               </th>
               {canEdit ? (
                 <th scope="col" className="w-10">
-                  <Text tagName="span" className="sr-only">
+                  <VisuallyHidden>
                     <FormattedMessage {...messages.actionsColumn} />
-                  </Text>
+                  </VisuallyHidden>
                 </th>
               ) : null}
             </tr>

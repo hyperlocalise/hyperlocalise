@@ -10,9 +10,12 @@ final class Settings
 {
     public const OPTION = 'hyperlocalise_settings';
     public const DEFAULT_APP_URL = 'https://hyperlocalise.com';
-    public const DEFAULT_API_URL = 'https://api.hyperlocalise.com';
+    public const DEFAULT_API_URL = 'https://public-api.hyperlocalise.com';
     public const PUBLISHED_SKIP = 'skip';
     public const PUBLISHED_UPDATE = 'update';
+
+    /** The default of 0.1.0, saved on every site that saved its settings. It does not serve the routes that list projects and run jobs. */
+    private const OLD_DEFAULT_API_URL = 'https://api.hyperlocalise.com';
 
     private const DEFAULT_META_KEYS = [
         '_yoast_wpseo_title',
@@ -50,6 +53,9 @@ final class Settings
         if ($this->values === null) {
             $stored = get_option(self::OPTION, []);
             $this->values = array_merge(self::defaults(), is_array($stored) ? $stored : []);
+            if (untrailingslashit((string) $this->values['api_url']) === self::OLD_DEFAULT_API_URL) {
+                $this->values['api_url'] = self::DEFAULT_API_URL;
+            }
         }
         return $this->values;
     }

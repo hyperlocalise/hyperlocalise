@@ -14,7 +14,7 @@
  */
 import Link from "next/link";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DownloadSimpleIcon, TranslateIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
@@ -34,13 +34,15 @@ import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import {
   isSourceFileIngestInProgress,
   sourceFileIngestPollIntervalMs,
 } from "@/lib/projects/files/source-file-ingest-state";
 import { formatBytes } from "./project-files-shared";
 import { projectFileDetailPanelMessages as messages } from "./project-file-detail-panel.messages";
+import { getJobStatusMessage } from "../../../../jobs/_components/jobs-page-view.messages";
+import { JOB_STATUS_INTENTS } from "./project-file-job-status";
 import { SourceFileIngestStatus } from "./source-file-ingest-status";
 import { CreateTranslationJobDialog } from "./create-translation-job-dialog";
 import { ImportTranslationsDialog } from "./import-translations-dialog";
@@ -122,19 +124,24 @@ export function ProjectFileDetailPanel({
   const loadDetailsFailed = intl.formatMessage(messages.loadDetailsFailedShort);
   const loadProjectFailed = intl.formatMessage(messages.loadProjectFailed);
 
+  const queryClient = useQueryClient();
+  const [isLive, setIsLive] = useState(false);
+  const detailQueryKey = projectFileDetailQueryKey(
+    organizationSlug,
+    projectId,
+    sourcePath ?? "",
+    encodedJobId,
+  );
+  const isImporting = (detail: ProjectFileDetail | undefined) =>
+    isSourceFileIngestInProgress(detail?.versions[0]?.ingestState ?? file?.ingestState);
+
   const detailQuery = useQuery({
-    queryKey: projectFileDetailQueryKey(
-      organizationSlug,
-      projectId,
-      sourcePath ?? "",
-      encodedJobId,
-    ),
+    queryKey: detailQueryKey,
     enabled: Boolean(sourcePath),
-    refetchInterval: (query) => {
-      const latestVersion = query.state.data?.versions[0];
-      const ingestState = latestVersion?.ingestState ?? file?.ingestState;
-      return isSourceFileIngestInProgress(ingestState) ? sourceFileIngestPollIntervalMs : false;
-    },
+    refetchInterval: (query) =>
+      isImporting(query.state.data)
+        ? livePollInterval(isLive, query, sourceFileIngestPollIntervalMs)
+        : false,
     queryFn: async () => {
       if (encodedJobId) {
         const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
@@ -169,6 +176,16 @@ export function ProjectFileDetailPanel({
       const body = (await response.json()) as ProjectFileDetailResponse;
       return body.file;
     },
+  });
+
+  const versionId = detailQuery.data?.versions[0]?.id;
+  useProjectStatusChanges({
+    projectId,
+    kind: "imports",
+    ids: versionId ? [versionId] : undefined,
+    enabled: Boolean(sourcePath) && isImporting(detailQuery.data),
+    onChange: () => void queryClient.invalidateQueries({ queryKey: detailQueryKey }),
+    onLive: setIsLive,
   });
 
   const projectQuery = useQuery({
@@ -254,10 +271,10 @@ export function ProjectFileDetailPanelView({
           <TypographyP size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.fileNotFound} />
           </TypographyP>
-          <TypographyP font="mono" className="max-w-sm" size="small" tone="subtle">
+          <TypographyP maxWidth="24rem" font="mono" size="small" tone="subtle">
             {requestedSourcePath}
           </TypographyP>
-          <TypographyP className="max-w-sm" size="small" tone="subtle">
+          <TypographyP maxWidth="24rem" size="small" tone="subtle">
             <FormattedMessage {...messages.fileNotFoundDescription} />
           </TypographyP>
         </Box>
@@ -280,7 +297,7 @@ export function ProjectFileDetailPanelView({
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.selectFile} />
         </TypographyP>
-        <TypographyP className="max-w-sm" size="small" tone="subtle">
+        <TypographyP maxWidth="24rem" size="small" tone="subtle">
           <FormattedMessage {...messages.selectFileDescription} />
         </TypographyP>
       </Box>
@@ -356,7 +373,7 @@ export function ProjectFileDetailPanelView({
       minHeight="0"
       flexDirection="column"
       spacing="3u"
-      paddingX="2.5u"
+      paddingX="2u"
       paddingY="2u"
     >
       <CreateTranslationJobDialog
@@ -402,7 +419,7 @@ export function ProjectFileDetailPanelView({
             <Badge variant="outline" size="sm">
               <FormattedMessage
                 {...messages.latestJob}
-                values={{ status: file.latestJob.status }}
+                values={{ status: intl.formatMessage(getJobStatusMessage(file.latestJob.status)) }}
               />
             </Badge>
           ) : (
@@ -423,29 +440,31 @@ export function ProjectFileDetailPanelView({
           <SourceFileIngestStatus ingestState={ingestState} ingestError={ingestError} />
         ) : null}
         {provider ? (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
-            {provider.format ? (
-              <TypographyP size="xsmall" tone="subtle">
-                <FormattedMessage {...messages.format} values={{ format: provider.format }} />
-              </TypographyP>
-            ) : null}
-            {provider.sourceLocale ? (
-              <TypographyP size="xsmall" tone="subtle">
-                <FormattedMessage
-                  {...messages.sourceLocale}
-                  values={{ locale: provider.sourceLocale }}
-                />
-              </TypographyP>
-            ) : null}
-            {provider.targetLocales.length > 0 ? (
-              <TypographyP size="xsmall" tone="subtle">
-                <FormattedMessage
-                  {...messages.targets}
-                  values={{ locales: provider.targetLocales.join(", ") }}
-                />
-              </TypographyP>
-            ) : null}
-          </div>
+          <Box paddingTop="0.5u">
+            <Row spacing="2u" spacingY="0.5u" wrap="wrap" constrainChildren={false}>
+              {provider.format ? (
+                <TypographyP size="xsmall" tone="subtle">
+                  <FormattedMessage {...messages.format} values={{ format: provider.format }} />
+                </TypographyP>
+              ) : null}
+              {provider.sourceLocale ? (
+                <TypographyP size="xsmall" tone="subtle">
+                  <FormattedMessage
+                    {...messages.sourceLocale}
+                    values={{ locale: provider.sourceLocale }}
+                  />
+                </TypographyP>
+              ) : null}
+              {provider.targetLocales.length > 0 ? (
+                <TypographyP size="xsmall" tone="subtle">
+                  <FormattedMessage
+                    {...messages.targets}
+                    values={{ locales: provider.targetLocales.join(", ") }}
+                  />
+                </TypographyP>
+              ) : null}
+            </Row>
+          </Box>
         ) : null}
         {!provider && readinessSummary ? (
           <TypographyP size="xsmall" tone="subtle">
@@ -488,23 +507,26 @@ export function ProjectFileDetailPanelView({
       </Box>
 
       {orderedJobsByLocale.length > 0 ? (
-        <Rows tagName="section" spacing="1.5u">
+        <Rows tagName="section" spacing="2u">
           <TypographyP size="xsmall" weight="medium" tone="subtle" capitalization="uppercase">
             <FormattedMessage {...messages.jobsByLocale} />
           </TypographyP>
-          <Rows spacing="1.5u">
+          <Rows spacing="1u">
             {orderedJobsByLocale.map((group) => (
-              <div
+              <Box
                 key={group.locale}
-                className={cn(
-                  "rounded-md border border-border bg-background p-3",
-                  highlightLocale === group.locale && "border-primary bg-muted",
-                )}
+                border="standard"
+                borderRadius="standard"
+                padding="1.5u"
+                borderTone={highlightLocale === group.locale ? "primary" : "standard"}
+                background={highlightLocale === group.locale ? "primary" : "canvas"}
               >
-                <TypographyP className="mb-2" size="small" weight="medium" tone="content">
-                  {group.locale}
-                </TypographyP>
-                <List spacing="0.75u">
+                <Box paddingBottom="1u">
+                  <TypographyP size="small" weight="medium" tone="content">
+                    {group.locale}
+                  </TypographyP>
+                </Box>
+                <List spacing="1u">
                   {group.jobs.map((job) => (
                     <ListItem key={job.id}>
                       <Link
@@ -514,14 +536,14 @@ export function ProjectFileDetailPanelView({
                         <Text tagName="span" font="mono" size="xsmall" tone="content">
                           {job.id}
                         </Text>
-                        <Badge variant="outline" size="sm">
-                          {job.status}
+                        <Badge intent={JOB_STATUS_INTENTS[job.status]} appearance="muted" size="sm">
+                          {intl.formatMessage(getJobStatusMessage(job.status))}
                         </Badge>
                       </Link>
                     </ListItem>
                   ))}
                 </List>
-              </div>
+              </Box>
             ))}
           </Rows>
         </Rows>

@@ -85,7 +85,7 @@ export function LocaleFlag({ flag, className }: { flag: string | null; className
 
 function LocaleOptionRow({ option }: { option: SetupLocaleOption }) {
   return (
-    <Box tagName="span" display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1.25u">
+    <Box tagName="span" display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
       <LocaleFlag flag={option.flag} />
       <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {option.label}
@@ -134,7 +134,6 @@ export function SetupSourceLocaleField({
         <ComboboxInput
           id={fieldId}
           triggerLabel={intl.formatMessage(messages.sourceLanguageLabel)}
-          className="w-full"
           placeholder={intl.formatMessage(messages.sourceLanguageSearch)}
           disabled={disabled}
         >
@@ -223,7 +222,7 @@ export function SetupTargetLocalesField({
         filter={matchesQuery}
         disabled={disabled}
       >
-        <ComboboxChips className="min-h-10 w-full" aria-invalid={Boolean(error)}>
+        <ComboboxChips aria-invalid={Boolean(error)}>
           <ComboboxValue>
             {selectedOptions.map((option) => (
               <Tooltip key={option.code}>
@@ -232,7 +231,6 @@ export function SetupTargetLocalesField({
                     <ComboboxChip
                       data-slot="combobox-chip"
                       value={option}
-                      className="h-6 gap-1.5 ps-2"
                       removeLabel={intl.formatMessage(messages.removeLanguage, {
                         language: option.label,
                       })}
@@ -265,7 +263,7 @@ export function SetupTargetLocalesField({
             {(option: SetupLocaleOption) => (
               <ComboboxItem key={option.code} value={option}>
                 {option.custom ? (
-                  <Row tagName="span" spacing="1.25u" alignY="center" width="auto">
+                  <Row tagName="span" spacing="1u" alignY="center" width="auto">
                     <PlusIcon aria-hidden className="size-4" />
                     <Text tagName="span" size="small">
                       <FormattedMessage
@@ -284,8 +282,8 @@ export function SetupTargetLocalesField({
       </Combobox>
       <FieldError>{error}</FieldError>
       {suggestions.length > 0 ? (
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <Text tagName="span" size="xsmall" tone="subtle" weight="medium" className="me-1">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Text tagName="span" size="xsmall" tone="subtle" weight="medium">
             <FormattedMessage {...messages.popularNext} />
           </Text>
           {suggestions.map((code) => {

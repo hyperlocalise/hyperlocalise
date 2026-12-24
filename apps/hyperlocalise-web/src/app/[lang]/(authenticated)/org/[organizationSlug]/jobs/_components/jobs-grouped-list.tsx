@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
+import { Column } from "@/components/ui/layout/column";
 import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { CaretDownIcon, ArrowRightIcon, WarningIcon } from "@phosphor-icons/react";
@@ -95,7 +97,7 @@ function groupJobsByDate(jobs: JobRow[], now: number, timeZone?: string) {
 
 function JobRowSkeleton() {
   return (
-    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1.25u">
+    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1u">
       <Skeleton height={4} width={64} maxWidth="1/2" />
       <Skeleton height={4} width={16} align="end" />
       <Skeleton height={4} width={20} />
@@ -199,16 +201,25 @@ function JobListItemTitle({ job }: { job: JobRow }) {
       >
         {getJobName(job, intl)}
       </Text>
-      <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
-        <FormattedMessage
-          {...jobsPageViewMessages.kindWithTaskId}
-          values={{
-            kind: formatJobKind(job, intl),
-            taskId: job.externalTaskId ?? job.id,
-          }}
-        />
-        {locales.length ? ` · ${locales.join(", ")}` : null}
-      </span>
+      <Box tagName="span" display="block" paddingTop="0.25u">
+        <Text
+          tagName="span"
+          display="block"
+          lineClamp={1}
+          size="xsmall"
+          weight="regular"
+          tone="subtle"
+        >
+          <FormattedMessage
+            {...jobsPageViewMessages.kindWithTaskId}
+            values={{
+              kind: formatJobKind(job, intl),
+              taskId: job.externalTaskId ?? job.id,
+            }}
+          />
+          {locales.length ? ` · ${locales.join(", ")}` : null}
+        </Text>
+      </Box>
       {failureSummary ? (
         <Tooltip whenTruncated>
           <TooltipTrigger
@@ -275,7 +286,7 @@ function JobListRow({
           onCheckedChange={() => selection.onToggle(job.id)}
         />
       ) : null}
-      <div className="min-w-32 flex-1">
+      <Column minWidth="8rem" alignY="center">
         {detailHref ? (
           renderJobLink({
             href: detailHref,
@@ -287,7 +298,7 @@ function JobListRow({
             <JobListItemTitle job={job} />
           </Box>
         )}
-      </div>
+      </Column>
       <Tooltip>
         <TooltipTrigger
           render={
@@ -322,7 +333,15 @@ function JobListRow({
       >
         {dueDate ? <DueChip job={job} now={now} /> : null}
       </span>
-      <span className="w-20 shrink-0 text-end text-xs text-muted-foreground tabular-nums">
+      <Column
+        tagName="span"
+        width="5rem"
+        alignY="center"
+        textAlign="end"
+        textNumeric="tabular"
+        textSize="xsmall"
+        textTone="subtle"
+      >
         {Number.isNaN(updated.getTime()) ? (
           "—"
         ) : (
@@ -345,7 +364,7 @@ function JobListRow({
             </TooltipContent>
           </Tooltip>
         )}
-      </span>
+      </Column>
       <Box pushToEnd flexSize="fixed">
         <JobRowActions
           buildJobDetailHref={buildDetailHref}
@@ -460,22 +479,24 @@ export function JobsGroupedList({
               />
             </Box>
             {isCollapsed ? null : (
-              <div className="divide-y divide-border-faint border-t border-border-faint">
-                {group.jobs.map((job) => (
-                  <JobListRow
-                    key={job.id}
-                    buildDetailHref={buildDetailHref}
-                    job={job}
-                    now={clock}
-                    showTime={group.date === "today" || group.date === "yesterday"}
-                    organizationSlug={organizationSlug}
-                    projectId={projectId}
-                    renderJobLink={renderJobLink}
-                    selection={selection}
-                    showProject={showProject}
-                  />
-                ))}
-              </div>
+              <Box border="top" borderTone="faint">
+                <Rows spacing="0" dividers="faint">
+                  {group.jobs.map((job) => (
+                    <JobListRow
+                      key={job.id}
+                      buildDetailHref={buildDetailHref}
+                      job={job}
+                      now={clock}
+                      showTime={group.date === "today" || group.date === "yesterday"}
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      renderJobLink={renderJobLink}
+                      selection={selection}
+                      showProject={showProject}
+                    />
+                  ))}
+                </Rows>
+              </Box>
             )}
           </section>
         );

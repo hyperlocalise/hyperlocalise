@@ -128,7 +128,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
   return (
     <>
       <ScrollArea overscroll="contain" bleed="0.5u" height="fill">
-        <div className="grid content-start gap-5 py-0.5">
+        <Box display="flex" flexDirection="column" spacing="3u" paddingY="0.25u">
           <Box display="grid" spacing="1u">
             <Field density="compact">
               <FieldLabel htmlFor={searchId}>
@@ -184,7 +184,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
             spacing="1u"
             aria-labelledby={`${searchId}-assigned`}
           >
-            <Title tagName="h3" id={`${searchId}-assigned`} size="xxsmall" weight="medium">
+            <Title tagName="h3" id={`${searchId}-assigned`} typographyRole="group-title">
               <FormattedMessage {...messages.assigned} />
             </Title>
             {store.projects.length > 0 ? (
@@ -205,7 +205,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
               </Text>
             )}
           </Box>
-        </div>
+        </Box>
       </ScrollArea>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
@@ -402,16 +402,24 @@ function GlossaryOrderItem({
         </TooltipTrigger>
         <TooltipContent>{intl.formatMessage(messages.drag, { name })}</TooltipContent>
       </Tooltip>
-      <span className="w-4 text-center text-xs text-muted-foreground tabular-nums">
+      <Column
+        tagName="span"
+        width="1rem"
+        alignY="center"
+        textAlign="center"
+        textNumeric="tabular"
+        textSize="xsmall"
+        textTone="subtle"
+      >
         {intl.formatNumber(rank)}
-      </span>
+      </Column>
       <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
         {name}
       </Text>
       {isCurrent ? (
-        <span className="shrink-0 text-xs text-primary">
+        <Text tagName="span" flexSize="fixed" size="xsmall" tone="info">
           <FormattedMessage {...messages.thisGlossary} />
-        </span>
+        </Text>
       ) : null}
       <Button
         type="button"

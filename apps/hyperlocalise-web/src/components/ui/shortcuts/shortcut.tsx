@@ -16,7 +16,13 @@ import { Fragment, type ComponentProps } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Kbd, KbdGroup, type KbdGroupProps } from "@/components/ui/kbd";
+import {
+  hideAboveClassNames,
+  type LayoutBreakpoint,
+  type WithoutStyling,
+  withoutLayoutOverrides,
+} from "@/components/ui/layout/tokens";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
@@ -24,7 +30,7 @@ import { activeKeys, joinKeyCaps, shortcutCaps } from "./shortcut-keys";
 import { shortcutStore } from "./shortcut-store";
 import { shortcutsMessages as messages } from "./shortcuts.messages";
 
-function Presses({ presses, ...props }: { presses: string[][] } & ComponentProps<"kbd">) {
+function Presses({ presses, ...props }: { presses: string[][] } & Omit<KbdGroupProps, "children">) {
   return (
     <KbdGroup {...props}>
       {presses.map((caps, index) => (
@@ -51,7 +57,7 @@ export const Shortcut = observer(function Shortcut({
   keys,
   all = false,
   ...props
-}: Omit<ComponentProps<"kbd">, "children"> & {
+}: Omit<KbdGroupProps, "children"> & {
   /** `"mod+k"`, `"mod+/ ?"` for either, or `"g>i"` for one key after the other. */
   keys: string;
   /** Shows every way to run it, not only the first. */
@@ -85,6 +91,8 @@ const PLACEMENT_CLASS = {
   corner: "-top-2 -end-2",
   /** For controls in a row, where corner badges would cover the neighbour. */
   below: "top-full left-1/2 mt-1 -translate-x-1/2",
+  /** At the end of a text field, inside its frame. */
+  fieldEnd: "top-1/2 end-2 -translate-y-1/2",
 } as const;
 
 /**
@@ -94,11 +102,13 @@ const PLACEMENT_CLASS = {
 export const ShortcutHint = observer(function ShortcutHint({
   keys,
   placement = "corner",
-  className,
+  hideAbove,
   ...props
-}: Omit<ComponentProps<"kbd">, "children"> & {
+}: Omit<WithoutStyling<ComponentProps<"kbd">>, "children"> & {
   keys: string;
   placement?: keyof typeof PLACEMENT_CLASS;
+  /** For a control that already shows its keys on larger screens. */
+  hideAbove?: LayoutBreakpoint;
 }) {
   const isMac = useIsMac();
   const presses = shortcutCaps(activeKeys(keys, shortcutStore.singleKeysEnabled), isMac)[0];
@@ -106,17 +116,19 @@ export const ShortcutHint = observer(function ShortcutHint({
     return null;
   }
   return (
-    <Kbd
+    <kbd
+      {...withoutLayoutOverrides(props)}
       aria-hidden="true"
+      data-slot="shortcut-hint"
       data-shortcut-hint={keys}
       className={cn(
-        "absolute z-popover h-4 min-w-4 rounded-sm bg-foreground px-1 font-mono text-2xs leading-none whitespace-nowrap text-background shadow-resting ring-1 ring-background",
+        "pointer-events-none absolute z-popover inline-flex h-4 w-fit min-w-4 items-center justify-center rounded-sm bg-foreground px-1 font-mono text-2xs leading-none font-medium whitespace-nowrap text-background shadow-resting ring-1 ring-background select-none",
         PLACEMENT_CLASS[placement],
-        className,
+        hideAbove && hideAboveClassNames[hideAbove],
       )}
-      {...props}
     >
-      {presses.map((caps) => joinKeyCaps(caps, isMac)).join(" ")}
-    </Kbd>
+      {/* Keys read left to right in every language. */}
+      <span dir="ltr">{presses.map((caps) => joinKeyCaps(caps, isMac)).join(" ")}</span>
+    </kbd>
   );
 });

@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { ArrowCounterClockwiseIcon, XIcon } from "@phosphor-icons/react";
+import { Row } from "@/components/ui/layout/row";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { UIMessage } from "ai";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -147,6 +149,7 @@ function useFieldReferencePills(referenceLabel: ((reference: string) => string |
 }
 
 function Reply({ parts, pending }: { parts: UIMessage["parts"]; pending: boolean }) {
+  const intl = useIntl();
   const assistant = useAutomationAssistant();
   const onWorkflow = assistant?.mode === "visual_workflow";
   const pills = useFieldReferencePills(assistant?.referenceLabel ?? null);
@@ -176,11 +179,11 @@ function Reply({ parts, pending }: { parts: UIMessage["parts"]; pending: boolean
         ),
       )}
       {showWorking ? (
-        <TypographyMuted size="xsmall" role="status" className="flex items-center gap-1.5">
-          <AgentPulse />
-          <span className="agent-shimmer">
-            <FormattedMessage {...messages.working} />
-          </span>
+        <TypographyMuted size="xsmall" role="status">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <AgentPulse />
+            <Shimmer as="span">{intl.formatMessage(messages.working)}</Shimmer>
+          </Row>
         </TypographyMuted>
       ) : null}
       {madeNoCall ? (
@@ -280,7 +283,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
         spacing="1u"
         border="bottom"
         paddingY="1u"
-        paddingStart="2.5u"
+        paddingStart="2u"
         paddingEnd="1.5u"
       >
         <UnicornIcon className="size-4 shrink-0" />
@@ -289,7 +292,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
             <FormattedMessage {...messages.title} />
           </Text>
           {assistant.automationName.trim() ? (
-            <TypographyMuted size="xsmall" className="truncate">
+            <TypographyMuted lineClamp={1} size="xsmall">
               {assistant.automationName}
             </TypographyMuted>
           ) : null}
@@ -323,10 +326,10 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
         flexSize="grow"
         flexDirection="column"
         overflow="scrollY"
-        paddingX="2.5u"
+        paddingX="2u"
         paddingY="2u"
       >
-        <Rows ref={contentRef} spacing="2.5u">
+        <Rows ref={contentRef} spacing="3u">
           {/* A saved conversation is not known to be empty until it has loaded. */}
           {assistant.messages.length === 0 && assistant.status === "loading" ? (
             <Spinner tone="subtle" />
@@ -342,7 +345,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
           ) : null}
           {assistant.messages.map((message) =>
             message.senderType === "user" ? (
-              <Rows key={message.id} spacing="0.75u" alignX="end">
+              <Rows key={message.id} spacing="1u" alignX="end">
                 <AutomationAssistantPageEdits
                   edits={readAutomationAssistantPageEdits(message.parts)}
                 />
@@ -370,15 +373,17 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
           ) : null}
           {/* Counted by the page from what it applied, so it is there only while it is true. */}
           {assistant.appliedCallCount > 0 && !assistant.working ? (
-            <TypographyMuted size="xsmall" className="border-t border-border pt-3">
-              <FormattedMessage
-                {...(assistant.mode === "create"
-                  ? messages.changesOnPageCreate
-                  : assistant.mode === "visual_workflow"
-                    ? messages.changesOnCanvas
-                    : messages.changesOnPageSave)}
-              />
-            </TypographyMuted>
+            <Box border="top" paddingTop="1.5u">
+              <TypographyMuted size="xsmall">
+                <FormattedMessage
+                  {...(assistant.mode === "create"
+                    ? messages.changesOnPageCreate
+                    : assistant.mode === "visual_workflow"
+                      ? messages.changesOnCanvas
+                      : messages.changesOnPageSave)}
+                />
+              </TypographyMuted>
+            </Box>
           ) : null}
         </Rows>
       </Box>
@@ -437,14 +442,6 @@ export function AutomationAssistantOpenButton() {
     </ShortcutHintAnchor>
   );
 }
-
-/**
- * What an automation page gives its shell when the assistant is offered: the page fills the
- * app's content area edge to edge and does not scroll, so the form and the panel can each be a
- * pane of their own. It undoes the content area's padding, which the form's pane puts back.
- */
-export const AUTOMATION_ASSISTANT_PAGE_CLASS =
-  "-mx-4 -my-4 w-auto min-h-0 flex-1 gap-0 overflow-hidden sm:-mx-6 lg:-mx-8";
 
 /** Below this much room the form would be too narrow beside the panel, so the panel is a sheet. */
 const FORM_SIDE_BY_SIDE_MIN_WIDTH_PX = 960;
@@ -509,17 +506,23 @@ export function AutomationAssistantSidePanel({ minRowWidth }: { minRowWidth: num
 /**
  * Lays an automation page out as two panes: the form, which scrolls by itself, and the assistant
  * attached to the right edge at full height while it is open. Where the page has no room for
- * both, the panel is a sheet from the right edge. The page must carry
- * `AUTOMATION_ASSISTANT_PAGE_CLASS`.
+ * both, the panel is a sheet from the right edge. It goes in a
+ * `PageShell layout="panes"`.
  */
 export function AutomationAssistantLayout({ children }: { children: ReactNode }) {
   return (
     <Box display="flex" minHeight="0" flexSize="grow">
-      <div className="min-w-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
+      <Box
+        minWidth="0"
+        flexSize="grow"
+        overflow="scrollY"
+        paddingX={{ base: "2u", small: "3u", large: "4u" }}
+        paddingY="2u"
+      >
         <Box display="flex" maxWidth="wide" flexDirection="column" spacing="2u">
           {children}
         </Box>
-      </div>
+      </Box>
       <AutomationAssistantSidePanel minRowWidth={FORM_SIDE_BY_SIDE_MIN_WIDTH_PX} />
     </Box>
   );

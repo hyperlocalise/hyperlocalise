@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { Extension, type Extensions, type JSONContent } from "@tiptap/core";
@@ -50,7 +50,10 @@ import {
   splitOfficeTarget,
   type OfficeRunLayout,
 } from "@/components/content-editor/message-format/content-editor-office-runs";
-import { formatMarkdownMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-markdown-markup";
+import {
+  formatMarkdownMarkupForDisplay,
+  recoverMarkdownMarkupTokens,
+} from "@/components/content-editor/message-format/content-editor-markdown-markup";
 import {
   analyzeCatMessageFormat,
   contentEditorMessageTokenSignature,
@@ -72,6 +75,12 @@ import {
   registerContentEditorTargetInsert,
 } from "@/components/content-editor/editor/content-editor-target-insert";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { createWordCompletionExtension } from "@/components/content-editor/editor/word-completion/word-completion-extension";
+import { WordCompletionList } from "@/components/content-editor/editor/word-completion/word-completion-list";
+import {
+  useWordVocabulary,
+  type WordCompletionSource,
+} from "@/components/content-editor/editor/word-completion/use-word-completion-source";
 import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
@@ -357,8 +366,22 @@ const approveShortcutKeyboardExtension = Extension.create({
 const officeRunKeyboardRef = { current: () => false };
 
 const contentEditorTargetEditorExtensions = [
+  // Only text and links are saved. Any other formatting would swallow the characters that make it
+  // while people type, such as the asterisks of `*|FNAME|*` or the dash of "- item".
   StarterKit.configure({
+    blockquote: false,
+    bold: false,
+    bulletList: false,
+    code: false,
+    codeBlock: false,
     heading: false,
+    horizontalRule: false,
+    italic: false,
+    listItem: false,
+    listKeymap: false,
+    orderedList: false,
+    strike: false,
+    underline: false,
     link: {
       openOnClick: false,
       HTMLAttributes: { class: "text-primary underline", target: null },
@@ -498,7 +521,7 @@ function ContentEditorMessageTokenChip({
   const chip = (
     <span
       className={cn(
-        "rounded-md border px-1 py-0.5 font-mono text-[0.9em]",
+        "rounded-md border px-1 py-0.5 font-mono text-[0.9em] in-data-[density=compact]:text-xs",
         contentEditorMessageTokenToneClass(tokenVisualKind(token)),
       )}
     >
@@ -714,7 +737,7 @@ export function ContentEditorIcuStructureSummary({
       border="standard"
       background="muted"
       paddingX="1.5u"
-      paddingY="1.25u"
+      paddingY="1u"
       display="flex"
       flexDirection="column"
       spacing="1u"
@@ -745,12 +768,20 @@ export function ContentEditorIcuStructureSummary({
             </div>
             <Row spacing="0.5u" wrap="wrap" constrainChildren={false}>
               {block.options.map((option) => (
-                <span
+                <Box
+                  tagName="span"
                   key={option}
-                  className="rounded-sm border border-border bg-background px-1.5 py-0.5 font-mono text-2xs text-subtle-foreground"
+                  borderRadius="standard"
+                  border="standard"
+                  background="canvas"
+                  paddingX="1u"
+                  paddingY="0.25u"
+                  display="flex"
                 >
-                  {option}
-                </span>
+                  <Text tagName="span" font="mono" size="xxsmall" tone="subtlest">
+                    {option}
+                  </Text>
+                </Box>
               ))}
             </Row>
           </Rows>
@@ -776,6 +807,7 @@ export function ContentEditorTargetEditor({
   highlightWholeTerm = false,
   messageFormat,
   placeholderPatterns,
+  completion,
   onChange,
 }: {
   sourceText: string;
@@ -798,6 +830,8 @@ export function ContentEditorTargetEditor({
   highlightTokens?: string[];
   highlightStatus?: "warn" | "fail";
   highlightWholeTerm?: boolean;
+  /** Offers words that finish the one being typed. */
+  completion?: WordCompletionSource;
   onChange: (value: string) => void;
 }) {
   const intl = useIntl();
@@ -833,8 +867,13 @@ export function ContentEditorTargetEditor({
     [messageFormat, placeholderPatterns, sourceText],
   );
   const targetAnalysis = useMemo(
-    () => analyzeCatMessageFormat(value, { messageFormat, placeholderPatterns }),
-    [messageFormat, placeholderPatterns, value],
+    () =>
+      // A link with its own address is saved as Markdown, and still counts as the source's link.
+      analyzeCatMessageFormat(recoverMarkdownMarkupTokens(sourceText, value) ?? value, {
+        messageFormat,
+        placeholderPatterns,
+      }),
+    [messageFormat, placeholderPatterns, sourceText, value],
   );
   const parityIssues = useMemo(
     () => compareCatMessageFormats(sourceAnalysis, targetAnalysis),
@@ -909,9 +948,13 @@ export function ContentEditorTargetEditor({
     );
   }
 
+  const completionListId = useId();
+  const getVocabulary = useWordVocabulary(completion, sourceTokens);
+
   const editor = useEditor({
     extensions: [
       ...contentEditorTargetEditorExtensions,
+      createWordCompletionExtension({ listId: completionListId, getVocabulary }),
       createCatMessageFormatExtension(() => placeholderPatternsRef.current),
       createQaHighlightExtension(() => highlightRef.current),
     ],
@@ -934,7 +977,7 @@ export function ContentEditorTargetEditor({
             ? // Wraps like the source beside it; the grid row grows with it.
               "min-h-(--editor-line-height) text-(length:--editor-font-size) leading-(--editor-line-height) text-foreground focus:outline-none"
             : compact
-              ? "min-h-8 px-2.5 py-1.5 text-sm leading-snug text-foreground focus:outline-none"
+              ? "min-h-8 px-3 py-1.5 text-sm leading-snug text-foreground focus:outline-none"
               : "min-h-36 px-4 py-4 text-lg leading-relaxed text-foreground focus:outline-none md:text-lg",
           "whitespace-pre-wrap break-words",
         ),
@@ -1051,7 +1094,7 @@ export function ContentEditorTargetEditor({
               : "rounded-2xl border border-border bg-background shadow-resting transition-colors",
           !bare &&
             "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50",
-          "[&_.cat-mf-token]:rounded-md [&_.cat-mf-token]:px-1 [&_.cat-mf-token]:py-0.5 [&_.cat-mf-token]:font-mono [&_.cat-mf-token]:text-[0.9em]",
+          "[&_.cat-mf-token]:rounded-md [&_.cat-mf-token]:px-1 [&_.cat-mf-token]:py-0.5 [&_.cat-mf-token]:font-mono [&_.cat-mf-token]:text-[0.9em] in-data-[density=compact]:[&_.cat-mf-token]:text-xs",
           // Collapse raw HL*PH sentinel glyphs; ::before paints the short MD#n / HT#n / LQ#n chip.
           "[&_.cat-mf-token.cat-mf-markup-chip]:text-[0px] [&_.cat-mf-token.cat-mf-markup-chip]:leading-none",
           "[&_.cat-mf-markup-chip::before]:content-[attr(data-cat-label)] [&_.cat-mf-markup-chip::before]:text-sm",
@@ -1066,7 +1109,12 @@ export function ContentEditorTargetEditor({
         aria-invalid={parityIssues.length > 0 || isOverMaxLength}
       >
         {editor ? (
-          <EditorContent editor={editor} />
+          <>
+            <EditorContent editor={editor} />
+            {completion && !disabled ? (
+              <WordCompletionList editor={editor} listId={completionListId} />
+            ) : null}
+          </>
         ) : (
           <div
             className={cn(
@@ -1074,7 +1122,7 @@ export function ContentEditorTargetEditor({
               bare
                 ? "min-h-(--editor-line-height)"
                 : compact
-                  ? "min-h-8 px-2.5 py-1.5 text-sm"
+                  ? "min-h-8 px-3 py-1.5 text-sm"
                   : "min-h-36 px-4 py-4 text-lg",
             )}
           />
@@ -1085,7 +1133,7 @@ export function ContentEditorTargetEditor({
             alignX="end"
             border="top"
             borderTone="faint"
-            paddingX="1.25u"
+            paddingX="1.5u"
             paddingY="0.5u"
           >
             {characterCountLabel}
@@ -1100,10 +1148,16 @@ export function ContentEditorTargetEditor({
       ) : null}
 
       {sourceTokens.length > 0 && !inline && !officeRunMode ? (
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <span className="me-1 text-xs font-medium text-muted-foreground">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Box
+            tagName="span"
+            paddingEnd="0.5u"
+            textSize="xsmall"
+            textWeight="medium"
+            textTone="subtle"
+          >
             <FormattedMessage {...contentEditorTargetEditorMessages.requiredTokens} />
-          </span>
+          </Box>
           {sourceTokens.map((token) => {
             const isMissing = missingTokens.some((missingToken) => missingToken.id === token.id);
             const isPresent = targetSignatures.has(contentEditorMessageTokenSignature(token));

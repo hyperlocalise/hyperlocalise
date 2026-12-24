@@ -41,7 +41,7 @@ export function DomainKeywordAnalysis({
   return (
     <Rows tagName="aside" spacing="2u" minWidth="0" aria-label={t(messages.serp)}>
       <Box tagName="section" borderRadius="medium" border="standard" padding="2u">
-        <Title tagName="h3" size="xxsmall">
+        <Title tagName="h3" typographyRole="row-title">
           {t(messages.trends)}
         </Title>
         <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
@@ -52,47 +52,48 @@ export function DomainKeywordAnalysis({
             <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="1u">
               {history[0]?.month} – {history.at(-1)?.month}
             </Box>
-            <ChartContainer
-              className="mt-4 h-52 w-full"
-              config={{ volume: { label: t(shared.columnVolume), color: "var(--primary)" } }}
-            >
-              <LineChart
-                data={history}
-                accessibilityLayer
-                margin={{ left: 0, right: 12, top: 8, bottom: 0 }}
+            <Box paddingTop="2u">
+              <ChartContainer
+                config={{ volume: { label: t(shared.columnVolume), color: "var(--primary)" } }}
               >
-                <CartesianGrid vertical={false} />
-                <XAxis
-                  dataKey="month"
-                  tickLine={false}
-                  axisLine={false}
-                  tickFormatter={(month: string) =>
-                    intl.formatDate(new Date(`${month}-01T00:00:00Z`), {
-                      month: "short",
-                      timeZone: "UTC",
-                    })
-                  }
-                  minTickGap={24}
-                />
-                <YAxis
-                  tickLine={false}
-                  axisLine={false}
-                  width={42}
-                  tickFormatter={(value: number) =>
-                    intl.formatNumber(value, { notation: "compact" })
-                  }
-                />
-                <ChartTooltip content={<ChartTooltipContent />} />
-                <Line
-                  dataKey="volume"
-                  type="linear"
-                  stroke="var(--color-volume)"
-                  strokeWidth={2}
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              </LineChart>
-            </ChartContainer>
+                <LineChart
+                  data={history}
+                  accessibilityLayer
+                  margin={{ left: 0, right: 12, top: 8, bottom: 0 }}
+                >
+                  <CartesianGrid vertical={false} />
+                  <XAxis
+                    dataKey="month"
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={(month: string) =>
+                      intl.formatDate(new Date(`${month}-01T00:00:00Z`), {
+                        month: "short",
+                        timeZone: "UTC",
+                      })
+                    }
+                    minTickGap={24}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    width={42}
+                    tickFormatter={(value: number) =>
+                      intl.formatNumber(value, { notation: "compact" })
+                    }
+                  />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <Line
+                    dataKey="volume"
+                    type="linear"
+                    stroke="var(--color-volume)"
+                    strokeWidth={2}
+                    dot={false}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              </ChartContainer>
+            </Box>
           </>
         ) : (
           <p className="flex min-h-40 items-center text-sm text-muted-foreground">
@@ -102,8 +103,8 @@ export function DomainKeywordAnalysis({
       </Box>
       <Box tagName="section" borderRadius="medium" border="standard">
         <Box display="flex" flexDirection="column" spacing="1u" border="bottom" padding="2u">
-          <Rows spacing="0.5u">
-            <Title tagName="h3" size="xxsmall">
+          <Rows spacing="0.25u">
+            <Title tagName="h3" typographyRole="row-title">
               {t(messages.serp)}
             </Title>
             <Text breakBehavior="word" size="small" tone="subtle">
@@ -119,46 +120,48 @@ export function DomainKeywordAnalysis({
             {t(shared.serpLoading)}
           </Box>
         ) : results.length ? (
-          <ol className="divide-y divide-border px-4">
-            {results.map((result) => (
-              <Box tagName="li" key={result.url} display="flex" spacing="1.5u" paddingY="2u">
-                <Box
-                  tagName="span"
-                  paddingTop="0.25u"
-                  textSize="xsmall"
-                  textNumeric="tabular"
-                  textTone="subtle"
-                >
-                  {result.position}
-                </Box>
-                <Box minWidth="0">
-                  <a
-                    href={result.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+          <Box paddingX="2u">
+            <Rows tagName="ol" role="list" spacing="0" dividers>
+              {results.map((result) => (
+                <Box tagName="li" key={result.url} display="flex" spacing="1.5u" paddingY="2u">
+                  <Box
+                    tagName="span"
+                    paddingTop="0.25u"
+                    textSize="xsmall"
+                    textNumeric="tabular"
+                    textTone="subtle"
                   >
-                    {result.title}
-                  </a>
-                  <Box paddingTop="0.5u">
-                    <Text tagName="p" size="xsmall" tone="subtle" lineClamp={1}>
-                      {new URL(result.url).hostname}
-                    </Text>
+                    {result.position}
                   </Box>
-                  {result.isOwn ? (
-                    <Box paddingTop="1u">
-                      <Badge variant="outline">{t(shared.ownResult)}</Badge>
+                  <Box minWidth="0">
+                    <a
+                      href={result.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {result.title}
+                    </a>
+                    <Box paddingTop="0.5u">
+                      <Text tagName="p" size="xsmall" tone="subtle" lineClamp={1}>
+                        {new URL(result.url).hostname}
+                      </Text>
                     </Box>
-                  ) : null}
-                  <Box paddingTop="1u">
-                    <Text tagName="p" size="xsmall" tone="subtle" lineHeight="relaxed">
-                      {result.snippet}
-                    </Text>
+                    {result.isOwn ? (
+                      <Box paddingTop="1u">
+                        <Badge variant="outline">{t(shared.ownResult)}</Badge>
+                      </Box>
+                    ) : null}
+                    <Box paddingTop="1u">
+                      <Text tagName="p" size="xsmall" tone="subtle" lineHeight="relaxed">
+                        {result.snippet}
+                      </Text>
+                    </Box>
                   </Box>
                 </Box>
-              </Box>
-            ))}
-          </ol>
+              ))}
+            </Rows>
+          </Box>
         ) : (
           <Box tagName="p" padding="2u" textSize="small" textTone="subtle">
             {t(shared.serpEmpty)}

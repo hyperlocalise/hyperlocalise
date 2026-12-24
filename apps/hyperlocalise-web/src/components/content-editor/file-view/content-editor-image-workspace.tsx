@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -31,6 +32,11 @@ import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loa
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
+import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+import {
+  ContentEditorStaleFileError,
+  storedFileIdFromAssetSrc,
+} from "@/components/content-editor/shared/content-editor-file-save";
 import { ContentEditorImageEditActions } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-actions";
 import { prepareImageEdit } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-canvas";
 import {
@@ -99,7 +105,10 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
   const [editStore] = useState(() => new ContentEditorImageEditStore());
   const editRef = useRef<AbortController | null>(null);
   const [editing, setEditing] = useState(false);
-  const [editFailed, setEditFailed] = useState<{ refused: boolean } | null>(null);
+  const [editFailed, setEditFailed] = useState<{
+    refused: boolean;
+    imageChanged: boolean;
+  } | null>(null);
   const [pendingEdit, setPendingEdit] = useState<ImageEditDrawing | null>(null);
   const reduceMotion = useReducedMotion();
   const mountedRef = useRef(true);
@@ -287,11 +296,15 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
         mask,
         references,
         force,
+        baseFileId: storedFileIdFromAssetSrc(props.targetSrc),
         signal: controller.signal,
       });
     } catch (cause) {
       if (!controller.signal.aborted && mountedRef.current) {
-        setEditFailed({ refused: isAiCreditExhaustedError(cause) });
+        setEditFailed({
+          refused: isAiCreditExhaustedError(cause),
+          imageChanged: cause instanceof ContentEditorStaleFileError,
+        });
       }
     } finally {
       if (mountedRef.current) setEditing(false);
@@ -387,7 +400,14 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     onRevealChange: setReveal,
   };
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both p-3 sm:p-6">
+    <Box
+      minHeight="0"
+      flexSize="grow"
+      overflow="scrollY"
+      scrollbarGutter="both"
+      background="faint"
+      padding={{ base: "1.5u", small: "3u" }}
+    >
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-4">
         <Row
           spacing="1.5u"
@@ -431,7 +451,9 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 onChange={(event) => setZoom(Number(event.target.value))}
                 className="w-24 accent-primary"
               />
-              <span className="w-9 tabular-nums">{zoom}%</span>
+              <Column tagName="span" width="2.25rem" alignY="center" textNumeric="tabular">
+                {zoom}%
+              </Column>
             </label>
             <Button size="xs" variant="ghost" onClick={() => setZoom(100)}>
               {intl.formatMessage(messages.fit)}
@@ -460,7 +482,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   aria-label={intl.formatMessage(messages.sourceAlt)}
                 >
                   <Box border="bottom" paddingX="2u" paddingY="1.5u">
-                    <Title tagName="h2" size="xxsmall" weight="medium">
+                    <Title tagName="h2" typographyRole="group-title">
                       {originalLabel}
                     </Title>
                   </Box>
@@ -492,7 +514,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     paddingX="2u"
                     paddingY="1.5u"
                   >
-                    <Title tagName="h2" size="xxsmall" weight="medium">
+                    <Title tagName="h2" typographyRole="group-title">
                       {showGenerationCard
                         ? translatedLabel
                         : wipe
@@ -547,7 +569,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 </Box>
                 <Box>
                   {showGenerationCard ? (
-                    <div className="bg-muted-faint p-4 sm:p-6">
+                    <Box background="faint" padding={{ base: "2u", small: "3u" }}>
                       <ImageGenerationLoadingCard
                         width={sourceSize?.width}
                         height={sourceSize?.height}
@@ -556,7 +578,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                         revealAlt={intl.formatMessage(messages.targetAlt)}
                         onRevealComplete={generationReveal.onRevealComplete}
                       />
-                    </div>
+                    </Box>
                   ) : props.isLoading ? (
                     <div className="flex min-h-72 items-center justify-center">
                       <Spinner />
@@ -635,7 +657,9 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                       {intl.formatMessage(
                         editFailed.refused
                           ? aiCreditExhaustedMessages.exhausted
-                          : imageEditMessages.editError,
+                          : editFailed.imageChanged
+                            ? contentEditorStaleFileNoticeMessages.imageEditRefused
+                            : imageEditMessages.editError,
                       )}
                     </Box>
                   ) : null}
@@ -677,12 +701,12 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               border="bottom"
               padding="2u"
             >
-              <Title tagName="h2" size="xxsmall" weight="medium">
+              <Title tagName="h2" typographyRole="group-title">
                 {intl.formatMessage(messages.layers)}
                 {layers ? (
-                  <span className="ms-2 text-muted-foreground tabular-nums">
+                  <Box tagName="span" paddingStart="1u" textTone="subtle" textNumeric="tabular">
                     {layers.regions.length}
-                  </span>
+                  </Box>
                 ) : null}
               </Title>
               {layers ? (
@@ -847,6 +871,6 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
           if (drawing) void runEdit(drawing, true);
         }}
       />
-    </div>
+    </Box>
   );
 });

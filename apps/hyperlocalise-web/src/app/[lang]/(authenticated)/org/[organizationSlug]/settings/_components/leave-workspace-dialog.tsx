@@ -183,7 +183,7 @@ export function LeaveWorkspaceDialog({
           ) : null}
 
           {!isLastAdmin && preview.data && preview.data.apiKeys.length > 0 ? (
-            <Rows tagName="section" spacing="0.75u">
+            <Rows tagName="section" spacing="1u">
               <Text weight="medium" size="inherit">
                 <FormattedMessage
                   {...messages.apiKeys}
@@ -207,7 +207,7 @@ export function LeaveWorkspaceDialog({
           ) : null}
 
           {!isLastAdmin && preview.data && preview.data.automations.length > 0 ? (
-            <Rows tagName="section" spacing="0.75u">
+            <Rows tagName="section" spacing="1u">
               <Text weight="medium" size="inherit">
                 <FormattedMessage
                   {...messages.automations}

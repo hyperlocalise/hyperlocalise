@@ -146,6 +146,7 @@ async function jobs(projectId: string) {
 describe("localisation manager in the editor", () => {
   useE2eBrowser();
 
+  // @journey editor.tick.lock
   it(
     "locks during a translator's edit and lets them retry the same draft after unlocking",
     async () => {
@@ -218,6 +219,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.tag
   it(
     "filters by tag through search and Labels, then removes the tag",
     async () => {
@@ -254,6 +256,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.tags > editor.context
   it(
     "shows a translator the saved design and each copy's own note",
     async () => {
@@ -271,8 +274,9 @@ describe("localisation manager in the editor", () => {
       await openContentEditor(page, project, file.sourcePath);
       await page.locator('[data-tab][data-tab-id="key"]').click();
       await button(page, "Set character limit").first().click();
-      await page.getByRole("spinbutton", { name: "Character limit" }).fill("32");
-      await button(page, "Save").click();
+      const limit = page.getByRole("textbox", { name: "Character limit" });
+      await limit.fill("32");
+      await limit.press("Enter");
       await expectKey(project.projectId, "cart", { maxLength: 32 });
       await button(page, "Add design link").click();
       const link = page.getByLabel("Design link", { exact: true });
@@ -293,6 +297,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey start.strings
   it(
     "creates a task with exactly three strings and two languages, then adds two more",
     async () => {
@@ -354,6 +359,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey translate.strings.refused
   it(
     "keeps the dialog and translations intact when AI task submission fails",
     async () => {
@@ -392,6 +398,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey translate.strings
   it.each([false, true])(
     "fills untranslated strings with AI (replace unapproved = %s)",
     async (replace) => {
@@ -425,6 +432,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey files.edit
   it(
     "rejects empty source, then sends the previous approval back to review",
     async () => {
@@ -485,6 +493,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.hide
   it(
     "excludes a hidden string from progress and keeps the source for its draft in approved downloads",
     async () => {
@@ -542,6 +551,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.find.hidden
   it(
     "excludes manually hidden strings from the untranslated filter and untranslated-first order",
     async () => {
@@ -613,6 +623,7 @@ describe("localisation manager in the editor", () => {
     TIMEOUT,
   );
 
+  // @journey editor.tick.roles
   it.each(["translator", "member"] as const)(
     "refuses direct manager writes as a %s",
     async (role) => {

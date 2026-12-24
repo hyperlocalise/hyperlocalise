@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
+	"github.com/hyperlocalise/hyperlocalise/internal/querylog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -20,8 +22,8 @@ import (
 const (
 	workspaceQueryAgentRepliesFlag = "workspace-query-agent-replies"
 
-	commentAuthorUser  = "user"
-	commentAuthorAgent = "agent"
+	commentAuthorUser  = queries.AuthorUser
+	commentAuthorAgent = queries.AuthorAgent
 	// agentDisplayName is the product name, so it is not translated.
 	agentDisplayName = "Hyperlocalise"
 
@@ -148,11 +150,23 @@ func (api *issueSheetAPI) startAgentReply(ctx context.Context, actor issueSheetA
 	}
 	ctx, cancel := context.WithTimeout(ctx, agentReplyFollowUpTimeout)
 	defer cancel()
-	if _, err := api.pool.Exec(ctx, `
-        update issue_comment_agent_replies
-        set status = 'failed', error_code = $4, completed_at = now(), updated_at = now()
-        where id = $1 and organization_id = $2 and attempt = $3 and status = 'queued'`,
-		reply.id, actor.organizationID, reply.attempt, agentReplyQueueUnavailable); err != nil {
+	if err := pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		var projectID, commentID string
+		err := tx.QueryRow(ctx, `
+            update issue_comment_agent_replies
+            set status = 'failed', error_code = $4, completed_at = now(), updated_at = now()
+            where id = $1 and organization_id = $2 and attempt = $3 and status = 'queued'
+            returning project_id, request_comment_id::text`,
+			reply.id, actor.organizationID, reply.attempt, agentReplyQueueUnavailable).Scan(&projectID, &commentID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // it started after all
+		}
+		if err != nil {
+			return err
+		}
+		log := querylog.Project{OrganizationID: actor.organizationID, ID: projectID, UserID: actor.userID}
+		return log.Changed(ctx, tx, querylog.Reply, commentID)
+	}); err != nil {
 		slog.ErrorContext(ctx, "agent_reply_fail_not_saved",
 			"organization_id", actor.organizationID, "agent_reply_id", reply.id, "error", err)
 	}
@@ -190,15 +204,21 @@ func (api *issueSheetAPI) retryAgentReplyHandler(r *http.Request, actor issueShe
 	}
 
 	reply := agentReplyRow{status: agentReplyQueued}
-	err = api.pool.QueryRow(ctx, `
-        update issue_comment_agent_replies
-        set status = 'queued', attempt = attempt + 1, error_code = null, completed_at = null,
-            requested_by_user_id = $5, updated_at = now()
-        where request_comment_id = $1 and issue_id = $2 and organization_id = $3 and project_id = $4
-          and (status = 'failed' or (status in ('queued', 'running') and updated_at < now() - make_interval(secs => $6)))
-        returning id, attempt`,
-		commentID, issueID, actor.organizationID, project.ID, actor.userID, agentReplyStaleAfter.Seconds(),
-	).Scan(&reply.id, &reply.attempt)
+	err = pgx.BeginFunc(ctx, api.pool, func(tx pgx.Tx) error {
+		if err := tx.QueryRow(ctx, `
+            update issue_comment_agent_replies
+            set status = 'queued', attempt = attempt + 1, error_code = null, completed_at = null,
+                requested_by_user_id = $5, updated_at = now()
+            where request_comment_id = $1 and issue_id = $2 and organization_id = $3 and project_id = $4
+              and (status = 'failed' or (status in ('queued', 'running') and updated_at < now() - make_interval(secs => $6)))
+            returning id, attempt`,
+			commentID, issueID, actor.organizationID, project.ID, actor.userID, agentReplyStaleAfter.Seconds(),
+		).Scan(&reply.id, &reply.attempt); err != nil {
+			return err
+		}
+		log := querylog.Project{OrganizationID: actor.organizationID, ID: project.ID, UserID: actor.userID}
+		return log.Changed(ctx, tx, querylog.Reply, commentID)
+	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, 0, issueSheetFailure(409, "agent_reply_not_failed", "There is no failed reply to run again")
 	}

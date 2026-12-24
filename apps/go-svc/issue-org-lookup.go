@@ -71,7 +71,7 @@ func parseOrgIssueSearchQuery(r *http.Request) (orgIssueSearchQuery, error) {
 		excludeIssueID: strings.TrimSpace(q.Get("excludeIssueId")),
 		limit:          20,
 	}
-	if len(out.q) > 100 {
+	if utf16Length(out.q) > 100 {
 		return out, invalidIssueSearchQuery()
 	}
 	if out.excludeIssueID != "" && !isLegacyIssueUUID(out.excludeIssueID) {
@@ -100,7 +100,7 @@ func (api *issueSheetAPI) searchOrgIssuesHandler(r *http.Request, actor issueShe
 		parts = append(parts, fmt.Sprintf("i.id != $%d", len(args)))
 	}
 	if query.q != "" {
-		pattern := "%" + query.q + "%"
+		pattern := containsPattern(query.q)
 		args = append(args, pattern)
 		n := len(args)
 		parts = append(parts, fmt.Sprintf("(i.title ilike $%d or i.external_ref ilike $%d)", n, n))

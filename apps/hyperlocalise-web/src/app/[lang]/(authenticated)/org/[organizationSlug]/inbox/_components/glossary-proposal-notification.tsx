@@ -94,24 +94,18 @@ export function InboxGlossaryProposalPanel({
       flexDirection="column"
       overflow="scrollY"
       paddingX="3u"
-      paddingY="2.5u"
+      paddingY="2u"
     >
       <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
         <Row spacing="1.5u" alignY="start">
           <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="lg">
             {createElement(visual.typeIcon, { size: 16 })}
           </IconTile>
-          <Rows spacing="0.25u" minWidth="0">
-            <Title
-              tagName="h2"
-              typographyRole="card-title"
-              weight="medium"
-              wrapStyle="pretty"
-              tone="content"
-            >
+          <Rows spacing="0.5u" minWidth="0">
+            <Title tagName="h2" typographyRole="card-title" wrapStyle="pretty" tone="content">
               {notification.payload.issueTitle}
             </Title>
-            <Text size="xsmall" tone="subtle">
+            <Text size="small" tone="subtle">
               {visual.typeIconLabel}
               {" · "}
               {targetLocale ? `${formatLocaleDisplayName(intl, targetLocale)} · ` : null}

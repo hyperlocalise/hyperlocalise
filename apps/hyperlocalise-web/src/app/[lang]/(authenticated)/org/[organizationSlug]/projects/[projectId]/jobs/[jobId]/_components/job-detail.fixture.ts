@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { AgentRunRecord, JobDetailRecord, ProviderBackedJobFields } from "./job-detail-types";
+import type { JobDetailRecord, ProviderBackedJobFields } from "./job-detail-types";
 import type {
   TmsProviderLiveJobComment,
   TmsProviderLiveJobDetail,
@@ -107,23 +107,6 @@ export function createProviderBackedJobDetail(
         sourcePath: "marketing/home.json",
         resourceType: "json",
         externalUrl: null,
-      },
-    ],
-    providerActions: [
-      {
-        id: "translate_with_agent",
-        label: "Translate with agent",
-        agentRunKind: "translate_with_agent",
-        visible: true,
-        enabled: true,
-      },
-      {
-        id: "review_with_agent",
-        label: "Review with agent",
-        agentRunKind: "review_with_agent",
-        visible: true,
-        enabled: false,
-        disabledReason: "Waiting for translation to finish",
       },
     ],
     ...overrides,
@@ -266,33 +249,6 @@ export function createLiveCrowdinJobComments(): TmsProviderLiveJobComment[] {
   ];
 }
 
-export function createAgentRunRecords(): AgentRunRecord[] {
-  return [
-    {
-      id: "agent_run_001",
-      kind: "translate_with_agent",
-      status: "succeeded",
-      inputSnapshot: { locale: "fr-FR" },
-      outputSummary: { proposedCount: 12 },
-      changedItems: [{ id: "item_1" }],
-      warnings: [],
-      createdAt: iso(-7_200_000),
-      completedAt: iso(-6_800_000),
-    },
-    {
-      id: "agent_run_002",
-      kind: "review_with_agent",
-      status: "running",
-      inputSnapshot: { locale: "fr-FR" },
-      outputSummary: {},
-      changedItems: [],
-      warnings: [],
-      createdAt: iso(-1_800_000),
-      completedAt: null,
-    },
-  ];
-}
-
 export function toProviderBackedJobFields(job: JobDetailRecord): ProviderBackedJobFields {
   return {
     externalProviderKind: job.externalProviderKind!,
@@ -309,6 +265,5 @@ export function toProviderBackedJobFields(job: JobDetailRecord): ProviderBackedJ
     lastError: job.lastError,
     updatedAt: job.updatedAt,
     providerSourceFiles: job.providerSourceFiles,
-    providerActions: job.providerActions,
   };
 }

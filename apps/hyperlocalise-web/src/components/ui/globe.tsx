@@ -82,7 +82,11 @@ function fadeGlobeColors(from: GlobeColors, to: GlobeColors): GlobeColors {
   };
 }
 
-export function Globe({ className }: { className?: string }) {
+/**
+ * A turning globe with a marker on some large cities. It fills the box it is in, so make that square.
+ * Artwork for the marketing site only.
+ */
+export function Globe() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { resolvedTheme } = useTheme();
   const themeColors = resolvedTheme === "dark" ? DARK_GLOBE_COLORS : LIGHT_GLOBE_COLORS;
@@ -215,11 +219,5 @@ export function Globe({ className }: { className?: string }) {
     };
   }, []);
 
-  return (
-    <canvas
-      ref={canvasRef}
-      className={className}
-      style={{ display: "block", width: "100%", height: "100%" }}
-    />
-  );
+  return <canvas ref={canvasRef} className="block size-full" />;
 }

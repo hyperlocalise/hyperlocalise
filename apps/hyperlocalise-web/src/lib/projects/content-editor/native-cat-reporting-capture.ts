@@ -88,6 +88,7 @@ export async function captureNativeCatTranslationReporting(input: {
         targetLocale: input.targetLocale,
         step: savedStep,
         byPerson: provenance === "manual",
+        actorUserId: input.actorUserId,
       });
   const sourceJobId = input.sourceJobId ?? task?.jobId ?? existing?.sourceJobId ?? undefined;
   const step = task?.step ?? savedStep;

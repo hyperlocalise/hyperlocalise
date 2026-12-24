@@ -34,7 +34,7 @@ func BenchmarkMemoryEntryListWhere(b *testing.B) {
 	}
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, args, err := memoryEntryListWhere(memoryUnitMemoryID, filters); err != nil || len(args) != 12 {
+		if _, args, err := memoryEntryListWhere(memoryRecord{ID: memoryUnitMemoryID}, filters); err != nil || len(args) != 12 {
 			b.Fatalf("args=%d err=%v", len(args), err)
 		}
 	}

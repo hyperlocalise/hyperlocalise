@@ -294,6 +294,9 @@ export function StoryblokConnectionPanel({
                 return;
               }
               setRegion(value as StoryblokRegion);
+              // A space is in one region only.
+              setSpaceId("");
+              setFolderSlugs([]);
               setDiscovery(null);
             }}
           >

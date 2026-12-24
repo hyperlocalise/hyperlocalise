@@ -46,8 +46,15 @@ function errorCode(error: unknown) {
   return error instanceof GoSvcClientError ? error.code : null;
 }
 
+/** Signing in to Linear again helps with these. The last one: access was removed in Linear. */
+const CONNECT_AGAIN_CODES = new Set([
+  "linear_not_connected",
+  "linear_pipes_needs_reauthorization",
+  "linear_credentials_invalid",
+]);
+
 function isNotConnectedCode(code: string | null) {
-  return code === "linear_not_connected" || code === "linear_pipes_needs_reauthorization";
+  return code !== null && CONNECT_AGAIN_CODES.has(code);
 }
 
 /** Files the selected QA findings as Linear issues in a team the person picks. */
@@ -111,8 +118,8 @@ export function QaSendToLinearMenu({
     onError: (error) => {
       const notConnected = isNotConnectedCode(errorCode(error));
       toast.error(intl.formatMessage(notConnected ? messages.notConnected : messages.sendError));
-      // So that the menu offers to connect again instead of the teams it has kept.
-      if (notConnected) void teamsQuery.refetch();
+      // The teams the menu has kept may be why: access ended, or the team is gone.
+      void teamsQuery.refetch();
     },
   });
 

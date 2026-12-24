@@ -40,7 +40,6 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
-import { cn } from "@/lib/primitives/cn";
 
 import { projectScreenshotsPageContentMessages as messages } from "./project-screenshots-page-content.messages";
 
@@ -192,7 +191,7 @@ export function ProjectScreenshotsMatchDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <Rows spacing="1.5u">
+        <Rows spacing="2u">
           <RadioGroup
             aria-label={intl.formatMessage(messages.scopeLabel)}
             variant="card"
@@ -249,9 +248,13 @@ export function ProjectScreenshotsMatchDialog({
                 ) : null}
               </Row>
               <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
-                <ul className="divide-y">
+                <Rows tagName="ul" role="list" spacing="0" dividers>
                   {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
-                    <li key={key.id} className={cn(pickedIds.has(key.id) && "bg-primary-muted")}>
+                    <Box
+                      tagName="li"
+                      key={key.id}
+                      background={pickedIds.has(key.id) ? "primary" : undefined}
+                    >
                       <label className="flex cursor-pointer items-start gap-2 px-3 py-2 text-sm">
                         <Checkbox
                           checked={pickedIds.has(key.id)}
@@ -273,7 +276,7 @@ export function ProjectScreenshotsMatchDialog({
                           </Text>
                         </Rows>
                       </label>
-                    </li>
+                    </Box>
                   ))}
                   {isSearching ? (
                     <Box tagName="li" display="flex" alignX="center" paddingY="1.5u">
@@ -286,7 +289,7 @@ export function ProjectScreenshotsMatchDialog({
                       </TypographyP>
                     </Box>
                   ) : null}
-                </ul>
+                </Rows>
               </ScrollArea>
             </Rows>
           ) : null}

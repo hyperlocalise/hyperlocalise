@@ -20,18 +20,27 @@ import { ResourceIdentity } from "./resource-identity";
 const meta = {
   title: "Packages/Choosing project icons/Resource Identity",
   component: ResourceIdentity,
+  tags: ["autodocs"],
+  argTypes: {
+    name: { control: "text" },
+    description: { control: "text" },
+    children: { control: false },
+  },
   args: { id: "glossary-42", kind: "glossary", name: "Product terms" },
 } satisfies Meta<typeof ResourceIdentity>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const NameOnly: Story = {};
+/** `id` picks the color, so a resource always looks the same. */
+export const Default: Story = {};
 
+/** The description is one line. */
 export const WithDescription: Story = {
   args: { description: "Names of features and plans, approved by marketing" },
 };
 
+/** Each kind has its own icon. */
 export const Kinds: Story = {
   render: () => (
     <Rows spacing="2u">
@@ -45,6 +54,7 @@ export const Kinds: Story = {
 
 /** Long text is cut off, and the tooltip shows the whole description. */
 export const LongText: Story = {
+  tags: ["!autodocs"],
   args: {
     name: "Terms for checkout, payments, refunds and everything that comes after an order ".repeat(
       3,

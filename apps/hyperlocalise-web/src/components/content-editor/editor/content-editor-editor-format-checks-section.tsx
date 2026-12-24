@@ -16,7 +16,6 @@ import { FormattedMessage } from "react-intl";
 
 import { Rows } from "@/components/ui/layout/rows";
 import { Title } from "@/components/ui/typography";
-import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
@@ -28,29 +27,17 @@ import { ContentEditorFormatChecks } from "./content-editor-format-checks";
 
 function FormatChecksSkeleton() {
   return (
-    <div className="animate-skeleton-reveal overflow-hidden rounded-2xl bg-muted">
-      <Rows spacing="0" dividers>
-        {[0, 1, 2].map((item) => (
-          <Box
-            key={item}
-            display="flex"
-            alignY="start"
-            spacing="1.5u"
-            paddingX="1.5u"
-            paddingY="1.5u"
-          >
-            <Skeleton shape="round" size={4} fixed />
-            <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="1u">
-              <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                <Skeleton shape="round" height={4} width={36} />
-                <Skeleton shape="round" height={3} width={12} />
-              </Row>
-              <Skeleton shape="round" height={3} width="10/12" />
-            </Box>
-          </Box>
-        ))}
-      </Rows>
-    </div>
+    <Rows spacing="1.5u">
+      {[0, 1, 2].map((item) => (
+        <Row key={item} spacing="1u" alignY="start">
+          <Skeleton shape="round" size={4} fixed />
+          <Rows spacing="0.5u">
+            <Skeleton shape="round" height={4} width={36} />
+            <Skeleton shape="round" height={4} width="10/12" />
+          </Rows>
+        </Row>
+      ))}
+    </Rows>
   );
 }
 

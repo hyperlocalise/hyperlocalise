@@ -239,10 +239,6 @@ export class TranslationContextBuilder {
 
 const defaultBuilder = new TranslationContextBuilder();
 
-export async function loadTranslationContextProject(projectId: string) {
-  return defaultBuilder.loadProject(projectId);
-}
-
 export async function assembleStringTranslationContextSnapshot(
   projectId: string,
   jobInput: StringTranslationJobInput,

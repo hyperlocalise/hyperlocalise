@@ -15,26 +15,43 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
-import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 import { LoadError } from "@/components/ui/load-error";
-import { triggerQaExportDownload, type QaExportProgress } from "@/components/qa/qa-export-menu";
-import { QaFindingsTable } from "@/components/qa/qa-findings-table";
+import {
+  QaExportMenu,
+  triggerQaExportDownload,
+  type QaExportProgress,
+} from "@/components/qa/qa-export-menu";
+import { QaBreakdown, QaBreakdownRail, type QaBreakdownRow } from "@/components/qa/qa-breakdown";
+import { QaFindingsSkeleton, QaNoMatches } from "@/components/qa/qa-findings-skeleton";
+import { QaFindingsTable, qaCheckLabel } from "@/components/qa/qa-findings-table";
+import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { QaFindingFilterBar } from "@/components/qa/qa-filter";
 import { QaRunStatus } from "@/components/qa/qa-status";
 import { qaMessages as m } from "@/components/qa/qa.messages";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { GearIcon, SealCheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
 import { QaCleanScan } from "@/components/qa/qa-clean-scan";
-import { Text, Title } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { createWorkspaceQaReportClient, type WorkspaceQaFinding } from "@/lib/qa/qa-report-client";
@@ -96,6 +113,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   const projectId = pageStore.projectId;
   const severity = pageStore.severity;
   const status = pageStore.status;
+  const search = pageStore.search.text;
   const tab = pageStore.tab;
   const filtered = pageStore.isFiltered;
   const reportsQuery = useWorkspaceQaReports(organizationSlug, { staleTime: 0 });
@@ -128,9 +146,12 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
       projectId,
       severity,
       status,
+      search,
     ],
     enabled: reportsQuery.isSuccess,
     initialPageParam: 0,
+    // A filter keeps the old rows, dimmed, until the new ones arrive, so the page doesn't flash.
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) =>
       api.listFindings({
         param: { organizationSlug },
@@ -140,6 +161,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           projectId: projectId === QA_FILTER_ALL ? undefined : projectId,
           severity: severity === QA_FILTER_ALL ? undefined : severity,
           status,
+          search,
           limit: "50",
           offset: String(pageParam),
         },
@@ -188,15 +210,52 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   // "All clear" needs every project checked: one that failed or was never scanned may hide issues.
   const isClean =
     !filtered && reports.length > 0 && reports.every((row) => row.report?.status === "succeeded");
-  const locales = [
-    ...new Set(reports.flatMap((row) => Object.keys(row.report?.summary.byLocale ?? {}))),
-  ].sort();
+  const checkRows = summary.checks.map((row) => ({
+    id: row.value,
+    label: qaCheckLabel(row.value, intl),
+    count: row.findings,
+  }));
+  const localeRows = summary.locales.map((row) => ({
+    id: row.value,
+    label: formatLocaleDisplayName(intl, row.value),
+    code: row.value,
+    count: row.findings,
+  }));
+  const projectRows = summary.projects
+    .filter((project) => project.errors + project.warnings > 0)
+    .map((project) => ({
+      id: project.projectId,
+      label: project.projectName,
+      count: project.errors + project.warnings,
+      severity: { errors: project.errors, warnings: project.warnings },
+    }))
+    .toSorted((a, b) => b.count - a.count);
+  const toOption = (row: QaBreakdownRow) => ({
+    value: row.id,
+    label: row.code ? `${row.label} (${row.code})` : row.label,
+    count: row.count,
+  });
+  const toggleFilter = (key: "severity" | "projectId" | "locale" | "checkType", value: string) =>
+    pageStore.setFilter(key, pageStore[key] === value ? QA_FILTER_ALL : value);
   return (
     <PageShell data-testid="page-qa">
-      <PageHeader title={intl.formatMessage(messages.title)} />
-      <p className="max-w-3xl text-sm text-muted-foreground">
-        {intl.formatMessage(m.workspaceHelp)}
-      </p>
+      <PageHeader
+        titleVisibility="visible"
+        icon={SealCheckIcon}
+        title={intl.formatMessage(messages.title)}
+        description={intl.formatMessage(messages.pageDescription)}
+        actions={
+          !reportsQuery.isPending && hasCompletedScan ? (
+            <QaExportMenu
+              label={intl.formatMessage(messages.exportFindings)}
+              exportingLabel={intl.formatMessage(messages.exportingFindings)}
+              isExporting={exportFindings.isPending}
+              progress={exportProgress}
+              onExport={(format) => exportFindings.mutate(format)}
+            />
+          ) : undefined
+        }
+      />
       {reportsQuery.isError ? (
         <LoadError
           size="compact"
@@ -207,113 +266,147 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
         />
       ) : null}
       {reportsQuery.isPending || reports.length ? (
-        <QaWorkspaceOverview
-          summary={summary}
-          isLoading={reportsQuery.isPending}
-          onSelectProject={(value) => showFindingsFor({ projectId: value })}
-          onSelectLocale={(value) => showFindingsFor({ locale: value })}
-          onSelectCheck={(value) => showFindingsFor({ checkType: value })}
-          onExport={
-            !reportsQuery.isPending && hasCompletedScan
-              ? (format) => exportFindings.mutate(format)
-              : undefined
-          }
-          isExporting={exportFindings.isPending}
-          exportProgress={exportProgress}
-        />
+        <QaWorkspaceOverview summary={summary} isLoading={reportsQuery.isPending} />
       ) : null}
       {failedReports.length ? (
-        <section
-          role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive-border bg-destructive-muted p-4"
-        >
-          <Rows spacing="0.5u">
-            <Title tagName="h2" wrapStyle="balance" size="xxsmall" tone="critical">
-              {intl.formatMessage(messages.failedProjects, { count: failedReports.length })}
-            </Title>
-            <p className="max-w-prose text-pretty text-sm text-muted-foreground">
-              {intl.formatMessage(messages.failedProjectsHelp)}
-            </p>
-          </Rows>
-          <Button variant="outline" size="sm" onClick={() => pageStore.setTab("projects")}>
-            {intl.formatMessage(messages.reviewProjects)}
-          </Button>
-        </section>
+        <Alert announce="urgent" intent="destructive">
+          <WarningCircleIcon weight="fill" />
+          <AlertDescription layout="row">
+            <Rows spacing="0.25u">
+              <Text tagName="span" size="small" weight="medium" tone="critical">
+                {intl.formatMessage(messages.failedProjects, { count: failedReports.length })}
+              </Text>
+              <Text tagName="span" size="small" tone="content">
+                {intl.formatMessage(messages.failedProjectsHelp)}
+              </Text>
+            </Rows>
+            <Button variant="outline" size="sm" onClick={() => pageStore.setTab("projects")}>
+              {intl.formatMessage(messages.reviewProjects)}
+            </Button>
+          </AlertDescription>
+        </Alert>
       ) : null}
       <Tabs value={tab} onValueChange={(value) => pageStore.setTab(String(value))} spacing="3u">
         <TabsList variant="line">
           <TabsTrigger value="findings">{intl.formatMessage(m.findings)}</TabsTrigger>
           <TabsTrigger value="projects">{intl.formatMessage(m.projects)}</TabsTrigger>
         </TabsList>
-        <TabsContent value="findings" spacing="2.5u">
-          <QaFindingFilterBar
-            values={{ projectId, locale, checkType, severity, status }}
-            projects={reports.map((row) => ({ value: row.projectId, label: row.projectName }))}
-            locales={locales}
-            total={findingsQuery.data?.pages[0]?.total}
-            isFiltered={filtered}
-            onChange={(key, value) => pageStore.setFilter(key, value)}
-            onClear={() => pageStore.clearFilters()}
-          />
-          {selectedReport?.report?.status === "failed" ? (
-            <Text wrapStyle="pretty" size="small" tone="subtle">
-              {selectedReport.lastSuccessfulAt
-                ? `${intl.formatMessage(messages.selectedProjectFailed)} ${intl.formatMessage(
-                    m.lastCompleted,
-                    {
-                      date: intl.formatDate(selectedReport.lastSuccessfulAt, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }),
-                    },
-                  )}`
-                : intl.formatMessage(m.failedNoResults)}
-            </Text>
-          ) : null}
-          {findingsQuery.isPending && reportsQuery.isSuccess ? (
-            <Skeleton
-              role="status"
-              height={40}
-              width="full"
-              aria-label={intl.formatMessage(m.loading)}
-            />
-          ) : null}
-          {findingsQuery.isError ? (
-            <LoadError
-              size="compact"
-              title={intl.formatMessage(m.loadError)}
-              onRetry={() => {
-                void findingsQuery.refetch();
-              }}
-            />
-          ) : null}
-          {findingsQuery.isSuccess && !findings.length && isClean ? (
-            <QaCleanScan />
-          ) : findingsQuery.isSuccess && !findings.length && !selectedFailedWithoutResults ? (
-            <Text size="small" tone="subtle">
-              {intl.formatMessage(
-                !hasCompletedScan ? messages.noCompletedScan : filtered ? m.noMatches : m.clean,
-              )}
-            </Text>
-          ) : null}
-          {findings.length ? (
-            <QaFindingsTable
-              key={`${projectId}-${locale}-${checkType}-${severity}-${status}`}
-              organizationSlug={organizationSlug}
-              findings={findings}
-              total={findingsQuery.data?.pages[0]?.total ?? 0}
-              shownCount={findings.length}
-              canPromote={canPromoteFindings}
-              canSendToLinear={canSendToLinear}
-              promoteScope="workspace"
-              lastCompletedByProject={lastCompletedByProject}
-              hasMore={findingsQuery.hasNextPage}
-              isLoadingMore={findingsQuery.isFetchingNextPage}
-              onLoadMore={() => {
-                void findingsQuery.fetchNextPage();
-              }}
-            />
-          ) : null}
+        <TabsContent value="findings" spacing="3u">
+          <Grid columns={{ base: 1, large: ["14rem", "fill"] }} spacing="3u" alignY="start">
+            <QaBreakdownRail note={checkRows.length > 0}>
+              <QaBreakdown
+                title={intl.formatMessage(m.severity)}
+                rows={[
+                  {
+                    id: "error",
+                    label: intl.formatMessage(m.errorsFilter),
+                    count: summary.errors,
+                    tone: "critical" as const,
+                  },
+                  {
+                    id: "warning",
+                    label: intl.formatMessage(m.warningsFilter),
+                    count: summary.warnings,
+                    tone: "warning" as const,
+                  },
+                ].filter((row) => row.count > 0)}
+                selectedId={severity}
+                onSelect={(id) => toggleFilter("severity", id)}
+              />
+              <QaBreakdown
+                title={intl.formatMessage(m.check)}
+                rows={checkRows}
+                selectedId={checkType}
+                onSelect={(id) => toggleFilter("checkType", id)}
+              />
+              <QaBreakdown
+                title={intl.formatMessage(m.language)}
+                rows={localeRows}
+                selectedId={locale}
+                onSelect={(id) => toggleFilter("locale", id)}
+              />
+              <QaBreakdown
+                title={intl.formatMessage(m.projects)}
+                rows={projectRows}
+                selectedId={projectId}
+                onSelect={(id) => toggleFilter("projectId", id)}
+              />
+            </QaBreakdownRail>
+            <Rows spacing="1.5u" minWidth="0">
+              <QaFindingFilterBar
+                values={{ projectId, locale, checkType, severity, status }}
+                search={pageStore.search}
+                isSearching={findingsQuery.isPlaceholderData}
+                projects={summary.projects.map((project) => ({
+                  value: project.projectId,
+                  label: project.projectName,
+                  count:
+                    project.state === "scanned" ? project.errors + project.warnings : undefined,
+                }))}
+                locales={localeRows.map(toOption)}
+                checks={checkRows.map(toOption)}
+                total={findingsQuery.data?.pages[0]?.total}
+                onChange={(key, value) => pageStore.setFilter(key, value)}
+                onClear={() => pageStore.clearFilters()}
+              />
+              {selectedReport?.report?.status === "failed" ? (
+                <Text wrapStyle="pretty" size="small" tone="subtle">
+                  {selectedReport.lastSuccessfulAt
+                    ? `${intl.formatMessage(messages.selectedProjectFailed)} ${intl.formatMessage(
+                        m.lastCompleted,
+                        {
+                          date: intl.formatDate(selectedReport.lastSuccessfulAt, {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }),
+                        },
+                      )}`
+                    : intl.formatMessage(m.failedNoResults)}
+                </Text>
+              ) : null}
+              {findingsQuery.isPending && reportsQuery.isSuccess ? <QaFindingsSkeleton /> : null}
+              {findingsQuery.isError ? (
+                <LoadError
+                  size="compact"
+                  title={intl.formatMessage(m.loadError)}
+                  onRetry={() => {
+                    void findingsQuery.refetch();
+                  }}
+                />
+              ) : null}
+              {findingsQuery.isSuccess && !findings.length && isClean ? (
+                <QaCleanScan />
+              ) : findingsQuery.isSuccess && !findings.length && !selectedFailedWithoutResults ? (
+                <QaNoMatches
+                  message={intl.formatMessage(
+                    !hasCompletedScan ? messages.noCompletedScan : filtered ? m.noMatches : m.clean,
+                  )}
+                  onClear={filtered ? () => pageStore.clearFilters() : undefined}
+                />
+              ) : null}
+              {findings.length ? (
+                <Box entrance="fade" pending={findingsQuery.isPlaceholderData}>
+                  <QaFindingsTable
+                    showsOpenOnly={status === "open"}
+                    key={`${projectId}-${locale}-${checkType}-${severity}-${status}-${search}`}
+                    organizationSlug={organizationSlug}
+                    findings={findings}
+                    total={findingsQuery.data?.pages[0]?.total ?? 0}
+                    shownCount={findings.length}
+                    canPromote={canPromoteFindings}
+                    canSendToLinear={canSendToLinear}
+                    promoteScope="workspace"
+                    lastCompletedByProject={lastCompletedByProject}
+                    hasMore={findingsQuery.hasNextPage}
+                    isLoadingMore={findingsQuery.isFetchingNextPage}
+                    onLoadMore={() => {
+                      void findingsQuery.fetchNextPage();
+                    }}
+                  />
+                </Box>
+              ) : null}
+            </Rows>
+          </Grid>
         </TabsContent>
         <TabsContent value="projects" spacing="2u">
           {reportsQuery.isSuccess && !reports.length ? (
@@ -326,108 +419,134 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
             </Empty>
           ) : null}
           {summary.projects.length ? (
-            <div role="list" className="flex flex-col divide-y divide-border">
-              <div
-                aria-hidden
-                className="hidden grid-cols-[minmax(0,2fr)_minmax(0,1fr)_4.5rem_4.5rem_minmax(0,1.5fr)_auto] gap-4 pb-2 text-xs font-medium text-muted-foreground md:grid"
-              >
-                <span>{intl.formatMessage(m.projects)}</span>
-                <span>{intl.formatMessage(messages.lastScanColumn)}</span>
-                <Text tagName="span" alignment="end" size="inherit">
-                  {intl.formatMessage(messages.errorsColumn)}
-                </Text>
-                <Text tagName="span" alignment="end" size="inherit">
-                  {intl.formatMessage(messages.warningsColumn)}
-                </Text>
-                <span>{intl.formatMessage(m.status)}</span>
-                <VisuallyHidden>{intl.formatMessage(messages.actionsColumn)}</VisuallyHidden>
-              </div>
-              {summary.projects.flatMap((project) => {
-                const row = reportsByProject.get(project.projectId);
-                if (!row) return [];
-                const scanned = project.state === "scanned";
-                return [
-                  <div
-                    role="listitem"
-                    key={row.projectId}
-                    className="grid grid-cols-2 items-center gap-x-4 gap-y-2 py-3 text-sm md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_4.5rem_4.5rem_minmax(0,1.5fr)_auto]"
-                  >
-                    <div className="col-span-2 flex min-w-0 flex-wrap items-center gap-2 md:col-span-1">
-                      <h3 className="truncate font-medium">{row.projectName}</h3>
-                      <Badge variant="outline">
-                        {intl.formatMessage(
-                          row.cadence === "daily" ? messages.daily : messages.manual,
-                        )}
-                      </Badge>
-                    </div>
-                    <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
-                      {row.lastSuccessfulAt
-                        ? intl.formatDate(row.lastSuccessfulAt, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          })
-                        : intl.formatMessage(messages.never)}
-                    </Text>
-                    <span
-                      className={cn(
-                        "tabular-nums md:text-end",
-                        scanned && project.errors > 0 && "font-medium text-destructive",
-                      )}
-                    >
-                      <span className="md:sr-only">
-                        {intl.formatMessage(messages.errorsColumn)}{" "}
-                      </span>
-                      {scanned ? intl.formatNumber(project.errors) : "—"}
-                    </span>
-                    <span className="tabular-nums md:text-end">
-                      <span className="md:sr-only">
-                        {intl.formatMessage(messages.warningsColumn)}{" "}
-                      </span>
-                      {scanned ? intl.formatNumber(project.warnings) : "—"}
-                    </span>
-                    <div className="col-span-2 min-w-0 md:col-span-1">
-                      {project.state === "failed" ? (
-                        <QaRunStatus report={row.report ?? undefined} compact />
-                      ) : (
-                        <Badge variant={project.state === "scanned" ? "success" : "secondary"}>
-                          {intl.formatMessage(
-                            project.state === "scanned"
-                              ? messages.statusScanned
-                              : project.state === "running"
-                                ? messages.statusRunning
-                                : messages.statusNotScanned,
-                          )}
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="col-span-2 flex flex-wrap gap-2 md:col-span-1 md:justify-end">
-                      {row.lastSuccessfulAt ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => showFindingsFor({ projectId: row.projectId })}
+            <Table
+              aria-label={intl.formatMessage(m.projects)}
+              frame="outline"
+              stackBelow="medium"
+              rowHover
+            >
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{intl.formatMessage(m.projects)}</TableHead>
+                  <TableHead numeric>{intl.formatMessage(messages.errorsColumn)}</TableHead>
+                  <TableHead numeric>{intl.formatMessage(messages.warningsColumn)}</TableHead>
+                  <TableHead>{intl.formatMessage(m.status)}</TableHead>
+                  <TableHead>{intl.formatMessage(messages.lastScanColumn)}</TableHead>
+                  <TableHead hideLabel>{intl.formatMessage(messages.actionsColumn)}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {summary.projects.flatMap((project) => {
+                  const row = reportsByProject.get(project.projectId);
+                  if (!row) return [];
+                  const scanned = project.state === "scanned";
+                  return [
+                    <TableRow key={row.projectId}>
+                      <TableCell weight="medium" overflow="anywhere">
+                        <Rows spacing="0.5u" alignX="start">
+                          <Text
+                            tagName="span"
+                            size="small"
+                            weight="medium"
+                            breakBehavior="anywhere"
+                          >
+                            {row.projectName}
+                          </Text>
+                          <Badge variant="outline">
+                            {intl.formatMessage(
+                              row.cadence === "daily" ? messages.daily : messages.manual,
+                            )}
+                          </Badge>
+                        </Rows>
+                      </TableCell>
+                      <TableCell numeric label={intl.formatMessage(messages.errorsColumn)}>
+                        <Text
+                          tagName="span"
+                          size="small"
+                          weight={project.errors > 0 ? "medium" : "regular"}
+                          tone={scanned && project.errors > 0 ? "critical" : "subtle"}
                         >
-                          {intl.formatMessage(messages.viewFindings)}
-                        </Button>
-                      ) : null}
-                      <Button
-                        render={
-                          <Link href={buildProjectPath(organizationSlug, row.projectId, "qa")} />
-                        }
-                        variant="outline"
-                        size="sm"
-                      >
-                        {intl.formatMessage(
-                          project.state === "not_scanned"
-                            ? messages.openProjectToScan
-                            : messages.openProject,
+                          {scanned ? intl.formatNumber(project.errors) : "—"}
+                        </Text>
+                      </TableCell>
+                      <TableCell numeric label={intl.formatMessage(messages.warningsColumn)}>
+                        <Text
+                          tagName="span"
+                          size="small"
+                          weight={project.warnings > 0 ? "medium" : "regular"}
+                          tone={scanned && project.warnings > 0 ? "warn" : "subtle"}
+                        >
+                          {scanned ? intl.formatNumber(project.warnings) : "—"}
+                        </Text>
+                      </TableCell>
+                      <TableCell label={intl.formatMessage(m.status)}>
+                        {project.state === "failed" ? (
+                          <QaRunStatus report={row.report ?? undefined} compact />
+                        ) : (
+                          <Badge variant={scanned ? "success" : "secondary"}>
+                            {intl.formatMessage(
+                              scanned
+                                ? messages.statusScanned
+                                : project.state === "running"
+                                  ? messages.statusRunning
+                                  : messages.statusNotScanned,
+                            )}
+                          </Badge>
                         )}
-                      </Button>
-                    </div>
-                  </div>,
-                ];
-              })}
-            </div>
+                      </TableCell>
+                      <TableCell label={intl.formatMessage(messages.lastScanColumn)}>
+                        {row.lastSuccessfulAt
+                          ? intl.formatDate(row.lastSuccessfulAt, {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })
+                          : intl.formatMessage(messages.never)}
+                      </TableCell>
+                      <TableCell align="end">
+                        <Row spacing="1u" alignX="end" constrainChildren={false}>
+                          {row.lastSuccessfulAt ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => showFindingsFor({ projectId: row.projectId })}
+                            >
+                              {intl.formatMessage(messages.viewFindings)}
+                            </Button>
+                          ) : null}
+                          <Button
+                            render={
+                              <Link
+                                href={`${buildProjectPath(organizationSlug, row.projectId, "qa")}?settings=all`}
+                              />
+                            }
+                            variant="ghost"
+                            size="sm"
+                          >
+                            <GearIcon data-icon="inline-start" />
+                            {intl.formatMessage(messages.projectSettings)}
+                          </Button>
+                          <Button
+                            render={
+                              <Link
+                                href={buildProjectPath(organizationSlug, row.projectId, "qa")}
+                              />
+                            }
+                            variant="outline"
+                            size="sm"
+                          >
+                            {intl.formatMessage(
+                              project.state === "not_scanned"
+                                ? messages.openProjectToScan
+                                : messages.openProject,
+                            )}
+                          </Button>
+                        </Row>
+                      </TableCell>
+                    </TableRow>,
+                  ];
+                })}
+              </TableBody>
+            </Table>
           ) : null}
         </TabsContent>
       </Tabs>

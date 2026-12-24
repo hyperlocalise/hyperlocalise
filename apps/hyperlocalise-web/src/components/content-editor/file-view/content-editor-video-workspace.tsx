@@ -292,7 +292,7 @@ export function ContentEditorVideoWorkspace(props: {
           paddingX="2u"
           paddingY="1.5u"
         >
-          <Title tagName="h2" size="xxsmall" weight="medium" wrapStyle="balance">
+          <Title tagName="h2" typographyRole="group-title" wrapStyle="balance">
             {intl.formatMessage(source ? messages.original : messages.translated)}{" "}
             <Text tagName="span" tone="subtle" size="inherit">
               · {source ? props.sourceLocale : props.targetLocale}
@@ -365,7 +365,7 @@ export function ContentEditorVideoWorkspace(props: {
             ) : null}
           </>
         ) : (
-          <Empty className="aspect-video">
+          <Empty>
             <EmptyHeader>
               <EmptyTitle>{intl.formatMessage(messages.emptyTarget)}</EmptyTitle>
               <EmptyDescription>{intl.formatMessage(messages.emptyTargetHint)}</EmptyDescription>
@@ -376,7 +376,14 @@ export function ContentEditorVideoWorkspace(props: {
     );
   }
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both p-3 sm:p-6">
+    <Box
+      minHeight="0"
+      flexSize="grow"
+      overflow="scrollY"
+      scrollbarGutter="both"
+      background="faint"
+      padding={{ base: "1.5u", small: "3u" }}
+    >
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-5">
         <div className="grid items-start gap-5 @6xl:grid-cols-[minmax(0,1fr)_22rem]">
           <Rows spacing="2u" minWidth="0">
@@ -444,7 +451,7 @@ export function ContentEditorVideoWorkspace(props: {
               aria-label={intl.formatMessage(messages.timeline)}
             >
               <Row spacing="2u" alignX="spaceBetween" alignY="center">
-                <Title tagName="h3" size="xxsmall" weight="medium" wrapStyle="balance">
+                <Title tagName="h3" typographyRole="group-title" wrapStyle="balance">
                   {intl.formatMessage(messages.timeline)}
                 </Title>
                 <output
@@ -469,9 +476,9 @@ export function ContentEditorVideoWorkspace(props: {
               />
               <Separator />
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                <span className="me-2 text-xs text-muted-foreground">
+                <Box tagName="span" paddingEnd="1u" textSize="xsmall" textTone="subtle">
                   {intl.formatMessage(messages.text)}
-                </span>
+                </Box>
                 {draft.elements.length ? (
                   draft.elements.map((element, index) => (
                     <Button
@@ -484,9 +491,9 @@ export function ContentEditorVideoWorkspace(props: {
                       <Text tagName="span" numeric="tabular" size="inherit">
                         {videoTimecode(element.timestamp)}
                       </Text>
-                      <span className="max-w-32 truncate">
+                      <Text tagName="span" maxWidth="8rem" lineClamp={1} size="inherit">
                         {element.text || intl.formatMessage(messages.element, { index: index + 1 })}
-                      </span>
+                      </Text>
                     </Button>
                   ))
                 ) : (
@@ -495,11 +502,11 @@ export function ContentEditorVideoWorkspace(props: {
                   </Text>
                 )}
               </Row>
-              <Text wrapStyle="pretty" size="xsmall" tone="subtle">
+              <Text wrapStyle="pretty" size="small" tone="subtle">
                 {intl.formatMessage(messages.timelineHint)}
               </Text>
             </Box>
-            <Text wrapStyle="pretty" size="xsmall" tone="subtle">
+            <Text wrapStyle="pretty" size="small" tone="subtle">
               {intl.formatMessage(messages.listenHint)}
             </Text>
           </Rows>
@@ -520,7 +527,7 @@ export function ContentEditorVideoWorkspace(props: {
               onTabChange={setTab}
             />
             <Separator />
-            <Box display="flex" flexDirection="column" spacing="1.5u" padding="2.5u">
+            <Box display="flex" flexDirection="column" spacing="1.5u" padding="2u">
               {error ? (
                 <Alert variant="destructive">
                   <AlertDescription>{error}</AlertDescription>
@@ -562,6 +569,6 @@ export function ContentEditorVideoWorkspace(props: {
           </aside>
         </div>
       </div>
-    </div>
+    </Box>
   );
 }

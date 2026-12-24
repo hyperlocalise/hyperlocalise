@@ -67,12 +67,12 @@ function AiElementErrorFallback({
 
   return (
     <div className={cn("my-2 w-full min-w-0", className)} data-ai-element-error={scope}>
-      <Alert variant="destructive" announce="urgent" className="max-w-full">
+      <Alert variant="destructive" announce="urgent">
         <WarningCircleIcon />
         <AlertTitle>
           <FormattedMessage {...panelTitleMessageByScope[scope]} />
         </AlertTitle>
-        <AlertDescription className="space-y-3">
+        <AlertDescription spacing="1.5u">
           <p>
             <FormattedMessage {...aiElementErrorBoundaryMessages.description} />
           </p>
@@ -90,6 +90,10 @@ function AiElementErrorFallback({
   );
 }
 
+/**
+ * Goes around each part of an AI reply. When one part can't be drawn, it says so and offers to try
+ * again, and the rest of the conversation stays.
+ */
 export function AiElementErrorBoundary({
   children,
   scope,

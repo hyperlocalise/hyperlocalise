@@ -258,7 +258,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
                           </Text>
                         ) : null}
                         <Row
-                          spacing="0.75u"
+                          spacing="1u"
                           alignY="center"
                           wrap="wrap"
                           constrainChildren={false}

@@ -21,14 +21,13 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { replyComposerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/reply-composer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
-import { contentEditorSegmentActionsMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorLayoutOnboardingMessages } from "@/components/content-editor/workspace/content-editor-layout-onboarding.messages";
 import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { takeAiSuggestion } from "../helpers/editor-actions";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
   BACKGROUND_WORK,
@@ -85,6 +84,7 @@ function translateFile(secret: string, projectId: string, sourceFileId: string) 
 describe("AI features", () => {
   useE2eBrowser();
 
+  // @journey translate.file
   it("translates an uploaded file", async () => {
     const source = { welcome: "Welcome back, {name}", signOut: "Sign out" };
     const { projectId, secret, file } = await provisionUploadedFile(source);
@@ -103,6 +103,7 @@ describe("AI features", () => {
     });
   }, 300_000);
 
+  // @journey translate.failed
   it("fails a file translation when the model refuses it", async () => {
     const { projectId, secret, file } = await provisionUploadedFile({ broken: "MOCK_AI_FAIL" });
 
@@ -111,6 +112,7 @@ describe("AI features", () => {
     expect(job.lastError).toBeTruthy();
   }, 300_000);
 
+  // @journey translate.strings
   it("translates a string job", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -138,6 +140,7 @@ describe("AI features", () => {
     });
   }, 240_000);
 
+  // @journey editor.suggest.ai
   it("suggests a translation in the editor", async () => {
     const source = { welcome: `Welcome back ${randomUUID().slice(0, 8)}` };
     const { page, identity, projectId, sourcePath } = await provisionUploadedFile(source);
@@ -163,25 +166,10 @@ describe("AI features", () => {
     }
     const row = page.locator("[data-segment-row]").filter({ hasText: source.welcome });
     await row.click({ timeout: 30_000 });
-    // The compact grid has no room for the suggestion: the menu item changes once it is ready.
-    for (const message of [
-      contentEditorEditorPanelMessages.generateAiSuggestion,
-      contentEditorEditorPanelMessages.useAiSuggestion,
-    ]) {
-      await row
-        .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
-        .click();
-      await page.getByRole("menuitem", { name: uiText(message) }).click({ timeout: 30_000 });
-    }
-    const translationBox = row.getByRole("textbox").first();
-    await vi.waitFor(async () => {
-      const text = await translationBox.evaluate(
-        (box) => (box as HTMLTextAreaElement).value ?? box.textContent,
-      );
-      expect(text).toBe(`[fr-FR] ${source.welcome}`);
-    }, BACKGROUND_WORK);
+    await takeAiSuggestion(page, row, `[fr-FR] ${source.welcome}`);
   }, 300_000);
 
+  // @journey flow.chat
   it("answers a chat message", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

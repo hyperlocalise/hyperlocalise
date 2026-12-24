@@ -92,13 +92,23 @@ vi.mock("@/lib/projects/files/source-file-ingest", () => ({
   enqueueSourceFileIngestAfterUpload: enqueueSourceFileIngestAfterUploadMock,
 }));
 
+vi.mock("@/lib/projects/archived-project", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/archived-project")>()),
+  projectIsArchived: vi.fn(async () => false),
+}));
+
+import { projectIsArchived } from "@/lib/projects/archived-project";
+
 import { collectCanvaDesign } from "./localize-design";
 import { sourceTextKey } from "./segment-file";
 
 describe("collectCanvaDesign", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    resolveApiKeyTeamAccessContextMock.mockResolvedValue({ user: { localUserId: "user_1" } });
+    resolveApiKeyTeamAccessContextMock.mockResolvedValue({
+      user: { localUserId: "user_1" },
+      membership: { role: "admin" },
+    });
     getAccessibleProjectForApiKeyMock.mockResolvedValue({
       id: "project_1",
       sourceLocale: "en-US",
@@ -115,10 +125,29 @@ describe("collectCanvaDesign", () => {
     enqueueSourceFileIngestAfterUploadMock.mockResolvedValue(undefined);
   });
 
+  it("stores nothing for an archived project", async () => {
+    vi.mocked(projectIsArchived).mockResolvedValueOnce(true);
+
+    const collected = collectCanvaDesign({
+      organizationId: "org_1",
+      apiKeyId: "key_1",
+      userId: null,
+      canvaConnectionId: "conn_1",
+      projectId: "project_1",
+      designId: "DAFtest",
+      designTitle: "Mic",
+      segments: [{ pageIndex: 0, text: "Hello" }],
+    });
+
+    await expect(collected).rejects.toThrow("project_archived");
+    expect(createStoredFileMock).not.toHaveBeenCalled();
+  });
+
   it("creates a repository source file version for the Files list", async () => {
     const collected = await collectCanvaDesign({
       organizationId: "org_1",
       apiKeyId: "key_1",
+      userId: null,
       canvaConnectionId: "conn_1",
       projectId: "project_1",
       designId: "DAFtest",
@@ -198,6 +227,7 @@ describe("collectCanvaDesign", () => {
       collectCanvaDesign({
         organizationId: "org_1",
         apiKeyId: "key_1",
+        userId: null,
         canvaConnectionId: "conn_1",
         projectId: "project_1",
         designId: "DAFtest",

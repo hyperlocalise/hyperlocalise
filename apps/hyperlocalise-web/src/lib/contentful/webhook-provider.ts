@@ -50,24 +50,21 @@ export function buildContentfulProviderWebhookName(displayName: string) {
   return `Hyperlocalise: ${trimmed}`.slice(0, 255);
 }
 
-export function buildContentfulProviderWebhookFilters(contentTypeIds: string[]) {
-  if (contentTypeIds.length === 0) {
-    return [];
+/**
+ * Which events the webhook gets. The environment is always named: without a filter for it, Contentful
+ * leaves out every environment but `master`, or sends events of all of them.
+ */
+export function buildContentfulProviderWebhookFilters(input: {
+  environmentId: string;
+  contentTypeIds: string[];
+}): Array<Record<string, unknown>> {
+  const environment = {
+    equals: [{ doc: "sys.environment.sys.id" }, input.environmentId],
+  };
+  if (input.contentTypeIds.length === 0) {
+    return [environment];
   }
-
-  if (contentTypeIds.length === 1) {
-    return [
-      {
-        equals: [{ doc: "sys.contentType.sys.id" }, contentTypeIds[0]],
-      },
-    ];
-  }
-
-  return [
-    {
-      in: [{ doc: "sys.contentType.sys.id" }, contentTypeIds],
-    },
-  ];
+  return [environment, { in: [{ doc: "sys.contentType.sys.id" }, input.contentTypeIds] }];
 }
 
 function buildWebhookHeaders(webhookSecret: string | null) {
@@ -210,7 +207,7 @@ export async function syncContentfulProviderWebhook(input: {
   });
 
   const name = buildContentfulProviderWebhookName(input.connection.displayName);
-  const filters = buildContentfulProviderWebhookFilters(input.connection.contentTypeIds);
+  const filters = buildContentfulProviderWebhookFilters(input.connection);
   const pendingSecret = resolvePendingWebhookSecret({
     webhookSecret: input.webhookSecret,
     providerWebhookId: input.subscription.providerWebhookId,

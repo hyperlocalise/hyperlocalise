@@ -213,35 +213,6 @@ export type ExternalTmsTranslationMemoryMetadata = {
   entries?: ExternalTmsTranslationMemoryEntryMetadata[];
 };
 
-export type ExternalTmsTranslationUnit = {
-  externalStringId: string;
-  key: string;
-  sourceText: string;
-  context?: string | null;
-  fileId?: string | null;
-  translations: Array<{
-    locale: string;
-    text: string;
-    externalTranslationId?: string | null;
-    isApproved?: boolean;
-  }>;
-  providerPayload?: Record<string, unknown>;
-};
-
-export type ExternalTmsTaskContent = {
-  externalJobId: string;
-  sourceLocale?: string | null;
-  targetLocales: string[];
-  units: ExternalTmsTranslationUnit[];
-  providerPayload?: Record<string, unknown>;
-};
-
-export type ExternalTmsContentSyncFailure = {
-  externalStringId: string | null;
-  locale: string | null;
-  message: string;
-};
-
 export type NormalizedJobStatus =
   | "queued"
   | "running"

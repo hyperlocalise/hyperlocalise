@@ -26,6 +26,21 @@ The feed includes:
 
 Jobs started before activity logging was enabled may show only **Created** and the current status. If activity fails to load, an inline message appears; the rest of the job page still works. The jobs list and kanban do not show this feed yet; open the job detail page to follow progress.
 
+## Share files between translators
+
+When you pick two or more people as assignees in **New job**, each file goes to one of them, and Hyperlocalise shares the files so that everyone gets about as many strings.
+
+To share one large file, or to share by words instead of files, select **Split by words**. The strings are put in the order the editor shows them and cut into one part for each person, with about as many words in each part. Every person gets their own task, named after the job with its part, such as **Handbook (1/3)**, and sees only the strings of their part.
+
+- **Then proofread** adds a proofread task after each part, so finished parts can be reviewed while others are still being translated. The proofreader can't be one of the people who translate, and can't be a team.
+- With **Untranslated only** or **Not approved yet**, only those strings are shared. Strings that already belong to an open task are left out, and a message says how many.
+- With all strings, nothing is created if some of them already belong to an open task of the same step, or if a file has no strings yet, for example because it is still being imported.
+- Each part holds at most 5,000 strings. The people need access to the project, and [vendors](/platform/workspace/roles#vendors) can't take a part of a file.
+- Text that repeats in the file can end up with different people. Ask the proofreader to check that it reads the same.
+- **Split by words** is for tasks for people. It isn't offered for AI translation or with a job template.
+
+A string added to the file later is in nobody's task. Create a job with **Untranslated only** for it.
+
 ## Tasks made of strings
 
 A **key job** is a task for people on a chosen set of strings rather than a file. Create one from the Content Editor: tick strings, open the selection menu, and choose **Add to a task…**. On a project's **Jobs** page, **Create job → From strings in the content editor** opens the Content Editor ready for ticking. Give a new task a title, languages, and an optional due date and description, or add the strings to an open task of the project. A task covers each of its strings in each of its languages. Automation can create key jobs with the [API](/platform/api#create-a-job), picking strings by id, key name, or tag.
@@ -94,6 +109,22 @@ While it is open or waiting, a translate, post-edit or proofread task on a file 
 
 When the owner of any other job is changed, a finished task included, the new owner must be someone who can open its project. No other job can be given to a vendor.
 
+## Accept or decline a task
+
+When someone gives you a translate, post-edit or proofread task, it shows **Accept or decline** in **My Jobs**, and its page has both buttons.
+
+- **Accept** tells the people who manage the project that you will do it. You don't have to accept before you start, and claiming a task accepts it.
+- **Decline** takes the task off you. You can write why, in up to 500 characters. What you have already saved stays.
+- Changed your mind after accepting? Select **Give back**.
+
+What happens to a declined task depends on how it was given out:
+
+- **Given to you alone:** nobody has it now. Whoever made it and the workspace's localization managers get a **Declined task** notice with your reason.
+- **Offered to a group:** it leaves your **Available to claim** list, and the others can still claim it. The managers are told only when everyone who could claim it has declined.
+- **Assigned automatically:** it goes to the next person in the group.
+
+You aren't offered a declined task again unless its group changes or a manager gives it to you. The task's page shows managers whether its owner accepted, and who declined and why. Vendors don't see other people's answers.
+
 ## Tasks anyone in a group can claim
 
 A translate, post-edit or proofread task can be given to a group instead of one person: any mix of people and teams, optionally only those with some workspace roles, such as "the French team, reviewers only". Nobody owns the task at first. The first person in the group to select **Claim** owns it, and from then on it works like any other task.
@@ -106,7 +137,7 @@ A translate, post-edit or proofread task can be given to a group instead of one 
 - A task that waits for another can be claimed before it opens, so you can take the next step ahead of time.
 - Changed your mind? **Give back** returns a task you claimed to the group, and everyone who can claim it is told again.
 - Localization managers can still give an unclaimed task straight to someone in the group, or take it off its owner. **Change** next to **Who does it** on the task's page changes the group, how the task is given out, and the claim window.
-- If nobody claims a task within the hours set when it was made, or it is due within a day and still unclaimed, whoever made it (or the author of the automation that made it) and the workspace's localization managers get an **Unclaimed task** notice.
+- If nobody claims a task within the hours set when it was made, or it is due within a day and still unclaimed, whoever made it (or the author of the automation that made it) and the workspace's localization managers get an **Unclaimed task** notice. They get it too when the person who had a task leaves the workspace and nobody else can claim it.
 - Don't want **Task to claim** notices? Turn off **Tasks I can claim** in your notification settings.
 
 Instead of waiting for a claim, a task can be **assigned automatically** when it opens, to the least busy person in the group, to each in turn, or to the first in the list who can take it. Someone given a task this way can give it back, and it goes to someone else in the group. If nobody is left, the task waits for the group to claim it, and the localization managers are told.
@@ -119,7 +150,7 @@ A post-edit or proofread task can be made to come after another job in the same 
 
 - A waiting task shows as **Queued** in job lists and in its owner's jobs. Its page has a **Comes after** row that links to the earlier task.
 - It has no **Mark done** and no **Open Editor** until it opens. You can still change its owner or due date, or cancel it. The Content Editor itself is not locked: work saved on the file before the task opens counts on the earlier task.
-- It opens, as **Waiting for review**, when the earlier job is marked done, usually within a minute. If the earlier job failed or was cancelled, the task keeps waiting: retry the earlier job, cancel the waiting task, or delete the earlier job to open the task without it.
+- It opens, as **Waiting for review**, when the earlier job is marked done, usually within a minute. If an AI translation failed and the follow-up job it started by itself succeeds, the task opens too. If the earlier job otherwise failed or was cancelled, the task keeps waiting: retry the earlier job, cancel the waiting task, or delete the earlier job to open the task without it.
 - Reports counts work saved in the editor on the task that was open when it was saved, and shows a waiting task's cost in what is still to come.
 
 ## Hand off the result

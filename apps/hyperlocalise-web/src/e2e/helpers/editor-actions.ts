@@ -31,7 +31,10 @@ import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
 import { contentEditorAdvancedFilterMessages as filterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
-import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import {
+  contentEditorBulkBarMessages,
+  contentEditorSegmentActionsMessages,
+} from "@/components/content-editor/shared/content-editor-chrome.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorIntelligencePanelMessages,
@@ -54,6 +57,7 @@ import {
 } from "./content-editor-fixture";
 import type { PersonName } from "./emulator-identity";
 import { displayNameOfEmail } from "./job-page-fixture";
+import { BACKGROUND_WORK } from "./public-api";
 import { uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -315,7 +319,7 @@ export async function setCharacterLimit(page: Page, row: Locator, maxLength: num
   await page
     .getByRole("button", { name: uiText(contentEditorIntelligencePanelMessages.maxLengthEdit) })
     .click({ timeout: UI_TIMEOUT_MS });
-  const input = page.getByRole("spinbutton", {
+  const input = page.getByRole("textbox", {
     name: uiText(contentEditorIntelligencePanelMessages.maxLengthTitle),
   });
   await input.fill(String(maxLength));
@@ -394,7 +398,7 @@ function qaBadge(row: Locator, message: MessageDescriptor) {
   const names = Array.from({ length: 9 }, (_, index) =>
     escapeRegExp(uiText(message, { count: index + 1 })),
   );
-  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})$`) });
+  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})(?:\\s|$)`) });
 }
 
 /** The row's QA badge for blocking findings, whatever number it counts. */
@@ -498,6 +502,11 @@ const fullName = (name: PersonName) => `${name.firstName} ${name.lastName}`;
 /** Opens the string's Comments panel and posts a comment that mentions this person first. */
 export async function postComment(page: Page, row: Locator, text: string, mention?: PersonName) {
   await openRow(row);
+  await postCommentOnOpen(page, text, mention);
+}
+
+/** As `postComment`, on the string or the image that is open. */
+export async function postCommentOnOpen(page: Page, text: string, mention?: PersonName) {
   await openPanel(page, "comments");
   await commentComposer(page).click({ timeout: UI_TIMEOUT_MS });
   if (mention) {
@@ -711,4 +720,25 @@ export async function readStringEvents(keyId: string) {
     .from(events)
     .where(and(eq(events.targetKind, "string_segment"), eq(events.targetId, keyId)))
     .orderBy(asc(events.createdAt));
+}
+
+/** Asks for the AI suggestion of a row that is open, and uses it once it is ready. */
+export async function takeAiSuggestion(page: Page, row: Locator, expected: string) {
+  // The compact grid has no room for the suggestion: the menu item changes once it is ready.
+  for (const message of [
+    contentEditorEditorPanelMessages.generateAiSuggestion,
+    contentEditorEditorPanelMessages.useAiSuggestion,
+  ]) {
+    await row
+      .getByRole("button", { name: uiText(contentEditorSegmentActionsMessages.triggerAria) })
+      .click();
+    await page.getByRole("menuitem", { name: uiText(message) }).click({ timeout: UI_TIMEOUT_MS });
+  }
+  const translationBox = row.getByRole("textbox").first();
+  await vi.waitFor(async () => {
+    const text = await translationBox.evaluate(
+      (box) => (box as HTMLTextAreaElement).value ?? box.textContent,
+    );
+    expect(text).toBe(expected);
+  }, BACKGROUND_WORK);
 }

@@ -221,16 +221,36 @@ func TestUpdateWebflowConnection(t *testing.T) {
 		require.Equal(t, integrationCredentialRotatedEvent, activity.recorded()[0].EventType)
 		require.Equal(t, cmsTestConnectionID, activity.recorded()[0].TargetID)
 	})
+	t.Run("keeps the saved token when Webflow rejects the new one", func(t *testing.T) {
+		accounts := cmsAccountsWith("key")
+		provider := &cmsProvider{answers: map[string][]cmsAnswer{"api.webflow.com/v2/sites": cmsStatus(401, ``)}}
+		api := &pipesAPI{pool: &cmsRowPool{row: webflowTestRow(true)}, accounts: accounts, providerHTTP: provider}
+		_, _, err := callCMS(t, api.updateWebflowConnection, "/", `{"siteToken":"wrong"}`, "connectionId", cmsTestConnectionID)
+		requirePipesFailure(t, err, http.StatusBadRequest, "webflow_validation_failed")
+		require.Empty(t, accounts.updated)
+	})
 	t.Run("reports a token that was not saved", func(t *testing.T) {
-		api := &pipesAPI{pool: &cmsRowPool{row: webflowTestRow(true)}, accounts: cmsReauthorizeAccounts()}
+		api := &pipesAPI{pool: &cmsRowPool{row: webflowTestRow(true)}, accounts: cmsReauthorizeAccounts(), providerHTTP: webflowTestProvider()}
 		_, _, err := callCMS(t, api.updateWebflowConnection, "/", `{"siteToken":"new"}`, "connectionId", cmsTestConnectionID)
 		requirePipesFailure(t, err, http.StatusBadRequest, "webflow_pipes_needs_reauthorization")
 	})
 }
 
 func TestCreateWebflowConnectionTokenNotSaved(t *testing.T) {
-	_, _, err := callCMS(t, (&pipesAPI{}).createWebflowConnection, "/", strings.Replace(webflowTestPayload, "{", `{"enabled":false,`, 1))
+	_, _, err := callCMS(t, (&pipesAPI{providerHTTP: webflowTestProvider()}).createWebflowConnection, "/", strings.Replace(webflowTestPayload, "{", `{"enabled":false,`, 1))
 	requirePipesFailure(t, err, http.StatusBadRequest, "webflow_pipes_unavailable")
+}
+
+func TestCreateWebflowConnectionRejectedToken(t *testing.T) {
+	accounts := cmsAccountsWith("key")
+	provider := &cmsProvider{answers: map[string][]cmsAnswer{"api.webflow.com/v2/sites": cmsStatus(401, ``)}}
+	api := &pipesAPI{accounts: accounts, providerHTTP: provider}
+	_, _, err := callCMS(t, api.createWebflowConnection, "/", strings.Replace(webflowTestPayload, "{", `{"enabled":false,`, 1))
+	requirePipesFailure(t, err, http.StatusBadRequest, "webflow_validation_failed")
+	var failure *pipesError
+	require.ErrorAs(t, err, &failure)
+	require.Equal(t, "Invalid or expired Webflow site token.", failure.message)
+	require.Empty(t, accounts.updated)
 }
 
 func TestValidateWebflowConnection(t *testing.T) {
@@ -313,6 +333,8 @@ func TestWebflowConnectionLimit(t *testing.T) {
 	h, _ := cmsHandler(scope, accounts, provider)
 	base := scope.OrgPath("/webflow-connections")
 	for _, site := range []string{"a", "b"} {
+		provider.answers["api.webflow.com/v2/sites/"+site] = cmsOK(webflowTestSite)
+		provider.answers["api.webflow.com/v2/sites/"+site+"/collections"] = cmsOK(`{"collections":[]}`)
 		rec := pipesRequest(t, h, scope, http.MethodPost, base, strings.Replace(webflowTestPayload, `"s1"`, `"`+site+`"`, 1))
 		require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
 	}

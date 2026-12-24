@@ -111,7 +111,15 @@ function Endpoint({ children, label }: { children: ReactNode; label: string }) {
   );
 }
 
-function Connector({ importing, pushing }: { importing: boolean; pushing: boolean }) {
+function Connector({
+  importing,
+  pushing,
+  pushesBack,
+}: {
+  importing: boolean;
+  pushing: boolean;
+  pushesBack: boolean;
+}) {
   return (
     <div className="relative flex min-w-16 flex-1 flex-col items-center gap-1.5 px-1">
       <span
@@ -147,15 +155,17 @@ function Connector({ importing, pushing }: { importing: boolean; pushing: boolea
           ) : null}
         </AnimatePresence>
       </div>
-      <span
-        className={cn(
-          "inline-flex items-center gap-1 whitespace-nowrap text-[0.68rem] font-medium transition-colors",
-          pushing ? "text-foreground" : "text-foreground/45",
-        )}
-      >
-        <ArrowLeftIcon aria-hidden className="size-3" weight="bold" />
-        <FormattedMessage {...messages.pushLabel} />
-      </span>
+      {pushesBack ? (
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 whitespace-nowrap text-[0.68rem] font-medium transition-colors",
+            pushing ? "text-foreground" : "text-foreground/45",
+          )}
+        >
+          <ArrowLeftIcon aria-hidden className="size-3" weight="bold" />
+          <FormattedMessage {...messages.pushLabel} />
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -190,10 +200,13 @@ export function IntegrationSyncVisual({
   integrationName,
   logo,
   jobTitle,
+  pushesBack = true,
 }: {
   integrationName: string;
   logo: ReactNode;
   jobTitle: string;
+  /** Whether approved translations can go back to the connected tool. */
+  pushesBack?: boolean;
 }) {
   const reduceMotion = Boolean(useReducedMotion());
   const containerRef = useRef<HTMLDivElement>(null);
@@ -202,7 +215,7 @@ export function IntegrationSyncVisual({
   const localeName = useLocaleName();
 
   const importing = !reduceMotion && tick < IMPORT_TICKS;
-  const pushed = tick > LAST_DONE_TICK;
+  const pushed = pushesBack && tick > LAST_DONE_TICK;
   const pushing = !reduceMotion && pushed;
 
   return (
@@ -216,7 +229,7 @@ export function IntegrationSyncVisual({
     >
       <Row spacing="0" alignY="center">
         <Endpoint label={integrationName}>{logo}</Endpoint>
-        <Connector importing={importing} pushing={pushing} />
+        <Connector importing={importing} pushing={pushing} pushesBack={pushesBack} />
         <Endpoint label="Hyperlocalise">
           <HyperlocaliseMark />
         </Endpoint>

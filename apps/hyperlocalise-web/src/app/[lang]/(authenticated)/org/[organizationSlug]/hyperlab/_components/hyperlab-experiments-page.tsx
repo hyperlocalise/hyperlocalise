@@ -124,7 +124,7 @@ export function HyperlabExperimentsPage({
       ) : null}
       {experiments.length > 0 ? (
         <>
-          <ViewToolbar className="px-0">
+          <ViewToolbar variant="page">
             <ViewToolbarViews
               views={[
                 {

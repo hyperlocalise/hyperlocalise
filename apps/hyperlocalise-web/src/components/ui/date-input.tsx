@@ -184,7 +184,7 @@ function TypedDate({
           }
           className={cn(
             inputVariants({ size }),
-            "h-full flex-1 rounded-none border-0 bg-transparent tabular-nums shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0",
+            "h-full min-w-0 flex-1 rounded-none border-0 bg-transparent tabular-nums shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0",
           )}
         />
         {trigger}

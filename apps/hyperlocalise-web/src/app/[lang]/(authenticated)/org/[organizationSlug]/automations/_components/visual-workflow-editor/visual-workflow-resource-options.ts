@@ -12,7 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useModelSettings } from "@/components/model-picker/model-picker";
+import { useModelSettings } from "@/components/model-picker/use-model-settings";
+import {
+  ownKeyMachineTranslationChoice,
+  type MachineTranslationChoice,
+} from "@/lib/providers/shared/model-preferences";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -306,7 +310,17 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
     /** The key runs use when a step names no model; null with no key or while loading. */
     defaultModelKey: modelKeysQuery.data?.providerCredential ?? null,
     /** Machine translation engines a translate step can name; empty while none is offered. */
-    machineTranslationEngines: modelSettingsQuery.data?.machineTranslationEngines ?? [],
+    machineTranslationEngines: [
+      ...(modelSettingsQuery.data?.machineTranslationEngines ?? []).map((engine) => ({
+        ...engine,
+        source: "managed" as const,
+      })),
+      ...(modelSettingsQuery.data?.engineConnections ?? []).map((connection) =>
+        ownKeyMachineTranslationChoice(connection.provider),
+      ),
+    ] satisfies MachineTranslationChoice[],
+    /** Whether the engines above are the workspace's real list. */
+    machineTranslationEnginesKnown: modelSettingsQuery.isSuccess,
     /** What a step without a model runs with; null while loading or unknown to this person. */
     defaultTranslationChoice: modelSettingsQuery.data?.preferences.translation ?? null,
     modelKeysLoading: modelKeysQuery.isLoading,

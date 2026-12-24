@@ -469,7 +469,6 @@ function HyperlocaliseBulkWorkflow({ config }: { config: HyperlocaliseBulkConfig
             if (segments.length === 0) {
               throw new Error(`No translatable text found on ${documentListLabel(listed)}.`);
             }
-            const sourceCollected = hl.source === "succeeded";
             await createSanityJob({
               appUrl,
               auth,
@@ -481,7 +480,8 @@ function HyperlocaliseBulkWorkflow({ config }: { config: HyperlocaliseBulkConfig
               documentTitle,
               sourceLocale: project.sourceLocale,
               targetLocales: [selectedLocale],
-              segments: sourceCollected ? undefined : segments,
+              // Always the text the document has now, also when an earlier text was sent before.
+              segments,
               generate: true,
             });
             pendingWrites.push({ listed, document, documentType, documentTitle });

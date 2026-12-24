@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
@@ -118,7 +119,7 @@ export function AccountProfileForm({
             disabled={saveMutation.isPending}
             onChange={(event) => setFirst(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") {
+              if (event.key === "Enter" && !isComposing(event)) {
                 event.preventDefault();
                 persist();
               }
@@ -168,7 +169,7 @@ export function AccountProfileForm({
             disabled={saveMutation.isPending}
             onChange={(event) => setLast(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") {
+              if (event.key === "Enter" && !isComposing(event)) {
                 event.preventDefault();
                 persist();
               }

@@ -165,7 +165,7 @@ export function ContentEditorHubspotPushDialog({
           showBlogLanguageReminder={hasBlogItems}
         />
         {candidates.length > 1 ? (
-          <Box display="flex" flexSize="fixed" flexDirection="column" spacing="0.75u">
+          <Box display="flex" flexSize="fixed" flexDirection="column" spacing="1u">
             <Label htmlFor="hubspot-push-automation">
               <FormattedMessage {...messages.automationLabel} />
             </Label>
@@ -191,7 +191,7 @@ export function ContentEditorHubspotPushDialog({
           </Box>
         ) : null}
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="1u">
-          <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="1u" collapseBelow="small">
             <Box minWidth="0" flexSize="grow">
               <SearchField
                 value={search}
@@ -200,7 +200,7 @@ export function ContentEditorHubspotPushDialog({
                 label={intl.formatMessage(messages.searchItemsLabel)}
               />
             </Box>
-            <Row spacing="0.75u" alignY="center" width="auto">
+            <Row spacing="1u" alignY="center" width="auto">
               <Button
                 type="button"
                 variant="link"
@@ -229,7 +229,7 @@ export function ContentEditorHubspotPushDialog({
                 }}
               />
             </Row>
-          </div>
+          </Box>
           <ScrollArea overscroll="contain" height="fill" frame="outline">
             {itemsQuery.isLoading ? (
               <Box
@@ -325,7 +325,7 @@ function HubspotPushNotes({
       </Text>
       <Alert announce="static" intent="warning" size="compact">
         <WarningIcon aria-hidden />
-        <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.75u">
+        <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
           <Text tone="content" size="inherit">
             <FormattedMessage {...pushProgressMessages.approveHint} />
           </Text>

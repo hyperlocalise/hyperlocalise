@@ -66,7 +66,7 @@ Four dictionaries declare legacy 8-bit encodings (`de_DE_frami` and `id_ID`
 ISO8859-1, `pl_PL` ISO8859-2, `el_GR` ISO8859-7). The `hunspell` binary
 transcodes these itself, so pass `-i UTF-8` and send UTF-8 words; no
 caller-side transcoding is needed. The CGO wrapper in
-[`apps/go-svc/internal/hunspell`](../go-svc/internal/hunspell) still needs its
+[`internal/hunspell`](../../internal/hunspell) still needs its
 own transcoding because it talks to the C API directly.
 
 Rebuild and push the image when the canonical `DICTIONARIES.md` or

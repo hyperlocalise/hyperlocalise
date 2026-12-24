@@ -21,7 +21,11 @@ import (
 )
 
 const (
-	projectRequestTimeout    = 30 * time.Second
+	projectRequestTimeout = 30 * time.Second
+	// projectBranchTimeout is for the requests that read or write all strings of a branch: about 17 s
+	// to create one with 100,000 strings. It stays below serverWriteTimeout, and below the 60 s that
+	// load balancers commonly allow.
+	projectBranchTimeout     = 55 * time.Second
 	projectFilesDefaultLimit = 500
 	projectFilesMaxLimit     = 1000
 )
@@ -163,6 +167,9 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 			api.handleWith(fn, false, projectFileUploadBodyLimit, projectWorkflowTimeout),
 		)
 	}
+	routeWholeBranch := func(pattern string, fn func(*http.Request, projectActor) (any, int, error)) {
+		registerAuthenticated(mux, verifier, pattern, api.handleWith(fn, false, projectBodyLimit, projectBranchTimeout))
+	}
 	route("GET "+projects, bindActor(api, (*projectAPI).listHandler))
 	route("POST "+projects, bindActor(api, (*projectAPI).createHandler))
 	api.registerTemplates(route)
@@ -194,12 +201,12 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+project+"/files/use-translation-as-source", bindActor(api, (*projectAPI).useTranslationAsSourceHandler))
 	route("GET "+project+"/files/branches", bindActor(api, (*projectAPI).fileBranchesHandler))
 	route("GET "+project+"/branches", bindActor(api, (*projectAPI).listBranchesHandler))
-	route("POST "+project+"/branches", bindActor(api, (*projectAPI).createBranchHandler))
+	routeWholeBranch("POST "+project+"/branches", bindActor(api, (*projectAPI).createBranchHandler))
 	route("PATCH "+project+"/branches/{branchName}", bindActor(api, (*projectAPI).updateBranchHandler))
-	route("DELETE "+project+"/branches/{branchName}", bindActor(api, (*projectAPI).deleteBranchHandler))
-	route("GET "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).previewMergeHandler))
-	route("POST "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).mergeBranchHandler))
-	route("POST "+project+"/branches/{branchName}/sync", bindActor(api, (*projectAPI).syncBranchHandler))
+	routeWholeBranch("DELETE "+project+"/branches/{branchName}", bindActor(api, (*projectAPI).deleteBranchHandler))
+	routeWholeBranch("GET "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).previewMergeHandler))
+	routeWholeBranch("POST "+project+"/branches/{branchName}/merge", bindActor(api, (*projectAPI).mergeBranchHandler))
+	routeWholeBranch("POST "+project+"/branches/{branchName}/sync", bindActor(api, (*projectAPI).syncBranchHandler))
 	route("GET "+project+"/hidden-files", bindActor(api, (*projectAPI).hiddenFilesHandler))
 	route("PUT "+project+"/files/hidden", bindActor(api, (*projectAPI).setFileHiddenHandler))
 	route("GET "+project+"/file-progress", bindActor(api, (*projectAPI).fileProgressHandler))
@@ -238,13 +245,13 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	// Open to vendors: anyone eligible in a task's audience may claim it, and its owner give it back.
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/claim", bindActor(api, (*projectAPI).orgJobClaimHandler))
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/release", bindActor(api, (*projectAPI).orgJobReleaseHandler))
+	// Open to vendors: whoever a task was given or offered to answers for themselves.
+	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/accept", bindActor(api, (*projectAPI).orgJobAcceptHandler))
+	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/decline", bindActor(api, (*projectAPI).orgJobDeclineHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/audience", bindActor(api, (*projectAPI).orgJobAudienceHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/after", bindActor(api, (*projectAPI).orgJobAfterHandler))
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
-	route("GET "+orgRoutePrefix+"/jobs/{jobId}/agent-runs", bindActor(api, (*projectAPI).orgJobAgentRunsHandler))
-	route("POST "+orgRoutePrefix+"/jobs/{jobId}/agent-runs", bindActor(api, (*projectAPI).orgJobCreateAgentRunHandler))
-	route("PATCH "+orgRoutePrefix+"/jobs/{jobId}/agent-runs/{agentRunId}/review", bindActor(api, (*projectAPI).orgJobReviewAgentRunHandler))
 	route("POST "+project+"/jobs/{jobId}/keys", bindActor(api, (*projectAPI).projectJobAddKeysHandler))
 }
 
@@ -433,8 +440,11 @@ type contentEditorBehavior struct {
 	automaticallyGroupIdenticalStrings bool
 	groupingRevision                   int
 	approvedTranslationsOnSourceChange string
-	sourceTextEditable                 bool
-	pretranslation                     nativeproject.Pretranslation
+	// deliveryRequirement is what a translation needs before it leaves the project; see
+	// delivery-requirement.go.
+	deliveryRequirement string
+	sourceTextEditable  bool
+	pretranslation      nativeproject.Pretranslation
 	// grantOnly is true for someone who manages the project only through a grant. The editor
 	// routes hold them to their grants, so the editor offers them no project-wide text changes.
 	grantOnly bool
@@ -451,7 +461,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 	var behavior contentEditorBehavior
 	err := db.QueryRow(ctx, `
 		select p.automatically_group_identical_strings, p.cat_grouping_revision,
-			p.approved_translations_on_source_change, p.source_text_editable,
+			p.approved_translations_on_source_change, p.delivery_requirement, p.source_text_editable,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
 			p.pretranslation_strict_terminology, not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
@@ -462,7 +472,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 		actor.canReadAllTeams(),
 		actor.userID,
 	).Scan(&behavior.automaticallyGroupIdenticalStrings, &behavior.groupingRevision, &behavior.approvedTranslationsOnSourceChange,
-		&behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
+		&behavior.deliveryRequirement, &behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
 		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology,
 		&behavior.grantOnly)
@@ -475,6 +485,7 @@ func (b contentEditorBehavior) response(actor projectActor) map[string]any {
 			"automaticallyGroupIdenticalStrings": b.automaticallyGroupIdenticalStrings,
 			"groupingRevision":                   b.groupingRevision,
 			"approvedTranslationsOnSourceChange": b.approvedTranslationsOnSourceChange,
+			"deliveryRequirement":                b.deliveryRequirement,
 			"sourceTextEditable":                 b.sourceTextEditable,
 			"pretranslation":                     b.pretranslation,
 			"canManage":                          actor.canManageContentEditorBehavior(),
@@ -566,7 +577,7 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 		filters = append(filters, "false")
 	}
 	if query.search != "" {
-		args = append(args, "%"+query.search+"%")
+		args = append(args, containsPattern(query.search))
 		filters = append(filters, fmt.Sprintf("(ranked.source_path ilike $%d or ranked.filename ilike $%d)", len(args), len(args)))
 	}
 	if query.locale != "" && query.locale != "all" {
@@ -621,6 +632,25 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 			where j.organization_id = $2 and j.project_id = $1
 			order by d.source_file_version_id, j.created_at desc, j.id desc
 		),
+		-- Files with work still open: a job on any of the file's versions, or on some of its strings.
+		-- latest_jobs sees neither a job on an older upload nor one on strings.
+		open_jobs as (
+			select j.id
+			from jobs j
+			where j.organization_id = $2 and j.project_id = $1
+				and j.status in ('queued', 'running', 'waiting_for_review')
+		),
+		open_job_files as (
+			select v.repository_source_file_id
+			from open_jobs j
+			join translation_job_details d on d.job_id = j.id
+			join repository_source_file_versions v on v.id = d.source_file_version_id
+			union
+			select k.repository_source_file_id
+			from open_jobs j
+			join translation_job_keys jk on jk.job_id = j.id
+			join project_translation_keys k on k.id = jk.translation_key_id
+		),
 		hidden_files as (
 			select k.repository_source_file_id
 			from project_translation_keys k
@@ -661,7 +691,11 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 							'status', j.status,
 							'createdAt', j.created_at,
 							'type', j.type
-						) end
+						) end,
+						'inOpenJob', exists(
+							select 1 from open_job_files o
+							where o.repository_source_file_id = s.repository_source_file_id
+						)
 					) || case
 						when jsonb_array_length(p.target_locales) = 0 then '{}'::jsonb
 						else jsonb_build_object(

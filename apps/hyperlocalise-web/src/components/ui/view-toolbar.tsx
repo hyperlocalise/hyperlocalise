@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { observer } from "mobx-react-lite";
+import { isComposing } from "@ui-sdk/core";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowLeftIcon,
@@ -29,6 +31,7 @@ import {
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
@@ -165,10 +168,9 @@ export function ViewToolbarIconButton({
   label,
   shortcut,
   active = false,
-  className,
   children,
   ...props
-}: Omit<React.ComponentProps<typeof Button>, "variant" | "size"> & {
+}: WithoutStyling<Omit<React.ComponentProps<typeof Button>, "variant" | "size">> & {
   label: string;
   shortcut?: string | null;
   active?: boolean;
@@ -183,8 +185,8 @@ export function ViewToolbarIconButton({
             size="icon-sm"
             aria-label={label}
             data-active={active ? "" : undefined}
-            className={cn(VIEW_TOOLBAR_TRIGGER_CLASS, className)}
-            {...props}
+            {...withoutLayoutOverrides(props)}
+            className={cn("touch-manipulation select-none", VIEW_TOOLBAR_TRIGGER_CLASS)}
           />
         }
       >
@@ -201,15 +203,30 @@ export function ViewToolbarIconButton({
 /*                                 ViewToolbar                                */
 /* -------------------------------------------------------------------------- */
 
-export function ViewToolbar({ className, children, ...props }: React.ComponentProps<"header">) {
+/**
+ * Where a toolbar sits. `bar` is a strip of its own, with a background and side padding, for a
+ * toolbar that runs edge to edge. `page` sits straight on a padded page, so its controls line up
+ * with the content below.
+ */
+export type ViewToolbarVariant = "bar" | "page";
+
+/**
+ * The bar above a list or an editor: which view is open, how to filter it and how it looks. Use
+ * it for every screen with views or filters, rather than a header bar of your own.
+ */
+export function ViewToolbar({
+  variant = "bar",
+  children,
+  ...props
+}: WithoutStyling<React.ComponentProps<"header">> & { variant?: ViewToolbarVariant }) {
   return (
     <header
+      {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar"
       className={cn(
-        "flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-background px-4 py-2",
-        className,
+        "flex min-h-12 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2",
+        variant === "bar" && "bg-background px-4",
       )}
-      {...props}
     >
       {children}
     </header>
@@ -230,7 +247,6 @@ export type ViewToolbarViewsProps = {
   onRenameSavedView?: (viewId: string, name: string) => void;
   savePlaceholder?: string;
   maxSavedViewNameLength?: number;
-  className?: string;
 };
 
 /**
@@ -247,7 +263,6 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   onRenameSavedView,
   savePlaceholder,
   maxSavedViewNameLength = 60,
-  className,
 }: ViewToolbarViewsProps) {
   const intl = useIntl();
   // useState, not useMemo: the React Compiler treats a value memoised once as constant and caches
@@ -274,10 +289,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   const savedViews = views.filter((v) => v.kind === "saved");
 
   return (
-    <div
-      data-slot="view-toolbar-views"
-      className={cn("flex min-w-0 flex-wrap items-center gap-2", className)}
-    >
+    <div data-slot="view-toolbar-views" className="flex min-w-0 flex-wrap items-center gap-2">
       {systemViews.length > 0 ? (
         <div
           role="group"
@@ -341,6 +353,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                   onChange={(event) => ui.setRenameDraft(event.target.value)}
                   onBlur={() => commitRename(view)}
                   onKeyDown={(event) => {
+                    if (isComposing(event)) return;
                     if (event.key === "Enter") {
                       event.preventDefault();
                       commitRename(view);
@@ -433,7 +446,9 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
               <PopoverContent
                 align="start"
                 sideOffset={6}
-                className="w-64 gap-2.5 bg-popover/95 p-3 backdrop-blur-xl backdrop-saturate-150"
+                width="sm"
+                padding="1.5u"
+                spacing="1.25u"
               >
                 <div className="text-xs font-semibold text-foreground">
                   {intl.formatMessage(viewToolbarMessages.saveCustomViewTitle)}
@@ -469,15 +484,14 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
 /* -------------------------------------------------------------------------- */
 
 export function ViewToolbarControls({
-  className,
   children,
   ...props
-}: React.ComponentProps<"div">) {
+}: WithoutStyling<React.ComponentProps<"div">>) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar-controls"
-      className={cn("flex shrink-0 flex-wrap items-center gap-1", className)}
-      {...props}
+      className="flex shrink-0 flex-wrap items-center gap-1"
     >
       {children}
     </div>
@@ -673,134 +687,136 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
       <PopoverContent
         align="end"
         sideOffset={6}
-        className={cn(
-          "relative w-72 max-w-[calc(100vw-2rem)] gap-2 overflow-visible bg-popover/95 p-2.5 backdrop-blur-xl backdrop-saturate-150",
-          openedByShortcut && "transition-none",
-        )}
+        padding="0"
+        spacing="0"
+        animated={!openedByShortcut}
       >
-        {/* Desktop cascading flyout to the inline-start side (logical end-full mirrors cleanly in RTL) */}
-        {!isNarrow && activeCategoryDef ? (
-          <div
-            role="group"
-            aria-label={activeCategoryDef.label}
-            className="absolute top-14 end-full me-2 z-10 w-60 origin-top-right rtl:origin-top-left rounded-2xl bg-popover/95 p-1.5 text-popover-foreground shadow-floating ring-1 ring-border backdrop-blur-xl backdrop-saturate-150 transition-[opacity,transform] duration-enter ease-out-quint starting:opacity-0 motion-safe:starting:scale-95 motion-reduce:transition-[opacity]"
-          >
-            {renderOptionList(activeCategoryDef)}
-          </div>
-        ) : null}
-
-        {/* Narrow-screen inline drill-in fallback so flyout never clips off-screen */}
-        {isNarrow && activeCategoryDef ? (
-          <div className="flex flex-col gap-1.5">
-            <button
-              type="button"
-              onClick={() => ui.leaveCategory()}
-              aria-label={intl.formatMessage(viewToolbarMessages.backToCategories)}
-              className="inline-flex items-center gap-1.5 self-start rounded-lg px-1.5 py-1 text-xs font-medium text-foreground transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted"
+        {/* The flyout is placed from this box, which is as large as the popover. */}
+        <div className="relative flex flex-col gap-2 p-2.5">
+          {/* Desktop cascading flyout to the inline-start side (logical end-full mirrors cleanly in RTL) */}
+          {!isNarrow && activeCategoryDef ? (
+            <div
+              role="group"
+              aria-label={activeCategoryDef.label}
+              className="absolute top-14 end-full me-2 z-10 w-60 origin-top-right rtl:origin-top-left rounded-2xl bg-popover p-1.5 text-popover-foreground shadow-floating ring-1 ring-border transition-[opacity,transform] duration-enter ease-out-quint starting:opacity-0 motion-safe:starting:scale-95 motion-reduce:transition-[opacity]"
             >
-              <ArrowLeftIcon
-                className="size-3.5 text-muted-foreground rtl:rotate-180"
-                aria-hidden
-              />
-              <span>{activeCategoryDef.label}</span>
-            </button>
-            {renderOptionList(activeCategoryDef)}
-          </div>
-        ) : (
-          <>
-            {quickFilters && quickFilters.length > 0 ? (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <div className="px-1 text-2xs font-medium text-muted-foreground">
-                    {intl.formatMessage(viewToolbarMessages.quickFilters)}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {quickFilters.map((qf) => (
-                      <button
-                        key={qf.id}
-                        type="button"
-                        aria-pressed={qf.active}
-                        onClick={qf.onToggle}
-                        className={cn(
-                          "inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors duration-feedback ease-out-quint",
-                          qf.active
-                            ? qf.tone === "warning"
-                              ? "border-warning-border bg-warning-muted text-warning"
-                              : "border-primary-border bg-primary-muted text-primary"
-                            : "border-border bg-background text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
-                        )}
-                      >
-                        {qf.icon ? <span className="shrink-0">{qf.icon}</span> : null}
-                        <span className="truncate">{qf.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="h-px bg-border" />
-              </>
-            ) : null}
+              {renderOptionList(activeCategoryDef)}
+            </div>
+          ) : null}
 
-            <div className="flex flex-col gap-0.5" role="menu">
-              {categories.map((cat) => {
-                const count = selectedValues[cat.id]?.length ?? 0;
-                const focused = activeCategory === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    role="menuitem"
-                    aria-haspopup="menu"
-                    aria-expanded={focused}
-                    onMouseEnter={() => {
-                      if (!isNarrow) {
-                        cat.onOpen?.();
-                      }
-                      ui.hoverCategory(cat.id);
-                    }}
-                    onClick={() => {
-                      cat.onOpen?.();
-                      ui.focusCategory(cat.id);
-                    }}
-                    className={cn(
-                      "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs text-foreground transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
-                      focused && "bg-accent",
-                    )}
-                  >
-                    <span className="flex min-w-0 items-center gap-2">
-                      {cat.icon ? (
-                        <span
+          {/* Narrow-screen inline drill-in fallback so flyout never clips off-screen */}
+          {isNarrow && activeCategoryDef ? (
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                onClick={() => ui.leaveCategory()}
+                aria-label={intl.formatMessage(viewToolbarMessages.backToCategories)}
+                className="inline-flex items-center gap-1.5 self-start rounded-lg px-1.5 py-1 text-xs font-medium text-foreground transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted"
+              >
+                <ArrowLeftIcon
+                  className="size-3.5 text-muted-foreground rtl:rotate-180"
+                  aria-hidden
+                />
+                <span>{activeCategoryDef.label}</span>
+              </button>
+              {renderOptionList(activeCategoryDef)}
+            </div>
+          ) : (
+            <>
+              {quickFilters && quickFilters.length > 0 ? (
+                <>
+                  <div className="flex flex-col gap-1.5">
+                    <div className="px-1 text-2xs font-medium text-muted-foreground">
+                      {intl.formatMessage(viewToolbarMessages.quickFilters)}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {quickFilters.map((qf) => (
+                        <button
+                          key={qf.id}
+                          type="button"
+                          aria-pressed={qf.active}
+                          onClick={qf.onToggle}
                           className={cn(
-                            "shrink-0",
-                            count > 0 || focused ? "text-primary" : "text-muted-foreground",
+                            "inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap transition-colors duration-feedback ease-out-quint",
+                            qf.active
+                              ? qf.tone === "warning"
+                                ? "border-warning-border bg-warning-muted text-warning"
+                                : "border-primary-border bg-primary-muted text-primary"
+                              : "border-border bg-background text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
                           )}
                         >
-                          {cat.icon}
-                        </span>
-                      ) : null}
-                      <span className="truncate">{cat.label}</span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-1">
-                      {count > 0 ? (
-                        <span className="rounded-full bg-primary-muted px-1.5 font-mono text-2xs font-medium tabular-nums text-primary">
-                          {intl.formatNumber(count)}
-                        </span>
-                      ) : null}
-                      <CaretRightIcon
-                        className="size-3 text-subtle-foreground rtl:rotate-180"
-                        aria-hidden
-                      />
-                    </span>
-                  </button>
-                );
-              })}
-              {categories.length === 0 ? (
-                <div className="px-2 py-4 text-center text-xs text-subtle-foreground">
-                  {intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
-                </div>
+                          {qf.icon ? <span className="shrink-0">{qf.icon}</span> : null}
+                          <span className="truncate">{qf.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="h-px bg-border" />
+                </>
               ) : null}
-            </div>
-          </>
-        )}
+
+              <div className="flex flex-col gap-0.5" role="menu">
+                {categories.map((cat) => {
+                  const count = selectedValues[cat.id]?.length ?? 0;
+                  const focused = activeCategory === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      role="menuitem"
+                      aria-haspopup="menu"
+                      aria-expanded={focused}
+                      onMouseEnter={() => {
+                        if (!isNarrow) {
+                          cat.onOpen?.();
+                        }
+                        ui.hoverCategory(cat.id);
+                      }}
+                      onClick={() => {
+                        cat.onOpen?.();
+                        ui.focusCategory(cat.id);
+                      }}
+                      className={cn(
+                        "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-xs text-foreground transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
+                        focused && "bg-accent",
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2">
+                        {cat.icon ? (
+                          <span
+                            className={cn(
+                              "shrink-0",
+                              count > 0 || focused ? "text-primary" : "text-muted-foreground",
+                            )}
+                          >
+                            {cat.icon}
+                          </span>
+                        ) : null}
+                        <span className="truncate">{cat.label}</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1">
+                        {count > 0 ? (
+                          <span className="rounded-full bg-primary-muted px-1.5 font-mono text-2xs font-medium tabular-nums text-primary">
+                            {intl.formatNumber(count)}
+                          </span>
+                        ) : null}
+                        <CaretRightIcon
+                          className="size-3 text-subtle-foreground rtl:rotate-180"
+                          aria-hidden
+                        />
+                      </span>
+                    </button>
+                  );
+                })}
+                {categories.length === 0 ? (
+                  <div className="px-2 py-4 text-center text-xs text-subtle-foreground">
+                    {intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
+                  </div>
+                ) : null}
+              </div>
+            </>
+          )}
+        </div>
       </PopoverContent>
     </Popover>
   );
@@ -907,11 +923,7 @@ export function ViewToolbarDisplayMenu<
         </TooltipTrigger>
         <TooltipContent side="bottom">{displayLabel}</TooltipContent>
       </Tooltip>
-      <PopoverContent
-        align="end"
-        sideOffset={6}
-        className="max-h-(--available-height) w-80 max-w-[calc(100vw-2rem)] overflow-hidden bg-popover/95 backdrop-blur-xl backdrop-saturate-150"
-      >
+      <PopoverContent align="end" sideOffset={6} width="lg" overflow="hidden">
         <ScrollArea overscroll="contain">
           <div className="flex flex-col gap-3 p-3.5">
             {layouts && layouts.length > 0 && onLayoutChange ? (
@@ -1132,7 +1144,8 @@ export type ViewToolbarActiveFiltersProps<TField extends string = string> = {
   onRemove: (field: TField) => void;
   onClearAll: () => void;
   trailing?: ReactNode;
-  className?: string;
+  /** Match the `ViewToolbar` above. */
+  variant?: ViewToolbarVariant;
 };
 
 /**
@@ -1143,7 +1156,7 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
   onRemove,
   onClearAll,
   trailing,
-  className,
+  variant = "bar",
 }: ViewToolbarActiveFiltersProps<TField>) {
   const intl = useIntl();
   if (filters.length === 0) return null;
@@ -1152,33 +1165,22 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
     <div
       data-slot="view-toolbar-active-filters"
       className={cn(
-        "flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted-faint px-4 py-1.5",
-        className,
+        "flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted-faint py-1.5",
+        variant === "bar" && "px-4",
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         {filters.map((filter) => (
-          <Tooltip whenTruncated key={filter.id}>
-            <TooltipTrigger
-              render={
-                <span className="inline-flex max-w-72 items-center gap-1 rounded-full bg-primary-muted ps-2.5 pe-1 py-0.5 text-xs text-primary" />
-              }
-            >
-              <span className="max-w-28 shrink-0 truncate leading-5">{filter.fieldLabel}</span>
-              <span className="min-w-0 truncate leading-5 font-medium">{filter.valueLabel}</span>
-              <button
-                type="button"
-                aria-label={intl.formatMessage(viewToolbarMessages.removeFilter, {
-                  field: filter.fieldLabel,
-                })}
-                onClick={() => onRemove(filter.field)}
-                className="inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/60"
-              >
-                <XIcon className="size-3" aria-hidden />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>{`${filter.fieldLabel}: ${filter.valueLabel}`}</TooltipContent>
-          </Tooltip>
+          <RemovableChip
+            key={filter.id}
+            label={filter.fieldLabel}
+            removeLabel={intl.formatMessage(viewToolbarMessages.removeFilter, {
+              field: filter.fieldLabel,
+            })}
+            onRemove={() => onRemove(filter.field)}
+          >
+            {filter.valueLabel}
+          </RemovableChip>
         ))}
         <button
           type="button"

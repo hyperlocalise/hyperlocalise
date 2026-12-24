@@ -20,6 +20,7 @@ import { type WithoutStyling, withoutLayoutOverrides } from "./layout/tokens";
 
 const SIZE_CLASS_NAMES = { small: "text-sm", xsmall: "text-xs" } as const;
 
+/** Names a control that is not in a `Field`. Inside one, use `FieldLabel`. */
 function Label({
   size = "small",
   tone = "default",

@@ -149,6 +149,7 @@ const withTexts = (
 describe("an offline review of the editor's list", () => {
   useE2eBrowser();
 
+  // @journey offline.download
   it.each(FORMATS)(
     "brings back only the two targets changed in a filtered %s, once each",
     async (format) => {
@@ -182,6 +183,7 @@ describe("an offline review of the editor's list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.download.text
   it.each(FORMATS)(
     "keeps Arabic and Japanese targets as written in a %s",
     async (format) => {
@@ -253,6 +255,7 @@ describe("an offline review of the editor's list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.download.text
   it.each(FORMATS)(
     "brings inline tags back from a %s, and names a row that lost one",
     async (format) => {
@@ -332,6 +335,7 @@ describe("an offline review of the editor's list", () => {
   );
 
   // By default a lost placeholder is saved and flagged: see `excel-bilingual-placeholders.e2e.ts`.
+  // @journey offline.download.text
   it.each(FORMATS)(
     "names a row of a %s that lost a placeholder when the project requires it",
     async (format) => {
@@ -370,6 +374,7 @@ describe("an offline review of the editor's list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.download.saved
   it.each([
     { name: "semicolons", separator: ";", byteOrderMark: true },
     { name: "commas and a byte order mark", separator: ",", byteOrderMark: true },
@@ -394,6 +399,7 @@ describe("an offline review of the editor's list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.download.saved.refused
   it(
     "turns away a CSV that Excel did not save as UTF-8, and writes nothing",
     async () => {
@@ -423,6 +429,7 @@ describe("an offline review of the editor's list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.download.saved
   it(
     "imports a Word file that Word saved again",
     async () => {
@@ -442,6 +449,7 @@ describe("an offline review of the editor's list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.download.saved.tracked
   it(
     "imports a Word file with tracked changes as if they were accepted",
     async () => {
@@ -466,6 +474,7 @@ describe("an offline review of the editor's list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.download.limit
   it(
     "says that a list over the limit is cut, and imports the strings that are in the file",
     async () => {

@@ -12,9 +12,11 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { Box } from "./layout/box";
 import {
   Message,
   MessageAvatar,
+  MessageBubble,
   MessageContent,
   MessageFooter,
   MessageGroup,
@@ -24,39 +26,77 @@ import {
 const meta = {
   title: "UI/Message",
   component: Message,
+  subcomponents: {
+    MessageGroup,
+    MessageAvatar,
+    MessageHeader,
+    MessageContent,
+    MessageBubble,
+    MessageFooter,
+  },
+  tags: ["autodocs"],
+  args: { align: "start" },
+  argTypes: { align: { control: "inline-radio" }, children: { control: false } },
+  decorators: [
+    (Story) => (
+      <Box maxWidth="form">
+        <Story />
+      </Box>
+    ),
+  ],
 } satisfies Meta<typeof Message>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
+/** Who wrote it, what they say and when. */
+export const Default: Story = {
+  render: (args) => (
+    <Message {...args}>
+      <MessageAvatar>HL</MessageAvatar>
+      <MessageContent>
+        <MessageHeader>Hyperlocalise</MessageHeader>
+        <MessageBubble>
+          The French release notes are ready. Should I send them for review?
+        </MessageBubble>
+        <MessageFooter>2 minutes ago</MessageFooter>
+      </MessageContent>
+    </Message>
+  ),
+};
+
+/** `MessageGroup` holds a conversation. `align="end"` is for the reader's own messages. */
+export const Conversation: Story = {
   render: () => (
-    <MessageGroup className="max-w-lg gap-6 p-6">
+    <MessageGroup>
       <Message>
-        <MessageAvatar className="size-8 text-xs">HL</MessageAvatar>
+        <MessageAvatar>HL</MessageAvatar>
         <MessageContent>
-          <MessageHeader>Hyperlocalise</MessageHeader>
-          <div className="rounded-2xl bg-muted px-3.5 py-2">
+          <MessageBubble>
             The French release notes are ready. Should I send them for review?
-          </div>
+          </MessageBubble>
           <MessageFooter>2 minutes ago</MessageFooter>
         </MessageContent>
       </Message>
       <Message align="end">
-        <MessageAvatar className="size-8 text-xs">QA</MessageAvatar>
+        <MessageAvatar>QA</MessageAvatar>
         <MessageContent>
-          <div className="rounded-2xl bg-primary-solid px-3.5 py-2 text-primary-foreground">
-            Yes, assign them to the Paris team.
-          </div>
-          <MessageFooter>Just now</MessageFooter>
-        </MessageContent>
-      </Message>
-      <Message>
-        <MessageContent>
-          <div data-variant="ghost">A reply without a bubble or an avatar.</div>
+          <MessageBubble>Yes, assign them to the Paris team.</MessageBubble>
           <MessageFooter>Just now</MessageFooter>
         </MessageContent>
       </Message>
     </MessageGroup>
+  ),
+};
+
+/** Without a bubble, for the long answers of an assistant. */
+export const Plain: Story = {
+  render: () => (
+    <Message>
+      <MessageContent>
+        I sent 48 strings to the Paris team.
+        <MessageFooter>Just now</MessageFooter>
+      </MessageContent>
+    </Message>
   ),
 };

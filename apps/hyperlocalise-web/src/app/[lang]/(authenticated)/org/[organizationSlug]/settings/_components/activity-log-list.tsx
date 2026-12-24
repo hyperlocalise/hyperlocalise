@@ -33,7 +33,7 @@ import {
 } from "@phosphor-icons/react";
 
 import type { ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
@@ -112,6 +112,8 @@ const eventActions = {
   job_reopened: messages.jobReopenedAction,
   job_claimed: messages.jobClaimedAction,
   job_released: messages.jobReleasedAction,
+  job_accepted: messages.jobAcceptedAction,
+  job_declined: messages.jobDeclinedAction,
   automation_created: messages.automationCreatedAction,
   automation_deleted: messages.automationDeletedAction,
   automation_run_started: messages.automationRunStartedAction,
@@ -414,7 +416,11 @@ function ActivityLogRow({
 
   return (
     <ListItem>
-      <div className={cn("flex gap-3", variant === "plain" ? "px-1" : "px-4 md:px-6")}>
+      <Box
+        display="flex"
+        spacing="1.5u"
+        paddingX={variant === "plain" ? "0.5u" : { base: "2u", medium: "3u" }}
+      >
         <IconTile
           tone={visual.tone}
           size={density === "compact" ? "xs" : "sm"}
@@ -432,76 +438,88 @@ function ActivityLogRow({
                 target: targetNode,
               })}
             </Text>
-            <span className="shrink-0 pt-0.5 text-xs whitespace-nowrap text-muted-foreground">
-              <RelativeTime value={item.createdAt} now={now} />
-            </span>
-          </Row>
-          <div
-            className={cn(
-              "flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground",
-              density === "compact" ? "mt-0.5" : "mt-1",
-            )}
-          >
-            {targetLocale ? (
-              <Text tagName="span" font="mono" size="inherit">
-                {targetLocale}
-              </Text>
-            ) : null}
-            {modelId ? (
-              <Tooltip>
-                <TooltipTrigger render={<Box tagName="span" />}>
-                  {intl.formatMessage(messages.translationModel, {
-                    model: formatModelName(modelId),
-                  })}
-                </TooltipTrigger>
-                <TooltipContent>{modelId}</TooltipContent>
-              </Tooltip>
-            ) : null}
-            {organizationSlug && projectId && jobId ? (
-              <Link
-                className={linkClassName}
-                href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`}
-              >
-                {intl.formatMessage(messages.viewJob)}
-              </Link>
-            ) : null}
-            {apiKeyText ? (
-              item.actor.credentialId && onActorFilter ? (
-                <button
-                  type="button"
-                  className={linkClassName}
-                  onClick={() => onActorFilter(`api_key:${item.actor.credentialId}`)}
-                  aria-label={intl.formatMessage(messages.filterByApiKey, { name: keyLabel })}
-                >
-                  {apiKeyText}
-                </button>
-              ) : (
-                <Text tagName="span" size="inherit">
-                  {apiKeyText}
-                </Text>
-              )
-            ) : null}
-            {organizationSlug && item.actor.credentialId ? (
-              <Link className={linkClassName} href={`/org/${organizationSlug}/settings/api-keys`}>
-                {intl.formatMessage(messages.viewApiKeys)}
-              </Link>
-            ) : null}
-            <button
-              type="button"
-              className="inline-flex items-center gap-1 hover:text-foreground"
-              aria-expanded={detailsOpen}
-              aria-controls={detailsId}
-              onClick={() => setDetailsOpen((open) => !open)}
+            <Box
+              tagName="span"
+              flexSize="fixed"
+              paddingTop="0.25u"
+              textSize="xsmall"
+              textTone="subtle"
             >
-              <CaretRightIcon
-                size={10}
-                weight="bold"
-                aria-hidden="true"
-                className={cn("transition-transform", detailsOpen && "rotate-90")}
-              />
-              {intl.formatMessage(messages.showDetails)}
-            </button>
-          </div>
+              <RelativeTime value={item.createdAt} now={now} />
+            </Box>
+          </Row>
+          <Box paddingTop={density === "compact" ? "0.25u" : "0.5u"}>
+            <Row
+              spacing="1.5u"
+              spacingY="0.5u"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+              textSize="xsmall"
+              textTone="subtle"
+            >
+              {targetLocale ? (
+                <Text tagName="span" font="mono" size="inherit">
+                  {targetLocale}
+                </Text>
+              ) : null}
+              {modelId ? (
+                <Tooltip>
+                  <TooltipTrigger render={<Box tagName="span" />}>
+                    {intl.formatMessage(messages.translationModel, {
+                      model: formatModelName(modelId),
+                    })}
+                  </TooltipTrigger>
+                  <TooltipContent>{modelId}</TooltipContent>
+                </Tooltip>
+              ) : null}
+              {organizationSlug && projectId && jobId ? (
+                <Link
+                  className={linkClassName}
+                  href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`}
+                >
+                  {intl.formatMessage(messages.viewJob)}
+                </Link>
+              ) : null}
+              {apiKeyText ? (
+                item.actor.credentialId && onActorFilter ? (
+                  <button
+                    type="button"
+                    className={linkClassName}
+                    onClick={() => onActorFilter(`api_key:${item.actor.credentialId}`)}
+                    aria-label={intl.formatMessage(messages.filterByApiKey, { name: keyLabel })}
+                  >
+                    {apiKeyText}
+                  </button>
+                ) : (
+                  <Text tagName="span" size="inherit">
+                    {apiKeyText}
+                  </Text>
+                )
+              ) : null}
+              {organizationSlug && item.actor.credentialId ? (
+                <Link className={linkClassName} href={`/org/${organizationSlug}/settings/api-keys`}>
+                  {intl.formatMessage(messages.viewApiKeys)}
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 hover:text-foreground"
+                aria-expanded={detailsOpen}
+                aria-controls={detailsId}
+                onClick={() => setDetailsOpen((open) => !open)}
+              >
+                <CaretRightIcon
+                  size={10}
+                  weight="bold"
+                  aria-hidden="true"
+                  className={cn("transition-transform", detailsOpen && "rotate-90")}
+                />
+                {intl.formatMessage(messages.showDetails)}
+              </button>
+            </Row>
+          </Box>
           {detailsOpen ? (
             <dl
               id={detailsId}
@@ -569,7 +587,7 @@ function ActivityLogRow({
             </dl>
           ) : null}
         </Box>
-      </div>
+      </Box>
     </ListItem>
   );
 }
@@ -609,9 +627,5 @@ export function ActivityLogList({
     return list;
   }
 
-  return (
-    <Card>
-      <CardContent className="p-0">{list}</CardContent>
-    </Card>
-  );
+  return <Card>{list}</Card>;
 }

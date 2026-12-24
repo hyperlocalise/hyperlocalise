@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { createElement } from "react";
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
@@ -21,7 +22,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/ui/copy-button";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
-import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type {
@@ -140,21 +140,16 @@ function ConceptTermRow({
     .filter((value): value is string => Boolean(value));
 
   return (
-    <div className="flex min-h-9 items-center gap-2 rounded-lg bg-input/30 px-2.5 py-1.5">
+    <Box display="flex" alignY="start" spacing="1u" paddingY="0.5u">
       <Badge variant="outline" size="sm">
         {canonicalizeLocale(term.locale) ?? term.locale}
       </Badge>
-      <Box
-        display="flex"
-        minWidth="0"
-        flexSize="grow"
-        flexWrap="wrap"
-        alignY="center"
-        spacing="0.75u"
-      >
-        <p className="min-w-24 flex-1 break-words text-sm font-medium leading-tight text-foreground">
-          {term.text}
-        </p>
+      <Box display="flex" minWidth="0" flexSize="grow" flexWrap="wrap" alignY="center" spacing="1u">
+        <Column minWidth="6rem" alignY="center">
+          <Text size="small" weight="medium" lineHeight="snug" breakBehavior="word" tone="content">
+            {term.text}
+          </Text>
+        </Column>
         <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
           {showUntranslatableBadge ? (
             <UntranslatableBadge intl={intl} />
@@ -165,22 +160,20 @@ function ConceptTermRow({
             </Badge>
           )}
           {metadata.map((value) => (
-            <span
-              key={value}
-              className="rounded-md bg-background/20 px-1.5 py-0.5 text-xs text-muted-foreground"
-            >
+            <Text tagName="span" key={value} size="xsmall" tone="subtle">
               {value}
-            </span>
+            </Text>
           ))}
         </Row>
       </Box>
       <CopyButton
         value={term.text}
         label={intl.formatMessage(contentEditorIntelligencePanelMessages.copyGlossaryTerm)}
+        variant="quiet"
         size="icon-xs"
         disabled={!term.text.trim()}
       />
-    </div>
+    </Box>
   );
 }
 
@@ -194,14 +187,7 @@ function CollapsedTermRow({
   const intl = useIntl();
   const status = termStatus(term, intl);
   return (
-    <Box
-      display="flex"
-      alignY="center"
-      alignX="spaceBetween"
-      spacing="1.5u"
-      paddingX="1.5u"
-      paddingY="0.75u"
-    >
+    <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1.5u" paddingY="0.25u">
       <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium" tone="content">
         {term.text}
       </Text>
@@ -259,12 +245,10 @@ function resolveConceptDisplayTerms(concept: ContentEditorGlossaryConcept) {
 
 export function ContentEditorGlossaryConceptCard({
   concept,
-  teamName,
   expanded,
   onToggle,
 }: {
   concept: ContentEditorGlossaryConcept;
-  teamName?: string;
   expanded: boolean;
   onToggle: () => void;
 }) {
@@ -273,10 +257,10 @@ export function ContentEditorGlossaryConceptCard({
     resolveConceptDisplayTerms(concept);
 
   return (
-    <Box tagName="article" overflow="hidden" borderRadius="panel" background="faint">
+    <Box tagName="article" borderRadius="medium" background="faint" padding="1.5u">
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-3 px-3 py-(--editor-item-py-tight) text-start transition-colors hover:bg-background/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        className="flex w-full items-center justify-between min-h-7 gap-3 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-ring"
         aria-expanded={expanded}
         aria-controls={contentId}
         onClick={onToggle}
@@ -290,21 +274,12 @@ export function ContentEditorGlossaryConceptCard({
           width="auto"
           minWidth="0"
         >
-          <Title tagName="span" size="xsmall" tone="content" lineClamp={1}>
+          <Title tagName="span" typographyRole="group-title" tone="content" breakBehavior="word">
             {concept.primaryTerm}
           </Title>
-          <Badge variant="secondary" weight="regular" maxWidth="full">
-            <Text tagName="span" lineClamp={1} size="inherit">
-              {concept.glossaryName}
-            </Text>
-          </Badge>
-          {teamName ? (
-            <Badge variant="outline" weight="regular" maxWidth="full">
-              <Text tagName="span" lineClamp={1} size="inherit">
-                {teamName}
-              </Text>
-            </Badge>
-          ) : null}
+          <Text tagName="span" lineClamp={1} size="small" tone="subtle">
+            {concept.glossaryName}
+          </Text>
         </Row>
         {createElement(expanded ? CaretUpIcon : CaretDownIcon, {
           className: "size-4 shrink-0 text-muted-foreground",
@@ -313,13 +288,7 @@ export function ContentEditorGlossaryConceptCard({
       </button>
 
       {!expanded ? (
-        <Box
-          paddingX="1.5u"
-          paddingBottom="1u"
-          display="flex"
-          flexDirection="column"
-          spacing="0.5u"
-        >
+        <Box display="flex" flexDirection="column" spacing="0.5u">
           {collapsedTerms.map((term) => (
             <CollapsedTermRow
               key={term.id}
@@ -330,9 +299,9 @@ export function ContentEditorGlossaryConceptCard({
         </Box>
       ) : null}
 
-      <div id={contentId} className={cn("px-3 pb-2.5", !expanded && "hidden")}>
+      <Box id={contentId} display={expanded ? "block" : "none"}>
         {concept.definition || concept.subject ? (
-          <div className="mb-2 rounded-lg bg-input/20 px-2.5 py-2">
+          <Box paddingTop="0.25u" paddingBottom="1u">
             {concept.definition ? (
               <Text size="small" lineHeight="relaxed" tone="content">
                 {concept.definition}
@@ -343,7 +312,7 @@ export function ContentEditorGlossaryConceptCard({
                 {concept.subject}
               </Box>
             ) : null}
-          </div>
+          </Box>
         ) : null}
 
         <Rows spacing="1u">
@@ -364,26 +333,28 @@ export function ContentEditorGlossaryConceptCard({
             </Rows>
           ) : null}
         </Rows>
-      </div>
+      </Box>
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 pt-1">
-        {concept.glossaryUrl?.startsWith("/org/") ? (
-          <Link
-            href={concept.glossaryUrl}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <FormattedMessage {...contentEditorIntelligencePanelMessages.openGlossary} />
-          </Link>
-        ) : null}
-        {concept.conceptUrl?.startsWith("/org/") ? (
-          <Link
-            href={concept.conceptUrl}
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <FormattedMessage {...contentEditorIntelligencePanelMessages.openConcept} />
-          </Link>
-        ) : null}
-      </div>
+      <Box paddingTop="0.5u">
+        <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+          {concept.glossaryUrl?.startsWith("/org/") ? (
+            <Link
+              href={concept.glossaryUrl}
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <FormattedMessage {...contentEditorIntelligencePanelMessages.openGlossary} />
+            </Link>
+          ) : null}
+          {concept.conceptUrl?.startsWith("/org/") ? (
+            <Link
+              href={concept.conceptUrl}
+              className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <FormattedMessage {...contentEditorIntelligencePanelMessages.openConcept} />
+            </Link>
+          ) : null}
+        </Row>
+      </Box>
     </Box>
   );
 }

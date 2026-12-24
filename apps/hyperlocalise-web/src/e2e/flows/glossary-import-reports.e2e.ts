@@ -169,6 +169,7 @@ function allTerms(concepts: InterchangeConcept[]) {
 describe("glossary import reports: HL-1397 reports, history and replace backups", () => {
   useE2eBrowser();
 
+  // @journey term.import.report
   it(
     "HL-1397: starts with an empty history, lists only this glossary's runs and reopens a completed Replace all by filename",
     async () => {
@@ -237,6 +238,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.replace
   it(
     "HL-1397: the replace backup holds the original term and not the replacement, and a later export holds the reverse",
     async () => {
@@ -280,6 +282,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.export
   it(
     "HL-1397: after a history reload, the export report's download matches that run",
     async () => {
@@ -319,6 +322,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.replace
   it(
     "HL-1397: a Replace all with an invalid row cannot be imported, names the offending input after a reload, and keeps the data; a Merge completes and skips the row",
     async () => {
@@ -385,6 +389,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.report
   it(
     "HL-1397: retrying a failed history load and a failed backup download works and enqueues no new run",
     async () => {

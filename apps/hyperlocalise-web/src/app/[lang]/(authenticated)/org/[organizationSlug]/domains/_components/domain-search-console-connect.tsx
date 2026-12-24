@@ -86,7 +86,14 @@ export function DomainSearchConsoleConnect({
   }
 
   return (
-    <div className="grid w-full max-w-md justify-items-center gap-3">
+    <Box
+      display="flex"
+      flexDirection="column"
+      alignY="center"
+      width="full"
+      maxWidth="step"
+      spacing="1.5u"
+    >
       {canManageConnection ? (
         statusQuery.isLoading || accessTokenLoading ? (
           <Spinner />
@@ -115,6 +122,6 @@ export function DomainSearchConsoleConnect({
       >
         <FormattedMessage {...messages.manageCta} />
       </Button>
-    </div>
+    </Box>
   );
 }

@@ -21,6 +21,7 @@ import {
   type QaFindingFocus,
 } from "@/components/qa/qa-filters-store";
 import type { QaFindingFilterKey } from "@/components/qa/qa-filter";
+import { QaSearchStore } from "@/components/qa/qa-search-store";
 
 export type QaWorkspaceFindingFocus = QaFindingFocus & {
   projectId?: string;
@@ -28,6 +29,7 @@ export type QaWorkspaceFindingFocus = QaFindingFocus & {
 
 export class QaWorkspaceUiStore {
   readonly organizationSlug: string;
+  readonly search = new QaSearchStore();
   locale = QA_FILTER_ALL;
   checkType = QA_FILTER_ALL;
   severity = QA_FILTER_ALL;
@@ -41,7 +43,7 @@ export class QaWorkspaceUiStore {
   }
 
   get isFiltered() {
-    return hasQaFindingFilters(this) || this.projectId !== QA_FILTER_ALL;
+    return hasQaFindingFilters(this) || this.projectId !== QA_FILTER_ALL || this.search.text !== "";
   }
 
   setLocale(locale: string) {
@@ -85,5 +87,6 @@ export class QaWorkspaceUiStore {
     this.severity = empty.severity;
     this.status = empty.status;
     this.projectId = QA_FILTER_ALL;
+    this.search.clear();
   }
 }

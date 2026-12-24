@@ -67,7 +67,7 @@ export function QaExportMenu({
       ) : null}
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<Button type="button" size="xs" variant="ghost" pending={isExporting} />}
+          render={<Button type="button" size="sm" variant="outline" pending={isExporting} />}
         >
           <DownloadSimpleIcon data-icon="inline-start" />
           {label}

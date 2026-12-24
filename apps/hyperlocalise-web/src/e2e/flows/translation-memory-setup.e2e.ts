@@ -354,6 +354,7 @@ async function expectOffered(
 describe("setting up a translation memory", () => {
   useE2eBrowser();
 
+  // @journey tm.create
   it(
     "HL-1756: creates an empty memory with a name and description, and lists it after a reload",
     async () => {
@@ -408,6 +409,7 @@ describe("setting up a translation memory", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.create
   it(
     "HL-1756: creates a memory from a file, names it after the file, and opens the import report",
     async () => {
@@ -441,6 +443,7 @@ describe("setting up a translation memory", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.create.refused
   it(
     "HL-1756: creates nothing for a blank name or a file of the wrong type, until both are right",
     async () => {
@@ -508,6 +511,7 @@ describe("setting up a translation memory", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.assign
   it(
     "HL-1756: gives matches to an attached project only, and keeps its translations when detached",
     async () => {
@@ -568,6 +572,7 @@ describe("setting up a translation memory", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.assign
   it(
     "HL-1756: never offers a project that is already attached, and offers it again once removed",
     async () => {
@@ -595,6 +600,7 @@ describe("setting up a translation memory", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.assign.failed
   it(
     "HL-1756: shows an error when attaching or detaching fails, changes nothing, and can be retried",
     async () => {

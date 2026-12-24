@@ -21,6 +21,7 @@ export type QaWorkspaceProjectSummary = {
   cadence: WorkspaceQaReportRow["cadence"];
   errors: number;
   warnings: number;
+  segments: number;
 };
 
 export type QaWorkspaceBreakdownRow = { value: string; findings: number };
@@ -113,6 +114,7 @@ export function summarizeWorkspaceQa(reports: WorkspaceQaReportRow[]): QaWorkspa
       cadence: row.cadence,
       errors: report?.errorCount ?? 0,
       warnings: report?.warningCount ?? 0,
+      segments: report?.segmentCount ?? 0,
     };
   });
 

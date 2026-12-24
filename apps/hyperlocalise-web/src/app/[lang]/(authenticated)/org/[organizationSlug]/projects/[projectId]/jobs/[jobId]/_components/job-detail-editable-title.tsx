@@ -13,14 +13,14 @@
  * Version 2.0 or later.
  */
 import { useEffect, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyH1 } from "@/components/ui/typography";
+import { Title } from "@/components/ui/typography";
 
 import { jobDetailEditableTitleMessages as messages } from "./job-detail-editable-title.messages";
-import { JOB_TITLE_CLASS } from "./job-detail-view";
 
 export function JobDetailEditableTitle({
   title,
@@ -42,7 +42,11 @@ export function JobDetailEditableTitle({
   }, [title]);
 
   if (!editable || !onSave) {
-    return <TypographyH1 className={JOB_TITLE_CLASS}>{title}</TypographyH1>;
+    return (
+      <Title tagName="h1" typographyRole="page-title" breakBehavior="word">
+        {title}
+      </Title>
+    );
   }
 
   const commit = async () => {
@@ -76,6 +80,7 @@ export function JobDetailEditableTitle({
         void commit();
       }}
       onKeyDown={(event) => {
+        if (isComposing(event)) return;
         if (event.key === "Enter" && !event.shiftKey) {
           event.preventDefault();
           event.currentTarget.blur();
@@ -90,7 +95,7 @@ export function JobDetailEditableTitle({
       aria-label={intl.formatMessage(messages.titleAriaLabel)}
       rows={1}
       variant="title"
-      titleSize="xl"
+      titleSize="lg"
     />
   );
 }

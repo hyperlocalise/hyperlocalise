@@ -115,3 +115,52 @@ func TestDictionaryWordValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestArchivedDictionaryWordsAreReadOnly(t *testing.T) {
+	api, scope := dictionaryTestAPI(t, "admin")
+	publisher := &recordingActivityLogPublisher{}
+	api.activityLog = publisher
+	id := scope.MustDictionary(t, "", "Brand names")
+	wordID := scope.MustDictionaryWord(t, id, "en-US", "AuthKit")
+	path := scope.OrgPath("/dictionaries/" + id)
+	archived := dictionaryRequest(api, scope, "PATCH", path, `{"status":"archived"}`)
+	require.Equal(t, 200, archived.Code, archived.Body.String())
+	before := len(publisher.recorded())
+
+	for _, tc := range []struct{ method, path, body string }{
+		{"POST", "/words", `{"locale":"en-US","word":"Iris"}`},
+		{"PATCH", "/words/" + wordID, `{"matchCase":true}`},
+		{"DELETE", "/words/" + wordID, ""},
+		{"POST", "/words/import", `{"locale":"en-US","content":"Iris"}`},
+		{"POST", "/words/bulk", `{"action":"delete","wordIds":["` + wordID + `"]}`},
+		{"POST", "/words/bulk", `{"action":"move","locale":"fr-FR","wordIds":["` + wordID + `"]}`},
+	} {
+		rec := dictionaryRequest(api, scope, tc.method, path+tc.path, tc.body)
+		require.Equal(t, 409, rec.Code, "%s %s: %s", tc.method, tc.path, rec.Body.String())
+		require.Contains(t, rec.Body.String(), `"error":"dictionary_archived"`)
+	}
+	require.Len(t, publisher.recorded(), before)
+
+	restored := dictionaryRequest(api, scope, "PATCH", path, `{"status":"active"}`)
+	require.Equal(t, 200, restored.Code, restored.Body.String())
+	require.Equal(t, 201, dictionaryRequest(api, scope, "POST", path+"/words", `{"locale":"en-US","word":"Iris"}`).Code)
+}
+
+func TestDictionaryWordRefusalsSayWhy(t *testing.T) {
+	api, scope := dictionaryTestAPI(t, "admin")
+	id := scope.MustDictionary(t, "", "Brand names")
+	path := scope.OrgPath("/dictionaries/" + id + "/words")
+
+	long := dictionaryRequest(api, scope, "POST", path, `{"locale":"en-US","word":"`+strings.Repeat("a", 65)+`"}`)
+	require.Equal(t, 400, long.Code)
+	require.Contains(t, long.Body.String(), "up to 64 characters")
+	symbol := dictionaryRequest(api, scope, "POST", path, `{"locale":"en-US","word":"C++"}`)
+	require.Equal(t, 400, symbol.Code)
+	require.Contains(t, symbol.Body.String(), "can only have letters")
+
+	_, err := scope.Pool.Exec(t.Context(), `insert into spellcheck_word_library_words (library_id,locale,word,word_normalized) select $1,'en-US','word'||n,'word'||n from generate_series(1,$2::int) n`, id, dictionaryMaxWords)
+	require.NoError(t, err)
+	full := dictionaryRequest(api, scope, "POST", path, `{"locale":"en-US","word":"Iris"}`)
+	require.Equal(t, 400, full.Code)
+	require.Contains(t, full.Body.String(), `"error":"dictionary_full"`)
+}

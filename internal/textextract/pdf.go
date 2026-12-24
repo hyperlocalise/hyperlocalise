@@ -106,12 +106,12 @@ func (e *pdfEngine) extract(ctx context.Context, data []byte, maxPages int) (tex
 		return "", 0, false, ErrEncrypted
 	}
 	if err != nil {
-		return "", 0, false, fmt.Errorf("%w: %v", ErrMalformed, err)
+		return "", 0, false, fmt.Errorf("%w: %w", ErrMalformed, err)
 	}
 	defer func() { _, _ = instance.FPDF_CloseDocument(&requests.FPDF_CloseDocument{Document: doc.Document}) }()
 	count, err := instance.FPDF_GetPageCount(&requests.FPDF_GetPageCount{Document: doc.Document})
 	if err != nil {
-		return "", 0, false, fmt.Errorf("%w: %v", ErrMalformed, err)
+		return "", 0, false, fmt.Errorf("%w: %w", ErrMalformed, err)
 	}
 	pages = count.PageCount
 	if pages > maxPages {
@@ -121,7 +121,7 @@ func (e *pdfEngine) extract(ctx context.Context, data []byte, maxPages int) (tex
 	for i := range pages {
 		page, err := instance.GetPageText(&requests.GetPageText{Page: requests.Page{ByIndex: &requests.PageByIndex{Document: doc.Document, Index: i}}})
 		if err != nil {
-			return "", pages, false, fmt.Errorf("%w: page %d: %v", ErrMalformed, i+1, err)
+			return "", pages, false, fmt.Errorf("%w: page %d: %w", ErrMalformed, i+1, err)
 		}
 		if pageLacksMeaningfulText(page.Text) {
 			scanned = true

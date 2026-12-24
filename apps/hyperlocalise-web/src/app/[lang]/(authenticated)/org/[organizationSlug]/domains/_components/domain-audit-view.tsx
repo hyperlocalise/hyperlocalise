@@ -11,7 +11,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
@@ -20,11 +20,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Box } from "@/components/ui/layout/box";
+import { Grid, type GridTemplate } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { List, ListItem } from "@/components/ui/list";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import {
   LOCALISATION_DEEP_AUDIT_DEFAULT_PAGE_LIMIT,
@@ -95,12 +96,13 @@ function Metric({ label, value }: { label: MessageDescriptor; value: string }) {
 }
 
 function RunProgress({ run }: { run: LocalisationDeepAuditRunListItem }) {
+  const labelId = useId();
   const discovered = Math.max(run.pagesDiscovered, run.pagesRendered);
   const percent = discovered > 0 ? Math.round((run.pagesRendered / discovered) * 100) : 0;
   return (
     <Box display="grid" spacing="1u">
-      <Progress value={run.status === "scoring" ? 100 : percent} />
-      <TypographyP size="small" tone="subtle">
+      <Progress value={run.status === "scoring" ? 100 : percent} aria-labelledby={labelId} />
+      <TypographyP id={labelId} size="small" tone="subtle">
         <FormattedMessage
           {...messages.progress}
           values={{ rendered: run.pagesRendered, discovered }}
@@ -110,14 +112,17 @@ function RunProgress({ run }: { run: LocalisationDeepAuditRunListItem }) {
   );
 }
 
+/** The score, six dimensions and the page count on one line. */
+const METRIC_COLUMNS: GridTemplate = ["1fr", "1fr", "1fr", "1fr", "1fr", "1fr", "1fr", "1fr"];
+
 function RunSummary({ run }: { run: LocalisationDeepAuditRunListItem }) {
   const intl = useIntl();
   const format = (value: number | null | undefined) =>
     value == null ? "–" : intl.formatNumber(value);
   return (
-    <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-      <CardContent className="grid gap-4 p-4">
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
+    <Card size="sm">
+      <CardContent spacing="2u">
+        <Grid columns={{ base: 2, small: 4, large: METRIC_COLUMNS }} spacing="2u">
           <Metric label={messages.scoreLabel} value={format(run.score)} />
           {DIMENSIONS.map((dimension) => (
             <Metric
@@ -127,7 +132,7 @@ function RunSummary({ run }: { run: LocalisationDeepAuditRunListItem }) {
             />
           ))}
           <Metric label={messages.pagesLabel} value={format(run.pagesRendered)} />
-        </div>
+        </Grid>
         <Box display="grid" spacing="0.5u">
           <TypographyP size="small" weight="medium">
             <FormattedMessage {...messages.diffTitle} />
@@ -155,11 +160,11 @@ function RunHistory({
   onSelect: (id: string) => void;
 }) {
   return (
-    <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-      <CardContent className="grid gap-2 p-4">
-        <TypographyH2 className="text-base">
+    <Card size="sm">
+      <CardContent spacing="1u">
+        <Title tagName="h2" typographyRole="card-title">
           <FormattedMessage {...messages.runsTitle} />
-        </TypographyH2>
+        </Title>
         <List variant="divided" density="compact">
           {runs.map((run) => (
             <ListItem key={run.id}>
@@ -274,7 +279,7 @@ export function DomainAuditView({
   ) : null;
 
   return (
-    <Box display="grid" spacing="2.5u">
+    <Box display="grid" spacing="3u">
       <Row
         spacing="1.5u"
         alignX="spaceBetween"
@@ -283,10 +288,10 @@ export function DomainAuditView({
         constrainChildren={false}
         width="auto"
       >
-        <div className="grid max-w-2xl gap-1">
-          <TypographyH2 className="text-lg">
+        <Box display="grid" maxWidth="article" spacing="0.5u">
+          <Title tagName="h2" typographyRole="section-title">
             <FormattedMessage {...messages.title} />
-          </TypographyH2>
+          </Title>
           <TypographyP size="small" tone="subtle">
             <FormattedMessage
               {...messages.intro}
@@ -295,13 +300,13 @@ export function DomainAuditView({
               }}
             />
           </TypographyP>
-        </div>
+        </Box>
         {runs.length > 0 ? runButton : null}
       </Row>
 
       {inFlight ? (
-        <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-          <CardContent className="grid gap-3 p-4">
+        <Card size="sm">
+          <CardContent spacing="1.5u">
             <Row
               spacing="1.5u"
               alignX="spaceBetween"
@@ -328,8 +333,8 @@ export function DomainAuditView({
       ) : null}
 
       {latest?.status === "failed" || latest?.status === "cancelled" ? (
-        <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-          <CardContent className="grid gap-1 p-4">
+        <Card size="sm">
+          <CardContent spacing="0.5u">
             <TypographyP size="small" weight="medium">
               <FormattedMessage {...messages.failedTitle} />
             </TypographyP>

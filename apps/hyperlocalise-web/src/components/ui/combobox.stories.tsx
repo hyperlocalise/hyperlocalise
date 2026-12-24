@@ -26,6 +26,7 @@ import {
   ComboboxList,
   ComboboxValue,
 } from "./combobox";
+import { Box } from "./layout/box";
 
 type Locale = { code: string; name: string };
 const LOCALES: Locale[] = [
@@ -57,34 +58,69 @@ function LocaleOptions() {
   );
 }
 
-function MultipleLocales() {
-  const [value, setValue] = useState<Locale[]>(LOCALES.slice(0, 2));
+function MultipleLocales({
+  options = LOCALES,
+  initial = LOCALES.slice(0, 2),
+  maxHeight,
+}: {
+  options?: Locale[];
+  initial?: Locale[];
+  maxHeight?: "small";
+}) {
+  const [value, setValue] = useState<Locale[]>(initial);
   return (
-    <Combobox {...ITEM_PROPS} multiple value={value} onValueChange={setValue}>
-      <ComboboxChips className="w-96">
-        <ComboboxValue>
-          {value.map((locale) => (
-            <ComboboxChip key={locale.code} value={locale} removeLabel={`Remove ${locale.name}`}>
-              {locale.name}
-            </ComboboxChip>
-          ))}
-        </ComboboxValue>
-        <ComboboxChipsInput aria-label="Target locales" />
-      </ComboboxChips>
-      <LocaleOptions />
-    </Combobox>
+    <Box maxWidth="step">
+      <Combobox {...ITEM_PROPS} items={options} multiple value={value} onValueChange={setValue}>
+        <ComboboxChips maxHeight={maxHeight}>
+          <ComboboxValue>
+            {value.map((locale) => (
+              <ComboboxChip key={locale.code} value={locale} removeLabel={`Remove ${locale.name}`}>
+                {locale.name}
+              </ComboboxChip>
+            ))}
+          </ComboboxValue>
+          <ComboboxChipsInput aria-label="Target locales" />
+        </ComboboxChips>
+        <LocaleOptions />
+      </Combobox>
+    </Box>
   );
 }
 
-const meta = { title: "UI/Combobox" } satisfies Meta;
+const meta = {
+  title: "UI/Combobox",
+  component: Combobox,
+  tags: ["autodocs"],
+  args: { ...ITEM_PROPS, disabled: false },
+  argTypes: {
+    items: { control: false },
+    itemToValue: { control: false },
+    itemToLabel: { control: false },
+    itemToKeywords: { control: false },
+    multiple: { control: false },
+    value: { control: false },
+    defaultValue: { control: false },
+    children: { control: false },
+  },
+} satisfies Meta<typeof Combobox<Locale>>;
+
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Single: Story = {
-  render: () => (
-    <div className="w-96 p-6">
-      <Combobox {...ITEM_PROPS} defaultValue={LOCALES[0]}>
-        <ComboboxInput aria-label="Source locale" showClear clearLabel="Clear" className="w-full" />
+/**
+ * One value from a list that is long enough to search. `itemToKeywords` finds an item by more than
+ * its name, such as a locale by its code.
+ */
+export const Default: Story = {
+  render: ({ disabled }) => (
+    <div className="w-96">
+      <Combobox {...ITEM_PROPS} disabled={disabled} defaultValue={LOCALES[0]}>
+        <ComboboxInput
+          aria-label="Source locale"
+          disabled={disabled}
+          showClear
+          clearLabel="Clear"
+        />
         <LocaleOptions />
       </Combobox>
     </div>
@@ -104,15 +140,16 @@ export const Single: Story = {
   },
 };
 
-export const InvalidAndDisabled: Story = {
+/** Not valid, and disabled. Set `disabled` on both the `Combobox` and its input. */
+export const States: Story = {
   render: () => (
-    <div className="flex w-96 flex-col gap-4 p-6">
+    <div className="flex w-96 flex-col gap-4">
       <Combobox {...ITEM_PROPS} defaultValue={LOCALES[0]}>
-        <ComboboxInput aria-invalid aria-label="Invalid locale" className="w-full" />
+        <ComboboxInput aria-invalid aria-label="Invalid locale" />
         <LocaleOptions />
       </Combobox>
       <Combobox {...ITEM_PROPS} defaultValue={LOCALES[0]} disabled>
-        <ComboboxInput aria-label="Disabled locale" disabled className="w-full" />
+        <ComboboxInput aria-label="Disabled locale" disabled />
         <LocaleOptions />
       </Combobox>
     </div>
@@ -123,12 +160,9 @@ export const InvalidAndDisabled: Story = {
   },
 };
 
+/** Several values, shown as chips. Each chip needs a `removeLabel` that says what it removes. */
 export const Multiple: Story = {
-  render: () => (
-    <div className="p-6">
-      <MultipleLocales />
-    </div>
-  ),
+  render: () => <MultipleLocales />,
   play: async ({ canvas, canvasElement, userEvent }) => {
     const page = within(canvasElement.ownerDocument.body);
     const input = canvas.getByRole("combobox", { name: "Target locales" });
@@ -144,5 +178,29 @@ export const Multiple: Story = {
       "aria-selected",
       "true",
     );
+  },
+};
+
+const MANY_LOCALES: Locale[] = [
+  ...LOCALES,
+  { code: "es-ES", name: "Spanish (Spain)" },
+  { code: "es-MX", name: "Spanish (Mexico)" },
+  { code: "it-IT", name: "Italian (Italy)" },
+  { code: "ko-KR", name: "Korean (South Korea)" },
+  { code: "nl-NL", name: "Dutch (Netherlands)" },
+  { code: "pl-PL", name: "Polish (Poland)" },
+  { code: "sv-SE", name: "Swedish (Sweden)" },
+  { code: "th-TH", name: "Thai (Thailand)" },
+  { code: "tr-TR", name: "Turkish (Türkiye)" },
+  { code: "uk-UA", name: "Ukrainian (Ukraine)" },
+];
+
+/** Many values, in a dialog or a filter bar where the field must stay small. The chips scroll. */
+export const ManyValues: Story = {
+  render: () => <MultipleLocales options={MANY_LOCALES} initial={MANY_LOCALES} maxHeight="small" />,
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole("combobox", { name: "Target locales" });
+    const chips = input.closest('[data-slot="combobox-chips"]')!;
+    await expect(chips.clientHeight).toBeLessThan(chips.scrollHeight);
   },
 };

@@ -81,7 +81,7 @@ func (api *glossaryAPI) loadGlossaryExportDocument(ctx context.Context, g glossa
 	if len(ids) == 0 {
 		return concepts, nil
 	}
-	termRows, err := api.pool.Query(ctx, `select t.id, t.concept_id, coalesce(t.locale,''), coalesce(t.term,''), coalesce(t.description,''), coalesce(t.note,''), coalesce(t.part_of_speech,''), t.gender, t.term_type, t.url, t.lemma, coalesce(t.status,'draft'), t.case_sensitive, t.forbidden, coalesce(t.provenance,'manual'), coalesce(t.review_status,'proposed'), t.created_at, t.updated_at from glossary_terms t where t.glossary_id=$1 and t.concept_id = any($2) and t.archived_at is null order by t.locale, t.term`, g.ID, ids)
+	termRows, err := api.pool.Query(ctx, `select t.id, t.concept_id, coalesce(t.locale,''), coalesce(t.term,''), coalesce(t.description,''), coalesce(t.note,''), coalesce(t.part_of_speech,''), t.gender, t.term_type, t.url, t.lemma, coalesce(t.status,'draft'), t.case_sensitive, t.forbidden, coalesce(t.provenance,'manual'), coalesce(t.review_status,'proposed'), t.created_at, t.updated_at from glossary_terms t where t.glossary_id=$1 and t.concept_id = any($2) and t.archived_at is null and ($3::text[] is null or t.locale=any($3)) order by t.locale, t.term`, g.ID, ids, g.readLocales)
 	if err != nil {
 		return nil, err
 	}

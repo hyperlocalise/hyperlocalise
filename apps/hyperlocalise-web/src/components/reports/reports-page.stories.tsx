@@ -145,6 +145,29 @@ export const CostEstimate: Story = {
   },
 };
 
+/** go-svc is too busy to search tasks: the box says so instead of showing an empty list. */
+export const TaskSearchFailed: Story = {
+  parameters: {
+    ...CostEstimate.parameters,
+    msw: { handlers: createReportsMswHandlers({ tasksBusy: true }) },
+  },
+  play: async ({ canvas }) => {
+    // Searching and looking up the chosen tasks are two requests: wait for both to fail.
+    await expect(
+      await canvas.findAllByRole("button", { name: "Remove Unknown task" }),
+    ).toHaveLength(2);
+    await expect(await canvas.findByText("Tasks could not be loaded.")).toBeInTheDocument();
+    // The button can be reached from the box, and gives focus back to it.
+    const box = canvas.getByRole("combobox", { name: "Tasks" });
+    await userEvent.click(box);
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(box).toHaveFocus();
+    await expect(await canvas.findByText("Tasks could not be loaded.")).toBeInTheDocument();
+  },
+};
+
 export const ManageRates: Story = {
   parameters: CostEstimate.parameters,
   play: async ({ canvas, canvasElement }) => {

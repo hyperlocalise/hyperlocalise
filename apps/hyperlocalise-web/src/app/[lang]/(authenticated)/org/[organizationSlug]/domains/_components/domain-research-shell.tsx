@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PageHeader } from "@/components/ui/page-header";
 import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
@@ -40,13 +39,12 @@ import { linkedDomainsQueryKey } from "./use-linked-domains";
 
 import { AddDomainDialog } from "./add-domain-dialog";
 import { DomainResearchEmpty, DomainResearchMissingDomain } from "./domain-research-empty";
+import { DomainPageHeader } from "./domain-page-header";
 import { DomainStatusBadge } from "./domain-status-badge";
 import { domainResearchHref, resolveDomainResearch } from "./resolve-domain-research";
 import { liveDomainResearchQueryKey, useLiveDomainResearch } from "./use-live-domain-research";
 import { domainResearchSharedMessages as sharedMessages } from "./domain-research-shared.messages";
 import { domainResearchShellMessages as messages } from "./domain-research-shell.messages";
-
-import styles from "./domain-header.module.css";
 
 export function DomainResearchShell({
   organizationSlug,
@@ -151,14 +149,12 @@ export function DomainResearchShell({
   const showNoLocalesState = isVerified && domain.locales.length === 0 && needsResearch;
 
   return (
-    <PageShell spacing="2.5u">
-      <div className={styles.header}>
-        <PageHeader
-          titleVisibility="visible"
-          title={domain.domainKey}
-          badge={<DomainStatusBadge status={domain.status} />}
-        />
-      </div>
+    <PageShell spacing="3u" data-testid="page-domain">
+      <DomainPageHeader
+        titleVisibility="visible"
+        title={domain.domainKey}
+        badge={<DomainStatusBadge status={domain.status} />}
+      />
 
       {/* The deep audit covers every locale it finds, so the picker does not apply. */}
       {surface !== "audit" && locale ? (
@@ -228,16 +224,6 @@ export function DomainResearchShell({
         <DomainResearchContext value={context} key={`${linkedDomainId}-${locale.id}`}>
           {children}
         </DomainResearchContext>
-      ) : locale ? (
-        <DomainResearchEmpty
-          title={<FormattedMessage {...messages.localeEmptyTitle} />}
-          description={
-            <FormattedMessage
-              {...messages.localeEmptyDescription}
-              values={{ locale: locale.label }}
-            />
-          }
-        />
       ) : null}
 
       {canOpenEditLocales && linkedDomain ? (

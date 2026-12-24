@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { PageHeader } from "@/components/ui/page-header";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -24,25 +23,29 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text, TypographyP } from "@/components/ui/typography";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
+import { Text } from "@/components/ui/typography";
 import { linkedDomainToResearchDomain } from "@/lib/domains/research-prototype";
 import type { LinkedDomainPublic } from "@/lib/linked-domains/types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
-import { cn } from "@/lib/primitives/cn";
 
 import { PageShell } from "@/components/ui/page-shell";
 import { AddDomainDialog } from "./add-domain-dialog";
+import { DomainPageHeader } from "./domain-page-header";
 import { DomainResearchEmpty } from "./domain-research-empty";
 import { DomainStatusBadge } from "./domain-status-badge";
 import { domainsPageContentMessages as messages } from "./domains-page-content.messages";
 import { linkedDomainsQueryKey, useLinkedDomains } from "./use-linked-domains";
-
-import styles from "./domain-header.module.css";
-
-const LIST_GRID_CLASS =
-  "grid grid-cols-1 items-center gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_4rem_auto_auto]";
 
 export function DomainsPageContent({
   organizationSlug,
@@ -102,90 +105,71 @@ export function DomainsPageContent({
   ) : undefined;
 
   return (
-    <PageShell>
-      <div className={styles.header}>
-        <PageHeader
-          titleVisibility="visible"
-          title={<FormattedMessage {...messages.pageTitle} />}
-          actions={hasDomains ? addDomainAction : null}
-        />
-      </div>
+    <PageShell data-testid="page-domains">
+      <DomainPageHeader
+        titleVisibility="visible"
+        title={<FormattedMessage {...messages.pageTitle} />}
+        actions={hasDomains ? addDomainAction : null}
+      />
 
-      <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
-        {hasDomains ? (
-          <div
-            className={cn(
-              LIST_GRID_CLASS,
-              "hidden border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground md:grid",
-            )}
-          >
-            <Text tagName="span" size="inherit">
-              <FormattedMessage {...messages.columnDomain} />
-            </Text>
-            <Text tagName="span" size="inherit">
-              <FormattedMessage {...messages.columnLocales} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnScore} />
-            </Text>
-            <Text tagName="span" size="inherit" />
-            <Text tagName="span" size="inherit" />
-          </div>
-        ) : null}
-        {linkedDomainsQuery.isPending ? (
-          <TypographyP className="px-4 py-6" size="small" tone="subtle">
-            <FormattedMessage {...messages.loading} />
-          </TypographyP>
-        ) : !linkedDomains ? (
-          <TypographyP className="px-4 py-6" size="small" tone="subtle">
-            <FormattedMessage {...messages.loadError} />
-          </TypographyP>
-        ) : !hasDomains ? (
-          <Box padding="2u">
-            <DomainResearchEmpty
-              firstUse
-              title={<FormattedMessage {...messages.emptyTitle} />}
-              description={<FormattedMessage {...messages.emptyDescription} />}
-              action={addDomainAction}
-            />
-          </Box>
-        ) : (
-          <ul className="divide-y divide-border">
+      {hasDomains ? (
+        <Table
+          frame="card"
+          density="comfortable"
+          stackBelow="medium"
+          rowHover
+          aria-label={intl.formatMessage(messages.pageTitle)}
+        >
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnDomain} />
+              </TableHead>
+              <TableHead>
+                <FormattedMessage {...messages.columnLocales} />
+              </TableHead>
+              <TableHead numeric>
+                <FormattedMessage {...messages.columnScore} />
+              </TableHead>
+              <TableHead>
+                <FormattedMessage {...messages.columnStatus} />
+              </TableHead>
+              <TableHead hideLabel>
+                <FormattedMessage {...messages.columnActions} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {domains.map((domain) => (
-              <Box tagName="li" key={domain.id}>
-                <div
-                  className={cn(
-                    LIST_GRID_CLASS,
-                    "hover:bg-accent-muted focus-within:bg-accent-muted",
-                  )}
-                >
-                  <Box minWidth="0">
-                    <OrgNavLink
-                      href={buildDomainPath(organizationSlug, domain.id, "overview")}
-                      className="font-medium text-foreground underline-offset-4 hover:underline"
-                    >
-                      {domain.domainKey}
-                    </OrgNavLink>
-                  </Box>
-                  <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
+              <TableRow key={domain.id}>
+                <TableRowHeader overflow="anywhere">
+                  <OrgNavLink
+                    href={buildDomainPath(organizationSlug, domain.id, "overview")}
+                    className="font-medium text-foreground underline-offset-4 hover:underline"
+                  >
+                    {domain.domainKey}
+                  </OrgNavLink>
+                </TableRowHeader>
+                <TableCell label={<FormattedMessage {...messages.columnLocales} />}>
+                  <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                     {domain.locales.map((locale) => (
                       <Badge key={locale.id} variant="secondary">
                         {locale.label}
                       </Badge>
                     ))}
                   </Row>
-                  <Box
-                    tagName="span"
-                    textAlign="end"
-                    textNumeric="tabular"
-                    textSize="small"
-                    textTone="subtle"
-                    hideBelow="medium"
-                    display="block"
-                  >
-                    {domain.score ?? intl.formatMessage(messages.scoreUnavailable)}
-                  </Box>
+                </TableCell>
+                <TableCell
+                  numeric
+                  tone="subtle"
+                  label={<FormattedMessage {...messages.columnScore} />}
+                >
+                  {domain.score ?? intl.formatMessage(messages.scoreUnavailable)}
+                </TableCell>
+                <TableCell label={<FormattedMessage {...messages.columnStatus} />}>
                   <DomainStatusBadge status={domain.status} />
+                </TableCell>
+                <TableCell>
                   <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
                     {allowLinkDomains && domain.status === "verified" ? (
                       <Button
@@ -212,12 +196,37 @@ export function DomainsPageContent({
                       <FormattedMessage {...messages.openDomain} />
                     </Button>
                   </Row>
-                </div>
-              </Box>
+                </TableCell>
+              </TableRow>
             ))}
-          </ul>
-        )}
-      </Box>
+          </TableBody>
+        </Table>
+      ) : (
+        <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
+          {linkedDomainsQuery.isPending ? (
+            <Box paddingX="2u" paddingY="3u">
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.loading} />
+              </Text>
+            </Box>
+          ) : !linkedDomains ? (
+            <Box paddingX="2u" paddingY="3u">
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.loadError} />
+              </Text>
+            </Box>
+          ) : (
+            <Box padding="2u">
+              <DomainResearchEmpty
+                firstUse
+                title={<FormattedMessage {...messages.emptyTitle} />}
+                description={<FormattedMessage {...messages.emptyDescription} />}
+                action={addDomainAction}
+              />
+            </Box>
+          )}
+        </Box>
+      )}
 
       {allowLinkDomains ? (
         <AddDomainDialog

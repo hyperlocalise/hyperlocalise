@@ -133,7 +133,7 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
         tagName="p"
         display="flex"
         alignY="center"
-        spacing="0.75u"
+        spacing="1u"
         textSize="xsmall"
         textTone="subtle"
         paddingTop="0.5u"
@@ -149,7 +149,7 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
         tagName="p"
         display="flex"
         alignY="center"
-        spacing="0.75u"
+        spacing="1u"
         textSize="xsmall"
         textTone="subtle"
         paddingTop="0.5u"
@@ -172,36 +172,45 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
     (state.equalToSource ?? 0) +
     (state.keptApproved ?? 0);
   return (
-    <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-      <Text tagName="span" size="inherit">
-        <FormattedMessage {...messages.importedCount} values={{ count: state.imported }} />
-      </Text>
-      {state.unchanged ? (
-        <Text tagName="span" tone="subtle" size="inherit">
-          <FormattedMessage {...messages.unchangedCount} values={{ count: state.unchanged }} />
+    <Box paddingTop="0.5u">
+      <Row
+        tagName="p"
+        spacing="2u"
+        spacingY="0.5u"
+        wrap="wrap"
+        constrainChildren={false}
+        textSize="small"
+      >
+        <Text tagName="span" size="inherit">
+          <FormattedMessage {...messages.importedCount} values={{ count: state.imported }} />
         </Text>
-      ) : null}
-      {state.empty > 0 ? (
-        <Text tagName="span" tone="subtle" size="inherit">
-          <FormattedMessage {...messages.emptyCount} values={{ count: state.empty }} />
-        </Text>
-      ) : null}
-      {protectedCount > 0 ? (
-        <Text tagName="span" tone="subtle" size="inherit">
-          <FormattedMessage {...messages.protectedCount} values={{ count: protectedCount }} />
-        </Text>
-      ) : null}
-      {state.qaMustFix ? (
-        <Text tagName="span" tone="warn" size="inherit">
-          <FormattedMessage {...messages.qaMustFixCount} values={{ count: state.qaMustFix }} />
-        </Text>
-      ) : null}
-      {state.unmatched > 0 ? (
-        <Text tagName="span" tone="warn" size="inherit">
-          <FormattedMessage {...messages.unmatchedCount} values={{ count: state.unmatched }} />
-        </Text>
-      ) : null}
-    </p>
+        {state.unchanged ? (
+          <Text tagName="span" tone="subtle" size="inherit">
+            <FormattedMessage {...messages.unchangedCount} values={{ count: state.unchanged }} />
+          </Text>
+        ) : null}
+        {state.empty > 0 ? (
+          <Text tagName="span" tone="subtle" size="inherit">
+            <FormattedMessage {...messages.emptyCount} values={{ count: state.empty }} />
+          </Text>
+        ) : null}
+        {protectedCount > 0 ? (
+          <Text tagName="span" tone="subtle" size="inherit">
+            <FormattedMessage {...messages.protectedCount} values={{ count: protectedCount }} />
+          </Text>
+        ) : null}
+        {state.qaMustFix ? (
+          <Text tagName="span" tone="warn" size="inherit">
+            <FormattedMessage {...messages.qaMustFixCount} values={{ count: state.qaMustFix }} />
+          </Text>
+        ) : null}
+        {state.unmatched > 0 ? (
+          <Text tagName="span" tone="warn" size="inherit">
+            <FormattedMessage {...messages.unmatchedCount} values={{ count: state.unmatched }} />
+          </Text>
+        ) : null}
+      </Row>
+    </Box>
   );
 }
 

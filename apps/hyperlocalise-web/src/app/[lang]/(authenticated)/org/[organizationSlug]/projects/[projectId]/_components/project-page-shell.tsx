@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, type ReactNode } from "react";
+import { type ComponentProps, useEffect, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -85,15 +85,15 @@ export function useProjectPageQuery(
 
 export function ProjectPageShell({
   children,
-  className,
+  spacing,
   "data-testid": testId,
 }: {
   children: ReactNode;
-  className?: string;
+  spacing?: ComponentProps<typeof PageShell>["spacing"];
   "data-testid"?: string;
 }) {
   return (
-    <PageShell className={className} data-testid={testId}>
+    <PageShell spacing={spacing} data-testid={testId}>
       {children}
     </PageShell>
   );

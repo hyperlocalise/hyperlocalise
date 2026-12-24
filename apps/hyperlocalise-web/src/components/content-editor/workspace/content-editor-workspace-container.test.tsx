@@ -19,6 +19,7 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   contentEditorImageFileIntelligenceFixture,
+  createCatDocumentFileWorkspaceState,
   createCatImageFileSegment,
   createCatImageFileWorkspaceState,
   createCatVideoFileWorkspaceState,
@@ -153,6 +154,29 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     });
   });
 
+  it("plays a Lottie file's animation in the Screenshots panel", async () => {
+    const user = userEvent.setup();
+    const state = createUiCatWorkspaceState();
+    const fetchSource = vi.fn(async () => new Response("{}", { status: 404 }));
+    vi.stubGlobal("fetch", fetchSource);
+    renderCatWorkspace(
+      <ContentEditorWorkspaceContainer
+        initialState={{
+          ...state,
+          fileContext: { ...state.fileContext, lottieSourceUrl: "/assets/welcome.json" },
+        }}
+        layoutPreset="visual"
+        services={{ validateFormat: mockValidateFormat }}
+      />,
+    );
+    await screen.findByRole("region", { name: "Editor panels" });
+    await user.click(screen.getByRole("tab", { name: "Screenshots" }));
+
+    expect(await screen.findByRole("heading", { name: "Animation preview" })).toBeInTheDocument();
+    expect(fetchSource).toHaveBeenCalledWith("/assets/welcome.json", { credentials: "include" });
+    vi.unstubAllGlobals();
+  });
+
   it("lets reviewers set a character limit on native projects", async () => {
     const user = userEvent.setup();
     const onSetMaxLength = vi.fn().mockResolvedValue(undefined);
@@ -168,7 +192,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
 
     await user.click(await screen.findByRole("tab", { name: "Key details" }));
     await user.click(await screen.findByRole("button", { name: "Set character limit" }));
-    const input = await screen.findByRole("spinbutton", { name: "Character limit" });
+    const input = await screen.findByRole("textbox", { name: "Character limit" });
     await user.clear(input);
     await user.type(input, "32");
     await user.tab();
@@ -572,6 +596,67 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     expect(filePreviewPanelElement(/Original · en-US/i).querySelectorAll("video")).toHaveLength(2);
     expect(preview.getByText("Upload translated file")).toBeInTheDocument();
     expect(preview.getByRole("button", { name: /^Approve$/i })).toBeEnabled();
+  });
+
+  it("translates a document's blocks without the selected string's terms and memory", async () => {
+    const user = userEvent.setup();
+    const generateAiRecommendation = vi
+      .fn()
+      .mockResolvedValue({ aiSuggestion: "Bonjour", aiReasoning: "" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Open the workspace.\n\nInvite your team.\n")),
+    );
+    try {
+      const initialState = createCatDocumentFileWorkspaceState({
+        sourceAssetUrl: "https://files.example.test/intro.md",
+        targetAssetUrl: "https://files.example.test/intro.vi.md",
+      });
+      const matches = {
+        ...initialState.intelligence,
+        glossaryTerms: [
+          {
+            id: "term-1",
+            source: "workspace",
+            target: "không gian",
+            approved: true,
+            forbidden: false,
+          },
+        ],
+        translationMemoryMatches: [
+          { id: "tm-1", sourceText: "Open", targetText: "Mở", matchPercent: 80 },
+        ],
+      };
+      renderCatWorkspace(
+        <ContentEditorWorkspaceContainer
+          initialState={{
+            ...initialState,
+            intelligence: matches,
+            segmentIntelligence: { [initialState.selectedSegmentId]: matches },
+          }}
+          layoutPreset="visual"
+          editing={{ onUploadImage: vi.fn() }}
+          services={{
+            generateAiRecommendation,
+            lookupSegmentConcordance: async () => ({
+              glossaryTerms: matches.glossaryTerms,
+              translationMemoryMatches: matches.translationMemoryMatches,
+            }),
+          }}
+        />,
+      );
+
+      await user.click(await screen.findByRole("button", { name: "Translate document" }));
+      await user.click(await screen.findByRole("button", { name: "Translate" }));
+
+      await waitFor(() => expect(generateAiRecommendation).toHaveBeenCalledTimes(2));
+      // The service looks up each block's own when it is sent none.
+      for (const [, , intelligence] of generateAiRecommendation.mock.calls) {
+        expect(intelligence).toMatchObject({ glossaryTerms: [], translationMemoryMatches: [] });
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("hides queue toolbar controls in file view", async () => {

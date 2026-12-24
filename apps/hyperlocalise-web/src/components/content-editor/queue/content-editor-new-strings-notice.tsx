@@ -32,7 +32,19 @@ export const ContentEditorNewStringsNotice = observer(function ContentEditorNewS
     // Always there, so that the notice is read out when it appears.
     <Box role="status" flexSize="fixed">
       {isWaiting ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted-faint px-4 py-1.5 text-sm text-pretty text-muted-foreground">
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignX="spaceBetween"
+          alignY="center"
+          spacing="1u"
+          border="bottom"
+          background="faint"
+          paddingX="2u"
+          paddingY="0.5u"
+          textSize="small"
+          textTone="subtle"
+        >
           {intl.formatMessage(messages.added)}
           <Button
             type="button"
@@ -42,7 +54,7 @@ export const ContentEditorNewStringsNotice = observer(function ContentEditorNewS
           >
             {intl.formatMessage(messages.show)}
           </Button>
-        </div>
+        </Box>
       ) : null}
     </Box>
   );

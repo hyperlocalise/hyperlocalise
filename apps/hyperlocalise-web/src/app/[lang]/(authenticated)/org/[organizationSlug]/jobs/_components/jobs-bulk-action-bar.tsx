@@ -359,13 +359,7 @@ export function JobsBulkActionBar({
               <CalendarBlankIcon />
               <FormattedMessage {...messages.dueDate} />
             </PopoverTrigger>
-            <PopoverContent
-              align="end"
-              width="auto"
-              padding="1.5u"
-              className="space-y-3"
-              sideOffset={4}
-            >
+            <PopoverContent align="end" width="auto" padding="1.5u" spacing="1.5u" sideOffset={4}>
               <DateInput
                 calendar={false}
                 aria-label={intl.formatMessage(messages.dueDateInputAria)}

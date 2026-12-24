@@ -60,7 +60,7 @@ export function WorkspaceAutomationMailchimpSettings({
   const intl = useIntl();
   return (
     <Rows spacing="2u">
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Text tagName="span" size="small" weight="medium">
           <FormattedMessage {...connectorSettingsMessages.contentToTranslate} />
         </Text>
@@ -76,10 +76,10 @@ export function WorkspaceAutomationMailchimpSettings({
           onToggle={(kind, id) => onChange(toggleMailchimpTreeSelection(form, kind, id))}
           onPruneSelection={(kind, ids) => onChange(pruneMailchimpTreeSelection(form, kind, ids))}
         />
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.mailchimpContentHint} />
         </Text>
-      </div>
+      </Rows>
 
       <Rows spacing="1u">
         <Label htmlFor="mailchimp-existing-translation-policy">
@@ -119,7 +119,7 @@ export function WorkspaceAutomationMailchimpSettings({
             ))}
           </SelectContent>
         </Select>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage
             {...connectorSettingsMessages.mailchimpExistingHint}
             values={{

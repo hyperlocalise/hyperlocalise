@@ -194,15 +194,23 @@ function TranslationMemoryRow({
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <ContentEditorTmMatchPercent matchPercent={match.matchPercent} />
               {match.needsReview ? <ContentEditorTmNeedsReviewBadge /> : null}
+              {match.matchPenalty ? (
+                <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
+                  <FormattedMessage
+                    {...messages.matchPenalty}
+                    values={{ penalty: match.matchPenalty }}
+                  />
+                </Text>
+              ) : null}
               {kindLabel ? (
                 <Text tagName="span" size="xsmall" tone="subtle">
                   {intl.formatMessage(kindLabel)}
                 </Text>
               ) : null}
               {match.contextLabel ? (
-                <span className="max-w-36 truncate text-xs text-subtle-foreground">
+                <Text tagName="span" maxWidth="9rem" lineClamp={1} size="xsmall" tone="subtlest">
                   {match.contextLabel}
-                </span>
+                </Text>
               ) : null}
             </Row>
           </Column>
@@ -218,12 +226,7 @@ function TranslationMemoryRow({
                 />
               ) : null}
               {onUse ? (
-                <Button
-                  variant="outline"
-                  size="xs"
-
-                  onClick={() => onUse(match)}
-                >
+                <Button variant="outline" size="xs" onClick={() => onUse(match)}>
                   <FormattedMessage {...messages.useTmMatch} />
                   {useShortcut ? <ContentEditorShortcutHint shortcut={useShortcut} /> : null}
                 </Button>
@@ -235,6 +238,7 @@ function TranslationMemoryRow({
           <Text
             wrapStyle="pretty"
             preserveWhitespace
+            breakBehavior="anywhere"
             lineHeight="relaxed"
             lineClamp={clamp ? 2 : undefined}
             size="small"
@@ -249,10 +253,11 @@ function TranslationMemoryRow({
           <Text
             wrapStyle="pretty"
             preserveWhitespace
+            breakBehavior="anywhere"
             lineHeight="relaxed"
             lineClamp={clamp ? 2 : undefined}
-            size="xsmall"
-            tone="subtlest"
+            size="small"
+            tone="content"
           >
             {sourceNode}
           </Text>

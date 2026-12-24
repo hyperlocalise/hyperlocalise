@@ -57,78 +57,81 @@ export default async function SelectOrganizationPage() {
       className="flex min-h-svh items-center justify-center bg-background px-4 py-10 text-foreground"
       data-testid="page-select-organization"
     >
-      <Card className="w-full max-w-2xl border-border bg-background shadow-floating">
-        <CardHeader>
-          <CardTitle className="font-heading text-2xl">{title}</CardTitle>
-          <CardDescription className="text-muted-foreground">{description}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {(auth?.organizations ?? []).map((organization) =>
-            organization.slug ? (
-              <Button
-                key={organization.localOrganizationId}
-                variant={
-                  organization.localOrganizationId === auth?.activeOrganization.localOrganizationId
-                    ? "default"
-                    : "outline"
-                }
-                align="start"
-                render={
-                  <Link
-                    href={`/auth/select-organization/${organization.slug}?returnTo=/dashboard`}
-                  />
-                }
-              >
-                {organization.name}
-              </Button>
-            ) : null,
-          )}
-          {!sessionUser.emailVerified ? (
-            <Text size="small" tone="subtle">
-              {intl.formatMessage({
-                defaultMessage:
-                  "Verify your email address to see invitations to other workspaces, then reload this page.",
-                id: "KqiLqEGTTZ",
-                description:
-                  "Shown on the workspace picker to someone whose email address is not verified, since invitations are hidden",
-              })}
-            </Text>
-          ) : null}
-          {pendingInvitations.length > 0 ? (
-            <Box
-              tagName="section"
-              display="flex"
-              flexDirection="column"
-              spacing="1u"
-              paddingTop="1.5u"
-            >
-              <Title tagName="h2" size="xxsmall" weight="medium" tone="subtle">
+      <Box width="full" maxWidth="form">
+        <Card>
+          <CardHeader>
+            <CardTitle typographyRole="page-title">{title}</CardTitle>
+            <CardDescription>{description}</CardDescription>
+          </CardHeader>
+          <CardContent spacing="1.5u">
+            {(auth?.organizations ?? []).map((organization) =>
+              organization.slug ? (
+                <Button
+                  key={organization.localOrganizationId}
+                  variant={
+                    organization.localOrganizationId ===
+                    auth?.activeOrganization.localOrganizationId
+                      ? "default"
+                      : "outline"
+                  }
+                  align="start"
+                  render={
+                    <Link
+                      href={`/auth/select-organization/${organization.slug}?returnTo=/dashboard`}
+                    />
+                  }
+                >
+                  {organization.name}
+                </Button>
+              ) : null,
+            )}
+            {!sessionUser.emailVerified ? (
+              <Text size="small" tone="subtle">
                 {intl.formatMessage({
-                  defaultMessage: "Invitations",
-                  id: "klDfkrFdL9",
+                  defaultMessage:
+                    "Verify your email address to see invitations to other workspaces, then reload this page.",
+                  id: "KqiLqEGTTZ",
                   description:
-                    "Heading above the workspaces the person has been invited to on the workspace picker",
+                    "Shown on the workspace picker to someone whose email address is not verified, since invitations are hidden",
                 })}
-              </Title>
-              {pendingInvitations.map((invitation) => (
-                <AcceptInvitationForm
-                  key={invitation.organizationSlug}
-                  organizationName={invitation.organizationName}
-                  organizationSlug={invitation.organizationSlug}
-                />
-              ))}
-            </Box>
-          ) : null}
-          <Button variant="ghost" align="start" render={<Link href="/auth/new-workspace" />}>
-            {intl.formatMessage({
-              defaultMessage: "Create workspace",
-              id: "lQxXTbs2H9",
-              description:
-                "Link on the workspace picker to the page for creating another workspace",
-            })}
-          </Button>
-        </CardContent>
-      </Card>
+              </Text>
+            ) : null}
+            {pendingInvitations.length > 0 ? (
+              <Box
+                tagName="section"
+                display="flex"
+                flexDirection="column"
+                spacing="1u"
+                paddingTop="1.5u"
+              >
+                <Title tagName="h2" typographyRole="group-title" tone="subtle">
+                  {intl.formatMessage({
+                    defaultMessage: "Invitations",
+                    id: "klDfkrFdL9",
+                    description:
+                      "Heading above the workspaces the person has been invited to on the workspace picker",
+                  })}
+                </Title>
+                {pendingInvitations.map((invitation) => (
+                  <AcceptInvitationForm
+                    key={invitation.organizationSlug}
+                    organizationName={invitation.organizationName}
+                    organizationSlug={invitation.organizationSlug}
+                  />
+                ))}
+              </Box>
+            ) : null}
+            <Button variant="ghost" align="start" render={<Link href="/auth/new-workspace" />}>
+              {intl.formatMessage({
+                defaultMessage: "Create workspace",
+                id: "lQxXTbs2H9",
+                description:
+                  "Link on the workspace picker to the page for creating another workspace",
+              })}
+            </Button>
+          </CardContent>
+        </Card>
+      </Box>
     </main>
   );
 }

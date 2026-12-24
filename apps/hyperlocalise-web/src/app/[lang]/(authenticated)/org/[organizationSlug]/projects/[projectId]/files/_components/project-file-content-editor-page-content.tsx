@@ -310,7 +310,7 @@ function ProjectFileContentEditorPageContentInner({
   if (!sourcePath && !allFiles) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.chooseSourceFile} />
           </TypographyP>
@@ -356,7 +356,7 @@ function ProjectFileContentEditorPageContentInner({
   if (projectQuery.isError || (!canOpenFromUrlIdentity && filesQuery.isError)) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
             {projectQuery.error instanceof Error
               ? projectQuery.error.message
@@ -388,13 +388,15 @@ function ProjectFileContentEditorPageContentInner({
   if (!allFiles && !canOpenFromUrlIdentity && !file) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP font="mono" size="small" tone="content">
             {sourcePath}
           </TypographyP>
-          <TypographyP className="mt-2" size="small" tone="subtle">
-            <FormattedMessage {...messages.sourceFileMissing} />
-          </TypographyP>
+          <Box paddingTop="1u">
+            <TypographyP size="small" tone="subtle">
+              <FormattedMessage {...messages.sourceFileMissing} />
+            </TypographyP>
+          </Box>
           <Button className="mt-4" variant="outline" size="sm" render={<Link href={filesHref} />}>
             <ArrowLeftIcon />
             <FormattedMessage {...messages.files} />
@@ -407,7 +409,7 @@ function ProjectFileContentEditorPageContentInner({
   if (!allFiles && file?.provider && !supportsProviderContentEditorFile(file)) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.providerTypeUnsupported} />
           </TypographyP>
@@ -466,7 +468,7 @@ function ProjectFileContentEditorPageContentInner({
   if (!targetLocale) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.chooseTargetLocale} />
           </TypographyP>
@@ -483,7 +485,7 @@ function ProjectFileContentEditorPageContentInner({
   if (projectQuery.isSuccess && !sourceLocale) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
             <FormattedMessage {...messages.missingSourceLocale} />
           </TypographyP>
@@ -504,7 +506,7 @@ function ProjectFileContentEditorPageContentInner({
           borderRadius="medium"
           border="standard"
           background="surface"
-          padding="2.5u"
+          padding="2u"
         >
           <Spinner />
           <TypographyP size="small" tone="subtle">
@@ -652,11 +654,16 @@ function ProjectFileContentEditorPageContentInner({
     onSetFileHidden: canHideNativeFiles ? handleSetFileHidden : undefined,
   };
   const repositoryBanner = repositoryScope.isError ? (
-    <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
+    <Box
+      flexSize="fixed"
+      border="bottom"
+      paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+      paddingY="0.5u"
+    >
       <TypographyP size="xsmall" tone="subtle">
         <FormattedMessage {...messages.repositoriesLoadFailed} />
       </TypographyP>
-    </div>
+    </Box>
   ) : null;
 
   return (
@@ -849,11 +856,16 @@ function ProjectFileContentEditorPageContentInner({
         <>
           {repositoryBanner}
           {localeFallbackMessage ? (
-            <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
+            <Box
+              flexSize="fixed"
+              border="bottom"
+              paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+              paddingY="0.5u"
+            >
               <TypographyP size="xsmall" tone="subtle">
                 {localeFallbackMessage}
               </TypographyP>
-            </div>
+            </Box>
           ) : null}
         </>
       }
@@ -877,6 +889,7 @@ function ProjectFileContentEditorPageContentInner({
         highlightLocale={highlightLocale}
         repositoryScope={repositoryScope.lookupScope}
         canLookupFreshContext={repositoryScope.canLookupFreshContext}
+        isRepositoryMissing={repositoryScope.isRepositoryMissing}
         initialSegmentKey={initialSegmentKey}
         initialQueueFilter={initialQueueFilter}
         initialQueueSort={initialQueueSort}

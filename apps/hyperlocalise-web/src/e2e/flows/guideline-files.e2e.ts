@@ -144,6 +144,7 @@ async function downloadGuideline(page: Page, world: GuidelineWorld, documentId: 
 describe("Guideline files", () => {
   useE2eBrowser();
 
+  // @journey guide.upload.format
   it.each([
     {
       name: "checkout-style.pdf",
@@ -189,6 +190,7 @@ describe("Guideline files", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.refused
   it(
     "says why a PDF or a Word file could not be read",
     async () => {
@@ -246,6 +248,7 @@ describe("Guideline files", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.refused
   it(
     "refuses a file type it does not take, by its name or by its content",
     async () => {
@@ -305,6 +308,7 @@ describe("Guideline files", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.upload.long
   it(
     "uses only the beginning of a very long guideline, and says so",
     async () => {

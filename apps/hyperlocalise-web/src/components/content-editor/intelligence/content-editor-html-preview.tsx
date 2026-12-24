@@ -140,21 +140,18 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
       {screen.captures.length > 1 ? (
         <ChoiceRow label={messages.viewportLabel}>
           <ToggleGroup
-            size="sm"
+            size="compact"
+            font="mono"
+            variant="separate"
             aria-label={intl.formatMessage(messages.viewportLabel)}
             value={[capture.captureId]}
             onValueChange={(values: string[]) => {
               const next = values[0];
               if (next) choose({ screenKey: screen.key, captureId: next });
             }}
-            className="flex-wrap"
           >
             {screen.captures.map((candidate) => (
-              <ToggleGroupItem
-                key={candidate.captureId}
-                value={candidate.captureId}
-                className="font-mono text-xs"
-              >
+              <ToggleGroupItem key={candidate.captureId} value={candidate.captureId}>
                 {htmlPreviewCaptureLabel(screen, candidate)}
               </ToggleGroupItem>
             ))}
@@ -163,7 +160,7 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
       ) : null}
       <ChoiceRow label={messages.textLabel}>
         <ToggleGroup
-          size="sm"
+          size="compact"
           aria-label={intl.formatMessage(messages.textLabel)}
           value={[mode]}
           onValueChange={(values: string[]) => {
@@ -171,10 +168,10 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
             if (next === "target" || next === "source") setMode(next);
           }}
         >
-          <ToggleGroupItem value="target" className="text-xs">
+          <ToggleGroupItem value="target">
             <FormattedMessage {...messages.showTranslation} />
           </ToggleGroupItem>
-          <ToggleGroupItem value="source" className="text-xs">
+          <ToggleGroupItem value="source">
             <FormattedMessage {...messages.showSource} />
           </ToggleGroupItem>
         </ToggleGroup>
@@ -214,9 +211,9 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
 function ChoiceRow({ label, children }: { label: MessageDescriptor; children: ReactNode }) {
   return (
     <Row spacing="1u" alignY="center" width="auto" minWidth="0">
-      <span className="w-16 shrink-0 text-xs text-muted-foreground">
+      <Column tagName="span" width="4rem" alignY="center" textSize="xsmall" textTone="subtle">
         <FormattedMessage {...label} />
-      </span>
+      </Column>
       <Column alignY="center">{children}</Column>
     </Row>
   );

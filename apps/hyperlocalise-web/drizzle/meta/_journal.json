@@ -2122,6 +2122,111 @@
       "when": 1798029557141,
       "tag": "0302_bumpy_gunslinger",
       "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1798078191664,
+      "tag": "0303_vengeful_harrier",
+      "breakpoints": true
+    },
+    {
+      "idx": 304,
+      "version": "7",
+      "when": 1798080953103,
+      "tag": "0304_amused_tarot",
+      "breakpoints": true
+    },
+    {
+      "idx": 305,
+      "version": "7",
+      "when": 1798080964011,
+      "tag": "0305_clear_variants_source_outdated",
+      "breakpoints": true
+    },
+    {
+      "idx": 306,
+      "version": "7",
+      "when": 1798084661097,
+      "tag": "0306_delivery_requirement",
+      "breakpoints": true
+    },
+    {
+      "idx": 307,
+      "version": "7",
+      "when": 1798086278738,
+      "tag": "0307_project_template_delivery_requirement",
+      "breakpoints": true
+    },
+    {
+      "idx": 308,
+      "version": "7",
+      "when": 1798090424126,
+      "tag": "0308_sync_change_scopes",
+      "breakpoints": true
+    },
+    {
+      "idx": 309,
+      "version": "7",
+      "when": 1798090783921,
+      "tag": "0309_sync_query_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 310,
+      "version": "7",
+      "when": 1798097249366,
+      "tag": "0310_mcp_server_allowed_tools",
+      "breakpoints": true
+    },
+    {
+      "idx": 311,
+      "version": "7",
+      "when": 1798099052327,
+      "tag": "0311_content_sync_push_waiting",
+      "breakpoints": true
+    },
+    {
+      "idx": 312,
+      "version": "7",
+      "when": 1798101201537,
+      "tag": "0312_project_memory_match_penalty",
+      "breakpoints": true
+    },
+    {
+      "idx": 313,
+      "version": "7",
+      "when": 1798101860173,
+      "tag": "0313_job_task_answers",
+      "breakpoints": true
+    },
+    {
+      "idx": 314,
+      "version": "7",
+      "when": 1798102353559,
+      "tag": "0314_sweet_microchip",
+      "breakpoints": true
+    },
+    {
+      "idx": 315,
+      "version": "7",
+      "when": 1798103760805,
+      "tag": "0315_mailchimp_imported_translation_hashes",
+      "breakpoints": true
+    },
+    {
+      "idx": 316,
+      "version": "7",
+      "when": 1798104495585,
+      "tag": "0316_glossary_ignored_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 317,
+      "version": "7",
+      "when": 1798104886689,
+      "tag": "0317_machine_translation_keys",
+      "breakpoints": true
     }
   ]
 }

@@ -27,7 +27,6 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 import { translationQaCheckLabel } from "@/lib/qa/map-finding-to-format-check";
 import type { QaSegmentHistoryRun } from "@/lib/qa/segment-history";
 import type { TranslationQaRunSource } from "@/lib/qa/types";
@@ -102,14 +101,22 @@ function TimelineItem({
     <li className="relative flex gap-2 pb-3 last:pb-0">
       <StatusDot tone={DOT_TONES[tone]} align="text" />
       <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <Row
+          spacing="1u"
+          spacingY="0"
+          alignX="spaceBetween"
+          alignY="baseline"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <Text size="small" weight="medium" tone="content">
             {title}
           </Text>
           <Text size="xsmall" tone="subtle">
             <time dateTime={at}>{formatAt(intl, at)}</time>
           </Text>
-        </div>
+        </Row>
         {children}
       </Box>
     </li>
@@ -142,16 +149,16 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
             <Row
               tagName="li"
               key={finding.id}
-              spacing="0.75u"
+              spacing="1u"
               alignY="center"
               wrap="wrap"
               constrainChildren={false}
               width="auto"
             >
               <Text
+                decoration={finding.status === "open" ? undefined : "line-through"}
                 size="xsmall"
                 tone={finding.status === "open" ? "content" : "subtle"}
-                className={cn(finding.status !== "open" && "line-through")}
               >
                 {translationQaCheckLabel(finding.checkType)}
               </Text>
@@ -164,9 +171,11 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
                   <FormattedMessage {...messages.findingResolved} />
                 </Badge>
               ) : null}
-              <Text size="xsmall" tone="subtle" lineClamp={2} className="w-full">
-                {finding.message}
-              </Text>
+              <Box width="full">
+                <Text size="small" tone="content" lineClamp={2}>
+                  {finding.message}
+                </Text>
+              </Box>
             </Row>
           ))}
         </List>
@@ -251,7 +260,7 @@ function ReviewEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "review
       }
     >
       {finding.ignoreReason ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="content">
           <FormattedMessage {...messages.ignoreReason} values={{ reason: finding.ignoreReason }} />
         </Text>
       ) : null}
@@ -270,7 +279,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
         flexDirection="column"
         spacing="0.25u"
         border="bottom"
-        paddingBottom="0.75u"
+        paddingBottom="0.5u"
       >
         <Text size="xsmall" weight="medium" tone="subtle" capitalization="uppercase">
           {revision ? (

@@ -19,6 +19,7 @@ import {
   classifyQualityBatch,
   planQualityDecisionBatches,
   QE_CLEAN_REASON,
+  QE_NO_ERROR_REASON,
   QE_UNEXPLAINED_REASON,
   qeNeedsExplanation,
   unexplainedQeErrors,
@@ -63,6 +64,26 @@ export type QePipelineResult = {
   generateUsage: AiTokenUsage | null;
   stats: QePipelineStats;
 };
+
+/**
+ * An estimate above the threshold is stored without its errors, because nobody asked for them. When
+ * the threshold is raised past its score, they are needed for the finding, so it is asked again.
+ */
+export function qeEstimateNeedsErrors(estimate: QeEstimate, threshold: number) {
+  return (
+    estimate.score < threshold &&
+    estimate.errors.length === 0 &&
+    estimate.reason === QE_CLEAN_REASON
+  );
+}
+
+/**
+ * The reason of an estimate the language model wrote. A low one is never "no issues found", which
+ * would contradict its finding and have the next scan ask again.
+ */
+function explainedReason(estimate: QeEstimate, { threshold }: { threshold: number }) {
+  return qeEstimateNeedsErrors(estimate, threshold) ? QE_NO_ERROR_REASON : estimate.reason;
+}
 
 /**
  * Estimates segments in two steps (HL-960): a decision model scores and flags every segment,
@@ -171,17 +192,17 @@ export async function estimateQualityClassifyThenExplain(input: {
     const estimate = generated.get(segment.id);
     if (!classification) {
       // Fallback: the language model's estimate is the result, or there is none.
-      if (estimate) estimates.set(segment.id, estimate);
-      else incomplete = true;
+      if (estimate) {
+        estimates.set(segment.id, { ...estimate, reason: explainedReason(estimate, input) });
+      } else {
+        incomplete = true;
+      }
       continue;
     }
     if (estimate) {
       // The classifier owns the score; the language model explains it.
-      estimates.set(segment.id, {
-        score: classification.score,
-        reason: estimate.reason,
-        errors: estimate.errors,
-      });
+      const explained = { ...estimate, score: classification.score };
+      estimates.set(segment.id, { ...explained, reason: explainedReason(explained, input) });
       continue;
     }
     estimates.set(segment.id, {

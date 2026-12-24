@@ -40,6 +40,12 @@ export const hyperlocaliseCliHtmlHeadMetaReleaseVersion = "1.17.0";
  */
 export const hyperlocaliseCliLaraReleaseVersion = "1.21.0";
 
+/**
+ * First CLI release that asks DeepL and Google Translate for the variant a locale names, such as
+ * `pt-PT` from Google and `zh-TW` from DeepL.
+ */
+export const hyperlocaliseCliEngineVariantsReleaseVersion = "1.21.0";
+
 function parseReleaseVersion(version: string): number[] {
   return version
     .trim()
@@ -96,4 +102,11 @@ export function sandboxCliReadsHtmlHeadMeta(
 /** Whether the sandbox CLI can translate with managed Lara. */
 export function sandboxCliRunsLara(version: string = sandboxHyperlocaliseReleaseVersion): boolean {
   return isReleaseVersionAtLeast(version, hyperlocaliseCliLaraReleaseVersion);
+}
+
+/** Whether DeepL and Google Translate files come back in the variant their locale names. */
+export function sandboxCliKeepsEngineVariants(
+  version: string = sandboxHyperlocaliseReleaseVersion,
+): boolean {
+  return isReleaseVersionAtLeast(version, hyperlocaliseCliEngineVariantsReleaseVersion);
 }

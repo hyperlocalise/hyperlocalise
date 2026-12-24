@@ -459,7 +459,7 @@ func parseJSTSStrictFormatJSObject(src string, props []jstsObjectProperty) ([]js
 			}
 			lit, err := parseJSTSStringLiteral(src, skipJSTSWhitespaceAndComments(src, child.valueStart))
 			if err != nil {
-				return nil, false, nil
+				return nil, false, nil //nolint:nilerr // not a FormatJS file, so another reader takes it
 			}
 			if lit.end != child.valueEnd {
 				return nil, false, nil

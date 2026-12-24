@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -556,9 +557,11 @@ export function CreateDistributionDialog({
             {step === "content" ? (
               <>
                 {hasConflict ? (
-                  <TypographyP size="small" tone="critical" className="me-auto self-center">
-                    <FormattedMessage {...messages.resolveConflict} />
-                  </TypographyP>
+                  <Box display="flex" flexSize="grow" alignY="center">
+                    <TypographyP size="small" tone="critical">
+                      <FormattedMessage {...messages.resolveConflict} />
+                    </TypographyP>
+                  </Box>
                 ) : null}
                 <Button type="button" variant="outline" onClick={requestClose}>
                   <FormattedMessage {...tabMessages.cancel} />
@@ -718,16 +721,18 @@ function SelectionList({
         </TypographyP>
       ) : (
         <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
-          <div className="divide-y">
+          <Rows spacing="0" dividers>
             {visible.length > 0 ? (
               <label className="flex items-center gap-2 px-3 py-2 text-sm font-medium">
                 <Checkbox checked={isAllSelected} onCheckedChange={toggleAll} />
                 <FormattedMessage {...messages.selectAll} />
               </label>
             ) : (
-              <TypographyP size="small" tone="subtle" className="px-3 py-2">
-                <FormattedMessage {...messages.noMatches} />
-              </TypographyP>
+              <Box paddingX="1.5u" paddingY="1u">
+                <TypographyP size="small" tone="subtle">
+                  <FormattedMessage {...messages.noMatches} />
+                </TypographyP>
+              </Box>
             )}
             {visible.map((option) => (
               <label key={option.value} className="flex items-center gap-2 px-3 py-2 text-sm">
@@ -735,12 +740,17 @@ function SelectionList({
                   checked={selectedValues.has(option.value)}
                   onCheckedChange={() => toggle(option.value)}
                 />
-                <span className={option.isConflict ? "break-all text-destructive" : "break-all"}>
+                <Text
+                  tagName="span"
+                  size="inherit"
+                  breakBehavior="all"
+                  tone={option.isConflict ? "critical" : "inherit"}
+                >
                   {option.label}
-                </span>
+                </Text>
               </label>
             ))}
-          </div>
+          </Rows>
         </ScrollArea>
       )}
       {error ? <FieldError>{error}</FieldError> : null}

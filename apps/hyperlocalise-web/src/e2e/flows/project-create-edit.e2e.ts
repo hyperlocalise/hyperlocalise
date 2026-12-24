@@ -282,6 +282,7 @@ async function readIssues(projectId: string) {
 describe("creating, editing and finding projects", () => {
   useE2eBrowser();
 
+  // @journey project.create
   it(
     "creates a project with the details and languages that were chosen",
     async () => {
@@ -351,6 +352,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit
   it(
     "shows a new name and identifier where the project is listed and opened",
     async () => {
@@ -382,6 +384,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit.issues
   it(
     "keeps the IDs of issues made before the identifier changed",
     async () => {
@@ -410,6 +413,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.find
   it(
     "finds projects by name and lists the recently opened ones, latest first",
     async () => {
@@ -476,6 +480,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.create.refused
   it(
     "refuses a project without a name or target language, or with its source as a target",
     async () => {
@@ -532,6 +537,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.create.refused
   it(
     "refuses an identifier that is in use, starts with a digit or is too long",
     async () => {
@@ -574,6 +580,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit.source
   it(
     "changes the source language only while no file or glossary depends on it",
     async () => {
@@ -626,6 +633,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.create.leave
   it(
     "asks before it discards what was typed in the form",
     async () => {
@@ -660,6 +668,7 @@ describe("creating, editing and finding projects", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.create.roles
   it(
     "lets admins, localization managers and developers create and edit, but not a translator",
     async () => {

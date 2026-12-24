@@ -19,6 +19,21 @@ import {
 } from "../human-approval-requests";
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 
+type HumanApprovalConfig = Extract<
+  CanonicalVisualWorkflowNode["config"],
+  { kind: "flow.human_approval" }
+>;
+
+/** The fixed deadline when the step has one, otherwise its hours counted from now. */
+function resolveApprovalDeadline(config: HumanApprovalConfig, now: Date): Date | null {
+  const deadline = config.deadline
+    ? new Date(config.deadline)
+    : config.dueInHours
+      ? new Date(now.getTime() + config.dueInHours * 60 * 60 * 1000)
+      : null;
+  return deadline && Number.isFinite(deadline.getTime()) ? deadline : null;
+}
+
 export async function executeHumanApprovalNode(input: {
   node: CanonicalVisualWorkflowNode;
   organizationId: string;
@@ -39,9 +54,10 @@ export async function executeHumanApprovalNode(input: {
 
   const now = input.now ?? new Date();
   const config = input.node.config;
-  const deadline = config.deadline ? new Date(config.deadline) : null;
+  // Only a new request takes this: a resumed step keeps the deadline of the request it made.
+  const deadline = resolveApprovalDeadline(config, now);
 
-  if (!deadline || !Number.isFinite(deadline.getTime())) {
+  if (!deadline) {
     return {
       ok: false,
       error: {

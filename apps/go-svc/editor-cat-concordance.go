@@ -32,6 +32,8 @@ type editorCatMemoryMatch struct {
 	SourceText   string `json:"sourceText"`
 	TargetText   string `json:"targetText"`
 	MatchPercent int    `json:"matchPercent"`
+	// MatchPenalty is how much the project's match penalty for the memory took off MatchPercent.
+	MatchPenalty int    `json:"matchPenalty,omitempty"`
 	ContextLabel string `json:"contextLabel,omitempty"`
 	// NeedsReview marks a match from a pending (not yet approved) memory entry. The editor shows
 	// it so a translator can reuse imported memory, but pre-translation never uses it.
@@ -95,14 +97,15 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
-            and st.review_status='approved'
+            and st.review_status='approved' and ($7::boolean or `+glossaryTermReadPredicate("g", "st", 1, 8, 9)+`)
         left join glossary_terms tt on tt.glossary_id = g.id and tt.concept_id = st.concept_id
             and tt.locale=$4 and tt.archived_at is null and tt.review_status='approved'
         where pg.project_id=$2 and g.organization_id=$1 and g.status='active' and g.source='native'
           and st.term <> ''
           and $5 ilike '%' || replace(replace(replace(st.term, E'\\', E'\\\\'), '%', E'\\%'), '_', E'\\_') || '%' escape '\'
         order by pg.priority, st.term
-        limit $6`, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit)
+        limit $6`, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit,
+		grantReadsSource(actor, project, sourceLocale), actor.UserID, false)
 	if err != nil {
 		return nil, err
 	}
@@ -142,45 +145,6 @@ const (
 	editorCatConcordanceMemoryLimit = 20
 )
 
-// editorCatMemoryCandidateSQL is the filter for the memory entries worth scoring against a
-// string: the units with its normalized source (normalized), and the entries of a length that
-// can reach the lowest band (queryLength, in characters) sharing a word with it (sourceText).
-// Entries are then scored with memoryinterchange.MatchScore, never by a stored score.
-func editorCatMemoryCandidateSQL(normalized, sourceText, queryLength string) string {
-	return `(e.normalized_source_text = ` + normalized + `
-            or ` + editorCatMemoryFuzzyCandidateSQL(sourceText, queryLength) + `)`
-}
-
-// editorCatMemoryFuzzyCandidateSQL is the part of editorCatMemoryCandidateSQL for entries whose
-// source is not the string's: those of a length that can reach the lowest band sharing a word.
-func editorCatMemoryFuzzyCandidateSQL(sourceText, queryLength string) string {
-	return `(char_length(e.source_text) between ceil(` + queryLength + `::int * 0.5) and floor(` + queryLength + `::int / 0.5)
-                and e.search_vector @@ ` + editorCatMemoryAnyWordQuerySQL(sourceText) + `)`
-}
-
-// editorCatMemoryWordRankSQL ranks an entry by how many of sourceText's words it shares.
-func editorCatMemoryWordRankSQL(sourceText string) string {
-	return `ts_rank(e.search_vector, ` + editorCatMemoryAnyWordQuerySQL(sourceText) + `)`
-}
-
-// editorCatMemoryAnyWordQuerySQL is the full-text query matching any word of sourceText.
-func editorCatMemoryAnyWordQuerySQL(sourceText string) string {
-	return `to_tsquery('simple', array_to_string(array(
-                    select quote_literal(lexeme)
-                    from unnest(tsvector_to_array(to_tsvector('simple', ` + sourceText + `::text))) as lexeme
-                ), ' | '))`
-}
-
-// editorCatMemoryCandidateOrderSQL orders the candidates editorCatMemoryCandidateSQL selects
-// before they are cut to a limit: the units with the string's normalized source first, then the
-// entries sharing the most of its words (ts_rank). Ranking before the limit keeps a close but
-// older match from being crowded out by the many recent entries that share only a common word
-// such as "the". Recency only breaks ties.
-func editorCatMemoryCandidateOrderSQL(normalized, sourceText string) string {
-	return `(e.normalized_source_text = ` + normalized + `) desc,
-            ` + editorCatMemoryWordRankSQL(sourceText) + ` desc`
-}
-
 // editorCatMatchableReviewStatusSQL selects the memory entries the editor offers as matches:
 // approved ones, and pending ones flagged as needing review. Rejected entries are never offered.
 const editorCatMatchableReviewStatusSQL = `e.review_status in ('approved', 'pending')`
@@ -188,8 +152,8 @@ const editorCatMatchableReviewStatusSQL = `e.review_status in ('approved', 'pend
 // searchConcordanceMemory returns the project's approved and pending memory entries closest to the source
 // text, best first. Each is scored against the string the way pre-translation and Reports score
 // it (memoryinterchange.MatchScore): 100 only for the identical source, 101 when that unit was
-// also translated in the string's context (contextKey), and entries under the lowest band are
-// left out.
+// also translated in the string's context (contextKey), less the memory's match penalty in this
+// project. Entries under the lowest band are left out.
 //
 // includePending also offers entries pending review, flagged NeedsReview: the editor's match list
 // sets it so a translator can reuse imported memory, while the AI recommendation keeps to approved
@@ -199,19 +163,29 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 	if includePending {
 		reviewStatusSQL = editorCatMatchableReviewStatusSQL
 	}
+	memories, err := loadEditorCatMemories(r.Context(), api.Pool, actor.OrganizationID, project.ID)
+	if err != nil || len(memories.ids) == 0 {
+		return []editorCatMemoryMatch{}, err
+	}
+	queries, err := loadEditorCatMemoryQueries(r.Context(), api.Pool, []string{sourceText})
+	if err != nil {
+		return nil, err
+	}
+	// The units with the string's normalized source come first, then the entries sharing the most
+	// of its words. Recency only breaks ties.
 	rows, err := api.Pool.Query(r.Context(), `
         select e.id::text, e.memory_id::text, e.source_text, e.target_text, e.context_key, m.name,
                e.review_status <> 'approved'
-        from project_memories pm
-        join memories m on m.id = pm.memory_id
-        join memory_entries e on e.memory_id = m.id
-        where pm.project_id=$2 and m.organization_id=$1 and m.source='native'
-          and e.source_locale=$3 and e.target_locale=$4
+        from memory_entries e
+        join memories m on m.id = e.memory_id
+        where e.memory_id = any($1::uuid[])
+          and e.source_locale=$2 and e.target_locale=$3
           and `+reviewStatusSQL+`
-          and `+editorCatMemoryCandidateSQL("$5", "$6", "$7")+`
-        order by `+editorCatMemoryCandidateOrderSQL("$5", "$6")+`, (e.review_status = 'approved') desc, e.updated_at desc, e.id
-        limit $8`, actor.OrganizationID, project.ID, sourceLocale, targetLocale,
-		normalizeMemorySourceText(sourceText), sourceText, utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
+          and (e.normalized_source_text = $4 or `+editorCatMemoryFuzzyCandidateSQL("$5::text::tsquery", "$7::int")+`)
+        order by (e.normalized_source_text = $4) desc, ts_rank(e.search_vector, $6::text::tsquery) desc,
+            (e.review_status = 'approved') desc, e.updated_at desc, e.id
+        limit $8`, memories.ids, sourceLocale, targetLocale, normalizeMemorySourceText(sourceText),
+		queries.search[0], queries.rank[0], utf8.RuneCountInString(sourceText), editorCatMemoryCandidateLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +197,9 @@ func (api *editorCatAPI) searchConcordanceMemory(r *http.Request, actor editorCa
 		if err := rows.Scan(&match.ID, &memoryID, &match.SourceText, &match.TargetText, &entryContextKey, &match.ContextLabel, &match.NeedsReview); err != nil {
 			return nil, err
 		}
-		match.MatchPercent = memoryinterchange.MatchScoreInContext(sourceText, match.SourceText, contextKey, entryContextKey)
+		match.MatchPenalty = memories.penalty(memoryID)
+		match.MatchPercent = memoryinterchange.PenalizedMatchScore(
+			memoryinterchange.MatchScoreInContext(sourceText, match.SourceText, contextKey, entryContextKey), match.MatchPenalty)
 		if match.MatchPercent < memoryinterchange.LowestBandScore {
 			continue
 		}

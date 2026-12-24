@@ -478,7 +478,10 @@ describe("project content sync routes", () => {
             path: url.pathname,
             body: typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
           });
-          if (url.pathname === "/2.0/repositories") {
+          if (url.pathname === "/2.0/user/workspaces") {
+            return json({ values: [{ workspace: { slug: "acme" } }] });
+          }
+          if (url.pathname === "/2.0/repositories/acme") {
             return json({ values: [repository] });
           }
           // Bitbucket ignores the case of a repository path.
@@ -628,6 +631,15 @@ describe("project content sync routes", () => {
       const runs = await routeFor().$get({ param }, { headers });
       const runsBody = (await runs.json()) as { contentSync: { runs: { trigger: string }[] } };
       expect(runsBody.contentSync.runs[0]?.trigger).toBe("push");
+
+      // A push during that run starts nothing now, and waits for the run to end.
+      expect((await signedPush(project.id, "main")).status).toBe(202);
+      expect(enqueue).toHaveBeenCalledTimes(1);
+      const [waiting] = await db
+        .select({ pushWaitingAt: schema.projectContentSyncs.pushWaitingAt })
+        .from(schema.projectContentSyncs)
+        .where(eq(schema.projectContentSyncs.projectId, project.id));
+      expect(waiting?.pushWaitingAt).toBeInstanceOf(Date);
 
       await db
         .update(schema.projectContentSyncRuns)

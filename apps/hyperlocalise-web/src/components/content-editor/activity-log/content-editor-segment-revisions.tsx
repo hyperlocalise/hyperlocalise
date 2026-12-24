@@ -23,6 +23,7 @@ import { syncContentEditorQueuesAfterChange } from "@/components/content-editor/
 import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
 import { cn } from "@/lib/primitives/cn";
@@ -189,7 +190,7 @@ export function SegmentRevisions({
       border="bottom"
       paddingBottom="2u"
     >
-      <Title tagName="h3" size="xxsmall" weight="medium">
+      <Title tagName="h3" typographyRole="group-title">
         <FormattedMessage {...messages.title} />
       </Title>
       {revisions.isPending ? (
@@ -233,7 +234,7 @@ export function SegmentRevisions({
                     {revision.actor.displayName}
                   </Text>
                   <Text tagName="span" tone="subtle" size="inherit">
-                    {intl.formatDate(revision.createdAt)} · {intl.formatTime(revision.createdAt)}
+                    {formatTimestamp(revision.createdAt, intl)}
                   </Text>
                   <Text tagName="span" tone="subtle" size="inherit">
                     {revision.status}

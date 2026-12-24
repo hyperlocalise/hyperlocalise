@@ -55,6 +55,7 @@ export type LoadErrorProps = {
 /**
  * Something that failed to load, in the place where it would have been. Show it instead of an
  * `Empty`: an empty list and a list that didn't load are different news.
+ * When an action failed rather than a load, use `Alert` or a toast.
  */
 export function LoadError({
   title,
@@ -122,7 +123,11 @@ export function LoadError({
         <EmptyMedia variant="icon" tone="critical">
           <WarningCircleIcon aria-hidden />
         </EmptyMedia>
-        <EmptyTitle id={titleId} tagName={TitleTag}>
+        <EmptyTitle
+          id={titleId}
+          tagName={TitleTag}
+          typographyRole={TitleTag === "h1" ? "page-title" : undefined}
+        >
           {title}
         </EmptyTitle>
         {description ? <EmptyDescription>{description}</EmptyDescription> : null}

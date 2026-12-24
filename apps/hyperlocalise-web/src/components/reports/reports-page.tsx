@@ -46,8 +46,10 @@ import {
   REPORTS_TABS,
   reportsGroupOf,
   visibleReportsGroups,
+  withProjectLanguage,
   type ReportsGroup,
   type ReportsTab,
+  type ReportsUrlState,
 } from "./reports-url-state";
 import { TimeTab } from "./time-tab";
 import { useReportsUrlState } from "./use-reports-url-state";
@@ -84,13 +86,13 @@ export function ReportsPage({
   projectId?: string;
 }) {
   const intl = useIntl();
-  const { state, update } = useReportsUrlState();
+  const { state, update: updateUrl } = useReportsUrlState();
   const settings = useReportSettings(organizationSlug);
   const [ratesOpen, setRatesOpen] = useState(false);
 
   if (settings.isPending)
     return (
-      <Box display="flex" width="full" flexDirection="column" spacing="3u">
+      <Box tagName="main" display="flex" width="full" flexDirection="column" spacing="3u">
         <PageHeaderTitle visibility="shell">{intl.formatMessage(messages.title)}</PageHeaderTitle>
         <Skeleton shape="control" height={9} width="full" maxWidth={112} />
         <Skeleton shape="round" height={7} width="full" maxWidth={168} />
@@ -101,7 +103,7 @@ export function ReportsPage({
   // Settings that fail to reload keep the page and any open sheet, unless go-svc refused them.
   if (!settings.data || (settings.isError && isRefusedRead(settings.error)))
     return (
-      <Box display="flex" width="full" flexDirection="column" spacing="2u">
+      <Box tagName="main" display="flex" width="full" flexDirection="column" spacing="2u">
         <PageHeaderTitle visibility="shell">{intl.formatMessage(messages.title)}</PageHeaderTitle>
         <ReportLoadFailed error={settings.error} retry={settings.refetch} />
       </Box>
@@ -119,6 +121,8 @@ export function ReportsPage({
     today: data.today,
     startedDay: data.startedDay,
   };
+  const update = (change: Partial<ReportsUrlState>) =>
+    updateUrl(withProjectLanguage(effective, change, data.projects));
   const rateCardName = chosenRateCard(effective, data);
   const group = reportsGroupOf(tab);
   const groupTabs = groups.find((entry) => entry.group === group)?.tabs ?? [tab];
@@ -151,7 +155,14 @@ export function ReportsPage({
   };
 
   return (
-    <Box display="flex" width="full" flexDirection="column" spacing="3u" data-testid="page-reports">
+    <Box
+      tagName="main"
+      display="flex"
+      width="full"
+      flexDirection="column"
+      spacing="3u"
+      data-testid="page-reports"
+    >
       <PageHeaderTitle visibility="shell">{intl.formatMessage(messages.title)}</PageHeaderTitle>
       {settings.isError ? <ReportLoadFailed kept retry={settings.refetch} /> : null}
       <Tabs

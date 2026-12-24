@@ -16,8 +16,10 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusPanel } from "@/components/ui/status-panel";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { ProviderLogo } from "@/components/model-picker/provider-logo";
+import { modelPickerMessages } from "@/packages/choosing-models/model-picker.messages";
+import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
+import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -41,7 +43,7 @@ import {
   UsersIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
 import {
@@ -115,13 +117,16 @@ import {
   NativeJobSourceFilesSection,
 } from "./native-job-detail-helpers";
 import { reportsQueryKey } from "@/components/reports/reports-queries";
-import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
+import { isUnansweredTask, isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
 import { JobOpenQueriesNotice } from "./job-open-queries-notice";
+import { TaskAnswerActions, type TaskAnswerState } from "./task-answer-actions";
+import { taskAnswerMessages } from "./task-answer.messages";
 import { TaskAudienceDialog } from "./task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
 import { readJobModel } from "./job-model";
@@ -194,6 +199,10 @@ class OpenQueriesBlockMarkDoneError extends Error {
   }
 }
 
+/** Whether the job's agent is at work, so that its page has something to wait for. */
+const isAtWork = (job: JobDetailRecord | undefined) =>
+  job !== undefined && hasJobActivityFeed(job) && isJobStatusActive(job.status);
+
 export function NativeJobDetailContent({
   jobId,
   organizationSlug,
@@ -246,6 +255,7 @@ export function NativeJobDetailContent({
   const myJobsHref = `/org/${organizationSlug}/my-jobs`;
   const jobQueryKey = ["job", organizationSlug, projectId, jobId] as const;
 
+  const [isJobLive, setIsJobLive] = useState(false);
   const jobQuery = useQuery({
     queryKey: jobQueryKey,
     queryFn: async () => {
@@ -280,12 +290,18 @@ export function NativeJobDetailContent({
       }
       return body.job;
     },
-    refetchInterval: (query) => {
-      const current = query.state.data;
-      return current && hasJobActivityFeed(current) && isJobStatusActive(current.status)
-        ? JOB_ACTIVITY_POLL_INTERVAL_MS
-        : false;
-    },
+    refetchInterval: (query) =>
+      isAtWork(query.state.data)
+        ? livePollInterval(isJobLive, query, JOB_ACTIVITY_POLL_INTERVAL_MS)
+        : false,
+  });
+  useProjectStatusChanges({
+    projectId,
+    kind: "jobs",
+    ids: [jobId],
+    enabled: isAtWork(jobQuery.data),
+    onChange: () => void queryClient.invalidateQueries({ queryKey: jobQueryKey }),
+    onLive: setIsJobLive,
   });
 
   const retryJob = useMutation({
@@ -489,7 +505,11 @@ export function NativeJobDetailContent({
   const job = jobQuery.data;
   const layout = job ? jobDetailTaskLayoutFromRecord(job, intl) : null;
   const hasActivity = Boolean(job && !taskOwnerOnly && hasJobActivityFeed(job));
-  const activity = useJobActivity({ organizationSlug, job: job && hasActivity ? job : null });
+  const activity = useJobActivity({
+    organizationSlug,
+    projectId,
+    job: job && hasActivity ? job : null,
+  });
   const showAgentPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
   const claimTask = useMutation({
     mutationFn: async (action: "claim" | "release") => {
@@ -666,6 +686,7 @@ export function NativeJobDetailContent({
       ),
     };
   });
+  const answerState = job ? taskAnswerState(job, currentUserId, canMarkOwnTaskDone) : null;
   const audienceText =
     (job?.assignmentMode === "claim" || job?.assignmentMode === "auto") &&
     job.audience &&
@@ -725,6 +746,8 @@ export function NativeJobDetailContent({
           },
         ]
       : editableProperties;
+  const withAnswers =
+    job && !taskOwnerOnly ? [...withAudience, ...answerProperties(job, intl)] : withAudience;
   const model = job ? readJobModel(job) : null;
   const modelProperties = model
     ? [
@@ -745,7 +768,7 @@ export function NativeJobDetailContent({
           label: intl.formatMessage(modelMessages.connection),
           value:
             model.source === "managed"
-              ? intl.formatMessage(modelMessages.managed)
+              ? intl.formatMessage(modelPickerMessages.managed)
               : intl.formatMessage(modelMessages.ownHeading, {
                   provider: choiceProviderLabel(model.provider),
                 }),
@@ -766,7 +789,7 @@ export function NativeJobDetailContent({
   const properties =
     job && (job.afterJobId || canEditComesAfter)
       ? [
-          ...withAudience,
+          ...withAnswers,
           {
             id: "comes-after",
             icon: LinkIcon,
@@ -787,7 +810,7 @@ export function NativeJobDetailContent({
             ),
           },
         ]
-      : withAudience;
+      : withAnswers;
 
   useAppShellBreadcrumbAppend({
     id: "job-detail",
@@ -952,7 +975,26 @@ export function NativeJobDetailContent({
           <FormattedMessage {...messages.claimTask} />
         </Button>
       ) : null}
-      {(job.assignmentMode === "claim" || job.assignmentMode === "auto") &&
+      {answerState ? (
+        <TaskAnswerActions
+          organizationSlug={organizationSlug}
+          jobId={jobId}
+          state={answerState}
+          disabled={jobActionPending}
+          onAnswered={async (answer) => {
+            await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+            if (answer === "declined" && taskOwnerOnly) {
+              // The task was all they could see of the project, so the page ends here.
+              router.replace(myJobsHref);
+              return;
+            }
+            await queryClient.invalidateQueries({ queryKey: jobQueryKey });
+            router.refresh();
+          }}
+        />
+      ) : null}
+      {answerState !== "offered" &&
+      (job.assignmentMode === "claim" || job.assignmentMode === "auto") &&
       currentUserId !== undefined &&
       job.ownerUserId === currentUserId &&
       isOpenOrWaitingTask(job) ? (
@@ -991,7 +1033,11 @@ export function NativeJobDetailContent({
       {showCatAction && contentEditorHref ? (
         <Button
           size="sm"
-          variant={(isFailed && showRetry) || job.claimableByMe ? "outline" : "default"}
+          variant={
+            (isFailed && showRetry) || job.claimableByMe || answerState === "offered"
+              ? "outline"
+              : "default"
+          }
           render={<Link href={contentEditorHref} />}
         >
           <ListBulletsIcon />
@@ -1150,7 +1196,6 @@ export function NativeJobDetailContent({
                       organizationSlug={organizationSlug}
                       projectId={projectId}
                       showProviderMetadata={false}
-                      showAgentActions={false}
                     />
                   ) : null}
                 </>
@@ -1346,4 +1391,57 @@ function isUnclaimedTask(job: JobDetailRecord): boolean {
 
 function isOpenOrWaitingTask(job: JobDetailRecord): boolean {
   return job.status === "waiting_for_review" || isWaitingTask(job);
+}
+
+/** What the reader may answer to the task, or null when there is nothing to answer. */
+function taskAnswerState(
+  job: JobDetailRecord,
+  currentUserId: string | undefined,
+  worksOnJobs: boolean,
+): TaskAnswerState | null {
+  if (!worksOnJobs || currentUserId === undefined) return null;
+  if (job.claimableByMe) return "available";
+  if (job.ownerUserId !== currentUserId) return null;
+  if (isUnansweredTask(job)) return "offered";
+  // A task with an audience has its own Give back, which returns it to the group.
+  const direct = !job.assignmentMode || job.assignmentMode === "direct";
+  return direct && job.ownerAcceptedAt && isOpenOrWaitingTask(job) ? "accepted" : null;
+}
+
+/** Whether the owner accepted the task, and who declined it, for the people who hand it out. */
+function answerProperties(job: JobDetailRecord, intl: IntlShape) {
+  const properties = [];
+  if (isUnansweredTask(job) || (job.ownerAcceptedAt && job.ownerUserId !== job.createdByUserId)) {
+    properties.push({
+      id: "answer",
+      icon: CheckCircleIcon,
+      label: intl.formatMessage(taskAnswerMessages.answerLabel),
+      value: job.ownerAcceptedAt
+        ? intl.formatMessage(taskAnswerMessages.answerAccepted, {
+            date: intl.formatDate(job.ownerAcceptedAt, { month: "short", day: "numeric" }),
+          })
+        : intl.formatMessage(taskAnswerMessages.answerPending),
+    });
+  }
+  // Someone given the task again after they declined it is asked again.
+  const declines = (job.declinedBy ?? []).filter(({ userId }) => userId !== job.ownerUserId);
+  if (declines.length > 0) {
+    properties.push({
+      id: "declined-by",
+      icon: XCircleIcon,
+      label: intl.formatMessage(taskAnswerMessages.declinedByLabel),
+      value: (
+        <Rows spacing="0.5u">
+          {declines.map(({ userId, name, reason }) => (
+            <Text key={userId} tagName="span" size="inherit">
+              {reason
+                ? intl.formatMessage(taskAnswerMessages.declinedByWithReason, { name, reason })
+                : name}
+            </Text>
+          ))}
+        </Rows>
+      ),
+    });
+  }
+  return properties;
 }

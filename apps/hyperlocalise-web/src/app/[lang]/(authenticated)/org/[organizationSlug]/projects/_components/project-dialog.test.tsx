@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ProjectTemplateRecord } from "@/lib/go-svc/go-svc-client.types";
 
 import { ProjectDialog } from "./project-dialog";
-import { createEmptyProjectForm } from "./project-form";
+import { createEmptyProjectForm, type ProjectFormValues } from "./project-form";
 
 afterEach(cleanup);
 
@@ -29,7 +29,16 @@ const initialValues = createEmptyProjectForm();
 function renderDialog({
   isSaving = false,
   templates = [],
-}: { isSaving?: boolean; templates?: ProjectTemplateRecord[] } = {}) {
+  values = initialValues,
+  canCopyAccess = false,
+  onSubmit = vi.fn(),
+}: {
+  isSaving?: boolean;
+  templates?: ProjectTemplateRecord[];
+  values?: ProjectFormValues;
+  canCopyAccess?: boolean;
+  onSubmit?: (values: ProjectFormValues) => void;
+} = {}) {
   const onOpenChange = vi.fn();
   render(
     <IntlProvider locale="en" messages={{}}>
@@ -38,11 +47,12 @@ function renderDialog({
         title="Create project"
         description="Add a project"
         mode="create"
-        initialValues={initialValues}
+        initialValues={values}
         templates={templates}
+        canCopyAccess={canCopyAccess}
         isSaving={isSaving}
         onOpenChange={onOpenChange}
-        onSubmit={vi.fn()}
+        onSubmit={onSubmit}
       />
     </IntlProvider>,
   );
@@ -118,5 +128,38 @@ describe("ProjectDialog", () => {
     await user.click(await screen.findByRole("option", { name: "App UI strings" }));
 
     await waitFor(() => expect(picker).toHaveTextContent("App UI strings"));
+  });
+
+  const copyValues: ProjectFormValues = {
+    ...initialValues,
+    name: "Checkout (copy)",
+    copyFromProjectId: "project_checkout",
+    copyAccess: true,
+  };
+
+  it("copies a project without offering templates, and shares the copy only if asked", async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    renderDialog({
+      values: copyValues,
+      canCopyAccess: true,
+      onSubmit,
+      templates: [{ id: "template", name: "App UI strings" } as ProjectTemplateRecord],
+    });
+    expect(await screen.findByRole("textbox", { name: "Name" })).toHaveValue("Checkout (copy)");
+    expect(screen.queryByRole("combobox", { name: "Start from" })).not.toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("checkbox", { name: "Share the copy with the same teams and people" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Save project" }));
+
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ ...copyValues, copyAccess: false });
+  });
+
+  it("does not offer to copy who has access to someone who can't share projects", async () => {
+    renderDialog({ values: { ...copyValues, copyAccess: false } });
+    await screen.findByRole("textbox", { name: "Name" });
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   });
 });

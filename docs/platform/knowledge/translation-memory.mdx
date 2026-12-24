@@ -53,6 +53,7 @@ Project [templates](/platform/projects/templates) save each memory's role, so pr
 - **From review.** Drafts are not reused until someone approves them. Approving strings in the Content Editor and approving drafts on the memory page both count.
 - **From promotion.** A Master memory gets approved translations when they're [promoted](#promote-approved-translations-to-a-master-memory).
 - **From imports.** Import TMX, XLIFF, XLSX, or CSV files of up to 100 MB, or copy a memory from a connected TMS. See [Translation memory import and export](/platform/translation-memory-import-export).
+- **From files translated elsewhere.** [Align](/platform/translation-memory-import-export#align-files-that-were-translated-elsewhere) an old file with its translation, and import the pairs.
 - **By hand.** Select **Add entry** to save a source and target pair yourself.
 
 Very long segments, such as a whole rich-text article in one field, are not stored. They would never match a new string exactly anyway.
@@ -69,6 +70,24 @@ Each string gets a match score from 0 to 100 against the memory:
 
 - **100** means the memory holds exactly the same source text.
 - **Under 100** is a fuzzy match. The score measures how many characters would have to change, relative to the longer text, after ignoring differences in case and spacing. A string that differs only in case or spacing scores at most 99, never 100.
+
+### Lower the score of a memory you trust less
+
+A **match penalty** takes points off every match a memory gives in a project. Use it for a memory that is old, comes from another product, or was never fully reviewed. You need the **Admin** or **Localization manager** role.
+
+1. In the project, open **Settings** → **Translation memories**. You can also open the memory's page and its list of projects.
+2. Next to the memory's role, choose a penalty from 1% to 50%.
+
+With a penalty of 10%, an exact match counts as 90 and an 85 match counts as 75. So:
+
+- A match from this memory is never exact. Jobs don't fill it unless the project's match threshold allows the lower score, and never confirm or lock it.
+- A close match from another memory can win over an exact match from this one. On a tie, the memory with the lower penalty wins.
+- The Content Editor shows the lowered score, with the penalty beside it.
+- New reports, cost estimates and quotes band the string by the lowered score, so a linguist is paid for checking it.
+
+The penalty applies to one project. The same memory can have none in another project. [Provider memories](#provider-memories) can't have a penalty, and project templates don't save it.
+
+### Match bands
 
 Reports and cost estimates group scores into match bands:
 

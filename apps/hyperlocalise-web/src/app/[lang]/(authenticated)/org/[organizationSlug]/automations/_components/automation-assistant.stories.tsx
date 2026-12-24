@@ -30,7 +30,6 @@ import { useUndoShortcuts } from "@/lib/undo-stack/use-undo-shortcuts";
 import { useUndoStack } from "@/lib/undo-stack/use-undo-stack";
 
 import { PageShell } from "@/components/ui/page-shell";
-import { AUTOMATION_ASSISTANT_PAGE_CLASS } from "./automation-assistant-panel";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import {
   AUTOMATION_ASSISTANT_SAMPLE_SCRIPTS,
@@ -147,7 +146,7 @@ function AssistantPage({
         narrow ? "max-w-[420px] border-e border-border" : undefined,
       )}
     >
-      <PageShell ref={rootRef} className={AUTOMATION_ASSISTANT_PAGE_CLASS}>
+      <PageShell ref={rootRef} layout="panes">
         <WorkspaceAutomationEditor
           actions={
             <>
@@ -227,6 +226,8 @@ const meta = {
   title: "App/Automations/Assistant",
   component: AssistantStory,
   parameters: {
+    // The automation editor without its page, which brings the title.
+    pageText: { disable: true },
     layout: "fullscreen",
     msw: {
       handlers: automationEditorMswHandlers,

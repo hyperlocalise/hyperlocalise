@@ -78,7 +78,7 @@ export function JobOpenQueriesNotice({
       <AlertTitle>
         <FormattedMessage {...messages.title} values={{ count }} />
       </AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
+      <AlertDescription spacing="1u">
         <Text size="inherit">
           <FormattedMessage
             {...messages.description}

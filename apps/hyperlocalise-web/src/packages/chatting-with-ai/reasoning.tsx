@@ -15,6 +15,7 @@
 import { CaretDownIcon, BrainIcon } from "@phosphor-icons/react";
 import { useControllableState } from "@radix-ui/react-use-controllable-state";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Box } from "@/components/ui/layout/box";
 import { cn } from "@/lib/primitives/cn";
 import type { ComponentProps, ReactNode } from "react";
 import { Markdown } from "@pierre/words/react";
@@ -33,7 +34,7 @@ import { useIntl } from "react-intl";
 import { AgentPulse } from "./agent-pulse";
 import { markdownPlugins } from "./showing-code/markdown-plugins";
 import { reasoningMessages } from "./reasoning.messages";
-import { Shimmer } from "./showing-activity/shimmer";
+import { Shimmer } from "./shimmer";
 import { TypographyP } from "@/components/ui/typography";
 
 interface ReasoningContextValue {
@@ -64,9 +65,9 @@ export type ReasoningProps = ComponentProps<typeof Collapsible> & {
 const AUTO_CLOSE_DELAY = 1000;
 const MS_IN_S = 1000;
 
+/** What an agent thought before it answered. For what it did, use `Tool`. */
 export const Reasoning = memo(
   ({
-    className,
     isStreaming = false,
     open,
     defaultOpen,
@@ -139,14 +140,11 @@ export const Reasoning = memo(
 
     return (
       <ReasoningContext.Provider value={contextValue}>
-        <Collapsible
-          className={cn("not-prose mb-4", className)}
-          onOpenChange={handleOpenChange}
-          open={isOpen}
-          {...props}
-        >
-          {children}
-        </Collapsible>
+        <Box paddingBottom="1.5u">
+          <Collapsible onOpenChange={handleOpenChange} open={isOpen} {...props}>
+            {children}
+          </Collapsible>
+        </Box>
       </ReasoningContext.Provider>
     );
   },
@@ -173,20 +171,14 @@ const defaultGetThinkingMessage = (
 };
 
 export const ReasoningTrigger = memo(
-  ({ className, children, getThinkingMessage, ...props }: ReasoningTriggerProps) => {
+  ({ children, getThinkingMessage, ...props }: ReasoningTriggerProps) => {
     const { isStreaming, isOpen, duration } = useReasoning();
     const intl = useIntl();
     const resolveThinkingMessage =
       getThinkingMessage ?? ((streaming, dur) => defaultGetThinkingMessage(intl, streaming, dur));
 
     return (
-      <CollapsibleTrigger
-        className={cn(
-          "flex w-full items-center gap-2 text-muted-foreground text-sm transition-colors hover:text-foreground",
-          className,
-        )}
-        {...props}
-      >
+      <CollapsibleTrigger variant="text" width="full" {...props}>
         {children ?? (
           <>
             {isStreaming ? <AgentPulse /> : <BrainIcon className="size-4" />}
@@ -205,13 +197,15 @@ export type ReasoningContentProps = ComponentProps<typeof CollapsibleContent> & 
   children: string;
 };
 
-export const ReasoningContent = memo(({ className, children, ...props }: ReasoningContentProps) => {
+export const ReasoningContent = memo(({ children, ...props }: ReasoningContentProps) => {
   const { isStreaming } = useReasoning();
   return (
-    <CollapsibleContent className={cn("mt-4 text-sm text-muted-foreground", className)} {...props}>
-      <Markdown plugins={markdownPlugins} cjk math isAnimating={isStreaming}>
-        {children}
-      </Markdown>
+    <CollapsibleContent paddingTop="2u" {...props}>
+      <Box textSize="small" textTone="subtle">
+        <Markdown plugins={markdownPlugins} cjk math isAnimating={isStreaming}>
+          {children}
+        </Markdown>
+      </Box>
     </CollapsibleContent>
   );
 });

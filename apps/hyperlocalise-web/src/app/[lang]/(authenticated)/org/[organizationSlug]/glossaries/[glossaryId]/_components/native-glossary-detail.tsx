@@ -19,6 +19,7 @@ import { OperationProgress } from "@/components/ui/operation-progress";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -55,7 +56,7 @@ import {
 } from "@/lib/glossary/glossary";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonIndicator } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -99,6 +100,7 @@ import { getLocaleLabel } from "@/lib/i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
@@ -112,9 +114,10 @@ import {
   GlossaryTermStatusChips,
   type GlossaryConceptSummary,
 } from "./glossary-concept-status-table";
-import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { leadTermsForBulkStatus } from "./glossary-term-lead";
 import { GlossaryActivityFeed } from "./glossary-activity-feed";
+import { GlossaryFindTermsTab } from "./glossary-find-terms-tab";
+import { glossaryFindTermsMessages as findTermsMessages } from "./glossary-find-terms.messages";
 import { GlossaryProjectsDialog } from "./glossary-projects-dialog";
 import { glossaryProjectsDialogMessages as projectsMessages } from "./glossary-projects-dialog.messages";
 import { GlossaryProposalsTab } from "./glossary-proposals-tab";
@@ -289,7 +292,7 @@ function TabLink({
       className={cn(
         "-mb-px inline-flex shrink-0 items-center gap-1.5 rounded-t-sm border-b-2 px-1 pb-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
         active
-          ? "border-foreground font-semibold text-foreground"
+          ? "border-foreground font-medium text-foreground"
           : "border-transparent font-medium text-muted-foreground hover:text-foreground",
       )}
     >
@@ -333,7 +336,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = store.glossaryHref;
 
-  const activeTab = parseGlossaryDetailTab(useSearchParams().get("tab"));
+  const requestedTab = parseGlossaryDetailTab(useSearchParams().get("tab"));
 
   const {
     glossaryQuery,
@@ -685,12 +688,18 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   }
   if (!glossary) {
     return (
-      <Text className="py-8" size="small" tone="subtle">
-        <FormattedMessage {...messages.notFound} />
-      </Text>
+      <Box paddingY="4u">
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.notFound} />
+        </Text>
+      </Box>
     );
   }
   if (conceptsQuery.isLoading) return <ConceptListSkeleton />;
+
+  /** Adding what the search finds needs both: a contributor's terms are proposals. */
+  const canFindTerms = canContribute && canPropose;
+  const activeTab = requestedTab === "find" && !canFindTerms ? "concepts" : requestedTab;
 
   const targetLanguages = glossary.languages
     .filter((language) => !language.isSource)
@@ -754,7 +763,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       maxWidth="page"
       display="flex"
       flexDirection="column"
-      spacing="2.5u"
+      spacing="3u"
       data-testid="page-glossary"
     >
       <Rows tagName="section" spacing="1.5u">
@@ -762,7 +771,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           variant="ghost"
           size="sm"
           width="content"
-          className="-ms-2"
+          flushStart
           render={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
         >
           <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
@@ -787,6 +796,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     void saveGlossaryName();
                   }}
                   onKeyDown={(event) => {
+                    if (isComposing(event)) return;
                     if (event.key === "Enter" && !event.shiftKey) {
                       event.preventDefault();
                       event.currentTarget.blur();
@@ -808,7 +818,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               <PageHeaderTitle visibility="visible">{glossary.name}</PageHeaderTitle>
             )}
             {glossary.description ? (
-              <Text className="max-w-3xl" size="small" tone="subtle">
+              <Text maxWidth="48rem" size="small" tone="subtle">
                 {glossary.description}
               </Text>
             ) : null}
@@ -816,7 +826,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               {metaLine}
             </Text>
           </Box>
-          <Row spacing="0.75u" alignY="center" width="auto">
+          <Row spacing="1u" alignY="center" width="auto">
             {canManage ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -886,7 +896,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             ) : null}
           </Row>
         </Row>
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Box tagName="span" paddingEnd="0.5u" textSize="xsmall" textTone="subtle">
             <FormattedMessage {...messages.usedInLabel} />
           </Box>
@@ -928,6 +938,11 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           >
             <FormattedMessage {...tableMessages.conceptsTab} />
           </TabLink>
+          {canFindTerms ? (
+            <TabLink href={store.tabHref("find")} active={activeTab === "find"}>
+              <FormattedMessage {...findTermsMessages.tab} />
+            </TabLink>
+          ) : null}
           <TabLink
             href={store.tabHref("proposals")}
             active={activeTab === "proposals"}
@@ -952,7 +967,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             border="standard"
             background="muted"
             paddingX="1.5u"
-            paddingY="1.25u"
+            paddingY="1u"
             textSize="small"
             textTone="subtle"
           >
@@ -967,6 +982,15 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         ) : null}
       </Rows>
 
+      {activeTab === "find" ? (
+        <GlossaryFindTermsTab
+          organizationSlug={organizationSlug}
+          glossaryId={glossaryId}
+          projectsQuery={attachedProjectsQuery}
+          canReview={canReview}
+          onManageProjects={canManage ? () => store.setProjectsDialogOpen(true) : undefined}
+        />
+      ) : null}
       {activeTab === "proposals" ? (
         <GlossaryProposalsTab
           organizationSlug={organizationSlug}
@@ -1009,7 +1033,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <VisuallyHidden tagName="h2" id="glossary-terms-heading">
             <FormattedMessage {...tableMessages.termsTitle} />
           </VisuallyHidden>
-          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <GlossaryTermStatusChips
               active={store.conceptUsageStatus}
               total={conceptsQuery.data?.total ?? 0}
@@ -1028,7 +1052,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 <Spinner size="sm" tone="subtle" />
               </Text>
             ) : null}
-            <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
+            <Row spacing="1u" pushToEnd alignY="center" width="auto">
               <ExpandingSearchField
                 pageSearch
                 value={store.conceptSearch}
@@ -1046,28 +1070,23 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   )
                 }
               />
-              <ToolbarTool label={filterLabel}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className={cn(
-                    TOOLBAR_TOOL_CLASS,
-                    "relative",
-                    activeDropdownFilterCount > 0 && "text-foreground",
-                  )}
-                  aria-label={filterLabel}
-                  onClick={() => store.openFilterDialog()}
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="pill"
+                      size="icon-compact"
+                      aria-label={filterLabel}
+                      onClick={() => store.openFilterDialog()}
+                    />
+                  }
                 >
                   <FunnelSimpleIcon />
-                  {activeDropdownFilterCount > 0 ? (
-                    <span
-                      aria-hidden
-                      className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
-                    />
-                  ) : null}
-                </Button>
-              </ToolbarTool>
+                  {activeDropdownFilterCount > 0 ? <ButtonIndicator /> : null}
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{filterLabel}</TooltipContent>
+              </Tooltip>
             </Row>
           </Row>
           <Dialog
@@ -1480,7 +1499,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   <FormattedMessage {...messages.exportFilteredSummary} />
                 </Text>
               ) : (
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.exportFilteredHint} />
                 </Text>
               )}

@@ -17,11 +17,10 @@ import { createElement, type ReactNode } from "react";
 import { ArrowRightIcon, ChatTextIcon } from "@phosphor-icons/react/ssr";
 import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
-import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
-import { cn } from "@/lib/primitives/cn";
+import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
@@ -58,17 +57,11 @@ function PanelHeader({
       <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="lg">
         {icon}
       </IconTile>
-      <Rows spacing="0.25u" minWidth="0">
-        <Title
-          tagName="h2"
-          typographyRole="card-title"
-          weight="medium"
-          wrapStyle="pretty"
-          tone="content"
-        >
+      <Rows spacing="0.5u" minWidth="0">
+        <Title tagName="h2" typographyRole="card-title" wrapStyle="pretty" tone="content">
           {notification.payload.issueTitle}
         </Title>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           {visual.typeIconLabel}
           {" · "}
           <RelativeTime value={notification.createdAt} format="compact" />
@@ -107,6 +100,8 @@ function jobPrimaryActionMessage(type: InboxIssueNotification["type"]): MessageD
     case "job_available":
     case "job_unclaimed":
       return messages.claimTask;
+    case "query_answered":
+      return messages.openString;
     default:
       return messages.openTask;
   }
@@ -137,31 +132,47 @@ export function InboxJobNotificationPanel({
   const locales = notification.payload.targetLocales ?? [];
   const title = stripTitleLocaleSuffix(notification.payload.issueTitle, locales);
   const due = getInboxJobDue(notification.payload.dueAt, intl);
-  const dueAt = notification.payload.dueAt
-    ? intl.formatDate(notification.payload.dueAt, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : null;
+  const formatDueAt = (value: string | null | undefined) =>
+    value
+      ? intl.formatDate(value, {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        })
+      : null;
+  const dueAt = formatDueAt(notification.payload.dueAt);
+  const previousDueAt =
+    notification.type === "job_due_changed"
+      ? formatDueAt(notification.payload.previousDueAt)
+      : null;
   const assignment = related.find(
     (candidate) => candidate.type === "job_assigned" && candidate.actor,
   );
   const actor = notification.actor ?? assignment?.actor ?? null;
   const actorLabel =
-    notification.actor && notification.type !== "job_assigned"
-      ? intl.formatMessage(messages.jobFactTriggeredBy)
-      : intl.formatMessage(messages.jobFactAssignedBy);
+    notification.type === "job_declined"
+      ? intl.formatMessage(messages.jobFactDeclinedBy)
+      : notification.type === "job_late"
+        ? intl.formatMessage(messages.jobFactAssignedTo)
+        : notification.type === "job_due_changed" && notification.actor
+          ? intl.formatMessage(messages.jobFactChangedBy)
+          : notification.actor && notification.type !== "job_assigned"
+            ? intl.formatMessage(messages.jobFactTriggeredBy)
+            : intl.formatMessage(messages.jobFactAssignedBy);
   const statusLabel =
-    notification.type === "job_overdue" && due?.isOverdue ? due.label : visual.typeIconLabel;
+    (notification.type === "job_overdue" || notification.type === "job_late") && due?.isOverdue
+      ? due.label
+      : visual.typeIconLabel;
   const taskHref = notification.jobId
-    ? buildProjectPath(
+    ? taskNotificationPath({
         organizationSlug,
-        notification.projectId,
-        `jobs/${encodeURIComponent(notification.jobId)}`,
-      )
+        projectId: notification.projectId,
+        jobId: notification.jobId,
+        type: notification.type,
+        payload: notification.payload,
+      })
     : null;
 
   return (
@@ -175,25 +186,19 @@ export function InboxJobNotificationPanel({
       flexDirection="column"
       overflow="scrollY"
       paddingX="3u"
-      paddingY="2.5u"
+      paddingY="2u"
     >
-      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2.5u">
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="3u">
         <Row spacing="1.5u" alignY="start">
           <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="xl">
             {createElement(visual.typeIcon, { size: 20, weight: "bold" })}
           </IconTile>
-          <Rows spacing="0.75u" minWidth="0">
-            <Title
-              tagName="h2"
-              typographyRole="card-title"
-              weight="medium"
-              wrapStyle="pretty"
-              tone="content"
-            >
+          <Rows spacing="1u" minWidth="0">
+            <Title tagName="h2" typographyRole="card-title" wrapStyle="pretty" tone="content">
               {title}
             </Title>
             <Row
-              spacing="0.75u"
+              spacing="1u"
               alignY="center"
               wrap="wrap"
               constrainChildren={false}
@@ -204,7 +209,7 @@ export function InboxJobNotificationPanel({
                 {statusLabel}
               </Badge>
               {locales.map((locale) => (
-                <InboxLocaleChip key={locale} locale={locale} size="default" />
+                <InboxLocaleChip key={locale} locale={locale} />
               ))}
               <Text tagName="span" tone="subtle" size="inherit">
                 <RelativeTime value={notification.createdAt} format="compact" />
@@ -232,6 +237,16 @@ export function InboxJobNotificationPanel({
           ) : null}
           {dueAt ? (
             <JobFact label={intl.formatMessage(messages.jobFactDue)}>{dueAt}</JobFact>
+          ) : null}
+          {previousDueAt ? (
+            <JobFact label={intl.formatMessage(messages.jobFactPreviousDue)}>
+              {previousDueAt}
+            </JobFact>
+          ) : null}
+          {notification.type === "job_declined" && notification.payload.declineReason ? (
+            <JobFact label={intl.formatMessage(messages.jobFactDeclineReason)}>
+              {notification.payload.declineReason}
+            </JobFact>
           ) : null}
           {actor ? <JobFact label={actorLabel}>{actor.displayName || actor.email}</JobFact> : null}
         </dl>
@@ -263,14 +278,14 @@ export function InboxJobNotificationPanel({
                       className:
                         INBOX_TONE_CLASS_NAMES[entryVisual.tone].text || "text-muted-foreground",
                     })}
-                    <span
-                      className={cn(
-                        "truncate",
-                        isCurrent ? "text-foreground" : "text-muted-foreground",
-                      )}
+                    <Text
+                      tagName="span"
+                      size="inherit"
+                      lineClamp={1}
+                      tone={isCurrent ? "content" : "subtle"}
                     >
                       {entryVisual.typeIconLabel}
-                    </span>
+                    </Text>
                     <Text tagName="span" tone="subtle" size="inherit">
                       <RelativeTime value={entry.createdAt} format="compact" />
                     </Text>
@@ -319,16 +334,18 @@ export function InboxStringCommentNotificationPanel({
       flexDirection="column"
       overflow="scrollY"
       paddingX="3u"
-      paddingY="2.5u"
+      paddingY="2u"
     >
       <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
         <PanelHeader notification={notification} icon={<ChatTextIcon className="size-4" />} />
         <div className="flex flex-col gap-2 text-sm leading-6 text-pretty text-foreground">
           <Text size="inherit">{summary}</Text>
           {commentExcerpt ? (
-            <blockquote className="rounded-md bg-muted px-3 py-2 text-foreground">
-              {commentExcerpt}
-            </blockquote>
+            <Box borderRadius="standard" background="muted" paddingX="1.5u" paddingY="1u">
+              <Text tagName="blockquote" size="inherit" tone="content">
+                {commentExcerpt}
+              </Text>
+            </Box>
           ) : null}
           {targetLocale ? (
             <Text size="xsmall" tone="subtle">

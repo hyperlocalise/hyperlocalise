@@ -18,7 +18,6 @@ import { TranslateIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useIntl } from "react-intl";
 
-import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -71,6 +70,10 @@ const MAX_SELECTION_LENGTH = 12_000;
 const MAX_CONTEXT_LENGTH = 16_384;
 type SelectionSnapshot = { from: number; to: number; text: string; doc: Editor["state"]["doc"] };
 
+/**
+ * Asks AI to change the text selected in an editor, and replaces it once someone agrees. To translate
+ * a whole document, use `DocumentTranslateDialog`.
+ */
 export function RewritePopover({
   editor,
   config,
@@ -182,15 +185,15 @@ export function RewritePopover({
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className={cn(
-          "max-h-[min(36rem,var(--available-height))] max-w-[calc(100vw-2rem)] overflow-y-auto",
-          action ? "w-80 gap-3" : "w-52 gap-0 p-1",
-        )}
+        width={action ? "lg" : "sm"}
+        padding={action ? "2u" : "0.5u"}
+        spacing={action ? "1.5u" : "0"}
+        overflow="auto"
         data-markdown-bubble-menu=""
       >
         {!action ? (
           <>
-            <PopoverTitle className="sr-only">{intl.formatMessage(messages.ask)}</PopoverTitle>
+            <PopoverTitle visuallyHidden>{intl.formatMessage(messages.ask)}</PopoverTitle>
             {ACTIONS.map((item) => (
               <Button
                 key={item.key}
@@ -235,9 +238,9 @@ export function RewritePopover({
               </Box>
             ) : result ? (
               <Rows spacing="1.5u">
-                <p className="whitespace-pre-wrap text-sm leading-6" dir="auto">
+                <Text size="small" lineHeight="loose" preserveWhitespace dir="auto">
                   {result.suggestion}
-                </p>
+                </Text>
                 {result.reasoning ? (
                   <Text lineHeight="loose" size="xsmall" tone="subtle" dir="auto">
                     {result.reasoning}

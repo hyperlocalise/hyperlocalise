@@ -3,50 +3,23 @@ package main
 import (
 	"context"
 	"log/slog"
-	"sync"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 )
 
 // masterPromotionTimeout bounds one task chain's promotion into its Master TMs.
 const masterPromotionTimeout = 2 * time.Minute
 
-// masterPromotions counts promotions still running after their request answered, so shutdown
-// can wait for them.
-var masterPromotions sync.WaitGroup
-
 // startMasterPromotion runs autoPromoteFinishedChain after the request answers, so marking a
 // task done never waits on a large promotion. A promotion cut short (a timeout or a shutdown)
 // is safe: it writes the same units again next time, and the project's settings show what is
 // still waiting to be promoted.
 func (api *projectAPI) startMasterPromotion(ctx context.Context, actor projectActor, job actionJob) {
-	promoteCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), masterPromotionTimeout)
-	masterPromotions.Add(1)
-	go func() {
-		defer masterPromotions.Done()
-		defer cancel()
-		defer func() {
-			if recovered := recover(); recovered != nil {
-				slog.ErrorContext(promoteCtx, "master_promotion_panicked", "job_id", job.ID, "panic", recovered)
-			}
-		}()
-		api.autoPromoteFinishedChain(promoteCtx, actor, job)
-	}()
-}
-
-// waitForMasterPromotions waits for running promotions until ctx ends.
-func waitForMasterPromotions(ctx context.Context) {
-	done := make(chan struct{})
-	go func() {
-		masterPromotions.Wait()
-		close(done)
-	}()
-	select {
-	case <-done:
-	case <-ctx.Done():
-		slog.WarnContext(ctx, "master_promotion_shutdown_timeout")
-	}
+	backgroundWork.Go(ctx, background.Task{
+		Name: "master_promotion", Timeout: masterPromotionTimeout, LogAttrs: []any{"job_id", job.ID},
+	}, func(ctx context.Context) { api.autoPromoteFinishedChain(ctx, actor, job) })
 }
 
 // autoPromoteFinishedChain promotes a finished task's approved translations into the project's
@@ -137,7 +110,7 @@ func (api *projectAPI) taskPromotionScope(ctx context.Context, organizationID st
 		where j.id = $1 and j.organization_id = $2
 			and coalesce(j.input_payload->>'sourceFileId', '') <> ''
 		limit 1`, job.ID, organizationID).Scan(&fileID)
-	if errorsIsNoRows(err) || (err == nil && fileID == nil) {
+	if isNoRows(err) || (err == nil && fileID == nil) {
 		return scope, false, nil
 	}
 	if err != nil {

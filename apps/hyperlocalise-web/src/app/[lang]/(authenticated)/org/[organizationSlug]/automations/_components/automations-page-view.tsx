@@ -222,7 +222,7 @@ function AutomationTypeLabel({ type }: { type: AutomationListType }) {
       tagName="span"
       display="inline-flex"
       alignY="center"
-      spacing="0.75u"
+      spacing="1u"
       textSize="small"
       textTone="subtle"
     >
@@ -579,7 +579,7 @@ export function AutomationsPageView({
             {isLoading ? (
               <AutomationListSkeleton showProject={showProject} />
             ) : error ? (
-              <div className="flex flex-col gap-1 px-4 py-10">
+              <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="2u" paddingY="5u">
                 <TypographyP tone="critical" size="small" weight="medium">
                   <FormattedMessage {...automationsPageViewMessages.loadError} />
                 </TypographyP>
@@ -588,9 +588,16 @@ export function AutomationsPageView({
                     ? error.message
                     : intl.formatMessage(automationsPageViewMessages.loadErrorFallback)}
                 </TypographyP>
-              </div>
+              </Box>
             ) : visibleItems.length === 0 ? (
-              <div className="flex flex-col items-start gap-3 px-4 py-10">
+              <Box
+                display="flex"
+                flexDirection="column"
+                alignY="start"
+                spacing="1.5u"
+                paddingX="2u"
+                paddingY="5u"
+              >
                 <TypographyP size="small" tone="subtle">
                   <FormattedMessage {...automationsPageViewMessages.noMatches} />
                 </TypographyP>
@@ -599,7 +606,7 @@ export function AutomationsPageView({
                     <FormattedMessage {...automationsPageViewMessages.clearFilters} />
                   </Button>
                 ) : null}
-              </div>
+              </Box>
             ) : (
               visibleItems.map((item) => (
                 <Fragment key={`${item.type}:${item.id}`}>

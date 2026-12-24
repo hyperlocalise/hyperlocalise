@@ -53,7 +53,7 @@ import {
 } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Text, TypographyH1 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
@@ -127,11 +127,13 @@ function BranchSwitcher({
       }}
     >
       <PopoverTrigger
-        className="inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-open:bg-muted data-open:text-foreground"
+        render={<Button type="button" variant="quiet" size="sm" flushStart />}
         aria-label={intl.formatMessage(messages.switchBranchLabel, { branch: currentBranch })}
       >
-        <GitBranchIcon className="size-3.5" />
-        <span className="max-w-40 truncate">{currentBranch}</span>
+        <GitBranchIcon className="size-3.5" data-icon="inline-start" />
+        <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
+          {currentBranch}
+        </Text>
         <CaretDownIcon className="size-3" />
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} padding="1u" spacing="0">
@@ -165,48 +167,45 @@ function BranchSwitcher({
                       {branch.title ?? branch.name}
                     </Text>
                     {isCurrent ? (
-                      <Text
-                        tagName="span"
-                        size="xsmall"
-                        weight="medium"
-                        tone="info"
-                        className="inline-flex items-center gap-1"
-                      >
-                        <FormattedMessage {...messages.currentBranch} />
-                        <CheckIcon className="size-3.5" />
+                      <Text tagName="span" size="xsmall" weight="medium" tone="info">
+                        <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+                          <FormattedMessage {...messages.currentBranch} />
+                          <CheckIcon className="size-3.5" />
+                        </Row>
                       </Text>
                     ) : (
-                      <Text
-                        tagName="span"
-                        size="xsmall"
-                        weight="medium"
-                        tone="info"
-                        className="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-                      >
-                        <FormattedMessage {...messages.switchBranch} />
-                        <ArrowRightIcon className="size-3" />
-                      </Text>
+                      // oxlint-disable-next-line hyperlocalise/no-raw-html -- shows on the row under the pointer
+                      <span className="opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">
+                        <Text tagName="span" size="xsmall" weight="medium" tone="info">
+                          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+                            <FormattedMessage {...messages.switchBranch} />
+                            <ArrowRightIcon className="size-3" />
+                          </Row>
+                        </Text>
+                      </span>
                     )}
                   </button>
                 </Box>
               );
             })}
             {visible.length === 0 ? (
-              <Box tagName="li" paddingX="1.25u" paddingY="1u" textSize="small" textTone="subtle">
+              <Box tagName="li" paddingX="1.5u" paddingY="1u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.noBranches} />
               </Box>
             ) : null}
           </List>
         </ScrollArea>
-        <div className="mt-1 border-t border-border-faint pt-1">
-          <Link
-            href={buildProjectPath(organizationSlug, projectId, "branches")}
-            className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
-          >
-            <FormattedMessage {...messages.manageBranches} />
-            <ArrowRightIcon className="size-3.5" />
-          </Link>
-        </div>
+        <Box paddingTop="0.5u">
+          <Box border="top" borderTone="faint" paddingTop="0.5u">
+            <Link
+              href={buildProjectPath(organizationSlug, projectId, "branches")}
+              className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
+            >
+              <FormattedMessage {...messages.manageBranches} />
+              <ArrowRightIcon className="size-3.5" />
+            </Link>
+          </Box>
+        </Box>
       </PopoverContent>
     </Popover>
   );
@@ -283,14 +282,17 @@ export function ProjectOverviewHeader({
   const showBranch = !isTms && currentBranch !== null && branches.length > 0;
 
   const meta = project ? (
-    <Text
-      tagName="div"
-      size="small"
-      tone="subtle"
-      className="flex flex-wrap items-center gap-x-2 gap-y-1"
+    <Row
+      spacing="1u"
+      spacingY="0.5u"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      textSize="small"
+      textTone="subtle"
     >
       {isTms ? (
-        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
           <DatabaseIcon className="size-3.5" />
           {providerLabel}
         </Box>
@@ -336,7 +338,7 @@ export function ProjectOverviewHeader({
           ) : null}
         </>
       )}
-    </Text>
+    </Row>
   ) : null;
 
   const desktopActions = project ? (
@@ -423,9 +425,11 @@ export function ProjectOverviewHeader({
               sideOffset={6}
               aria-label={intl.formatMessage(messages.projectActions)}
             >
-              <Text weight="bold" className="px-3 pt-2 pb-1">
-                <FormattedMessage {...messages.projectActions} />
-              </Text>
+              <Box paddingX="1.5u" paddingTop="1u" paddingBottom="0.5u">
+                <Text weight="bold">
+                  <FormattedMessage {...messages.projectActions} />
+                </Text>
+              </Box>
               {canCreateJob ? (
                 <DropdownMenuItem onSelect={onCreateJob}>
                   <PlusCircleIcon />
@@ -472,8 +476,10 @@ export function ProjectOverviewHeader({
         wrap="wrap"
         constrainChildren={false}
       >
-        <Rows spacing="0.75u" minWidth="0">
-          <TypographyH1 lineClamp={1}>{title}</TypographyH1>
+        <Rows spacing="0.5u" minWidth="0">
+          <Title tagName="h1" typographyRole="page-title" lineClamp={1}>
+            {title}
+          </Title>
           {isLoading ? (
             <Text tagName="span" size="small" tone="subtle" role="status">
               <FormattedMessage {...messages.loadingProject} />

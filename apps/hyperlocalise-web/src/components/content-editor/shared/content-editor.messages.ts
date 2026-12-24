@@ -455,6 +455,13 @@ export const contentEditorSourceChangedMessages = defineMessages({
     id: "YaLYVZm1d5",
     description: "Tooltip on the CAT segment badge for a translation whose source text changed",
   },
+  fileTooltip: {
+    defaultMessage:
+      "The source file changed after this translation was made. Check it, then replace it or approve it again.",
+    id: "40w0XWIx8F",
+    description:
+      "Tooltip on the badge of a translated image or video whose source image or video changed",
+  },
 });
 
 export const contentEditorLockedStringMessages = defineMessages({
@@ -762,6 +769,11 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "+qqz/QE1GR",
     description: "Button label to save a native segment max length",
   },
+  maxLengthHint: {
+    defaultMessage: "Enter to save, Esc to cancel.",
+    id: "iP/dpEyskF",
+    description: "Keyboard hint under the inline field for a string's character limit",
+  },
   maxLengthClear: {
     defaultMessage: "Clear",
     id: "DbdjwrPI01",
@@ -1052,6 +1064,12 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "ANd4Aj25jq",
     description:
       "Chip on a translation memory match showing how close it is, coloured by band; {matchPercent} is a whole number",
+  },
+  matchPenalty: {
+    defaultMessage: "{penalty}% penalty",
+    id: "1KwlJj3f8R",
+    description:
+      "Beside a translation memory match's score, when the project's match penalty for the memory lowered it; {penalty} is the percentage points taken off",
   },
   tmMatchShowMore: {
     defaultMessage: "Show more",
@@ -1384,6 +1402,13 @@ export const contentEditorEditorPanelMessages = defineMessages({
     defaultMessage: "Repository context lookup is not available",
     id: "jSRe68HWab",
     description: "Tooltip for the find repository context button when unavailable",
+  },
+  findContextNoRepositoryTitle: {
+    defaultMessage:
+      "This project has no code repository. Connect one in the project settings to look up where strings appear.",
+    id: "8tHdSQcZWB",
+    description:
+      "Tooltip for the disabled find repository context button when the project has no connected repository",
   },
   findingContext: {
     defaultMessage: "Finding context…",
@@ -1963,10 +1988,5 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     defaultMessage: "Fix",
     id: "uuh4ULLgCz",
     description: "Button to apply the suggested QA replacement",
-  },
-  qaIssueMore: {
-    defaultMessage: "+{count} more",
-    id: "55UxBxUnw3",
-    description: "Button showing additional QA issues and opening the full QA details",
   },
 });

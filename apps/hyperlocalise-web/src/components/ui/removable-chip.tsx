@@ -1,0 +1,83 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { XIcon } from "@phosphor-icons/react";
+
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/primitives/cn";
+
+const toneClassNames = {
+  primary: "border-transparent bg-primary-muted text-primary",
+  neutral: "border-border bg-muted-faint text-foreground",
+} as const;
+
+export type RemovableChipTone = keyof typeof toneClassNames;
+
+export type RemovableChipProps = {
+  /** What was chosen, such as `German`. A long value is cut off and shown in full in a tooltip. */
+  children: string;
+  /** The kind of thing that was chosen, such as `Language`, in front of the value. */
+  label?: string;
+  /** Names the button for screen readers. Say what goes away, such as `Remove Language filter`. */
+  removeLabel: string;
+  /** Leave it out for people who can't change the choice, and the chip has no button. */
+  onRemove?: () => void;
+  disabled?: boolean;
+  /** `primary` for a filter that is on, `neutral` for a value in a form or a setting. */
+  tone?: RemovableChipTone;
+};
+
+/**
+ * One thing someone chose, with a button that takes it away: a filter that is on, or a language in
+ * a setting. For a state or a count use `Badge`, and to pick values from a list use `Combobox`,
+ * which has chips of its own.
+ */
+export function RemovableChip({
+  children,
+  label,
+  removeLabel,
+  onRemove,
+  disabled,
+  tone = "primary",
+}: RemovableChipProps) {
+  return (
+    <Tooltip whenTruncated>
+      <TooltipTrigger
+        render={
+          <span
+            data-slot="removable-chip"
+            className={cn(
+              "inline-flex h-6 max-w-72 min-w-0 items-center gap-1 rounded-full border ps-2.5 text-xs",
+              onRemove ? "pe-0.5" : "pe-2.5",
+              toneClassNames[tone],
+            )}
+          />
+        }
+      >
+        {label ? <span className="max-w-28 shrink-0 truncate">{label}</span> : null}
+        <span className="min-w-0 truncate font-medium">{children}</span>
+        {onRemove ? (
+          <button
+            type="button"
+            aria-label={removeLabel}
+            disabled={disabled}
+            onClick={onRemove}
+            className="relative inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint outline-none after:absolute after:-inset-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background"
+          >
+            <XIcon className="size-3" aria-hidden />
+          </button>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{label ? `${label}: ${children}` : children}</TooltipContent>
+    </Tooltip>
+  );
+}

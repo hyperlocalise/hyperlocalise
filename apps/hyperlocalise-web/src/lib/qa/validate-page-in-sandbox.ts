@@ -12,8 +12,6 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { z } from "zod";
-
 import {
   disposeWorkspace,
   getOrCreateEphemeralVercelSandboxWorkspace,
@@ -22,6 +20,7 @@ import { createLogger, serializeErrorForLog, type Logger } from "@/lib/log";
 import { installQaSpellingSandboxCommand } from "@/lib/vercel-sandbox-config";
 import type { AcceptedSpellcheckWords } from "@/lib/spellcheck-dictionary/accepted-words";
 import type { QaCheckPolicy } from "./qa-policy";
+import { qaValidateReportSchema, type QaPageSegment } from "./qa-validate-report";
 import type { TranslationQaGlossaryTerm } from "./types";
 
 const logger = createLogger("translation-qa-sandbox");
@@ -63,37 +62,6 @@ export async function releaseQaScanSandbox(runId: string, log: Logger = logger) 
   }
 }
 
-const findingSchema = z.object({
-  checkType: z.string(),
-  severity: z.enum(["error", "warning"]),
-  category: z.enum(["qa", "length", "placeholder", "glossary", "syntax", "spelling"]),
-  message: z.string(),
-  relatedTokens: z.array(z.string()),
-});
-
-const outputSchema = z.object({
-  results: z.array(
-    z.object({
-      id: z.string(),
-      checks: z.array(findingSchema),
-      skippedChecks: z.array(z.string()).optional(),
-    }),
-  ),
-});
-
-export type QaPageSegment = {
-  id: string;
-  sourceText: string;
-  targetText: string;
-  sourcePath: string;
-  targetLocale: string;
-  maxLength: number;
-  /** auto | icu | i18next; omitted means auto. */
-  messageFormat?: string;
-  /** The file's custom placeholder regular expressions. */
-  placeholderPatterns?: string[];
-};
-
 /**
  * Each validate call gets its own directory. Every page of a scan shares one sandbox, and a
  * command keeps running after the function that started it is killed, so a leftover
@@ -129,17 +97,20 @@ function outputBytes(output: string | undefined) {
 
 /**
  * Older sandbox CLIs reject an error severity on guidelines; go-svc runs that check, not the CLI.
- * The CLI rejects `quality_estimate` as an unknown check: the scan's estimate phase runs it.
+ * The CLI rejects `quality_estimate` and `custom_check` as unknown checks: the scan's estimate
+ * phase runs the first, and go-svc the second.
  */
-function cliQaPolicy(policy: QaCheckPolicy): Omit<QaCheckPolicy, "quality_estimate"> {
-  const { quality_estimate: _qualityEstimate, ...checks } = policy;
+function cliQaPolicy(
+  policy: QaCheckPolicy,
+): Omit<QaCheckPolicy, "quality_estimate" | "custom_check"> {
+  const { quality_estimate: _qualityEstimate, custom_check: _customCheck, ...checks } = policy;
   // The CLI reads only a check's level; dismissible and per-locale levels stay in the app.
   const levels = Object.fromEntries(
     Object.entries(checks).map(([checkType, setting]) => [
       checkType,
       { enabled: setting.enabled, severity: setting.severity },
     ]),
-  ) as Omit<QaCheckPolicy, "quality_estimate">;
+  ) as Omit<QaCheckPolicy, "quality_estimate" | "custom_check">;
   return {
     ...levels,
     guideline: { enabled: policy.guideline.enabled, severity: "warning" },
@@ -334,7 +305,7 @@ export async function validateQaPageInSandbox(input: {
     phase = "read_results";
     const readStartedAt = Date.now();
     const reportJson = await workspace.readFile(paths.output);
-    const parsed = outputSchema.safeParse(JSON.parse(reportJson));
+    const parsed = qaValidateReportSchema.safeParse(JSON.parse(reportJson));
     if (!parsed.success || parsed.data.results.length !== input.segments.length) {
       log.warn(
         {

@@ -88,13 +88,32 @@ type DividedListProps = {
   marker?: never;
 };
 
+type RowsListProps = {
+  /**
+   * Rounded rows with room inside and no lines, for panels and popovers. A row with a link shows a
+   * highlight under the pointer, and is positioned, so the link can stretch over it with
+   * `after:absolute after:inset-0`.
+   */
+  variant: "rows";
+  spacing?: never;
+  direction?: never;
+  marker?: never;
+  density?: never;
+  frame?: never;
+  itemHover?: never;
+};
+
 export type ListProps = ListSharedProps &
-  (PlainListProps | DividedListProps) &
+  (PlainListProps | DividedListProps | RowsListProps) &
   (
     | ({ ordered?: false } & ListElementProps<"ul">)
     | ({ /** Use when the order carries meaning. */ ordered: true } & ListElementProps<"ol">)
   );
 
+/**
+ * Things of one kind that people read as a list. For rows with several values to compare, use
+ * `Table`. For labels with their values, use `DescriptionList`.
+ */
 function List({
   variant = "plain",
   spacing = "1u",
@@ -134,7 +153,9 @@ function List({
               frame !== "none" &&
               "[&>li:first-child]:rounded-t-xl [&>li:last-child]:rounded-b-xl",
           )
-        : cn(ITEM_PADDING_CLASS_NAMES.none, gapClassNames[spacing], MARKER_CLASS_NAMES[marker]),
+        : variant === "rows"
+          ? "list-none [--list-item-px:--spacing(3)] [--list-item-py:--spacing(2.5)] [&>li]:relative [&>li]:rounded-lg [&>li]:transition-colors [&>li]:duration-feedback [&>li:has(a)]:hover:bg-accent-muted"
+          : cn(ITEM_PADDING_CLASS_NAMES.none, gapClassNames[spacing], MARKER_CLASS_NAMES[marker]),
       SIZE_CLASS_NAMES[size],
       TONE_CLASS_NAMES[tone],
     ),

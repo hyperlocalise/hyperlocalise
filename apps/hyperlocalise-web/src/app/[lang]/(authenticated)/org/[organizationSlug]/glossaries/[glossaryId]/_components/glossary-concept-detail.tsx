@@ -134,7 +134,7 @@ function ConceptDetailSkeleton() {
       <Box
         tagName="section"
         display="grid"
-        spacing="2.5u"
+        spacing="3u"
         borderRadius="medium"
         border="standard"
         padding="2u"
@@ -456,9 +456,11 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
     (!isCreatingConcept && (conceptNotFound || (conceptQuery.isSuccess && !selectedConcept)))
   ) {
     return (
-      <Text className="py-8" size="small" tone="subtle">
-        <FormattedMessage {...messages.notFound} />
-      </Text>
+      <Box paddingY="4u">
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.notFound} />
+        </Text>
+      </Box>
     );
   }
   if (!isCreatingConcept && conceptQuery.isError) {
@@ -527,7 +529,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
       <Box
         tagName="section"
         display="grid"
-        spacing="2.5u"
+        spacing="3u"
         borderRadius="medium"
         border="standard"
         padding="2u"
@@ -571,33 +573,26 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                 />
                 <FormattedMessage {...messages.translatableLabel} />
               </label>
-              <details className="rounded-md border border-border p-3">
-                <summary className="cursor-pointer text-sm font-medium">
-                  <FormattedMessage {...messages.conceptDetails} />
-                </summary>
-                <Box display="grid" spacing="1.5u" paddingTop="1.5u">
-                  <Field density="compact">
-                    <FieldLabel>
-                      <FormattedMessage {...messages.noteLabel} />
-                    </FieldLabel>
-                    <Textarea
-                      value={store.conceptDraft.note}
-                      onChange={(event) => store.updateConceptDraft({ note: event.target.value })}
-                      disabled={!canContribute}
-                    />
-                  </Field>
-                  <Field density="compact">
-                    <FieldLabel>
-                      <FormattedMessage {...messages.urlLabel} />
-                    </FieldLabel>
-                    <Input
-                      value={store.conceptDraft.url}
-                      onChange={(event) => store.updateConceptDraft({ url: event.target.value })}
-                      disabled={!canContribute}
-                    />
-                  </Field>
-                </Box>
-              </details>
+              <Field density="compact">
+                <FieldLabel>
+                  <FormattedMessage {...messages.noteLabel} />
+                </FieldLabel>
+                <Textarea
+                  value={store.conceptDraft.note}
+                  onChange={(event) => store.updateConceptDraft({ note: event.target.value })}
+                  disabled={!canContribute}
+                />
+              </Field>
+              <Field density="compact">
+                <FieldLabel>
+                  <FormattedMessage {...messages.urlLabel} />
+                </FieldLabel>
+                <Input
+                  value={store.conceptDraft.url}
+                  onChange={(event) => store.updateConceptDraft({ url: event.target.value })}
+                  disabled={!canContribute}
+                />
+              </Field>
             </div>
             <Box minHeight="0" minWidth="0">
               <Box
@@ -732,7 +727,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                               paddingY="1u"
                               textSize="small"
                               textWeight="medium"
-                              background={isSource ? "positive" : "warn"}
+                              background="faint"
                             >
                               <Text tagName="span" size="inherit">
                                 {getLocaleLabel(group.locale)}{" "}
@@ -764,7 +759,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                               ) : null}
                             </Box>
 
-                            <Table density="compact" minWidth="medium">
+                            <Table density="compact" minWidth="large">
                               <TableHeader>
                                 <TableRow>
                                   <TableHead>
@@ -895,7 +890,13 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                         <TableRow background="muted">
                                           <TableCell colSpan={6}>
                                             <Box display="grid" spacing="2u">
-                                              <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
+                                              <Grid
+                                                columns={{
+                                                  base: 1,
+                                                  small: ["2fr", { min: "14rem", max: "1fr" }],
+                                                }}
+                                                spacing="2u"
+                                              >
                                                 <Field density="compact">
                                                   <FieldLabel>
                                                     <FormattedMessage
@@ -951,7 +952,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                                     </Button>
                                                   </Row>
                                                 </Field>
-                                              </div>
+                                              </Grid>
                                               <Field density="compact">
                                                 <FieldLabel>
                                                   <FormattedMessage
@@ -1047,7 +1048,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                           paddingY="1u"
                           textSize="small"
                           textWeight="medium"
-                          background={isSource ? "positive" : "warn"}
+                          background="faint"
                         >
                           <Text tagName="span" size="inherit">
                             {getLocaleLabel(group.locale)}{" "}
@@ -1074,7 +1075,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                           ) : null}
                         </Box>
 
-                        <Table density="compact" minWidth="medium">
+                        <Table density="compact" minWidth="large">
                           <TableHeader>
                             <TableRow>
                               <TableHead>
@@ -1228,7 +1229,13 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                     <TableRow background="muted">
                                       <TableCell colSpan={6}>
                                         <Box display="grid" spacing="2u">
-                                          <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
+                                          <Grid
+                                            columns={{
+                                              base: 1,
+                                              small: ["2fr", { min: "14rem", max: "1fr" }],
+                                            }}
+                                            spacing="2u"
+                                          >
                                             <Field density="compact">
                                               <FieldLabel>
                                                 <FormattedMessage {...messages.descriptionLabel} />
@@ -1284,7 +1291,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                                 </Button>
                                               </Row>
                                             </Field>
-                                          </div>
+                                          </Grid>
                                           <Field density="compact">
                                             <FieldLabel>
                                               <FormattedMessage {...messages.pronunciationLabel} />
@@ -1361,7 +1368,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                             })}
                             {store.newTermLocale === group.locale && canContribute ? (
                               <Fragment>
-                                <TableRow background="positive">
+                                <TableRow>
                                   <TableCell>
                                     <Row spacing="1u" alignY="center" width="auto">
                                       <Textarea
@@ -1444,10 +1451,16 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                     </Row>
                                   </TableCell>
                                 </TableRow>
-                                <TableRow background="positive">
+                                <TableRow>
                                   <TableCell colSpan={6}>
                                     <Box display="grid" spacing="2u">
-                                      <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)]">
+                                      <Grid
+                                        columns={{
+                                          base: 1,
+                                          small: ["2fr", { min: "14rem", max: "1fr" }],
+                                        }}
+                                        spacing="2u"
+                                      >
                                         <Field density="compact">
                                           <FieldLabel>
                                             <FormattedMessage {...messages.descriptionLabel} />
@@ -1499,7 +1512,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                             </Button>
                                           </Row>
                                         </Field>
-                                      </div>
+                                      </Grid>
                                       <Field density="compact">
                                         <FieldLabel>
                                           <FormattedMessage {...messages.pronunciationLabel} />
@@ -1552,48 +1565,57 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
             </Box>
           </div>
           {showReviewPanel && reviewTerm && reviewDraft ? (
-            <aside className="flex h-fit flex-col gap-3 rounded-lg border border-border p-4">
-              <Row spacing="1u" alignX="spaceBetween" alignY="center">
+            <Box tagName="aside">
+              <Box
+                display="flex"
+                flexDirection="column"
+                spacing="1.5u"
+                borderRadius="medium"
+                border="standard"
+                padding="2u"
+              >
+                <Row spacing="1u" alignX="spaceBetween" alignY="center">
+                  <Text size="small" weight="medium" tone="content">
+                    <FormattedMessage {...messages.termReviewTitle} />
+                  </Text>
+                  <Badge variant="outline">
+                    <StatusLabel status={reviewDraft.status} />
+                  </Badge>
+                </Row>
+                <Text size="xsmall" tone="subtle">
+                  {getLocaleLabel(reviewTerm.locale)} · {reviewTerm.locale}
+                </Text>
                 <Text size="small" weight="medium" tone="content">
-                  <FormattedMessage {...messages.termReviewTitle} />
+                  {reviewDraft.term || intl.formatMessage(messages.termLabel)}
                 </Text>
-                <Badge variant="outline">
-                  <StatusLabel status={reviewDraft.status} />
-                </Badge>
-              </Row>
-              <Text size="xsmall" tone="subtle">
-                {getLocaleLabel(reviewTerm.locale)} · {reviewTerm.locale}
-              </Text>
-              <Text size="small" weight="medium" tone="content">
-                {reviewDraft.term || intl.formatMessage(messages.termLabel)}
-              </Text>
-              <Box display="grid" spacing="0.5u" border="top" paddingTop="1.5u" textSize="small">
-                <Text tagName="span" tone="subtle" size="inherit">
-                  <FormattedMessage {...messages.usageLabel} />
-                </Text>
-                <Text tagName="span" size="inherit">
-                  <TermTypeDisplay value={reviewDraft.termType} />
-                </Text>
+                <Box display="grid" spacing="0.5u" border="top" paddingTop="1.5u" textSize="small">
+                  <Text tagName="span" tone="subtle" size="inherit">
+                    <FormattedMessage {...messages.usageLabel} />
+                  </Text>
+                  <Text tagName="span" size="inherit">
+                    <TermTypeDisplay value={reviewDraft.termType} />
+                  </Text>
+                </Box>
+                <Box display="grid" spacing="1u" paddingTop="0.5u">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={reviewDraft.status === "draft"}
+                    onClick={() => store.updateTermDraft(reviewTerm.id, { status: "draft" })}
+                  >
+                    <FormattedMessage {...messages.keepAsDraft} />
+                  </Button>
+                  <Button
+                    type="button"
+                    disabled={reviewDraft.status === "preferred"}
+                    onClick={() => store.updateTermDraft(reviewTerm.id, { status: "preferred" })}
+                  >
+                    <CheckIcon data-icon="inline-start" />
+                    <FormattedMessage {...messages.approveTerm} />
+                  </Button>
+                </Box>
               </Box>
-              <Box display="grid" spacing="1u" paddingTop="0.5u">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={reviewDraft.status === "draft"}
-                  onClick={() => store.updateTermDraft(reviewTerm.id, { status: "draft" })}
-                >
-                  <FormattedMessage {...messages.keepAsDraft} />
-                </Button>
-                <Button
-                  type="button"
-                  disabled={reviewDraft.status === "preferred"}
-                  onClick={() => store.updateTermDraft(reviewTerm.id, { status: "preferred" })}
-                >
-                  <CheckIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.approveTerm} />
-                </Button>
-              </Box>
-            </aside>
+            </Box>
           ) : null}
         </div>
         {canContribute ? (

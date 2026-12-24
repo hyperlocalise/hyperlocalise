@@ -75,6 +75,7 @@ async function saveMergedRow(page: Page, text: string) {
 describe("editor changes that reach many strings", () => {
   useE2eBrowser();
 
+  // @journey editor.merged
   it(
     "saves one translation to every identical string except locked and approved ones",
     async () => {
@@ -94,6 +95,7 @@ describe("editor changes that reach many strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.undo
   it(
     "undoes a merged save, leaving a copy locked since then alone",
     async () => {
@@ -128,6 +130,7 @@ describe("editor changes that reach many strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.replace
   it(
     "previews a replace, skips locked and approved strings, and undoes it",
     async () => {
@@ -216,6 +219,7 @@ describe("editor changes that reach many strings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.undo
   it(
     "restores an older version without its approval",
     async () => {

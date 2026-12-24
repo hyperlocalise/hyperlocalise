@@ -21,9 +21,8 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     description: "Content Editor settings section title",
   },
   description: {
-    defaultMessage:
-      "Control how source strings are organized in the Content Editor, and what source text changes do to approved translations.",
-    id: "A7wtt7iAbG",
+    defaultMessage: "How strings are grouped, updated and delivered.",
+    id: "NFQV8kSZyf",
     description: "Content Editor settings section description",
   },
   settingLabel: {
@@ -57,6 +56,38 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     defaultMessage: "Needs review",
     id: "Rss3gdu7jV",
     description: "Option: approved translations go back to review when source text changes",
+  },
+  deliveryLabel: {
+    defaultMessage: "Deliver translations",
+    id: "/b5ELHnn+A",
+    description: "Label of the setting for what a translation needs before it leaves the project",
+  },
+  deliveryDescription: {
+    defaultMessage:
+      "What a translation needs before downloads, syncs and releases send it. Each reviewer finishes a Proofread task on it.",
+    id: "l9IOleif50",
+    description: "Description of the setting for what a translation needs before it is delivered",
+  },
+  deliveryAny: {
+    defaultMessage: "Any time",
+    id: "R/mbwL9S8T",
+    description: "Option: the project does not hold translations back from delivery",
+  },
+  deliveryApproved: {
+    defaultMessage: "Once approved",
+    id: "pmQ+aBCLGJ",
+    description: "Option: only approved translations are delivered",
+  },
+  deliveryOneReview: {
+    defaultMessage: "After one review",
+    id: "m2PHfzudl9",
+    description: "Option: a translation is delivered once approved and one review task is finished",
+  },
+  deliveryTwoReviews: {
+    defaultMessage: "After two reviews",
+    id: "u41qJ7IYKk",
+    description:
+      "Option: a translation is delivered once approved and two people have each finished a review task",
   },
   managerOnly: {
     defaultMessage: "Only admins and localization managers can change these settings.",

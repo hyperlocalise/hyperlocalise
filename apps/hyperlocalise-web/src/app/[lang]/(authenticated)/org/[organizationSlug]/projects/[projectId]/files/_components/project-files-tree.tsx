@@ -41,6 +41,7 @@ import {
   ProjectFileTreeContextMenu,
   type ProjectFileTreeActionsConfig,
 } from "./project-file-tree-context-menu";
+import { projectFileJobStatusMark } from "./project-file-job-status";
 import { projectFilesTreeMessages as messages } from "./project-files-tree.messages";
 import { PROJECT_FILES_TREE_ICONS } from "./project-files-tree-icons";
 import { dedupeProjectFilesBySourcePath, formatBytes } from "./project-files-shared";
@@ -486,8 +487,13 @@ function ProjectFilesTreeView({
         return null;
       }
 
+      if (file.latestJob) {
+        const mark = projectFileJobStatusMark(file.latestJob.status, latestIntl);
+        return { text: mark.text, title: fileListMetadata(file, latestIntl), parts: [mark] };
+      }
+
       return {
-        text: file.latestJob?.status ?? latestIntl.formatMessage(messages.uploaded),
+        text: latestIntl.formatMessage(messages.uploaded),
         title: fileListMetadata(file, latestIntl),
       };
     },
@@ -604,18 +610,12 @@ function ProjectFilesTreeView({
         style={treeStyle}
       />
       {isSearchEmpty ? (
-        <TypographyP
-          role="status"
-          size="small"
-          tone="subtle"
-          // Below the built-in search box, which stays in use.
-          className={cn(
-            "absolute inset-x-0 px-3 text-center",
-            hasExternalSearch ? "top-4" : "top-16",
-          )}
-        >
-          <FormattedMessage {...messages.searchEmpty} />
-        </TypographyP>
+        // Below the built-in search box, which stays in use.
+        <div className={cn("absolute inset-x-0 px-3", hasExternalSearch ? "top-4" : "top-16")}>
+          <TypographyP role="status" size="small" tone="subtle" alignment="center">
+            <FormattedMessage {...messages.searchEmpty} />
+          </TypographyP>
+        </div>
       ) : null}
       {activeFileContextMenu && activeMenuFile && fileActions && activeMenuCapabilities ? (
         <ProjectFileTreeContextMenu

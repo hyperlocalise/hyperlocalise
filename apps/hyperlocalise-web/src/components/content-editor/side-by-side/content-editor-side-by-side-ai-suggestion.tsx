@@ -157,7 +157,7 @@ export function ContentEditorSideBySideAiSuggestion({
   if (isLoading && !suggestion && !error) {
     return wrapAiSuggestion(
       null,
-      <Box borderRadius="medium" background="faint" paddingX="1.25u" paddingY="1u">
+      <Box borderRadius="medium" background="faint" paddingX="1.5u" paddingY="1u">
         <Row spacing="0.5u" alignY="center" aria-busy>
           <Spinner size="xs" />
           <Text size="xsmall" tone="subtle">
@@ -176,7 +176,7 @@ export function ContentEditorSideBySideAiSuggestion({
   if (error) {
     return wrapAiSuggestion(
       null,
-      <Box borderRadius="medium" background="faint" paddingX="1.25u" paddingY="1u">
+      <Box borderRadius="medium" background="faint" paddingX="1.5u" paddingY="1u">
         <Columns spacing="0.5u" alignY="center">
           <Column width="fluid">
             <Text size="xsmall" tone="critical" lineClamp={1}>
@@ -209,7 +209,7 @@ export function ContentEditorSideBySideAiSuggestion({
     <Box
       borderRadius="medium"
       background="faint"
-      paddingX="1.25u"
+      paddingX="1.5u"
       paddingY="1u"
       aria-busy={isLoading}
     >

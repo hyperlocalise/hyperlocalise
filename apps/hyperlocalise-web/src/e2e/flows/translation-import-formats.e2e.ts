@@ -166,6 +166,7 @@ function readRows(workbook: string | Buffer) {
 describe("importing finished translations by file format", () => {
   useE2eBrowser();
 
+  // @journey offline.import
   it.each(TRANSLATION_IMPORT_CASES)(
     "$name",
     async (input) => {
@@ -190,6 +191,7 @@ describe("importing finished translations by file format", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.skip
   it.each(EXTRA_KEY_CASES)(
     "skips a string the source does not have: $name",
     async (input) => {
@@ -207,6 +209,7 @@ describe("importing finished translations by file format", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.skip
   it(
     "leaves empty PO entries untranslated and sends fuzzy ones to review",
     async () => {
@@ -236,6 +239,7 @@ describe("choosing the language and format of a translated file", () => {
 
   // Android and Apple name the language in the folder (`values-fr/strings.xml`), and a browser
   // gives only the file's name.
+  // @journey offline.import
   it.each([
     ["res/values/strings.xml", { filename: "strings.xml", content: FRENCH_ANDROID }],
     [
@@ -268,6 +272,7 @@ describe("choosing the language and format of a translated file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.language
   it(
     "suggests the language a PO file is named after",
     async () => {
@@ -285,6 +290,7 @@ describe("choosing the language and format of a translated file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.refused
   it(
     "refuses a file of another format, in the dialog and in the API, and says why",
     async () => {

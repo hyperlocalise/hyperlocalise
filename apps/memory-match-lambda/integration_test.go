@@ -3,12 +3,12 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"os"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/memorymatch"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 )
@@ -25,13 +25,7 @@ type scopeFixture struct {
 
 func newScopeFixture(t *testing.T) scopeFixture {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run memory match database tests")
-	}
-	pool, err := pgxpool.New(t.Context(), url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
+	pool := testenv.NewPool(t)
 	require.NoError(t, pool.Ping(t.Context()))
 	suffix := uuid.NewString()
 	f := scopeFixture{pool: pool, userID: uuid.NewString(), organizationID: uuid.NewString()}
@@ -146,6 +140,19 @@ func TestHandleMatchesScopeInSlices(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, whole.BestScore("Delete files"), response.Matches[0].Score)
 	require.Equal(t, whole.BestScore("Yas"), response.Matches[1].Score)
+
+	// A project can attach any number of memories, and all of them are matched.
+	many := request
+	many.MemoryIDs = make([]string, 0, 252)
+	for range 250 {
+		many.MemoryIDs = append(many.MemoryIDs, uuid.NewString())
+	}
+	many.MemoryIDs = append(many.MemoryIDs, memoryID, otherID)
+	response, err = (&memoryMatchHandler{logger: quietLogger(), database: staticDatabase{pool: f.pool}}).Handle(t.Context(), many)
+	require.NoError(t, err)
+	require.Equal(t, 100, response.Matches[0].Score)
+	require.Equal(t, whole.BestScore("Delete files"), response.Matches[2].Score)
+	require.Equal(t, 100, response.Matches[5].Score, "the last memory of the list is matched too")
 
 	// No memories: every text scores 0, encoded as null text.
 	empty := request

@@ -1,7 +1,7 @@
 ---
 title: "AI Engine: choose the AI models your workspace uses"
 sidebarTitle: "AI Engine"
-description: "See which AI models power translation, chat, and coding in Hyperlocalise, translate with Lara, and connect your own OpenAI, Anthropic, or Gemini API key."
+description: "See which AI models power translation, chat, and coding in Hyperlocalise, translate with Lara, and connect your own OpenAI, Anthropic, Gemini, DeepL or Google Translate API key."
 ---
 
 **AI Engine** shows which AI models Hyperlocalise uses for each kind of work in your workspace, and lets you bring your own model provider. Open **Settings** → **AI Engine**.
@@ -29,6 +29,8 @@ Every workspace starts on **Included models**, managed by Hyperlocalise. You do 
 ## Translate with Lara
 
 [Lara Translate](https://laratranslate.com) is a machine translation engine. It is included with Hyperlocalise, so you do not need an account or an API key. Choose it for strings that need a fast, direct translation, and keep an AI model for text that has to follow your guidelines and terminology.
+
+To translate on your own account with another engine, see [Use DeepL or Google Translate](#use-deepl-or-google-translate).
 
 Lara only translates. **Ask**, **Coding** and the other capabilities keep their AI models.
 
@@ -71,7 +73,21 @@ You need the **Admin** or **Localization manager** role.
 
 Hyperlocalise validates the key before saving it and encrypts it at rest. **Last validated** shows when the key last worked. The key is shared by everyone in the workspace.
 
-To go back to included models, open the provider and select **Disconnect**.
+## Use DeepL or Google Translate
+
+You can translate with DeepL or Google Translate instead of an AI model, on your own account with them. They bill you directly, and this usage does not count toward your AI credit.
+
+1. In **AI Engine**, find **DeepL** or **Google Translate** and select **Connect**.
+2. Paste the **API key** and select **Validate and connect**. DeepL needs the key of a DeepL API plan, Free or Pro. Google Translate needs a Google Cloud API key from a project where the Cloud Translation API is enabled.
+3. Under **Model preferences**, choose it for **Translation**, or choose it for one job in the job's dialog or for one **AI translate** step in an automation.
+
+They translate each string on its own. They do not use guidelines, custom instructions, glossary terms or screenshots. Exact matches from translation memory are still filled first, placeholders and formatting are still checked, and glossary checks still flag wrong terms. Suggestions in the editor come from the same engine, without an explanation.
+
+If an engine does not support a language, that language is left out and the job says so. In file jobs, European Portuguese and Canadian French with Google Translate, and Traditional Chinese for Taiwan or Hong Kong with DeepL, are left out for now. You can still translate their strings from the editor.
+
+## Go back to included models
+
+To go back to included models, first choose an included model under **Model preferences**. Then open the provider and select **Disconnect**.
 
 ## Troubleshooting
 

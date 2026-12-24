@@ -1409,7 +1409,9 @@ html {
   --ok: var(--ds-green-700);
   --pane-edge: var(--border);
   --signal: var(--ring);
+  --upl-r: 20px;
   --upl-refuse: var(--destructive);
+  --upl-spring: cubic-bezier(0.3, 1.36, 0.4, 1);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1897,8 +1899,8 @@ html {
   }
 }
 
-/* First-run explainers on empty workspace lists (WorkspaceEmptyState). Each
-   sketch loops every six seconds: the unicorn hops down one row every 0.6s and
+/* First-run explainers (FirstRun in components/ui/first-run.tsx). Each
+   sketch plays once, over six seconds: the unicorn hops down one row every 0.6s and
    the row finishes as it lands, staggered with an inline animation-delay.
    With reduced motion they rest on their finished frame. */
 @keyframes empty-state-unicorn {

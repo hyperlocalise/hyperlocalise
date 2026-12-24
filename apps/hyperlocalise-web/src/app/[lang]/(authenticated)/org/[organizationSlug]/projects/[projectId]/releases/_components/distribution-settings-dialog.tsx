@@ -248,8 +248,7 @@ export function DistributionSettingsDialog({
                 <Title
                   tagName="h3"
                   id="distribution-published-heading"
-                  size="xxsmall"
-                  weight="medium"
+                  typographyRole="group-title"
                 >
                   <FormattedMessage {...messages.publishedTitle} />
                 </Title>
@@ -348,7 +347,7 @@ export function DistributionSettingsDialog({
               </Select>
               {published && formatChangesFromPublished(distribution, draft.format) ? (
                 <FieldDescription tone="warning">
-                  <Row tagName="span" spacing="0.75u" alignY="start">
+                  <Row tagName="span" spacing="1u" alignY="start">
                     <WarningIcon className="mt-0.5 shrink-0" aria-hidden />
                     <FormattedMessage
                       {...messages.formatChangeWarning}

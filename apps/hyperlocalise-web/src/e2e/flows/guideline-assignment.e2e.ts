@@ -47,6 +47,7 @@ const TEST_TIMEOUT_MS = 300_000;
 describe("Guideline assignment", () => {
   useE2eBrowser();
 
+  // @journey guide.upload
   it(
     "uploads a guideline from the upload page, indexes it and assigns it nowhere",
     async () => {
@@ -95,6 +96,7 @@ describe("Guideline assignment", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.assign
   it(
     "uses a guideline only in the project it is assigned to",
     async () => {
@@ -129,6 +131,7 @@ describe("Guideline assignment", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.delete
   it(
     "stops using a guideline once it is deleted",
     async () => {

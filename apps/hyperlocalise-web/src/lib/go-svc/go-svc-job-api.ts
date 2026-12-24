@@ -86,15 +86,26 @@ export type GoSvcTaskAfterCandidate = {
   targetLocales: string[];
 };
 
-export type GoSvcAgentRunReviewBody = {
-  updates?: Array<{ itemId: string; reviewState: "accepted" | "rejected" }>;
-  bulk?: {
-    reviewState: "accepted" | "rejected";
-    itemIds?: string[];
-    scope?: "pending" | "all" | "filtered";
-    itemIdsFilter?: string[];
-  };
+/** Files of a native project whose strings are split between several people by words. */
+export type GoSvcSplitJobsBody = {
+  kind: "translation" | "proofread";
+  title: string;
+  description?: string;
+  /** Stored file ids. */
+  fileIds: string[];
+  targetLocales: string[];
+  scope: "all" | "untranslated" | "unapproved";
+  /** Two or more people, by user id. Each gets one part, in this order. */
+  assigneeUserIds: string[];
+  /** Adds a proofread task after each part of a translation. */
+  reviewStep: boolean;
+  reviewerUserId?: string;
+  dueAt?: string;
+  branch?: string;
 };
+
+/** One job of a split: a person's part, or the review after it. */
+export type GoSvcSplitJob = { id: string; title: string; stringCount: number; wordCount: number };
 
 export class GoSvcJobApi {
   constructor(private readonly request: GoSvcRequest) {}
@@ -119,6 +130,19 @@ export class GoSvcJobApi {
     return this.request.json<{ jobs: T[] }>(
       orgPath(organizationSlug, "projects", projectId, "jobs"),
       { query, ...options },
+    );
+  }
+
+  /** Makes one task for each person, on their part of the files' strings. All or none are made. */
+  createSplit(
+    organizationSlug: string,
+    projectId: string,
+    body: GoSvcSplitJobsBody,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ jobs: GoSvcSplitJob[]; skippedStringCount: number }>(
+      orgPath(organizationSlug, "projects", projectId, "jobs"),
+      { method: "POST", body: { ...body, splitByWords: true }, ...options },
     );
   }
 
@@ -321,35 +345,24 @@ export class GoSvcJobApi {
     );
   }
 
-  listAgentRuns<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ agentRuns: T[] }>(
-      orgPath(organizationSlug, "jobs", jobId, "agent-runs"),
-      options,
+  /** The owner of a task says they will do it. */
+  accept(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "accept"),
+      { method: "POST", ...options },
     );
   }
 
-  createAgentRun<T>(
+  /** Someone says no to a task given to them, or to one they could claim. */
+  decline(
     organizationSlug: string,
     jobId: string,
-    body: { action: string; selectedFindings?: unknown[] },
+    body: { reason?: string } = {},
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ agentRun: T }>(
-      orgPath(organizationSlug, "jobs", jobId, "agent-runs"),
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "decline"),
       { method: "POST", body, ...options },
-    );
-  }
-
-  reviewAgentRun<T>(
-    organizationSlug: string,
-    jobId: string,
-    agentRunId: string,
-    body: GoSvcAgentRunReviewBody,
-    options: GoSvcRequestOptions = {},
-  ) {
-    return this.request.json<{ agentRun: T }>(
-      orgPath(organizationSlug, "jobs", jobId, "agent-runs", agentRunId, "review"),
-      { method: "PATCH", body, ...options },
     );
   }
 

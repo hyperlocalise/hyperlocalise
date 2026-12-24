@@ -64,13 +64,18 @@ export type ToolContext = {
    * the caller checks what the share allows: its level and its languages.
    */
   includeProjectGrants?: boolean;
-  /** With `includeProjectGrants`, counts only shares that cover this language. */
+  /**
+   * Counts only projects the person reads in this language: through shares that cover it (with
+   * `includeProjectGrants`), or an owning team that is not limited to other languages.
+   */
   projectGrantLocale?: string;
   db: typeof db;
   /** Resolved at the web API boundary; omitted and false both disable Knowledge Memory tools. */
   knowledgeMemoryEnabled?: boolean;
   /** Resolved at the web API boundary; omitted and false both disable glossary search tools. */
   glossarySearchEnabled?: boolean;
+  /** The Slack thread the person writes in, as the Slack adapter names it. Unset elsewhere. */
+  slackThreadId?: string;
   /** Repository agent context (optional, populated for repository workflows). */
   workMode?: RepositoryAgentWorkMode;
   repositorySource?: RepositoryAgentTaskSource;

@@ -153,12 +153,12 @@ func TestEditorCatTmBestMatchesSkipsWordSearchForExactMatches(t *testing.T) {
 	}{
 		"all exact": {
 			segments: `{"externalStringId":"save","sourceText":"Save changes"},{"externalStringId":"spacing","sourceText":"Delete  this file"}`,
-			sent:     1,
+			sent:     2, // The project's memories, and the exact matches.
 			want:     []editorCatTmBestMatch{{"save", 100}, {"spacing", 99}},
 		},
 		"one without": {
 			segments: `{"externalStringId":"save","sourceText":"Save changes"},{"externalStringId":"files","sourceText":"Delete this files"}`,
-			sent:     2,
+			sent:     4, // Also the words to search for, and the word search.
 			want:     []editorCatTmBestMatch{{"save", 100}, {"files", 94}},
 		},
 	} {
@@ -278,4 +278,57 @@ func TestEditorCatTmMatchesRankCandidatesBeforeLimit(t *testing.T) {
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &concordance))
 	require.NotEmpty(t, concordance.Concordance.TranslationMemoryMatches)
 	require.Equal(t, "Save the file to the folder.", concordance.Concordance.TranslationMemoryMatches[0].SourceText)
+}
+
+// A memory's match penalty lowers its scores in the match list and on the grid alike.
+func TestEditorCatMatchPenalty(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	trusted, old := scope.MustMemory(t, "", "Product TM"), scope.MustMemory(t, "", "Old agency TM")
+	mustAttachMemory(t, scope, scope.ProjectID, trusted)
+	mustAttachMemory(t, scope, scope.ProjectID, old)
+	_, err := scope.Pool.Exec(t.Context(), `update project_memories set match_penalty=20 where memory_id=$1`, old)
+	require.NoError(t, err)
+	mustMemoryEntry(t, scope, old, "en", "fr", "Click Save to continue", "ancien")
+	mustMemoryEntry(t, scope, trusted, "en", "fr", "Click Save to continue!", "actuel")
+	mustMemoryEntry(t, scope, old, "en", "fr", "Open the settings", "ancien")
+	// Both hold this text; the trusted memory differs in spacing only.
+	mustMemoryEntry(t, scope, old, "en", "fr", "Delete the file", "ancien")
+	mustMemoryEntry(t, scope, trusted, "en", "fr", "Delete  the file", "actuel")
+	mustMemoryEntry(t, scope, old, "en", "fr", "Invite a colleague to this project", "ancien")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/tm-best-matches"), `{
+		"sourceLocale":"en","targetLocale":"fr",
+		"segments":[
+			{"externalStringId":"save","sourceText":"Click Save to continue"},
+			{"externalStringId":"open","sourceText":"Open the settings"},
+			{"externalStringId":"delete","sourceText":"Delete the file"},
+			{"externalStringId":"far","sourceText":"Invite a colleague to that big team"}
+		]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var grid struct {
+		Matches []editorCatTmBestMatch `json:"matches"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &grid))
+	require.Equal(t, []editorCatTmBestMatch{
+		{ExternalStringID: "save", MatchPercent: 95},
+		{ExternalStringID: "open", MatchPercent: 80},
+		{ExternalStringID: "delete", MatchPercent: 99},
+		{ExternalStringID: "far", MatchPercent: 54},
+	}, grid.Matches)
+
+	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"),
+		`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Click Save to continue"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var list struct {
+		Concordance struct {
+			Matches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &list))
+	require.Len(t, list.Concordance.Matches, 2)
+	require.Equal(t, "actuel", list.Concordance.Matches[0].TargetText)
+	require.Equal(t, 95, list.Concordance.Matches[0].MatchPercent)
+	require.Zero(t, list.Concordance.Matches[0].MatchPenalty)
+	require.Equal(t, 80, list.Concordance.Matches[1].MatchPercent)
+	require.Equal(t, 20, list.Concordance.Matches[1].MatchPenalty)
 }

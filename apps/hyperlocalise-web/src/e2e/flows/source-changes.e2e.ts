@@ -321,6 +321,7 @@ describe("translating what a new source version changed", () => {
   const createProject = (targetLocales: string[]) =>
     provisionNativeProjectFixture(admin, "Source changes E2E", { targetLocales });
 
+  // @journey files.version.only
   it(
     "shows what an upload added and changed, opens exactly those strings, and translates only them",
     async () => {
@@ -389,6 +390,7 @@ describe("translating what a new source version changed", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.only
   it(
     "starts one job for each changed file, in the languages where it lacks a translation",
     async () => {
@@ -432,6 +434,7 @@ describe("translating what a new source version changed", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.only.languages
   it(
     "translates only the chosen languages, and all that is left in one without changed strings to translate",
     async () => {
@@ -482,6 +485,7 @@ describe("translating what a new source version changed", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.only.existing
   it(
     "leaves existing, rejected and locked strings alone",
     async () => {
@@ -544,6 +548,7 @@ describe("translating what a new source version changed", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.only.done
   it(
     "keeps the card until each changed string has a translation of its new text",
     async () => {
@@ -586,6 +591,7 @@ describe("translating what a new source version changed", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.only.done
   it(
     "shows no changes after an upload that changes no string",
     async () => {
@@ -618,6 +624,7 @@ describe("translating what a new source version changed", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.only.together
   it(
     "counts files sent one by one within a minute as one upload",
     async () => {
@@ -661,6 +668,7 @@ describe("translating what a new source version changed", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.version.only.roles
   it(
     "lets a translator see the changes but not start their translation",
     async () => {

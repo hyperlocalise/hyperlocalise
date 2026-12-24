@@ -42,7 +42,6 @@ import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.message
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
 import { issueSheetTemplateLabel } from "@/lib/projects/issue-sheet/issue-sheet-templates";
 
-import { issueSheetSharedMessages } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
 import { issueAgentReplyMessages } from "./issue-agent-reply-status.messages";
 import { IssueAssigneeMenu } from "./issue-assignee-menu";
 import { issueDetailPanelMessages } from "./issue-detail-panel.messages";
@@ -59,7 +58,7 @@ import { buildIssueLocaleOptions } from "./issue-locale-picker";
 import { IssuePanelLink } from "./issue-panel-link";
 import { IssuePriorityIcon } from "./issue-priority-icon";
 import { IssueSourcePathPicker } from "./issue-source-path-picker";
-import { IssueStatusIcon } from "./issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import { issueStatusPanelMessages as messages } from "./issue-status-panel.messages";
 import { IssueTypeDot } from "./issue-type-picker";
 import type { AssignableIssueMember } from "./use-assignable-issue-members";
@@ -268,7 +267,6 @@ export function IssueStatusPanel({
   const agentWorking = agentReply?.status === "queued" || agentReply?.status === "running";
   const localeLabel = issue.targetLocale ? formatLocaleOptionLabel(intl, issue.targetLocale) : null;
   const localeIcon = <TranslateIcon aria-hidden className="text-subtle-foreground" />;
-  const emptyValue = intl.formatMessage(issueSheetSharedMessages.emptyValue);
   const stringLinked = Boolean(issue.key || issue.translationKeyId || issue.segmentId);
   const externalLink =
     issue.linkUrl && issue.linkUrl !== contentEditorHref && isHttpOrHttpsUrl(issue.linkUrl)
@@ -332,7 +330,7 @@ export function IssueStatusPanel({
                 <PropertyMenu
                   {...menu("priority")}
                   name={intl.formatMessage(issueDetailPanelMessages.fieldPriority)}
-                  value={priority || emptyValue}
+                  value={priority || intl.formatMessage(messages.setPriority)}
                   empty={!priority}
                   icon={
                     priority ? (
@@ -358,9 +356,7 @@ export function IssueStatusPanel({
                       })),
                     },
                   ]}
-                >
-                  {priority || <FormattedMessage {...messages.setPriority} />}
-                </PropertyMenu>
+                />
               </StatusPanelControl>
             )}
             <StatusPanelControl>
@@ -431,7 +427,7 @@ export function IssueStatusPanel({
               <PropertyMenu
                 {...menu("locale")}
                 name={intl.formatMessage(issueDetailPanelMessages.fieldLocale)}
-                value={localeLabel ?? emptyValue}
+                value={localeLabel ?? intl.formatMessage(messages.addLocale)}
                 empty={!localeLabel}
                 icon={localeIcon}
                 searchPlaceholder={intl.formatMessage(messages.searchLocale)}
@@ -461,9 +457,7 @@ export function IssueStatusPanel({
                     ],
                   },
                 ]}
-              >
-                {localeLabel ?? <FormattedMessage {...messages.addLocale} />}
-              </PropertyMenu>
+              />
             </StatusPanelControl>
           </>
         ) : (

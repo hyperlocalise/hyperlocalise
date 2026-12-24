@@ -44,19 +44,110 @@ import type { ContentEditorPluralFormsState } from "./content-editor-plural-form
  * lines to the taller one, so a form's source and translation always start side by side.
  */
 
-/** Match the padding of the source card, including the border. */
-export const FORM_FRAME_CLASS_NAME =
-  "rounded-lg border border-border bg-background px-2.5 py-1.5 text-(length:--editor-font-size)";
-export const FORM_LINE_CLASS_NAME =
-  "flex min-h-[calc(var(--editor-line-height)+0.5rem)] min-w-0 items-start gap-2 py-1";
-export const FORM_KEY_CLASS_NAME =
-  "w-10 shrink-0 font-mono text-2xs leading-(--editor-line-height) text-muted-foreground";
 /** Pairs a source form line with its target line, so the two can be levelled. */
-export const SOURCE_LINE_ATTRIBUTE = "data-plural-source-line";
+const SOURCE_LINE_ATTRIBUTE = "data-plural-source-line";
 export const TARGET_LINE_ATTRIBUTE = "data-plural-target-line";
 
 /** Marks a plural field, so a surrounding cell editor lets Tab move between forms. */
 export const PLURAL_FORM_FIELD_ATTRIBUTE = "data-plural-form-field";
+
+/** The lines of a source or target cell, one per form. */
+export function PluralFormLines({
+  framed = false,
+  className,
+  ...props
+}: React.ComponentProps<"ol"> & {
+  /** Matches the padding of the source card, including the border. */
+  framed?: boolean;
+}) {
+  return (
+    <ol
+      {...props}
+      className={cn(
+        framed &&
+          "rounded-lg border border-border bg-background px-3 py-1.5 text-(length:--editor-font-size)",
+        className,
+      )}
+    />
+  );
+}
+
+/** One form's line. Props pass through, so a tooltip can use the line as its trigger. */
+export function PluralFormLine({
+  side,
+  formKey,
+  ...props
+}: Omit<React.ComponentProps<"li">, "className"> & { side: "source" | "target"; formKey: string }) {
+  return (
+    <li
+      {...props}
+      {...{ [side === "source" ? SOURCE_LINE_ATTRIBUTE : TARGET_LINE_ATTRIBUTE]: formKey }}
+      className="flex min-h-[calc(var(--editor-line-height)+0.5rem)] min-w-0 items-start gap-2 py-1"
+    />
+  );
+}
+
+/** The form's name, such as `one` or `few`. */
+export function PluralFormKey(props: Omit<React.ComponentProps<"span">, "className">) {
+  return (
+    <span
+      {...props}
+      className="w-10 shrink-0 font-mono text-2xs leading-(--editor-line-height) text-muted-foreground"
+    />
+  );
+}
+
+export function PluralFormText({
+  subtle = false,
+  ...props
+}: Omit<React.ComponentProps<"span">, "className"> & { subtle?: boolean }) {
+  return (
+    <span
+      {...props}
+      className={cn(
+        "min-w-0 flex-1 leading-(--editor-line-height) [overflow-wrap:anywhere]",
+        subtle && "text-muted-foreground",
+      )}
+    />
+  );
+}
+
+/** A form as a card, for the layouts that stack the forms. The ring shows while its field has focus. */
+export function PluralFormCard({
+  hasError,
+  disabled = false,
+  children,
+}: {
+  hasError: boolean;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <li
+      className={cn(
+        "min-w-0 space-y-2 rounded-2xl border bg-background p-3 shadow-resting",
+        hasError ? "border-destructive-border" : "border-border",
+        "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50",
+        disabled && "opacity-60",
+      )}
+    >
+      {children}
+    </li>
+  );
+}
+
+/** Keeps its place when the form is fine, so fields do not move as people type. */
+export function PluralFormStatusIcon({ status }: { status: "ok" | "warning" | "error" }) {
+  return (
+    <span className="flex h-(--editor-line-height) w-3.5 shrink-0 items-center" aria-hidden>
+      {status === "ok" ? null : (
+        <WarningCircleIcon
+          className={cn("size-3.5", status === "error" ? "text-destructive" : "text-warning")}
+        />
+      )}
+    </span>
+  );
+}
 
 export function ContentEditorPluralFormsCondensed({
   state,
@@ -106,20 +197,14 @@ export function ContentEditorPluralFormsCondensed({
   return (
     <div className={cn("space-y-1", className)} data-slot="plural-forms">
       {state.mode === "forms" ? (
-        <ol ref={listRef} className={framed ? FORM_FRAME_CLASS_NAME : undefined}>
+        <PluralFormLines ref={listRef} framed={framed}>
           {state.forms.map((form) => {
             const value = state.values[form.key] ?? "";
             const status = pluralFormStatus(state.findings[form.key] ?? []);
             return (
-              <li
-                key={form.key}
-                className={FORM_LINE_CLASS_NAME}
-                {...{ [TARGET_LINE_ATTRIBUTE]: form.key }}
-              >
+              <PluralFormLine key={form.key} side="target" formKey={form.key}>
                 <Tooltip>
-                  <TooltipTrigger render={<span className={FORM_KEY_CLASS_NAME} aria-hidden />}>
-                    {form.key}
-                  </TooltipTrigger>
+                  <TooltipTrigger render={<PluralFormKey aria-hidden />}>{form.key}</TooltipTrigger>
                   <TooltipContent>{form.sourceText}</TooltipContent>
                 </Tooltip>
                 <textarea
@@ -138,23 +223,11 @@ export function ContentEditorPluralFormsCondensed({
                     status === "error" && "outline-destructive",
                   )}
                 />
-                <span
-                  className="flex h-(--editor-line-height) w-3.5 shrink-0 items-center"
-                  aria-hidden
-                >
-                  {status === "ok" ? null : (
-                    <WarningCircleIcon
-                      className={cn(
-                        "size-3.5",
-                        status === "error" ? "text-destructive" : "text-warning",
-                      )}
-                    />
-                  )}
-                </span>
-              </li>
+                <PluralFormStatusIcon status={status} />
+              </PluralFormLine>
             );
           })}
-        </ol>
+        </PluralFormLines>
       ) : (
         <>
           {renderRaw()}
@@ -165,18 +238,18 @@ export function ContentEditorPluralFormsCondensed({
       {showFindings ? (
         <List id={findingsId} size="xsmall" spacing="0.25u">
           {[...findingLines].map(([label, line]) => (
-            <li
+            <Text
+              tagName="li"
               key={label}
-              className={cn(
-                "[overflow-wrap:anywhere]",
-                line.error ? "text-destructive" : "text-warning",
-              )}
+              size="inherit"
+              breakBehavior="anywhere"
+              tone={line.error ? "critical" : "warn"}
             >
               {intl.formatMessage(messages.formFinding, {
                 form: line.forms.join(", "),
                 finding: label,
               })}
-            </li>
+            </Text>
           ))}
         </List>
       ) : null}
@@ -259,23 +332,12 @@ export function ContentEditorPluralSourceForms({
     return null;
   }
   return (
-    <ol ref={listRef} className={className} data-slot="plural-source-forms">
+    <PluralFormLines ref={listRef} className={className} data-slot="plural-source-forms">
       {forms.map((form) => (
         <Tooltip key={form.key} disabled={!form.sourceFromOther}>
-          <TooltipTrigger
-            render={
-              <li className={FORM_LINE_CLASS_NAME} {...{ [SOURCE_LINE_ATTRIBUTE]: form.key }} />
-            }
-          >
-            <span className={FORM_KEY_CLASS_NAME}>{form.key}</span>
-            <span
-              className={cn(
-                "min-w-0 flex-1 leading-(--editor-line-height) [overflow-wrap:anywhere]",
-                form.sourceFromOther && "text-muted-foreground",
-              )}
-            >
-              {form.sourceText}
-            </span>
+          <TooltipTrigger render={<PluralFormLine side="source" formKey={form.key} />}>
+            <PluralFormKey>{form.key}</PluralFormKey>
+            <PluralFormText subtle={form.sourceFromOther}>{form.sourceText}</PluralFormText>
           </TooltipTrigger>
           <TooltipContent>
             {form.sourceFromOther
@@ -284,6 +346,6 @@ export function ContentEditorPluralSourceForms({
           </TooltipContent>
         </Tooltip>
       ))}
-    </ol>
+    </PluralFormLines>
   );
 }

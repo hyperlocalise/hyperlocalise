@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { CaretDownIcon, CheckIcon, WarningIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -238,28 +239,30 @@ export function AutomationAssistantPageEdits({ edits }: { edits: AutomationAssis
     return null;
   }
   return (
-    <Collapsible className="flex flex-col items-end">
-      <CollapsibleTrigger
-        className={`group ${ROW_CLASS} -mx-1 cursor-pointer rounded-sm px-1 text-end transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none`}
-      >
-        <Text tagName="span" size="inherit">
-          <FormattedMessage
-            {...(onWorkflow ? messages.pageEditsCountWorkflow : messages.pageEditsCount)}
-            values={{ count: edits.length }}
-          />
-        </Text>
-        <CaretDownIcon className="size-3 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <ul className="mt-1.5 flex flex-col gap-1 border-e-2 border-border pe-3 text-end text-xs leading-5 text-muted-foreground">
-          {edits.map((edit, index) => (
-            <Box tagName="li" key={index}>
-              {describeEdit(intl, edit)}
-            </Box>
-          ))}
-        </ul>
-      </CollapsibleContent>
-    </Collapsible>
+    <Box display="flex" flexDirection="column" alignItems="end">
+      <Collapsible>
+        <Box display="flex" justifyContent="end">
+          <CollapsibleTrigger variant="text" size="xsmall">
+            <Text tagName="span" size="inherit">
+              <FormattedMessage
+                {...(onWorkflow ? messages.pageEditsCountWorkflow : messages.pageEditsCount)}
+                values={{ count: edits.length }}
+              />
+            </Text>
+            <CaretDownIcon className="size-3 shrink-0 transition-transform group-aria-expanded:rotate-180" />
+          </CollapsibleTrigger>
+        </Box>
+        <CollapsibleContent>
+          <ul className="mt-1.5 flex flex-col gap-1 border-e-2 border-border pe-3 text-end text-xs leading-5 text-muted-foreground">
+            {edits.map((edit, index) => (
+              <Box tagName="li" key={index}>
+                {describeEdit(intl, edit)}
+              </Box>
+            ))}
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
+    </Box>
   );
 }
 
@@ -288,11 +291,9 @@ export function AutomationAssistantToolCall({
   if (summary.state === "running") {
     return (
       <Row icon={<AgentPulse />} role="status">
-        <span className="agent-shimmer">
-          <FormattedMessage
-            {...(onWorkflow ? messages.toolUpdatingWorkflow : messages.toolUpdating)}
-          />
-        </span>
+        <Shimmer as="span">
+          {intl.formatMessage(onWorkflow ? messages.toolUpdatingWorkflow : messages.toolUpdating)}
+        </Shimmer>
       </Row>
     );
   }
@@ -331,14 +332,12 @@ export function AutomationAssistantToolCall({
 
   return (
     <Collapsible>
-      <CollapsibleTrigger
-        className={`group ${ROW_CLASS} -mx-1 cursor-pointer rounded-sm px-1 text-start transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none`}
-      >
+      <CollapsibleTrigger variant="text" size="xsmall">
         {made > 0 ? <CheckIcon className="size-3.5 shrink-0" /> : null}
         <Text tagName="span" size="inherit">
           {title}
         </Text>
-        <CaretDownIcon className="size-3 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
+        <CaretDownIcon className="size-3 shrink-0 transition-transform group-aria-expanded:rotate-180" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul className="mt-1.5 flex flex-col gap-1 border-s-2 border-border ps-3 text-xs leading-5 text-muted-foreground">

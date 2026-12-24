@@ -85,6 +85,10 @@ function formatExploreRollupLabel(
   return intl.formatMessage(toolActivityMessages.exploredCodebase, { count });
 }
 
+/**
+ * Puts an agent's reading and searching on one line, because each call alone says little. For a call
+ * that changes something, use `Tool`.
+ */
 export function ExploreToolActivity({
   parts,
   renderToolPart,
@@ -135,24 +139,14 @@ export function ExploreToolActivity({
   const rollupLabel = formatExploreRollupLabel(intl, parts, hasFailed);
 
   return (
-    <Task open={open} onOpenChange={setOpen} className="mb-1 w-full">
-      <TaskTrigger title={rollupLabel} className="w-full">
-        <div
-          className={
-            hasFailed
-              ? "flex w-full min-w-0 cursor-pointer items-center gap-1.5 py-0.5 text-start text-sm text-destructive transition-colors hover:text-destructive/90"
-              : "flex w-full min-w-0 cursor-pointer items-center gap-1.5 py-0.5 text-start text-sm text-muted-foreground transition-colors hover:text-foreground"
-          }
-        >
-          <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-            {rollupLabel}
-          </Text>
-          <CaretDownIcon className="size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 group-aria-expanded:rotate-180 group-aria-expanded:opacity-100" />
-        </div>
+    <Task open={open} onOpenChange={setOpen}>
+      <TaskTrigger title={rollupLabel} tone={hasFailed ? "critical" : "subtle"}>
+        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+          {rollupLabel}
+        </Text>
+        <CaretDownIcon className="size-3.5 shrink-0 opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 group-aria-expanded:rotate-180 group-aria-expanded:opacity-100" />
       </TaskTrigger>
-      <TaskContent className="text-sm [&_>div]:mt-2 [&_>div]:space-y-0">
-        {parts.map((part, index) => renderToolPart(part, index))}
-      </TaskContent>
+      <TaskContent>{parts.map((part, index) => renderToolPart(part, index))}</TaskContent>
     </Task>
   );
 }

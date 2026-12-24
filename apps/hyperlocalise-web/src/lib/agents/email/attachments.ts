@@ -14,9 +14,11 @@ import { Resend } from "resend";
 
 import { env } from "@/lib/env";
 
+import type { EmailAttachment } from "./types";
+
 export async function fetchAttachmentDownloadUrls(
   emailId: string,
-  attachments: Array<{ id: string; filename: string | null; contentType: string }>,
+  attachments: EmailAttachment[],
 ): Promise<Array<{ id: string; filename: string; downloadUrl: string; contentType: string }>> {
   if (!env.RESEND_API_KEY) {
     throw new Error("RESEND_API_KEY is not configured");
@@ -25,8 +27,9 @@ export async function fetchAttachmentDownloadUrls(
   const resend = new Resend(env.RESEND_API_KEY);
   return Promise.all(
     attachments.map(async (att) => {
+      const heldBy = att.emailId ?? emailId;
       const result = await resend.emails.receiving.attachments.get({
-        emailId,
+        emailId: heldBy,
         id: att.id,
       });
 
@@ -40,7 +43,7 @@ export async function fetchAttachmentDownloadUrls(
       }
 
       if (result.error) {
-        const listResult = await resend.emails.receiving.attachments.list({ emailId });
+        const listResult = await resend.emails.receiving.attachments.list({ emailId: heldBy });
         const fallback = listResult.data?.data.find(
           (candidate) =>
             candidate.id === att.id ||

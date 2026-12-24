@@ -14,10 +14,12 @@
  * The sync service, apps/harmonia. These tests use the web app's client for it directly, against the
  * running service. content-editor-live.e2e.ts covers the editor's pages.
  */
+import { create } from "@bufbuild/protobuf";
 import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
+import { ScopeKind, ScopeSchema } from "@/lib/harmonia/gen/harmonia/v1/subscribe_pb";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -81,6 +83,7 @@ describe("Harmonia sync", () => {
     };
   }
 
+  // @journey editor.live
   it(
     "shows one person's save to the other, and records it once",
     async () => {
@@ -108,6 +111,7 @@ describe("Harmonia sync", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.clash
   it(
     "refuses a save made on an older version, and shows the text that won",
     async () => {
@@ -128,6 +132,23 @@ describe("Harmonia sync", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.live
+  it(
+    "refuses a kind of scope it has no source for, so that the page reads it over REST",
+    async () => {
+      const owner = await loginAsAdmin(getE2ePage());
+      const { project } = await provisionEditorFixture(owner, STRINGS);
+      const { organizationId, projectId, userId } = project;
+      const kind = ScopeKind.LANGUAGE_RESOURCES;
+      const scope = create(ScopeSchema, { organizationId, projectId, locale: FRENCH, kind });
+      const reader = await openHarmoniaFile(owner, userId, scope);
+      editors.push(reader);
+      await vi.waitFor(() => expect(reader.status()).toBe("unavailable"), SAVED);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey editor.live
   it("lets the web app's pages call it, and no other site", async () => {
     const preflight = (origin: string) =>
       fetch(new URL("/v1/harmonia/pull", HARMONIA_URL), {

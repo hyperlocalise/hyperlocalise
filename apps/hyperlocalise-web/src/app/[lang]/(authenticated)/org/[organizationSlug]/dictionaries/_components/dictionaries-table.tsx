@@ -22,11 +22,11 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
-  WorkspaceGroupedTable,
-  type WorkspaceGroupedTableColumn,
-  type WorkspaceGroupedTableStateContent,
-  type WorkspaceGroupedTableQuery,
-} from "../../_components/workspace-grouped-table";
+  GroupedTable,
+  type GroupedTableColumn,
+  type GroupedTableStateContent,
+  type GroupedTableQuery,
+} from "@/components/ui/grouped-table";
 import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import type { DictionaryListRow } from "./dictionary-list";
 import { DictionaryStatusBadge } from "./dictionary-status";
@@ -60,7 +60,7 @@ function OverflowChips({
   return (
     <Row
       tagName="span"
-      spacing="0.75u"
+      spacing="1u"
       alignY="center"
       wrap="wrap"
       constrainChildren={false}
@@ -74,7 +74,7 @@ function OverflowChips({
           display="inline-flex"
           minWidth="0"
           alignY="center"
-          spacing="0.75u"
+          spacing="1u"
         >
           {separator && index > 0 ? (
             <Text tagName="span" aria-hidden tone="subtle" size="inherit">
@@ -108,10 +108,10 @@ export function DictionariesTable({
 }: {
   organizationSlug: string;
   dictionaries: DictionaryListRow[];
-  query: WorkspaceGroupedTableQuery;
+  query: GroupedTableQuery;
   emptyTitle: string;
   emptyDescription: string;
-  noResults?: WorkspaceGroupedTableStateContent;
+  noResults?: GroupedTableStateContent;
   count: number;
   hasMore?: boolean;
   isLoadingMore?: boolean;
@@ -119,7 +119,7 @@ export function DictionariesTable({
 }) {
   const intl = useIntl();
   const title = intl.formatMessage(dictionariesTableMessages.sectionLabel);
-  const columns: WorkspaceGroupedTableColumn<DictionaryListRow>[] = [
+  const columns: GroupedTableColumn<DictionaryListRow>[] = [
     {
       id: "name",
       label: intl.formatMessage(dictionariesTableMessages.nameColumn),
@@ -186,7 +186,7 @@ export function DictionariesTable({
   ];
 
   return (
-    <WorkspaceGroupedTable
+    <GroupedTable
       ariaLabel={title}
       columns={columns}
       getRowId={(dictionary) => dictionary.id}

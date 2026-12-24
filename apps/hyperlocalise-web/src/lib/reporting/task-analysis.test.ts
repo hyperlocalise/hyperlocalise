@@ -580,11 +580,27 @@ describe("personTaskAt", () => {
   it("counts a task created in the same millisecond as a save as covering it", () => {
     const at = new Date("2026-10-26T10:00:00.123Z");
     const tasks = [
-      { id: "newer", createdAt: new Date(at.getTime() + 1), endedAt: null },
-      { id: "same", createdAt: at, endedAt: null },
+      { id: "newer", createdAt: new Date(at.getTime() + 1), endedAt: null, ownerUserId: null },
+      { id: "same", createdAt: at, endedAt: null, ownerUserId: null },
     ];
     expect(personTaskAt(tasks, at)).toBe("same");
     // A save made now belongs to the newest open task.
     expect(personTaskAt(tasks)).toBe("newer");
+  });
+
+  it("prefers a task held by the person who saved, of those that cover the save", () => {
+    const at = new Date("2026-10-26T10:00:00.000Z");
+    const before = new Date(at.getTime() - 60_000);
+    const tasks = [
+      { id: "proofread", createdAt: before, endedAt: null, ownerUserId: "proofreader" },
+      { id: "post-edit", createdAt: before, endedAt: null, ownerUserId: "post-editor" },
+      { id: "ended", createdAt: before, endedAt: before, ownerUserId: "someone" },
+    ];
+    expect(personTaskAt(tasks, at, "post-editor")).toBe("post-edit");
+    expect(personTaskAt(tasks, at, "proofreader")).toBe("proofread");
+    expect(personTaskAt(tasks, undefined, "post-editor")).toBe("post-edit");
+    // Someone who holds none of the open ones works on the newest.
+    expect(personTaskAt(tasks, at, "someone")).toBe("proofread");
+    expect(personTaskAt(tasks, at)).toBe("proofread");
   });
 });

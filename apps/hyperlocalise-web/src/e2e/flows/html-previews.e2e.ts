@@ -1,0 +1,426 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+/**
+ * HL-1648: HTML previews of whole screens, uploaded by hand on the Screenshots page.
+ *
+ * A bundle names the string of each element it marks. The editor then shows the page with the
+ * translation in place, next to the string. How the bundle's HTML is cleaned is tested in Go.
+ */
+import { and, asc, eq } from "drizzle-orm";
+import type { Locator, Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { projectCapturesSectionMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-captures-section.messages";
+import { contentEditorHtmlPreviewMessages as previewMessages } from "@/components/content-editor/intelligence/content-editor-html-preview.messages";
+import { db, schema } from "@/lib/database/client";
+
+import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
+import { toast } from "../helpers/bilingual-files";
+import {
+  editorRow,
+  openContentEditor,
+  openContentEditorWithAuth,
+  openRow,
+  provisionEditorFixture,
+  signInMember,
+  typeTranslation,
+} from "../helpers/content-editor-fixture";
+import { openPanel } from "../helpers/editor-actions";
+import { previewBundle, type PreviewNode } from "../helpers/preview-bundle";
+import { button, openScreenshotsPage, type UploadFile } from "../helpers/screenshot-fixture";
+import { uiPattern, uiText } from "../helpers/ui-text";
+
+const TEST_TIMEOUT_MS = 300_000;
+const UI_TIMEOUT_MS = 30_000;
+
+const CART = {
+  key: "checkout.cart",
+  sourceText: "Your cart",
+  text: "Votre panier",
+  status: "draft",
+} as const;
+const PAY = { key: "checkout.pay", sourceText: "Pay now" };
+const CART_NODE: PreviewNode = { id: "cart", key: CART.key, text: CART.sourceText };
+const PAY_NODE: PreviewNode = { id: "pay", key: PAY.key, text: PAY.sourceText };
+const CHECKOUT = { screenId: "checkout", title: "Checkout page" };
+
+const {
+  projectVisualContextAssetRevisions: revisions,
+  projectVisualContextCaptures: captures,
+  projectVisualContextOccurrences: occurrences,
+} = schema;
+
+/** An administrator, signed in, and a project of theirs with two strings and one translation. */
+async function provision() {
+  const page = getE2ePage();
+  await page.context().clearCookies();
+  const owner = await loginAsAdmin(page);
+  const { project, file } = await provisionEditorFixture(owner, [CART, PAY]);
+  return { page, owner, project, file };
+}
+
+/** The part of the Screenshots page with HTML previews. */
+function section(page: Page) {
+  return page.getByRole("region", { name: uiText(messages.sectionTitle), exact: true });
+}
+
+/** The card of a screen, by its title. */
+function screenCard(page: Page, title: string) {
+  return section(page)
+    .getByRole("article")
+    .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+}
+
+async function expectCard(
+  card: Locator,
+  { revision, strings }: { revision: number; strings: number },
+) {
+  await card
+    .getByText(uiText(messages.revision, { revision }), { exact: true })
+    .waitFor({ timeout: UI_TIMEOUT_MS });
+  await card.getByText(uiText(messages.mappedKeys, { count: strings }), { exact: true }).waitFor();
+}
+
+/** Picks a file, and waits until the list of uploads says this about it. */
+async function pick(page: Page, file: UploadFile, open: () => Promise<void>, outcome: string) {
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), open()]);
+  await chooser.setFiles(file);
+  await section(page)
+    .getByRole("listitem")
+    .filter({ hasText: file.name })
+    .last()
+    .getByText(outcome)
+    .waitFor({ timeout: UI_TIMEOUT_MS });
+}
+
+async function upload(page: Page, file: UploadFile, outcome = uiText(messages.uploadDone)) {
+  await pick(page, file, () => button(section(page), messages.uploadButton).click(), outcome);
+}
+
+async function chooseCardAction(page: Page, card: Locator, action: MessageDescriptor) {
+  await button(card, messages.actions).click();
+  await page.getByRole("menuitem", { name: uiText(action), exact: true }).click();
+}
+
+async function replace(
+  page: Page,
+  card: Locator,
+  file: UploadFile,
+  outcome = uiText(messages.uploadDone),
+) {
+  await pick(page, file, () => chooseCardAction(page, card, messages.replace), outcome);
+}
+
+/** Every revision of the project's previews, oldest first, and the strings each one shows. */
+async function savedRevisions(projectId: string) {
+  const rows = await db
+    .select({
+      id: revisions.id,
+      revision: revisions.revision,
+      status: revisions.status,
+      problems: revisions.validationProblems,
+      page: revisions.previewObjectKey,
+    })
+    .from(revisions)
+    .where(eq(revisions.projectId, projectId))
+    .orderBy(asc(revisions.revision));
+  return Promise.all(
+    rows.map(async ({ id, problems, page, ...row }) => {
+      const strings = await db
+        .select({ keyId: occurrences.translationKeyId })
+        .from(occurrences)
+        .where(and(eq(occurrences.projectId, projectId), eq(occurrences.revisionId, id)))
+        .orderBy(asc(occurrences.position));
+      return {
+        ...row,
+        hasPage: page !== null,
+        problems: ((problems ?? []) as { code: string }[]).map(({ code }) => code),
+        strings: strings.map(({ keyId }) => keyId),
+      };
+    }),
+  );
+}
+
+/** Opens the string of this row in the editor, and returns its preview's page. */
+async function openPreview(page: Page, sourceText: string) {
+  const row = editorRow(page, sourceText);
+  await row.waitFor({ timeout: UI_TIMEOUT_MS });
+  await waitForSettledPage(page);
+  // The editor opens the first row by itself, and a member's open row still has its button.
+  if ((await row.getAttribute("data-focused")) === null) await openRow(row);
+  await openPanel(page, "visual");
+  const preview = page.getByTestId("content-editor-html-preview");
+  await preview.waitFor({ timeout: UI_TIMEOUT_MS });
+  return { preview, frame: preview.frameLocator("iframe") };
+}
+
+const node = (frame: ReturnType<Page["frameLocator"]>, id: string) =>
+  frame.locator(`[data-hl-node="${id}"]`);
+
+async function expectNodeText(
+  frame: ReturnType<Page["frameLocator"]>,
+  id: string,
+  expected: string,
+) {
+  await vi.waitFor(async () => expect(await node(frame, id).textContent()).toBe(expected), {
+    timeout: UI_TIMEOUT_MS,
+    interval: 250,
+  });
+}
+
+describe("HTML previews", () => {
+  useE2eBrowser();
+
+  // @journey query.screenshot.html
+  it(
+    "shows an uploaded screen next to its strings, with the translation in place",
+    async () => {
+      const { page, project, file } = await provision();
+      await openScreenshotsPage(page, project);
+      await section(page).getByText(uiText(messages.emptyTitle), { exact: true }).waitFor();
+      await upload(page, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE, PAY_NODE] }));
+      await expectCard(screenCard(page, CHECKOUT.title), { revision: 1, strings: 2 });
+      expect(await savedRevisions(project.projectId)).toEqual([
+        {
+          revision: 1,
+          status: "ready",
+          hasPage: true,
+          problems: [],
+          strings: [file.keyIds[CART.key], file.keyIds[PAY.key]],
+        },
+      ]);
+
+      await openContentEditor(page, project, file.sourcePath);
+      const { preview, frame } = await openPreview(page, CART.sourceText);
+      await expectNodeText(frame, "cart", CART.text);
+      // Nobody has translated the other string yet, so the page keeps its source text.
+      await expectNodeText(frame, "pay", PAY.sourceText);
+
+      // The page follows what a translator types, before it is saved.
+      await typeTranslation(page, editorRow(page, PAY.sourceText), "Payer maintenant");
+      await expectNodeText(frame, "pay", "Payer maintenant");
+      await button(preview, previewMessages.showSource).click();
+      await expectNodeText(frame, "cart", CART.sourceText);
+      await expectNodeText(frame, "pay", PAY.sourceText);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.screenshot.html > query.screenshot.html.replace
+  it(
+    "replaces a screen with a new revision, and deletes it",
+    async () => {
+      const { page, project, file } = await provision();
+      await openScreenshotsPage(page, project);
+      const card = screenCard(page, CHECKOUT.title);
+      await upload(page, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE] }));
+      await expectCard(card, { revision: 1, strings: 1 });
+
+      // A capture of another size is another screen, not a new version of this one.
+      await replace(
+        page,
+        card,
+        await previewBundle({
+          ...CHECKOUT,
+          nodes: [CART_NODE],
+          viewport: { width: 1280, height: 720 },
+        }),
+        uiText(messages.errorMismatch),
+      );
+      const next = { ...PAY_NODE, text: "Pay for everything now" };
+      await replace(page, card, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE, next] }));
+      await expectCard(card, { revision: 2, strings: 2 });
+      const saved = await savedRevisions(project.projectId);
+      expect(saved.map(({ revision, status }) => ({ revision, status }))).toEqual([
+        { revision: 1, status: "ready" },
+        { revision: 2, status: "ready" },
+      ]);
+      await openContentEditor(page, project, file.sourcePath);
+      const { frame } = await openPreview(page, PAY.sourceText);
+      await expectNodeText(frame, "cart", CART.text);
+
+      await openScreenshotsPage(page, project);
+      await chooseCardAction(page, card, messages.delete);
+      const dialog = page.getByRole("alertdialog", { name: uiText(messages.deleteTitle) });
+      await button(dialog, messages.deleteConfirm).click({ timeout: UI_TIMEOUT_MS });
+      await toast(page, uiPattern(messages.deleted)).waitFor({ timeout: UI_TIMEOUT_MS });
+      await card.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      expect(await savedRevisions(project.projectId)).toEqual([]);
+      await openContentEditor(page, project, file.sourcePath);
+      await openRow(editorRow(page, PAY.sourceText));
+      await openPanel(page, "visual");
+      expect(await page.getByTestId("content-editor-html-preview").count()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.screenshot.html > query.screenshot.html.refused
+  it(
+    "says what is wrong with a refused bundle, and keeps the last working revision",
+    async () => {
+      const { page, project, file } = await provision();
+      await openScreenshotsPage(page, project);
+      const card = screenCard(page, CHECKOUT.title);
+
+      const text = { name: "notes.zip", mimeType: "application/zip", buffer: Buffer.from("hello") };
+      await upload(page, text, uiText(messages.errorNotBundle));
+      expect(await savedRevisions(project.projectId)).toEqual([]);
+
+      await upload(page, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE] }));
+      await expectCard(card, { revision: 1, strings: 1 });
+      // The manifest names an element that the page does not have.
+      const broken = await previewBundle({
+        ...CHECKOUT,
+        nodes: [CART_NODE, PAY_NODE],
+        editHtml: (html) => html.replace(`data-hl-node="${PAY_NODE.id}"`, ""),
+      });
+      await replace(page, card, broken, uiText(messages.errorInvalid));
+      await card
+        .getByText(uiText(messages.failureTitle), { exact: true })
+        .waitFor({ timeout: UI_TIMEOUT_MS });
+      await card.getByText(uiText(messages.failureKeepsPrevious, { revision: 1 })).waitFor();
+      // Both the card and the list of uploads name the element.
+      expect(await section(page).getByText(PAY_NODE.id, { exact: false }).count()).toBeGreaterThan(
+        1,
+      );
+      await expectCard(card, { revision: 1, strings: 1 });
+      const saved = await savedRevisions(project.projectId);
+      expect(saved).toMatchObject([
+        { revision: 1, status: "ready", problems: [] },
+        { revision: 2, status: "upload_pending", hasPage: false, problems: ["node_missing"] },
+      ]);
+      await openContentEditor(page, project, file.sourcePath);
+      const { frame } = await openPreview(page, CART.sourceText);
+      await expectNodeText(frame, "cart", CART.text);
+
+      // A repaired bundle clears the warning. The refused one keeps its number.
+      await openScreenshotsPage(page, project);
+      await replace(page, card, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE, PAY_NODE] }));
+      await expectCard(card, { revision: 3, strings: 2 });
+      await card.getByText(uiText(messages.failureTitle), { exact: true }).waitFor({
+        state: "hidden",
+        timeout: UI_TIMEOUT_MS,
+      });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.screenshot.html > query.screenshot.html.bind
+  it(
+    "asks for the string of an element whose key the project does not have",
+    async () => {
+      const { page, project, file } = await provision();
+      await openScreenshotsPage(page, project);
+      const old: PreviewNode = { id: "pay", key: "old.pay.key", text: PAY.sourceText };
+      await upload(
+        page,
+        await previewBundle({ ...CHECKOUT, nodes: [CART_NODE, old] }),
+        uiText(messages.uploadDoneUnresolved, { count: 1 }),
+      );
+      const card = screenCard(page, CHECKOUT.title);
+      await expectCard(card, { revision: 1, strings: 1 });
+
+      await chooseCardAction(page, card, messages.viewBindings);
+      const dialog = page.getByRole("dialog", {
+        name: uiText(messages.bindingsTitle, { name: CHECKOUT.title }),
+      });
+      const row = dialog.getByRole("listitem").filter({ hasText: old.key });
+      await row
+        .getByRole("searchbox", { name: uiText(messages.searchStrings) })
+        .fill(PAY.key, { timeout: UI_TIMEOUT_MS });
+      await button(row, messages.bind).click({ timeout: UI_TIMEOUT_MS });
+      await button(row, messages.unbind).waitFor({ timeout: UI_TIMEOUT_MS });
+      await button(dialog, messages.close).first().click();
+      await expectCard(card, { revision: 1, strings: 2 });
+
+      await openContentEditor(page, project, file.sourcePath);
+      const { frame } = await openPreview(page, PAY.sourceText);
+      await typeTranslation(page, editorRow(page, PAY.sourceText), "Payer");
+      await expectNodeText(frame, "pay", "Payer");
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey query.screenshot.html > query.screenshot.html.roles
+  it(
+    "lets a member look at previews, but not add, replace or delete them",
+    async () => {
+      const { page, owner, project, file } = await provision();
+      await openScreenshotsPage(page, project);
+      await upload(page, await previewBundle({ ...CHECKOUT, nodes: [CART_NODE] }));
+      const before = await savedRevisions(project.projectId);
+
+      await signInMember(page, owner, "member");
+      await openScreenshotsPage(page, project);
+      const card = screenCard(page, CHECKOUT.title);
+      await expectCard(card, { revision: 1, strings: 1 });
+      expect(await button(section(page), messages.uploadButton).count()).toBe(0);
+      expect(await section(page).locator('input[type="file"]').count()).toBe(0);
+      await button(card, messages.actions).click();
+      const item = (message: MessageDescriptor) =>
+        page.getByRole("menuitem", { name: uiText(message), exact: true });
+      await item(messages.viewBindings).waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await item(messages.replace).count()).toBe(0);
+      expect(await item(messages.delete).count()).toBe(0);
+      await page.keyboard.press("Escape");
+
+      const { base, headers } = await openContentEditorWithAuth(page, project, file.sourcePath);
+      const { frame } = await openPreview(page, CART.sourceText);
+      await expectNodeText(frame, "cart", CART.text);
+
+      const [capture] = await db
+        .select({ id: captures.id })
+        .from(captures)
+        .where(eq(captures.projectId, project.projectId));
+      const [revision] = await db
+        .select({ id: revisions.id })
+        .from(revisions)
+        .where(eq(revisions.projectId, project.projectId));
+      const all = `${base}/files/detail/cat/visual-context/captures`;
+      const attempts = [
+        {
+          method: "POST",
+          url: `${all}/revisions`,
+          data: {
+            source: "upload",
+            sourceInstance: "manual",
+            screenId: "other",
+            locale: "en-US",
+            viewport: { width: 320, height: 480 },
+            variant: "default",
+            asset: {
+              mediaType: "html",
+              contentType: "application/zip",
+              contentSha256: "0".repeat(64),
+              byteSize: 100,
+            },
+            occurrences: [{ key: CART.key, nodeId: "cart" }],
+          },
+        },
+        {
+          method: "PUT",
+          url: `${all}/revisions/${revision!.id}/bindings`,
+          data: { nodeId: "cart", translationKeyId: null },
+        },
+        { method: "DELETE", url: `${all}/${capture!.id}` },
+      ];
+      for (const { method, url, data } of attempts) {
+        const response = await page.request.fetch(url, { method, headers, data });
+        expect(response.status(), `${method} ${url}`).toBe(403);
+      }
+      expect(await savedRevisions(project.projectId)).toEqual(before);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

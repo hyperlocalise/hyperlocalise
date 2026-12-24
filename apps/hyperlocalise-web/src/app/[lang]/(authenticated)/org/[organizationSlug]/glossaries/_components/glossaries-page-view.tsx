@@ -46,7 +46,8 @@ import { Text } from "@/components/ui/typography";
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
-import { WorkspaceGroupedTable } from "../../_components/workspace-grouped-table";
+import { GroupedTable } from "@/components/ui/grouped-table";
+import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
 import { PageShell } from "@/components/ui/page-shell";
 import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
 
@@ -324,7 +325,7 @@ export function GlossariesPageView({
       ) : null}
 
       {showTable ? (
-        <WorkspaceGroupedTable
+        <GroupedTable
           ariaLabel={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
           columns={columns}
           getRowId={(glossary) => glossary.id}
@@ -335,7 +336,7 @@ export function GlossariesPageView({
                   {
                     id: "hyperlocalise",
                     title: nativeSectionTitle,
-                    providerKind: "native",
+                    icon: <TmsProviderGroupIcon providerKind="native" />,
                     count: nativeTotal,
                     items: nativeGlossaries,
                     query: nativeQuery,
@@ -363,7 +364,7 @@ export function GlossariesPageView({
                     isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
                     noResults: groupNoResults,
                     title: group.title,
-                    providerKind: group.id,
+                    icon: <TmsProviderGroupIcon providerKind={group.id} />,
                     count: liveProjectSelectionRequired ? 0 : group.items.length,
                     items: group.items,
                     query: liveProjectSelectionRequired

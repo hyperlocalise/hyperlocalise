@@ -29,7 +29,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 
 import { IssueAssigneeTableCell } from "./issue-detail/issue-assignee-table-cell";
 import { IssuePriorityIcon } from "./issue-detail/issue-priority-icon";
-import { IssueStatusIcon } from "./issue-detail/issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import {
   buildIssueDetailHref,
   issueStatusLabel,
@@ -58,7 +58,7 @@ export type IssueGroupedListItem = {
 
 function IssueRowSkeleton() {
   return (
-    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1.25u">
+    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1u">
       <Skeleton shape="round" size={5} />
       <Skeleton height={4} width={64} maxWidth="1/2" />
       <Skeleton height={4} width={16} align="end" />
@@ -161,9 +161,11 @@ export function IssueListRow({
             onClick={stopPropagation}
             onKeyDown={stopPropagation}
           >
-            <span className="me-2 font-mono text-xs text-muted-foreground tabular-nums">
-              {issue.identifier}
-            </span>
+            <Box tagName="span" paddingEnd="1u">
+              <Text tagName="span" font="mono" size="xsmall" numeric="tabular" tone="subtle">
+                {issue.identifier}
+              </Text>
+            </Box>
             {issue.title}
           </Link>
         </Box>

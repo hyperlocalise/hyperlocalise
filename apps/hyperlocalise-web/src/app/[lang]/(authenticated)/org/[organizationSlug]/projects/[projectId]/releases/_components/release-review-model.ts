@@ -11,6 +11,13 @@
  * Version 2.0 or later.
  */
 
+/** Why a string is left out of a release; see `OtaExclusionReason` in `lib/ota/snapshot`. */
+export type ReleaseExclusionReason =
+  | "untranslated"
+  | "not_approved"
+  | "waiting_for_reviews"
+  | "source_outdated";
+
 /** The review the API returns; see `OtaReleaseReview` in `lib/ota/release-review`. */
 export type ReleaseReview = {
   previewId: string;
@@ -49,7 +56,7 @@ export type ReleaseReview = {
     emptied: boolean;
     removedFromRelease: boolean;
     /** Keys left out of this locale, by why. */
-    excluded: Record<"untranslated" | "not_approved" | "source_outdated", number>;
+    excluded: Record<ReleaseExclusionReason, number>;
   }>;
   changes: ReleaseReviewChange[];
   changesTruncated: boolean;
@@ -74,7 +81,7 @@ export type ReleaseReviewChange = {
   before: string | null;
   after: string | null;
   removalReason: "lost_approval" | "key_removed" | "file_removed" | "locale_removed" | null;
-  exclusionReason: "untranslated" | "not_approved" | "source_outdated" | null;
+  exclusionReason: ReleaseExclusionReason | null;
 };
 
 export type ReleaseReviewExclusion = {
@@ -82,7 +89,7 @@ export type ReleaseReviewExclusion = {
   exportPath: string;
   key: string;
   keyId: string;
-  reason: "untranslated" | "not_approved" | "source_outdated";
+  reason: ReleaseExclusionReason;
 };
 
 export const REVIEW_CHANGE_FILTERS = ["all", "added", "updated", "removed", "excluded"] as const;

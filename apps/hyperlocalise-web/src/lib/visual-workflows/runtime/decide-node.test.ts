@@ -14,6 +14,9 @@ import { Experimental_DecisionRefusalError } from "ai";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { VisualDecideConfig } from "../schema/decide-config";
+import type { CanonicalVisualWorkflowNode } from "../schema/types";
+import { resolveWorkflowNodeInputs } from "./bindings";
+import { createVisualWorkflowExecutionContext } from "./context";
 import {
   runVisualDecideNode,
   toDecisionQuestion,
@@ -247,6 +250,26 @@ describe("runVisualDecideNode", () => {
     expect(decide.mock.calls[0]?.[0].state).toEqual([
       { type: "text", text: "String:" },
       { type: "json", value: { key: "checkout.pay", text: "Pay now" } },
+    ]);
+  });
+
+  it("reads a typed value with its templates filled in, as a durable run resolves it", async () => {
+    const { decide, deps } = dependencies({ content_type: { type: "choice", choice: "legal" } });
+    const node = {
+      id: "decide",
+      type: "ai.decide",
+      config: textConfig({
+        inputs: [{ id: TEXT_ID, name: "String", type: "text", value: "{{ trigger.copy }}" }],
+      }),
+    } as CanonicalVisualWorkflowNode;
+    const { config } = resolveWorkflowNodeInputs(
+      node,
+      createVisualWorkflowExecutionContext({ triggerInput: { copy: "By continuing you agree." } }),
+    );
+
+    expect(await run(config as VisualDecideConfig, deps)).toMatchObject({ ok: true });
+    expect(decide.mock.calls[0]?.[0].state).toEqual([
+      { type: "text", text: "String:\nBy continuing you agree." },
     ]);
   });
 

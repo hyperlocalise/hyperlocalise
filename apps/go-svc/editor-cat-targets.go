@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
+	"github.com/hyperlocalise/hyperlocalise/internal/qapolicy"
 	"golang.org/x/text/language"
 )
 
@@ -135,7 +136,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
             where r.kind='text' and (r.path='*' or f.source_path=r.path)
                 and ($7 = '' or f.branch_name = $7)
             union all
-            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::bigint, null::text, false,
+            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::bigint, null::text, coalesce(v.source_outdated, false),
                    ''::text, null::int, r.path, null::text, '[]'::jsonb
             from requested r
             join repository_source_files f on f.organization_id=$1 and f.project_id=$2 and f.source_path=r.path
@@ -146,7 +147,7 @@ func (api *editorCatAPI) loadSegmentTargets(r *http.Request, actor editorCatActo
                 and v.source_path=r.path and v.target_locale=l.locale
             where r.kind not in ('text', 'video_file')
             union all
-            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::bigint, null::text, false,
+            select r.ordinal, l.locale, v.id::text, ''::text, v.status::text, r.kind, v.stored_file_id::text, v.updated_at::text, null::bigint, null::text, coalesce(v.source_outdated, false),
                    ''::text, null::int, r.path, null::text, '[]'::jsonb
             from requested r
             join repository_source_files f on f.organization_id=$1 and f.project_id=$2 and f.source_path=r.path
@@ -321,6 +322,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 			}
 		}
 
+		customChecks := qapolicy.CustomChecks(policy, locale)
 		for i, cell := range localeCells {
 			limit := 0
 			if cell.maxLength != nil && *cell.maxLength > 0 {
@@ -335,6 +337,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 				MessageFormat:       segmentvalidate.ParseMessageFormat(cell.messageFormat),
 				PlaceholderPatterns: cell.placeholderPatterns,
 				Modes:               modes,
+				CustomChecks:        customChecks,
 			})
 			if len(issueByWord) > 0 && len(cellWords) > i {
 				var cellIssues []SpellingIssue
@@ -376,7 +379,7 @@ func (api *editorCatAPI) resolvedEditorCatTargetKind(r *http.Request, actor edit
 	if !cached {
 		lookedUp, err := api.sourceFileID(r, actor, project, sourcePath)
 		if err != nil {
-			if catErr, ok := err.(*editorCatError); ok && catErr.Code == "source_file_not_found" {
+			if catErr, ok := errors.AsType[*editorCatError](err); ok && catErr.Code == "source_file_not_found" {
 				sourceFileIDs[sourcePath] = ""
 				return kind, nil
 			}

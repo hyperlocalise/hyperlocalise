@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isComposing } from "@ui-sdk/core";
 import { matchesShortcut } from "@ui-sdk/core/shortcuts";
 import {
   Command,
@@ -178,6 +179,7 @@ const CommandMenuBody = observer(function CommandMenuBody({
   /** Opens the highlighted link in a new tab, as a click with the same keys does. */
   function openInNewTab(event: ReactKeyboardEvent<HTMLInputElement>) {
     const command = store.highlightedCommand;
+    if (isComposing(event)) return;
     if (!matchesShortcut(event.nativeEvent, COMMAND_MENU_NEW_TAB_SHORTCUT)) return;
     event.preventDefault();
     if (event.repeat || !command || !("href" in command)) return;
@@ -474,7 +476,7 @@ export const CommandMenuTrigger = observer(function CommandMenuTrigger({
       <span className="max-sm:sr-only">
         <FormattedMessage {...messages.trigger} />
       </span>
-      {shortcut ? <Shortcut keys={shortcut} aria-hidden className="max-sm:hidden" /> : null}
+      {shortcut ? <Shortcut keys={shortcut} aria-hidden hideBelow="small" /> : null}
     </Button>
   );
 });

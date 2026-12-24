@@ -102,40 +102,42 @@ export function HyperlabExperimentActivity({
   }
   return (
     <Rows spacing="1.5u">
-      <ol className="divide-y divide-border rounded-xl ring-1 ring-border">
-        {items.map((item) => {
-          const status = STATUS_MESSAGES[String(item.payload.status)];
-          return (
-            <Box
-              tagName="li"
-              key={item.id}
-              display="flex"
-              flexWrap="wrap"
-              alignY="baseline"
-              alignX="spaceBetween"
-              spacing="1u"
-              paddingX="2u"
-              paddingY="1.5u"
-            >
-              <TypographyP size="small" breakBehavior="word" minWidth="0">
-                <FormattedMessage
-                  {...entryMessage(item)}
-                  values={{
-                    actor:
-                      typeof item.actor.displayName === "string"
-                        ? item.actor.displayName
-                        : intl.formatMessage(messages.someone),
-                    status: status ? intl.formatMessage(status) : "",
-                  }}
-                />
-              </TypographyP>
-              <time dateTime={item.createdAt} className="text-xs text-muted-foreground">
-                {intl.formatDate(item.createdAt, { dateStyle: "medium", timeStyle: "short" })}
-              </time>
-            </Box>
-          );
-        })}
-      </ol>
+      <Box border="standard" borderRadius="panel">
+        <Rows tagName="ol" role="list" spacing="0" dividers>
+          {items.map((item) => {
+            const status = STATUS_MESSAGES[String(item.payload.status)];
+            return (
+              <Box
+                tagName="li"
+                key={item.id}
+                display="flex"
+                flexWrap="wrap"
+                alignY="baseline"
+                alignX="spaceBetween"
+                spacing="1u"
+                paddingX="2u"
+                paddingY="1.5u"
+              >
+                <TypographyP size="small" breakBehavior="word" minWidth="0">
+                  <FormattedMessage
+                    {...entryMessage(item)}
+                    values={{
+                      actor:
+                        typeof item.actor.displayName === "string"
+                          ? item.actor.displayName
+                          : intl.formatMessage(messages.someone),
+                      status: status ? intl.formatMessage(status) : "",
+                    }}
+                  />
+                </TypographyP>
+                <time dateTime={item.createdAt} className="text-xs text-muted-foreground">
+                  {intl.formatDate(item.createdAt, { dateStyle: "medium", timeStyle: "short" })}
+                </time>
+              </Box>
+            );
+          })}
+        </Rows>
+      </Box>
       {activityQuery.hasNextPage ? (
         <Button
           type="button"

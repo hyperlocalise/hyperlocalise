@@ -486,7 +486,7 @@ export function TmImportAttemptDetail({
           <AlertTitle>
             <FormattedMessage {...messages.previewCompleted} />
           </AlertTitle>
-          <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <AlertDescription layout="row">
             <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.previewReadyBanner} />
             </Text>
@@ -659,7 +659,7 @@ export function TmImportAttemptDetail({
               <FormattedMessage {...messages.diagnostics} />
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent spacing="2u">
             {attempt.diagnosticsAvailability === "expired" ? (
               <Alert>
                 <AlertTitle>

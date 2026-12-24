@@ -1,0 +1,241 @@
+{
+  "title": "Glossaries",
+  "order": 11,
+  "about": "The company's terms: making them, agreeing on them and using them.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "make",
+      "title": "Make a glossary",
+      "steps": [
+        {
+          "id": "term.create",
+          "title": "Create a glossary",
+          "who": "Manager",
+          "steps": [
+            { "id": "term.create.refused", "title": "A blank name", "who": "Manager" },
+            { "id": "term.create.change", "title": "Rename or delete it", "who": "Manager" }
+          ]
+        },
+        {
+          "id": "term.concept",
+          "title": "Add a concept with its terms",
+          "who": "Manager",
+          "steps": [
+            { "id": "term.concept.change", "title": "Change or remove a term", "who": "Manager" },
+            {
+              "id": "term.concept.refused",
+              "title": "A blank term, or a save that fails",
+              "who": "Manager"
+            },
+            { "id": "term.concept.editor", "title": "Add one from the editor", "who": "Manager" }
+          ]
+        },
+        {
+          "id": "term.status",
+          "title": "Set a term to preferred, admitted, deprecated or forbidden",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "term.status.cancel",
+              "title": "Leave without saving, or the save fails",
+              "who": "Manager"
+            }
+          ]
+        },
+        { "id": "term.many", "title": "Change or delete many concepts", "who": "Manager" },
+        {
+          "id": "term.extract",
+          "title": "Find new terms in the projects' files, and add them",
+          "who": "Manager",
+          "steps": [
+            { "id": "term.extract.ignore", "title": "Ignore one, or bring it back", "who": "Manager" },
+            {
+              "id": "term.extract.roles",
+              "title": "A translator's terms wait for review",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "term.find",
+          "title": "Search, filter and page through concepts",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "term.find.columns",
+              "title": "Hide a language, and see what is missing",
+              "who": "Anyone"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "file",
+      "title": "Bring terms in and out",
+      "steps": [
+        {
+          "id": "term.import",
+          "title": "Import a file",
+          "who": "Manager",
+          "steps": [
+            { "id": "term.import.add", "title": "Add new concepts only", "who": "Manager" },
+            { "id": "term.import.merge", "title": "Merge", "who": "Manager" },
+            { "id": "term.import.update", "title": "Update what exists", "who": "Manager" },
+            {
+              "id": "term.import.replace",
+              "title": "Replace all, with a backup",
+              "who": "Manager"
+            },
+            {
+              "id": "term.import.refused",
+              "title": "An unreadable file, or the import is cancelled",
+              "who": "Manager"
+            },
+            {
+              "id": "term.import.tbx",
+              "title": "A termbase in TBX keeps statuses and forbidden terms",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "term.import.tbx.roles",
+                  "title": "A translator's import waits for review",
+                  "who": "Translator"
+                }
+              ]
+            },
+            { "id": "term.import.report", "title": "Find the report later", "who": "Manager" },
+            {
+              "id": "term.import.crowdin",
+              "title": "Copy a Crowdin glossary",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "term.import.crowdin.failed",
+                  "title": "Crowdin fails, is empty or is not connected",
+                  "who": "Manager"
+                }
+              ]
+            },
+            { "id": "term.import.phrase", "title": "Copy a Phrase term base", "who": "Manager" },
+            {
+              "id": "term.import.smartling",
+              "title": "Copy a Smartling glossary",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "term.export",
+          "title": "Export to CSV, Excel or TBX",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "term.export.filter",
+              "title": "Only what the filters show",
+              "who": "Manager"
+            },
+            {
+              "id": "term.export.failed",
+              "title": "The export fails, and is tried again",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "term.crowdin",
+          "title": "Read a connected Crowdin glossary",
+          "who": "Manager",
+          "steps": [
+            { "id": "term.crowdin.roles", "title": "A member can't change it", "who": "Anyone" },
+            { "id": "term.crowdin.down", "title": "Crowdin is empty or down", "who": "Manager" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agree",
+      "title": "Agree on terms",
+      "steps": [
+        {
+          "id": "term.propose",
+          "title": "A translator proposes a term, and a manager approves it",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "term.propose.reject",
+              "title": "It is rejected with a reason",
+              "who": "Manager"
+            },
+            {
+              "id": "term.propose.many",
+              "title": "Several at once, or two managers",
+              "who": "Manager"
+            },
+            {
+              "id": "term.propose.refused",
+              "title": "The term exists, or proposals are off",
+              "who": "Translator"
+            },
+            {
+              "id": "term.propose.roles",
+              "title": "A contributor can't review",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "term.history",
+          "title": "See who changed a concept",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "term.history.none",
+              "title": "Cancelled and refused changes leave no entry",
+              "who": "System"
+            },
+            {
+              "id": "term.history.restore",
+              "title": "Compare versions, and restore one",
+              "who": "Manager"
+            },
+            { "id": "term.history.export", "title": "Export the log", "who": "Manager" }
+          ]
+        },
+        {
+          "id": "term.required",
+          "title": "See which concepts miss a required language",
+          "who": "Manager"
+        }
+      ]
+    },
+    {
+      "id": "use",
+      "title": "Use it in a project",
+      "steps": [
+        {
+          "id": "term.assign",
+          "title": "Give it to a project",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "term.assign.offered",
+              "title": "Only fitting projects are offered",
+              "who": "Manager"
+            },
+            {
+              "id": "term.assign.failed",
+              "title": "Assigning fails, and is tried again",
+              "who": "Manager"
+            }
+          ]
+        },
+        { "id": "term.order", "title": "Two glossaries, and which one wins", "who": "Manager" },
+        { "id": "term.case", "title": "Match case by default", "who": "Manager" },
+        { "id": "term.access", "title": "Who can open and change a glossary", "who": "Anyone" }
+      ]
+    }
+  ]
+}

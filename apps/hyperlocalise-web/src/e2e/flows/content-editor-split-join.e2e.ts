@@ -107,6 +107,7 @@ function joinedRow(page: Page) {
 describe("splitting and joining segments", () => {
   useE2eBrowser();
 
+  // @journey editor.split
   it(
     "splits a segment before a word, opens the first part, and joins the parts back",
     async () => {
@@ -126,6 +127,7 @@ describe("splitting and joining segments", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.split
   it(
     "joins two paragraphs, and splits them again only where they meet",
     async () => {
@@ -142,6 +144,7 @@ describe("splitting and joining segments", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.split
   it(
     "keeps the join point in a translation, and preserves it when joined again",
     async () => {
@@ -187,6 +190,7 @@ describe("splitting and joining segments", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.split.upload
   it(
     "keeps a split when the file is uploaded again, until its paragraph changes",
     async () => {
@@ -209,6 +213,7 @@ describe("splitting and joining segments", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.split.file
   it.each([
     { extension: ".md", source: markdownDocument, translated: markdownDocument },
     {
@@ -264,6 +269,7 @@ describe("splitting and joining segments", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.split.refused
   it(
     "does not offer to split or join the strings of a resource file",
     async () => {

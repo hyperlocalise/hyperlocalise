@@ -106,6 +106,7 @@ async function expectPendingCount(page: Page, memory: Memory, count: number) {
 describe("promote now to a Master TM", () => {
   useE2eBrowser();
 
+  // @journey tm.master
   it(
     "counts what waits, warns about other projects, and writes approved translations once",
     async () => {

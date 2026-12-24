@@ -11,8 +11,9 @@
  * Version 2.0 or later.
  */
 import { getJobInputPayloadString } from "@/lib/projects/jobs/native-job-source-file-display";
+import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
 
-import type { JobRow } from "./job-row";
+import { getJobName, getJobTargetLocaleIds, type JobRow } from "./job-row";
 import type { MyJobsTab } from "./jobs-list-url-state";
 import { compareDueSoonestFirst, compareRecentFirst, jobDueDate } from "./jobs-view-helpers";
 
@@ -68,13 +69,14 @@ export function isStaleJob(
 
 /**
  * Where a job belongs on My Jobs. A queued job assigned to you is yours to start, so it needs
- * attention; a queued job you created is just waiting its turn.
+ * attention, unless it still waits for the step before it. A queued job you created is just waiting
+ * its turn.
  */
 export function classifyMyJob(job: JobRow, tab: MyJobsTab, now: number): MyJobsIntent {
   if (isClosedJob(job)) return "completed";
   if (ATTENTION_STATUSES.has(job.status)) return "attention";
   if (isStaleJob(job, now)) return "stale";
-  if (tab === "assigned" && job.status === "queued") return "attention";
+  if (tab === "assigned" && job.status === "queued" && !isWaitingTask(job)) return "attention";
   return "in_progress";
 }
 
@@ -82,40 +84,56 @@ function relatedJobsKey(job: JobRow) {
   if (job.externalProviderKind) return null;
   const sourceFileId = getJobInputPayloadString(job.inputPayload, "sourceFileId");
   if (!sourceFileId) return null;
-  // Tasks handed to different people stay apart even when they share a file.
+  // Tasks handed to different people stay apart even when they share a file, and so do the steps of
+  // one chain: a row has one title.
   return [
     job.projectId ?? "workspace",
     job.kind,
+    taskStepOfJob(job) ?? "",
     job.status,
     job.ownerUserId ?? "",
     sourceFileId,
+    stripDefaultTitleTimestamp(getJobName(job)),
   ].join("|");
+}
+
+type OpenItem = { item: MyJobsItem; createdAt: number; locales: Set<string> };
+
+function belongsTo(open: OpenItem, createdAt: number, locales: readonly string[]) {
+  return (
+    Math.abs(open.createdAt - createdAt) <= RELATED_JOBS_WINDOW_MS &&
+    !locales.some((locale) => open.locales.has(locale))
+  );
 }
 
 /**
  * Folds jobs started together for one source file (one per target locale) into a single item.
- * Only jobs with the same status and owner are folded, so each item reads as one state and one
- * person's work. Input order is kept.
+ * Only jobs with the same step, title, status and owner are folded, so each item reads as one state
+ * and one person's work. A second job in a locale the item has is another piece of work, such as a
+ * second proofread, and gets an item of its own. Input order is kept.
  */
 export function groupRelatedJobs(jobs: JobRow[]): MyJobsItem[] {
   const items: MyJobsItem[] = [];
-  const openByKey = new Map<string, { item: MyJobsItem; createdAt: number }>();
+  const openByKey = new Map<string, OpenItem[]>();
 
   for (const job of jobs) {
     const key = relatedJobsKey(job);
     const createdAt = timestamp(job.createdAt);
-    if (key && createdAt !== null) {
-      const open = openByKey.get(key);
-      if (open && Math.abs(open.createdAt - createdAt) <= RELATED_JOBS_WINDOW_MS) {
-        open.item.jobs.push(job);
-        continue;
-      }
-      const item = { key: `${key}|${job.id}`, jobs: [job] };
-      openByKey.set(key, { item, createdAt });
-      items.push(item);
+    if (key === null || createdAt === null) {
+      items.push({ key: job.id, jobs: [job] });
       continue;
     }
-    items.push({ key: job.id, jobs: [job] });
+    const locales = getJobTargetLocaleIds(job);
+    const openItems = openByKey.get(key) ?? [];
+    const open = openItems.find((candidate) => belongsTo(candidate, createdAt, locales));
+    if (open) {
+      open.item.jobs.push(job);
+      for (const locale of locales) open.locales.add(locale);
+      continue;
+    }
+    const item = { key: `${key}|${job.id}`, jobs: [job] };
+    openByKey.set(key, [...openItems, { item, createdAt, locales: new Set(locales) }]);
+    items.push(item);
   }
 
   return items;

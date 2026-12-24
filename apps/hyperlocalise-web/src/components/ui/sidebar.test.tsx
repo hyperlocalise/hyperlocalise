@@ -14,7 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { IntlProvider } from "react-intl";
-import { SidebarTrigger, SidebarProvider } from "./sidebar";
+import { SidebarMenuButton, SidebarTrigger, SidebarProvider } from "./sidebar";
 import { TooltipProvider } from "./tooltip";
 
 describe("SidebarTrigger Accessibility", () => {
@@ -48,5 +48,30 @@ describe("SidebarTrigger Accessibility", () => {
 
     expect(buttonOpenIndex).toBeLessThan(iconIndex);
     expect(iconIndex).toBeLessThan(buttonCloseIndex);
+  });
+});
+
+describe("SidebarMenuButton", () => {
+  it("keeps its own look when it has a tooltip", () => {
+    const classesOf = (tooltip?: string) => {
+      const markup = renderToStaticMarkup(
+        <SidebarProvider>
+          <TooltipProvider>
+            <SidebarMenuButton
+              render={<a href="/projects" />}
+              tooltip={tooltip}
+              className="rounded-md"
+            >
+              Projects
+            </SidebarMenuButton>
+          </TooltipProvider>
+        </SidebarProvider>,
+      );
+      return /<a [^>]*class="([^"]*)"/.exec(markup)?.[1];
+    };
+
+    expect(classesOf("Projects")).toContain("items-center");
+    expect(classesOf("Projects")).toContain("rounded-md");
+    expect(classesOf("Projects")).toBe(classesOf());
   });
 });

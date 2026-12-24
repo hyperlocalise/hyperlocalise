@@ -219,7 +219,7 @@ function SectionHeading({ title, subcopy }: { title: string; subcopy?: string })
     <Rows spacing="1u">
       <TypographyH2 className="pb-0">{title}</TypographyH2>
       {subcopy ? (
-        <TypographyP className="max-w-2xl" tone="subtle">
+        <TypographyP maxWidth="42rem" tone="subtle">
           {subcopy}
         </TypographyP>
       ) : null}
@@ -846,9 +846,9 @@ export function LocalisationAuditReportView({
         <section id="locales" className={sectionClassName}>
           <SectionHeading title={copy.localesHeading} />
           {detectedLocales.length === 0 ? (
-            <TypographyP className="mt-4" tone="subtle">
-              {copy.localesEmpty}
-            </TypographyP>
+            <Box paddingTop="2u">
+              <TypographyP tone="subtle">{copy.localesEmpty}</TypographyP>
+            </Box>
           ) : (
             <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {detectedLocales.map(({ locale: detected, sources }) => {
@@ -1076,79 +1076,82 @@ function SampledPages({
   const [open, setOpen] = useState(false);
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="mt-12">
-      <Row
-        spacing="1.5u"
-        alignX="spaceBetween"
-        alignY="center"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <h3 id="pages" className="scroll-mt-16 font-medium">
-          {copy.pagesHeading}
-        </h3>
-        <CollapsibleTrigger className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-          {open ? copy.pagesCollapse : copy.pagesExpand({ count: pages.length })}
-          <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
-        </CollapsibleTrigger>
-      </Row>
-      <CollapsibleContent>
-        <ul className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border text-sm">
-          {pages.map((page) => {
-            const href = sanitizeLocalisationAuditFindingUrl(page.url, domainKey);
-            const path = pagePathLabel(page.url);
-            return (
-              <li
-                key={page.url}
-                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3"
-              >
-                <Box tagName="span" minWidth="0" flexSize="grow">
-                  <Text
-                    tagName="span"
-                    display="block"
-                    weight="medium"
-                    wrapStyle="pretty"
-                    size="inherit"
-                  >
-                    {page.title?.trim() || path}
-                  </Text>
-                  {href ? (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block break-all text-muted-foreground underline-offset-2 hover:underline"
-                    >
-                      {path}
-                    </a>
-                  ) : (
+    <Box paddingTop="6u">
+      {" "}
+      <Collapsible open={open} onOpenChange={setOpen}>
+        <Row
+          spacing="1.5u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
+          <h3 id="pages" className="scroll-mt-16 font-medium">
+            {copy.pagesHeading}
+          </h3>
+          <CollapsibleTrigger variant="text">
+            {open ? copy.pagesCollapse : copy.pagesExpand({ count: pages.length })}
+            <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
+          </CollapsibleTrigger>
+        </Row>
+        <CollapsibleContent paddingTop="2u">
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border text-sm">
+            {pages.map((page) => {
+              const href = sanitizeLocalisationAuditFindingUrl(page.url, domainKey);
+              const path = pagePathLabel(page.url);
+              return (
+                <li
+                  key={page.url}
+                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3"
+                >
+                  <Box tagName="span" minWidth="0" flexSize="grow">
                     <Text
                       tagName="span"
                       display="block"
-                      breakBehavior="all"
-                      tone="subtle"
+                      weight="medium"
+                      wrapStyle="pretty"
                       size="inherit"
                     >
-                      {path}
+                      {page.title?.trim() || path}
                     </Text>
+                    {href ? (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block break-all text-muted-foreground underline-offset-2 hover:underline"
+                      >
+                        {path}
+                      </a>
+                    ) : (
+                      <Text
+                        tagName="span"
+                        display="block"
+                        breakBehavior="all"
+                        tone="subtle"
+                        size="inherit"
+                      >
+                        {path}
+                      </Text>
+                    )}
+                  </Box>
+                  {page.htmlLang ? (
+                    <Text tagName="span" font="mono" size="xsmall" tone="subtle">
+                      {page.htmlLang}
+                    </Text>
+                  ) : null}
+                  {isSuccessfulLocalisationAuditPageStatus(page.status) ? null : (
+                    <Badge intent="destructive" appearance="muted">
+                      {copy.pagesHttpStatus({ status: page.status })}
+                    </Badge>
                   )}
-                </Box>
-                {page.htmlLang ? (
-                  <Text tagName="span" font="mono" size="xsmall" tone="subtle">
-                    {page.htmlLang}
-                  </Text>
-                ) : null}
-                {isSuccessfulLocalisationAuditPageStatus(page.status) ? null : (
-                  <Badge intent="destructive" appearance="muted">
-                    {copy.pagesHttpStatus({ status: page.status })}
-                  </Badge>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </CollapsibleContent>
-    </Collapsible>
+                </li>
+              );
+            })}
+          </ul>
+        </CollapsibleContent>
+      </Collapsible>
+    </Box>
   );
 }

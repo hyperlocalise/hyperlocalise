@@ -302,7 +302,7 @@ export function AutomationTemplateFlow({
                 →
               </Text>
             ) : null}
-            <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+            <Row tagName="span" spacing="1u" alignY="center" width="auto">
               <FlowIcon bucket={iconBucketForNode(step)} />
               <span className="text-xs whitespace-nowrap">{step.label}</span>
             </Row>

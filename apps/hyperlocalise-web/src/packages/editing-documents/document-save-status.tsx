@@ -22,6 +22,7 @@ import { Spinner } from "@/components/ui/spinner";
 import type { DocumentAutosaveStatus } from "./document-autosave";
 import { documentEditorMessages as messages } from "./document-editor.messages";
 
+/** Says whether a document that saves by itself is saved. */
 export function DocumentSaveStatus({
   status,
   onRetry,
@@ -37,7 +38,7 @@ export function DocumentSaveStatus({
         role="alert"
         display="inline-flex"
         alignY="center"
-        spacing="0.75u"
+        spacing="1u"
         textSize="xsmall"
         textTone="critical"
       >
@@ -55,7 +56,7 @@ export function DocumentSaveStatus({
       role="status"
       display="inline-flex"
       alignY="center"
-      spacing="0.75u"
+      spacing="1u"
       textSize="xsmall"
       textTone="subtle"
     >

@@ -32,6 +32,7 @@ const attachments: ProjectMemoryAttachment[] = [
     role: "working",
     autoPromote: true,
     pendingPromotionCount: null,
+    matchPenalty: 0,
   },
   {
     memoryId: "tm_master",
@@ -43,6 +44,7 @@ const attachments: ProjectMemoryAttachment[] = [
     role: "master",
     autoPromote: true,
     pendingPromotionCount: 12,
+    matchPenalty: 0,
   },
   {
     memoryId: "tm_reference",
@@ -54,6 +56,7 @@ const attachments: ProjectMemoryAttachment[] = [
     role: "reference",
     autoPromote: true,
     pendingPromotionCount: null,
+    matchPenalty: 10,
   },
   {
     memoryId: "tm_crowdin",
@@ -65,10 +68,11 @@ const attachments: ProjectMemoryAttachment[] = [
     role: "reference",
     autoPromote: true,
     pendingPromotionCount: null,
+    matchPenalty: 0,
   },
 ];
 
-/** go-svc answers that keep the attachments in memory, so role changes and promotion stick. */
+/** go-svc answers that keep the attachments in memory, so changes and promotion stick. */
 function memoryHandlers(initial: ProjectMemoryAttachment[]) {
   let rows = initial.map((row) => ({ ...row }));
   return [
@@ -97,6 +101,7 @@ function memoryHandlers(initial: ProjectMemoryAttachment[]) {
         const body = (await request.json()) as {
           role?: MemoryAttachmentRole;
           autoPromote?: boolean;
+          matchPenalty?: number;
         };
         rows = rows.map((row) => {
           if (row.memoryId !== params.memoryId) return row;
@@ -105,6 +110,7 @@ function memoryHandlers(initial: ProjectMemoryAttachment[]) {
             ...row,
             role,
             writable: role === "working",
+            matchPenalty: body.matchPenalty ?? row.matchPenalty,
             autoPromote: body.autoPromote ?? (role === "master" ? true : row.autoPromote),
             pendingPromotionCount: role === "master" ? (row.pendingPromotionCount ?? 0) : null,
           };
@@ -142,6 +148,25 @@ export const Roles: Story = {
     await waitFor(async () => expect(await canvas.findByText("Brand master TM")).toBeVisible());
     await waitFor(() => expect(canvas.getByText("12 approved translations waiting")).toBeVisible());
     await waitFor(() => expect(canvas.getByText("Connected TMS")).toBeVisible());
+  },
+};
+
+export const MatchPenalty: Story = {
+  parameters: { msw: { handlers: memoryHandlers(attachments) } },
+  play: async ({ canvas }) => {
+    // A memory in a connected TMS has no penalty to set.
+    await waitFor(async () =>
+      expect(await canvas.findAllByRole("combobox", { name: "Match penalty" })).toHaveLength(3),
+    );
+    const master = canvas.getAllByRole("combobox", { name: "Match penalty" })[1]!;
+    await expect(master).toHaveTextContent("No penalty");
+    await userEvent.click(master);
+    await userEvent.click(await screen.findByRole("option", { name: /^5% penalty/ }));
+    await waitFor(() =>
+      expect(canvas.getAllByRole("combobox", { name: "Match penalty" })[1]).toHaveTextContent(
+        "5% penalty",
+      ),
+    );
   },
 };
 

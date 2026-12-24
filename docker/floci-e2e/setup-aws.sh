@@ -56,6 +56,9 @@ storage_env="$database_env"',
   "OBJECT_STORAGE_DEFAULT_LOCATION": "s3-files",
   "OBJECT_STORAGE_S3_FILES_BUCKET": "'"$E2E_BUCKET"'",
   "OBJECT_STORAGE_S3_FILES_REGION": "'"$region"'"'
+# Text recognition is AWS Textract, which only the AI mock stands in for.
+visual_context_env="$storage_env"',
+  "AWS_ENDPOINT_URL_TEXTRACT": "http://'"$E2E_AI_MOCK_ADDRESS"'"'
 guideline_env="$storage_env"',
   "TURBOPUFFER_ARN": "'"$turbopuffer_arn"'",
   "TURBOPUFFER_KEY": "API_KEY",
@@ -135,7 +138,7 @@ deploy_worker activity-log 60 10 "$database_env"
 deploy_worker glossary-interchange 900 1 "$storage_env"
 deploy_worker guideline-ingest 300 1 "$guideline_env"
 deploy_worker memory-interchange 900 1 "$storage_env"
-deploy_worker visual-context-match 180 1 "$storage_env"
+deploy_worker visual-context-match 180 1 "$visual_context_env"
 
 # Production waits 12 to 90 minutes before it tries a failed message again. A test cannot, so these
 # come back after 30 seconds: longer than any of them takes here.

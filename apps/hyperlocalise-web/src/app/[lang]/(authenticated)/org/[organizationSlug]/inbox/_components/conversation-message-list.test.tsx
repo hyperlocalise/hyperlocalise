@@ -44,7 +44,7 @@ describe("ConversationMessageList", () => {
       ),
     );
 
-    expect(markup).toContain("bg-primary-solid");
+    expect(markup).toContain('data-slot="message-bubble"');
     expect(markup).toContain("text-primary-foreground");
     expect(markup).toContain(messagesFixture[0].text);
   });
@@ -136,6 +136,42 @@ describe("ConversationMessageList", () => {
       "Your workspace has used all of its AI credit.",
     );
     expect(getByRole("link", { name: "Upgrade plan" }).getAttribute("href")).toContain("acme");
+  });
+
+  it.each([
+    { saved: "nothing", count: 1 },
+    { saved: "a part of the reply", count: 2 },
+  ])("says that a reply failed when $saved was saved", ({ count }) => {
+    const [userMessage, agentMessage] = messagesFixture;
+    const error = "Sorry, I encountered an error while generating a response.";
+    const { container } = render(
+      withIntl(
+        <ConversationMessageList
+          conversationId={userMessage.conversationId}
+          currentUser={currentUserFixture}
+          isLoading={false}
+          isStreaming={false}
+          messages={[userMessage, agentMessage].slice(0, count)}
+          streamedAssistant={{
+            conversationId: userMessage.conversationId,
+            responseToMessageId: userMessage.id,
+            message: {
+              id: `stream-${userMessage.id}`,
+              role: "assistant",
+              parts: [{ type: "text", text: error, state: "done" }],
+            },
+            status: "error",
+          }}
+        />,
+      ),
+    );
+
+    const items = [...container.querySelectorAll("[data-message-id]")];
+    expect(items).toHaveLength(count + 1);
+    expect(items.at(-1)?.textContent).toContain(error);
+    if (count === 2) {
+      expect(items[1]?.getAttribute("data-message-id")).toBe(agentMessage.id);
+    }
   });
 
   it("offers the latest reply's clarification options and marks a stopped reply", () => {

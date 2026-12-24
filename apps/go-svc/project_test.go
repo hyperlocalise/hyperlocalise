@@ -81,7 +81,7 @@ func TestProjectRoutes(t *testing.T) {
 		require.NoError(t, err)
 		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/content-editor-behavior"))
 		require.Equal(t, http.StatusOK, rec.Code)
-		require.JSONEq(t, `{"contentEditorBehavior":{"automaticallyGroupIdenticalStrings":true,"groupingRevision":4,"approvedTranslationsOnSourceChange":"needs_review","sourceTextEditable":false,"canManage":true,"canEditSourceText":false,"canEditKeyDetails":true,"canFindReplace":true,"pretranslation":{"memoryThreshold":100,"confirmExactMatches":false,"lockExactMatches":false,"aiFill":true,"strictTerminology":false}}}`, rec.Body.String())
+		require.JSONEq(t, `{"contentEditorBehavior":{"automaticallyGroupIdenticalStrings":true,"groupingRevision":4,"approvedTranslationsOnSourceChange":"needs_review","deliveryRequirement":"any","sourceTextEditable":false,"canManage":true,"canEditSourceText":false,"canEditKeyDetails":true,"canFindReplace":true,"pretranslation":{"memoryThreshold":100,"confirmExactMatches":false,"lockExactMatches":false,"aiFill":true,"strictTerminology":false}}}`, rec.Body.String())
 	})
 
 	t.Run("lists the latest native repository files", func(t *testing.T) {
@@ -89,6 +89,85 @@ func TestProjectRoutes(t *testing.T) {
 		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/files"))
 		require.Equal(t, http.StatusOK, rec.Code)
 		require.JSONEq(t, `{"files":[]}`, rec.Body.String())
+	})
+
+	t.Run("flags files with an open job on any upload or on some of their strings", func(t *testing.T) {
+		api, scope := projectTestAPI(t)
+		uploadedAt := time.Now().Add(-time.Hour)
+		addFile := func(sourcePath string) (fileID, versionID string) {
+			versionID = mustRepositoryFileVersion(t, api, scope.OrganizationID, scope.ProjectID, sourcePath, sourcePath, uploadedAt)
+			require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+                select repository_source_file_id from repository_source_file_versions where id = $1`, versionID).Scan(&fileID))
+			return fileID, versionID
+		}
+		addJob := func(status string, createdAt time.Time, versionID, keyID any) {
+			jobID := "job_" + uuid.NewString()
+			_, err := scope.Pool.Exec(t.Context(), `
+                insert into jobs (id, organization_id, project_id, kind, status, input_payload, created_at)
+                values ($1, $2, $3, 'translation', $4, '{}'::jsonb, $5)`,
+				jobID, scope.OrganizationID, scope.ProjectID, status, createdAt)
+			require.NoError(t, err)
+			jobType := "file"
+			if keyID != nil {
+				jobType = "keys"
+			}
+			_, err = scope.Pool.Exec(t.Context(), `
+                insert into translation_job_details (job_id, type, source_file_version_id)
+                values ($1, $2, $3)`, jobID, jobType, versionID)
+			require.NoError(t, err)
+			if keyID != nil {
+				_, err = scope.Pool.Exec(t.Context(), `
+                    insert into translation_job_keys (job_id, translation_key_id) values ($1, $2)`, jobID, keyID)
+				require.NoError(t, err)
+			}
+		}
+
+		addFile("free.json")
+
+		_, finished := addFile("finished.json")
+		addJob("succeeded", uploadedAt, finished, nil)
+
+		stringsFile, _ := addFile("strings.json")
+		addJob("waiting_for_review", uploadedAt, nil, mustEditorCatKey(t, scope, stringsFile, "a", "A"))
+
+		finishedStringsFile, _ := addFile("strings-finished.json")
+		addJob("cancelled", uploadedAt, nil, mustEditorCatKey(t, scope, finishedStringsFile, "b", "B"))
+
+		// The newest job is done, and an older one is still open.
+		_, older := addFile("older-job.json")
+		addJob("running", uploadedAt, older, nil)
+		addJob("succeeded", uploadedAt.Add(time.Minute), older, nil)
+
+		// The open job was made for the upload before the latest one.
+		replacedFile, replaced := addFile("older-upload.json")
+		addJob("queued", uploadedAt, replaced, nil)
+		_, err := scope.Pool.Exec(t.Context(), `
+            insert into repository_source_file_versions (repository_source_file_id, organization_id, project_id, source_path, stored_file_id, created_at)
+            select $1, organization_id, project_id, source_path, stored_file_id, now()
+            from repository_source_file_versions where id = $2`, replacedFile, replaced)
+		require.NoError(t, err)
+
+		rec := projectRequest(api, scope, scope.OrgPath("/projects/"+scope.ProjectID+"/files"))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Files []struct {
+				SourcePath string `json:"sourcePath"`
+				InOpenJob  bool   `json:"inOpenJob"`
+			} `json:"files"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		inOpenJob := map[string]bool{}
+		for _, file := range body.Files {
+			inOpenJob[file.SourcePath] = file.InOpenJob
+		}
+		require.Equal(t, map[string]bool{
+			"free.json":             false,
+			"finished.json":         false,
+			"strings.json":          true,
+			"strings-finished.json": false,
+			"older-job.json":        true,
+			"older-upload.json":     true,
+		}, inOpenJob)
 	})
 
 	t.Run("flags files whose strings are all hidden", func(t *testing.T) {

@@ -65,7 +65,15 @@ export function VisualWorkflowEditorPanel({
             : "hidden md:flex",
         )}
       >
-        <div className="flex items-center justify-end border-b border-border px-3 py-2 md:hidden">
+        <Box
+          display="flex"
+          hideAbove="medium"
+          alignX="end"
+          alignY="center"
+          border="bottom"
+          paddingX="1.5u"
+          paddingY="1u"
+        >
           <Button
             type="button"
             variant="ghost"
@@ -75,7 +83,7 @@ export function VisualWorkflowEditorPanel({
           >
             <XIcon className="size-4" />
           </Button>
-        </div>
+        </Box>
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
           {children}
         </Box>

@@ -12,13 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { siBitbucket, siGithub, siGitlab } from "simple-icons";
 
 import { PromptInputButton } from "@/packages/chatting-with-ai/prompt-input";
-import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -37,47 +35,6 @@ import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon
 import type { ChatRepository, ChatRepositoryProvider } from "./chat-repository";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { repositorySelectorMessages as messages } from "./repository-selector.messages";
-
-type RepositorySelectorTriggerStyle = "button" | "prompt-input";
-
-type RepositorySelectorTriggerProps = Omit<
-  ComponentPropsWithoutRef<"button">,
-  "children" | "className" | "disabled" | "style"
-> & {
-  children: ReactNode;
-  className?: string;
-  disabled?: boolean;
-  triggerStyle: RepositorySelectorTriggerStyle;
-};
-
-function RepositorySelectorTrigger({
-  children,
-  className,
-  disabled,
-  triggerStyle,
-  ...props
-}: RepositorySelectorTriggerProps) {
-  if (triggerStyle === "prompt-input") {
-    return (
-      <PromptInputButton className={className} size="sm" disabled={disabled} {...props}>
-        {children}
-      </PromptInputButton>
-    );
-  }
-
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      className={className}
-      disabled={disabled}
-      {...props}
-    >
-      {children}
-    </Button>
-  );
-}
 
 const PROVIDER_ICONS = {
   github: siGithub,
@@ -122,7 +79,6 @@ export function RepositorySelector({
   repositoriesIsError,
   repositoriesIsLoading,
   selectedRepositoryKeys,
-  triggerStyle,
 }: {
   onSelectedRepositoryKeysChange: (keys: string[]) => void;
   /** The current project's repositories, offered as a one-click selection. */
@@ -131,7 +87,6 @@ export function RepositorySelector({
   repositoriesIsError: boolean;
   repositoriesIsLoading: boolean;
   selectedRepositoryKeys: readonly string[];
-  triggerStyle: RepositorySelectorTriggerStyle;
 }) {
   const intl = useIntl();
   const selectedRepositories = selectedRepositoryKeys.flatMap((key) => {
@@ -149,71 +104,45 @@ export function RepositorySelector({
     availableProjectKeys.every((key) => selectedRepositoryKeys.includes(key));
   const selectionFull = selectedRepositoryKeys.length >= MAX_SELECTED_CHAT_REPOSITORIES;
   const triggerProvider = selectedRepository?.provider ?? repositories[0]?.provider ?? "github";
-  const disabledTriggerClassName =
-    triggerStyle === "prompt-input"
-      ? "inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground"
-      : "rounded-full px-2.5 text-muted-foreground";
-  const interactiveTriggerClassName =
-    triggerStyle === "prompt-input"
-      ? "inline-flex h-8 max-w-56 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent-muted hover:text-foreground"
-      : "rounded-full px-2.5 text-muted-foreground hover:bg-accent-muted hover:text-foreground";
-  const singleRepositoryTriggerClassName =
-    triggerStyle === "prompt-input"
-      ? "inline-flex h-8 max-w-56 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground"
-      : "max-w-56 rounded-full px-2.5 text-muted-foreground";
-
   if (repositoriesIsLoading) {
     return (
-      <RepositorySelectorTrigger
-        triggerStyle={triggerStyle}
-        className={disabledTriggerClassName}
+      <PromptInputButton
+        size="sm"
         aria-label={intl.formatMessage(messages.repoSelectorAria)}
         disabled
       >
         <ProviderIcon provider={triggerProvider} className="size-4" />
         <Skeleton shape="round" height={3.5} width={24} />
-      </RepositorySelectorTrigger>
+      </PromptInputButton>
     );
   }
 
   if (repositoriesIsError) {
     return (
-      <RepositorySelectorTrigger
-        triggerStyle={triggerStyle}
-        className={disabledTriggerClassName}
-        disabled
-      >
+      <PromptInputButton size="sm" disabled>
         <ProviderIcon provider={triggerProvider} className="size-4" />
         <FormattedMessage {...messages.reposUnavailable} />
-      </RepositorySelectorTrigger>
+      </PromptInputButton>
     );
   }
 
   if (repositories.length === 0) {
     return (
-      <RepositorySelectorTrigger
-        triggerStyle={triggerStyle}
-        className={disabledTriggerClassName}
-        disabled
-      >
+      <PromptInputButton size="sm" disabled>
         <ProviderIcon provider={triggerProvider} className="size-4" />
         <FormattedMessage {...messages.noRepos} />
-      </RepositorySelectorTrigger>
+      </PromptInputButton>
     );
   }
 
   if (repositories.length === 1) {
     return (
-      <RepositorySelectorTrigger
-        triggerStyle={triggerStyle}
-        className={singleRepositoryTriggerClassName}
-        disabled
-      >
+      <PromptInputButton size="sm" disabled>
         <ProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
-        <Text tagName="span" lineClamp={1} size="inherit">
+        <Text tagName="span" maxWidth="11rem" lineClamp={1} size="inherit">
           {repositories[0]?.fullName}
         </Text>
-      </RepositorySelectorTrigger>
+      </PromptInputButton>
     );
   }
 
@@ -221,24 +150,21 @@ export function RepositorySelector({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <RepositorySelectorTrigger
-            triggerStyle={triggerStyle}
-            className={interactiveTriggerClassName}
-          >
+          <PromptInputButton size="sm">
             <VisuallyHidden>
               <FormattedMessage {...messages.repoSelectorAria} />:{" "}
             </VisuallyHidden>
             <ProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
-            <span className="max-w-44 truncate">
+            <Text tagName="span" maxWidth="11rem" lineClamp={1} size="inherit">
               {selectedRepository?.fullName || intl.formatMessage(messages.repoPlaceholder)}
-            </span>
+            </Text>
             {extraSelectedCount > 0 ? (
               <Box
                 tagName="span"
                 flexSize="fixed"
                 borderRadius="full"
                 background="muted"
-                paddingX="0.75u"
+                paddingX="1u"
                 textSize="xsmall"
                 textNumeric="tabular"
                 textTone="content"
@@ -250,7 +176,7 @@ export function RepositorySelector({
               </Box>
             ) : null}
             <CaretDownIcon className="size-3.5 shrink-0" />
-          </RepositorySelectorTrigger>
+          </PromptInputButton>
         }
       />
       <DropdownMenuContent minWidth="md" align="end">

@@ -77,6 +77,11 @@ type createProjectRequest struct {
 	TargetLocales      []string `json:"targetLocales"`
 	// TemplateID starts the project from a project template. Fields left out come from it.
 	TemplateID *string `json:"templateId"`
+	// CopyFromProjectID starts the project with another project's settings, without its content.
+	// Fields left out come from that project. Not with TemplateID.
+	CopyFromProjectID *string `json:"copyFromProjectId"`
+	// CopyAccess also shares the copy with the teams and people the other project is shared with.
+	CopyAccess bool `json:"copyAccess"`
 }
 
 type projectCreateInput struct {
@@ -241,12 +246,19 @@ func (api *projectAPI) createHandler(r *http.Request, actor projectActor) (any, 
 	if err := decodeProjectBody(r, &req); err != nil {
 		return nil, 0, err
 	}
-	input, templateID, err := api.projectInput(r, actor, req)
+	ctx := r.Context()
+	var input nativeproject.Input
+	var templateID, copiedFromID string
+	var err error
+	if req.CopyFromProjectID != nil {
+		input, copiedFromID, err = api.projectCopyInput(ctx, actor, req)
+	} else {
+		input, templateID, err = api.projectInput(r, actor, req)
+	}
 	if err != nil {
 		return nil, 0, err
 	}
 
-	ctx := r.Context()
 	tx, err := api.pool.Begin(ctx)
 	if err != nil {
 		return nil, 0, err
@@ -284,24 +296,41 @@ func (api *projectAPI) createHandler(r *http.Request, actor projectActor) (any, 
 		}
 	}
 
-	createdID, err := nativeproject.Create(ctx, tx, nativeproject.Actor{
+	creator := nativeproject.Actor{
 		OrganizationID:  actor.organizationID,
 		UserID:          actor.userID,
 		CanReadAllTeams: actor.canReadAllTeams(),
-	}, input)
+	}
+	createdID, err := nativeproject.Create(ctx, tx, creator, input)
 	if err != nil {
 		return nil, 0, nativeProjectFailure(err)
+	}
+	var copiedGrants int64
+	if copiedFromID != "" {
+		if err := nativeproject.CopySettings(ctx, tx, creator, copiedFromID, createdID); err != nil {
+			return nil, 0, err
+		}
+		if req.CopyAccess {
+			if copiedGrants, err = nativeproject.CopyAccessGrants(ctx, tx, creator, copiedFromID, createdID); err != nil {
+				return nil, 0, err
+			}
+		}
 	}
 
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
 	}
 
+	payload := projectCreatedPayload(input.Name, createdID, templateID)
+	if copiedFromID != "" {
+		payload["copiedFromProjectId"] = copiedFromID
+		payload["copiedAccessGrants"] = copiedGrants
+	}
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorUserID:    actor.userID,
 		EventType:      "project_created",
 		OrganizationID: actor.organizationID,
-		Payload:        projectCreatedPayload(input.Name, createdID, templateID),
+		Payload:        payload,
 		TargetID:       createdID,
 		TargetKind:     "project",
 	})
@@ -967,6 +996,7 @@ func teamGlossariesAttachedToProject(ctx context.Context, db dictionaryDB, organ
 type updateContentEditorBehaviorRequest struct {
 	AutomaticallyGroupIdenticalStrings *bool   `json:"automaticallyGroupIdenticalStrings"`
 	ApprovedTranslationsOnSourceChange *string `json:"approvedTranslationsOnSourceChange"`
+	DeliveryRequirement                *string `json:"deliveryRequirement"`
 	SourceTextEditable                 *bool   `json:"sourceTextEditable"`
 	// Pretranslation changes how translation jobs fill strings before the model runs.
 	Pretranslation *nativeproject.PretranslationPatch `json:"pretranslation"`
@@ -985,10 +1015,13 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 		return nil, 0, err
 	}
 	if req.AutomaticallyGroupIdenticalStrings == nil && req.ApprovedTranslationsOnSourceChange == nil &&
-		req.SourceTextEditable == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
+		req.DeliveryRequirement == nil && req.SourceTextEditable == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
 		return nil, 0, invalidProjectPayload()
 	}
 	if value := req.ApprovedTranslationsOnSourceChange; value != nil && *value != "stay_approved" && *value != "needs_review" {
+		return nil, 0, invalidProjectPayload()
+	}
+	if value := req.DeliveryRequirement; value != nil && !nativeproject.ValidDeliveryRequirement(*value) {
 		return nil, 0, invalidProjectPayload()
 	}
 
@@ -1023,6 +1056,20 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(5, 6, 2)+`
 				and p.approved_translations_on_source_change is distinct from $3`,
 			projectID, actor.organizationID, *req.ApprovedTranslationsOnSourceChange, actor.userID,
+			actor.canReadAllTeams(), actor.userID,
+		); err != nil {
+			return nil, 0, err
+		}
+	}
+	if req.DeliveryRequirement != nil {
+		if _, err := tx.Exec(ctx, `
+			update projects p
+			set delivery_requirement=$3,
+				updated_by_user_id=$4,
+				updated_at=now()
+			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(5, 6, 2)+`
+				and p.delivery_requirement is distinct from $3`,
+			projectID, actor.organizationID, *req.DeliveryRequirement, actor.userID,
 			actor.canReadAllTeams(), actor.userID,
 		); err != nil {
 			return nil, 0, err

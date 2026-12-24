@@ -64,7 +64,16 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
   // preview is on screen, which hides the queue toolbar.
   const showChromeShortcuts = workspace.showsFileViewOnly;
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2 sm:px-4 lg:px-6">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1u"
+      border="bottom"
+      paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+      paddingY="1u"
+    >
       <div className="flex min-h-8 min-w-0 basis-full items-center gap-2 lg:basis-auto">
         {page.showFileSidebar ? (
           <ContentEditorPanelToggle
@@ -122,7 +131,9 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
           </Box>
         ) : page.selectedSourcePath ? (
           <TypographyP
-            className={cn("max-w-44 font-mono", page.showFileSidebar && "lg:hidden")}
+            maxWidth="11rem"
+            font="mono"
+            hideBelow={page.showFileSidebar ? "large" : undefined}
             lineClamp={1}
             size="xsmall"
             tone="subtle"
@@ -154,14 +165,23 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         ) : null}
       </div>
 
-      <div className="flex min-h-8 min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+      <Box
+        display="flex"
+        minHeight="control"
+        minWidth="0"
+        flexSize="grow"
+        flexWrap="wrap"
+        alignX="end"
+        alignY="center"
+        spacing="1u"
+      >
         <ContentEditorSyncStatus />
         <ContentEditorPresenceHeaderAvatars />
         {headerTrailing}
         {/* On phones the search field and actions occupy separate rows once the portal mounts. */}
         <ContentEditorQueueToolbarHost className="max-sm:empty:min-h-18" />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 });
 
@@ -201,7 +221,7 @@ function ContentEditorPanelToggle({
       >
         {icon}
       </TooltipTrigger>
-      <TooltipContent side="bottom" className="flex items-center gap-2">
+      <TooltipContent side="bottom">
         <Text tagName="span" size="inherit">
           {label}
         </Text>

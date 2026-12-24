@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/empty";
 
 import { PageHeader } from "./page-header";
+import { PageShell } from "./page-shell";
 
 const LONG_LOCALIZED_TITLE =
   "Lokalisierungsexperiment für Preisseiten mit Mehrsprachigkeitsunterstützung (Überarbeitung)";
@@ -44,19 +45,35 @@ const meta = {
   title: "UI/Page Header",
   component: PageHeader,
   parameters: { layout: "padded", ...viewportParameters },
-  args: { title: "Projects" },
+  tags: ["autodocs"],
+  args: { title: "Projects", titleVisibility: "visible", statusLabel: "", description: "" },
+  argTypes: {
+    title: { control: "text" },
+    titleVisibility: { control: "inline-radio", options: ["shell", "visible"] },
+    description: { control: "text" },
+    icon: { control: false },
+    back: { control: false },
+    badge: { control: false },
+    meta: { control: false },
+    actions: { control: false },
+    children: { control: false },
+  },
 } satisfies Meta<typeof PageHeader>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The name of the page and its main action, which goes last. */
+export const Default: Story = {
+  args: {
+    description: "Everything your team translates.",
+    actions: <Button size="sm">Create project</Button>,
+  },
+};
+
 /** The shell breadcrumb names list pages, so the `h1` is for assistive technology only. */
 export const ShellOwnedTitle: Story = {
-  render: () => (
-    <main className="flex flex-col gap-4">
-      <PageHeader title="Projects" actions={<Button size="sm">Create project</Button>} />
-    </main>
-  ),
+  render: () => <PageHeader title="Projects" actions={<Button size="sm">Create project</Button>} />,
   play: async ({ canvas }) => {
     const heading = canvas.getByRole("heading", { level: 1, name: "Projects" });
     await expect(heading).toHaveClass("sr-only");
@@ -73,7 +90,7 @@ export const ShellOwnedTitle: Story = {
 export const VisibleTitleWithNestedHeadings: Story = {
   globals: { viewport: { value: "wide", isRotated: false } },
   render: () => (
-    <main className="flex flex-col gap-4">
+    <PageShell>
       <PageHeader
         titleVisibility="visible"
         icon={FlaskIcon}
@@ -88,7 +105,7 @@ export const VisibleTitleWithNestedHeadings: Story = {
           <CardDescription>Name and hypothesis for this experiment.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Empty className="border">
+          <Empty frame="outline">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <TrayIcon aria-hidden />
@@ -106,7 +123,7 @@ export const VisibleTitleWithNestedHeadings: Story = {
           </Empty>
         </CardContent>
       </Card>
-    </main>
+    </PageShell>
   ),
   play: async ({ canvas }) => {
     const pageTitle = canvas.getByRole("heading", {
@@ -126,9 +143,10 @@ export const VisibleTitleWithNestedHeadings: Story = {
 
 /** Long localized titles wrap instead of overflowing; actions drop below on narrow screens. */
 export const LongLocalizedTitleNarrow: Story = {
+  tags: ["!autodocs"],
   globals: { viewport: { value: "narrow", isRotated: false } },
   render: () => (
-    <main className="flex flex-col gap-4">
+    <PageShell>
       <PageHeader
         titleVisibility="visible"
         title={LONG_LOCALIZED_TITLE}
@@ -142,7 +160,7 @@ export const LongLocalizedTitleNarrow: Story = {
           </CardTitle>
         </CardHeader>
       </Card>
-    </main>
+    </PageShell>
   ),
   play: async ({ canvas, canvasElement }) => {
     const heading = canvas.getByRole("heading", { level: 1, name: LONG_LOCALIZED_TITLE });

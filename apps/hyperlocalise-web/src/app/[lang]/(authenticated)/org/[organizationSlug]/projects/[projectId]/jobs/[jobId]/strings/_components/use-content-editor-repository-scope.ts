@@ -117,6 +117,7 @@ export function useContentEditorRepositoryScope({
     selectedValue,
     lookupScope,
     canLookupFreshContext: repositories.length > 0,
+    isRepositoryMissing: query.isSuccess && repositories.length === 0,
     isError: query.isError,
     chooseRepository,
   };

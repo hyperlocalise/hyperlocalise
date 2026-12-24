@@ -279,14 +279,14 @@ function PickerBody({
                 {node.name}
               </Text>
               {state.checked === true && !state.inherited && node.kind === "folder" ? (
-                <span className="ms-auto shrink-0 text-xs text-muted-foreground">
+                <Box tagName="span" flexSize="fixed" pushToEnd textSize="xsmall" textTone="subtle">
                   <FormattedMessage {...messages.wholeFolder} />
-                </span>
+                </Box>
               ) : null}
             </label>
           </div>
           {node.kind === "folder" && isOpen ? (
-            <ul>{renderNodes(node.children, depth + 1)}</ul>
+            <List spacing="0">{renderNodes(node.children, depth + 1)}</List>
           ) : null}
         </Box>
       );
@@ -306,7 +306,7 @@ function PickerBody({
       </DialogHeader>
 
       <Box display="grid" minWidth="0" spacing="1.5u">
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Label htmlFor="vw-source-picker-project">
             <FormattedMessage {...messages.projectLabel} />
           </Label>
@@ -392,9 +392,9 @@ function PickerBody({
                     <FormattedMessage {...messages.noSearchResults} />
                   </Box>
                 ) : (
-                  <ul aria-label={intl.formatMessage(messages.treeLabel)}>
+                  <List spacing="0" aria-label={intl.formatMessage(messages.treeLabel)}>
                     {renderNodes(visibleTree, 0)}
-                  </ul>
+                  </List>
                 )}
               </Box>
             </ScrollArea>
@@ -410,22 +410,31 @@ function PickerBody({
         ) : null}
 
         {picks.length > 0 ? (
-          <Box display="grid" spacing="0.75u">
+          <Box display="grid" spacing="1u">
             <Text size="xsmall" weight="medium" tone="content">
               <FormattedMessage {...messages.selectedLabel} values={{ count: picks.length }} />
             </Text>
             <ScrollArea overscroll="contain" maxHeight="xsmall">
-              <List direction="row" spacing="0.75u">
+              <List direction="row" spacing="1u">
                 {picks.map((pick) => {
                   const label = pick.kind === "folder" ? `${pick.path}/` : pick.path;
                   const Icon = pick.kind === "folder" ? FolderIcon : FileIcon;
                   return (
-                    <li
+                    <Box
+                      tagName="li"
                       key={`${pick.kind}:${pick.path}`}
-                      className="flex max-w-full items-center gap-1 rounded-md bg-muted py-0.5 ps-2 pe-0.5 font-mono text-xs"
+                      display="flex"
+                      minWidth="0"
+                      alignY="center"
+                      spacing="0.5u"
+                      borderRadius="standard"
+                      background="muted"
+                      paddingY="0.25u"
+                      paddingStart="1u"
+                      paddingEnd="0.25u"
                     >
                       <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                      <Text tagName="span" lineClamp={1} size="inherit">
+                      <Text tagName="span" lineClamp={1} font="mono" size="xsmall">
                         {label}
                       </Text>
                       <Button
@@ -444,7 +453,7 @@ function PickerBody({
                       >
                         <XIcon aria-hidden />
                       </Button>
-                    </li>
+                    </Box>
                   );
                 })}
               </List>

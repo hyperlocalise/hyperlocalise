@@ -21,6 +21,8 @@ const (
 	maxTMSStringListLimit = 100
 )
 
+var errTMSTranslationChanged = errors.New("the translation changed in the TMS since it was loaded")
+
 type tmsStringPayload struct {
 	OrganizationID     string   `json:"organizationId"`
 	ProviderKind       string   `json:"providerKind"`
@@ -33,12 +35,15 @@ type tmsStringPayload struct {
 	ExternalResourceID string   `json:"externalResourceId"`
 	ResourceType       string   `json:"resourceType"`
 	// SourcePath finds the file when externalResourceId is absent.
-	SourcePath        string `json:"sourcePath"`
-	Text              string `json:"text"`
-	CommentType       string `json:"commentType"`
-	IssueType         string `json:"issueType"`
-	ExternalCommentID string `json:"externalCommentId"`
-	IsHidden          bool   `json:"isHidden"`
+	SourcePath string `json:"sourcePath"`
+	Text       string `json:"text"`
+	// BaseText is the translation the person saw when they saved, blank for none. Absent, the
+	// save goes through whatever the TMS holds now.
+	BaseText          *string `json:"baseText"`
+	CommentType       string  `json:"commentType"`
+	IssueType         string  `json:"issueType"`
+	ExternalCommentID string  `json:"externalCommentId"`
+	IsHidden          bool    `json:"isHidden"`
 	// IncludeContent asks "file" for what the file holds.
 	IncludeContent bool `json:"includeContent"`
 	// SourcePaths narrow list-project to some files.
@@ -149,6 +154,27 @@ func readTMSSourceFile(ctx context.Context, editor tmscatalog.StringEditor, p tm
 	return content, err
 }
 
+// refuseStaleTMSTranslation refuses a save over a translation that changed in the TMS after the
+// person loaded it. No TMS can check and save in one step, so a change that lands between this
+// read and the save is still overwritten.
+func refuseStaleTMSTranslation(ctx context.Context, editor tmscatalog.StringEditor, p tmsStringPayload) error {
+	if p.BaseText == nil {
+		return nil
+	}
+	translation, err := editor.StringTranslation(ctx, p.ref())
+	if err != nil {
+		return err
+	}
+	current := ""
+	if translation != nil {
+		current = translation.Text
+	}
+	if current == *p.BaseText || current == p.Text {
+		return nil
+	}
+	return errTMSTranslationChanged
+}
+
 var tmsStringActions = map[string]tmsStringAction{
 	"list": {
 		func(p tmsStringPayload) []string { return []string{p.TargetLocale, p.SourcePath} },
@@ -184,6 +210,9 @@ var tmsStringActions = map[string]tmsStringAction{
 		return map[string]any{"translation": translation}, err
 	}},
 	"save-translation": {tmsStringFields, func(ctx context.Context, editor tmscatalog.StringEditor, p tmsStringPayload) (any, error) {
+		if err := refuseStaleTMSTranslation(ctx, editor, p); err != nil {
+			return nil, err
+		}
 		translation, err := editor.SaveStringTranslation(ctx, p.ref(), p.Text)
 		return map[string]any{"translation": translation}, err
 	}},
@@ -287,6 +316,8 @@ func tmsStringFailure(conn tmsConnection, err error) error {
 	var invalid *tmscatalog.StringInputError
 	var refused *tmscatalog.ProviderError
 	switch {
+	case errors.Is(err, errTMSTranslationChanged):
+		return projectFailure(http.StatusConflict, "stale_base", "This translation changed in "+conn.DisplayName+" since you loaded it")
 	case errors.As(err, &invalid):
 		return projectFailure(http.StatusBadRequest, invalid.Code, invalid.Message)
 	case errors.Is(err, tmscatalog.ErrStringNotFound):

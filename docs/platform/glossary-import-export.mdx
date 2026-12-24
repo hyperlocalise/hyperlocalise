@@ -72,7 +72,7 @@ Provider-backed glossaries cannot be imported through the file upload UI. Manage
 
 ## Import from a connected TMS
 
-When **Integrations** lists Crowdin, Phrase Strings, or Smartling, you can copy a provider glossary into a **native** glossary without downloading a file first. Hyperlocalise exports TBX from the TMS in the background and imports it like a TBX upload.
+When **Integrations** lists Crowdin, Phrase, or Smartling, you can copy a provider glossary into a **native** glossary without downloading a file first. Hyperlocalise exports TBX from the TMS in the background and imports it like a TBX upload.
 
 1. Connect the TMS under **Integrations** and confirm the connection works for your account.
 2. Create or open a native glossary whose locales can accept the provider terms.
@@ -81,7 +81,7 @@ When **Integrations** lists Crowdin, Phrase Strings, or Smartling, you can copy 
 
 **Active connection.** The workspace uses the TMS credential that was updated most recently. The import request must include that credential's id and the provider glossary's external id.
 
-**Supported providers.** Crowdin, Phrase Strings, and Smartling. Lokalise and other connectors do not expose this copy path yet.
+**Supported providers.** Crowdin, Phrase, and Smartling. Phrase term bases need a Phrase TMS connection. Lokalise and other connectors do not expose this copy path yet.
 
 **Permissions.** The acting user's TMS token must be able to list and export the chosen glossary. Crowdin can store per-user connections; use a user who can read the glossary.
 

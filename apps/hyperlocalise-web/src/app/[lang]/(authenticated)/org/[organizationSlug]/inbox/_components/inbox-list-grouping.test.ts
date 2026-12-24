@@ -17,6 +17,7 @@ import { getInboxJobDue } from "./inbox-job-due";
 import { buildInboxIndexItems } from "./inbox-list";
 import {
   groupInboxIndexItems,
+  notificationAsOfNow,
   relatedJobNotifications,
   sectionInboxRows,
   stripTitleLocaleSuffix,
@@ -98,7 +99,7 @@ describe("groupInboxIndexItems", () => {
 });
 
 describe("sectionInboxRows", () => {
-  it("pins unread overdue tasks, then splits the rest by day", () => {
+  it("puts what waits for the reader first, read or not, then splits the rest by day", () => {
     // Pago Pago is eleven hours behind UTC, so its December 6 starts at 11:00 UTC.
     const now = new Date("2026-12-07T02:00:00Z");
     const rows = groupInboxIndexItems(
@@ -132,7 +133,7 @@ describe("sectionInboxRows", () => {
       ),
     );
 
-    const sections = sectionInboxRows(rows, "Pacific/Pago_Pago", now);
+    const sections = sectionInboxRows(rows, "Pacific/Pago_Pago", { now });
 
     expect(
       sections.map((section) => [
@@ -140,11 +141,42 @@ describe("sectionInboxRows", () => {
         section.rows.map((row) => (row.kind === "notification" ? row.notification.id : "")),
       ]),
     ).toEqual([
-      ["attention", ["overdue"]],
-      ["today", ["read-overdue"]],
+      ["needsYou", ["overdue", "read-overdue"]],
       ["yesterday", ["yesterday"]],
       ["earlier", ["old"]],
     ]);
+  });
+});
+
+describe("notificationAsOfNow", () => {
+  it("says what the task is now, not what it was when the notification was sent", () => {
+    const now = new Date("2026-12-07T02:00:00Z");
+    const task = (status: string, dueAt: string | null) => ({
+      title: null,
+      status,
+      dueAt,
+      targetLocales: [],
+      isReaders: true,
+    });
+    const overdue = notification({
+      id: "a",
+      jobId: "job-1",
+      type: "job_overdue",
+      createdAt: "2026-12-06T10:00:00Z",
+    });
+    const typeWith = (current: ReturnType<typeof task>) =>
+      notificationAsOfNow({ ...overdue, task: current }, now).type;
+    expect(typeWith(task("succeeded", null))).toBe("job_completed");
+    expect(typeWith(task("cancelled", null))).toBe("job_cancelled");
+    expect(typeWith(task("running", "2026-12-20T10:00:00Z"))).toBe("job_due_changed");
+    expect(typeWith(task("running", "2026-12-07T10:00:00Z"))).toBe("job_due_soon");
+    expect(typeWith(task("running", "2026-12-06T10:00:00Z"))).toBe("job_overdue");
+    // Late in someone else's hands is news to whoever made the task, not work of their own.
+    const late = { ...overdue, type: "job_late" as const };
+    const theirs = { ...task("running", "2026-12-06T10:00:00Z"), isReaders: false };
+    expect(notificationAsOfNow({ ...late, task: theirs }, now).type).toBe("job_late");
+    // An older go-svc does not send the task.
+    expect(notificationAsOfNow(overdue, now)).toBe(overdue);
   });
 });
 

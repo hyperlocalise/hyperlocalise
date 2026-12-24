@@ -14,7 +14,7 @@
  */
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftIcon, BookOpenTextIcon, XIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, BookOpenTextIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -57,30 +57,34 @@ function GlossaryGuidanceEmptyState({ sourceText }: { sourceText: string }) {
 
   return (
     <>
-      <p className="mt-3 text-base font-medium text-foreground">
-        {source ? (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitle}
-            values={{ source }}
-          />
-        ) : (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitleUnnamed}
-          />
-        )}
-      </p>
-      <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-        {source ? (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescription}
-            values={{ source }}
-          />
-        ) : (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescriptionUnnamed}
-          />
-        )}
-      </p>
+      <Box paddingTop="1.5u">
+        <Title tagName="p" typographyRole="card-title" tone="content">
+          {source ? (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitle}
+              values={{ source }}
+            />
+          ) : (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitleUnnamed}
+            />
+          )}
+        </Title>
+      </Box>
+      <Box paddingTop="0.5u">
+        <Text size="small" tone="subtle" maxWidth="24rem">
+          {source ? (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescription}
+              values={{ source }}
+            />
+          ) : (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescriptionUnnamed}
+            />
+          )}
+        </Text>
+      </Box>
     </>
   );
 }
@@ -97,14 +101,14 @@ function GlossaryGuidanceSkeleton() {
       spacing="1.5u"
     >
       {Array.from({ length: GLOSSARY_SKELETON_CARD_COUNT }, (_, index) => (
-        <div key={index} className="space-y-3 rounded-xl border border-border p-3.5">
+        <Rows key={index} spacing="1u">
           <Row spacing="1u" alignY="center">
             <Skeleton shape="round" height={4} width={28} />
             <Skeleton shape="round" height={4} width={16} />
           </Row>
           <Skeleton shape="round" height={4} width="full" />
           <Skeleton shape="round" height={4} width="8/12" />
-        </div>
+        </Rows>
       ))}
     </Rows>
   );
@@ -267,16 +271,14 @@ export function ContentEditorGlossaryGuidance({
         .filter((term) => normalizedCatGlossaryTermStatus(term) === "not_recommended").length,
     [visibleGlossaryConcepts],
   );
-  const firstVisibleGlossaryConceptId = visibleGlossaryConcepts[0]?.id;
+  // Every concept starts open: translators need its terms and definition without a click.
   const [expandedGlossaryConceptIds, setExpandedGlossaryConceptIds] = useState<Set<string>>(
-    () => new Set(firstVisibleGlossaryConceptId ? [firstVisibleGlossaryConceptId] : []),
+    () => new Set(glossaryConceptKey.split("\u0000")),
   );
 
   useEffect(() => {
-    setExpandedGlossaryConceptIds(
-      new Set(firstVisibleGlossaryConceptId ? [firstVisibleGlossaryConceptId] : []),
-    );
-  }, [glossaryConceptKey, firstVisibleGlossaryConceptId]);
+    setExpandedGlossaryConceptIds(new Set(glossaryConceptKey.split("\u0000")));
+  }, [glossaryConceptKey]);
 
   // The footer's match status and its open event belong to the floating panel alone.
   useEffect(() => {
@@ -352,56 +354,62 @@ export function ContentEditorGlossaryGuidance({
       aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryGuidance)}
       aria-busy={isLoading}
     >
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
-        {addingConceptTeamId ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label={intl.formatMessage(
-              contentEditorIntelligencePanelMessages.addToGlossaryBack,
-            )}
-            onClick={() => setAddingConcept(null)}
-          >
-            <ArrowLeftIcon className="size-3.5" />
-          </Button>
-        ) : null}
-        <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
-          <Title
-            tagName="h2"
-            lineClamp={1}
-            typographyRole="card-title"
-            weight="medium"
-            tone="content"
-          >
-            {addingConceptTeamId ? (
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
-            ) : (
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.glossaryGuidance} />
-            )}
-          </Title>
-          {addingConceptTeamId ? null : isLoading ? (
-            <Spinner size="sm" tone="subtle" aria-hidden="true" role="presentation" />
-          ) : matchCount > 0 ? (
-            <Badge intent="warning" appearance="muted" numeric="tabular">
-              {matchCount}
-            </Badge>
+      {/* Docked, the tab names the panel, so the header is only there for the way back. */}
+      {isDocked && !addingConceptTeamId ? null : (
+        <Box
+          tagName="header"
+          display="flex"
+          flexSize="fixed"
+          minHeight="header"
+          alignY="center"
+          spacing="1u"
+          border="bottom"
+          paddingX="1.5u"
+        >
+          {addingConceptTeamId ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={intl.formatMessage(
+                contentEditorIntelligencePanelMessages.addToGlossaryBack,
+              )}
+              onClick={() => setAddingConcept(null)}
+            >
+              <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
+            </Button>
           ) : null}
+          <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
+            <Title tagName="h2" lineClamp={1} typographyRole="card-title" tone="content">
+              {addingConceptTeamId ? (
+                <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
+              ) : (
+                <FormattedMessage {...contentEditorIntelligencePanelMessages.glossaryGuidance} />
+              )}
+            </Title>
+            {addingConceptTeamId ? null : isLoading ? (
+              <Spinner size="sm" tone="subtle" aria-hidden="true" role="presentation" />
+            ) : matchCount > 0 ? (
+              <Badge intent="warning" appearance="muted" numeric="tabular">
+                {matchCount}
+              </Badge>
+            ) : null}
+          </Box>
+          {isDocked ? null : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label={intl.formatMessage(
+                contentEditorIntelligencePanelMessages.glossaryGuidanceClose,
+              )}
+              onClick={closePanel}
+            >
+              <XIcon className="size-3.5" />
+            </Button>
+          )}
         </Box>
-        {isDocked ? null : (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label={intl.formatMessage(
-              contentEditorIntelligencePanelMessages.glossaryGuidanceClose,
-            )}
-            onClick={closePanel}
-          >
-            <XIcon className="size-3.5" />
-          </Button>
-        )}
-      </header>
+      )}
 
       <ScrollArea height="fill">
         <Box padding="2u" display="flex" flexDirection="column" spacing="1.5u">
@@ -437,11 +445,13 @@ export function ContentEditorGlossaryGuidance({
             />
           ) : (
             <>
-              <Text size="small" tone="subtle">
-                <FormattedMessage
-                  {...contentEditorIntelligencePanelMessages.glossaryGuidanceDescription}
-                />
-              </Text>
+              {isDocked ? null : (
+                <Text size="small" tone="subtle">
+                  <FormattedMessage
+                    {...contentEditorIntelligencePanelMessages.glossaryGuidanceDescription}
+                  />
+                </Text>
+              )}
               {isLoading ? (
                 <GlossaryGuidanceSkeleton />
               ) : showGlobalEmpty ? (
@@ -462,7 +472,7 @@ export function ContentEditorGlossaryGuidance({
               ) : (
                 <>
                   {orgGlossaryConcepts.length > 0 ? (
-                    <Rows spacing="1.5u">
+                    <Rows spacing="2u">
                       {orgGlossaryConcepts.map((concept) => (
                         <ContentEditorGlossaryConceptCard
                           key={concept.id}
@@ -482,7 +492,7 @@ export function ContentEditorGlossaryGuidance({
                           0;
 
                         return (
-                          <Rows tagName="section" key={team.id} spacing="1.5u">
+                          <Rows tagName="section" key={team.id} spacing="2u">
                             <Row
                               spacing="1.5u"
                               spacingY="0.5u"
@@ -493,7 +503,7 @@ export function ContentEditorGlossaryGuidance({
                             >
                               <Box minWidth="0" flexSize="grow">
                                 {team.name ? (
-                                  <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+                                  <Title tagName="h3" typographyRole="group-title" tone="content">
                                     {team.name}
                                   </Title>
                                 ) : null}
@@ -508,7 +518,8 @@ export function ContentEditorGlossaryGuidance({
                               {canContributeConcept ? (
                                 <Button
                                   type="button"
-                                  size="sm"
+                                  variant="outline"
+                                  size="xs"
                                   disabledReason={
                                     isTranslationLocked
                                       ? intl.formatMessage(
@@ -518,6 +529,7 @@ export function ContentEditorGlossaryGuidance({
                                   }
                                   onClick={() => startAddingConcept(team.id)}
                                 >
+                                  <PlusIcon />
                                   <FormattedMessage
                                     {...contentEditorIntelligencePanelMessages.addToGlossaryAction}
                                   />
@@ -525,33 +537,23 @@ export function ContentEditorGlossaryGuidance({
                               ) : null}
                             </Row>
                             {teamConcepts.length > 0 ? (
-                              <Rows spacing="1.5u">
+                              <Rows spacing="1u">
                                 {teamConcepts.map((concept) => (
                                   <ContentEditorGlossaryConceptCard
                                     key={concept.id}
                                     concept={concept}
-                                    teamName={team.name || undefined}
                                     expanded={expandedGlossaryConceptIds.has(concept.id)}
                                     onToggle={() => toggleGlossaryConcept(concept.id)}
                                   />
                                 ))}
                               </Rows>
                             ) : (
-                              <Box
-                                tagName="p"
-                                borderRadius="panel"
-                                border="standard"
-                                background="faint"
-                                paddingX="1.5u"
-                                paddingY="1.25u"
-                                textSize="small"
-                                textTone="subtle"
-                              >
+                              <Text size="small" tone="subtle">
                                 <FormattedMessage
                                   {...contentEditorIntelligencePanelMessages.addToGlossaryTeamEmpty}
                                   values={{ teamName: team.name }}
                                 />
-                              </Box>
+                              </Text>
                             )}
                           </Rows>
                         );

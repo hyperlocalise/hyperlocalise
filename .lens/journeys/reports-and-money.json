@@ -1,0 +1,99 @@
+{
+  "title": "Reports and money",
+  "order": 23,
+  "about": "Words, time, estimates and what to pay.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "words",
+      "title": "Count the work",
+      "steps": [
+        {
+          "id": "report.words",
+          "title": "Count finished and approved words",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "report.words.match",
+              "title": "By how close the memory match was",
+              "who": "Manager"
+            },
+            {
+              "id": "report.words.volume",
+              "title": "By week, person and vendor",
+              "who": "Manager"
+            },
+            { "id": "report.words.machine", "title": "By machine and people", "who": "Manager" },
+            {
+              "id": "report.words.own",
+              "title": "A translator sees their own numbers",
+              "who": "Translator"
+            }
+          ]
+        },
+        { "id": "report.time", "title": "Log time", "who": "Translator" },
+        {
+          "id": "report.late",
+          "title": "See what was on time and what was late",
+          "who": "Manager"
+        },
+        {
+          "id": "report.filter",
+          "title": "Filter a report by project, language and task",
+          "who": "Manager"
+        }
+      ]
+    },
+    {
+      "id": "money",
+      "title": "Estimate and pay",
+      "steps": [
+        {
+          "id": "report.quote",
+          "title": "Estimate a job and make a quote",
+          "who": "Manager"
+        },
+        {
+          "id": "report.rates",
+          "title": "Add a rate card, and price tasks",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "report.rates.task",
+              "title": "Price a task by the word, by the hour or with a fixed fee",
+              "who": "Manager"
+            },
+            {
+              "id": "report.rates.change",
+              "title": "Raise a rate, and finished work keeps its cost",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "report.cost",
+          "title": "See what each person's work costs",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "report.cost.hidden",
+              "title": "People without the right see no money",
+              "who": "Agency"
+            },
+            {
+              "id": "report.cost.postedit",
+              "title": "Pay by how much a post-editor changed",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "report.budget",
+          "title": "Set a budget, and see it run out",
+          "who": "Manager"
+        }
+      ]
+    }
+  ]
+}

@@ -13,7 +13,10 @@
 import { createHash } from "node:crypto";
 import { and, eq, desc, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
-import { listAttachedProjectMemoryIds } from "@/lib/memory/ensure-default-native-project-memory";
+import {
+  listAttachedProjectMemories,
+  type AttachedProjectMemories,
+} from "@/lib/memory/ensure-default-native-project-memory";
 import { countSourceCharacters, countSourceWords, matchBucket } from "./word-analysis";
 import { OPEN_TASK_STATUSES, type CompletionSource, type ReportStep } from "./report-units";
 import { sourceSimilarity } from "./memory-match-index";
@@ -187,8 +190,8 @@ export async function scoreProjectTexts(
   cache: MemoryScoreCache,
   signal?: AbortSignal,
 ): Promise<Map<string, number>> {
-  const memoryIds = await listAttachedProjectMemoryIds(input.projectId);
-  return scoreAgainstMemory({ ...input, memoryIds }, { cache, signal });
+  const attached = await listAttachedProjectMemories(input.projectId);
+  return scoreAgainstMemory({ ...input, ...attached }, { cache, signal });
 }
 
 type AnalysisInput = {
@@ -318,10 +321,10 @@ async function writeReportingAnalysis(
     if (job?.projectId !== input.projectId) return;
   }
   const step = input.step ?? "translation";
-  let memoryIds: string[] | null = null;
+  let memories: AttachedProjectMemories | null = null;
   if (!options.withoutMemory) {
     try {
-      memoryIds = await listAttachedProjectMemoryIds(input.projectId);
+      memories = await listAttachedProjectMemories(input.projectId);
     } catch (error) {
       if (options.strict) throw memoryUnavailable(error);
       console.warn("reporting_match_analysis_unavailable", { jobId: input.jobId });
@@ -329,11 +332,11 @@ async function writeReportingAnalysis(
   }
   const uniqueTexts = [...new Set(Object.values(input.sourceEntries))];
   const scores = new Map<string, number | null>();
-  if (memoryIds) {
+  if (memories) {
     try {
       const memoryScores = await scoreAgainstMemory(
         {
-          memoryIds,
+          ...memories,
           sourceLocale: input.sourceLocale,
           targetLocale: input.targetLocale,
           organizationId: input.organizationId,
@@ -349,9 +352,12 @@ async function writeReportingAnalysis(
       console.warn("reporting_match_analysis_unavailable", { jobId: input.jobId });
     }
   }
-  // Exact matches translated in the string's own context are in context (101).
+  // Exact matches translated in the string's own context are in context (101). A memory with a
+  // match penalty never gives one.
+  const { memoryIds = [], penalties = {} } = memories ?? {};
+  const exactMemoryIds = memoryIds.filter((id) => !penalties[id]);
   const contextKeyOf = new Map<string, string>();
-  if (memoryIds && input.segmentContexts) {
+  if (memories && input.segmentContexts) {
     for (const [segmentId, sourceText] of Object.entries(input.sourceEntries)) {
       const contextKey = memoryEntryContextKey(input.segmentContexts[segmentId]);
       if (contextKey && scores.get(sourceText) === EXACT_MEMORY_MATCH_SCORE) {
@@ -360,10 +366,10 @@ async function writeReportingAnalysis(
     }
   }
   let inContext = new Set<string>();
-  if (memoryIds && contextKeyOf.size > 0) {
+  if (contextKeyOf.size > 0) {
     try {
       inContext = await inContextMemoryUnits({
-        memoryIds,
+        memoryIds: exactMemoryIds,
         sourceLocale: input.sourceLocale,
         targetLocale: input.targetLocale,
         candidates: [...contextKeyOf].map(([segmentId, contextKey]) => ({
@@ -385,7 +391,7 @@ async function writeReportingAnalysis(
   };
   await db.transaction(async (tx) => {
     await writeAnalysisGroups(tx, input.organizationId, [
-      { ...input, step, scoreOf: memoryIds ? scoreOf : null },
+      { ...input, step, scoreOf: memories ? scoreOf : null },
     ]);
     await releaseSavedStrings(tx, { ...input, step });
   });

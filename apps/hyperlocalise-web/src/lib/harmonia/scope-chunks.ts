@@ -10,8 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Comment, Key, SegmentLock, Translation } from "./gen/harmonia/v1/entities_pb";
-import { type Cache, emptyCache } from "./replica";
+import {
+  CACHE_KINDS,
+  type Cache,
+  type CacheKind,
+  type CacheRows,
+  ROW_ID,
+  emptyCache,
+} from "./replica";
 
 /**
  * Rows in one stored record. A change rewrites the record it is in, so fewer rows make a change
@@ -19,20 +25,17 @@ import { type Cache, emptyCache } from "./replica";
  */
 export const CHUNK_ROWS = 500;
 
-type Kind = Exclude<keyof Cache, "cursor">;
-type Row = Translation | Key | Comment | SegmentLock;
+type Row = CacheRows[CacheKind];
 /** Some rows of one kind, as they are stored. */
-export type Chunk = { kind: Kind; index: number; rows: Row[] };
+export type Chunk = { kind: CacheKind; index: number; rows: Row[] };
 /** The rows of every chunk as last stored, by kind and index. */
-export type Chunks = Record<Kind, Row[][]>;
-
-const KINDS: readonly Kind[] = ["rows", "keys", "comments", "locks"];
+export type Chunks = Record<CacheKind, Row[][]>;
 
 /** The key a row has in its map of the cache. */
-const idOf = (kind: Kind, row: Row) =>
-  kind === "rows" || kind === "locks" ? (row as Translation | SegmentLock).keyId : row.id;
+const idOf = (kind: CacheKind, row: Row) => (ROW_ID[kind] as (row: Row) => string)(row);
 
-export const emptyChunks = (): Chunks => ({ rows: [], keys: [], comments: [], locks: [] });
+export const emptyChunks = () =>
+  Object.fromEntries(CACHE_KINDS.map((kind) => [kind, []])) as unknown as Chunks;
 
 /**
  * Brings `chunks` up to date with the cache, and returns the ones that changed. One without rows
@@ -40,7 +43,7 @@ export const emptyChunks = (): Chunks => ({ rows: [], keys: [], comments: [], lo
  */
 export function updateChunks(chunks: Chunks, cache: Cache): Chunk[] {
   const changed: Chunk[] = [];
-  for (const kind of KINDS) {
+  for (const kind of CACHE_KINDS) {
     const current: ReadonlyMap<string, Row> = cache[kind];
     const stored = chunks[kind];
     const dirty = new Set<number>();

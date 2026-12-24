@@ -105,13 +105,11 @@ import {
   mergeLaraCharacters,
   type LaraCharacters,
 } from "@/lib/billing/lara-characters";
-import {
-  billLaraUsage,
-  reportingEveryLaraFailure,
-} from "@/lib/translation/lara-string-translation";
+import { billLaraUsage } from "@/lib/translation/lara-string-translation";
+import { reportingEveryEngineFailure } from "@/lib/translation/machine-translation-string-engine";
 import {
   generationModelFromGatewayId,
-  laraGenerationProvenance,
+  machineTranslationProvenance,
 } from "@/lib/translation/generation-provenance";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import { tagSyncChanges } from "@/lib/sync/sync-changes";
@@ -126,6 +124,7 @@ const keyTranslationJobInputSchema = z.object({
   sourceLocale: z.string().min(1),
   targetLocales: z.array(z.string().min(1)).min(1),
   overwriteUnapproved: z.boolean().optional(),
+  replaceRejected: z.boolean().optional(),
   pretranslation: pretranslationOverrideSchema.optional(),
 });
 
@@ -135,6 +134,8 @@ export type KeyTranslationJobPlan = {
   sourceLocale: string;
   targetLocales: string[];
   overwriteUnapproved: boolean;
+  /** The job counts rejected translations as missing. Not set on plans stored before this. */
+  replaceRejected?: boolean;
   /** Each string with the languages it still needs. Strings that need none are left out. */
   items: Array<{ translationKeyId: string; targetLocales: string[] }>;
   stringCount: number;
@@ -153,16 +154,19 @@ export type KeyTranslationJobPlan = {
 
 /**
  * Whether a job may write a translation in this state. A Needs review copy of the source is no
- * translation, so it counts as missing, as in the file job's prefill.
+ * translation, so it counts as missing, as in the file job's prefill. So does a rejected one, for
+ * a job made of untranslated strings (`replaceRejected`).
  */
 export function isWritable(
   existing: { text: string; status: string } | undefined,
   overwriteUnapproved: boolean,
   copy: { sourceText: string; sourceLocale: string; targetLocale: string },
+  replaceRejected = false,
 ) {
   if (!existing) return true;
   if (existing.status === "approved") return false;
   if (overwriteUnapproved || existing.text.trim() === "") return true;
+  if (replaceRejected && existing.status === "rejected") return true;
   return (
     existing.status === "needs_review" &&
     isUntranslatedCopy({ ...copy, translatedText: existing.text })
@@ -239,6 +243,7 @@ export async function planKeyTranslationJob(input: {
   }
   const { sourceLocale, targetLocales } = parsed.data;
   const overwriteUnapproved = parsed.data.overwriteUnapproved === true;
+  const replaceRejected = parsed.data.replaceRejected === true;
   const plannedAt = (await db.execute<{ now: string }>(sql`select now()::text as now`)).rows[0]!
     .now;
   const knowledgeMemoryEnabled = await resolveWorkspaceKnowledgeFlag({
@@ -279,6 +284,7 @@ export async function planKeyTranslationJob(input: {
       sourceLocale,
       targetLocales,
       overwriteUnapproved,
+      replaceRejected,
       items: [],
       stringCount: 0,
       plannedAt,
@@ -327,11 +333,12 @@ export async function planKeyTranslationJob(input: {
       return (
         pluralFormApplies(row, categoriesByLocale.get(locale)) &&
         !locked.has(id) &&
-        isWritable(existing.get(id), overwriteUnapproved, {
-          sourceText,
-          sourceLocale,
-          targetLocale: locale,
-        })
+        isWritable(
+          existing.get(id),
+          overwriteUnapproved,
+          { sourceText, sourceLocale, targetLocale: locale },
+          replaceRejected,
+        )
       );
     });
     if (needed.length > 0) {
@@ -345,6 +352,7 @@ export async function planKeyTranslationJob(input: {
     sourceLocale,
     targetLocales,
     overwriteUnapproved,
+    replaceRejected,
     items,
     stringCount: keyIds.length,
     plannedAt,
@@ -388,6 +396,7 @@ export async function persistKeyJobTranslations(input: {
   sourceText: string;
   sourceLocale: string;
   overwriteUnapproved: boolean;
+  replaceRejected?: boolean;
   translations: Array<{
     locale: string;
     text: string;
@@ -412,6 +421,7 @@ export async function persistKeyJobTranslations(input: {
   }
   const targetLocales = candidates.map((translation) => translation.locale);
   const addedLocales = new Set<string>();
+  const approvedLocales = new Set<string>();
 
   const result = await writeProjectTranslations(
     db,
@@ -458,7 +468,7 @@ export async function persistKeyJobTranslations(input: {
         database: tx,
       });
       const plannedAt = new Date(input.plannedAt);
-      const writable = candidates.filter((translation) => {
+      const accepted = candidates.filter((translation) => {
         const existing = current.get(translation.locale);
         const changedSincePlan = changedSinceJobStarted(existing, {
           jobId: input.jobId,
@@ -467,17 +477,30 @@ export async function persistKeyJobTranslations(input: {
         return (
           !changedSincePlan &&
           !locked.has(lockKey(input.translationKeyId, translation.locale)) &&
-          isWritable(existing, input.overwriteUnapproved, {
-            sourceText: key.sourceText,
-            sourceLocale: input.sourceLocale,
-            targetLocale: translation.locale,
-          })
+          isWritable(
+            existing,
+            input.overwriteUnapproved,
+            {
+              sourceText: key.sourceText,
+              sourceLocale: input.sourceLocale,
+              targetLocale: translation.locale,
+            },
+            input.replaceRejected,
+          )
         );
       });
-      if (writable.length === 0) {
+      if (accepted.length === 0) {
         return { status: "saved", locales: [], repeatedLocales: [] };
       }
+      // Someone rejected the text before it, so a person checks what replaces it, even an exact
+      // memory match the project confirms.
+      const writable = accepted.map((translation) =>
+        input.replaceRejected && current.get(translation.locale)?.status === "rejected"
+          ? { ...translation, approved: false, lock: false }
+          : translation,
+      );
       for (const translation of writable) {
+        if (translation.approved) approvedLocales.add(translation.locale);
         if (!current.get(translation.locale)?.text.trim()) {
           addedLocales.add(translation.locale);
         }
@@ -563,9 +586,6 @@ export async function persistKeyJobTranslations(input: {
   }
   const written = result.locales;
   if (written.length > 0 && input.activity?.sourcePath) {
-    const approvedLocales = new Set(
-      candidates.flatMap((translation) => (translation.approved ? [translation.locale] : [])),
-    );
     for (const nextStatus of ["needs_review", "approved"] as const) {
       const locales = written.filter(
         (locale) => approvedLocales.has(locale) === (nextStatus === "approved"),
@@ -884,6 +904,7 @@ export async function translateKeyBatch(input: {
   organizationId: string;
   sourceLocale: string;
   overwriteUnapproved: boolean;
+  replaceRejected?: boolean;
   knowledgeMemoryEnabled: boolean;
   /** Drops a retry that still breaks a glossary term instead of saving it for review. */
   strictTerminology?: boolean;
@@ -998,6 +1019,7 @@ export async function translateKeyBatch(input: {
         sourceText: key.sourceText,
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
+        replaceRejected: input.replaceRejected,
         translations: matched.map((match) => {
           const approved = policy.confirmExactMatches && isConfirmableMemoryMatchScore(match.score);
           return {
@@ -1169,8 +1191,8 @@ export async function translateKeyBatch(input: {
         provenancePending = false;
         await recordJobGenerationProvenance(
           input.jobId,
-          generator.engine === "lara"
-            ? laraGenerationProvenance(generator.modelId)
+          generator.engine === "machine_translation"
+            ? machineTranslationProvenance(generator.modelId, generator.credentialSource)
             : {
                 model: generationModelFromGatewayId(generator.modelId, generator.credentialSource),
                 ...context.use,
@@ -1211,7 +1233,7 @@ export async function translateKeyBatch(input: {
       // only problem is a glossary term is kept for review, unless the project's terminology is
       // strict.
       const translate = async (targetLocales: string[], retryContext?: string) => {
-        const lastAttempt = Boolean(retryContext) || generator.engine === "lara";
+        const lastAttempt = Boolean(retryContext) || generator.engine === "machine_translation";
         let translation: StringTranslationJobResult;
         const retry = new Map<string, string[]>();
         try {
@@ -1224,7 +1246,7 @@ export async function translateKeyBatch(input: {
               ...(retryContext ? { context: retryContext } : {}),
             },
           });
-          translation = await reportingEveryLaraFailure(call);
+          translation = await reportingEveryEngineFailure(call);
         } catch (error) {
           if (!(error instanceof StringTranslationOutputError)) throw error;
           // The call was made, so its tokens count, and the languages that came back fine are kept.
@@ -1337,6 +1359,7 @@ export async function translateKeyBatch(input: {
         sourceText: key.sourceText,
         sourceLocale: input.sourceLocale,
         overwriteUnapproved: input.overwriteUnapproved,
+        replaceRejected: input.replaceRejected,
         translations: [...accepted].map(([locale, text]) => ({
           locale,
           text,

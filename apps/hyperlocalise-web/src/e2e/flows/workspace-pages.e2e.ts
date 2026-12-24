@@ -24,6 +24,7 @@ import { uiText } from "../helpers/ui-text";
 describe("workspace pages", () => {
   useE2eBrowser();
 
+  // @journey people.pages
   it("opens members, jobs, settings, and teams without third-party APIs", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);

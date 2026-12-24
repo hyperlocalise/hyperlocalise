@@ -22,7 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueStatusIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import { conversationPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/conversation-panel.messages";
 import {
   getConversationListItemVisual,
@@ -42,7 +42,13 @@ import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message";
+import {
+  Message,
+  MessageAvatar,
+  MessageBubble,
+  MessageContent,
+  MessageFooter,
+} from "@/components/ui/message";
 import {
   Text,
   TypographyH4,
@@ -192,10 +198,10 @@ function ConversationThreadMessage({
 
   if (role === "assistant") {
     return (
-      <Message className="w-full max-w-full">
-        <MessageContent className="w-full max-w-full leading-6">
+      <Message>
+        <MessageContent>
           {children}
-          <MessageFooter className="px-0">
+          <MessageFooter>
             <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
           </MessageFooter>
         </MessageContent>
@@ -204,17 +210,15 @@ function ConversationThreadMessage({
   }
 
   return (
-    <Message align="end" className="max-w-[85%]">
-      <MessageAvatar className="size-8 self-start">
+    <Message align="end">
+      <MessageAvatar>
         <Avatar>
           <AvatarFallback>{avatarLabel}</AvatarFallback>
         </Avatar>
       </MessageAvatar>
-      <MessageContent className="leading-6">
-        <div className="w-fit max-w-full rounded-2xl bg-primary-solid px-4 py-3 text-primary-foreground">
-          {children}
-        </div>
-        <MessageFooter className="px-0">
+      <MessageContent>
+        <MessageBubble>{children}</MessageBubble>
+        <MessageFooter>
           <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
         </MessageFooter>
       </MessageContent>
@@ -268,16 +272,12 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
             avatarLabel={item.avatarLabel}
             createdAt={item.createdAt}
           >
-            <TypographyP
-              className="whitespace-pre-wrap leading-6"
-              tone="inherit"
-              wrapStyle="pretty"
-            >
+            <TypographyP preserveWhitespace lineHeight="relaxed" tone="inherit" wrapStyle="pretty">
               {item.userMessage}
             </TypographyP>
           </ConversationThreadMessage>
           <ConversationThreadMessage role="assistant" createdAt={item.createdAt}>
-            <TypographyP className="whitespace-pre-wrap leading-6">
+            <TypographyP preserveWhitespace lineHeight="relaxed">
               {item.assistantMessage}
             </TypographyP>
           </ConversationThreadMessage>
@@ -344,9 +344,9 @@ function IssueDetailMock({
                     {timestamp}
                   </Text>
                 </div>
-                <TypographyP size="small" className="mt-0.5">
-                  {commentBody}
-                </TypographyP>
+                <Box paddingTop="0.25u">
+                  <TypographyP size="small">{commentBody}</TypographyP>
+                </Box>
               </Column>
             </Row>
           </section>

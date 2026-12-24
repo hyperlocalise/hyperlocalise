@@ -179,6 +179,7 @@ async function removeMemberOnTeamPage(page: Page, email: string) {
 describe("team membership", () => {
   useE2eBrowser();
 
+  // @journey people.teams.add
   it(
     "opens a team's project, glossary and memory to a person an admin adds, and closes them when removed",
     async () => {
@@ -264,6 +265,7 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teams.manager
   it(
     "lets a team manager add and remove people in their own team only, and refuses a plain member",
     async () => {
@@ -368,6 +370,7 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teams.manager
   it(
     "shows a person who is not an admin only their own teams",
     async () => {
@@ -415,6 +418,7 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teams.manager
   it(
     "shows the member directory only to people who manage a team",
     async () => {
@@ -468,6 +472,7 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teams.change
   it(
     "renames a team on its page, and refuses a slug another team has",
     async () => {
@@ -514,6 +519,7 @@ describe("team membership", () => {
   );
 
   // Only the slug has a unique index (teams_org_slug_key); go-svc checks the name, ignoring case.
+  // @journey people.teams.change
   it(
     "refuses renaming a team to another team's name",
     async () => {
@@ -534,6 +540,7 @@ describe("team membership", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teams.change
   it(
     "refuses deleting a team that owns a project or a glossary, or by someone who is not an admin, and deletes an empty team",
     async () => {

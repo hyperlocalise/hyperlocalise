@@ -24,7 +24,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
 import { jobContentEditorQueueFilterParam } from "@/lib/projects/job-content-editor-routing";
@@ -220,11 +220,11 @@ export function JobSourceFilesPanel({
       borderRadius="medium"
       border="standard"
       background="surface"
-      padding="2.5u"
+      padding="2u"
     >
-      <TypographyH4 tagName="h2">
+      <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.sourceFilesHeading} />
-      </TypographyH4>
+      </Title>
 
       {isLoading ? (
         <Box>

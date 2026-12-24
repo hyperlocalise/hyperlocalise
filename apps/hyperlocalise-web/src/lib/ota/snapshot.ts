@@ -31,6 +31,10 @@ import {
   type AndroidResourceNameCollision,
 } from "./formats";
 import { buildOtaLanguageMapping } from "./locale-delivery";
+import {
+  findDeliverableTranslationIds,
+  loadProjectDeliveryRequirement,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 export type OtaSnapshotFile = {
   relativePath: string;
@@ -38,7 +42,11 @@ export type OtaSnapshotFile = {
 };
 
 /** Why a visible key is left out of one locale's file. */
-export type OtaExclusionReason = "untranslated" | "not_approved" | "source_outdated";
+export type OtaExclusionReason =
+  | "untranslated"
+  | "not_approved"
+  | "waiting_for_reviews"
+  | "source_outdated";
 
 /** What one locale's file ships, by key, before serialization. */
 export type OtaSnapshotEntries = {
@@ -318,6 +326,7 @@ export async function buildOtaReleaseSnapshot(input: {
       ? []
       : await client
           .select({
+            id: schema.projectTranslations.id,
             translationKeyId: schema.projectTranslations.translationKeyId,
             targetLocale: schema.projectTranslations.targetLocale,
             text: schema.projectTranslations.text,
@@ -334,9 +343,20 @@ export async function buildOtaReleaseSnapshot(input: {
           )
           .orderBy(asc(schema.projectTranslations.id));
 
+  // A release ships approved translations only, so `any` and `approved` are the same here.
+  const deliverableIds = await findDeliverableTranslationIds(
+    {
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      requirement: await loadProjectDeliveryRequirement(input, client),
+      translations,
+    },
+    client,
+  );
+
   const translationByKeyLocale = new Map<
     string,
-    { text: string; status: string; sourceOutdated: boolean }
+    { text: string; status: string; sourceOutdated: boolean; deliverable: boolean }
   >();
   for (const translation of translations) {
     const locale = canonicalizeLocale(translation.targetLocale) ?? translation.targetLocale;
@@ -344,6 +364,7 @@ export async function buildOtaReleaseSnapshot(input: {
       text: translation.text,
       status: translation.status,
       sourceOutdated: translation.sourceOutdated,
+      deliverable: deliverableIds.has(translation.id),
     });
   }
 
@@ -398,6 +419,10 @@ export async function buildOtaReleaseSnapshot(input: {
         // reviewer; under stay_approved the project chose to keep shipping it.
         if (translation.sourceOutdated && !shipOutdatedApproved) {
           excluded.push({ keyId: key.id, key: key.key, reason: "source_outdated" });
+          continue;
+        }
+        if (!translation.deliverable) {
+          excluded.push({ keyId: key.id, key: key.key, reason: "waiting_for_reviews" });
           continue;
         }
         entries.push({ keyId: key.id, key: key.key, text: translation.text });

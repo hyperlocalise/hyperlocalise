@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { cn } from "@/lib/primitives/cn";
@@ -29,19 +30,20 @@ import { toolMessages } from "./tool.messages";
 
 export type ToolProps = ComponentProps<typeof Collapsible>;
 
-export const Tool = ({ className, defaultOpen = false, ...props }: ToolProps) => (
-  <Collapsible
-    className={cn("group not-prose mb-1 w-full", className)}
-    defaultOpen={defaultOpen}
-    {...props}
-  />
+/**
+ * One call an agent made to a tool. For many calls that only read or search, use
+ * `ExploreToolActivity`.
+ */
+export const Tool = ({ defaultOpen = false, ...props }: ToolProps) => (
+  <Box width="full" paddingBottom="0.5u">
+    <Collapsible defaultOpen={defaultOpen} {...props} />
+  </Box>
 );
 
 export type ToolPart = ToolUIPart | DynamicToolUIPart;
 
 export type ToolHeaderProps = {
   title?: string;
-  className?: string;
   /** Optional muted trailing detail. Overrides auto-derived input/status detail. */
   detail?: string;
   input?: ToolPart["input"];
@@ -117,7 +119,6 @@ function truncateDetail(value: string, max = 64): string {
 }
 
 export const ToolHeader = ({
-  className,
   title,
   type,
   state,
@@ -146,13 +147,7 @@ export const ToolHeader = ({
   const isPending = state === "input-streaming" || state === "input-available";
 
   return (
-    <CollapsibleTrigger
-      className={cn(
-        "flex w-full min-w-0 cursor-pointer items-baseline gap-1.5 py-0.5 text-start text-sm",
-        className,
-      )}
-      {...props}
-    >
+    <CollapsibleTrigger variant="text" width="full" {...props}>
       <Text tagName="span" flexSize="fixed" tone="content" size="inherit">
         {name}
       </Text>
@@ -169,12 +164,11 @@ export const ToolHeader = ({
 
 export type ToolContentProps = ComponentProps<typeof CollapsibleContent>;
 
-export const ToolContent = ({ className, children, ...props }: ToolContentProps) => (
-  <CollapsibleContent
-    className={cn("space-y-3 py-2 text-popover-foreground", className)}
-    {...props}
-  >
-    {children}
+export const ToolContent = ({ children, ...props }: ToolContentProps) => (
+  <CollapsibleContent {...props}>
+    <Box display="flex" flexDirection="column" spacing="1.5u" paddingY="1u" textTone="content">
+      {children}
+    </Box>
   </CollapsibleContent>
 );
 
@@ -204,25 +198,23 @@ function ToolJsonSection({
   label,
   code,
   defaultOpen = false,
-  className,
   onRenderError,
 }: {
   label: ReactNode;
   code: string;
   defaultOpen?: boolean;
-  className?: string;
   onRenderError: (error: unknown) => void;
 }) {
   return (
-    <Collapsible defaultOpen={defaultOpen} className={cn("overflow-hidden", className)}>
-      <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-1.5 py-0.5 text-start">
+    <Collapsible defaultOpen={defaultOpen}>
+      <CollapsibleTrigger variant="text" width="full">
         <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-90" />
-        <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+        <Text tagName="span" size="xsmall" weight="medium" capitalization="label" tone="subtle">
           {label}
-        </span>
+        </Text>
       </CollapsibleTrigger>
-      <CollapsibleContent className="pt-2">
-        <Box borderRadius="standard" background="faint">
+      <CollapsibleContent paddingTop="1u">
+        <Box borderRadius="standard" background="faint" overflow="hidden">
           <AiElementErrorBoundary scope="code-block" resetKeys={[code]} onError={onRenderError}>
             <CodeBlock code={code} language="json" />
           </AiElementErrorBoundary>
@@ -341,14 +333,21 @@ export const ToolOutput = ({
       ) : null}
 
       {errorText ? (
-        <div className="space-y-2">
-          <span className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+        <Rows spacing="1u">
+          <Text tagName="span" size="xsmall" weight="medium" capitalization="label" tone="subtle">
             <FormattedMessage {...toolMessages.error} />
-          </span>
-          <div className="overflow-x-auto rounded-md bg-destructive-muted p-3 text-destructive text-xs">
+          </Text>
+          <Box
+            overflow="scrollX"
+            borderRadius="standard"
+            background="critical"
+            padding="1.5u"
+            textTone="critical"
+            textSize="xsmall"
+          >
             {errorText}
-          </div>
-        </div>
+          </Box>
+        </Rows>
       ) : null}
 
       {serializedOutput ? (
@@ -368,7 +367,7 @@ export const ToolOutput = ({
           textTone="content"
           textSize="xsmall"
         >
-          <div>{output as ReactNode}</div>
+          <Box>{output as ReactNode}</Box>
         </Box>
       ) : null}
     </div>

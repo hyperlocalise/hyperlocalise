@@ -53,12 +53,20 @@ export type RowProps = LayoutProps & {
   pushToEnd?: boolean;
 };
 
+// A stacked Row is one column. Wrapping would let it grow as wide as its widest child.
+const stackedNowrapClassNames = {
+  small: "max-sm:flex-nowrap",
+  medium: "max-md:flex-nowrap",
+  large: "max-lg:flex-nowrap",
+} as const satisfies Record<LayoutBreakpoint, string>;
+
 const widthClassNames = {
   full: "w-full min-w-0 max-w-full",
   content: "w-fit min-w-0 max-w-full",
   auto: undefined,
 } as const;
 
+/** Things side by side, with an even gap. For parts with set widths, use `Columns`. */
 function Row({
   spacing,
   spacingY,
@@ -90,6 +98,7 @@ function Row({
       justifyContentClassNames[alignX ?? align],
       alignItemsClassNames[alignY],
       collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
+      collapseBelow ? stackedNowrapClassNames[collapseBelow] : undefined,
       pushToEnd && "ms-auto",
       layoutTextClassNames(props),
     ),

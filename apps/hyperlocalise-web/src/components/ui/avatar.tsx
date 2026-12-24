@@ -19,6 +19,8 @@ import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/lay
 import { cn } from "@/lib/primitives/cn";
 import { identityTintClass } from "@/lib/primitives/identity-visuals";
 
+import { type SemanticIntent, semanticIntentClasses } from "./semantic-intent";
+
 /** None of the parts take `className` or `style`. When no prop fits, add one here. */
 type SlotProps<T extends React.ElementType> = WithoutStyling<
   Omit<React.ComponentProps<T>, "children">
@@ -37,6 +39,10 @@ const avatarSizeClassNames = {
 
 export type AvatarSize = keyof typeof avatarSizeClassNames;
 
+/**
+ * A person, a team or a project, as a picture or initials. Put the name beside it, or give the image
+ * an `alt`. For an icon in a colored square, use `IconTile`.
+ */
 function Avatar({
   size = "default",
   shape = "circle",
@@ -120,16 +126,27 @@ function AvatarFallback({
   );
 }
 
-/** A small dot or icon in the corner. */
-function AvatarBadge(props: WithoutStyling<React.ComponentProps<"span">>) {
+/**
+ * A small dot or icon in the corner. With an `intent` it is large enough to tell icons apart, for
+ * what the person did: a reply, a string sent back.
+ */
+function AvatarBadge({
+  intent,
+  ...props
+}: WithoutStyling<React.ComponentProps<"span">> & { intent?: SemanticIntent }) {
   return (
     <span
       {...withoutLayoutOverrides(props)}
       data-slot="avatar-badge"
       className={cn(
-        "absolute end-0 bottom-0 z-10 inline-flex size-2 items-center justify-center rounded-full bg-primary-solid text-primary-foreground bg-blend-color ring-2 ring-background select-none [&>svg]:hidden",
-        "group-data-[size=default]/avatar:size-2.5 group-data-[size=default]/avatar:[&>svg]:block group-data-[size=default]/avatar:[&>svg]:size-2",
-        "group-data-[size=lg]/avatar:size-3 group-data-[size=lg]/avatar:[&>svg]:block group-data-[size=lg]/avatar:[&>svg]:size-2",
+        "absolute z-10 inline-flex items-center justify-center rounded-full ring-2 ring-background select-none",
+        intent
+          ? cn("-end-1 -bottom-1 size-4 [&>svg]:size-2.5", semanticIntentClasses(intent, "solid"))
+          : cn(
+              "end-0 bottom-0 size-2 bg-primary-solid text-primary-foreground bg-blend-color [&>svg]:hidden",
+              "group-data-[size=default]/avatar:size-2.5 group-data-[size=default]/avatar:[&>svg]:block group-data-[size=default]/avatar:[&>svg]:size-2",
+              "group-data-[size=lg]/avatar:size-3 group-data-[size=lg]/avatar:[&>svg]:block group-data-[size=lg]/avatar:[&>svg]:size-2",
+            ),
       )}
     />
   );

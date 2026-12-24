@@ -27,6 +27,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/h
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { propertyMenuMessages as messages } from "@/components/ui/property-menu.messages";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 
 /**
@@ -109,7 +110,6 @@ export function PropertyMenu({
   value,
   icon,
   empty = false,
-  children,
   searchPlaceholder,
   shortcut,
   hint,
@@ -122,12 +122,10 @@ export function PropertyMenu({
 }: {
   /** What the field is, said before its value: "Status: Open". */
   name: string;
-  /** The value in words. */
+  /** What the pill says: the value in words, or what to do while it is `empty`. */
   value: string;
   icon?: ReactNode;
   empty?: boolean;
-  /** What the pill shows in place of `value`. */
-  children?: ReactNode;
   /** Names the list, such as "Change status…". */
   searchPlaceholder: string;
   /** The key that opens it. The page runs it, with `useShortcutGroup` and `open`. */
@@ -151,17 +149,8 @@ export function PropertyMenu({
   );
 
   const trigger = (
-    <PopoverTrigger
-      render={
-        <PropertyPill
-          icon={icon}
-          empty={empty}
-          disabled={disabled}
-          aria-label={intl.formatMessage(messages.trigger, { name, value })}
-        />
-      }
-    >
-      {children ?? value}
+    <PopoverTrigger render={<PropertyPill icon={icon} empty={empty} disabled={disabled} />}>
+      <VisuallyHidden>{intl.formatMessage(messages.name, { name })}</VisuallyHidden> {value}
     </PopoverTrigger>
   );
 
@@ -170,7 +159,7 @@ export function PropertyMenu({
       {hint ? (
         <HoverCard disabled={open || disabled}>
           <HoverCardTrigger render={trigger} />
-          <HoverCardContent side="inline-start" align="start" className="w-auto min-w-44 p-3">
+          <HoverCardContent side="inline-start" align="start" width="auto" padding="1.5u">
             {hint}
           </HoverCardContent>
         </HoverCard>

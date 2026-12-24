@@ -81,10 +81,10 @@ function MentionListSkeleton() {
           key={index}
           display="flex"
           alignY="center"
-          spacing="1.25u"
+          spacing="1u"
           borderRadius="medium"
           paddingX="1u"
-          paddingY="0.75u"
+          paddingY="0.5u"
         >
           <Skeleton shape="round" size={6} fixed />
           <Skeleton shape="tile" height={4} grow />
@@ -168,7 +168,9 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
               <AvatarFallback>{initials(item.displayName)}</AvatarFallback>
             </Avatar>
             <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-              <span className="block truncate font-medium leading-5">{item.displayName}</span>
+              <Text tagName="span" display="block" lineClamp={1} size="inherit" weight="medium">
+                {item.displayName}
+              </Text>
               {item.displayName.trim() !== item.email ? (
                 <Text tagName="span" display="block" lineClamp={1} size="xsmall" tone="subtle">
                   {item.email}
@@ -209,7 +211,9 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
             <Text tagName="span" flexSize="fixed" font="mono" size="xsmall" tone="subtle">
               {item.displayKey}
             </Text>
-            <span className="min-w-0 flex-1 truncate leading-5">{item.title}</span>
+            <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+              {item.title}
+            </Text>
           </>
         )}
       </button>
@@ -222,7 +226,7 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
     <ScrollArea overscroll="contain" tabStop={false} frame="popover" maxHeight="large">
       <Box
         ref={listRef}
-        padding="0.75u"
+        padding="1u"
         role="listbox"
         aria-label={labels.name}
         data-markdown-mention-menu=""
@@ -230,32 +234,38 @@ export const MentionList = forwardRef<MentionListHandle, MentionListProps>(funct
         {loading ? (
           <MentionListSkeleton />
         ) : items.length === 0 ? (
-          <p className="px-2.5 py-2 text-sm text-muted-foreground">{labels.empty}</p>
+          <Box tagName="p" paddingX="1.5u" paddingY="1u" textSize="small" textTone="subtle">
+            {labels.empty}
+          </Box>
         ) : (
           <>
             {users.length > 0 ? (
-              <div className="mb-1">
-                <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {labels.users}
-                </p>
+              <Box paddingBottom="0.5u">
+                <Box paddingX="1u" paddingY="0.5u">
+                  <Text size="xxsmall" weight="medium" capitalization="label" tone="subtle">
+                    {labels.users}
+                  </Text>
+                </Box>
                 {users.map((item) => {
                   const index = runningIndex;
                   runningIndex += 1;
                   return renderItem(item, index);
                 })}
-              </div>
+              </Box>
             ) : null}
             {issues.length > 0 ? (
-              <div>
-                <p className="px-2 py-1 text-2xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {labels.issues}
-                </p>
+              <Box>
+                <Box paddingX="1u" paddingY="0.5u">
+                  <Text size="xxsmall" weight="medium" capitalization="label" tone="subtle">
+                    {labels.issues}
+                  </Text>
+                </Box>
                 {issues.map((item) => {
                   const index = runningIndex;
                   runningIndex += 1;
                   return renderItem(item, index);
                 })}
-              </div>
+              </Box>
             ) : null}
           </>
         )}

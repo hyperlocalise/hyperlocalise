@@ -115,7 +115,7 @@ export function ContentEditorExpandableContent({ children }: { children: ReactNo
         ref={clipRef}
         className={cn(
           "relative text-sm leading-relaxed",
-          !isExpanded && "max-h-[5lh] overflow-hidden",
+          !isExpanded && "max-h-[12lh] overflow-hidden",
         )}
       >
         <Box ref={contentRef}>{children}</Box>

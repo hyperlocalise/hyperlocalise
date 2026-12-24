@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -71,7 +72,17 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
   const intl = useIntl();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 lg:px-5">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      flexWrap="wrap"
+      alignX="spaceBetween"
+      alignY="center"
+      spacing="1.5u"
+      border="bottom"
+      paddingX={{ base: "2u", large: "2u" }}
+      paddingY="1.5u"
+    >
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         <Text tagName="span" font="mono" size="xsmall" tone="subtle" numeric="tabular">
           <FormattedMessage
@@ -129,7 +140,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
               />
             }
           >
-            <ArrowLeftIcon className="size-4" />
+            <ArrowLeftIcon className="size-4 rtl:rotate-180" />
             <ContentEditorShortcutHint shortcut="previous" placement="below" />
           </TooltipTrigger>
           <TooltipContent>
@@ -151,7 +162,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
               />
             }
           >
-            <ArrowRightIcon className="size-4" />
+            <ArrowRightIcon className="size-4 rtl:rotate-180" />
             <ContentEditorShortcutHint shortcut="next" placement="below" />
           </TooltipTrigger>
           <TooltipContent>
@@ -161,6 +172,6 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
           </TooltipContent>
         </Tooltip>
       </Row>
-    </div>
+    </Box>
   );
 });

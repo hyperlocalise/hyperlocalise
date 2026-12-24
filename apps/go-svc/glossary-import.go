@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/xml"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -19,7 +20,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/glossaryexport"
-	"github.com/jackc/pgx/v5"
 	"golang.org/x/text/language"
 )
 
@@ -103,12 +103,15 @@ func (api *glossaryAPI) getGlossaryImportBackupHandler(r *http.Request, actor gl
 	if !validGlossaryID(reportID) {
 		return nil, 0, missingGlossary()
 	}
+	if g.readLocales != nil {
+		return nil, 0, glossaryLanguagesLimited()
+	}
 	if api.objects == nil {
 		return nil, 0, glossaryFailure(503, "object_storage_unavailable", "Glossary object storage is unavailable")
 	}
 	var location, key, filename, contentType string
 	err := api.pool.QueryRow(r.Context(), `select coalesce(backup_object_location,''), coalesce(backup_object_key,''), coalesce(source_filename,''), 'application/xml; charset=utf-8' from glossary_import_runs where id=$1 and glossary_id=$2 and organization_id=$3 and operation='import' and status='completed'`, reportID, g.ID, actor.organizationID).Scan(&location, &key, &filename, &contentType)
-	if errorsIsNoRows(err) {
+	if isNoRows(err) {
 		return nil, 0, missingGlossary()
 	}
 	if err != nil {
@@ -162,14 +165,20 @@ func (api *glossaryAPI) getGlossaryImportReport(ctx context.Context, actor gloss
 	err := api.pool.QueryRow(ctx, `select id, organization_id, glossary_id, operation, created_by_user_id, format, mode, status, source_filename, source_sha256, options, source_totals, counts, backup_file_id, source_object_location, source_object_key, result_object_location, result_object_key, result_filename, result_content_type, backup_object_location, backup_object_key, error_code, error_message, created_at, completed_at, preview, (select c.id from glossary_import_runs c where c.id=r.committed_run_id and c.status<>'failed') from glossary_import_runs r where id=$1 and glossary_id=$2 and organization_id=$3`, reportID, g.ID, actor.organizationID).Scan(
 		&id, &orgID, &glossaryID, &operation, &createdBy, &format, &mode, &status, &sourceFilename, &sourceSha, &options, &sourceTotals, &counts, &backupFileID, &sourceObjectLocation, &sourceObjectKey, &resultObjectLocation, &resultObjectKey, &resultFilename, &resultContentType, &backupObjectLocation, &backupObjectKey, &errorCode, &errorMessage, &createdAt, &completedAt, &preview, &committedRunID,
 	)
-	if errorsIsNoRows(err) {
+	if isNoRows(err) {
 		return nil, 0, missingGlossary()
 	}
 	if err != nil {
 		return nil, 0, err
 	}
 	entries := []map[string]any{}
-	rows, err := api.pool.Query(ctx, `select id, severity, code, message, source_row, concept_id, term_id, field, created_at from glossary_import_report_entries where run_id=$1 order by created_at, id`, reportID)
+	// The preview and the messages quote terms in any language, and so can the error of a file
+	// that could not be read. The error code stays.
+	limited := g.readLocales != nil
+	if limited {
+		errorMessage = nil
+	}
+	rows, err := api.pool.Query(ctx, `select id, severity, code, message, source_row, concept_id, term_id, field, created_at from glossary_import_report_entries where run_id=$1 and not $2::boolean order by created_at, id`, reportID, limited)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -202,20 +211,16 @@ func (api *glossaryAPI) getGlossaryImportReport(ctx context.Context, actor gloss
 		"sourceSha256": sourceSha, "options": jsonObjectOrEmpty(options), "sourceTotals": jsonObjectOrEmpty(sourceTotals),
 		"counts": jsonObjectOrEmpty(counts), "backupFileId": backupFileID,
 		"resultFilename": resultFilename, "resultContentType": resultContentType,
-		"resultReady": resultObjectKey != nil && *resultObjectKey != "",
-		"backupReady": backupObjectKey != nil && *backupObjectKey != "",
+		"resultReady": !limited && resultObjectKey != nil && *resultObjectKey != "",
+		"backupReady": !limited && backupObjectKey != nil && *backupObjectKey != "",
 		"errorCode":   errorCode, "errorMessage": errorMessage,
 		"createdAt": formatGlossaryTime(createdAt), "completedAt": formatGlossaryTimePtr(completedAt),
 		"committedRunId": committedRunID,
 	}
-	if len(preview) > 0 {
+	if len(preview) > 0 && !limited {
 		report["preview"] = json.RawMessage(preview)
 	}
 	return map[string]any{"report": report, "entries": entries}, 200, nil
-}
-
-func errorsIsNoRows(err error) bool {
-	return err != nil && (err == pgx.ErrNoRows || strings.Contains(err.Error(), "no rows"))
 }
 
 func jsonObjectOrEmpty(raw []byte) json.RawMessage {
@@ -908,7 +913,7 @@ func parseGlossaryTBX(content string) ([]glossaryImportConcept, []glossaryImport
 	concepts := make([]glossaryImportConcept, 0, strings.Count(content, "<conceptEntry")+strings.Count(content, "<termEntry"))
 	for {
 		tok, err := decoder.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
@@ -1159,7 +1164,7 @@ func (api *glossaryAPI) applyGlossaryImport(ctx context.Context, actor glossaryA
 		return nil, nil, nil, "", err
 	}
 	// The import is saved, so failing to read it back leaves concepts out of the response only.
-	applied, err := api.importedConcepts(ctx, g, w.appliedIDs)
+	applied, err := importedConcepts(ctx, api.pool, g, w.appliedIDs)
 	if err != nil {
 		slog.ErrorContext(ctx, "glossary_import_read_back_failed", "glossary_id", g.ID, "error", err)
 	}

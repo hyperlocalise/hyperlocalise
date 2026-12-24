@@ -78,7 +78,7 @@ export function AiEngineCurrentSetupPanel({
       border="standard"
       borderRadius="medium"
       background="surface"
-      paddingX="2.5u"
+      paddingX="2u"
       paddingY="2u"
       textTone="content"
     >

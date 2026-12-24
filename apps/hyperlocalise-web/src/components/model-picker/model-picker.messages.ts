@@ -24,11 +24,6 @@ export const modelMessages = defineMessages({
     id: "aL9eFS4Wk2",
     description: "AI engine and job model selection · intro",
   },
-  preferences: {
-    defaultMessage: "Model preferences",
-    id: "iklQOdhalO",
-    description: "AI engine and job model selection · preferences",
-  },
   translation: {
     defaultMessage: "Translation",
     id: "VIvFrF9Lfj",
@@ -74,12 +69,6 @@ export const modelMessages = defineMessages({
     id: "f8FCmT5iX4",
     description: "AI engine and job model selection · providers",
   },
-  providersHint: {
-    defaultMessage:
-      "Managed models use workspace credits. Connect a key to pay a provider directly.",
-    id: "XN4eadcqdt",
-    description: "AI engine and job model selection · providersHint",
-  },
   connected: {
     defaultMessage: "Connected",
     id: "lP6TpBI/L0",
@@ -99,21 +88,6 @@ export const modelMessages = defineMessages({
     defaultMessage: "Connect",
     id: "zaUczcYljb",
     description: "AI engine and job model selection · connect",
-  },
-  connectProvider: {
-    defaultMessage: "Connect a provider",
-    id: "3kNXLuRP7y",
-    description: "AI engine and job model selection · connectProvider",
-  },
-  yourKey: {
-    defaultMessage: "Your key",
-    id: "0qjlc64U+J",
-    description: "AI engine and job model selection · yourKey",
-  },
-  managed: {
-    defaultMessage: "Managed",
-    id: "HYQSWqh0Qt",
-    description: "AI engine and job model selection · managed",
   },
   managedHeading: {
     defaultMessage: "Managed · Workspace credits",
@@ -154,16 +128,6 @@ export const modelMessages = defineMessages({
     defaultMessage: "Hide models",
     id: "pwQ6lf9z/S",
     description: "AI engine and job model selection · hide",
-  },
-  search: {
-    defaultMessage: "Search models…",
-    id: "dqLim2j3Z2",
-    description: "AI engine and job model selection · search",
-  },
-  empty: {
-    defaultMessage: "No models found",
-    id: "TiuGC2PCvj",
-    description: "AI engine and job model selection · empty",
   },
   inherit: {
     defaultMessage: "Use translation default",
@@ -206,8 +170,8 @@ export const modelMessages = defineMessages({
     description: "AI engine and job model selection · loadFailed",
   },
   retry: {
-    defaultMessage: "Retry",
-    id: "BJWa6yp7s5",
+    defaultMessage: "Try again",
+    id: "cQ2cUbVRbZ",
     description: "AI engine and job model selection · retry",
   },
   saveFailed: {
@@ -220,119 +184,6 @@ export const modelMessages = defineMessages({
     id: "whBaV3U/o8",
     description: "AI engine and job model selection · saved",
   },
-  chooseProvider: {
-    defaultMessage: "Choose a provider",
-    id: "/pDSTeBwbN",
-    description: "AI engine and job model selection · chooseProvider",
-  },
-  connectTitle: {
-    defaultMessage: "Connect {provider}",
-    id: "AUyHTkL4GY",
-    description: "AI engine and job model selection · connectTitle",
-  },
-  manageTitle: {
-    defaultMessage: "Manage {provider}",
-    id: "rVd96ktzJM",
-    description: "AI engine and job model selection · manageTitle",
-  },
-  connectedTitle: {
-    defaultMessage: "{provider} connected",
-    id: "LGxftbfqop",
-    description: "AI engine and job model selection · connectedTitle",
-  },
-  keyInfo: {
-    defaultMessage:
-      "{provider} bills you directly for models using this key. Connecting it keeps your current defaults.",
-    id: "CZuhyJk2oa",
-    description: "AI engine and job model selection · keyInfo",
-  },
-  apiKey: {
-    defaultMessage: "API key",
-    id: "LvKgRG97mS",
-    description: "AI engine and job model selection · apiKey",
-  },
-  placeholder: {
-    defaultMessage: "Enter your {provider} API key",
-    id: "10dJeFjlhS",
-    description: "AI engine and job model selection · placeholder",
-  },
-  showKey: {
-    defaultMessage: "Show API key",
-    id: "HXDlcFikiq",
-    description: "AI engine and job model selection · showKey",
-  },
-  hideKey: {
-    defaultMessage: "Hide API key",
-    id: "g2w6pvtwdi",
-    description: "AI engine and job model selection · hideKey",
-  },
-  validate: {
-    defaultMessage: "Validate and connect",
-    id: "Am23/r3cMB",
-    description: "AI engine and job model selection · validate",
-  },
-  validating: {
-    defaultMessage: "Validating…",
-    id: "usSTnl+/9q",
-    description: "AI engine and job model selection · validating",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "ejvMTCGYY7",
-    description: "AI engine and job model selection · cancel",
-  },
-  replace: {
-    defaultMessage: "Replace key",
-    id: "xurAbR8jI0",
-    description: "AI engine and job model selection · replace",
-  },
-  remove: {
-    defaultMessage: "Disconnect",
-    id: "iz316RcnXu",
-    description: "AI engine and job model selection · remove",
-  },
-  removeTitle: {
-    defaultMessage: "Disconnect {provider}?",
-    id: "Asa7VbnLYc",
-    description: "AI engine and job model selection · removeTitle",
-  },
-  removeInfo: {
-    defaultMessage: "Jobs and automations using this key will fail until you reconnect it.",
-    id: "it3zqfwk1E",
-    description: "AI engine and job model selection · removeInfo",
-  },
-  blocked: {
-    defaultMessage: "Used by {tasks}. Change those defaults before disconnecting.",
-    id: "43vouSJ4/x",
-    description: "AI engine and job model selection · blocked",
-  },
-  keyError: {
-    defaultMessage:
-      "Couldn’t validate this key. Check the key and its model access, then try again.",
-    id: "Dv/+0btHzg",
-    description: "AI engine and job model selection · keyError",
-  },
-  deleteFailed: {
-    defaultMessage: "Couldn’t disconnect this provider. Check your model defaults and try again.",
-    id: "AC/yqcGUZz",
-    description: "AI engine and job model selection · deleteFailed",
-  },
-  done: {
-    defaultMessage: "Done",
-    id: "FoNNjU1LLc",
-    description: "AI engine and job model selection · done",
-  },
-  choose: {
-    defaultMessage: "Choose model",
-    id: "GdJx201KAP",
-    description: "AI engine and job model selection · choose",
-  },
-  success: {
-    defaultMessage:
-      "Select your key in the model picker to use it. Your workspace defaults are unchanged.",
-    id: "t2sfIOY2Zy",
-    description: "AI engine and job model selection · success",
-  },
   missing: {
     defaultMessage: "This key is no longer connected. Choose another model.",
     id: "bUV+Nnz1nV",
@@ -342,11 +193,6 @@ export const modelMessages = defineMessages({
     defaultMessage: "You do not have permission to manage AI providers in this workspace.",
     id: "9K0GPXNq96",
     description: "AI engine and job model selection · noAccess",
-  },
-  validationHint: {
-    defaultMessage: "Use a key with access to {model} for validation.",
-    id: "zjAvsoeLQR",
-    description: "AI engine and job model selection · validationHint",
   },
   unavailable: {
     defaultMessage: "Model selection is unavailable. This job will use the translation default.",
@@ -365,6 +211,27 @@ export const modelMessages = defineMessages({
     id: "L08TRGNa21",
     description:
       "Shown beside the model picker when Lara, a machine translation engine, is chosen: how it is charged and what it ignores",
+  },
+  ownEngineLimits: {
+    defaultMessage:
+      "{engine} bills your account directly. It doesn’t use guidelines, custom instructions, glossary terms or screenshots.",
+    id: "JYS/ZwfCEr",
+    description:
+      "Shown beside the model picker when a machine translation engine on the workspace's own API key is chosen: who charges for it and what it ignores. {engine} is DeepL or Google Translate",
+  },
+  deeplKeyHelp: {
+    defaultMessage:
+      "Use the key of a DeepL API plan, Free or Pro. A DeepL Translator subscription has no API key.",
+    id: "d+iKv6f98m",
+    description:
+      "Under the field for a DeepL API key. DeepL API Free, DeepL API Pro and DeepL Translator are products of DeepL",
+  },
+  googleTranslateKeyHelp: {
+    defaultMessage:
+      "Use a Google Cloud API key from a project where the Cloud Translation API is enabled.",
+    id: "tun5FveRHi",
+    description:
+      "Under the field for a Google Translate API key. Cloud Translation API is the name of a Google Cloud service",
   },
   laraEditorSuggestions: {
     defaultMessage:
@@ -453,10 +320,5 @@ export const modelMessages = defineMessages({
     id: "ILGNTCRooa",
     description:
       "Shown when working out the price of a Lara translation failed, before a Retry button",
-  },
-  close: {
-    defaultMessage: "Close",
-    id: "9M4be9lRB5",
-    description: "AI engine and job model selection · close",
   },
 });

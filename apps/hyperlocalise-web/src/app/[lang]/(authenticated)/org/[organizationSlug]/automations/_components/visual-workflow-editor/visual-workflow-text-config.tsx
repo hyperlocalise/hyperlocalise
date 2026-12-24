@@ -171,7 +171,7 @@ export function TextTemplateConfig({
   const intl = useIntl();
   return (
     <Box display="grid" spacing="1.5u">
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor="vw-text-template">
           <FormattedMessage {...messages.textTemplateValue} />
         </Label>
@@ -181,7 +181,7 @@ export function TextTemplateConfig({
           placeholder={intl.formatMessage(messages.templatePlaceholder, { token: "{{name}}" })}
           onChange={(event) => onChange({ ...config, template: event.target.value })}
         />
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.textTemplateHint} />
         </Text>
       </Box>
@@ -339,7 +339,7 @@ export function ConcatenateConfig({
     });
   return (
     <Box display="grid" spacing="1.5u">
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor="vw-concatenate-separator">
           <FormattedMessage {...messages.concatenateSeparator} />
         </Label>

@@ -17,6 +17,7 @@ import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 describe("emulator auth", () => {
   useE2eBrowser();
 
+  // @journey people.signin
   it("signs in through AuthKit and opens the organization dashboard", async () => {
     const page = getE2ePage();
     // The one flow that must go through the login form: every other flow sets the session cookie.

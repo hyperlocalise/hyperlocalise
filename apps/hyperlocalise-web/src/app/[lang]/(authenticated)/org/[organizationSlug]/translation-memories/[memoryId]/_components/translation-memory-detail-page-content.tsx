@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
   ClockIcon,
+  ColumnsIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
   FolderSimpleIcon,
@@ -34,6 +35,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { MemoryProjectRecord } from "@/api/routes/memory/memory.schema";
+import { MemoryPenaltySelect } from "@/components/translation-memory/memory-penalty-select";
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
 import type { MemoryAttachmentRole } from "@/lib/go-svc/go-svc-client.types";
@@ -266,11 +268,12 @@ const TranslationMemoryDetailPageContentView = observer(
       onError: (error) => toast.error(error.message),
     });
 
-    const setProjectRole = useMutation({
+    const updateProjectAttachment = useMutation({
       mutationFn: async (input: {
         projectId: string;
         role?: MemoryAttachmentRole;
         autoPromote?: boolean;
+        matchPenalty?: number;
       }) => {
         try {
           return await goSvcClient.memory.projects.attach(organizationSlug, memoryId, input);
@@ -331,6 +334,7 @@ const TranslationMemoryDetailPageContentView = observer(
     const memory = memoryQuery.data;
     const isLiveProviderMemory = Boolean(parseLiveProviderMemoryId(memoryId));
     const canEdit = memory?.capabilities?.edit.allowed ?? false;
+    const alignHref = `/org/${organizationSlug}/translation-memories/${memoryId}/align`;
     const canReview = memory?.capabilities?.review.allowed ?? false;
     const canManageMemoryEntries = canEdit || canReview;
     const canDeleteMemory = memory?.capabilities?.delete.allowed ?? false;
@@ -345,16 +349,20 @@ const TranslationMemoryDetailPageContentView = observer(
 
     if (memoryQuery.isLoading) {
       return (
-        <TypographyP className="py-8" size="small" tone="subtle">
-          <FormattedMessage {...messages.loading} />
-        </TypographyP>
+        <Box paddingY="4u">
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.loading} />
+          </TypographyP>
+        </Box>
       );
     }
     if (!memory) {
       return (
-        <TypographyP className="py-8" size="small" tone="subtle">
-          <FormattedMessage {...messages.notFound} />
-        </TypographyP>
+        <Box paddingY="4u">
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.notFound} />
+          </TypographyP>
+        </Box>
       );
     }
 
@@ -404,7 +412,7 @@ const TranslationMemoryDetailPageContentView = observer(
                       <TypographyP size="small" weight="medium">
                         <FormattedMessage {...messages.languagesTitle} />
                       </TypographyP>
-                      <List direction="row" spacing="0.75u">
+                      <List direction="row" spacing="1u">
                         {memory.localeCoverage.map((locale) => (
                           <Box tagName="li" key={locale}>
                             <Tooltip>
@@ -463,10 +471,16 @@ const TranslationMemoryDetailPageContentView = observer(
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" minWidth="xs">
                     {canEdit ? (
-                      <DropdownMenuItem onClick={() => importActionRef.current?.()}>
-                        <UploadSimpleIcon className="size-4" />
-                        <FormattedMessage {...messages.importAction} />
-                      </DropdownMenuItem>
+                      <>
+                        <DropdownMenuItem onClick={() => importActionRef.current?.()}>
+                          <UploadSimpleIcon className="size-4" />
+                          <FormattedMessage {...messages.importAction} />
+                        </DropdownMenuItem>
+                        <DropdownMenuItem render={<OrgNavLink href={alignHref} />}>
+                          <ColumnsIcon className="size-4" />
+                          <FormattedMessage {...messages.alignAction} />
+                        </DropdownMenuItem>
+                      </>
                     ) : null}
                     <DropdownMenuItem onClick={() => exportActionRef.current?.()}>
                       <DownloadSimpleIcon className="size-4" />
@@ -561,6 +575,10 @@ const TranslationMemoryDetailPageContentView = observer(
                 >
                   <UploadSimpleIcon className="size-4" />
                   <FormattedMessage {...messages.importTmxAction} />
+                </Button>
+                <Button size="sm" variant="outline" render={<OrgNavLink href={alignHref} />}>
+                  <ColumnsIcon className="size-4" />
+                  <FormattedMessage {...messages.alignAction} />
                 </Button>
               </>
             ) : null
@@ -717,18 +735,34 @@ const TranslationMemoryDetailPageContentView = observer(
                     {project.projectName}
                   </OrgNavLink>
                   <Row spacing="1.5u" alignY="center" width="auto">
+                    {canEdit && memory.source === "native" ? (
+                      <MemoryPenaltySelect
+                        id={`memory-project-penalty-${project.projectId}`}
+                        penalty={project.matchPenalty}
+                        disabled={updateProjectAttachment.isPending}
+                        onPenaltyChange={(matchPenalty) =>
+                          updateProjectAttachment.mutate({
+                            projectId: project.projectId,
+                            matchPenalty,
+                          })
+                        }
+                      />
+                    ) : null}
                     {canEdit ? (
                       <MemoryRoleSelect
                         id={`memory-project-role-${project.projectId}`}
                         role={project.role}
                         autoPromote={project.autoPromote}
-                        disabled={setProjectRole.isPending}
+                        disabled={updateProjectAttachment.isPending}
                         masterDisabled={memory.source !== "native" || memory.status !== "active"}
                         onRoleChange={(role) =>
-                          setProjectRole.mutate({ projectId: project.projectId, role })
+                          updateProjectAttachment.mutate({ projectId: project.projectId, role })
                         }
                         onAutoPromoteChange={(autoPromote) =>
-                          setProjectRole.mutate({ projectId: project.projectId, autoPromote })
+                          updateProjectAttachment.mutate({
+                            projectId: project.projectId,
+                            autoPromote,
+                          })
                         }
                       />
                     ) : (

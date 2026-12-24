@@ -32,6 +32,7 @@ const UI_TIMEOUT = 30_000;
 describe("Pipes connection", () => {
   useE2eBrowser();
 
+  // @journey connect.hubspot
   it("connects HubSpot in the sign-in window, and disconnects it", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);

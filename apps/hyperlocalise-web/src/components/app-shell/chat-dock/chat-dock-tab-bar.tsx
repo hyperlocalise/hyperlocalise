@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { FooterLabel } from "@/components/app-shell/footer-label";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -107,7 +108,9 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
           onClick={onNewTab}
         >
           <ChatCircleIcon data-icon="inline-start" />
-          <FormattedMessage {...chatDockMessages.newChat} />
+          <FooterLabel hideBelow="small">
+            <FormattedMessage {...chatDockMessages.newChat} />
+          </FooterLabel>
         </Button>
       </AiFeatureAction>
     </div>

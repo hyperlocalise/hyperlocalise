@@ -36,6 +36,13 @@ export const contentEditorStaleFileNoticeMessages = defineMessages({
     description:
       "Toast when an uploaded translated file was refused because a newer version was saved",
   },
+  imageEditRefused: {
+    defaultMessage:
+      "This image changed while you were editing it, so your edit was not saved. Check the new version, then edit again.",
+    id: "bV9vPQSozH",
+    description:
+      "Error on a translated image when an AI edit was refused because a newer image was saved",
+  },
   downloadTheirs: {
     defaultMessage: "Download theirs",
     id: "2CuXxy/zzE",

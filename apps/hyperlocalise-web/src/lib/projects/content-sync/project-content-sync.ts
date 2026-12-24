@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, desc, eq, lt, lte, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, lt, lte, ne, notExists, sql } from "drizzle-orm";
 
 import {
   contentSyncFingerprintFromConfig,
@@ -28,6 +28,7 @@ import type {
 } from "@/lib/database/schema/project-content-sync";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import type { ProjectContentSyncQueue } from "@/lib/workflow/types";
 
 const logger = createLogger("project-content-sync");
@@ -260,10 +261,31 @@ async function hasRunningContentSyncRun(tx: DatabaseTransaction, syncId: string)
   return Boolean(active);
 }
 
+async function setPushWaiting(
+  executor: DatabaseTransaction | typeof db,
+  syncId: string,
+  pushWaitingAt: Date | null,
+) {
+  await executor
+    .update(schema.projectContentSyncs)
+    // Not a change of the settings, so updatedAt stays as it is.
+    .set({ pushWaitingAt, updatedAt: sql`${schema.projectContentSyncs.updatedAt}` })
+    .where(eq(schema.projectContentSyncs.id, syncId));
+}
+
+/** Whether a push to its repository starts this sync. Only Bitbucket has it. */
+export function contentSyncRunsOnPush(config: ContentSyncConfig | null): boolean {
+  return config?.provider === "bitbucket" && config.syncOnPush === true;
+}
+
 /**
  * Claims the sync's one active run. The advisory lock lasts only for this transaction, so
  * two claims cannot both see no running row; the `running` row then holds the sync until it
  * finishes or goes stale.
+ *
+ * A push that finds a run going waits for it: that run may have read the branch before the push,
+ * so `startWaitingProjectContentSyncRun` starts another once it ends. A run that starts now reads
+ * everything pushed so far, so it leaves nothing waiting.
  */
 export async function claimProjectContentSyncRun(input: {
   sync: Pick<ProjectContentSyncRow, "id" | "organizationId" | "projectId">;
@@ -276,8 +298,12 @@ export async function claimProjectContentSyncRun(input: {
     await lockContentSyncRuns(tx, input.sync.id);
     await failStaleContentSyncRuns({ executor: tx, syncId: input.sync.id, now });
     if (await hasRunningContentSyncRun(tx, input.sync.id)) {
+      if (input.trigger === "push") {
+        await setPushWaiting(tx, input.sync.id, now);
+      }
       return err({ code: "content_sync_in_progress" as const });
     }
+    await setPushWaiting(tx, input.sync.id, null);
 
     const [run] = await tx
       .insert(schema.projectContentSyncRuns)
@@ -456,13 +482,22 @@ export async function executeProjectContentSyncRun(input: {
   }
 }
 
-/** Claims a run and hands it to the queue. Shared by Sync now and the timed job. */
+/** Claims a run and hands it to the queue. Shared by Sync now, a push and the timed job. */
 export async function startProjectContentSyncRun(input: {
   sync: Pick<ProjectContentSyncRow, "id" | "organizationId" | "projectId">;
   trigger: ProjectContentSyncRunTrigger;
   userId: string | null;
   queue: ProjectContentSyncQueue;
-}): Promise<Result<ProjectContentSyncRunRow, { code: "content_sync_in_progress" }>> {
+}): Promise<
+  Result<
+    ProjectContentSyncRunRow,
+    { code: "content_sync_in_progress" | typeof PROJECT_ARCHIVED_ERROR.code }
+  >
+> {
+  // A sync uploads source files, which an archived project refuses.
+  if (await projectIsArchived(input.sync.projectId)) {
+    return err({ code: PROJECT_ARCHIVED_ERROR.code });
+  }
   const claimed = await claimProjectContentSyncRun(input);
   if (isErr(claimed)) {
     return claimed;
@@ -481,6 +516,10 @@ export async function startProjectContentSyncRun(input: {
         error: { code: "content_sync_enqueue_failed", message: "The sync could not be started." },
       },
     });
+    if (input.trigger === "push") {
+      // Claiming the run cleared the push, so keep it for the timed job.
+      await setPushWaiting(db, input.sync.id, new Date());
+    }
     throw error;
   }
 
@@ -489,6 +528,64 @@ export async function startProjectContentSyncRun(input: {
     "project content sync run queued",
   );
   return claimed;
+}
+
+/**
+ * Starts the run that a push asked for while another run was going. Called when a run ends. It
+ * reads under the lock that a push takes, so a push either is seen here or finds no run going and
+ * starts its own.
+ */
+export async function startWaitingProjectContentSyncRun(input: {
+  organizationId: string;
+  runId: string;
+  queue: ProjectContentSyncQueue;
+}): Promise<void> {
+  const [ended] = await db
+    .select({ syncId: schema.projectContentSyncRuns.syncId })
+    .from(schema.projectContentSyncRuns)
+    .where(
+      and(
+        eq(schema.projectContentSyncRuns.organizationId, input.organizationId),
+        eq(schema.projectContentSyncRuns.id, input.runId),
+      ),
+    )
+    .limit(1);
+  if (!ended) {
+    return;
+  }
+  const sync = await db.transaction(async (tx) => {
+    await lockContentSyncRuns(tx, ended.syncId);
+    const [row] = await tx
+      .select()
+      .from(schema.projectContentSyncs)
+      .where(eq(schema.projectContentSyncs.id, ended.syncId))
+      .limit(1);
+    return row ?? null;
+  });
+  if (sync?.pushWaitingAt) {
+    await startRunForWaitingPush({ sync, queue: input.queue });
+  }
+}
+
+async function startRunForWaitingPush(input: {
+  sync: ProjectContentSyncRow;
+  queue: ProjectContentSyncQueue;
+}): Promise<boolean> {
+  // Sync on push may have been turned off since the push.
+  if (!contentSyncRunsOnPush(normalizeContentSyncConfig(input.sync.syncConfig))) {
+    await setPushWaiting(db, input.sync.id, null);
+    return false;
+  }
+  const started = await startProjectContentSyncRun({
+    sync: input.sync,
+    trigger: "push",
+    userId: null,
+    queue: input.queue,
+  });
+  if (isErr(started) && started.error.code === PROJECT_ARCHIVED_ERROR.code) {
+    await setPushWaiting(db, input.sync.id, null);
+  }
+  return !isErr(started);
 }
 
 export async function runDueProjectContentSyncs(input: {
@@ -557,5 +654,44 @@ export async function runDueProjectContentSyncs(input: {
     }
   }
 
-  return { due: due.length, started, skipped, failed };
+  // Pushes whose run did not start when the one before it ended, such as after a run that died.
+  // Read after the due syncs, because a run that started above has covered its push.
+  const waiting = await db
+    .select()
+    .from(schema.projectContentSyncs)
+    .where(
+      and(
+        isNotNull(schema.projectContentSyncs.pushWaitingAt),
+        notExists(
+          db
+            .select({ id: schema.projectContentSyncRuns.id })
+            .from(schema.projectContentSyncRuns)
+            .where(
+              and(
+                eq(schema.projectContentSyncRuns.syncId, schema.projectContentSyncs.id),
+                eq(schema.projectContentSyncRuns.status, "running"),
+              ),
+            ),
+        ),
+      ),
+    )
+    .orderBy(asc(schema.projectContentSyncs.pushWaitingAt))
+    .limit(input.limit);
+  for (const sync of waiting) {
+    try {
+      if (await startRunForWaitingPush({ sync, queue: input.queue })) {
+        started += 1;
+      } else {
+        skipped += 1;
+      }
+    } catch (error) {
+      failed += 1;
+      logger.error(
+        { syncId: sync.id, err: serializeErrorForLog(error) },
+        "project content sync for a waiting push could not start",
+      );
+    }
+  }
+
+  return { due: due.length + waiting.length, started, skipped, failed };
 }

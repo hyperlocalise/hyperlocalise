@@ -12,8 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
+import { FormattedMessage } from "react-intl";
 
 import { ContentEditorPageBody } from "@/components/content-editor/files/content-editor-files-sidebar";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
@@ -24,6 +26,7 @@ import { ContentEditorLayoutPane } from "@/components/content-editor/workspace/v
 import { cn } from "@/lib/primitives/cn";
 
 import { ContentEditorPageHeader } from "./content-editor-page-header";
+import { contentEditorPageHeaderMessages as messages } from "./content-editor-page-header.messages";
 
 export type ContentEditorPageActions = {
   onSelectFile: (sourcePath: string) => void;
@@ -63,9 +66,18 @@ export const ContentEditorPageShell = observer(function ContentEditorPageShell({
     <main
       className={cn(
         "-mx-4 -my-5 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background sm:-mx-6 lg:-mx-8",
+        // At a zoom of 200% the headers fill the window: the page scrolls, so the text keeps room.
+        "max-lg:min-h-136",
         className,
       )}
     >
+      <PageHeaderTitle visibility="shell">
+        {page.allFiles || !page.selectedSourcePath ? (
+          <FormattedMessage {...messages.backToFiles} />
+        ) : (
+          page.selectedSourcePath
+        )}
+      </PageHeaderTitle>
       <ContentEditorPageHeader
         backHref={backHref}
         actions={actions}

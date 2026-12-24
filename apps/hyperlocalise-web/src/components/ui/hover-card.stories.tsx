@@ -15,34 +15,69 @@ import { expect, fireEvent, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "./button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
+import { Rows } from "./layout/rows";
+import { Text } from "./typography";
 
 const meta = {
   title: "UI/Hover Card",
   component: HoverCard,
+  subcomponents: { HoverCardContent },
+  tags: ["autodocs"],
+  args: { openDelay: 300, closeDelay: 200, disabled: false },
+  argTypes: {
+    open: { control: false },
+    defaultOpen: { control: false },
+    container: { control: false },
+    children: { control: false },
+  },
 } satisfies Meta<typeof HoverCard>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <HoverCard open>
+/** More about a person, team or file, for people who point at its name. */
+export const Default: Story = {
+  render: (args) => (
+    <HoverCard {...args}>
       <HoverCardTrigger render={<Button variant="link" />}>@localization-team</HoverCardTrigger>
       <HoverCardContent>
-        <div className="font-medium">Localization team</div>
-        <p className="mt-1 text-muted-foreground">
-          Owns glossary updates, reviewer assignment, and provider sync settings.
-        </p>
+        <Rows spacing="0.5u">
+          <Text size="small" weight="medium">
+            Localization team
+          </Text>
+          <Text size="small" tone="subtle">
+            Owns glossary updates, reviewer assignment, and provider sync settings.
+          </Text>
+        </Rows>
       </HoverCardContent>
     </HoverCard>
   ),
-  play: async () => {
+  play: async ({ canvas }) => {
+    await userEvent.hover(canvas.getByRole("button", { name: "@localization-team" }));
     const text = await screen.findByText("Localization team");
     await waitFor(() => expect(text).toBeVisible());
   },
 };
 
+/** `width="auto"` with a smaller `padding` is for a line or two. */
+export const Small: Story = {
+  render: (args) => (
+    <HoverCard {...args} openDelay={0}>
+      <HoverCardTrigger render={<Button variant="link" />}>Priority</HoverCardTrigger>
+      <HoverCardContent width="auto" padding="1.5u">
+        Change priority
+      </HoverCardContent>
+    </HoverCard>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.hover(canvas.getByRole("button", { name: "Priority" }));
+    const text = await screen.findByText("Change priority");
+    await waitFor(() => expect(text).toBeVisible());
+  },
+};
+
 export const OpensOnHoverAndFocus: Story = {
+  tags: ["!autodocs"],
   render: () => (
     <HoverCard openDelay={0} closeDelay={0}>
       <HoverCardTrigger href="#team">@localization-team</HoverCardTrigger>

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { Badge } from "@/components/ui/badge";
 import { IconTile } from "@/components/ui/icon-tile";
 import { engineNote } from "@/components/model-picker/engine-note";
@@ -29,15 +30,21 @@ import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { ModelPicker, useModelSettings } from "@/components/model-picker/model-picker";
-import { ProviderDialog, visibleProviders } from "@/components/model-picker/provider-dialog";
-import { ProviderLogo } from "@/components/model-picker/provider-logo";
+import { useModelSettings } from "@/components/model-picker/use-model-settings";
+import { WorkspaceModelPicker } from "@/components/model-picker/workspace-model-picker";
+import {
+  engineProviders,
+  visibleProviders,
+  WorkspaceProviderDialog,
+  type KeyProvider,
+} from "@/components/model-picker/workspace-provider-dialog";
+import { providerDialogMessages } from "@/packages/choosing-models/provider-dialog.messages";
+import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
 import { modelMessages as m } from "@/components/model-picker/model-picker.messages";
 import { apiClient } from "@/lib/api-client-instance";
-import type { LlmProvider } from "@/lib/database/types";
-import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/catalog";
 import {
   capabilities,
+  choiceProviderLabel,
   isMachineTranslationChoice,
   type ModelCapability,
   type ModelPreferenceUpdate,
@@ -64,7 +71,7 @@ export function AiEnginePageContent({
 }) {
   const { formatMessage: t, formatDate } = useIntl();
   const client = useQueryClient();
-  const [provider, setProvider] = useState<LlmProvider>();
+  const [provider, setProvider] = useState<KeyProvider>();
   const [included, setIncluded] = useState(false);
   const [openPicker, setOpenPicker] = useState<ModelCapability>();
   const query = useModelSettings(organizationSlug, canManageAiEngine);
@@ -90,11 +97,16 @@ export function AiEnginePageContent({
       client.invalidateQueries({ queryKey: ["provider-credential", organizationSlug] }),
   });
   const providers = Array.from(
-    new Set([...visibleProviders, ...(settings?.connections.map((k) => k.provider) ?? [])]),
+    new Set<KeyProvider>([
+      ...visibleProviders,
+      ...(settings?.connections.map((k) => k.provider) ?? []),
+      ...engineProviders,
+    ]),
   );
+  const connections = [...(settings?.connections ?? []), ...(settings?.engineConnections ?? [])];
   return (
     <main
-      className="mx-auto flex w-full max-w-[860px] flex-col gap-7"
+      className="mx-auto flex w-full max-w-[860px] flex-col gap-8"
       data-testid={settings || !canManageAiEngine ? "page-ai-engine" : undefined}
     >
       <PageHeader titleVisibility="visible" title={t(m.title)} description={t(m.intro)} />
@@ -106,7 +118,7 @@ export function AiEnginePageContent({
         <LoadError title={t(m.loadFailed)} onRetry={() => void query.refetch()} />
       ) : (
         <>
-          <SettingsSection title={t(m.preferences)}>
+          <SettingsSection title={t(providerDialogMessages.preferences)}>
             {capabilities.map((capability) => (
               <SettingsItem
                 key={capability}
@@ -114,12 +126,12 @@ export function AiEnginePageContent({
                 description={
                   capability === "translation" &&
                   isMachineTranslationChoice(settings.preferences.translation)
-                    ? `${t(m.translationHint)} ${engineNote(t, [settings.preferences.translation.id])} ${t(m.laraEditorSuggestions)}`
+                    ? `${t(m.translationHint)} ${engineNote(t, [settings.preferences.translation])} ${t(m.laraEditorSuggestions)}`
                     : t(m[`${capability}Hint`])
                 }
                 className="max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
               >
-                <ModelPicker
+                <WorkspaceModelPicker
                   organizationSlug={organizationSlug}
                   settings={settings}
                   machineTranslation={capability === "translation"}
@@ -138,62 +150,76 @@ export function AiEnginePageContent({
               </SettingsItem>
             ))}
           </SettingsSection>
-          <SettingsSection title={t(m.providers)} description={t(m.providersHint)}>
-            <div className="divide-y overflow-hidden rounded-xl border bg-card">
-              {providers.map((p) => {
-                const connection = settings.connections.find((k) => k.provider === p);
-                const name = catalog[p].label;
-                return (
-                  <Box
-                    key={p}
-                    display="flex"
-                    alignY="center"
-                    spacing="1.5u"
-                    paddingX="2u"
-                    paddingY="1.5u"
-                    data-testid={`ai-provider-${p}`}
-                  >
-                    <IconTile tone="content" size="lg">
-                      <ProviderLogo provider={p} large />
-                    </IconTile>
-                    <Text tagName="div" minWidth="0" flexSize="grow" size="small">
-                      <Text tagName="div" weight="medium" size="inherit">
-                        {name}
+          <SettingsSection
+            title={t(m.providers)}
+            description={t(providerDialogMessages.providersHint)}
+          >
+            <Box overflow="hidden" borderRadius="panel" border="standard" background="surface">
+              <Rows spacing="0" dividers>
+                {providers.map((p) => {
+                  const connection = connections.find((k) => k.provider === p);
+                  const name = choiceProviderLabel(p);
+                  return (
+                    <Box
+                      key={p}
+                      display="flex"
+                      alignY="center"
+                      spacing="1.5u"
+                      paddingX="2u"
+                      paddingY="1.5u"
+                      data-testid={`ai-provider-${p}`}
+                    >
+                      <IconTile tone="content" size="lg">
+                        <ProviderLogo provider={p} large />
+                      </IconTile>
+                      <Text tagName="div" minWidth="0" flexSize="grow" size="small">
+                        <Text tagName="div" weight="medium" size="inherit">
+                          {name}
+                        </Text>
+                        <Text tone="subtle" size="inherit">
+                          {connection
+                            ? [
+                                connection.maskedApiKeySuffix,
+                                connection.lastValidatedAt
+                                  ? t(m.verified, {
+                                      date: formatDate(connection.lastValidatedAt, {
+                                        dateStyle: "medium",
+                                      }),
+                                    })
+                                  : t(m.connected),
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")
+                            : t(m.keyHint, { provider: name })}
+                        </Text>
                       </Text>
-                      <Text tone="subtle" size="inherit">
-                        {connection
-                          ? [
-                              connection.maskedApiKeySuffix,
-                              connection.lastValidatedAt
-                                ? t(m.verified, { date: formatDate(connection.lastValidatedAt) })
-                                : t(m.connected),
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")
-                          : t(m.keyHint, { provider: name })}
-                      </Text>
-                    </Text>
-                    <Box hideBelow="small">
-                      <Badge intent={connection ? "success" : "neutral"} appearance="muted">
-                        {t(connection ? m.connected : m.notConnected)}
-                      </Badge>
+                      <Box hideBelow="small">
+                        <Badge intent={connection ? "success" : "neutral"} appearance="muted">
+                          {t(connection ? m.connected : m.notConnected)}
+                        </Badge>
+                      </Box>
+                      {settings.canManage && (
+                        <Button
+                          variant="outline"
+                          className="min-w-24"
+                          aria-label={t(
+                            connection
+                              ? providerDialogMessages.manageTitle
+                              : providerDialogMessages.connectTitle,
+                            {
+                              provider: name,
+                            },
+                          )}
+                          onClick={() => setProvider(p)}
+                        >
+                          {t(connection ? m.manage : m.connect)}
+                        </Button>
+                      )}
                     </Box>
-                    {settings.canManage && (
-                      <Button
-                        variant="outline"
-                        className="min-w-24"
-                        aria-label={t(connection ? m.manageTitle : m.connectTitle, {
-                          provider: name,
-                        })}
-                        onClick={() => setProvider(p)}
-                      >
-                        {t(connection ? m.manage : m.connect)}
-                      </Button>
-                    )}
-                  </Box>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </Rows>
+            </Box>
           </SettingsSection>
           <Box tagName="section">
             <SettingsItem
@@ -224,7 +250,7 @@ export function AiEnginePageContent({
               ))}
           </Box>
           {provider && (
-            <ProviderDialog
+            <WorkspaceProviderDialog
               initialProvider={provider}
               organizationSlug={organizationSlug}
               settings={settings}

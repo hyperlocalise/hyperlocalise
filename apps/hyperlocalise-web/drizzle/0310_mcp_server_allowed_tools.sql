@@ -1,0 +1,1 @@
+ALTER TABLE "mcp_server_connections" ADD COLUMN "allowed_tools" jsonb DEFAULT '[]'::jsonb NOT NULL;

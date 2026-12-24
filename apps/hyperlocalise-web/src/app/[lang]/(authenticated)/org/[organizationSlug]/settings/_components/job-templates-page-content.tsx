@@ -263,9 +263,15 @@ export function JobTemplatesPageContent({
                           {template.description}
                         </Text>
                       ) : null}
-                      <ol
+                      <Row
+                        tagName="ol"
                         aria-label={intl.formatMessage(messages.stepsSummaryLabel)}
-                        className="flex flex-wrap items-center gap-1.5 text-sm"
+                        spacing="1u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                        textSize="small"
                       >
                         {template.head === "ai_translate" ? (
                           <Box tagName="li">
@@ -275,13 +281,7 @@ export function JobTemplatesPageContent({
                           </Box>
                         ) : null}
                         {template.steps.map((step, index) => (
-                          <Row
-                            tagName="li"
-                            key={step.id}
-                            spacing="0.75u"
-                            alignY="center"
-                            width="auto"
-                          >
+                          <Row tagName="li" key={step.id} spacing="1u" alignY="center" width="auto">
                             {index > 0 || template.head === "ai_translate" ? (
                               <Text tagName="span" aria-hidden tone="subtle" size="inherit">
                                 →
@@ -299,7 +299,7 @@ export function JobTemplatesPageContent({
                             </Text>
                           </Row>
                         ))}
-                      </ol>
+                      </Row>
                       <Text size="xsmall" tone="subtle">
                         {intl.formatMessage(messages.revision, { revision: template.revision })}
                       </Text>

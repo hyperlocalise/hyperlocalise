@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import * as React from "react";
 import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 
@@ -136,6 +137,7 @@ const STACK_BELOW_CLASS_NAMES = {
     "max-sm:[&>tbody]:block",
     "max-sm:[&>tbody>tr]:grid max-sm:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-sm:[&>tbody>tr]:gap-3 max-sm:[&>tbody>tr]:px-(--table-cell-px) max-sm:[&>tbody>tr]:py-3",
     "max-sm:[&>thead+tbody>tr:first-child]:border-t-0",
+    "max-sm:[&>tbody>tr:has(>[data-stack-start])]:grid-cols-[auto_minmax(0,1fr)] max-sm:[&>tbody>tr:has(>[data-stack-start])>:not([data-stack-start])]:col-start-2",
     "max-sm:[&>tbody>tr>*]:h-auto max-sm:[&>tbody>tr>*]:w-auto max-sm:[&>tbody>tr>*]:max-w-none max-sm:[&>tbody>tr>*]:overflow-visible max-sm:[&>tbody>tr>*]:whitespace-normal",
     "max-sm:[&>tbody>tr>*:not([data-slot=table-state])]:p-0 max-sm:[&>tbody>tr>*:empty]:hidden",
     "max-sm:[&_[data-slot=table-cell-stack]]:flex max-sm:[&_[data-slot=table-cell-label]]:block max-sm:[&_[data-slot=table-cell-value]]:block",
@@ -146,6 +148,7 @@ const STACK_BELOW_CLASS_NAMES = {
     "max-md:[&>tbody]:block",
     "max-md:[&>tbody>tr]:grid max-md:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-md:[&>tbody>tr]:gap-3 max-md:[&>tbody>tr]:px-(--table-cell-px) max-md:[&>tbody>tr]:py-3",
     "max-md:[&>thead+tbody>tr:first-child]:border-t-0",
+    "max-md:[&>tbody>tr:has(>[data-stack-start])]:grid-cols-[auto_minmax(0,1fr)] max-md:[&>tbody>tr:has(>[data-stack-start])>:not([data-stack-start])]:col-start-2",
     "max-md:[&>tbody>tr>*]:h-auto max-md:[&>tbody>tr>*]:w-auto max-md:[&>tbody>tr>*]:max-w-none max-md:[&>tbody>tr>*]:overflow-visible max-md:[&>tbody>tr>*]:whitespace-normal",
     "max-md:[&>tbody>tr>*:not([data-slot=table-state])]:p-0 max-md:[&>tbody>tr>*:empty]:hidden",
     "max-md:[&_[data-slot=table-cell-stack]]:flex max-md:[&_[data-slot=table-cell-label]]:block max-md:[&_[data-slot=table-cell-value]]:block",
@@ -204,6 +207,8 @@ export type TableProps = TableElementProps<"table"> & {
   stackBelow?: keyof typeof STACK_BELOW_CLASS_NAMES;
   /** The table scrolls inside this height. Pair with `stickyHeader`. */
   maxHeight?: keyof typeof MAX_HEIGHT_CLASS_NAMES;
+  /** The element that scrolls, for keeping its position or finding a row in it. */
+  scrollRef?: React.RefObject<HTMLDivElement | null>;
   /** Keeps the header in view while the rows scroll inside `maxHeight`. */
   stickyHeader?: boolean;
   /** Border and background around the table. */
@@ -214,19 +219,25 @@ export type TableProps = TableElementProps<"table"> & {
   busy?: boolean;
 };
 
+/**
+ * Rows of values under column names, for comparing. For records in groups that load on their own, use
+ * `GroupedTable`. For rows with one or two values, use `List`.
+ */
 function Table({
   density = "default",
   layout = "auto",
   minWidth = "none",
   stackBelow,
   maxHeight = "none",
+  scrollRef,
   stickyHeader = false,
   frame = "none",
   rowHover = false,
   busy = false,
   ...props
 }: TableProps) {
-  const containerRef = React.useRef<HTMLDivElement>(null);
+  const ownRef = React.useRef<HTMLDivElement>(null);
+  const containerRef = scrollRef ?? ownRef;
   const overflows = useOverflows(containerRef);
   const label = props["aria-label"];
   const labelledBy = props["aria-labelledby"];
@@ -509,6 +520,11 @@ export type TableCellProps = TableElementProps<"td"> &
   TableCellStyleProps & {
     /** The column's name, shown beside the value while the table is stacked. */
     label?: React.ReactNode;
+    /**
+     * Keeps this cell beside the others while the table is stacked, such as a checkbox. Only for
+     * the first cell of a row.
+     */
+    stackAtStart?: boolean;
   };
 
 function TableCell({
@@ -524,6 +540,7 @@ function TableCell({
   indent,
   mono,
   label,
+  stackAtStart = false,
   children,
   ...props
 }: TableCellProps) {
@@ -533,6 +550,7 @@ function TableCell({
       role={role}
       {...props}
       data-slot="table-cell"
+      data-stack-start={stackAtStart || undefined}
       className={cellClassName({
         align,
         numeric,
@@ -665,6 +683,37 @@ function TableGroupRow({
   );
 }
 
+/**
+ * More about the row above it, which slides open. Put a button in that row with `aria-expanded`,
+ * because the detail row has no control of its own. Not for a table that stacks on phones.
+ */
+function TableDetailRow({
+  colSpan,
+  open,
+  children,
+}: {
+  colSpan: number;
+  open: boolean;
+  children: React.ReactNode;
+}) {
+  const rowRole = useTableRole("row");
+  const cellRole = useTableRole("cell");
+  return (
+    // Closed, the row is empty and takes no height, so screen readers skip it.
+    <tr role={rowRole} data-slot="table-detail-row" aria-hidden={!open || undefined}>
+      <td role={cellRole} colSpan={colSpan} className="p-0">
+        <Collapsible open={open}>
+          <CollapsibleContent>
+            <div className="border-t border-border-faint bg-muted-faint px-(--table-cell-px) py-4">
+              {children}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </td>
+    </tr>
+  );
+}
+
 /** A full-width row that stands in for rows: first use, no results or an error. */
 function TableStateRow({
   colSpan,
@@ -703,7 +752,7 @@ function TableStateRow({
             {title}
           </TypographyP>
           {description ? (
-            <TypographyP size="small" tone="subtle" wrapStyle="pretty" className="max-w-lg">
+            <TypographyP maxWidth="32rem" size="small" tone="subtle" wrapStyle="pretty">
               {description}
             </TypographyP>
           ) : null}
@@ -755,6 +804,7 @@ export {
   Table,
   TableBody,
   TableCell,
+  TableDetailRow,
   TableGroupRow,
   TableHead,
   TableHeader,

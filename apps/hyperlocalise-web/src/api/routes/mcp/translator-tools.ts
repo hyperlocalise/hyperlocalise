@@ -349,6 +349,9 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
               "Translation has invalid placeholders or ICU syntax",
               { issues: result.issues },
             );
+          case "qa_must_fix_failed":
+          case "qa_check_unavailable":
+            return mcpToolError(result.error, result.message);
         }
       }
 
@@ -455,6 +458,7 @@ export function registerTranslatorMcpTools(server: McpServer, apiAuth: ApiAuthCo
             ok: false as const,
             error: result.error,
             ...(result.error === "invalid_translation" ? { issues: result.issues } : {}),
+            ...("message" in result ? { message: result.message } : {}),
           });
           continue;
         }

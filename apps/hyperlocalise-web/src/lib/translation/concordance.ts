@@ -22,14 +22,8 @@ import {} from "@/lib/security/provider-credential-crypto";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
 import type { TranslationMemoryMatchResolution } from "@/lib/providers/contracts/translation-memory-matcher";
 import {
-  toAgentRunGlossaryMatchUsage,
-  type AgentRunGlossaryMatchUsage,
-} from "@/lib/providers/contracts/glossary-match";
-import {
   mergeTranslationMemoryMatches,
   normalizeSyncedDatabaseTranslationMemoryMatch,
-  toAgentRunTranslationMemoryMatchUsage,
-  type AgentRunTranslationMemoryMatchUsage,
   type NormalizedTranslationMemoryMatch,
 } from "@/lib/providers/contracts/translation-memory-match";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
@@ -41,6 +35,7 @@ import {
 import {
   EXACT_MEMORY_MATCH_SCORE,
   IN_CONTEXT_MEMORY_MATCH_SCORE,
+  penalizedMemoryMatchScore,
 } from "@/lib/translation/memory-match-score";
 import { buildTranslationMemoryTsQuery } from "@/lib/translation/translation-memory-ts-query";
 
@@ -226,6 +221,8 @@ type AttachedMemoryRecord = {
   externalMemoryId: string | null;
   externalProviderCredentialId: string | null;
   externalProjectId: string | null;
+  /** Points taken off this memory's match scores in the project. */
+  matchPenalty: number;
 };
 
 class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
@@ -263,6 +260,7 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         externalMemoryId: schema.memories.externalMemoryId,
         externalProviderCredentialId: schema.memories.externalProviderCredentialId,
         externalProjectId: schema.memories.externalProjectId,
+        matchPenalty: schema.projectMemories.matchPenalty,
       })
       .from(schema.projectMemories)
       .innerJoin(schema.memories, eq(schema.projectMemories.memoryId, schema.memories.id))
@@ -360,11 +358,14 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
     // The score is how close the entry's source is to this string's (`memoryMatchScore`), the
     // same scale pre-translation and Reports use, not the entry's stored quality hint.
     const contextKey = memoryEntryContextKey(query.sourceContext);
-    const scoreOf = (entry: { sourceText: string; contextKey: string }) => {
+    const scoreOf = (entry: { memoryId: string; sourceText: string; contextKey: string }) => {
       const score = memoryMatchScore(query.sourceText, entry.sourceText);
-      return score === EXACT_MEMORY_MATCH_SCORE && contextKey && entry.contextKey === contextKey
-        ? IN_CONTEXT_MEMORY_MATCH_SCORE
-        : score;
+      return penalizedMemoryMatchScore(
+        score === EXACT_MEMORY_MATCH_SCORE && contextKey && entry.contextKey === contextKey
+          ? IN_CONTEXT_MEMORY_MATCH_SCORE
+          : score,
+        memoryById.get(entry.memoryId)?.matchPenalty ?? 0,
+      );
     };
     // Equal scores rank an approved entry above one pending review. Beside an exact match, an
     // entry that shares words but scores under the lowest band (0) is only noise.
@@ -512,54 +513,6 @@ export class GlossaryConcordanceService {
   searchForContext(input: GlossaryConcordanceQuery) {
     return searchGlossaryConcordance(input);
   }
-
-  async collectUsageForUnits(input: {
-    projectId: string;
-    organizationId: string;
-    providerKind?: ExternalTmsProviderKind;
-    sourceLocale: string;
-    targetLocales: string[];
-    units: Array<{ externalStringId: string; key: string; sourceText: string }>;
-    maxUnits?: number;
-    actorUserId?: string | null;
-  }) {
-    const sample = input.units
-      .filter((unit) => unit.sourceText.trim().length > 0)
-      .slice(0, input.maxUnits ?? 5);
-
-    const usage: Array<{
-      externalStringId: string;
-      key: string;
-      matches: AgentRunGlossaryMatchUsage[];
-    }> = [];
-
-    for (const unit of sample) {
-      const matches = await this.searchForContext({
-        projectId: input.projectId,
-        organizationId: input.organizationId,
-        providerKind: input.providerKind,
-        sourceLocale: input.sourceLocale,
-        targetLocales: input.targetLocales,
-        sourceText: unit.sourceText,
-        actorUserId: input.actorUserId,
-      });
-
-      if (matches.length === 0) {
-        continue;
-      }
-
-      usage.push({
-        externalStringId: unit.externalStringId,
-        key: unit.key,
-        matches: matches.flatMap((match) => {
-          const usage = toAgentRunGlossaryMatchUsage(match);
-          return usage ? [usage] : [];
-        }),
-      });
-    }
-
-    return usage;
-  }
 }
 
 export class TranslationMemoryConcordanceService {
@@ -567,53 +520,6 @@ export class TranslationMemoryConcordanceService {
 
   searchForContext(input: MemoryConcordanceQuery) {
     return this.pipeline.search(input);
-  }
-
-  async collectUsageForUnits(input: {
-    projectId: string;
-    organizationId: string;
-    providerKind?: ExternalTmsProviderKind;
-    sourceLocale: string;
-    targetLocales: string[];
-    units: Array<{ externalStringId: string; key: string; sourceText: string }>;
-    maxUnits?: number;
-    translationMemoryMatchResolution?: TranslationMemoryMatchResolution;
-    actorUserId?: string | null;
-  }) {
-    const sample = input.units
-      .filter((unit) => unit.sourceText.trim().length > 0)
-      .slice(0, input.maxUnits ?? 5);
-
-    const usage: Array<{
-      externalStringId: string;
-      key: string;
-      matches: AgentRunTranslationMemoryMatchUsage[];
-    }> = [];
-
-    for (const unit of sample) {
-      const matches = await this.searchForContext({
-        projectId: input.projectId,
-        organizationId: input.organizationId,
-        providerKind: input.providerKind,
-        sourceLocale: input.sourceLocale,
-        targetLocales: input.targetLocales,
-        sourceText: unit.sourceText,
-        translationMemoryMatchResolution: input.translationMemoryMatchResolution,
-        actorUserId: input.actorUserId,
-      });
-
-      if (matches.length === 0) {
-        continue;
-      }
-
-      usage.push({
-        externalStringId: unit.externalStringId,
-        key: unit.key,
-        matches: matches.map(toAgentRunTranslationMemoryMatchUsage),
-      });
-    }
-
-    return usage;
   }
 }
 
@@ -623,16 +529,4 @@ export async function loadGlossaryMatchesForContext(input: GlossaryConcordanceQu
 
 export async function loadTranslationMemoryMatchesForContext(input: MemoryConcordanceQuery) {
   return new TranslationMemoryConcordanceService().searchForContext(input);
-}
-
-export async function collectGlossaryUsageForUnits(
-  input: Parameters<GlossaryConcordanceService["collectUsageForUnits"]>[0],
-) {
-  return new GlossaryConcordanceService().collectUsageForUnits(input);
-}
-
-export async function collectTranslationMemoryUsageForUnits(
-  input: Parameters<TranslationMemoryConcordanceService["collectUsageForUnits"]>[0],
-) {
-  return new TranslationMemoryConcordanceService().collectUsageForUnits(input);
 }

@@ -1502,7 +1502,7 @@ export function VisualWorkflowEditor({
                           {intl.formatMessage(messages.testSettingsHint)}
                         </PopoverDescription>
                       </PopoverHeader>
-                      <div className="mt-3 grid gap-2">
+                      <Box display="grid" spacing="1u" paddingTop="1.5u">
                         <Text size="small">
                           {intl.formatMessage(messages.testSettingsRealCount, {
                             count: realNodeIds.size,
@@ -1531,10 +1531,10 @@ export function VisualWorkflowEditor({
                             {intl.formatMessage(messages.testSettingsRunEverythingForReal)}
                           </Button>
                         </Row>
-                        <Text size="xsmall" tone="subtle">
+                        <Text size="small" tone="subtle">
                           {intl.formatMessage(messages.testSettingsAllRealNote)}
                         </Text>
-                      </div>
+                      </Box>
                     </PopoverContent>
                   </Popover>
                 ) : null

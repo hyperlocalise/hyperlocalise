@@ -176,6 +176,13 @@ const tepTemplateDraft = fromVisualWorkflowV3Definition(
   buildVisualWorkflowTemplate("tep-on-upload"),
 );
 
+const twoStepReviewTemplateDraft = fromVisualWorkflowV3Definition(
+  buildVisualWorkflowTemplate("two-step-review-on-upload"),
+);
+const translateInTmsTemplateDraft = fromVisualWorkflowV3Definition(
+  buildVisualWorkflowTemplate("translate-in-tms"),
+);
+
 /** The MTPE template as it opens: four steps in a line, one run for a whole sync. */
 export const MtpeTemplate: Story = {
   name: "Template: MTPE",
@@ -197,6 +204,36 @@ export const TepTemplate: Story = {
     initialEdges: tepTemplateDraft.edges,
     previewMode: true,
     playgroundMode: true,
+  },
+};
+
+/** The two-step review template as it opens: AI translation, then two reviews by different people. */
+export const TwoStepReviewTemplate: Story = {
+  name: "Template: Two-step review",
+  args: {
+    initialName: "Two-step review: AI translation, then two reviewers",
+    initialNodes: twoStepReviewTemplateDraft.nodes,
+    initialEdges: twoStepReviewTemplateDraft.edges,
+    previewMode: true,
+    playgroundMode: true,
+  },
+};
+
+/** The template that sends a file to another TMS. Its first TMS step asks which TMS to use. */
+export const TranslateInTmsTemplate: Story = {
+  name: "Template: Translate in your TMS",
+  args: {
+    initialName: "Translate in your TMS",
+    initialNodes: translateInTmsTemplateDraft.nodes,
+    initialEdges: translateInTmsTemplateDraft.edges,
+    previewMode: true,
+    playgroundMode: true,
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: /TMS job.*TMS is required/ }));
+    await expect(
+      await canvas.findByRole("textbox", { name: "TMS project ID" }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -373,7 +410,7 @@ export const UndoRedo: Story = {
       restored.dataset.testid ?? "",
     )?.[1];
     const step = canvasElement.querySelector(
-      `.react-flow__node[data-id="${stepId}"] [data-slot="card"]`,
+      `.react-flow__node[data-id="${stepId}"] [data-slot="step"]`,
     ) as HTMLElement;
     await expectBand(step, "fresh");
     await userEvent.click(step);
@@ -866,7 +903,7 @@ export const InvalidStep: Story = {
   },
   play: async ({ canvas }) => {
     const step = (await canvas.findByText("This step has a problem")).closest(
-      '[data-slot="card"]',
+      '[data-slot="step"]',
     ) as HTMLElement;
     await expectBand(step, "--destructive");
     await expect(await canvas.findByText("Slack channel ID is required.")).toBeInTheDocument();

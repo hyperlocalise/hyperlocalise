@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import {
   BookOpenTextIcon,
   BuildingOfficeIcon,
-  XIcon,
   DatabaseIcon,
   FileIcon,
   FunnelIcon,
@@ -50,14 +50,7 @@ import {
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
-import {
-  Popover,
-  PopoverContent,
-  PopoverHeader,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/primitives/cn";
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
 
@@ -166,6 +159,8 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
       "job_reopened",
       "job_claimed",
       "job_released",
+      "job_accepted",
+      "job_declined",
     ],
   },
   {
@@ -350,6 +345,8 @@ const eventTypeLabels = {
   job_reopened: messages.jobReopenedEventType,
   job_claimed: messages.jobClaimedEventType,
   job_released: messages.jobReleasedEventType,
+  job_accepted: messages.jobAcceptedEventType,
+  job_declined: messages.jobDeclinedEventType,
   automation_created: messages.automationCreatedEventType,
   automation_deleted: messages.automationDeletedEventType,
   automation_run_started: messages.automationRunStartedEventType,
@@ -494,32 +491,36 @@ export function ActivityLogEventTypeFilter({
           ) : null}
         </PopoverTrigger>
         <PopoverContent align="start" width="xl" padding="1u" spacing="1.5u">
-          <PopoverHeader className="flex-row items-center justify-between px-2 pt-1">
-            <PopoverTitle className="flex items-center gap-2 text-sm font-medium">
-              <FunnelIcon className="size-3.5 text-primary" />
-              <FormattedMessage {...messages.eventTypePickerTitle} />
-            </PopoverTitle>
-            <Row spacing="0.5u" alignY="center" width="auto">
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => onChange([...IMPLEMENTED_ACTIVITY_EVENT_TYPES])}
-                disabled={value.length === IMPLEMENTED_ACTIVITY_EVENT_TYPES.length}
-              >
-                <FormattedMessage {...messages.selectAllEventTypes} />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => onChange([])}
-                disabled={value.length === 0}
-              >
-                <FormattedMessage {...messages.clearEventTypes} />
-              </Button>
+          <Box paddingX="1u" paddingTop="0.5u">
+            <Row spacing="1u" alignX="spaceBetween" alignY="center">
+              <PopoverTitle>
+                <Row tagName="span" spacing="1u" alignY="center" width="auto">
+                  <FunnelIcon className="size-3.5 text-primary" />
+                  <FormattedMessage {...messages.eventTypePickerTitle} />
+                </Row>
+              </PopoverTitle>
+              <Row spacing="0.5u" alignY="center" width="auto">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => onChange([...IMPLEMENTED_ACTIVITY_EVENT_TYPES])}
+                  disabled={value.length === IMPLEMENTED_ACTIVITY_EVENT_TYPES.length}
+                >
+                  <FormattedMessage {...messages.selectAllEventTypes} />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => onChange([])}
+                  disabled={value.length === 0}
+                >
+                  <FormattedMessage {...messages.clearEventTypes} />
+                </Button>
+              </Row>
             </Row>
-          </PopoverHeader>
+          </Box>
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.searchEventTypes)} />
             <CommandList>
@@ -554,7 +555,6 @@ export function ActivityLogEventTypeFilter({
                             value={eventType}
                             checked={isSelected}
                             onSelect={() => toggleEventType(eventType)}
-                            className={cn("gap-3", isSelected && "bg-muted/60")}
                           >
                             {/* The row owns the press and says whether it is checked. */}
                             <Checkbox checked={isSelected} decorative />
@@ -576,25 +576,17 @@ export function ActivityLogEventTypeFilter({
         </PopoverContent>
       </Popover>
       {value.length > 0 ? (
-        <Row spacing="0.75u" wrap="wrap" constrainChildren={false} aria-live="polite">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} aria-live="polite">
           {value.slice(0, 3).map((eventType) => {
             const label = formatEventType(eventType);
             return (
-              <Badge key={eventType} variant="secondary" maxWidth="full">
-                <Text tagName="span" lineClamp={1} size="inherit">
-                  {label}
-                </Text>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  shape="pill"
-                  aria-label={intl.formatMessage(messages.removeEventType, { eventType: label })}
-                  onClick={() => toggleEventType(eventType)}
-                >
-                  <XIcon />
-                </Button>
-              </Badge>
+              <RemovableChip
+                key={eventType}
+                removeLabel={intl.formatMessage(messages.removeEventType, { eventType: label })}
+                onRemove={() => toggleEventType(eventType)}
+              >
+                {label}
+              </RemovableChip>
             );
           })}
           {value.length > 3 ? (

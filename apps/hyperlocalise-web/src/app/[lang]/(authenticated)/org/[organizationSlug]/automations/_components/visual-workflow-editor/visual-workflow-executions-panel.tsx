@@ -96,7 +96,7 @@ export function VisualWorkflowExecutionsPanel({
     <Box display="flex" minHeight="0" flexSize="grow">
       <div className="flex w-[320px] shrink-0 flex-col border-e border-border">
         <Box border="bottom" paddingX="2u" paddingY="1.5u">
-          <Title tagName="h2" size="xxsmall" weight="medium">
+          <Title tagName="h2" typographyRole="group-title">
             <FormattedMessage {...messages.executionsTab} />
           </Title>
         </Box>
@@ -120,7 +120,7 @@ export function VisualWorkflowExecutionsPanel({
                 <FormattedMessage {...messages.executionsEmpty} />
               </Box>
             ) : (
-              <ul className="divide-y divide-border">
+              <Rows tagName="ul" role="list" spacing="0" dividers>
                 {runs.map((run) => (
                   <Box tagName="li" key={run.id}>
                     <Button
@@ -150,7 +150,7 @@ export function VisualWorkflowExecutionsPanel({
                     </Button>
                   </Box>
                 ))}
-              </ul>
+              </Rows>
             )}
           </Box>
         </ScrollArea>
@@ -287,7 +287,7 @@ export function VisualWorkflowExecutionsPanel({
                   border="standard"
                   padding="1.5u"
                 >
-                  <Title tagName="h3" size="xxsmall" weight="medium">
+                  <Title tagName="h3" typographyRole="group-title">
                     <FormattedMessage {...messages.executionChildRuns} />
                   </Title>
                   {(selectedRunQuery.data.childRuns ?? []).map((childRun) => (

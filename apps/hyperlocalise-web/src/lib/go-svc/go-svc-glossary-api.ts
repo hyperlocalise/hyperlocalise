@@ -19,6 +19,7 @@ import type {
   GlossaryExportQuery,
   GlossaryHistoryActor,
   GlossaryHistoryFilters,
+  GlossaryIgnoredTerm,
   GlossaryImportColumnTarget,
   GlossaryImportInspection,
   GlossaryImportMode,
@@ -32,6 +33,8 @@ import type {
   GlossarySaveProjectsBody,
   GlossarySort,
   GlossaryTerm,
+  GlossaryTermCandidatesQuery,
+  GlossaryTermCandidatesResponse,
   GlossaryTermPageQuery,
   GoSvcPageQuery,
   GoSvcRecord,
@@ -49,12 +52,14 @@ export class GoSvcGlossaryApi {
   readonly concepts: GoSvcGlossaryConceptsApi;
   readonly terms: GoSvcGlossaryTermsApi;
   readonly proposals: GoSvcGlossaryProposalsApi;
+  readonly termCandidates: GoSvcGlossaryTermCandidatesApi;
 
   constructor(private readonly request: GoSvcRequest) {
     this.projects = new GoSvcGlossaryProjectsApi(request);
     this.concepts = new GoSvcGlossaryConceptsApi(request);
     this.terms = new GoSvcGlossaryTermsApi(request);
     this.proposals = new GoSvcGlossaryProposalsApi(request);
+    this.termCandidates = new GoSvcGlossaryTermCandidatesApi(request);
   }
 
   list(
@@ -416,6 +421,68 @@ export class GoSvcGlossaryProposalsApi {
       body,
       ...options,
     });
+  }
+}
+
+/** Terms found in the source text of a glossary's projects. */
+export class GoSvcGlossaryTermCandidatesApi {
+  constructor(private readonly request: GoSvcRequest) {}
+
+  find(
+    organizationSlug: string,
+    glossaryId: string,
+    query: GlossaryTermCandidatesQuery = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GlossaryTermCandidatesResponse>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates"),
+      { query, ...options },
+    );
+  }
+
+  ignored(organizationSlug: string, glossaryId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ terms: GlossaryIgnoredTerm[] }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "ignored"),
+      options,
+    );
+  }
+
+  /** Adds each term as a new concept, or proposes it when the person can't review. */
+  accept(
+    organizationSlug: string,
+    glossaryId: string,
+    terms: readonly string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ added: number; skipped: number; proposed: boolean }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "accept"),
+      { method: "POST", body: { terms }, ...options },
+    );
+  }
+
+  /** Keeps the terms out of later searches. */
+  ignore(
+    organizationSlug: string,
+    glossaryId: string,
+    terms: readonly string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ ignored: number }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "ignore"),
+      { method: "POST", body: { terms }, ...options },
+    );
+  }
+
+  restore(
+    organizationSlug: string,
+    glossaryId: string,
+    terms: readonly string[],
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ restored: number }>(
+      orgPath(organizationSlug, "glossaries", glossaryId, "term-candidates", "restore"),
+      { method: "POST", body: { terms }, ...options },
+    );
   }
 }
 

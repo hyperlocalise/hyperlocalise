@@ -21,7 +21,7 @@ func (s *postgresStore) exportGlossary(ctx context.Context, actor principal, glo
 	if item.Source != "native" {
 		return interchangeFile{}, errGlossaryNotNative
 	}
-	concepts, err := s.loadGlossaryConcepts(ctx, item.ID)
+	concepts, err := s.loadGlossaryConcepts(ctx, item)
 	if err != nil {
 		return interchangeFile{}, err
 	}
@@ -47,11 +47,11 @@ func (s *postgresStore) exportGlossary(ctx context.Context, actor principal, glo
 }
 
 // loadGlossaryConcepts matches go-svc's loadGlossaryExportDocument.
-func (s *postgresStore) loadGlossaryConcepts(ctx context.Context, glossaryID string) ([]glossaryexport.Concept, error) {
+func (s *postgresStore) loadGlossaryConcepts(ctx context.Context, item glossary) ([]glossaryexport.Concept, error) {
 	rows, err := s.pool.Query(ctx, `SELECT c.id, c.primary_term, c.subject, c.definition, c.translatable, c.note, c.url, c.figure, c.created_at, c.updated_at
 		FROM glossary_concepts c
 		WHERE c.glossary_id = $1 AND c.archived_at IS NULL
-		ORDER BY c.updated_at DESC, c.id DESC`, glossaryID)
+		ORDER BY c.updated_at DESC, c.id DESC`, item.ID)
 	if err != nil {
 		return nil, fmt.Errorf("list glossary concepts: %w", err)
 	}
@@ -74,7 +74,8 @@ func (s *postgresStore) loadGlossaryConcepts(ctx context.Context, glossaryID str
 			t.case_sensitive, t.forbidden, COALESCE(t.provenance, 'manual'), COALESCE(t.review_status, 'proposed'), t.created_at, t.updated_at
 		FROM glossary_terms t
 		WHERE t.glossary_id = $1 AND t.concept_id = ANY($2) AND t.archived_at IS NULL
-		ORDER BY t.locale, t.term`, glossaryID, ids)
+			AND ($3::text[] IS NULL OR t.locale = ANY($3))
+		ORDER BY t.locale, t.term`, item.ID, ids, item.readLocales)
 	if err != nil {
 		return nil, fmt.Errorf("list glossary terms: %w", err)
 	}

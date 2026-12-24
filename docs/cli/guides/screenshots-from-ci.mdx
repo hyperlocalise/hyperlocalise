@@ -11,7 +11,7 @@ Use any tool that takes screenshots: Playwright, Cypress, Storybook, Chromatic, 
 
 1. Your tests write `<name>.png` (or `.jpg`, `.webp`).
 2. Optionally, they write `<name>.markers.json` beside it, with the keys on that screen and where they are.
-3. `hyperlocalise screenshots upload` sends both. An upload with the same name replaces the image and keeps its markers.
+3. `hyperlocalise screenshots upload` sends both. An upload with the same name replaces the image and keeps its markers. An image that did not change is not sent again.
 
 Without a markers file, upload with `--auto-match` and Hyperlocalise finds the strings by their text instead.
 

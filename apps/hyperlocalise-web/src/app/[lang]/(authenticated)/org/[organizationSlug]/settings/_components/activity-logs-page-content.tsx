@@ -171,7 +171,7 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
             constrainChildren={false}
           >
             <Row spacing="1u" alignY="center" width="auto">
-              <Title tagName="h2" size="xxsmall" tone="content">
+              <Title tagName="h2" typographyRole="group-title" tone="content">
                 <FormattedMessage {...messages.activityHeading} />
               </Title>
               {activityLogs.length > 0 ? (

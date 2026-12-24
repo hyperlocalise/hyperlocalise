@@ -27,6 +27,7 @@ import {
 } from "@/lib/file-storage/records";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
 import {
   assertOrganizationCanEnqueueTranslationJobInTransaction,
@@ -68,6 +69,8 @@ export type CreateWorkflowTaskJobInput = {
   /** With no title: what goes before the file's title, instead of the step's name. */
   titlePrefix?: string;
   dueAt?: Date;
+  /** Who made it: told when it is done, cancelled or left unclaimed. */
+  createdByUserId?: string | null;
   /** The job this task comes after: the task waits until that job is marked done. */
   afterJobId?: string;
   metadata?: Record<string, string>;
@@ -201,6 +204,7 @@ export async function prepareWorkflowTaskJob(
   if (!project) {
     return err({ code: "project_not_found", message: "Choose a project in this organization." });
   }
+  if (await projectIsArchived(input.projectId)) return err(PROJECT_ARCHIVED_ERROR);
 
   const localeValidation = validateJobLocalesAgainstProject(project, {
     sourceLocale: input.sourceLocale,
@@ -365,6 +369,7 @@ export async function insertPreparedWorkflowTask(
       id: jobId,
       organizationId: input.organizationId,
       projectId: input.projectId,
+      createdByUserId: input.createdByUserId ?? null,
       ownerUserId,
       assigneeType: ownerUserId ? "user" : null,
       dueAt: input.dueAt ?? null,

@@ -116,7 +116,7 @@ export function HyperlabCriterionBuilder({
           <FormattedMessage {...messages.noRules} />
         </TypographyP>
       ) : (
-        <Rows spacing="1.5u">
+        <Rows spacing="1u">
           {group.rules.map((rule, index) => {
             const presetNames = HYPERLAB_ATTRIBUTE_PRESETS.map((item) => item.name);
             const isCustom = !presetNames.includes(rule.name as (typeof presetNames)[number]);

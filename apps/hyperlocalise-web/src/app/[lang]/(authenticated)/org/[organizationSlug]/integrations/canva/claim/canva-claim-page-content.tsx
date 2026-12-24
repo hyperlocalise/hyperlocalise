@@ -16,7 +16,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text, TypographyH1 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 
 import { CanvaConnectionPanel } from "../../_components/canva-connection-panel";
 import { canvaConnectionPanelMessages } from "../../_components/canva-connection-panel.messages";
@@ -32,6 +32,7 @@ export function CanvaClaimPageContent({
 }) {
   return (
     <Box
+      tagName="main"
       centered
       width="full"
       maxWidth="article"
@@ -41,10 +42,10 @@ export function CanvaClaimPageContent({
       paddingX="2u"
       paddingY="4u"
     >
-      <Rows spacing="1u">
-        <TypographyH1>
+      <Rows spacing="0.5u">
+        <Title tagName="h1" typographyRole="page-title">
           <FormattedMessage {...canvaConnectionPanelMessages.claimPageTitle} />
-        </TypographyH1>
+        </Title>
         <Text size="small" tone="subtle">
           {claimId ? (
             <FormattedMessage {...canvaConnectionPanelMessages.claimPageDescription} />

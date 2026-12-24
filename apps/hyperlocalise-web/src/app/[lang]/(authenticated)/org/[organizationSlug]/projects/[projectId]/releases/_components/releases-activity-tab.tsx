@@ -47,7 +47,6 @@ import {
 import type { OtaDistributionEventKind, OtaDistributionField } from "@/lib/database/schema/ota";
 import type { OtaActivityEntry } from "@/lib/ota/release-history";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { cn } from "@/lib/primitives/cn";
 import { calendarDay, displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import { DateRangeFilter, formatDateRange } from "./date-range-filter";
@@ -213,12 +212,11 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
   return (
     <Rows spacing="2u">
       <Box>
-        <ViewToolbar className="bg-transparent px-0">
+        <ViewToolbar variant="page">
           <ToggleGroup<ReleaseActivityFilters["category"]>
             size="sm"
             value={[filters.category]}
             aria-label={intl.formatMessage(messages.categoryLabel)}
-            className="flex-wrap"
             onValueChange={([category]) => {
               if (category) {
                 updateFilters({ category });
@@ -265,7 +263,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
-          className="px-0"
+          variant="page"
           filters={activeFilters}
           onRemove={(field) => updateFilters({ [field]: EMPTY_FILTERS[field] })}
           onClearAll={() => updateFilters({ ...EMPTY_FILTERS, category: filters.category })}
@@ -275,10 +273,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
       {entries.length === 0 ? (
         <ReleasesNoMatches onClear={() => setFilters(EMPTY_FILTERS)} />
       ) : (
-        <div
-          className={cn("flex flex-col gap-4", query.isPlaceholderData && "opacity-60")}
-          aria-busy={query.isPlaceholderData}
-        >
+        <Box display="flex" flexDirection="column" spacing="2u" pending={query.isPlaceholderData}>
           {groupByDay(entries, timeZone).map((group, index) => (
             <Box tagName="section" key={group.day} display="grid" spacing="1u">
               <Row
@@ -289,7 +284,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
                 constrainChildren={false}
                 width="auto"
               >
-                <Title tagName="h2" size="xxsmall" weight="medium">
+                <Title tagName="h2" typographyRole="group-title">
                   <DayHeading day={group.day} timeZone={timeZone} />
                 </Title>
                 {index === 0 ? (
@@ -298,16 +293,18 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
                   </TypographyP>
                 ) : null}
               </Row>
-              <ol className="divide-y divide-border rounded-xl ring-1 ring-border">
-                {group.entries.map((entry) => (
-                  <ActivityRow
-                    key={`${entry.category}:${entry.id}`}
-                    entry={entry}
-                    scope={scope}
-                    timeZone={timeZone}
-                  />
-                ))}
-              </ol>
+              <Box border="standard" borderRadius="panel" overflow="hidden">
+                <Rows tagName="ol" role="list" spacing="0" dividers>
+                  {group.entries.map((entry) => (
+                    <ActivityRow
+                      key={`${entry.category}:${entry.id}`}
+                      entry={entry}
+                      scope={scope}
+                      timeZone={timeZone}
+                    />
+                  ))}
+                </Rows>
+              </Box>
             </Box>
           ))}
           {query.isFetchNextPageError ? (
@@ -328,11 +325,11 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
               <FormattedMessage {...messages.loadOlder} />
             </Button>
           ) : (
-            <TypographyP size="small" tone="subtle" className="self-center">
+            <TypographyP alignment="center" size="small" tone="subtle">
               <FormattedMessage {...messages.endOfActivity} />
             </TypographyP>
           )}
-        </div>
+        </Box>
       )}
     </Rows>
   );
@@ -476,7 +473,7 @@ function ActivityRow({
         <IconTile shape="circle">
           <IconComponent aria-hidden className="size-4" />
         </IconTile>
-        <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-center">
+        <Row tagName="span" spacing="2u" spacingY="0.5u" alignY="center" collapseBelow="small">
           <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
             <Text tagName="span" breakBehavior="word" size="inherit">
               {title}
@@ -493,7 +490,7 @@ function ActivityRow({
           <time dateTime={entry.at} className="text-xs text-muted-foreground tabular-nums">
             {intl.formatTime(entry.at, { timeStyle: "short", timeZone })}
           </time>
-        </span>
+        </Row>
         <CaretRightIcon aria-hidden className="size-4 shrink-0 rtl:rotate-180" />
       </Link>
     </Box>

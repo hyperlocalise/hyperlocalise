@@ -84,6 +84,7 @@ async function failStuckScan(project: NativeProjectFixture) {
 describe("scheduled QA scans", () => {
   useE2eBrowser();
 
+  // @journey qa.scan.daily
   it(
     "run daily once turned on, and tell the project's managers about new errors only",
     async () => {
@@ -140,6 +141,7 @@ describe("scheduled QA scans", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.scan.failed
   it(
     "say that a scan failed instead of showing the project as clean",
     async () => {
@@ -189,6 +191,7 @@ describe("scheduled QA scans", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.scan.failed
   it(
     "do not show the workspace as clean when its only scan failed",
     async () => {

@@ -102,6 +102,7 @@ describe("hl CLI", () => {
     }
   }, CLI_INSTALL_TIMEOUT_MS);
 
+  // @journey dev.push
   it.each(VERSIONS)(
     "%s pushes a source file, and its strings are imported",
     async (version) => {
@@ -142,6 +143,7 @@ describe("hl CLI", () => {
     240_000,
   );
 
+  // @journey dev.pull
   it("pulls a pushed file's approved translations, and they pass the check", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -201,6 +203,7 @@ describe("hl CLI", () => {
     }
   }, 420_000);
 
+  // @journey dev.wrong
   it("fails with an unknown key and uploads nothing", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

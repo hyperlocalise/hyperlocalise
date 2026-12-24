@@ -23,6 +23,7 @@ import type { AppType } from "@/api/typed-app";
 import { insertStoredSourceFile } from "@/api/routes/public-jobs/public-jobs.fixture";
 import { db, schema } from "@/lib/database/client";
 import { createRepositorySourceFileVersion } from "@/lib/file-storage/records";
+import { insertJobs } from "@/lib/job-change-events/job-writes";
 
 import { createProjectTestFixture } from "./project.fixture";
 
@@ -150,11 +151,102 @@ describe("moving a project file", () => {
     expect(await missing.json()).toMatchObject({ error: "source_file_not_found" });
   });
 
+  it("renames the file on its jobs, and for the jobs made later", async () => {
+    const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
+    const headers = await projectFixture.authHeadersFor(identity);
+    const scope = { organizationId: organization.id, projectId: project.id };
+    const versionOf = async (sourcePath: string) => {
+      const fileId = await sourceFile(scope, sourcePath);
+      const [version] = await db
+        .select()
+        .from(schema.repositorySourceFileVersions)
+        .where(eq(schema.repositorySourceFileVersions.repositorySourceFileId, fileId));
+      return version!;
+    };
+    const jobOn = async (version: { id: string; storedFileId: string }, sourcePath: string) => {
+      const id = `job_${randomUUID()}`;
+      await insertJobs(db, {
+        values: {
+          id,
+          ...scope,
+          kind: "proofread",
+          status: "waiting_for_review",
+          inputPayload: {
+            sourceFileId: version.storedFileId,
+            targetLocales: ["fr"],
+            metadata: {
+              title: "Check the shop",
+              sourcePath,
+              sourceFilename: sourcePath.split("/").at(-1),
+            },
+          },
+        },
+      });
+      await db
+        .insert(schema.translationJobDetails)
+        .values({ jobId: id, type: "file", sourceFileVersionId: version.id });
+      return id;
+    };
+    const readMetadata = async (jobId: string) => {
+      const [job] = await db.select().from(schema.jobs).where(eq(schema.jobs.id, jobId));
+      return (job!.inputPayload as { metadata: unknown }).metadata;
+    };
+    const moved = await versionOf("locales/shop.json");
+    const other = await versionOf("locales/other.json");
+    // Another branch has the same upload of `shared.json`, at the old path.
+    const shared = await versionOf("locales/shared.json");
+    const [sharedFile] = await db
+      .select()
+      .from(schema.storedFiles)
+      .where(eq(schema.storedFiles.id, shared.storedFileId));
+    await createRepositorySourceFileVersion({
+      storedFile: sharedFile!,
+      sourcePath: "locales/shared.json",
+      branchName: "feature",
+      uploadSurface: "test",
+    });
+    const jobId = await jobOn(moved, "locales/shop.json");
+    const otherJobId = await jobOn(other, "locales/other.json");
+
+    for (const name of ["shop", "shared"]) {
+      const response = await client.api.orgs[":organizationSlug"].projects[
+        ":projectId"
+      ].files.move.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: { sourcePath: `locales/${name}.json`, newSourcePath: `web/${name}-new.json` },
+        },
+        { headers },
+      );
+      expect(response.status).toBe(200);
+    }
+
+    expect(await readMetadata(jobId)).toEqual({
+      title: "Check the shop",
+      sourcePath: "web/shop-new.json",
+      sourceFilename: "shop-new.json",
+    });
+    expect(await readMetadata(otherJobId)).toMatchObject({ sourcePath: "locales/other.json" });
+    const storedPath = async (fileId: string) => {
+      const [file] = await db
+        .select()
+        .from(schema.storedFiles)
+        .where(eq(schema.storedFiles.id, fileId));
+      return (file!.metadata as { sourcePath: string }).sourcePath;
+    };
+    expect(await storedPath(moved.storedFileId)).toBe("web/shop-new.json");
+    expect(await storedPath(shared.storedFileId)).toBe("locales/shared.json");
+  });
+
   it("refuses to move a file a content sync keeps in step with a connected app", async () => {
     const { identity, organization, project } = await projectFixture.createStoredProjectFixture();
     const headers = await projectFixture.authHeadersFor(identity);
     const scope = { organizationId: organization.id, projectId: project.id };
     const fileId = await sourceFile(scope, "gdrive/Doc.docx.json");
+    await sourceFile(scope, "webflow/site/posts/harbour.json");
     await sourceFile(scope, "locales/plain.json");
     const [automation] = await db
       .insert(schema.workspaceAutomations)
@@ -175,6 +267,15 @@ describe("moving a project file", () => {
       ingestFormat: "json",
       sourcePath: "gdrive/Doc.docx.json",
       sourceContentHash: "hash",
+    });
+    await db.insert(schema.webflowItemSyncStates).values({
+      organizationId: organization.id,
+      automationId: automation!.id,
+      siteId: "site",
+      collectionId: "posts",
+      itemId: "item",
+      slug: "harbour",
+      sourceHash: "hash",
     });
 
     const move = (sourcePath: string, newSourcePath: string) =>
@@ -197,6 +298,9 @@ describe("moving a project file", () => {
       .from(schema.repositorySourceFiles)
       .where(eq(schema.repositorySourceFiles.id, fileId));
     expect(file).toMatchObject({ sourcePath: "gdrive/Doc.docx.json" });
+
+    const webflow = await move("webflow/site/posts/harbour.json", "posts/harbour.json");
+    expect(webflow.status).toBe(409);
 
     const plain = await move("locales/plain.json", "locales/renamed.json");
     expect(plain.status).toBe(200);

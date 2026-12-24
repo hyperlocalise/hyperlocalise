@@ -17,6 +17,7 @@ import type { BrowserContext, Locator, Page, Request } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
+import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import {
@@ -151,6 +152,34 @@ export async function seedSourceFile(
     }
   }
   return { sourcePath, storedFileId, versionId: version!.id, keyIds };
+}
+
+/** An uploaded file, as the tasks seeded on it need it. The file must be the project's only one. */
+export async function readUploadedFile(projectId: string, sourcePath: string): Promise<SeededFile> {
+  const [version] = await db
+    .select({
+      versionId: schema.repositorySourceFileVersions.id,
+      storedFileId: schema.repositorySourceFileVersions.storedFileId,
+    })
+    .from(schema.repositorySourceFileVersions)
+    .innerJoin(
+      schema.repositorySourceFiles,
+      eq(
+        schema.repositorySourceFiles.id,
+        schema.repositorySourceFileVersions.repositorySourceFileId,
+      ),
+    )
+    .where(eq(schema.repositorySourceFiles.projectId, projectId));
+  const keys = await db
+    .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
+    .from(schema.projectTranslationKeys)
+    .where(eq(schema.projectTranslationKeys.projectId, projectId));
+  return {
+    sourcePath,
+    storedFileId: version!.storedFileId!,
+    versionId: version!.versionId,
+    keyIds: Object.fromEntries(keys.map(({ id, key }) => [key, id])),
+  };
 }
 
 /** Adds translations, by string key, to the strings of an uploaded file. */
@@ -490,6 +519,14 @@ export async function openRow(row: Locator) {
     .or(buttons.filter({ hasText: UNTRANSLATED_ROW_TEXT }));
   await closedTranslation.or(openedRow).click({ timeout: EDITOR_TIMEOUT_MS });
   await openedRow.waitFor({ state: "visible", timeout: EDITOR_TIMEOUT_MS });
+}
+
+/** The field of one plural form in an open row: a CLDR category such as `few`, or `=0`. */
+export function pluralField(row: Locator, form: string) {
+  return row.getByRole("textbox", {
+    name: uiText(contentEditorPluralFormsMessages.fieldLabel, { form }),
+    exact: true,
+  });
 }
 
 /** Opens a row and replaces its translation, without saving. */

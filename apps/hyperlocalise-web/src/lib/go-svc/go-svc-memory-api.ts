@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { MemoryAlignResponse, MemoryAlignSegmentation } from "@/lib/memory/align-files";
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type {
   GoSvcPageQuery,
@@ -124,6 +125,8 @@ export class GoSvcMemoryProjectsApi {
       writable?: boolean;
       role?: MemoryAttachmentRole;
       autoPromote?: boolean;
+      /** Points taken off the memory's match scores in this project, 0 to 50. */
+      matchPenalty?: number;
     },
     options: GoSvcRequestOptions = {},
   ) {
@@ -277,6 +280,31 @@ export class GoSvcMemoryEntriesApi {
     return this.request.json<GoSvcRecord>(
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "import"),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** Pairs the texts of a source file and its translation. It saves nothing. */
+  align(
+    organizationSlug: string,
+    memoryId: string,
+    input: {
+      source: File;
+      target: File;
+      sourceLocale: string;
+      targetLocale: string;
+      segmentation: MemoryAlignSegmentation;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const form = new FormData();
+    form.set("sourceLocale", input.sourceLocale);
+    form.set("targetLocale", input.targetLocale);
+    form.set("segmentation", input.segmentation);
+    form.set("source", input.source, input.source.name);
+    form.set("target", input.target, input.target.name);
+    return this.request.json<MemoryAlignResponse>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "align"),
+      { method: "POST", body: form, ...options },
     );
   }
 

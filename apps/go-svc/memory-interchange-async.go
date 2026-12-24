@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -251,6 +252,10 @@ func (api *memoryAPI) createMemoryExportHandler(r *http.Request, actor memoryAct
 		}
 		options[memoryinterchange.ExportOptionVisibleProjects] = visible
 	}
+	delete(options, memoryinterchange.ExportOptionReadLocales)
+	if m.readLocales != nil {
+		options[memoryinterchange.ExportOptionReadLocales] = m.readLocales
+	}
 	optionsJSON, err := json.Marshal(options)
 	if err != nil {
 		return nil, 0, err
@@ -287,6 +292,19 @@ func (api *memoryAPI) exportVisibleProjects(ctx context.Context, actor memoryAct
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
+// memoryExportWithin reports whether an export made for exportedLocales, the attempt's
+// ExportOptionReadLocales, holds only languages in readLocales.
+func memoryExportWithin(exportedLocales []byte, readLocales []string) bool {
+	if readLocales == nil {
+		return true
+	}
+	var exported []string
+	if json.Unmarshal(exportedLocales, &exported) != nil || exported == nil {
+		return false
+	}
+	return !slices.ContainsFunc(exported, func(locale string) bool { return !slices.Contains(readLocales, locale) })
+}
+
 func (api *memoryAPI) getMemoryInterchangeDownloadHandler(r *http.Request, actor memoryActor, m memoryRecord) (any, int, error) {
 	if api.objects == nil {
 		return nil, 0, memoryFailure(503, "object_storage_unavailable", "Memory object storage is unavailable")
@@ -295,12 +313,16 @@ func (api *memoryAPI) getMemoryInterchangeDownloadHandler(r *http.Request, actor
 	var location, key *string
 	var filename, createdBy *string
 	var hasProjectNames bool
-	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename, created_by_user_id::text, coalesce(options ? $4, false) from memory_import_attempts where id=$1 and memory_id=$2 and organization_id=$3`, r.PathValue("attemptId"), m.ID, actor.organizationID, memoryinterchange.ExportOptionVisibleProjects).Scan(&operation, &status, &location, &key, &filename, &createdBy, &hasProjectNames)
+	var exportedLocales []byte
+	err := api.pool.QueryRow(r.Context(), `select operation, status, result_object_location, result_object_key, result_filename, created_by_user_id::text, coalesce(options ? $4, false), options->$5 from memory_import_attempts where id=$1 and memory_id=$2 and organization_id=$3`, r.PathValue("attemptId"), m.ID, actor.organizationID, memoryinterchange.ExportOptionVisibleProjects, memoryinterchange.ExportOptionReadLocales).Scan(&operation, &status, &location, &key, &filename, &createdBy, &hasProjectNames, &exportedLocales)
 	if err != nil {
 		return nil, 0, err
 	}
 	if operation != "export" {
 		return nil, 0, memoryFailure(400, "memory_download_unsupported", "This run has no export result")
+	}
+	if !memoryExportWithin(exportedLocales, m.readLocales) {
+		return nil, 0, memoryFailure(403, "memory_export_language_forbidden", "This export can hold languages that are not shared with you. Export the memory again to get your own file.")
 	}
 	// The file names projects its creator can open. Someone else may not be able to open them all.
 	if hasProjectNames && !actor.orgWideAccess() && (createdBy == nil || *createdBy != actor.userID) {

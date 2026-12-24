@@ -13,10 +13,11 @@
 import { getWorkflowMetadata } from "workflow";
 
 import type { LaraCharacters } from "@/lib/billing/lara-characters";
-import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import { failureCauseMessage, type FailureCause } from "@/lib/job-events/failure-cause";
 import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
-import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
+import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
+import type { SandboxMachineTranslation } from "@/lib/translation/sandbox-llm";
+import { replySubject } from "@/lib/resend/reply-subject";
 import {
   resolveSandboxTranslationEnv,
   sandboxTranslationConfigLines,
@@ -162,8 +163,8 @@ async function runTranslationCommand(
   tokenUsage: CliTokenUsage | null;
   /** Source characters Lara translated, by language. */
   laraCharacters?: LaraCharacters;
-  /** Why Lara did not translate the file. */
-  laraFailure?: FailureCause;
+  /** Why a machine translation engine did not translate the file. */
+  engineFailure?: FailureCause;
 }> {
   "use step";
 
@@ -174,14 +175,14 @@ async function runTranslationCommand(
   const { isSandboxMachineTranslation } = await import("@/lib/translation/sandbox-llm");
   const byok = await loadSandboxByokCredentialForJob(jobId);
   const machineTranslation = isSandboxMachineTranslation(byok);
-  if (machineTranslation) {
-    const { unsupportedLaraLocales } = await import("@/lib/translation/lara-file-translation");
-    if ((await unsupportedLaraLocales(sourceLocale, [targetLocale])).length > 0) {
+  if (isSandboxMachineTranslation(byok)) {
+    const { unsupportedEngineLocales } = await import("@/lib/translation/lara-file-translation");
+    if ((await unsupportedEngineLocales(byok, sourceLocale, [targetLocale])).length > 0) {
       return {
         exitCode: 1,
         output: "",
         tokenUsage: null,
-        laraFailure: "model_language_unsupported",
+        engineFailure: "model_language_unsupported",
       };
     }
   }
@@ -216,9 +217,10 @@ async function runTranslationCommand(
     return {
       ...result,
       tokenUsage: null,
-      ...(await readLaraResult({
+      ...(await readEngineResult({
         sandboxId,
-        engineId: byok.engineId,
+        engine: byok,
+        output: result.output,
         inputFile,
         sourceLocale,
         entriesPath,
@@ -230,21 +232,23 @@ async function runTranslationCommand(
   return { ...result, tokenUsage };
 }
 
-/** Reads what Lara translated, or why it did not, from the CLI's per-string results. */
-async function readLaraResult(input: {
+/** Reads what an engine translated, or why it did not, from the CLI's per-string results. */
+async function readEngineResult(input: {
   sandboxId: string;
-  engineId: LaraEngineId;
+  engine: SandboxMachineTranslation;
+  output: string;
   inputFile: string;
   sourceLocale: string | null;
   entriesPath: string;
   jobId: string;
-}): Promise<{ laraCharacters?: LaraCharacters; laraFailure?: FailureCause }> {
+}): Promise<{ laraCharacters?: LaraCharacters; engineFailure?: FailureCause }> {
   const sandbox = await import("@/lib/translation/sandbox");
   const { readSandboxHlRunWrittenEntries } = await import("@/lib/translation/hl-run-entries");
   const { laraRunCharacters } = await import("@/lib/translation/lara-file-translation");
   const { sandboxEntriesLocaleOptions } = await import("@/lib/translation/sandbox-cli-release");
   const { hlEntriesPayloadToStringMap } = await import("@/lib/projects/files/hl-entries");
-  const { mainFailureCause, sumFailureCounts } = await import("@/lib/job-events/failure-cause");
+  const { mainFailureCause, sumFailureCounts, workspaceKeyFailureCause } =
+    await import("@/lib/job-events/failure-cause");
   const result = await readSandboxHlRunWrittenEntries(
     input.sandboxId,
     input.entriesPath,
@@ -255,13 +259,19 @@ async function readLaraResult(input: {
     Object.values(locale),
   );
   if (causes.length > 0) {
+    const cause = mainFailureCause(sumFailureCounts(causes.map((item) => ({ [item]: 1 }))));
+    if (input.engine.provider !== "lara") {
+      // CLIs before `error.reason` only print why.
+      if (rejectedKeyProvider(input.output)) return { engineFailure: "provider_key_rejected" };
+      return { engineFailure: cause && workspaceKeyFailureCause(cause) };
+    }
     if (causes.includes("model_auth_failed")) {
       console.error("file_translation.lara_key_rejected", { jobId: input.jobId });
     }
-    return {
-      laraFailure: mainFailureCause(sumFailureCounts(causes.map((cause) => ({ [cause]: 1 })))),
-    };
+    return { engineFailure: cause };
   }
+  // Only Lara runs on our account, so only its characters are counted.
+  if (input.engine.provider !== "lara") return {};
   const source = await sandbox.extractSandboxEntries(
     input.sandboxId,
     input.inputFile,
@@ -275,7 +285,7 @@ async function readLaraResult(input: {
   }
   return {
     laraCharacters: laraRunCharacters(
-      input.engineId,
+      input.engine.engineId,
       result.written,
       hlEntriesPayloadToStringMap(source.entries),
     ),
@@ -349,7 +359,7 @@ async function sendReplyEmail(
     from: `${env.RESEND_FROM_NAME ?? "Hyperlocalise"} <${task.inboundEmailAddress}>`,
     to: task.senderEmail,
     replyTo: task.inboundEmailAddress,
-    subject: `Re: ${task.subject}`,
+    subject: replySubject(task.subject),
     text: [
       `Your translation is ready. I've converted ${attachment.filename} into ${targetLocale} and attached it as ${outputFilename}.`,
       "",
@@ -402,7 +412,7 @@ async function sendFailureReplyEmail(
     from: `${env.RESEND_FROM_NAME ?? "Hyperlocalise"} <${task.inboundEmailAddress}>`,
     to: task.senderEmail,
     replyTo: task.inboundEmailAddress,
-    subject: `Re: ${task.subject}`,
+    subject: replySubject(task.subject),
     text: [
       `Sorry, I hit a snag while processing ${attachment.filename} and couldn't finish the task.`,
       "",
@@ -423,18 +433,18 @@ async function sendFailureReplyEmail(
   }
 }
 
-/** Lara could not translate the file, for a reason with its own text. */
-class LaraTranslationError extends Error {
+/** An engine could not translate the file, for a reason with its own text. */
+class EngineTranslationError extends Error {
   constructor(readonly reason: string) {
     super(`translation failed: ${reason}`);
-    this.name = "LaraTranslationError";
+    this.name = "EngineTranslationError";
   }
 }
 
 export function userFacingFailureReason(error: unknown): string {
   const message = error instanceof Error ? error.message : "Unknown translation failure";
 
-  if (error instanceof LaraTranslationError) return error.reason;
+  if (error instanceof EngineTranslationError) return error.reason;
 
   if (message.includes(MACHINE_TRANSLATION_NOT_SUPPORTED)) {
     return MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE;
@@ -453,7 +463,7 @@ export function userFacingFailureReason(error: unknown): string {
 
   const refusedBy = rejectedKeyProvider(message);
   if (refusedBy) {
-    return providerKeyRejectedMessage(llmProviderContentEditoralog[refusedBy].label);
+    return providerKeyRejectedMessage(choiceProviderLabel(refusedBy));
   }
 
   if (message.includes("translation failed")) {
@@ -523,8 +533,8 @@ export async function emailTranslationWorkflow(task: EmailAgentTask) {
       task.jobId,
     );
 
-    const laraReason = failureCauseMessage(translation.laraFailure);
-    if (laraReason) throw new LaraTranslationError(laraReason);
+    const engineReason = failureCauseMessage(translation.engineFailure);
+    if (engineReason) throw new EngineTranslationError(engineReason);
     if (translation.exitCode !== 0) {
       throw new Error(`translation failed: ${translation.output}`);
     }

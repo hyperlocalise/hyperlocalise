@@ -20,7 +20,7 @@ import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
-import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
+import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import type { MemoryListRow } from "./memory-list";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
@@ -110,7 +110,7 @@ export type TranslationMemoriesTableQuery = {
 
 export function useTranslationMemoriesTableColumns(
   organizationSlug: string,
-): WorkspaceGroupedTableColumn<MemoryListRow>[] {
+): GroupedTableColumn<MemoryListRow>[] {
   const intl = useIntl();
 
   return [

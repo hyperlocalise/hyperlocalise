@@ -324,6 +324,7 @@ describe("a translation as the source of another project", () => {
     await waitForStatus(/^approved$/);
   }
 
+  // @journey files.source
   it(
     "sends approved English under its own path, and updates it after a change",
     async () => {
@@ -434,6 +435,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source
   it(
     "sends a Word file under the same path, with every string in its place",
     async () => {
@@ -464,6 +466,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.refused
   it(
     "refuses to send while strings have no approved translation, and names them",
     async () => {
@@ -489,6 +492,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.refused
   it(
     "does not offer a project in another English, and refuses a send to it",
     async () => {
@@ -512,6 +516,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.replaced
   it(
     "replaces a file the other project has from elsewhere only after the person agrees",
     async () => {
@@ -566,6 +571,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.replaced
   it(
     "says in the first project that a direct upload replaced the file it sent",
     async () => {
@@ -592,6 +598,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.removed
   it(
     "hides a string removed from the first project's file, and keeps its translation",
     async () => {
@@ -619,6 +626,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.refused
   it(
     "refuses to send to a project whose main branch is protected",
     async () => {
@@ -636,6 +644,7 @@ describe("a translation as the source of another project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.source.refused
   it(
     "offers the action on main only, and for supported formats only",
     async () => {

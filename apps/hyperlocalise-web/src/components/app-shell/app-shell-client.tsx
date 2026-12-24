@@ -47,6 +47,7 @@ import type { OrganizationCapability } from "@/api/auth/policy";
 import type { WorkspaceFeatureFlagState } from "@/lib/flags/workos-flag-entities";
 import type { TmsUserConnectCta } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { useTmsUserConnectCta } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
+import { InboxBell } from "./inbox-bell/inbox-bell";
 import { NavUser } from "./nav-user";
 import { OrganizationSwitcher } from "./organization-switcher";
 import { Separator } from "@/components/ui/separator";
@@ -196,10 +197,7 @@ export function AppShellClient({
                 paddingX="1.5u"
               >
                 <SidebarTrigger className="size-8" />
-                <Separator
-                  orientation="vertical"
-                  className="data-vertical:h-4 data-vertical:self-auto"
-                />
+                <Separator orientation="vertical" length="short" />
                 <AppShellBreadcrumb organizationSlug={organizationSlug} />
               </Box>
               <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
@@ -212,6 +210,9 @@ export function AppShellClient({
                     providerDisplayName={resolvedTmsUserConnectCta.providerDisplayName}
                     connectMethod={resolvedTmsUserConnectCta.connectMethod}
                   />
+                ) : null}
+                {organizationSlug ? (
+                  <InboxBell organizationSlug={organizationSlug} audience="member" />
                 ) : null}
                 <NavUser
                   organizationSlug={activeOrganization.slug ?? ""}
@@ -236,7 +237,10 @@ export function AppShellClient({
                 canInviteMembers={canInviteMembers}
               />
 
-              <SidebarInset className="mx-2 my-1.5 min-h-0 min-w-0 flex-row overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-raised md:ms-0 md:me-3">
+              <SidebarInset
+                tagName="div"
+                className="mx-2 my-1.5 min-h-0 min-w-0 flex-row overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-raised md:ms-0 md:me-3"
+              >
                 <AppShellScopedPanel organizationSlug={organizationSlug} />
                 <div
                   className={cn(

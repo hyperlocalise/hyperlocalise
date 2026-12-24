@@ -169,6 +169,10 @@ export type AttachmentsProps = HTMLAttributes<HTMLDivElement> & {
   variant?: AttachmentVariant;
 };
 
+/**
+ * The files that go with a message. To let people choose files outside a conversation, use
+ * `FileDropArea` and `FileRow`.
+ */
 export const Attachments = ({
   variant = "grid",
   className,

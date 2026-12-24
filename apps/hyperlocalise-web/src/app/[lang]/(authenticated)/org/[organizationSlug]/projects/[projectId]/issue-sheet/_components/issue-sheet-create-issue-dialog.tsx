@@ -21,6 +21,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import {
@@ -95,7 +96,7 @@ import {
 } from "../../../../_components/issue-detail/issue-locale-picker";
 import { issueLocalePickerMessages } from "../../../../_components/issue-detail/issue-locale-picker.messages";
 import { IssuePriorityIcon } from "../../../../_components/issue-detail/issue-priority-icon";
-import { IssueStatusIcon } from "../../../../_components/issue-detail/issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import type { IssueSheetColumn } from "../../../../_components/issue-detail/issue-sheet-column-types";
 import { isIssueSheetColumnVisible } from "../../../../_components/issue-detail/issue-sheet-column-utils";
 import { useAssignableIssueMembersQuery } from "../../../../_components/issue-detail/use-assignable-issue-members";
@@ -167,7 +168,7 @@ function MenuTextField({
 }) {
   return (
     <DropdownMenuPanel>
-      <Rows spacing="0.75u">
+      <Rows spacing="1u">
         <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
           {label}
         </Label>
@@ -700,7 +701,7 @@ export function IssueSheetCreateIssueDialog({
   }
 
   function handleFormKeyDown(event: KeyboardEvent<HTMLFormElement>) {
-    if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+    if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !isComposing(event)) {
       event.preventDefault();
       if (canSubmit) {
         createIssue.mutate();
@@ -732,7 +733,7 @@ export function IssueSheetCreateIssueDialog({
               display="flex"
               flexDirection="column"
               spacing="1.5u"
-              paddingX="2.5u"
+              paddingX="2u"
               paddingBottom="1.5u"
             >
               <Input
@@ -783,7 +784,7 @@ export function IssueSheetCreateIssueDialog({
                     size="compact"
                     tone="subtle"
                   >
-                    <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+                    <Row tagName="span" spacing="1u" alignY="center" width="auto">
                       <IssueStatusIcon status={status} />
                       {issueStatusLabel(intl, status)}
                     </Row>
@@ -818,7 +819,7 @@ export function IssueSheetCreateIssueDialog({
                       size="compact"
                       tone="subtle"
                     >
-                      <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+                      <Row tagName="span" spacing="1u" alignY="center" width="auto">
                         <IssuePriorityIcon priority={priority} size="sm" />
                         {priority}
                       </Row>
@@ -855,7 +856,7 @@ export function IssueSheetCreateIssueDialog({
                     size="compact"
                     tone="subtle"
                   >
-                    <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+                    <Row tagName="span" spacing="1u" alignY="center" width="auto">
                       <TagIcon className="size-3.5" />
                       {templateKey
                         ? issueSheetTemplateLabel(intl, templateKey)

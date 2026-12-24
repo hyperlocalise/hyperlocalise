@@ -262,12 +262,12 @@ export function GuidelineDocumentAssignments({
   return (
     <Rows tagName="section" data-testid="guideline-document-assignments" spacing="1.5u">
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
-        <Title tagName="h2" typographyRole="card-title" weight="medium" tone="content">
+        <Title tagName="h2" typographyRole="card-title" tone="content">
           <FormattedMessage {...messages.sectionTitle} />
         </Title>
         <ScopeBadge isGlobal={isGlobal} projectIds={projectIds} />
       </Row>
-      <TypographyP size="small" tone="subtle" lineHeight="loose" className="max-w-2xl">
+      <TypographyP maxWidth="42rem" size="small" tone="subtle" lineHeight="loose">
         <FormattedMessage {...messages.sectionDescription} />
       </TypographyP>
       {canUpdate ? (

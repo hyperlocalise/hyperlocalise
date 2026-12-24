@@ -17,6 +17,10 @@ import { and, eq } from "drizzle-orm";
 import { db, schema } from "@/lib/database/client";
 import { getStoredFileStore } from "@/lib/file-storage/stored-file-store";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
+import {
+  findDeliverableFileVariantIds,
+  type DeliveryRequirement,
+} from "@/lib/projects/delivery/delivery-requirement";
 import { inferSupportedVideoTranslationFileFormat } from "@/lib/translation/file-formats";
 
 export type ProjectFileVariantDownload = {
@@ -38,11 +42,22 @@ type FileVariantLookup = {
   locale: string;
 };
 
+type FoundFileVariant = {
+  id: string;
+  status: string;
+  storedFileId: string | null;
+  kind: "image" | "video";
+};
+
 /** Video variants are kept apart from those of images, documents, and office files. */
-async function findFileVariantStoredFileId(input: FileVariantLookup): Promise<string | null> {
+async function findFileVariant(input: FileVariantLookup): Promise<FoundFileVariant | null> {
   if (inferSupportedVideoTranslationFileFormat(input.sourcePath)) {
     const [variant] = await db
-      .select({ storedFileId: schema.projectVideoVariants.storedFileId })
+      .select({
+        id: schema.projectVideoVariants.id,
+        status: schema.projectVideoVariants.status,
+        storedFileId: schema.projectVideoVariants.storedFileId,
+      })
       .from(schema.projectVideoVariants)
       .where(
         and(
@@ -53,11 +68,15 @@ async function findFileVariantStoredFileId(input: FileVariantLookup): Promise<st
         ),
       )
       .limit(1);
-    return variant?.storedFileId ?? null;
+    return variant ? { ...variant, kind: "video" } : null;
   }
 
   const [variant] = await db
-    .select({ storedFileId: schema.projectImageVariants.storedFileId })
+    .select({
+      id: schema.projectImageVariants.id,
+      status: schema.projectImageVariants.status,
+      storedFileId: schema.projectImageVariants.storedFileId,
+    })
     .from(schema.projectImageVariants)
     .where(
       and(
@@ -68,20 +87,37 @@ async function findFileVariantStoredFileId(input: FileVariantLookup): Promise<st
       ),
     )
     .limit(1);
-  return variant?.storedFileId ?? null;
+  return variant ? { ...variant, kind: "image" } : null;
 }
 
 /**
  * The file variant saved as a source file's translation in one locale, whatever its review
- * status. Images, documents, office files, and video are translated as whole files and have
- * no string keys. Returns null when no file has been saved for the locale.
+ * status unless `requirement` asks for more. Images, documents, office files, and video are translated as whole files and have
+ * no string keys. Returns null when no file has been saved for the locale, or it may not be
+ * delivered yet.
  */
 export async function loadProjectFileVariant(
-  input: FileVariantLookup & { fileStorageAdapter?: FileStorageAdapter },
+  input: FileVariantLookup & {
+    fileStorageAdapter?: FileStorageAdapter;
+    requirement?: DeliveryRequirement;
+  },
 ): Promise<ProjectFileVariantDownload | null> {
-  const storedFileId = await findFileVariantStoredFileId(input);
-  if (!storedFileId) {
+  const variant = await findFileVariant(input);
+  const storedFileId = variant?.storedFileId;
+  if (!variant || !storedFileId) {
     return null;
+  }
+  if (input.requirement && input.requirement !== "any") {
+    const deliverable = await findDeliverableFileVariantIds({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      requirement: input.requirement,
+      kind: variant.kind,
+      variants: [variant],
+    });
+    if (!deliverable.has(variant.id)) {
+      return null;
+    }
   }
 
   const [file] = await db

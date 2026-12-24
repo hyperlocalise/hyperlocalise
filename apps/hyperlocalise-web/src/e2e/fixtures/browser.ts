@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { chromium, type Browser, type BrowserContext, type Locator, type Page } from "playwright";
+import type { Browser, BrowserContext, Locator, Page } from "playwright";
 import { afterAll, afterEach, beforeAll, beforeEach, inject, onTestFailed } from "vite-plus/test";
 
 import {
@@ -36,6 +36,7 @@ import {
   isTracingEnabled,
   type TestDiagnosticsSession,
 } from "./diagnostics";
+import { e2eBrowserType } from "./browser-type";
 import { newE2eContext } from "./context";
 
 export { captureOnboardingWorkspace };
@@ -114,8 +115,8 @@ export function useE2eBrowser() {
   beforeAll(async () => {
     const wsEndpoint = getSharedBrowserWsEndpoint();
     const browser = wsEndpoint
-      ? await chromium.connect(wsEndpoint)
-      : await chromium.launch({ headless: true });
+      ? await e2eBrowserType().connect(wsEndpoint)
+      : await e2eBrowserType().launch({ headless: true });
     const browserContext = await newE2eContext(browser);
     let tracingActive = false;
     if (isTracingEnabled()) {
@@ -204,7 +205,8 @@ export function getE2ePage() {
   return sharedContext.page;
 }
 
-function trackIdentity(identity: EmulatorIdentity) {
+/** Has the suite delete this identity's person and workspace at the end. */
+export function trackIdentity(identity: EmulatorIdentity) {
   if (!sharedContext) {
     return;
   }

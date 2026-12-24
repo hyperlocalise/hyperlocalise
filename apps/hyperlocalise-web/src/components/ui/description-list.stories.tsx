@@ -14,22 +14,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
 import { DescriptionItem, DescriptionList } from "./description-list";
+import { Kbd } from "./kbd";
 import { Box } from "./layout/box";
-
-const meta = {
-  title: "UI/Description List",
-  component: DescriptionList,
-  decorators: [
-    (Story) => (
-      <Box maxWidth="form" padding="3u">
-        <Story />
-      </Box>
-    ),
-  ],
-} satisfies Meta<typeof DescriptionList>;
-
-export default meta;
-type Story = StoryObj;
 
 function Items() {
   return (
@@ -45,9 +31,29 @@ function Items() {
   );
 }
 
-export const Inline: Story = {
-  render: () => (
-    <DescriptionList>
+const meta = {
+  title: "UI/Description List",
+  component: DescriptionList,
+  subcomponents: { DescriptionItem },
+  tags: ["autodocs"],
+  args: { layout: "inline", labelWidth: "content", frame: "none", labelTone: "subtle" },
+  argTypes: { children: { control: false } },
+  decorators: [
+    (Story) => (
+      <Box maxWidth="form">
+        <Story />
+      </Box>
+    ),
+  ],
+} satisfies Meta<typeof DescriptionList>;
+
+export default meta;
+type Story = StoryObj<typeof DescriptionList>;
+
+/** Labels beside their values, and above them on narrow screens. */
+export const Default: Story = {
+  render: (args) => (
+    <DescriptionList {...args}>
       <Items />
     </DescriptionList>
   ),
@@ -57,18 +63,33 @@ export const Inline: Story = {
   },
 };
 
+/** `stacked` puts each label above its value, for a few short facts in columns. */
 export const Stacked: Story = {
   render: () => (
-    <DescriptionList layout="stacked" columns={3} frame="outline">
-      <Items />
+    <DescriptionList layout="stacked" columns={3} frame="muted">
+      <DescriptionItem label="New" numeric>
+        128
+      </DescriptionItem>
+      <DescriptionItem label="Updated" numeric>
+        42
+      </DescriptionItem>
+      <DescriptionItem label="Skipped" numeric>
+        3
+      </DescriptionItem>
     </DescriptionList>
   ),
 };
 
+/** `spread` puts the value at the end. Use `labelTone="content"` when people read labels first. */
 export const Spread: Story = {
   render: () => (
-    <DescriptionList layout="spread" divided frame="muted" labelTone="content">
-      <Items />
+    <DescriptionList layout="spread" divided labelTone="content">
+      <DescriptionItem label="Save">
+        <Kbd>S</Kbd>
+      </DescriptionItem>
+      <DescriptionItem label="Undo">
+        <Kbd>Z</Kbd>
+      </DescriptionItem>
     </DescriptionList>
   ),
 };

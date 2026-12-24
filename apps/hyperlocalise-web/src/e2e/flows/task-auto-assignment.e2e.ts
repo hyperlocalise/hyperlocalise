@@ -21,6 +21,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { createJobHumanStepsSectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/create-job-human-steps-section.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
+import { taskAnswerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-answer.messages";
 import { taskAudienceDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-audience-dialog.messages";
 import { jobTemplateAssignmentFieldsMessages } from "@/components/job-templates/job-template-assignment-fields.messages";
 import { db, schema } from "@/lib/database/client";
@@ -142,6 +143,7 @@ const available = (person: Pick<Teammate, "userId">) => ["job_available", person
 describe("a task given out automatically", () => {
   useE2eBrowser();
 
+  // @journey start.template > assign.auto
   it(
     "goes to whoever has the fewest open tasks when a template's step opens, and tells them",
     async () => {
@@ -192,6 +194,7 @@ describe("a task given out automatically", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto
   it(
     "opens from the notice of the person it was given to",
     async () => {
@@ -210,14 +213,19 @@ describe("a task given out automatically", () => {
         typeLabel: "jobAssignedType",
         button: "startTask",
       });
-      // It is hers to finish or to give back.
-      for (const message of [jobMessages.markTaskDone, jobMessages.releaseTask]) {
+      // It is hers to finish, and to accept or decline.
+      for (const message of [
+        jobMessages.markTaskDone,
+        taskAnswerMessages.accept,
+        taskAnswerMessages.decline,
+      ]) {
         await jobButton(page, message).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       }
     },
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto
   it(
     "goes to two people when two tasks open together",
     async () => {
@@ -253,6 +261,7 @@ describe("a task given out automatically", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto.turns
   it(
     "goes to each person in turn, whatever happens to the tasks given before",
     async () => {
@@ -287,6 +296,7 @@ describe("a task given out automatically", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto.first
   it(
     "goes to the first in the list, and to the next when the first may not work in its language",
     async () => {
@@ -337,6 +347,7 @@ describe("a task given out automatically", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto.back
   it(
     "goes to the next person when given back, and to the whole group when nobody is left",
     async () => {
@@ -353,6 +364,8 @@ describe("a task given out automatically", () => {
 
       await switchTo(page, ana);
       await openTask(page, project, task);
+      await jobButton(page, taskAnswerMessages.accept).click({ timeout: UI_TIMEOUT_MS });
+      await expectToast(page, uiText(taskAnswerMessages.accepted));
       await jobButton(page, jobMessages.releaseTask).click({ timeout: UI_TIMEOUT_MS });
       await expectToast(page, uiText(jobMessages.taskReleased));
       await expectOwner(task, ben);
@@ -382,6 +395,7 @@ describe("a task given out automatically", () => {
 describe("who a task is offered to", () => {
   useE2eBrowser();
 
+  // @journey start.template.choose > assign.auto
   it(
     "is asked when a template that says Choose when applying is used",
     async () => {
@@ -446,6 +460,7 @@ describe("who a task is offered to", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto
   it(
     "is only the reviewers of a team when it is narrowed to them",
     async () => {
@@ -506,6 +521,7 @@ describe("who a task is offered to", () => {
 describe("a task that asks for a different reviewer", () => {
   useE2eBrowser();
 
+  // @journey assign.auto.different
   it(
     "is not claimed by, picked for or handed to whoever has the task before",
     async () => {
@@ -576,6 +592,7 @@ describe("a task that asks for a different reviewer", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto.different
   it(
     "keeps the step before it from someone who claimed the review ahead of time, until they give it back",
     async () => {
@@ -609,6 +626,7 @@ describe("a task that asks for a different reviewer", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey assign.auto.different
   it(
     "rules out whoever did the first of three steps only when it asks for nobody from an earlier step",
     async () => {

@@ -191,6 +191,7 @@ describe("downloading translations", () => {
     return json as Record<string, string>;
   }
 
+  // @journey deliver.file
   it(
     "fills in every translation but rejected ones, and falls back to the source for the rest",
     async () => {
@@ -208,6 +209,7 @@ describe("downloading translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.file.approved
   it(
     "keeps only approved translations when asked",
     async () => {
@@ -222,6 +224,7 @@ describe("downloading translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.file.skip
   it(
     "leaves untranslated strings out when asked, alone and with approved translations only",
     async () => {
@@ -243,6 +246,7 @@ describe("downloading translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.file.skip
   it(
     "still downloads a translated file when skipping untranslated files",
     async () => {
@@ -256,6 +260,7 @@ describe("downloading translations", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey deliver.file.skip
   it(
     "refuses to download a file with no translations when asked to skip such files",
     async () => {
@@ -350,6 +355,7 @@ describe("importing a translation file", () => {
     await dialog.getByRole("checkbox", { name: uiText(option) }).click();
   }
 
+  // @journey offline.import
   it(
     "keeps approved text and sends changed rows to review by default, and says so",
     async () => {
@@ -377,6 +383,7 @@ describe("importing a translation file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.review
   it(
     "approves changed rows only, keeping approved text, when asked to approve changed rows",
     async () => {
@@ -395,6 +402,7 @@ describe("importing a translation file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.review
   it(
     "approves unchanged rows too when asked to approve all rows",
     async () => {
@@ -413,6 +421,7 @@ describe("importing a translation file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.review
   it(
     "replaces approved text when an approver asks",
     async () => {
@@ -433,6 +442,7 @@ describe("importing a translation file", () => {
   );
 
   // A developer may import but not approve.
+  // @journey offline.import.roles
   it(
     "offers someone who cannot approve only review, and never replacing approved text",
     async () => {
@@ -492,6 +502,7 @@ describe("importing a translation file", () => {
     close: { text: "Fermer", status: "needs_review" },
   };
 
+  // @journey offline.import.skip
   it(
     "leaves locked, hidden, untranslated, empty and unknown rows alone",
     async () => {
@@ -516,6 +527,7 @@ describe("importing a translation file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.same
   it(
     "imports rows equal to the source only when asked, still leaving locked and hidden rows",
     async () => {
@@ -539,6 +551,7 @@ describe("importing a translation file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.refused
   it(
     "refuses a file in another format before importing anything",
     async () => {
@@ -562,6 +575,7 @@ describe("importing a translation file", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.refused
   it(
     "reports a broken file and changes nothing",
     async () => {
@@ -664,6 +678,7 @@ describe("editing a spreadsheet export", () => {
       .click();
   }
 
+  // @journey offline.excel
   it(
     "changes only the row edited in the spreadsheet",
     async () => {
@@ -683,6 +698,7 @@ describe("editing a spreadsheet export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.excel
   it(
     "leaves edits to approved and locked rows, and cleared cells, alone",
     async () => {
@@ -707,6 +723,7 @@ describe("editing a spreadsheet export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.excel
   it(
     "replaces an approved row when an approver asks, still leaving the locked row",
     async () => {
@@ -734,6 +751,7 @@ describe("editing a spreadsheet export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.roles
   it(
     "sends a developer's edits to review and keeps approved text, with no way to replace it",
     async () => {
@@ -766,6 +784,7 @@ describe("editing a spreadsheet export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.import.roles
   it(
     "lets a translator download the file but not import it, or any translation file",
     async () => {
@@ -833,6 +852,7 @@ describe("editing a spreadsheet export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.excel
   it(
     "ignores an edited source text",
     async () => {
@@ -849,6 +869,7 @@ describe("editing a spreadsheet export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey offline.excel.refused
   it(
     "imports nothing from a workbook that is not an export of this file",
     async () => {

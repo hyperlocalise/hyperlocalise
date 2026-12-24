@@ -21,6 +21,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { qaCustomChecksMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-custom-checks.messages";
 import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { qaMessages } from "@/components/qa/qa.messages";
@@ -157,10 +158,10 @@ const CORRECT = {
 } as const satisfies SeededString;
 
 /**
- * Checks that also report a string of only spaces: HL-1979. They are left out for that string, so
- * these tests pass before and after the bug is fixed.
+ * Checks that the pinned `hl` release also reports for a string of only spaces. The editor reports
+ * it once (HL-1979), and scans do too from the next release: delete this when that one is pinned.
  */
-const ALSO_ON_ONLY_SPACES: readonly string[] = ["not_localized", "whitespace_mismatch"];
+const ALSO_IN_SCANS_ON_ONLY_SPACES: readonly string[] = ["not_localized", "whitespace_mismatch"];
 
 /** A project with the default QA checks. */
 async function provisionProject(strings: readonly SeededString[], targetLocales?: string[]) {
@@ -186,7 +187,8 @@ async function readFindings(runId: string) {
     .where(eq(findings.runId, runId));
   return rows
     .filter(
-      ({ key, checkType }) => key !== ONLY_SPACES.key || !ALSO_ON_ONLY_SPACES.includes(checkType),
+      ({ key, checkType }) =>
+        key !== ONLY_SPACES.key || !ALSO_IN_SCANS_ON_ONLY_SPACES.includes(checkType),
     )
     .map(({ key, locale, ...check }) => findingLine(key, check, locale))
     .toSorted();
@@ -211,12 +213,7 @@ async function openQaPanel(page: Page) {
 }
 
 /** Opens a string and waits until the QA panel shows this problem and no other, or none. */
-async function expectEditorProblem(
-  page: Page,
-  rowText: string,
-  problem: ExpectedCheck | null,
-  { alone = true }: { alone?: boolean } = {},
-) {
+async function expectEditorProblem(page: Page, rowText: string, problem: ExpectedCheck | null) {
   await openRow(editorRow(page, rowText));
   // The panel also lists the string's QA history, which keeps the findings of earlier scans.
   const checks = page.locator("[data-qa-details]").getByTestId("editor-format-checks");
@@ -239,13 +236,14 @@ async function expectEditorProblem(
       text.includes(problem.message),
     );
     expect(found, `${problem.checkType} on "${rowText}"`).toHaveLength(1);
-    if (alone) expect(problems, `problems on "${rowText}"`).toHaveLength(1);
+    expect(problems, `problems on "${rowText}"`).toHaveLength(1);
   }, CHECKED);
 }
 
 describe("QA checks", () => {
   useE2eBrowser();
 
+  // @journey qa.check
   it(
     "find each mistake in the editor and in a scan, and none once it is corrected",
     async () => {
@@ -258,9 +256,7 @@ describe("QA checks", () => {
         await openContentEditor(page, project, file.sourcePath);
         await openQaPanel(page);
         for (const mistake of mistakes) {
-          await expectEditorProblem(page, mistake.rowText ?? mistake.sourceText, mistake, {
-            alone: mistake.key !== ONLY_SPACES.key,
-          });
+          await expectEditorProblem(page, mistake.rowText ?? mistake.sourceText, mistake);
         }
         for (const rowText of correct) await expectEditorProblem(page, rowText, null);
       };
@@ -270,7 +266,7 @@ describe("QA checks", () => {
       const first = await runScan(page, project);
       expect(await readFindings(first.id)).toEqual(findingLines(MISTAKES));
       for (const { key, checkType } of MISTAKES) {
-        // The only-spaces string is also listed as untranslated: HL-1979.
+        // The pinned release also lists the only-spaces string as untranslated.
         if (checkType === "not_localized") continue;
         await filterFindings(page, "check", uiText(qaMessages[checkType]));
         await expectListedFindings(page, [key]);
@@ -325,6 +321,7 @@ describe("QA checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.check.language
   it(
     "accept the ending punctuation of French, Japanese and Arabic, and still find a missing one",
     async () => {
@@ -375,6 +372,7 @@ describe("QA checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.check.same
   it(
     "warn about a brand name and a placeholder that equal their source",
     async () => {
@@ -399,6 +397,48 @@ describe("QA checks", () => {
         findingLine("brand", SAME_AS_SOURCE),
         findingLine("placeholders", SAME_AS_SOURCE),
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.custom
+  it(
+    "find the text that a project's own check forbids, in the editor and in a scan",
+    async () => {
+      const forbidden = "Compare our cloud with others";
+      const allowed = "Move your files to our cloud";
+      const { page, project, file } = await provisionProject([
+        { key: "compare", sourceText: forbidden, text: "Comparez notre cloud avec Globex" },
+        { key: "move", sourceText: allowed, text: "Déplacez vos fichiers vers notre cloud" },
+      ]);
+      const custom: ExpectedCheck = {
+        checkType: "custom_check",
+        severity: "warning",
+        message: "No competitor names: Say “others” instead.",
+      };
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        const button = (message: Parameters<typeof uiText>[0]) =>
+          dialog.getByRole("button", { name: uiText(message), exact: true });
+        const field = (message: Parameters<typeof uiText>[0]) =>
+          dialog.getByRole("textbox", { name: uiText(message), exact: true });
+        await button(qaCustomChecksMessages.add).click();
+        await field(qaCustomChecksMessages.name).fill("No competitor names");
+        await field(qaCustomChecksMessages.patternText).fill("globex");
+        await field(qaCustomChecksMessages.message).fill("Say “others” instead.");
+        await button(qaCustomChecksMessages.applyAdd).click();
+      });
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, forbidden, custom);
+      await expectEditorProblem(page, allowed, null);
+      const run = await runScan(page, project);
+      expect(await readFindings(run.id)).toEqual([findingLine("compare", custom)]);
+
+      await changeTranslation(file.keyIds.compare!, "Comparez notre cloud avec les autres");
+      const last = await runScan(page, project);
+      expect(await readFindings(last.id)).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

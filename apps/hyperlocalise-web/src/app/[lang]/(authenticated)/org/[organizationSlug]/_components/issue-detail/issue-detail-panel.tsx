@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -52,7 +53,7 @@ import {
   StatusPanelTitle,
 } from "@/components/ui/status-panel";
 import { Textarea } from "@/components/ui/textarea";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   IssueColumnIcon,
@@ -110,17 +111,9 @@ export type IssueDetailPanelHandle = {
   discardPending: () => void;
 };
 
-function ReadOnlyValue({
-  value,
-  empty,
-  className,
-}: {
-  value: string | null;
-  empty: string;
-  className?: string;
-}) {
+function ReadOnlyValue({ value, empty }: { value: string | null; empty: string }) {
   return (
-    <TypographyP className={cn("leading-5", className)} size="small" tone="content">
+    <TypographyP size="small" tone="content">
       {value?.trim() ? value : empty}
     </TypographyP>
   );
@@ -149,7 +142,7 @@ function IssueDetailSkeleton() {
         spacing="2u"
         overflow="scrollY"
         paddingX="3u"
-        paddingY="2.5u"
+        paddingY="2u"
       >
         <Skeleton height={8} width="2/3" />
         <Skeleton height={40} width="full" />
@@ -410,9 +403,9 @@ const IssueDetailPanelView = observer(
           flexSize="grow"
           flexDirection="column"
         >
-          <TypographyP className="sr-only">
+          <VisuallyHidden>
             <FormattedMessage {...messages.loading} />
-          </TypographyP>
+          </VisuallyHidden>
           <IssueDetailSkeleton />
         </Box>
       );
@@ -420,7 +413,7 @@ const IssueDetailPanelView = observer(
 
     if (issueQuery.isError) {
       return (
-        <Box paddingX="3u" paddingY="2.5u">
+        <Box paddingX="3u" paddingY="2u">
           <LoadError
             title={<FormattedMessage {...messages.loadError} />}
             onRetry={() => void issueQuery.refetch()}
@@ -431,7 +424,7 @@ const IssueDetailPanelView = observer(
 
     if (!issue) {
       return (
-        <Box paddingX="3u" paddingY="2.5u">
+        <Box paddingX="3u" paddingY="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.notFound} />
           </TypographyP>
@@ -506,7 +499,7 @@ const IssueDetailPanelView = observer(
             spacing="1.5u"
             overflow="scrollY"
             paddingX="3u"
-            paddingY="2.5u"
+            paddingY="2u"
           >
             <IssueDuplicateBanner
               organizationSlug={organizationSlug}
@@ -580,9 +573,9 @@ const IssueDetailPanelView = observer(
                 variant="title"
               />
             ) : (
-              <TypographyH2 className="px-2 text-lg font-semibold md:text-xl">
+              <Title tagName="h2" typographyRole="section-title" breakBehavior="word">
                 {issue.title}
-              </TypographyH2>
+              </Title>
             )}
 
             <IssueMarkdownField
@@ -624,14 +617,11 @@ const IssueDetailPanelView = observer(
               ? mainCustomColumns.map((column) => (
                   <Box key={column.id} paddingTop="1u">
                     <Box tagName="section" display="grid" spacing="1u" border="top" paddingTop="2u">
-                      <TypographyP
-                        className="inline-flex items-center gap-1.5"
-                        size="small"
-                        weight="medium"
-                        tone="content"
-                      >
-                        <IssueColumnIcon iconId={column.icon} className="text-muted-foreground" />
-                        {column.label}
+                      <TypographyP size="small" weight="medium" tone="content">
+                        <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+                          <IssueColumnIcon iconId={column.icon} className="text-muted-foreground" />
+                          {column.label}
+                        </Row>
                       </TypographyP>
                       <IssueCustomColumnField
                         column={column}
@@ -659,14 +649,11 @@ const IssueDetailPanelView = observer(
               <Box paddingTop="1u">
                 <Box tagName="section" display="grid" spacing="1.5u" border="top" paddingTop="2u">
                   <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-                    <TypographyP
-                      className="inline-flex items-center gap-1.5"
-                      size="small"
-                      weight="medium"
-                      tone="content"
-                    >
-                      <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
-                      <FormattedMessage {...messages.linkedContext} />
+                    <TypographyP size="small" weight="medium" tone="content">
+                      <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+                        <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
+                        <FormattedMessage {...messages.linkedContext} />
+                      </Row>
                     </TypographyP>
                   </Row>
                   <Box display="grid" spacing="1.5u">

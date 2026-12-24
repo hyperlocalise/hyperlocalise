@@ -54,6 +54,14 @@ describe("listGoogleDriveChildren", () => {
     });
   });
 
+  it("asks to reconnect when Google refuses the token", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 401 }));
+
+    await expect(
+      listGoogleDriveChildren({ accessToken: "token", folderId: "root" }),
+    ).resolves.toMatchObject({ error: { code: "google_drive_pipes_needs_reauthorization" } });
+  });
+
   it("includes the Google error reason on other failures", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: false,
@@ -119,6 +127,27 @@ describe("exportGoogleDriveFile", () => {
 describe("uploadGoogleDriveFile", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it("creates a new file when the last one is in the trash", async () => {
+    const file = { id: "old-file", name: "notes.txt", mimeType: "text/plain", parents: ["parent"] };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ ...file, trashed: true }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ ...file, id: "new-file" }) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      uploadGoogleDriveFile({
+        accessToken: "token",
+        parentId: "parent",
+        name: "notes.txt",
+        mimeType: "text/plain",
+        content: Buffer.from("text"),
+        existingFileId: "old-file",
+      }),
+    ).resolves.toMatchObject({ value: { id: "new-file" } });
+    expect(fetchMock.mock.calls[1]?.[1]).toMatchObject({ method: "POST" });
   });
 
   it("creates a new file when the cached id lives under a different parent", async () => {

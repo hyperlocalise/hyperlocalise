@@ -113,7 +113,7 @@ export function GlossaryProposeTermPopover({
         <PlusIcon data-icon="inline-start" />
         <FormattedMessage {...messages.proposeTerm} />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-88">
+      <PopoverContent align="end" width="xl">
         <PopoverHeader>
           <PopoverTitle>
             <FormattedMessage {...messages.proposeTerm} />

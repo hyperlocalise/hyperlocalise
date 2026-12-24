@@ -31,12 +31,15 @@ import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { Box } from "@/components/ui/layout/box";
-import { List } from "@/components/ui/list";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Column } from "@/components/ui/layout/column";
+import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { cn } from "@/lib/primitives/cn";
 
 import { useWorkspaceSetupStore } from "../store/workspace-setup-store-context";
@@ -78,7 +81,7 @@ function Detail({ label, value }: { label: ReactNode; value: ReactNode }) {
 function PreviewLocale({ locale }: { locale: string }) {
   const intl = useIntl();
   return (
-    <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+    <Row tagName="span" spacing="1u" alignY="center" width="auto">
       <LocaleFlag flag={getLocaleFlagEmoji(locale)} />
       {formatLocaleDisplayName(intl, locale)}
     </Row>
@@ -128,33 +131,32 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
             <FormattedMessage {...messages.previewKnowledgeSection} />
           </Title>
           {view.glossaryName || view.memoryName ? (
-            <List spacing="0">
+            <List variant="divided">
               {view.glossaryName ? (
-                <Text
-                  tagName="li"
-                  size="small"
-                  className="flex items-center gap-2.5 border-b border-border py-2.5"
-                >
-                  <BookOpenTextIcon aria-hidden className="size-4 text-muted-foreground" />
-                  {view.glossaryName}
-                </Text>
+                <PreviewResource
+                  icon={<BookOpenTextIcon aria-hidden className="size-4 text-muted-foreground" />}
+                  name={view.glossaryName}
+                />
               ) : null}
               {view.memoryName ? (
-                <Text tagName="li" size="small" className="flex items-center gap-2.5 py-2.5">
-                  <DatabaseIcon aria-hidden className="size-4 text-muted-foreground" />
-                  {view.memoryName}
-                </Text>
+                <PreviewResource
+                  icon={<DatabaseIcon aria-hidden className="size-4 text-muted-foreground" />}
+                  name={view.memoryName}
+                />
               ) : null}
             </List>
           ) : (
-            <Text
-              tagName="div"
-              size="small"
-              tone="subtle"
-              className="flex h-32 items-center justify-center rounded-xl border border-dashed border-border bg-muted"
+            <Box
+              background="muted"
+              border="standard"
+              borderStyle="dashed"
+              borderRadius="panel"
+              padding="5u"
             >
-              <FormattedMessage {...messages.previewKnowledgeEmpty} />
-            </Text>
+              <Text size="small" tone="subtle" alignment="center">
+                <FormattedMessage {...messages.previewKnowledgeEmpty} />
+              </Text>
+            </Box>
           )}
         </>
       );
@@ -184,36 +186,34 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
   }
 }
 
+function PreviewResource({ icon, name }: { icon: ReactNode; name: string }) {
+  return (
+    <ListItem>
+      <Row spacing="1u" alignY="center">
+        {icon}
+        <Text tagName="span" size="small">
+          {name}
+        </Text>
+      </Row>
+    </ListItem>
+  );
+}
+
 function PreviewMember({ name, role, note }: { name: string; role: string; note: ReactNode }) {
   return (
     <li className="flex items-center gap-3 border-b border-border py-2.5 last:border-b-0">
-      <Text
-        tagName="span"
-        size="xsmall"
-        weight="bold"
-        tone="inherit"
-        className={cn(
-          "flex size-6 shrink-0 items-center justify-center rounded-full",
-          identityTintClass(name),
-        )}
-      >
-        {identityInitials(name)}
-      </Text>
-      <Text tagName="span" size="small" lineClamp={1} minWidth="0" className="grow">
+      <Avatar size="sm">
+        <AvatarFallback identity={name}>{identityInitials(name)}</AvatarFallback>
+      </Avatar>
+      <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {name}
       </Text>
-      <Text tagName="span" size="small" tone="subtle" flexSize="fixed" className="w-32">
-        {role}
-      </Text>
-      <Text
-        tagName="span"
-        size="xsmall"
-        weight="medium"
-        flexSize="fixed"
-        className="rounded-full bg-secondary px-2 py-0.5"
-      >
-        {note}
-      </Text>
+      <Column width="8rem" alignY="center">
+        <Text size="small" tone="subtle">
+          {role}
+        </Text>
+      </Column>
+      <Badge variant="secondary">{note}</Badge>
     </li>
   );
 }
@@ -241,7 +241,7 @@ export function WorkspaceSetupPreview({
     <div className="absolute top-[60%] left-[12%] flex h-[70%] w-[88%] flex-col overflow-hidden rounded-xl bg-sidebar text-foreground shadow-[0_24px_64px_rgb(10_20_60/0.28),0_0_0_1px_rgb(255_255_255/0.4)]">
       <div className="flex h-11 shrink-0 items-center gap-3 px-3.5">
         <span className="size-5 shrink-0 rounded-md bg-primary-solid" />
-        <Row tagName="span" spacing="0.75u" alignY="center" width="auto" minWidth="0">
+        <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
           <Text tagName="span" size="small" tone="subtle" lineClamp={1}>
             {workspaceName}
           </Text>
@@ -251,14 +251,9 @@ export function WorkspaceSetupPreview({
           </Text>
         </Row>
         <Box tagName="span" flexSize="grow" />
-        <Text
-          tagName="span"
-          size="xsmall"
-          weight="bold"
-          className="flex size-6 items-center justify-center rounded-full bg-secondary"
-        >
-          {initials}
-        </Text>
+        <Avatar size="sm">
+          <AvatarFallback>{initials}</AvatarFallback>
+        </Avatar>
       </div>
       <div className="flex grow pe-2 pb-2">
         <div className="flex w-11 shrink-0 flex-col items-center gap-1.5 pt-1">

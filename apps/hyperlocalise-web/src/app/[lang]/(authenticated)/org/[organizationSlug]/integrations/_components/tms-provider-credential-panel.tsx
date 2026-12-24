@@ -102,7 +102,7 @@ function CrowdinOAuthSetupFields({
         <FieldLabel htmlFor={redirectUriFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthCallbackUrlLabel)}
         </FieldLabel>
-        <InputGroup size="lg" className="bg-muted-faint">
+        <InputGroup size="lg">
           <InputGroupInput
             id={redirectUriFieldId}
             readOnly
@@ -472,7 +472,7 @@ export function TmsProviderCredentialPanel({
               </Button>
             }
           />
-          <CollapsibleContent className="space-y-5 pt-3">
+          <CollapsibleContent paddingTop="1.5u" spacing="3u">
             <CrowdinOAuthSetupFields
               providerKind={providerKind}
               providerName={providerName}
@@ -546,7 +546,7 @@ export function TmsProviderCredentialPanel({
               </Button>
             }
           />
-          <CollapsibleContent className="pt-1">
+          <CollapsibleContent paddingTop="0.5u">
             <Field density="compact">
               <FieldLabel htmlFor={baseUrlFieldId}>
                 {intl.formatMessage(tmsProviderCredentialPanelMessages.baseUrlOptionalLabel)}

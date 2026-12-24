@@ -11,6 +11,10 @@
  * Version 2.0 or later.
  */
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
+import {
+  ContentEditorStaleFileError,
+  storedFileIdFromAssetSrc,
+} from "@/components/content-editor/shared/content-editor-file-save";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 
@@ -37,6 +41,8 @@ export type ContentEditorEditImage = (
   input: ContentEditorPreparedImageEdit & {
     request: ImageEditRequest;
     force?: boolean;
+    /** The image the person drew on, so an edit never replaces one they have not seen. */
+    baseFileId?: string;
     signal?: AbortSignal;
   },
 ) => Promise<void>;
@@ -87,6 +93,7 @@ export class ContentEditorImageGenerationController {
         mask,
         references,
         force,
+        baseFileId: storedFileIdFromAssetSrc(imageSrc),
         signal,
       });
     });
@@ -125,7 +132,10 @@ export class ContentEditorImageGenerationController {
       await work(request.signal);
       this.store.finish(generation);
     } catch (error) {
-      this.store.fail(generation, { aiCreditExhausted: isAiCreditExhaustedError(error) });
+      this.store.fail(generation, {
+        aiCreditExhausted: isAiCreditExhaustedError(error),
+        imageChanged: error instanceof ContentEditorStaleFileError,
+      });
     } finally {
       this.requests.delete(request);
     }

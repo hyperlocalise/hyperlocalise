@@ -266,7 +266,7 @@ function VisitorResult({ result, locale }: { result: HyperlabVisitorResult; loca
           />
         )}
       </AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
+      <AlertDescription spacing="1u">
         {result.outcome === "matched" ? null : (
           <FormattedMessage
             {...(result.outcome === "outside_audience"

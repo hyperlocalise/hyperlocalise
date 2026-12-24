@@ -320,6 +320,23 @@ export function buildReportsHref(pathname: string, state: ReportsUrlState): stri
   return query ? `${pathname}?${query}` : pathname;
 }
 
+/**
+ * A change that also drops the chosen language when it moves to a project without it, which would
+ * leave the report empty. A language stays when the project filter is removed, or when the project
+ * is not known: it may be one with older work that no project has now.
+ */
+export function withProjectLanguage(
+  state: Pick<ReportsUrlState, "projectId" | "targetLocale">,
+  change: Partial<ReportsUrlState>,
+  projects: readonly { id: string; targetLocales: readonly string[] }[],
+): Partial<ReportsUrlState> {
+  if (!change.projectId || change.projectId === state.projectId) return change;
+  const language = "targetLocale" in change ? change.targetLocale : state.targetLocale;
+  const project = projects.find((candidate) => candidate.id === change.projectId);
+  if (!language || !project || project.targetLocales.includes(language)) return change;
+  return { ...change, targetLocale: null };
+}
+
 /** The state only Word counts' chart reads, which leaves the table's page where it is. */
 const CHART_ONLY_KEYS: readonly (keyof ReportsUrlState)[] = ["split", "per"];
 const DATE_KEYS: readonly (keyof ReportsUrlState)[] = ["range", "from", "to"];

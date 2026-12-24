@@ -180,13 +180,7 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
 
   return (
     <Rows spacing="0.5u" minWidth="0">
-      <TypographyP
-        className="tracking-[0.08em]"
-        size="xsmall"
-        weight="medium"
-        tone="subtle"
-        capitalization="uppercase"
-      >
+      <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
         {label}
       </TypographyP>
       <TypographyP lineClamp={1} size="small" tone="subtlest">
@@ -246,20 +240,22 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
           ) : null
         }
       />
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <DetailRow
-          label={intl.formatMessage(projectSettingsPageContentMessages.externalProjectId)}
-          value={project.externalProjectId}
-        />
-        <DetailRow
-          label={intl.formatMessage(projectSettingsPageContentMessages.providerProjectStatus)}
-          value={intl.formatMessage(
-            project.isActive
-              ? projectSettingsPageContentMessages.providerProjectActive
-              : projectSettingsPageContentMessages.providerProjectInactive,
-          )}
-        />
-      </div>
+      <Box paddingTop="2u">
+        <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
+          <DetailRow
+            label={intl.formatMessage(projectSettingsPageContentMessages.externalProjectId)}
+            value={project.externalProjectId}
+          />
+          <DetailRow
+            label={intl.formatMessage(projectSettingsPageContentMessages.providerProjectStatus)}
+            value={intl.formatMessage(
+              project.isActive
+                ? projectSettingsPageContentMessages.providerProjectActive
+                : projectSettingsPageContentMessages.providerProjectInactive,
+            )}
+          />
+        </Grid>
+      </Box>
       {providerUrl ? (
         <Button
           type="button"
@@ -581,7 +577,7 @@ export function ProjectSettingsPageContent({
     <ProjectPageShell data-testid="page-project-settings">
       <ProjectSectionHeader section="Settings" />
 
-      <div className="flex flex-col gap-6 md:flex-row md:items-start">
+      <Row spacing="3u" alignY="start" collapseBelow="medium" width="auto">
         <ProjectSettingsNav
           visibleItems={visibleNavItems}
           activeItem={activeNavItem}
@@ -589,7 +585,7 @@ export function ProjectSettingsPageContent({
           onSelect={selectNavItem}
         />
 
-        <Box display="grid" maxWidth="article" flexSize="grow" spacing="2.5u">
+        <Box display="grid" maxWidth="article" flexSize="grow" spacing="3u">
           {activeNavItem === "general" ? (
             <>
               <Box
@@ -916,6 +912,8 @@ export function ProjectSettingsPageContent({
             <ProjectNativeConnectCliPanel
               organizationSlug={organizationSlug}
               projectId={projectId}
+              sourceLocale={project.sourceLocale}
+              targetLocales={project.targetLocales ?? []}
             />
           ) : null}
 
@@ -931,7 +929,7 @@ export function ProjectSettingsPageContent({
             <ProjectPeoplePanel organizationSlug={organizationSlug} projectId={projectId} />
           ) : null}
         </Box>
-      </div>
+      </Row>
 
       {leaveGuardDialog}
     </ProjectPageShell>

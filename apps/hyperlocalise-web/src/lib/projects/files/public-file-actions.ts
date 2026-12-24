@@ -14,6 +14,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { formatMemberDisplayName } from "@/lib/members/member-management";
+import { PROJECT_ARCHIVED_ERROR } from "@/lib/projects/archived-project";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
   getTranslationAsSourceDestinationFile,
@@ -71,6 +72,8 @@ function sourceUploadFailure(error: SourceFileUploadError): PublicFileActionResu
       return fail(502, "source_upload_failed", "External TMS source upload failed.");
     case "protected_branch":
       return fail(409, "protected_branch", "This branch is protected.");
+    case PROJECT_ARCHIVED_ERROR.code:
+      return fail(409, PROJECT_ARCHIVED_ERROR.code, PROJECT_ARCHIVED_ERROR.message);
     case "branch_not_found":
       return fail(404, "branch_not_found", "Branch not found.");
   }

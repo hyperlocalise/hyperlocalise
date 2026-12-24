@@ -42,16 +42,17 @@ export function useContentEditorPushDialogSelection<T extends { sourcePath: stri
     if (!input.open || !items) {
       return;
     }
-    setSelectedSourcePaths((current) => {
-      if (resetSelectionRef.current) {
-        resetSelectionRef.current = false;
-        return input.defaultSelectedSourcePaths(items, input.sourcePath);
-      }
-      return nextPushDialogSelection(
+    if (resetSelectionRef.current) {
+      resetSelectionRef.current = false;
+      setSelectedSourcePaths(input.defaultSelectedSourcePaths(items, input.sourcePath));
+      return;
+    }
+    setSelectedSourcePaths((current) =>
+      nextPushDialogSelection(
         current,
         items.map((item) => item.sourcePath),
-      );
-    });
+      ),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the fields it reads are listed
   }, [
     input.open,

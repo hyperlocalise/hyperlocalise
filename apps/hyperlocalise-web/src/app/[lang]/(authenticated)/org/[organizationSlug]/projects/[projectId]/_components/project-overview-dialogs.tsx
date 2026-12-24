@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { startTmsUserOAuth } from "@/components/app-shell/tms-user-connect-button";
-import { JobModelField } from "@/components/model-picker/model-picker";
+import { JobModelField } from "@/components/model-picker/job-model-field";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Button } from "@/components/ui/button";
 import {

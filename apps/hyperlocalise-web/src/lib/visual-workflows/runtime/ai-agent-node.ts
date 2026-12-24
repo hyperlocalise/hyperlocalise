@@ -432,7 +432,8 @@ export async function runVisualAiAgentNode(
       model: languageModel.model,
       ...(system ? { system } : {}),
       prompt: input.prompt,
-      maxRetries: 0,
+      // Asks a busy model again. It repeats only the refused request, never a tool that already ran.
+      maxRetries: 2,
       ...(hasTools
         ? {
             tools: toolSet,

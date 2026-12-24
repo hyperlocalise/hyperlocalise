@@ -12,10 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -24,6 +25,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -31,6 +33,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { readApiResponseError } from "@/lib/api-error";
+import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
 import { cn } from "@/lib/primitives/cn";
 import {
   startTranslationBuild,
@@ -39,8 +42,9 @@ import {
 } from "@/lib/projects/files/translation-build-client";
 import { List, ListItem } from "@/components/ui/list";
 
+import { DeliveryNeeds } from "../../_components/delivery-needs";
 import { downloadTranslationsDialogMessages as messages } from "./download-translations-dialog.messages";
-import { DownloadSimpleIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon, WarningIcon } from "@phosphor-icons/react";
 
 type DownloadTranslationsDialogProps = {
   open: boolean;
@@ -52,7 +56,16 @@ type DownloadTranslationsDialogProps = {
   targetLocales: readonly string[];
   /** The files page's branch; the default branch when left out. */
   branch?: string | null;
+  /**
+   * The project's delivery requirement, once loaded, or `unknown` when it could not be. Above
+   * `any` the server leaves out what is not ready whatever is asked, so the dialog says so
+   * instead of offering the choice.
+   */
+  deliveryRequirement?: ProjectDeliveryRequirement | "unknown";
 };
+
+/** Past this many locales, the choices scroll in one list instead of a card each. */
+const MAX_LOCALE_CARDS = 6;
 
 /** The radio value that downloads every target locale. */
 const ALL_LOCALES = "__all__";
@@ -181,14 +194,19 @@ export function DownloadTranslationsDialog({
   initialSourcePath,
   targetLocales,
   branch,
+  deliveryRequirement = "any",
 }: DownloadTranslationsDialogProps) {
   const intl = useIntl();
+  const deliveryHintId = useId();
+  const heldBackUntil =
+    deliveryRequirement === "any" || deliveryRequirement === "unknown" ? null : deliveryRequirement;
   // What the person picked, or null for the default. The lists can load or refresh while the
   // dialog is open, which must not undo a choice.
   const [chosenLocale, setLocale] = useState<string | null>(null);
   const [chosenSourcePaths, setChosenSourcePaths] = useState<string[] | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [approvedOnly, setApprovedOnly] = useState(false);
+  const [chosenApprovedOnly, setApprovedOnly] = useState(false);
+  const approvedOnly = heldBackUntil !== null || chosenApprovedOnly;
   const [skipUntranslatedStrings, setSkipUntranslatedStrings] = useState(false);
   const [skipUntranslatedFiles, setSkipUntranslatedFiles] = useState(false);
 
@@ -301,7 +319,7 @@ export function DownloadTranslationsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent scroll="body">
         <DialogHeader>
           <DialogTitle>
             <FormattedMessage {...messages.title} />
@@ -311,105 +329,144 @@ export function DownloadTranslationsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {!hasSourcePaths ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.noSourceFiles} />
-          </Text>
-        ) : targetLocales.length === 0 ? (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.noTargetLocales} />
-          </Text>
-        ) : (
-          <Rows spacing="2u">
-            <Rows spacing="1u">
-              <Text size="small" weight="medium" tone="content">
-                <FormattedMessage {...messages.sourceFilesLabel} />
-              </Text>
-              <ScrollArea overscroll="contain" maxHeight="small">
-                <Box display="flex" flexDirection="column" spacing="1u" paddingEnd="0.5u">
-                  {sourcePaths.map((sourcePath) => {
-                    const checked = selectedSourcePaths.includes(sourcePath);
-                    return (
+        <DialogBody>
+          {!hasSourcePaths ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.noSourceFiles} />
+            </Text>
+          ) : targetLocales.length === 0 ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.noTargetLocales} />
+            </Text>
+          ) : (
+            <Rows spacing="2u">
+              <Rows spacing="1u">
+                <Text size="small" weight="medium" tone="content">
+                  <FormattedMessage {...messages.sourceFilesLabel} />
+                </Text>
+                <ScrollArea overscroll="contain" maxHeight="small">
+                  <Box display="flex" flexDirection="column" spacing="1u" paddingEnd="0.5u">
+                    {sourcePaths.map((sourcePath) => {
+                      const checked = selectedSourcePaths.includes(sourcePath);
+                      return (
+                        <label
+                          key={sourcePath}
+                          className={cn(
+                            "flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 text-sm",
+                            checked && "border-primary bg-muted/40",
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 size-4 shrink-0 border border-input accent-primary"
+                            checked={checked}
+                            onChange={() => toggleSourcePath(sourcePath)}
+                          />
+                          <Text
+                            tagName="span"
+                            minWidth="0"
+                            font="mono"
+                            size="xsmall"
+                            breakBehavior="all"
+                          >
+                            {sourcePath}
+                          </Text>
+                        </label>
+                      );
+                    })}
+                  </Box>
+                </ScrollArea>
+              </Rows>
+
+              <RadioGroup
+                label={<FormattedMessage {...messages.targetLocaleLabel} />}
+                variant={targetLocales.length > MAX_LOCALE_CARDS ? "list" : "card"}
+                scroll={targetLocales.length > MAX_LOCALE_CARDS}
+                value={locale}
+                onValueChange={setLocale}
+              >
+                {targetLocales.map((targetLocale) => (
+                  <RadioGroupItem key={targetLocale} value={targetLocale}>
+                    {targetLocale}
+                  </RadioGroupItem>
+                ))}
+                {targetLocales.length > 1 ? (
+                  <RadioGroupItem value={ALL_LOCALES}>
+                    <FormattedMessage {...messages.allLocales} />
+                  </RadioGroupItem>
+                ) : null}
+              </RadioGroup>
+
+              <Rows spacing="1u">
+                <Text size="small" weight="medium" tone="content">
+                  <FormattedMessage {...messages.optionsLabel} />
+                </Text>
+                {(
+                  [
+                    [approvedOnly, setApprovedOnly, messages.approvedOnly],
+                    [
+                      skipUntranslatedStrings,
+                      setSkipUntranslatedStrings,
+                      messages.skipUntranslatedStrings,
+                    ],
+                    [
+                      skipUntranslatedFiles,
+                      setSkipUntranslatedFiles,
+                      messages.skipUntranslatedFiles,
+                    ],
+                  ] as const
+                ).map(([checked, setChecked, message]) => {
+                  const locked = message === messages.approvedOnly && heldBackUntil !== null;
+                  return (
+                    <Rows key={message.id} spacing="0.5u">
                       <label
-                        key={sourcePath}
                         className={cn(
-                          "flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 text-sm",
-                          checked && "border-primary bg-muted/40",
+                          "flex items-center gap-2 text-sm",
+                          locked ? "cursor-not-allowed" : "cursor-pointer",
                         )}
                       >
                         <input
                           type="checkbox"
-                          className="mt-0.5 size-4 shrink-0 border border-input accent-primary"
+                          className="size-4 shrink-0 border border-input accent-primary"
                           checked={checked}
-                          onChange={() => toggleSourcePath(sourcePath)}
+                          disabled={locked}
+                          aria-describedby={locked ? deliveryHintId : undefined}
+                          onChange={(event) => setChecked(event.target.checked)}
                         />
-                        <Text
-                          tagName="span"
-                          minWidth="0"
-                          font="mono"
-                          size="xsmall"
-                          breakBehavior="all"
-                        >
-                          {sourcePath}
+                        <Text tagName="span" size="inherit">
+                          <FormattedMessage {...message} />
                         </Text>
                       </label>
-                    );
-                  })}
-                </Box>
-              </ScrollArea>
+                      {locked ? (
+                        <Box id={deliveryHintId} paddingStart="3u">
+                          <Rows spacing="0.5u">
+                            <DeliveryNeeds requirement={heldBackUntil} />
+                            <Text size="small" tone="subtle">
+                              <FormattedMessage {...messages.deliveryHint} />
+                            </Text>
+                          </Rows>
+                        </Box>
+                      ) : null}
+                    </Rows>
+                  );
+                })}
+                {deliveryRequirement === "unknown" ? (
+                  <Alert announce="polite" intent="warning" appearance="muted" size="compact">
+                    <WarningIcon />
+                    <AlertDescription>
+                      <Text size="inherit" tone="content">
+                        <FormattedMessage {...messages.deliveryUnknown} />
+                      </Text>
+                    </AlertDescription>
+                  </Alert>
+                ) : null}
+                <Text size="small" tone="subtle">
+                  <FormattedMessage {...messages.zipHint} />
+                </Text>
+              </Rows>
             </Rows>
-
-            <RadioGroup
-              label={<FormattedMessage {...messages.targetLocaleLabel} />}
-              variant="card"
-              value={locale}
-              onValueChange={setLocale}
-            >
-              {targetLocales.map((targetLocale) => (
-                <RadioGroupItem key={targetLocale} value={targetLocale}>
-                  {targetLocale}
-                </RadioGroupItem>
-              ))}
-              {targetLocales.length > 1 ? (
-                <RadioGroupItem value={ALL_LOCALES}>
-                  <FormattedMessage {...messages.allLocales} />
-                </RadioGroupItem>
-              ) : null}
-            </RadioGroup>
-
-            <Rows spacing="1u">
-              <Text size="small" weight="medium" tone="content">
-                <FormattedMessage {...messages.optionsLabel} />
-              </Text>
-              {(
-                [
-                  [approvedOnly, setApprovedOnly, messages.approvedOnly],
-                  [
-                    skipUntranslatedStrings,
-                    setSkipUntranslatedStrings,
-                    messages.skipUntranslatedStrings,
-                  ],
-                  [skipUntranslatedFiles, setSkipUntranslatedFiles, messages.skipUntranslatedFiles],
-                ] as const
-              ).map(([checked, setChecked, message]) => (
-                <label key={message.id} className="flex cursor-pointer items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="size-4 shrink-0 border border-input accent-primary"
-                    checked={checked}
-                    onChange={(event) => setChecked(event.target.checked)}
-                  />
-                  <Text tagName="span" size="inherit">
-                    <FormattedMessage {...message} />
-                  </Text>
-                </label>
-              ))}
-              <Text size="xsmall" tone="subtle">
-                <FormattedMessage {...messages.zipHint} />
-              </Text>
-            </Rows>
-          </Rows>
-        )}
+          )}
+        </DialogBody>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

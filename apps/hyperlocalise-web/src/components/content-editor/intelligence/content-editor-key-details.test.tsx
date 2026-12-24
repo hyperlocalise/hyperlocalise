@@ -121,7 +121,7 @@ describe("ContentEditorKeyDetails", () => {
 
     await user.click(screen.getByRole("button", { name: "Add tag" }));
     await user.type(screen.getByRole("textbox", { name: "Add tags" }), "bad!tag{Enter}");
-    expect(screen.getByRole("alert")).toHaveTextContent("A tag is up to 64 letters");
+    expect(screen.getByRole("alert")).toHaveTextContent("Use up to 64 letters");
     expect(edit.onSetTags).not.toHaveBeenCalled();
   });
 

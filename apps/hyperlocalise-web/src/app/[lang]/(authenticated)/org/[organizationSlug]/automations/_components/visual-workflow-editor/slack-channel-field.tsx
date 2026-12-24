@@ -135,8 +135,8 @@ export function SlackChannelField({
   );
 
   return (
-    <Box display="grid" spacing="0.75u" data-slot="slack-channel-field">
-      <Row spacing="0.75u" alignY="center" width="auto">
+    <Box display="grid" spacing="1u" data-slot="slack-channel-field">
+      <Row spacing="1u" alignY="center" width="auto">
         <PortMark type={port.type} filled={false} />
         <Label id={labelId} htmlFor={id}>
           <FormattedMessage {...messages.channelLabel} />
@@ -167,7 +167,7 @@ export function SlackChannelField({
             />
           }
         >
-          <Row tagName="span" spacing="0.75u" alignY="center" width="auto" minWidth="0">
+          <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             {selected ? (
               <ChannelName channel={selected} />
             ) : (

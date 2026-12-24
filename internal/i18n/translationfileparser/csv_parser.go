@@ -3,6 +3,7 @@ package translationfileparser
 import (
 	"bytes"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -22,7 +23,7 @@ func (p CSVParser) Parse(content []byte) (map[string]string, error) {
 	// BOLT OPTIMIZATION: Use streaming reader instead of loading all records into memory.
 	first, err := r.Read()
 	if err != nil {
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return map[string]string{}, nil
 		}
 		return nil, fmt.Errorf("csv decode: %w", err)
@@ -81,7 +82,7 @@ func MarshalCSV(template []byte, values map[string]string, parser CSVParser) ([]
 
 	first, err := r.Read()
 	if err != nil {
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			keyHeader := strings.TrimSpace(parser.KeyColumn)
 			if keyHeader == "" {
 				keyHeader = "key"

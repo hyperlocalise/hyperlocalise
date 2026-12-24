@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -128,9 +129,9 @@ function captureTitle(capture: ContentEditorVisualContextAsset) {
 
 function RowLabel({ label }: { label: MessageDescriptor }) {
   return (
-    <span className="w-16 shrink-0 text-xs text-muted-foreground">
+    <Column tagName="span" width="4rem" alignY="center" textSize="xsmall" textTone="subtle">
       <FormattedMessage {...label} />
-    </span>
+    </Column>
   );
 }
 
@@ -230,7 +231,7 @@ const VideoCapture = observer(function VideoCapture(
         <Row spacing="1u" alignY="center">
           <RowLabel label={messages.captionsLabel} />
           <ToggleGroup
-            size="sm"
+            size="compact"
             aria-label={intl.formatMessage(messages.captionsLabel)}
             value={[mode]}
             onValueChange={(values: string[]) => {
@@ -240,13 +241,13 @@ const VideoCapture = observer(function VideoCapture(
               }
             }}
           >
-            <ToggleGroupItem value="target" className="text-xs">
+            <ToggleGroupItem value="target">
               <FormattedMessage {...messages.captionsTranslation} />
             </ToggleGroupItem>
-            <ToggleGroupItem value="source" className="text-xs">
+            <ToggleGroupItem value="source">
               <FormattedMessage {...messages.captionsSource} />
             </ToggleGroupItem>
-            <ToggleGroupItem value="off" className="text-xs">
+            <ToggleGroupItem value="off">
               <FormattedMessage {...messages.captionsOff} />
             </ToggleGroupItem>
           </ToggleGroup>
@@ -341,7 +342,7 @@ const VideoCapture = observer(function VideoCapture(
             disabled={!video}
             onSeek={seek}
           />
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.recordedHelp} />
           </Text>
         </Rows>
@@ -377,7 +378,7 @@ function TimeRow({
   const intl = useIntl();
   return (
     <Row
-      spacing="0.75u"
+      spacing="1u"
       alignY="center"
       wrap="wrap"
       constrainChildren={false}

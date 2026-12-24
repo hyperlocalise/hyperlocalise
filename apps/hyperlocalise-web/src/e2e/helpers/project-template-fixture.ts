@@ -24,6 +24,7 @@ const SHARED_SETTINGS = [
   "automaticallyGroupIdenticalStrings",
   "sourceTextEditable",
   "approvedTranslationsOnSourceChange",
+  "deliveryRequirement",
   "pretranslationMemoryThreshold",
   "pretranslationConfirmExactMatches",
   "pretranslationLockExactMatches",

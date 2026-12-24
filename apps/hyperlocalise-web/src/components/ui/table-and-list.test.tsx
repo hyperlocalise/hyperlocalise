@@ -21,6 +21,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableDetailRow,
   TableGroupRow,
   TableHead,
   TableHeader,
@@ -42,6 +43,26 @@ function renderHead(head: ReactNode) {
 
 describe("Table", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps a closed detail row away from screen readers", () => {
+    const table = (open: boolean) => (
+      <Table aria-label="Languages">
+        <TableBody>
+          <TableRow>
+            <TableRowHeader>French</TableRowHeader>
+          </TableRow>
+          <TableDetailRow colSpan={1} open={open}>
+            12 strings left
+          </TableDetailRow>
+        </TableBody>
+      </Table>
+    );
+    const { rerender } = render(table(false));
+    expect(screen.getAllByRole("row")).toHaveLength(1);
+    expect(screen.queryByText("12 strings left")).not.toBeInTheDocument();
+    rerender(table(true));
+    expect(screen.getByRole("cell", { name: "12 strings left" })).toBeInTheDocument();
+  });
 
   it("names rows and columns for screen readers", () => {
     render(

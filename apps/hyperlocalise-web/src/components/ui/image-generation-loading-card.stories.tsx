@@ -19,10 +19,17 @@ import { ImageGenerationLoadingCard } from "./image-generation-loading-card";
 const meta = {
   title: "UI/ImageGenerationLoadingCard",
   component: ImageGenerationLoadingCard,
+  tags: ["autodocs"],
   args: { width: 1024, height: 768 },
+  argTypes: {
+    width: { control: "number" },
+    height: { control: "number" },
+    shape: { control: "inline-radio", options: ["block", "control"] },
+    revealSrc: { control: false },
+  },
   decorators: [
     (Story) => (
-      <div className="max-w-md p-6">
+      <div className="max-w-md">
         <Story />
       </div>
     ),
@@ -32,7 +39,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Simulated: Story = {
+/** Without `progress` it guesses, because most models do not say how far they are. */
+export const Default: Story = {
   play: async ({ canvas }) => {
     const progress = canvas.getByRole("progressbar");
     await expect(progress).toHaveAccessibleName("Generating image");
@@ -40,7 +48,8 @@ export const Simulated: Story = {
   },
 };
 
-export const Controlled: Story = {
+/** `progress` when the model reports it. */
+export const RealProgress: Story = {
   args: { progress: 45 },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "45");
@@ -48,12 +57,19 @@ export const Controlled: Story = {
   },
 };
 
+/** The card takes the shape of the image, so nothing moves when it arrives. */
 export const Portrait: Story = {
   args: { width: 768, height: 1024, progress: 75 },
 };
 
+/** Four by three while the size is not known. */
 export const UnknownDimensions: Story = {
   args: { width: undefined, height: undefined },
+};
+
+/** `shape="control"` matches the smaller corners of images in a gallery. */
+export const InGallery: Story = {
+  args: { shape: "control", progress: 45 },
 };
 
 const REVEAL_SAMPLE_SRC = "/images/vimal-s-GBg3jyGS-Ug-unsplash.jpg";

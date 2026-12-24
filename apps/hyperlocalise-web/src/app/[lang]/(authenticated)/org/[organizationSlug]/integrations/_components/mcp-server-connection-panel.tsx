@@ -37,12 +37,14 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { createApiClient } from "@/lib/api-client";
+import { readApiError } from "@/lib/api-error";
 import type {
   McpServerAuthKind,
   McpServerConnectionSummary,
   McpServerTransport,
 } from "@/lib/mcp-server-connections/types";
 
+import { McpServerAllowedTools } from "./mcp-server-allowed-tools";
 import { mcpServerConnectionPanelMessages } from "./mcp-server-connection-panel.messages";
 import { CollapsibleIntegrationRow } from "./integration-row";
 
@@ -125,6 +127,8 @@ export function McpServerConnectionPanel({
   const [expanded, setExpanded] = useState(false);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<McpServerConnectionForm>(emptyForm);
+  // A new server is of no use until its tools are chosen, so its list opens by itself.
+  const [addedConnectionId, setAddedConnectionId] = useState<string | null>(null);
 
   const saveMutation = useMutation({
     mutationFn: async (payload: McpServerConnectionForm) => {
@@ -147,13 +151,19 @@ export function McpServerConnectionPanel({
       });
 
       if (!response.ok) {
-        throw new Error(intl.formatMessage(mcpServerConnectionPanelMessages.saveFailed));
+        throw new Error(
+          await readApiError(
+            response,
+            intl.formatMessage(mcpServerConnectionPanelMessages.saveFailed),
+          ),
+        );
       }
 
       return response.json();
     },
-    onSuccess: async () => {
+    onSuccess: async ({ mcpServerConnection }) => {
       toast.success(intl.formatMessage(mcpServerConnectionPanelMessages.saveSucceeded));
+      setAddedConnectionId(mcpServerConnection.id);
       setAdding(false);
       setForm(emptyForm());
       await queryClient.invalidateQueries({
@@ -215,7 +225,7 @@ export function McpServerConnectionPanel({
       isLoading={connectionsQuery.isLoading}
       isLast={isLast}
     >
-      <Rows spacing="2.5u">
+      <Rows spacing="3u">
         {connections.length > 0 ? (
           <List spacing="1u">
             {connections.map((connection) => (
@@ -231,7 +241,7 @@ export function McpServerConnectionPanel({
                 paddingX="1.5u"
                 paddingY="1u"
               >
-                <Box minWidth="0">
+                <Box minWidth="0" width="full">
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     <Text lineClamp={1} size="small" weight="medium" tone="content">
                       {connection.displayName}
@@ -249,6 +259,14 @@ export function McpServerConnectionPanel({
                       })}
                     </Text>
                   ) : null}
+                  <Box paddingTop="1u">
+                    <McpServerAllowedTools
+                      organizationSlug={organizationSlug}
+                      connection={connection}
+                      disabled={disabled}
+                      defaultOpen={connection.id === addedConnectionId}
+                    />
+                  </Box>
                 </Box>
                 <Button
                   type="button"

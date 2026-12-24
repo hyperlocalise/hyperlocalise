@@ -30,6 +30,16 @@ import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableDetailRow,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -52,8 +62,7 @@ const RUN_REPORT_CONTENT_CLASS = cn(
   "[&_h2]:mt-4 [&_h2]:mb-1.5 [&_h2]:text-sm [&_h2:first-child]:mt-0",
   "[&_h3]:mt-3 [&_h3]:mb-1 [&_h3]:text-sm [&_h3]:text-muted-foreground [&_h3:first-child]:mt-0",
 );
-const ROW_GRID =
-  "grid grid-cols-[1.25rem_minmax(0,0.7fr)_minmax(0,0.8fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-4";
+const COLUMN_COUNT = 5;
 
 const RUN_STATUS_BADGE_VARIANTS: Record<
   WorkspaceAutomationRunStatus,
@@ -88,6 +97,7 @@ function formatTriggerSource(intl: IntlShape, triggerSource: string) {
     scheduled: workspaceAutomationFormMessages.triggerSourceScheduled,
     github: workspaceAutomationFormMessages.triggerSourceGithub,
     contentful: workspaceAutomationFormMessages.triggerSourceContentful,
+    google_drive: workspaceAutomationFormMessages.triggerSourceGoogleDrive,
     source_upload: workspaceAutomationFormMessages.triggerSourceSourceUpload,
     web_chat: workspaceAutomationFormMessages.triggerSourceWebChat,
   } as const;
@@ -145,7 +155,7 @@ function RunSummaryValue({
     }
     if (value.every((entry) => !isRunSummaryRecord(entry) && !Array.isArray(entry))) {
       return (
-        <Row tagName="span" spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
+        <Row tagName="span" spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           {value.map((entry, index) => (
             <Badge key={index} variant="outline" weight="regular">
               <RunSummaryScalar value={entry} />
@@ -190,7 +200,7 @@ function RunSummaryValue({
 
           if (!plainText && isMarkdownField(key, entry)) {
             return (
-              <Rows key={key} spacing="0.75u" minWidth="0">
+              <Rows key={key} spacing="1u" minWidth="0">
                 <dt className="text-xs leading-5 text-muted-foreground">{label}</dt>
                 <dd className="min-w-0 text-sm break-words whitespace-normal text-foreground">
                   <MarkdownContent
@@ -268,7 +278,7 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
   const hasRemainingSummary = Object.keys(remainingSummary).length > 0;
 
   return (
-    <div className="flex flex-col gap-4 border-t border-border bg-background/40 px-4 py-4 ps-13">
+    <Box display="flex" flexDirection="column" spacing="2u" minWidth="0">
       {showRaw ? (
         <RawJsonBlock
           value={
@@ -307,7 +317,7 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
             : workspaceAutomationFormMessages.runSummaryShowJson)}
         />
       </Button>
-    </div>
+    </Box>
   );
 }
 
@@ -316,104 +326,126 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
   const [open, setOpen] = useState(false);
   const expandable = runHasDetails(run);
   const headline = resolveRunHeadline(run);
-
-  const cells = (
-    <>
-      <CaretRightIcon
-        className={cn(
-          "size-3.5 text-muted-foreground transition-transform",
-          open && "rotate-90",
-          !expandable && "invisible",
-        )}
-      />
-      <Badge
-        variant={RUN_STATUS_BADGE_VARIANTS[run.status] ?? "outline"}
-        intent={run.status === "running" ? "info" : undefined}
-        appearance={run.status === "running" ? "muted" : undefined}
-      >
-        {formatRunStatus(intl, run.status)}
-      </Badge>
-      <Text tagName="span" size="inherit">
-        {formatTriggerSource(intl, run.triggerSource)}
-      </Text>
-      <Tooltip whenTruncated disabled={!headline}>
-        <TooltipTrigger render={<Text tagName="span" lineClamp={1} tone="subtle" size="inherit" />}>
-          {headline ??
-            (expandable
-              ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
-              : EMPTY_CELL)}
-        </TooltipTrigger>
-        <TooltipContent>{headline}</TooltipContent>
-      </Tooltip>
-      <Text tagName="span" tone="subtle" size="inherit">
-        {run.completedAt
-          ? intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })
-          : EMPTY_CELL}
-      </Text>
-    </>
-  );
+  const toggle = () => setOpen((current) => !current);
 
   return (
-    <div className="border-b border-border last:border-b-0">
+    <>
+      {/* A bigger target for the pointer. The keyboard opens the details with the button inside. */}
+      <TableRow onClick={expandable ? toggle : undefined}>
+        <TableCell>
+          {expandable ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              tone="muted"
+              aria-expanded={open}
+              aria-label={
+                // Says which run it opens, because every row has this button.
+                headline
+                  ? intl.formatMessage(workspaceAutomationFormMessages.historyDetailsOfRun, {
+                      summary: headline,
+                    })
+                  : intl.formatMessage(workspaceAutomationFormMessages.historyDetails)
+              }
+              onClick={(event) => {
+                event.stopPropagation();
+                toggle();
+              }}
+            >
+              <CaretRightIcon
+                className={cn("size-3.5 transition-transform", open && "rotate-90")}
+              />
+            </Button>
+          ) : null}
+        </TableCell>
+        <TableRowHeader>
+          <Badge
+            variant={RUN_STATUS_BADGE_VARIANTS[run.status] ?? "outline"}
+            intent={run.status === "running" ? "info" : undefined}
+            appearance={run.status === "running" ? "muted" : undefined}
+          >
+            {formatRunStatus(intl, run.status)}
+          </Badge>
+        </TableRowHeader>
+        <TableCell>{formatTriggerSource(intl, run.triggerSource)}</TableCell>
+        <TableCell tone="subtle">
+          <Tooltip whenTruncated disabled={!headline}>
+            <TooltipTrigger
+              render={
+                <Text tagName="span" display="block" lineClamp={1} tone="subtle" size="inherit" />
+              }
+            >
+              {headline ??
+                (expandable
+                  ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
+                  : EMPTY_CELL)}
+            </TooltipTrigger>
+            <TooltipContent>{headline}</TooltipContent>
+          </Tooltip>
+        </TableCell>
+        <TableCell tone="subtle">
+          {run.completedAt
+            ? intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })
+            : EMPTY_CELL}
+        </TableCell>
+      </TableRow>
       {expandable ? (
-        <button
-          type="button"
-          aria-expanded={open}
-          className={cn(
-            ROW_GRID,
-            "w-full px-4 py-4 text-start text-sm outline-none hover:bg-accent-muted focus-visible:bg-accent-muted",
-          )}
-          onClick={() => setOpen((current) => !current)}
-        >
-          {cells}
-        </button>
-      ) : (
-        <div className={cn(ROW_GRID, "px-4 py-4 text-sm")}>{cells}</div>
-      )}
-      {open ? <RunDetails run={run} /> : null}
-    </div>
+        <TableDetailRow colSpan={COLUMN_COUNT} open={open}>
+          <RunDetails run={run} />
+        </TableDetailRow>
+      ) : null}
+    </>
   );
 }
 
 export function RunHistoryTable({ runs }: { runs: WorkspaceAutomationRunRecord[] }) {
+  const intl = useIntl();
+
   if (runs.length === 0) {
     return (
-      <div className="overflow-hidden rounded-xl border border-border bg-muted px-4 py-10">
+      <Box borderRadius="panel" border="standard" background="muted" paddingX="2u" paddingY="5u">
         <Text size="small" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.noRunsYet} />
         </Text>
-      </div>
+      </Box>
     );
   }
 
   return (
     // Narrow screens scroll sideways: the columns need room to stay apart.
-    <Box overflow="scrollX" borderRadius="panel" border="standard" background="muted">
-      <div className="min-w-140">
-        <div
-          className={cn(
-            ROW_GRID,
-            "border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground",
-          )}
-        >
-          <Text tagName="span" size="inherit" />
-          <Text tagName="span" size="inherit">
+    <Table
+      frame="card"
+      density="comfortable"
+      layout="fixed"
+      minWidth="large"
+      rowHover
+      aria-label={intl.formatMessage(workspaceAutomationFormMessages.historyTable)}
+    >
+      <TableHeader background="muted">
+        <TableRow>
+          <TableHead width="icon" hideLabel>
+            <FormattedMessage {...workspaceAutomationFormMessages.historyDetails} />
+          </TableHead>
+          <TableHead width="narrow">
             <FormattedMessage {...workspaceAutomationFormMessages.historyStatus} />
-          </Text>
-          <Text tagName="span" size="inherit">
+          </TableHead>
+          <TableHead width="compact">
             <FormattedMessage {...workspaceAutomationFormMessages.historyTrigger} />
-          </Text>
-          <Text tagName="span" size="inherit">
+          </TableHead>
+          <TableHead>
             <FormattedMessage {...workspaceAutomationFormMessages.historySummary} />
-          </Text>
-          <Text tagName="span" size="inherit">
+          </TableHead>
+          <TableHead width="medium">
             <FormattedMessage {...workspaceAutomationFormMessages.historyCompleted} />
-          </Text>
-        </div>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {runs.map((run) => (
           <RunRow key={run.id} run={run} />
         ))}
-      </div>
-    </Box>
+      </TableBody>
+    </Table>
   );
 }

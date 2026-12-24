@@ -101,8 +101,8 @@ export type IntercomApiArticleContent = {
   description?: string;
   body?: string;
   body_markdown?: string | null;
+  state?: string;
   updated_at?: number;
-  draft_updated_at?: number | null;
 };
 
 export type IntercomApiArticleTranslatedContent = {

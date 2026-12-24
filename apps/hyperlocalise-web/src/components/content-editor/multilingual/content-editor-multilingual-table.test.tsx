@@ -161,6 +161,19 @@ describe("multilingual table", () => {
     await waitFor(() => expect(saveTranslation).toHaveBeenCalledWith(segments[0], "de", "Hallo"));
   });
 
+  it("leaves Tab and Escape to an open list of words, and Enter once a word is picked", async () => {
+    renderTable();
+    fireEvent.click(await screen.findByRole("button", { name: "Edit message.0 in French" }));
+    const editor = await screen.findByRole("textbox", { name: "Edit message.0 in French" });
+    editor.dataset.wordCompletion = "picked";
+    for (const key of ["Tab", "Escape", "Enter"]) fireEvent.keyDown(editor, { key });
+    expect(editor).toBeInTheDocument();
+
+    editor.dataset.wordCompletion = "open";
+    fireEvent.keyDown(editor, { key: "Enter" });
+    expect(editor).not.toBeInTheDocument();
+  });
+
   it("opens locked cells in the detailed view instead of editing them", async () => {
     const { onOpenTranslation } = renderTable({
       segments: [{ ...segments[0], targetLocale: "fr", isLocked: true }],
@@ -284,7 +297,7 @@ describe("multilingual table", () => {
     }));
     renderTable({ segments: segments.slice(0, 1) });
     expect(await screen.findByText("Not translated")).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole("button", { name: "Retry" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Try again" })[0]);
     expect(retry).toHaveBeenCalledOnce();
   });
 

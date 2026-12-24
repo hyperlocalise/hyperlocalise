@@ -15,6 +15,7 @@
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Text } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -35,11 +36,13 @@ export const ContentEditorPanelLocaleNote = observer(function ContentEditorPanel
     return null;
   }
   return (
-    <Text size="small" tone="subtle" className="mb-2" data-panel-locale={focus.locale}>
-      <FormattedMessage
-        {...contentEditorSideBySidePanelMessages.panelLocaleNote}
-        values={{ language: formatLocaleDisplayName(intl, focus.locale) }}
-      />
-    </Text>
+    <Box paddingBottom="1u">
+      <Text size="small" tone="subtle" data-panel-locale={focus.locale}>
+        <FormattedMessage
+          {...contentEditorSideBySidePanelMessages.panelLocaleNote}
+          values={{ language: formatLocaleDisplayName(intl, focus.locale) }}
+        />
+      </Text>
+    </Box>
   );
 });

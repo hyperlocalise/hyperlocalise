@@ -12,6 +12,8 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
+import { Column } from "@/components/ui/layout/column";
 import {
   ArrowClockwiseIcon,
   CaretDownIcon,
@@ -21,6 +23,7 @@ import {
   InfoIcon,
   LockSimpleIcon,
 } from "@phosphor-icons/react";
+import { isComposing } from "@ui-sdk/core";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -59,6 +62,7 @@ import type {
 
 import { ContentEditorEditorShortcutKbd } from "../editor/content-editor-editor-shortcut-kbd";
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
+import { useWordCompletionSource } from "../editor/word-completion/use-word-completion-source";
 import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
 import { GenerateAiSuggestionButton } from "../side-by-side/content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideInlineQa } from "../side-by-side/content-editor-side-by-side-inline-qa";
@@ -171,7 +175,7 @@ export function ContentEditorGroupVariantsCell({
       >
         <ContentEditorDifferentTranslationsBadge />
       </PopoverTrigger>
-      <PopoverContent align="start" width="2xl" className="max-h-[min(32rem,70vh)] overflow-y-auto">
+      <PopoverContent align="start" width="2xl" overflow="auto">
         <GroupVariantsContent segment={segment} locale={locale}>
           {null}
         </GroupVariantsContent>
@@ -270,16 +274,18 @@ function GroupVariantsSkeleton({
       <div className={cn("flex items-center", compact ? "h-(--editor-line-height)" : "min-h-8")}>
         <Skeleton width={40} height={compact ? 3 : 4} />
       </div>
-      <div className="divide-y divide-border rounded-lg border border-border">
-        {Array.from({ length: SKELETON_VARIANT_COUNT }, (_, index) => (
-          <div key={index} className={compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5"}>
-            <Skeleton height={4} width={28} />
-            {compact ? null : <Skeleton height={3} width={44} />}
-            <Skeleton shape="tile" width="full" height={compact ? 8 : 10} />
-            <Skeleton width={40} height={compact ? 6 : 8} />
-          </div>
-        ))}
-      </div>
+      <Box border="standard" borderRadius="medium">
+        <Rows spacing="0" dividers>
+          {Array.from({ length: SKELETON_VARIANT_COUNT }, (_, index) => (
+            <div key={index} className={compact ? "space-y-1.5 px-2 py-1.5" : "space-y-2 p-2.5"}>
+              <Skeleton height={4} width={28} />
+              {compact ? null : <Skeleton height={3} width={44} />}
+              <Skeleton shape="tile" width="full" height={compact ? 8 : 10} />
+              <Skeleton width={40} height={compact ? 6 : 8} />
+            </div>
+          ))}
+        </Rows>
+      </Box>
     </div>
   );
 }
@@ -360,7 +366,7 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
           >
             <InfoIcon className="size-3.5" aria-hidden />
           </TooltipTrigger>
-          <TooltipContent className="max-w-64">{hint}</TooltipContent>
+          <TooltipContent>{hint}</TooltipContent>
         </Tooltip>
         <div className={cn("ms-auto flex items-center gap-0.5", compact && "-my-1")}>
           {ai ? <GroupVariantsAiTrigger controller={controller} ai={ai} /> : null}
@@ -373,16 +379,18 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
           {group.applyError}
         </Text>
       ) : null}
-      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
-        {group.variants.map((variant) => (
-          <VariantEditor
-            key={variant.id}
-            controller={controller}
-            variant={variant}
-            compact={compact}
-          />
-        ))}
-      </div>
+      <Box overflow="hidden" border="standard" borderRadius="medium" background="canvas">
+        <Rows spacing="0" dividers>
+          {group.variants.map((variant) => (
+            <VariantEditor
+              key={variant.id}
+              controller={controller}
+              variant={variant}
+              compact={compact}
+            />
+          ))}
+        </Rows>
+      </Box>
     </div>
   );
 });
@@ -435,28 +443,30 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
       aria-busy={ai.isLoading}
       className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted-faint px-2.5 py-1.5"
     >
-      <div className="flex min-w-24 flex-1 items-start gap-2">
-        {ai.isLoading && !suggestion ? (
-          <Box paddingTop="0.25u">
-            <Spinner size="sm" />
-          </Box>
-        ) : (
-          <UnicornIcon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-        )}
-        {ai.error ? (
-          <Text size="xsmall" tone="critical" lineClamp={1}>
-            {ai.error}
-          </Text>
-        ) : suggestion ? (
-          <Text lineClamp={2} wrapStyle="pretty" size="xsmall">
-            {suggestion}
-          </Text>
-        ) : (
-          <Text tone="subtle" size="xsmall">
-            <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
-          </Text>
-        )}
-      </div>
+      <Column minWidth="6rem" alignY="center">
+        <Row spacing="1u" alignY="start">
+          {ai.isLoading && !suggestion ? (
+            <Box paddingTop="0.25u">
+              <Spinner size="sm" />
+            </Box>
+          ) : (
+            <UnicornIcon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
+          )}
+          {ai.error ? (
+            <Text size="xsmall" tone="critical" lineClamp={1}>
+              {ai.error}
+            </Text>
+          ) : suggestion ? (
+            <Text lineClamp={2} wrapStyle="pretty" size="xsmall">
+              {suggestion}
+            </Text>
+          ) : (
+            <Text tone="subtle" size="xsmall">
+              <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
+            </Text>
+          )}
+        </Row>
+      </Column>
       <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.25u">
         {suggestion && !ai.error && hasEditableVariant ? (
           <>
@@ -565,6 +575,14 @@ const VariantEditor = observer(function VariantEditor({
   const hidden = occurrences.length - VISIBLE_OCCURRENCE_KEYS;
   const firstIssue = variant.isCheckingFormat ? undefined : variant.qaIssues[0];
   const text = variant.text;
+  const grouping = useContentEditorGrouping();
+  const completion = useWordCompletionSource({
+    segmentId: segment.id,
+    targetLocale: group.locale,
+    queueLocale: segment.targetLocale,
+    organizationSlug: grouping?.organizationSlug,
+    projectId: grouping?.projectId,
+  });
   const highlightTokens = useMemo(() => qaHighlightTokens(firstIssue, text), [firstIssue, text]);
   const showInlineQa = variant.isCheckingFormat || variant.qaIssues.length > 0;
   const occurrencesLabel = intl.formatMessage(m.occurrences, { count: occurrences.length });
@@ -581,6 +599,7 @@ const VariantEditor = observer(function VariantEditor({
       )}
       onFocus={() => controller.focus(variant)}
       onKeyDown={(event) => {
+        if (isComposing(event)) return;
         if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
         // Keeps the row-level ⌘↵ handler from approving the grouped row's single target.
         event.preventDefault();
@@ -595,7 +614,7 @@ const VariantEditor = observer(function VariantEditor({
           flexSize="grow"
           flexWrap="wrap"
           alignY="center"
-          spacing="0.75u"
+          spacing="1u"
         >
           <Text tagName="span" weight="medium" size="inherit">
             {occurrencesLabel}
@@ -636,10 +655,12 @@ const VariantEditor = observer(function VariantEditor({
           <TooltipTrigger render={<Text lineClamp={1} font="mono" size="xxsmall" tone="subtle" />}>
             {occurrences.map((occurrence) => occurrence.key).join(", ")}
           </TooltipTrigger>
-          <TooltipContent className="whitespace-pre-line">
-            {occurrences
-              .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
-              .join("\n")}
+          <TooltipContent>
+            <Text size="inherit" preserveWhitespace>
+              {occurrences
+                .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
+                .join("\n")}
+            </Text>
           </TooltipContent>
         </Tooltip>
       ) : (
@@ -648,7 +669,7 @@ const VariantEditor = observer(function VariantEditor({
             <Row
               tagName="li"
               key={occurrence.id}
-              spacing="0.75u"
+              spacing="1u"
               alignY="center"
               width="auto"
               minWidth="0"
@@ -687,6 +708,7 @@ const VariantEditor = observer(function VariantEditor({
           highlightTokens={highlightTokens}
           highlightStatus={firstIssue?.status === "fail" ? "fail" : "warn"}
           highlightWholeTerm={replacesQaTermAsWholeWord(firstIssue)}
+          completion={completion}
           onChange={(value) => variant.change(value)}
         />
       </ContentEditorPresenceField>
@@ -721,11 +743,7 @@ const VariantEditor = observer(function VariantEditor({
             >
               <FormattedMessage {...m.approve} />
               {compact ? null : (
-                <ContentEditorEditorShortcutKbd
-                  shortcut="approve"
-                  isMac={isMac}
-                  className="bg-primary-foreground/15 text-primary-foreground"
-                />
+                <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
               )}
             </Button>
           ) : null}

@@ -63,16 +63,16 @@ export const qaMessages = defineMessages({
     description: "QA review: warning",
     id: "yV7FDK28Bk",
   },
-  retry: { defaultMessage: "Retry", description: "QA review: retry", id: "z9/avTRfh4" },
+  retry: { defaultMessage: "Try again", description: "QA review: retry", id: "iw+g54qR1v" },
   loading: {
     defaultMessage: "Loading QA results\u2026",
     description: "QA review: loading",
     id: "mvMvqeOkdF",
   },
   loadError: {
-    defaultMessage: "Could not load QA results. Retry to see the current state.",
+    defaultMessage: "Could not load QA results. Try again to see the current state.",
     description: "QA review: loadError",
-    id: "afqH1Griyu",
+    id: "4m5zS2dQni",
   },
   scanFailed: {
     defaultMessage: "QA scan failed",
@@ -113,11 +113,6 @@ export const qaMessages = defineMessages({
     defaultMessage: "Last completed scan: {date}",
     description: "QA last successful scan timestamp",
     id: "09yHr1a3dj",
-  },
-  completedScanAt: {
-    defaultMessage: "Completed scan: {date}",
-    description: "QA finding scan date",
-    id: "CAjTa5Br2o",
   },
   attemptedAt: {
     defaultMessage: "Attempted",
@@ -236,6 +231,16 @@ export const qaMessages = defineMessages({
     description: "QA review: clean",
     id: "u3BZBQaICF",
   },
+  searchFindings: {
+    defaultMessage: "Search findings",
+    id: "u1qekB+Ja8",
+    description: "QA review: accessible label of the search field above the findings",
+  },
+  searchFindingsPlaceholder: {
+    defaultMessage: "Search keys and text",
+    id: "YkPEk8fC7N",
+    description: "QA review: placeholder of the search field above the findings",
+  },
   noMatches: {
     defaultMessage: "No findings match these filters.",
     description: "QA review: noMatches",
@@ -304,11 +309,6 @@ export const qaMessages = defineMessages({
     description: "QA review: skipped",
     id: "PPy4H0Z9Eo",
   },
-  summarySegments: {
-    defaultMessage: "{count, plural, one {# translation checked} other {# translations checked}}",
-    description: "QA run summary: translations checked",
-    id: "Pe+3P3L4Pm",
-  },
   summaryErrors: {
     defaultMessage: "{count, plural, one {# error} other {# errors}}",
     description: "QA run summary: error count",
@@ -318,11 +318,6 @@ export const qaMessages = defineMessages({
     defaultMessage: "{count, plural, one {# warning} other {# warnings}}",
     description: "QA run summary: warning count",
     id: "Hf4qHC8Sxe",
-  },
-  lastChecked: {
-    defaultMessage: "Checked {date}",
-    description: "QA review: lastChecked",
-    id: "d0cLHpPv5k",
   },
   showWhitespace: {
     defaultMessage: "Show spaces",
@@ -440,6 +435,11 @@ export const qaMessages = defineMessages({
     description: "QA review: whitespace_mismatch, leading, trailing or non-breaking spaces differ",
     id: "qKD0A/Rm9x",
   },
+  custom_check: {
+    defaultMessage: "Custom checks",
+    description: "QA review: custom_check, a rule the project wrote itself",
+    id: "ukTsvZsZaA",
+  },
   spelling: {
     defaultMessage: "Spelling",
     description: "QA review: spelling",
@@ -553,12 +553,6 @@ export const qaMessages = defineMessages({
     description: "QA review: latest",
     id: "4yF6F+4xzc",
   },
-  workspaceHelp: {
-    defaultMessage:
-      "Review findings from each project's last completed scan. A newer failed scan does not refresh them.",
-    description: "QA review: workspaceHelp",
-    id: "FCD/KpD+4M",
-  },
   linkedIssue: {
     defaultMessage: "Issue {identifier}",
     description: "QA review: linkedIssue",
@@ -573,11 +567,6 @@ export const qaMessages = defineMessages({
     defaultMessage: "Warnings",
     description: "QA findings severity filter option for warnings",
     id: "/HrhRXll0S",
-  },
-  removeFilter: {
-    defaultMessage: "Remove filter {label}: {value}",
-    description: "Accessible label for removing one active QA filter",
-    id: "EUl/k6hPi8",
   },
   filterFindings: {
     defaultMessage: "Filter findings",
@@ -638,16 +627,6 @@ export const qaMessages = defineMessages({
     defaultMessage: "Needs recheck",
     description: "QA badge for a finding whose translation changed after the scan",
     id: "CGzpmDlpq3",
-  },
-  showCharts: {
-    defaultMessage: "Show charts",
-    description: "QA overview action to expand the breakdown charts",
-    id: "QQlco7X5aK",
-  },
-  hideCharts: {
-    defaultMessage: "Hide charts",
-    description: "QA overview action to collapse the breakdown charts",
-    id: "VEphw4mha8",
   },
   checkOff: {
     defaultMessage: "Off",

@@ -18,6 +18,7 @@ import { projectTranslationMemoriesMessages as panelMessages } from "@/app/[lang
 import { projectTemplateDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-template-dialog.messages";
 import { projectTemplatesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/project-templates-page-content.messages";
 import { translationMemoryDetailPageContentMessages as memoryPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
@@ -30,7 +31,20 @@ import {
   useE2eBrowser,
   waitForSettledPage,
 } from "../fixtures/browser";
-import { signInMember } from "../helpers/content-editor-fixture";
+import {
+  editorRow,
+  openContentEditor,
+  openRow,
+  seedSourceFile,
+  signInMember,
+} from "../helpers/content-editor-fixture";
+import {
+  matchPercent,
+  openEditorTool,
+  seedEditorMemory,
+  tmMatchTexts,
+  waitForTmMatch,
+} from "../helpers/editor-glossary-tm-fixture";
 import type { GoSvcAuth } from "../helpers/glossary-access-fixture";
 import {
   provisionNativeProjectFixture,
@@ -41,6 +55,7 @@ import {
   attachMemoryWithRole,
   attachThroughApi,
   autoPromoteSwitch,
+  choosePenalty,
   chooseRole,
   expectNoWritableMaster,
   goSvcJson,
@@ -50,6 +65,7 @@ import {
   memoryRow,
   type MemoryRole,
   openProjectMemories,
+  penaltySelect,
   readAttachment,
   roleLabel,
   roleSelect,
@@ -199,6 +215,7 @@ async function createProjectFromTemplate(
 describe("translation memory roles", () => {
   useE2eBrowser();
 
+  // @journey tm.approve.roles
   it(
     "sets each memory's role in project settings and on the memory's page",
     async () => {
@@ -299,6 +316,79 @@ describe("translation memory roles", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.approve.penalty
+  it(
+    "lowers the match scores of a memory with a penalty, in the editor too",
+    async () => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const owner = await loginAsAdmin(page);
+      const project = await provisionNativeProjectFixture(owner, "TM penalty E2E");
+      const SOURCE = "Go to checkout";
+      const OLD_FRENCH = "Aller à la caisse";
+      const TRUSTED_FRENCH = "Passer la commande";
+      const stamp = Date.now();
+      const old = await seedEditorMemory(
+        project,
+        { [SOURCE]: OLD_FRENCH },
+        { name: `Old agency TM ${stamp}` },
+      );
+      await seedEditorMemory(
+        project,
+        { [`${SOURCE}!`]: TRUSTED_FRENCH },
+        { name: `Trusted TM ${stamp}` },
+      );
+      const external = await seedRoleMemory(project.organizationId, {
+        name: `Crowdin TM ${stamp}`,
+        source: "external_tms",
+      });
+      await attachMemoryWithRole(project, external.id, "reference", { priority: 5 });
+      const file = await seedSourceFile(project, `locales/penalty-${stamp}.json`, [
+        { key: "cart.checkout", sourceText: SOURCE },
+      ]);
+      await signInMember(page, owner, "localization_manager");
+
+      const auth = await openProjectMemories(page, project);
+      const oldRow = memoryRow(page, `Old agency TM ${stamp}`);
+      await choosePenalty(page, oldRow, 20);
+      await vi.waitFor(async () => {
+        expect((await listAttachments(auth, project))[old.id]).toMatchObject({
+          matchPenalty: 20,
+          role: "reference",
+        });
+      }, SAVED);
+      // A memory in a connected TMS has no penalty to choose.
+      expect(await penaltySelect(memoryRow(page, external.name)).count()).toBe(0);
+
+      // A client that sends only a role keeps the penalty, and a penalty over 50 is refused.
+      expect((await attachThroughApi(auth, project, old.id, { role: "master" })).status).toBe(200);
+      expect((await listAttachments(auth, project))[old.id]).toMatchObject({
+        matchPenalty: 20,
+        role: "master",
+      });
+      expect(await attachThroughApi(auth, project, old.id, { matchPenalty: 51 })).toMatchObject({
+        status: 400,
+        body: { error: "invalid_match_penalty" },
+      });
+
+      // The exact match counts as 80%, under the close match of the trusted memory.
+      await openContentEditor(page, project, file.sourcePath);
+      await openRow(editorRow(page, SOURCE));
+      await openEditorTool(page, "tm");
+      const lowered = await waitForTmMatch(page, OLD_FRENCH);
+      await matchPercent(lowered, 80).waitFor({ state: "visible" });
+      await lowered
+        .getByText(uiText(contentEditorIntelligencePanelMessages.matchPenalty, { penalty: 20 }), {
+          exact: true,
+        })
+        .waitFor({ state: "visible" });
+      const [first] = await tmMatchTexts(page);
+      expect(first).toContain(TRUSTED_FRENCH);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.approve.roles
   it(
     "refuses roles the API cannot store, keeps roles for old clients, and lets a translator only look",
     async () => {
@@ -402,6 +492,7 @@ describe("translation memory roles", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.approve.roles
   it(
     "gives new projects the roles their template picked, and keeps them when a project is saved as a template",
     async () => {

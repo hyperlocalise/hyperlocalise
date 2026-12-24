@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { DownloadSimpleIcon, FileIcon, StopCircleIcon } from "@phosphor-icons/react";
 import type {
   DynamicToolUIPart,
@@ -45,6 +46,7 @@ import {
   SourcesContent,
   SourcesTrigger,
 } from "@/packages/chatting-with-ai/sources";
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { ExploreToolActivity } from "@/packages/chatting-with-ai/explore-tool-activity";
 import {
   getImageToolOutput,
@@ -64,7 +66,13 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
-import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message";
+import {
+  Message,
+  MessageAvatar,
+  MessageBubble,
+  MessageContent,
+  MessageFooter,
+} from "@/components/ui/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -151,9 +159,9 @@ export function ConversationMessageList({
       defaultScrollPosition="last-anchor"
       scrollPreviousItemPeek={64}
     >
-      <MessageScroller className="min-h-0 flex-1">
+      <MessageScroller>
         <MessageScrollerViewport>
-          <MessageScrollerContent className="mx-auto w-full max-w-4xl gap-4 px-4 py-5 sm:px-6">
+          <MessageScrollerContent>
             {isLoading ? (
               <MessageScrollerItem messageId="loading">
                 <MessageListSkeleton />
@@ -207,17 +215,21 @@ function renderMessageItems({
   organizationSlug?: string;
 }) {
   let renderedStream = false;
+  let keptFailedReply = false;
   const isActiveStreamStreaming = isStreaming && activeStream?.status === "streaming";
 
   const items = messages.map((message, index) => {
     const previousMessage = messages[index - 1];
     const itemKey = getMessageItemKey(message, previousMessage);
 
-    if (
-      activeStream &&
+    const isStreamedReply =
+      activeStream !== null &&
       message.senderType === "agent" &&
-      activeStream.responseToMessageId === previousMessage?.id
-    ) {
+      activeStream.responseToMessageId === previousMessage?.id;
+    if (isStreamedReply && activeStream.status === "error") {
+      // What the reply had before it failed stays, and the error goes below it.
+      keptFailedReply = true;
+    } else if (isStreamedReply) {
       renderedStream = true;
       return (
         <MessageScrollerItem key={itemKey} messageId={message.id}>
@@ -252,10 +264,12 @@ function renderMessageItems({
     );
   });
 
-  if (activeStream && !renderedStream && messages.at(-1)?.id === activeStream.responseToMessageId) {
+  const answeredMessage = messages.at(keptFailedReply ? -2 : -1);
+  if (activeStream && !renderedStream && answeredMessage?.id === activeStream.responseToMessageId) {
+    const replyKey = replyItemKey(activeStream.responseToMessageId);
     items.push(
       <MessageScrollerItem
-        key={replyItemKey(activeStream.responseToMessageId)}
+        key={keptFailedReply ? `${replyKey}-error` : replyKey}
         messageId={activeStream.message.id}
       >
         <AssistantStreamMessage
@@ -330,7 +344,7 @@ const PersistedMessage = memo(function PersistedMessage({
     >
       <Rows spacing="1.5u">
         {message.senderType === "user" ? (
-          <TypographyP className="whitespace-pre-wrap leading-6" tone="inherit" wrapStyle="pretty">
+          <TypographyP preserveWhitespace lineHeight="relaxed" tone="inherit" wrapStyle="pretty">
             {message.text}
           </TypographyP>
         ) : message.parts && message.parts.length > 0 ? (
@@ -387,9 +401,9 @@ function MessageAttachments({
   const iconClassName = inverted ? "text-primary-foreground" : "text-muted-foreground";
 
   return (
-    <div className="flex max-w-full flex-col gap-2">
+    <Rows spacing="1u">
       {imageAttachments.length > 0 ? (
-        <div className="grid max-w-full grid-cols-1 gap-2 sm:grid-cols-2">
+        <Grid columns={{ base: 1, small: 2 }} spacing="1u">
           {imageAttachments.map((attachment) => (
             <a
               key={attachment.id}
@@ -410,7 +424,7 @@ function MessageAttachments({
               </span>
             </a>
           ))}
-        </div>
+        </Grid>
       ) : null}
       {fileAttachments.map((attachment) => (
         <a
@@ -430,7 +444,7 @@ function MessageAttachments({
           <DownloadSimpleIcon className={cn("size-4 shrink-0", iconClassName)} />
         </a>
       ))}
-    </div>
+    </Rows>
   );
 }
 
@@ -490,10 +504,10 @@ function MessageFrame({
 
   if (role === "assistant") {
     return (
-      <Message className="w-full max-w-full">
-        <MessageContent className="w-full max-w-full leading-6">
+      <Message>
+        <MessageContent>
           {children}
-          <MessageFooter className="px-0">
+          <MessageFooter>
             <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
           </MessageFooter>
         </MessageContent>
@@ -502,8 +516,8 @@ function MessageFrame({
   }
 
   return (
-    <Message align="end" className="max-w-[85%]">
-      <MessageAvatar className="size-8 self-start">
+    <Message align="end">
+      <MessageAvatar>
         <Avatar>
           {avatarImageUrl ? (
             <AvatarImage src={avatarImageUrl} alt={avatarAlt ?? avatarLabel} />
@@ -511,11 +525,9 @@ function MessageFrame({
           <AvatarFallback>{avatarLabel}</AvatarFallback>
         </Avatar>
       </MessageAvatar>
-      <MessageContent className="leading-6">
-        <div className="w-fit max-w-full rounded-2xl bg-primary-solid px-4 py-3 text-primary-foreground">
-          {children}
-        </div>
-        <MessageFooter className="px-0">
+      <MessageContent>
+        <MessageBubble>{children}</MessageBubble>
+        <MessageFooter>
           <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
         </MessageFooter>
       </MessageContent>
@@ -619,7 +631,7 @@ function AssistantMessageParts({
             scope="reasoning"
             resetKeys={[part.text, part.state]}
           >
-            <Reasoning isStreaming={isStreaming || part.state === "streaming"} className="mb-3">
+            <Reasoning isStreaming={isStreaming || part.state === "streaming"}>
               <ReasoningTrigger />
               <ReasoningContent>{part.text}</ReasoningContent>
             </Reasoning>
@@ -688,10 +700,12 @@ function AssistantMessageParts({
           <MarkerIcon>
             <AgentPulse />
           </MarkerIcon>
-          <MarkerContent className="agent-shimmer">
-            {statusPart?.data.message ?? (
-              <FormattedMessage {...conversationMessageListMessages.workingMarker} />
-            )}
+          <MarkerContent>
+            <Shimmer as="span">
+              {statusPart?.data.message ?? (
+                <FormattedMessage {...conversationMessageListMessages.workingMarker} />
+              )}
+            </Shimmer>
           </MarkerContent>
         </Marker>
       ) : null}
@@ -702,9 +716,11 @@ function AssistantMessageParts({
         />
       ) : null}
       {interrupted ? (
-        <TypographyMuted size="xsmall" className="flex items-center gap-1">
-          <StopCircleIcon className="size-3.5" aria-hidden />
-          <FormattedMessage {...conversationMessageListMessages.stoppedMarker} />
+        <TypographyMuted size="xsmall">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <StopCircleIcon className="size-3.5" aria-hidden />
+            <FormattedMessage {...conversationMessageListMessages.stoppedMarker} />
+          </Row>
         </TypographyMuted>
       ) : null}
     </>
@@ -863,9 +879,9 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
   const documentFallback = intl.formatMessage(conversationMessageListMessages.documentFallback);
 
   return (
-    <Sources className="mb-3 text-muted-foreground">
+    <Sources>
       <SourcesTrigger count={parts.length} />
-      <SourcesContent className="w-full">
+      <SourcesContent>
         {parts.map((part) =>
           part.type === "source-url" ? (
             <Source key={part.sourceId} href={part.url} title={getSourceTitle(part)} />
@@ -878,7 +894,7 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
               borderRadius="standard"
               background="muted"
               paddingX="1u"
-              paddingY="0.75u"
+              paddingY="0.5u"
               textSize="xsmall"
             >
               <TypographySmall size="xsmall">

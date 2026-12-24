@@ -183,9 +183,7 @@ function MdxSourcePopover({
     >
       <PopoverTrigger render={trigger} />
       <PopoverContent align="start" width="2xl">
-        <PopoverTitle className="text-sm">
-          {intl.formatMessage(messages.mdxEditSource)}
-        </PopoverTitle>
+        <PopoverTitle>{intl.formatMessage(messages.mdxEditSource)}</PopoverTitle>
         <Textarea
           value={draft}
           onChange={(event) => setDraft(event.currentTarget.value)}
@@ -266,7 +264,7 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
         border="bottom"
         borderTone="faint"
         paddingX="1.5u"
-        paddingY="0.75u"
+        paddingY="0.5u"
       >
         <BracketsAngleIcon className="size-3.5 text-muted-foreground" aria-hidden />
         <Text tagName="span" font="mono" size="xsmall" weight="medium" tone="subtle">
@@ -283,7 +281,7 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
               {intl.formatMessage(messages.mdxProperties)}
             </PopoverTrigger>
             <PopoverContent align="end" width="lg">
-              <PopoverTitle className="text-sm">{`<${node.attrs.name}>`}</PopoverTitle>
+              <PopoverTitle>{`<${node.attrs.name}>`}</PopoverTitle>
               {props.length === 0 ? (
                 <Text size="small" tone="subtle">
                   {intl.formatMessage(messages.mdxNoProperties)}

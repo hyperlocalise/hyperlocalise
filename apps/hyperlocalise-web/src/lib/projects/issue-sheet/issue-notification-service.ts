@@ -20,7 +20,10 @@ import type {
   IssueNotificationType,
 } from "@/lib/database/schema/issue-sheet";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
+import { isActiveOrganizationMembership } from "@/lib/workos/constants";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
+
+import { findOwnedFileTaskOfString } from "@/lib/projects/jobs/task-access";
 
 import { userHasIssueProjectAccess } from "./issue-sheet-assignee";
 import { issueSubscriptionService } from "./issue-subscription-service";
@@ -29,6 +32,7 @@ import { priorityColumns, priorityValues, type IssuePriority } from "./issue-lis
 export const ISSUE_NOTIFICATION_ASSIGNED = "assigned" as const;
 export const ISSUE_NOTIFICATION_MENTIONED = "mentioned" as const;
 export const ISSUE_NOTIFICATION_COMMENT = "comment" as const;
+export const ISSUE_NOTIFICATION_QUERY_ANSWERED = "query_answered" as const;
 export const ISSUE_NOTIFICATION_STATUS_CHANGED = "status_changed" as const;
 export const ISSUE_NOTIFICATION_ASSIGNEE_CHANGED = "assignee_changed" as const;
 export const ISSUE_NOTIFICATION_QA_ERRORS_INCREASED = "qa_errors_increased" as const;
@@ -200,6 +204,7 @@ export class IssueNotificationService extends ProjectServiceBase {
       actorUserId: string | null;
       issueId: string | null;
       qaRunId?: string | null;
+      jobId?: string | null;
       type: IssueNotificationType;
       dedupeKey: string;
       payload: IssueNotificationPayload;
@@ -517,9 +522,108 @@ export class IssueNotificationService extends ProjectServiceBase {
       },
       database,
     });
+    await this.notifyReporterThroughTask({ ...input, database });
   }
 
-  /** Tells only the person who asked that the Hyperlocalise agent has replied. */
+  /**
+   * Tells the person who asked a query about a string that it was answered, when they cannot open
+   * the project: a vendor, or someone given a task outside their teams. They read the answer on
+   * the string, in the editor of their open task, so the notification is about that task, and
+   * nobody is told once the task has ended.
+   *
+   * The Go service tells them of people's answers (`notifyReporterThroughTask` in
+   * internal/queries/notify.go). Keep them in step.
+   */
+  private async notifyReporterThroughTask(input: {
+    organizationId: string;
+    projectId: string;
+    issueId: string;
+    /** Null when the Hyperlocalise agent answered. */
+    actorUserId: string | null;
+    commentId: string;
+    commentBody: string;
+    database?: DatabaseClient;
+  }): Promise<void> {
+    const database = input.database ?? this.database;
+    const issues = schema.issueSheetIssues;
+    const members = schema.organizationMemberships;
+    const [query] = await database
+      .select({
+        title: issues.title,
+        reporterUserId: members.userId,
+        workosMembershipId: members.workosMembershipId,
+        translationKeyId: issues.translationKeyId,
+        targetLocale: issues.targetLocale,
+      })
+      .from(issues)
+      .innerJoin(
+        members,
+        and(
+          eq(members.organizationId, issues.organizationId),
+          eq(members.userId, issues.reporterUserId),
+        ),
+      )
+      .where(
+        and(
+          eq(issues.id, input.issueId),
+          eq(issues.organizationId, input.organizationId),
+          eq(issues.projectId, input.projectId),
+        ),
+      )
+      .limit(1);
+    if (
+      !query?.translationKeyId ||
+      !query.targetLocale ||
+      !isActiveOrganizationMembership(query.workosMembershipId) ||
+      query.reporterUserId === input.actorUserId
+    ) {
+      return;
+    }
+    const { reporterUserId, translationKeyId, targetLocale } = query;
+    const scope = {
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      userId: reporterUserId,
+      database,
+    };
+    if (await userHasIssueProjectAccess(scope)) {
+      return;
+    }
+    const jobId = await findOwnedFileTaskOfString({ ...scope, translationKeyId, targetLocale });
+    if (!jobId) {
+      return;
+    }
+    await this.upsertNotifications(
+      [
+        {
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          recipientUserId: reporterUserId,
+          actorUserId: input.actorUserId,
+          issueId: null,
+          jobId,
+          type: ISSUE_NOTIFICATION_QUERY_ANSWERED,
+          dedupeKey: `query_answered:${input.commentId}:${reporterUserId}`,
+          payload: {
+            issueTitle: query.title,
+            projectId: input.projectId,
+            queryId: input.issueId,
+            commentId: input.commentId,
+            commentExcerpt: commentExcerpt(input.commentBody),
+            translationKeyId,
+            targetLocale,
+            ...(input.actorUserId ? {} : { actorKind: "agent" as const }),
+          },
+        },
+      ],
+      database,
+    );
+  }
+
+  /**
+   * Tells the person who mentioned the Hyperlocalise agent that it has replied, and whoever asked
+   * the query through their task that it was answered.
+   */
   async notifyAgentReplied(input: {
     organizationId: string;
     projectId: string;
@@ -547,6 +651,7 @@ export class IssueNotificationService extends ProjectServiceBase {
         actorKind: "agent",
       },
     });
+    await this.notifyReporterThroughTask({ ...input, actorUserId: null });
   }
 
   /**
@@ -572,6 +677,9 @@ export class IssueNotificationService extends ProjectServiceBase {
       | "job_cancelled"
       | "job_due_soon"
       | "job_overdue"
+      | "job_due_changed"
+      | "job_late"
+      | "job_failed"
     >;
     dedupeKeyFor: (recipientUserId: string) => string;
     payload: IssueNotificationPayload;

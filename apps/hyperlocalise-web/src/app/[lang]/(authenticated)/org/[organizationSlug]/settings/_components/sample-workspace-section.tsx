@@ -210,13 +210,13 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
               <ListItem key={step.id}>
                 <Row spacing="1u" alignY="center">
                   <StepIcon state={steps[step.id]} />
-                  <span
-                    className={
-                      steps[step.id] === "pending" ? "text-subtle-foreground" : "text-foreground"
-                    }
+                  <Text
+                    tagName="span"
+                    size="inherit"
+                    tone={steps[step.id] === "pending" ? "subtlest" : "content"}
                   >
                     <FormattedMessage {...step.label} />
-                  </span>
+                  </Text>
                   {steps[step.id] === "skipped" ? (
                     <Badge variant="outline">
                       <FormattedMessage {...messages.stepSkipped} />

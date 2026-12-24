@@ -170,6 +170,7 @@ async function expectShownReady(detail: Locator, content: string) {
 describe("Guideline editing", () => {
   useE2eBrowser();
 
+  // @journey guide.write
   it(
     "writes a guideline in the app, which a project then uses",
     async () => {
@@ -212,6 +213,7 @@ describe("Guideline editing", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.edit
   it(
     "uses only the new text after each edit, and opens the next edit with it",
     async () => {
@@ -241,6 +243,7 @@ describe("Guideline editing", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.edit
   it(
     "uses only the text of a new file, and stays assigned to its project",
     async () => {
@@ -266,6 +269,7 @@ describe("Guideline editing", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.edit
   it(
     "changes only the title, and keeps the text, the file and the project",
     async () => {
@@ -289,6 +293,7 @@ describe("Guideline editing", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.edit.failed
   it(
     "changes nothing when an edit is cancelled or has no title and text",
     async () => {
@@ -313,6 +318,7 @@ describe("Guideline editing", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey guide.edit.failed
   it(
     "keeps the old text in use when a save fails, and saves the edit on a retry",
     async () => {

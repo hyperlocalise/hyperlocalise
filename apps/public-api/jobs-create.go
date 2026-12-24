@@ -701,15 +701,7 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 			map[string][]string{"keys": unknown.Keys},
 		})
 	case errors.As(err, &clash):
-		servicelog.NoteCode(w, nativejob.StringsInActiveTaskCode)
-		writeJSON(w, http.StatusConflict, struct {
-			Error   string              `json:"error"`
-			Message string              `json:"message"`
-			Details map[string][]string `json:"details"`
-		}{
-			nativejob.StringsInActiveTaskCode, nativejob.StringsInActiveTaskMessage,
-			map[string][]string{"jobIds": clash.JobIDs},
-		})
+		writeStringsInActiveTask(w, clash)
 	case errors.As(err, &assignees):
 		writeError(w, http.StatusBadRequest, "invalid_job_assignees", assignees.Message)
 	case errors.As(err, &audience):
@@ -751,8 +743,21 @@ func writeJobCreateError(w http.ResponseWriter, err error) {
 	case errors.Is(err, errProjectNotNative):
 		writeError(w, http.StatusConflict, "project_not_native", "Tasks made of strings are for native projects")
 	default:
-		writeStoreError(w, err, "create job")
+		writeBranchStoreError(w, err, "create job")
 	}
+}
+
+// writeStringsInActiveTask names the unfinished tasks that already hold the strings.
+func writeStringsInActiveTask(w http.ResponseWriter, clash nativejob.StringsInActiveTaskError) {
+	servicelog.NoteCode(w, nativejob.StringsInActiveTaskCode)
+	writeJSON(w, http.StatusConflict, struct {
+		Error   string              `json:"error"`
+		Message string              `json:"message"`
+		Details map[string][]string `json:"details"`
+	}{
+		nativejob.StringsInActiveTaskCode, nativejob.StringsInActiveTaskMessage,
+		map[string][]string{"jobIds": clash.JobIDs},
+	})
 }
 
 // maxTaskAssignees is the web app's MAX_TASK_AUDIENCE_ENTRIES.

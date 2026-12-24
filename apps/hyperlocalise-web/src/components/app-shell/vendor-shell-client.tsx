@@ -68,7 +68,7 @@ import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
 import { vendorShellMessages } from "./vendor-shell.messages";
-import { VendorTaskNotificationsMenu } from "./vendor-task-notifications-menu";
+import { InboxBell } from "./inbox-bell/inbox-bell";
 
 type VendorShellClientProps = {
   children: ReactNode;
@@ -209,22 +209,22 @@ export function VendorShellClient({
             <SidebarRail />
           </Sidebar>
 
-          <SidebarInset className="h-svh max-h-svh min-h-0 overflow-hidden bg-background">
+          <SidebarInset
+            tagName="div"
+            className="h-svh max-h-svh min-h-0 overflow-hidden bg-background"
+          >
             <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/96 backdrop-blur">
               <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                 <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
                   <SidebarTrigger className="-ms-1" />
-                  <Separator
-                    orientation="vertical"
-                    className="me-2 data-vertical:h-4 data-vertical:self-auto"
-                  />
+                  <Separator orientation="vertical" length="short" />
                   <Link href={homePath} className="truncate text-sm font-medium">
                     <FormattedMessage {...vendorShellMessages.myJobs} />
                   </Link>
                 </Row>
                 <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
                   <AppShellHeaderActions />
-                  <VendorTaskNotificationsMenu organizationSlug={activeOrganization.slug} />
+                  <InboxBell organizationSlug={activeOrganization.slug} audience="vendor" />
                   <DropdownMenu>
                     <DropdownMenuTrigger
                       render={
@@ -286,9 +286,17 @@ export function VendorShellClient({
               </div>
             </div>
 
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
+            <Box
+              display="flex"
+              minHeight="0"
+              flexSize="grow"
+              flexDirection="column"
+              overflow="scrollY"
+              paddingX={{ base: "2u", small: "3u", large: "4u" }}
+              paddingY="2u"
+            >
               {isAllowedPage ? children : null}
-            </div>
+            </Box>
           </SidebarInset>
         </SidebarProvider>
         <LocaleDialog open={languageDialogOpen} onOpenChange={setLanguageDialogOpen} />

@@ -1045,4 +1045,87 @@ describe("runPushGoogleDriveTranslations", () => {
     });
     expect(mocks.uploadGoogleDriveFile).not.toHaveBeenCalled();
   });
+
+  describe("when files changed in Drive", () => {
+    const bytes = Buffer.from("translated");
+    const pushHash = createHash("sha256").update(bytes).digest("hex");
+    const push = () => {
+      selectQueue([
+        [{ id: "project-1", source: "native", targetLocales: ["vi-VN"] }],
+        [
+          {
+            id: "map-1",
+            automationId: "automation-1",
+            projectId: "project-1",
+            folderId: "folder-1",
+            driveFileId: "source-1",
+            mimeType: "text/plain",
+            ingestFormat: "txt",
+            sourcePath: "google-drive/folder/notes.txt",
+            localeFolderIds: {},
+            translatedFileIds: { "vi-VN": "translated-1" },
+            lastPushContentHash: { "vi-VN": pushHash },
+            status: "active",
+          },
+        ],
+      ]);
+      const automation = driveAutomation([]);
+      automation.toolConfig.googleDrive!.translationOutput = "suffix";
+      return runPushGoogleDriveTranslations({ organizationId: "org-1", automation });
+    };
+    /** Answers for the source file and the translated file. */
+    const inDrive = (source: unknown, translated: unknown) =>
+      mocks.getGoogleDriveFile.mockImplementation(async ({ fileId }: { fileId: string }) =>
+        fileId === "source-1" ? source : translated,
+      );
+    const present = { ok: true, value: { parents: ["parent-1"], driveId: null, trashed: false } };
+    const trashed = { ok: true, value: { parents: ["parent-1"], driveId: null, trashed: true } };
+    const refused = (error: object) => ({ ok: false, error });
+
+    beforeEach(() => {
+      mocks.dbUpdate.mockImplementation(() => ({ set: () => ({ where: async () => [] }) }));
+      mocks.loadGoogleDrivePipesAccessToken.mockResolvedValue({ ok: true, value: "token" });
+      mocks.loadProjectTxtTranslationDownload.mockResolvedValue({
+        ok: true,
+        value: { content: bytes, contentType: "text/plain", translatedKeyCount: 1 },
+      });
+      mocks.uploadGoogleDriveFile.mockReset();
+      mocks.uploadGoogleDriveFile.mockResolvedValue({ ok: true, value: { id: "translated-2" } });
+    });
+
+    it.each([
+      ["in the trash", trashed],
+      ["deleted", refused({ code: "google_drive_api_error", status: 404 })],
+    ])("writes an unchanged translation again when its file is %s", async (_state, translated) => {
+      inDrive(present, translated);
+      await expect(push()).resolves.toMatchObject({ pushed: 1, skipped: 0, failed: 0 });
+    });
+
+    it("does not write a second copy when Drive is unavailable", async () => {
+      inDrive(present, refused({ code: "google_drive_api_error", status: 503 }));
+      await expect(push()).resolves.toMatchObject({ pushed: 0, skipped: 1 });
+      expect(mocks.uploadGoogleDriveFile).not.toHaveBeenCalled();
+    });
+
+    it("says that the source file is missing", async () => {
+      inDrive(trashed, present);
+      await expect(push()).resolves.toMatchObject({
+        pushed: 0,
+        failed: 1,
+        failedFiles: [
+          {
+            driveFileId: "source-1",
+            locales: [{ locale: "vi-VN", code: "source_file_missing_in_google_drive" }],
+          },
+        ],
+      });
+    });
+
+    it("asks to reconnect when Google refuses the token", async () => {
+      inDrive(refused({ code: "google_drive_pipes_needs_reauthorization" }), present);
+      await expect(push()).rejects.toThrow(
+        "Reconnect Google Drive in Integrations, then try again.",
+      );
+    });
+  });
 });

@@ -156,7 +156,7 @@ export function ProjectBranchesPageContentView({
           {errorMessage ?? intl.formatMessage(messages.loadFailed)}
         </TypographyP>
       ) : (
-        <Box display="grid" spacing="2.5u">
+        <Box display="grid" spacing="3u">
           {canManage ? (
             <form
               className="grid gap-3 rounded-lg border border-border bg-card p-4 md:grid-cols-[1fr_1fr_12rem_auto] md:items-end"
@@ -182,7 +182,7 @@ export function ProjectBranchesPageContentView({
                 </Text>
                 <Input value={title} onChange={(event) => onTitleChange(event.target.value)} />
               </label>
-              <Box display="grid" spacing="0.75u">
+              <Box display="grid" spacing="1u">
                 <label htmlFor={baseBranchId} className="text-xs font-medium text-muted-foreground">
                   <FormattedMessage {...messages.baseLabel} />
                 </label>
@@ -220,7 +220,17 @@ export function ProjectBranchesPageContentView({
             <List spacing="1.5u">
               {branches.map((branch) => (
                 <ListItem key={branch.id}>
-                  <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 md:flex-row md:items-center md:justify-between">
+                  <Box
+                    display="flex"
+                    alignX="spaceBetween"
+                    alignY="center"
+                    spacing="1.5u"
+                    collapseBelow="medium"
+                    borderRadius="medium"
+                    border="standard"
+                    background="surface"
+                    padding="2u"
+                  >
                     <Box display="grid" spacing="0.5u">
                       <Row
                         spacing="1u"
@@ -314,7 +324,7 @@ export function ProjectBranchesPageContentView({
                         )}
                       </Row>
                     ) : null}
-                  </div>
+                  </Box>
                 </ListItem>
               ))}
             </List>

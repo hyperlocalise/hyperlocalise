@@ -25,6 +25,8 @@ function read(id: string, path: string, state: "input-available" | "output-avail
 const meta = {
   title: "Packages/Chatting with AI/Explore Tool Activity",
   component: ExploreToolActivity,
+  tags: ["autodocs"],
+  argTypes: { parts: { control: false }, renderToolPart: { control: false } },
   args: { renderToolPart: (part) => <p key={part.toolCallId}>{part.toolCallId}</p> },
 } satisfies Meta<typeof ExploreToolActivity>;
 
@@ -32,10 +34,11 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** One line that says what the agent looks at right now. */
-export const Looking: Story = {
+export const Default: Story = {
   args: { parts: [read("read-1", "locales/de.json", "input-available")] },
 };
 
+/** It adds up what the agent looked at. Click the line to see each call. */
 export const Finished: Story = {
   args: {
     parts: [
@@ -49,7 +52,7 @@ export const Finished: Story = {
   },
 };
 
-/** Opens by itself, so the failure isn't hidden. */
+/** It opens by itself, so the failure isn't hidden. */
 export const Failed: Story = {
   args: {
     parts: [

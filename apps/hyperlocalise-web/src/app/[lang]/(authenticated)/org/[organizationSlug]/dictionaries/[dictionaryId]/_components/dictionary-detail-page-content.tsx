@@ -62,13 +62,12 @@ import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
-import { cn } from "@/lib/primitives/cn";
 import {
   createDictionaryClient,
   type DictionaryRecord,
   type DictionaryWord,
 } from "@/lib/spellcheck-dictionary/client";
-import { SPELLCHECK_MAX_WORD_LENGTH } from "@/lib/spellcheck-dictionary/normalize-word";
+import { SPELLCHECK_MAX_WORD_LENGTH, chunkItems } from "@/lib/spellcheck-dictionary/normalize-word";
 
 import {
   DictionaryStatusBanner,
@@ -99,6 +98,8 @@ const DICTIONARY_WORDS_PAGE_SIZE = 50;
 const SEARCH_DELAY_MS = 250;
 const HEADER_LOCALE_CHIPS = 4;
 const FALLBACK_LOCALE = "en-US";
+/** go-svc refuses a bulk action on more words than this at once. */
+const BULK_WORDS_MAX = 500;
 
 export function DictionaryDetailPageContent({
   organizationSlug,
@@ -357,9 +358,28 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   });
 
   const bulkWords = useMutation({
-    mutationFn: (input: { action: "delete" | "move"; wordIds: string[]; locale?: string }) =>
-      call(() => dictionaryClient.bulkWords({ param, json: input }), messages.bulkFailed),
-    onSuccess: invalidateDictionary,
+    mutationFn: async ({
+      wordIds,
+      ...input
+    }: {
+      action: "delete" | "move";
+      wordIds: string[];
+      locale?: string;
+    }) => {
+      const totals = { deleted: 0, moved: 0, skipped: 0 };
+      for (const chunk of chunkItems(wordIds, BULK_WORDS_MAX)) {
+        const result = await call(
+          () => dictionaryClient.bulkWords({ param, json: { ...input, wordIds: chunk } }),
+          messages.bulkFailed,
+        );
+        totals.deleted += result.deleted ?? 0;
+        totals.moved += result.moved ?? 0;
+        totals.skipped += result.skipped ?? 0;
+      }
+      return totals;
+    },
+    // Also after a failure: the requests before it have changed their words.
+    onSettled: invalidateDictionary,
     onError: showError,
   });
 
@@ -369,7 +389,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     const result = await bulkWords.mutateAsync({ action: "delete", wordIds });
     toast(
       intl.formatMessage(messages.wordsRemoved, {
-        count: result.deleted ?? wordIds.length,
+        count: result.deleted,
         locale: wordLocale,
       }),
       {
@@ -383,11 +403,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
 
   async function bulkMove(wordIds: string[], target: string) {
     const result = await bulkWords.mutateAsync({ action: "move", wordIds, locale: target });
-    const skipped = result.skipped ?? 0;
     toast.success(
-      intl.formatMessage(messages.wordsMoved, { count: result.moved ?? 0, locale: target }),
-      skipped > 0
-        ? { description: intl.formatMessage(messages.wordsMovedSkipped, { count: skipped }) }
+      intl.formatMessage(messages.wordsMoved, { count: result.moved, locale: target }),
+      result.skipped > 0
+        ? { description: intl.formatMessage(messages.wordsMovedSkipped, { count: result.skipped }) }
         : undefined,
     );
   }
@@ -782,13 +801,14 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   {wordError}
                 </Text>
                 {store.newWord ? (
-                  <span
-                    className={cn(
-                      "shrink-0 tabular-nums",
-                      wordLength(store.newWord) > SPELLCHECK_MAX_WORD_LENGTH
-                        ? "text-destructive"
-                        : "text-muted-foreground",
-                    )}
+                  <Text
+                    tagName="span"
+                    size="inherit"
+                    flexSize="fixed"
+                    numeric="tabular"
+                    tone={
+                      wordLength(store.newWord) > SPELLCHECK_MAX_WORD_LENGTH ? "critical" : "subtle"
+                    }
                   >
                     <FormattedMessage
                       {...messages.wordLength}
@@ -797,7 +817,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                         max: SPELLCHECK_MAX_WORD_LENGTH,
                       }}
                     />
-                  </span>
+                  </Text>
                 ) : null}
               </Row>
             </form>

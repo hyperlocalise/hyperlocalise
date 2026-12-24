@@ -121,8 +121,8 @@ export function SourceUploadTriggerFields({
   const testMatches = sourcePathMatches(trimmedTestPath, { syntax, patterns });
 
   return (
-    <Box display="grid" spacing="2.5u">
-      <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="3u">
+      <Box display="grid" spacing="1u">
         <Label id="vw-source-uploads-label">
           <FormattedMessage {...messages.uploadsLabel} />
         </Label>
@@ -146,7 +146,7 @@ export function SourceUploadTriggerFields({
         </Tabs>
       </Box>
 
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label id="vw-source-start-run-label">
           <FormattedMessage {...messages.startRunLabel} />
         </Label>
@@ -170,7 +170,7 @@ export function SourceUploadTriggerFields({
             </TabsTrigger>
           </TabsList>
         </Tabs>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage
             {...(startRun === "batch" ? messages.startRunBatchHelp : messages.startRunFileHelp)}
           />
@@ -260,12 +260,12 @@ export function SourceUploadTriggerFields({
             })}
           </List>
         ) : (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.filterEmptyHint} />
           </Text>
         )}
 
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           {canBrowse ? (
             <Button type="button" variant="outline" size="xs" onClick={() => setPickerOpen(true)}>
               <FolderOpenIcon aria-hidden data-icon="inline-start" />
@@ -282,9 +282,9 @@ export function SourceUploadTriggerFields({
             <PlusIcon aria-hidden data-icon="inline-start" />
             <FormattedMessage {...messages.addPattern} />
           </Button>
-          <span className="ms-1 text-xs text-muted-foreground">
+          <Box tagName="span" paddingStart="0.5u" textSize="xsmall" textTone="subtle">
             <FormattedMessage {...messages.examplesLabel} />
-          </span>
+          </Box>
           {EXAMPLES[syntax].map((example) => (
             <Button
               key={example}
@@ -301,7 +301,7 @@ export function SourceUploadTriggerFields({
           ))}
         </Row>
 
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...(syntax === "glob" ? messages.globHint : messages.regexHint)} />
         </Text>
 
@@ -339,7 +339,7 @@ export function SourceUploadTriggerFields({
       ) : null}
 
       {usablePatterns.length > 0 ? (
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Label htmlFor="vw-source-test-path">
             <FormattedMessage {...messages.testLabel} />
           </Label>
@@ -410,7 +410,7 @@ function ProjectMatchSummary({
     return (
       <Row
         tagName="p"
-        spacing="0.75u"
+        spacing="1u"
         alignY="center"
         textSize="xsmall"
         textTone="subtle"
@@ -429,7 +429,7 @@ function ProjectMatchSummary({
     <Box
       aria-live="polite"
       display="grid"
-      spacing="0.75u"
+      spacing="1u"
       borderRadius="standard"
       border="standard"
       background="faint"

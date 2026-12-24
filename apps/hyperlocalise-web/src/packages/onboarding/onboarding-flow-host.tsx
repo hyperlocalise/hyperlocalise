@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { observer } from "mobx-react-lite";
 import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -114,12 +115,19 @@ function OnboardingProgress({ stepIndex, stepCount }: { stepIndex: number; stepC
     return null;
   }
   return (
-    <span className="me-auto text-xs text-muted-foreground tabular-nums">
+    <Column
+      tagName="span"
+      width="fluid"
+      alignY="center"
+      textSize="xsmall"
+      textTone="subtle"
+      textNumeric="tabular"
+    >
       <FormattedMessage
         {...messages.progress}
         values={{ current: stepIndex + 1, total: stepCount }}
       />
-    </span>
+    </Column>
   );
 }
 
@@ -274,7 +282,7 @@ function CoachMarkBody(props: StepFrameProps): ReactNode {
           </PopoverDescription>
         ) : null}
       </PopoverHeader>
-      <Row spacing="0.75u" alignX="end" alignY="center" width="auto">
+      <Row spacing="1u" alignX="end" alignY="center" width="auto">
         <OnboardingStepActions {...props} />
       </Row>
     </>

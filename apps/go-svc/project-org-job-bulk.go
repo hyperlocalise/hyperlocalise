@@ -364,7 +364,7 @@ func assignableJobOwnerByWorkosID(ctx context.Context, tx pgx.Tx, actor projectA
 	if fileTask && activeWorker {
 		return ownerID, nil
 	}
-	assignable, err := isAssignableProjectMember(ctx, tx, actor.organizationID, projectID, ownerID)
+	assignable, err := userHasIssueProjectAccess(ctx, tx, actor.organizationID, projectID, ownerID)
 	if err != nil {
 		return "", fmt.Errorf("check job owner access: %w", err)
 	}

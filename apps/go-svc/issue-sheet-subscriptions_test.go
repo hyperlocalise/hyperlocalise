@@ -62,7 +62,7 @@ func TestIssueSheetListSubscriptionsErrors(t *testing.T) {
 		_, _, err := api.listSubscriptions(t.Context(), actor, project, "HL-9")
 		var failure *issueSheetError
 		require.ErrorAs(t, err, &failure)
-		require.Equal(t, "issue_not_found", failure.code)
+		require.Equal(t, "issue_not_found", failure.Code)
 	})
 
 	t.Run("query error", func(t *testing.T) {
@@ -115,7 +115,7 @@ func TestIssueSheetWatchAndUnwatch(t *testing.T) {
 		_, _, err := api.watchIssue(t.Context(), actor, project, "HL-1")
 		var failure *issueSheetError
 		require.ErrorAs(t, err, &failure)
-		require.Equal(t, "issue_not_found", failure.code)
+		require.Equal(t, "issue_not_found", failure.Code)
 	})
 
 	t.Run("watch insert error", func(t *testing.T) {
@@ -158,7 +158,7 @@ func TestIssueSheetWatchAndUnwatch(t *testing.T) {
 		_, _, err := api.unwatchIssue(t.Context(), actor, project, "HL-9")
 		var failure *issueSheetError
 		require.ErrorAs(t, err, &failure)
-		require.Equal(t, "issue_not_found", failure.code)
+		require.Equal(t, "issue_not_found", failure.Code)
 	})
 
 	t.Run("unwatch delete error", func(t *testing.T) {

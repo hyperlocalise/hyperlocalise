@@ -43,6 +43,7 @@ import {
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
+import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
@@ -310,9 +311,11 @@ function DefaultRenderFilesError({
       <TypographyP tone="critical" size="small" weight="medium">
         <FormattedMessage {...messages.filesFailedToLoad} />
       </TypographyP>
-      <TypographyP className="mt-1" size="small" tone="subtle">
-        {error instanceof Error ? error.message : intl.formatMessage(messages.loadFailedFallback)}
-      </TypographyP>
+      <Box paddingTop="0.5u">
+        <TypographyP size="small" tone="subtle">
+          {error instanceof Error ? error.message : intl.formatMessage(messages.loadFailedFallback)}
+        </TypographyP>
+      </Box>
     </>
   );
 }
@@ -1290,7 +1293,7 @@ export function ProjectFilesPageContentView({
                 <label htmlFor="keep-approved-translations" className="text-sm font-medium">
                   <FormattedMessage {...messages.keepApprovedTranslations} />
                 </label>
-                <TypographyP id="keep-approved-translations-help" size="xsmall" tone="subtle">
+                <TypographyP id="keep-approved-translations-help" size="small" tone="subtle">
                   <FormattedMessage {...messages.keepApprovedTranslationsHelp} />
                 </TypographyP>
               </Box>
@@ -1310,7 +1313,7 @@ export function ProjectFilesPageContentView({
                 <label htmlFor="delete-missing-keys" className="text-sm font-medium">
                   <FormattedMessage {...messages.deleteMissingKeys} />
                 </label>
-                <TypographyP id="delete-missing-keys-help" size="xsmall" tone="subtle">
+                <TypographyP id="delete-missing-keys-help" size="small" tone="subtle">
                   <FormattedMessage {...messages.deleteMissingKeysHelp} />
                 </TypographyP>
               </Box>
@@ -1330,7 +1333,7 @@ export function ProjectFilesPageContentView({
                             {sourcePathForFile(file)}
                           </TypographyP>
                           {bilingual ? (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary-muted px-1.5 py-0.5 text-xs text-primary">
+                            <Badge intent="info" appearance="muted">
                               <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
                               {bilingual.summary.format === "xcstrings" ? (
                                 <FormattedMessage
@@ -1351,7 +1354,7 @@ export function ProjectFilesPageContentView({
                                   }}
                                 />
                               )}
-                            </span>
+                            </Badge>
                           ) : null}
                         </Row>
                         <TypographyP size="xsmall" tone="subtle">
@@ -1373,7 +1376,7 @@ export function ProjectFilesPageContentView({
                         tagName="p"
                         display="flex"
                         alignY="start"
-                        spacing="0.75u"
+                        spacing="1u"
                         textSize="xsmall"
                         textTone="critical"
                         paddingTop="1u"
@@ -1421,7 +1424,16 @@ export function ProjectFilesPageContentView({
         </Box>
       ) : null}
 
-      <section className="flex min-h-64 flex-col overflow-hidden rounded-lg border border-border bg-muted">
+      <Box
+        tagName="section"
+        display="flex"
+        minHeight="frame"
+        flexDirection="column"
+        overflow="hidden"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+      >
         {filesTree ? (
           <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
             {filesTree(selectedFile)}
@@ -1458,9 +1470,11 @@ export function ProjectFilesPageContentView({
 
             <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
               {isFilesLoading ? (
-                <TypographyP className="p-4" size="small" tone="subtle">
-                  <FormattedMessage {...messages.loadingFiles} />
-                </TypographyP>
+                <Box padding="2u">
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.loadingFiles} />
+                  </TypographyP>
+                </Box>
               ) : filesError ? (
                 <Box padding="2u">{renderError({ organizationSlug, error: filesError })}</Box>
               ) : files.length === 0 ? (
@@ -1480,7 +1494,7 @@ export function ProjectFilesPageContentView({
             </Box>
           </>
         )}
-      </section>
+      </Box>
     </ProjectPageShell>
   );
 }
@@ -1510,7 +1524,7 @@ function BilingualUploadControl({
         tagName="p"
         display="flex"
         alignY="start"
-        spacing="0.75u"
+        spacing="1u"
         textSize="xsmall"
         textTone="warn"
         paddingTop="1u"
@@ -1560,7 +1574,7 @@ function BilingualUploadControl({
             />
           )}
         </label>
-        <TypographyP id={helpId} size="xsmall" tone="subtle">
+        <TypographyP id={helpId} size="small" tone="subtle">
           {isCatalog ? (
             <FormattedMessage
               {...messages.catalogAlsoImportHelp}

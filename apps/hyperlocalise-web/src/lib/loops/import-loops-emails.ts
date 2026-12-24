@@ -35,6 +35,7 @@ import {
   hashLoopsContent,
   isLoopsLocaleCopyName,
 } from "./html-envelope";
+import { readLmxTexts } from "./lmx-text";
 import {
   parseLoopsStyleTag,
   renderLoopsEmailDocument,
@@ -261,7 +262,6 @@ async function rememberSyncState(input: {
   contentHash: string;
   sourceLmx: string;
   segmentCount: number;
-  tokensBySegment: string[][];
 }): Promise<void> {
   const parsedAt = input.sourceUpdatedAt ? new Date(input.sourceUpdatedAt) : null;
   await db
@@ -282,7 +282,6 @@ async function rememberSyncState(input: {
       sourceContentHash: input.contentHash,
       sourceLmx: input.sourceLmx,
       segmentCount: String(input.segmentCount),
-      variableTokens: input.tokensBySegment,
       lastImportedAt: new Date(),
       status: "active",
       lastError: null,
@@ -305,13 +304,50 @@ async function rememberSyncState(input: {
         sourceContentHash: input.contentHash,
         sourceLmx: input.sourceLmx,
         segmentCount: String(input.segmentCount),
-        variableTokens: input.tokensBySegment,
         lastImportedAt: new Date(),
         status: "active",
         lastError: null,
         updatedAt: new Date(),
       },
     });
+}
+
+type LoopsSelection = { any: boolean; has: (id: string) => boolean };
+
+type KnownLoopsEmails = {
+  /** The file of each email that this automation imported before, by kind and id. */
+  sourcePaths: ReadonlyMap<string, string>;
+  /** The copies that any automation of the workspace made in Loops. */
+  copyIds: ReadonlySet<string>;
+};
+
+async function loadKnownLoopsEmails(input: {
+  organizationId: string;
+  automationId: string;
+  projectId: string;
+}): Promise<KnownLoopsEmails> {
+  const states = await db
+    .select({
+      automationId: schema.loopsEmailSyncStates.automationId,
+      projectId: schema.loopsEmailSyncStates.projectId,
+      resourceKind: schema.loopsEmailSyncStates.resourceKind,
+      sourceId: schema.loopsEmailSyncStates.sourceId,
+      sourcePath: schema.loopsEmailSyncStates.sourcePath,
+      localeCopyIds: schema.loopsEmailSyncStates.localeCopyIds,
+    })
+    .from(schema.loopsEmailSyncStates)
+    .where(eq(schema.loopsEmailSyncStates.organizationId, input.organizationId));
+  return {
+    sourcePaths: new Map(
+      states
+        .filter(
+          (state) =>
+            state.automationId === input.automationId && state.projectId === input.projectId,
+        )
+        .map((state) => [`${state.resourceKind}:${state.sourceId}`, state.sourcePath]),
+    ),
+    copyIds: new Set(states.flatMap(({ localeCopyIds }) => Object.values(localeCopyIds ?? {}))),
+  };
 }
 
 async function importOneEmail(input: {
@@ -333,11 +369,12 @@ async function importOneEmail(input: {
   openJobs: Array<{ sourceFileId: string | null; targetLocales: readonly string[] }>;
   themes: readonly Theme[];
   components: ReadonlyMap<string, string>;
+  knownEmails: KnownLoopsEmails;
 }): Promise<{ status: "imported" | "skipped" | "failed"; jobId?: string }> {
   if (!input.emailMessageId) {
     return { status: "skipped" };
   }
-  if (isLoopsLocaleCopyName(input.sourceName)) {
+  if (input.knownEmails.copyIds.has(input.sourceId) || isLoopsLocaleCopyName(input.sourceName)) {
     return { status: "skipped" };
   }
   let message;
@@ -351,7 +388,7 @@ async function importOneEmail(input: {
     throw error;
   }
 
-  const envelope = renderLoopsEmailDocument({
+  const html = renderLoopsEmailDocument({
     subject: message.subject,
     previewText: message.previewText,
     lmx: message.lmx,
@@ -361,19 +398,24 @@ async function importOneEmail(input: {
     }),
     components: input.components,
   });
-  const contentHash = hashLoopsContent(`${message.subject}\n${message.lmx}`);
-  const sourcePath = buildLoopsEmailSourcePath({
-    kind: input.resourceKind,
-    id: input.sourceId,
-    name: input.sourceName,
-    parentSlug: input.parentName ?? undefined,
-  });
+  const contentHash = hashLoopsContent(
+    JSON.stringify([message.subject, message.previewText, message.lmx]),
+  );
+  // An email that is renamed in Loops stays the same file, with its translations.
+  const sourcePath =
+    input.knownEmails.sourcePaths.get(`${input.resourceKind}:${input.sourceId}`) ??
+    buildLoopsEmailSourcePath({
+      kind: input.resourceKind,
+      id: input.sourceId,
+      name: input.sourceName,
+      parentSlug: input.parentName ?? undefined,
+    });
 
   const sourceFileId = await upsertSourceFile({
     organizationId: input.organizationId,
     project: input.project,
     sourcePath,
-    html: envelope.html,
+    html,
     hash: contentHash,
     sourceLocale: input.sourceLocale,
     workflowRunId: input.workflowRunId,
@@ -397,8 +439,7 @@ async function importOneEmail(input: {
     sourceUpdatedAt: input.updatedAt,
     contentHash,
     sourceLmx: message.lmx,
-    segmentCount: envelope.segments.length,
-    tokensBySegment: envelope.tokensBySegment,
+    segmentCount: readLmxTexts(message.lmx).segments.length,
   });
 
   const createJob = input.automation.toolConfig.createNativeTmsJob;
@@ -494,6 +535,11 @@ export async function runImportLoopsEmails(input: {
     organizationId: input.organizationId,
     projectId,
   });
+  const knownEmails = await loadKnownLoopsEmails({
+    organizationId: input.organizationId,
+    automationId: input.automation.id,
+    projectId,
+  });
   const { themes, components } = await loadLoopsImportStyling(loaded.value.client);
   const result: ImportLoopsEmailsResult = {
     imported: 0,
@@ -503,13 +549,22 @@ export async function runImportLoopsEmails(input: {
     jobIds: [],
   };
 
-  const selectedTransactional = new Set(loops.transactionalIds ?? []);
-  const selectedCampaigns = new Set(loops.campaignIds ?? []);
-  const selectedWorkflows = new Set(loops.workflowIds ?? []);
+  // An automation that names no emails imports all of them.
+  const selected = [loops.transactionalIds, loops.campaignIds, loops.workflowIds];
+  const importsAll = selected.every((ids) => !ids?.length);
+  const [selectedTransactional, selectedCampaigns, selectedWorkflows] = selected.map((ids) => {
+    const chosen = new Set(ids);
+    return {
+      any: importsAll || chosen.size > 0,
+      has: (id: string) => importsAll || chosen.has(id),
+    };
+  }) as [LoopsSelection, LoopsSelection, LoopsSelection];
 
-  const transactionals = await loaded.value.client.listTransactionalEmails();
+  const transactionals = selectedTransactional.any
+    ? await loaded.value.client.listTransactionalEmails()
+    : [];
   for (const item of transactionals) {
-    if (selectedTransactional.size > 0 && !selectedTransactional.has(item.id)) {
+    if (!selectedTransactional.has(item.id)) {
       continue;
     }
     try {
@@ -530,6 +585,7 @@ export async function runImportLoopsEmails(input: {
         openJobs,
         themes,
         components,
+        knownEmails,
       });
       result[outcome.status === "imported" ? "imported" : outcome.status] += 1;
       if (outcome.jobId) {
@@ -542,9 +598,9 @@ export async function runImportLoopsEmails(input: {
     }
   }
 
-  const campaigns = await loaded.value.client.listCampaigns();
+  const campaigns = selectedCampaigns.any ? await loaded.value.client.listCampaigns() : [];
   for (const item of campaigns) {
-    if (selectedCampaigns.size > 0 && !selectedCampaigns.has(item.id)) {
+    if (!selectedCampaigns.has(item.id)) {
       continue;
     }
     try {
@@ -565,6 +621,7 @@ export async function runImportLoopsEmails(input: {
         openJobs,
         themes,
         components,
+        knownEmails,
       });
       result[outcome.status === "imported" ? "imported" : outcome.status] += 1;
       if (outcome.jobId) {
@@ -577,9 +634,9 @@ export async function runImportLoopsEmails(input: {
     }
   }
 
-  const workflows = await loaded.value.client.listWorkflows();
+  const workflows = selectedWorkflows.any ? await loaded.value.client.listWorkflows() : [];
   for (const workflow of workflows) {
-    if (selectedWorkflows.size > 0 && !selectedWorkflows.has(workflow.id)) {
+    if (!selectedWorkflows.has(workflow.id)) {
       continue;
     }
     let nodes: Array<{ nodeId: string; emailMessageId: string }> = [];
@@ -611,6 +668,7 @@ export async function runImportLoopsEmails(input: {
           openJobs,
           themes,
           components,
+          knownEmails,
         });
         result[outcome.status === "imported" ? "imported" : outcome.status] += 1;
         if (outcome.jobId) {

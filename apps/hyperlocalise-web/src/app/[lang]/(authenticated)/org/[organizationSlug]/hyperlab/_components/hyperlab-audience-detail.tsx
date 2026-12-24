@@ -39,7 +39,7 @@ import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
 import type { AudienceDraft } from "../store/hyperlab-audience-store";
@@ -313,7 +313,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 <AlertTitle>
                   <FormattedMessage {...messages.conflictTitle} />
                 </AlertTitle>
-                <AlertDescription className="flex flex-col gap-3">
+                <AlertDescription spacing="1.5u">
                   <Text tagName="span" size="inherit">
                     <FormattedMessage
                       {...messages.conflictBody}
@@ -359,7 +359,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 <AlertTitle>
                   <FormattedMessage {...messages.impactTitle} />
                 </AlertTitle>
-                <AlertDescription className="flex flex-col">
+                <AlertDescription spacing="0">
                   {running > 0 ? (
                     <Text tagName="span" size="inherit">
                       <FormattedMessage {...messages.impactRunning} values={{ count: running }} />
@@ -410,9 +410,9 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
               </Field>
             </Grid>
             <Rows tagName="section" spacing="1.5u">
-              <TypographyH4 tagName="h2" className="pb-0">
+              <Title tagName="h2" typographyRole="section-title">
                 <FormattedMessage {...hyperlabMessages.audienceRulesTitle} />
-              </TypographyH4>
+              </Title>
               {showProblems && hasProblems ? (
                 <TypographyP size="small" tone="critical" role="alert">
                   <FormattedMessage {...messages.fixProblems} />
@@ -433,9 +433,9 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
             <HyperlabAudienceTest group={store.group} />
             {isNew ? null : (
               <section ref={dependencies} className="flex scroll-mt-4 flex-col gap-3">
-                <TypographyH4 tagName="h2" className="pb-0">
+                <Title tagName="h2" typographyRole="section-title">
                   <FormattedMessage {...messages.usedByTitle} />
-                </TypographyH4>
+                </Title>
                 {inUse ? (
                   <AudienceUsageTable
                     organizationSlug={organizationSlug}

@@ -80,6 +80,9 @@ export async function ensureOrganizationProjectTeamsBackfilled(organizationId: s
   await backfillOrganizationProjectTeams(organizationId);
 }
 
+/** A language, or the language column of the glossary terms a query reads. */
+type LocaleOperand = string | typeof schema.glossaryTerms.locale;
+
 /**
  * Options for the project gate. `includeGrants` also opens it to project access grants
  * (`lib/projects/access/project-grant-scope.ts`). A grant only narrows, so a caller that passes it
@@ -87,9 +90,20 @@ export async function ensureOrganizationProjectTeamsBackfilled(organizationId: s
  */
 export type ProjectAccessOptions = {
   includeGrants?: boolean;
-  /** With `includeGrants`, counts only grants that cover this language. */
+  /**
+   * Counts only what opens this language: grants that cover it (with `includeGrants`), and
+   * projects that do not limit their owning team to other languages.
+   */
   grantLocale?: string;
 };
+
+/** True unless the project limits its owning team to languages that leave this one out. */
+function owningTeamReadsLocaleSql(
+  owningTeamLocales: SQL | typeof schema.projects.owningTeamLocales,
+  locale: LocaleOperand,
+): SQL {
+  return sql`(cardinality(${owningTeamLocales}) = 0 or ${locale} = any(${owningTeamLocales}))`;
+}
 
 export async function buildAccessibleProjectsWhere(
   auth: ApiAuthContext,
@@ -110,8 +124,15 @@ export async function buildAccessibleProjectsWhere(
   }
 
   const visibleTeamIds = await getVisibleTeamIds(auth);
-  const teamVisibility =
+  const inOwningTeam =
     visibleTeamIds.length > 0 ? inArray(schema.projects.teamId, visibleTeamIds) : sql`false`;
+  const teamVisibility =
+    options.grantLocale === undefined
+      ? inOwningTeam
+      : and(
+          inOwningTeam,
+          owningTeamReadsLocaleSql(schema.projects.owningTeamLocales, options.grantLocale),
+        )!;
   if (!options.includeGrants) {
     return and(organizationScope, teamVisibility)!;
   }
@@ -263,28 +284,90 @@ export async function buildProjectLinkedGlossaryWhere(
 }
 
 /**
- * The terms of a glossary that someone who reaches it only through grants may read: its source
- * language, and the languages their grants cover on a project it is linked to.
+ * Whether the caller reads a language on a project that a glossary or memory is linked to: through
+ * its owning team, unless the project limits that team to other languages, or through a grant that
+ * covers the language.
  */
-export function glossaryTermsWithinGrantsWhere(auth: ApiAuthContext): SQL {
+function linkedProjectReadsLocaleSql(
+  auth: ApiAuthContext,
+  link: { table: SQL; libraryMatches: SQL },
+  locale: LocaleOperand,
+): SQL {
   const organizationId = auth.organization.localOrganizationId;
-  return sql`(
-    ${schema.glossaryTerms.locale} = (
-      select source_glossary.source_locale from ${schema.glossaries} source_glossary
-      where source_glossary.id = ${schema.glossaryTerms.glossaryId}
-    )
-    or exists (
-      select 1 from ${schema.projectGlossaries} pg
-      where pg.glossary_id = ${schema.glossaryTerms.glossaryId}
-        and pg.organization_id = ${organizationId}
-        and ${projectGrantVisibilitySql({
+  const userId = auth.user.localUserId;
+  return sql`exists (
+    select 1 from ${link.table} link
+    join ${schema.projects} linked_project on linked_project.id = link.project_id
+    where ${link.libraryMatches}
+      and link.organization_id = ${organizationId}
+      and linked_project.organization_id = ${organizationId}
+      and (
+        (
+          linked_project.team_id in (${ownTeamIdsSql(organizationId, userId)})
+          and ${owningTeamReadsLocaleSql(sql`linked_project.owning_team_locales`, locale)}
+        )
+        or ${projectGrantVisibilitySql({
           organizationId,
-          userId: auth.user.localUserId,
-          projectIdColumn: sql`pg.project_id`,
-          locale: schema.glossaryTerms.locale,
+          userId,
+          projectIdColumn: sql`linked_project.id`,
+          locale,
         })}
-    )
+      )
   )`;
+}
+
+/** The teams the person is in. A vendor team gives them nothing (`vendor-access.ts`). */
+function ownTeamIdsSql(organizationId: string, userId: string): SQL {
+  return sql`
+    select own_membership.team_id from ${schema.teamMemberships} own_membership
+    join ${schema.teams} own_team on own_team.id = own_membership.team_id
+    where own_membership.user_id = ${userId}
+      and own_team.organization_id = ${organizationId}
+      and not own_team.is_vendor`;
+}
+
+/**
+ * Whether the caller reads a language of a glossary they can open. All ways in add up: a workspace
+ * glossary, one they created and one of their team are open in every language, and a linked
+ * project opens the languages they read there. The source language is always readable, so callers
+ * that return it on its own allow it themselves.
+ *
+ * This only narrows: check that the caller can open the glossary too (`canAccessGlossary` or
+ * `buildProjectLinkedGlossaryWhere`). Keep in step with apps/go-svc/library-read-locales.go.
+ */
+export function glossaryReadsLocaleWhere(auth: ApiAuthContext, locale: LocaleOperand): SQL {
+  if (hasOrganizationWideProjectAccess(auth)) {
+    return sql`true`;
+  }
+  const organizationId = auth.organization.localOrganizationId;
+  return or(
+    eq(schema.glossaries.controlLevel, "org"),
+    eq(schema.glossaries.createdByUserId, auth.user.localUserId),
+    sql`${schema.glossaries.teamId} in (${ownTeamIdsSql(organizationId, auth.user.localUserId)})`,
+    linkedProjectReadsLocaleSql(
+      auth,
+      {
+        table: sql`${schema.projectGlossaries}`,
+        libraryMatches: sql`link.glossary_id = ${schema.glossaries.id}`,
+      },
+      locale,
+    ),
+  )!;
+}
+
+/** `glossaryReadsLocaleWhere` for the target languages of a memory, which only projects open. */
+export function memoryReadsLocaleWhere(auth: ApiAuthContext, locale: LocaleOperand): SQL {
+  if (hasOrganizationWideProjectAccess(auth)) {
+    return sql`true`;
+  }
+  return linkedProjectReadsLocaleSql(
+    auth,
+    {
+      table: sql`${schema.projectMemories}`,
+      libraryMatches: sql`link.memory_id = ${schema.memories.id}`,
+    },
+    locale,
+  );
 }
 
 export async function buildProjectLinkedMemoryWhere(

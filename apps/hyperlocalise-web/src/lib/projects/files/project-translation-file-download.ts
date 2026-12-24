@@ -24,6 +24,10 @@ import {
 import { err, isErr, isOk, ok, type Result } from "@/lib/primitives/result/results";
 import { resolvedProjectBranchName } from "@/lib/projects/branches/project-branch-name";
 import {
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
+import {
   documentStringsChangedSince,
   documentStringsCoverDocument,
 } from "./document-strings-changed";
@@ -75,7 +79,10 @@ import {
 export type ProjectTranslationExportOptions = {
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
-  /** Only approved translations count as translated; others are written as untranslated. */
+  /**
+   * Only approved translations count as translated; others are written as untranslated. Always on
+   * when the project's `deliveryRequirement` asks for approval, which may also ask for reviews.
+   */
   approvedOnly?: boolean;
   /** Leave untranslated strings out of the file instead of keeping their source text. */
   skipUntranslatedStrings?: boolean;
@@ -241,10 +248,14 @@ export async function loadProjectTranslationFileDownload(
     /** Read from the project when left out. */
     localeCodeMapping?: LocaleCodeMapping | null;
     fileStorageAdapter?: FileStorageAdapter;
+    /**
+     * The file is shown to someone who works on it, so the project's `deliveryRequirement` does
+     * not apply: a reviewer has to see the text that waits for their review.
+     */
+    preview?: boolean;
   } & ProjectTranslationExportOptions,
 ): Promise<Result<ProjectTranslationFileDownload, ProjectTranslationFileDownloadError>> {
   const branchName = resolvedProjectBranchName(input.branchName);
-  const approvedOnly = input.approvedOnly === true;
   const scope = {
     organizationId: input.organizationId,
     projectId: input.projectId,
@@ -279,6 +290,9 @@ export async function loadProjectTranslationFileDownload(
       headers: extra.headers ?? {},
     });
 
+  const requirement = input.preview ? "any" : await loadProjectDeliveryRequirement(scope);
+  const approvedOnly = input.approvedOnly === true || requiresApproval(requirement);
+
   const isWholeFile = Boolean(inferSupportedWholeFileTranslationFileFormat(input.sourcePath));
   // Read once, and only when needed: the Office and PDF writers come first.
   let fileVariantLoad: ReturnType<typeof loadProjectFileVariant> | null = null;
@@ -288,6 +302,7 @@ export async function loadProjectTranslationFileDownload(
           ...scope,
           locale: input.locale,
           fileStorageAdapter: input.fileStorageAdapter,
+          requirement,
         })
       : Promise.resolve(null);
     return fileVariantLoad;

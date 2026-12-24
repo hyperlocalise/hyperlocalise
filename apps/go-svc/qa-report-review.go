@@ -3,12 +3,18 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"golang.org/x/text/unicode/norm"
 )
+
+// qaFindingSearchMaxLen counts characters, the limit of the web app's search field.
+const qaFindingSearchMaxLen = 256
 
 func qaFindingStatus(r *http.Request) (string, error) {
 	status := strings.TrimSpace(r.URL.Query().Get("status"))
@@ -18,6 +24,30 @@ func qaFindingStatus(r *http.Request) (string, error) {
 	default:
 		return "", qaReportFailure(400, "invalid_qa_report_query", "Invalid finding status")
 	}
+}
+
+// qaFindingSearch is the ilike pattern of a findings list's search, or "" without one.
+func qaFindingSearch(r *http.Request) (string, error) {
+	// NFC so text typed with combining accents matches the same letters stored precomposed.
+	search := norm.NFC.String(strings.TrimSpace(r.URL.Query().Get("search")))
+	if search == "" {
+		return "", nil
+	}
+	// PostgreSQL text holds neither invalid UTF-8 nor NUL.
+	if !utf8.ValidString(search) || strings.Contains(search, "\x00") || utf8.RuneCountInString(search) > qaFindingSearchMaxLen {
+		return "", qaReportFailure(400, "invalid_qa_report_query", "Invalid findings search")
+	}
+	return "%" + escapeEditorCatIlike(search) + "%", nil
+}
+
+// qaFindingSearchSQL matches the pattern in argument arg against the texts a findings list shows.
+// Every list reads one scan's findings by run, so the match runs on those rows alone.
+func qaFindingSearchSQL(alias string, arg int) string {
+	conditions := make([]string, 0, 4)
+	for _, column := range []string{"key", "source_text", "target_text", "message"} {
+		conditions = append(conditions, editorCatNFCTextSQL(alias+column)+fmt.Sprintf(` ilike $%d escape '\'`, arg))
+	}
+	return "(" + strings.Join(conditions, " or ") + ")"
 }
 
 type qaReviewBody struct {

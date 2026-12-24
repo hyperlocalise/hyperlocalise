@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"strings"
 	"time"
-
-	"github.com/jackc/pgx/v5"
 )
 
 type pipesSettingsKind string
@@ -260,7 +258,7 @@ func (api *pipesAPI) clearProviderSettings(ctx context.Context, actor pipesActor
 		return nil
 	}
 	_, err := api.pool.Exec(ctx, query, actor.organizationID, actor.workosUserID)
-	if err != nil && !isNoRows(err) && err != pgx.ErrNoRows {
+	if err != nil && !isNoRows(err) {
 		return err
 	}
 	return nil

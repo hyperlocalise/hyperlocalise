@@ -50,10 +50,19 @@ type FieldProps = {
   children: ReactNode;
 };
 
-/** Adds nothing around the input of an editor without live sync. */
+/** Without live sync, only says when the server refused a save because someone saved first. */
 export function ContentEditorPresenceField(props: FieldProps) {
   const liveSync = useContentEditorLiveSync();
-  return liveSync ? <LiveField {...props} liveSync={liveSync} /> : props.children;
+  if (liveSync) return <LiveField {...props} liveSync={liveSync} />;
+  return (
+    <>
+      {props.children}
+      <ContentEditorConflictNotice
+        segmentIds={props.segmentIds}
+        targetLocale={props.targetLocale}
+      />
+    </>
+  );
 }
 
 /**

@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { createInboxApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-api";
 import type { InboxCurrentUser } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
+import { FooterLabel } from "@/components/app-shell/footer-label";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Button } from "@/components/ui/button";
 import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-context";
@@ -94,7 +95,11 @@ export const ChatDockBridge = observer(function ChatDockBridge({
       // (type: 'active') would silently skip and leave pre-stream messages until staleTime.
       await queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) });
       await queryClient.invalidateQueries({ queryKey: conversationsQueryKey(organizationSlug) });
-      chatDock.clearStreamSnapshot(conversationId);
+      // The server saves no message for a failed reply, so its snapshot is all that says so. The
+      // next message replaces it.
+      if (chatDock.getStreamSnapshot(conversationId)?.status !== "error") {
+        chatDock.clearStreamSnapshot(conversationId);
+      }
 
       // A stopped turn holds the queue; the user sends or edits the queued messages themselves.
       if (info.cancelled) {
@@ -213,7 +218,9 @@ export const ChatDockFooterControls = observer(function ChatDockFooterControls({
           onClick={() => chatDock.openNewTab()}
         >
           <ChatCircleIcon data-icon="inline-start" />
-          <FormattedMessage {...chatDockMessages.newChat} />
+          <FooterLabel hideBelow="small">
+            <FormattedMessage {...chatDockMessages.newChat} />
+          </FooterLabel>
         </Button>
       </AiFeatureAction>
     );

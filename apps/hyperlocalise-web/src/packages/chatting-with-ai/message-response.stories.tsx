@@ -15,14 +15,21 @@ import { expect } from "storybook/test";
 
 import { MessageResponse } from "./message-response";
 
+// Without this the table also lists every HTML attribute.
+const OWN_PROPS = ["children", "isAnimating"];
+
 const meta = {
   title: "Packages/Chatting with AI/Message Response",
   component: MessageResponse,
+  tags: ["autodocs"],
+  parameters: { controls: { include: OWN_PROPS }, docs: { controls: { include: OWN_PROPS } } },
+  argTypes: { children: { control: "text" } },
 } satisfies Meta<typeof MessageResponse>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Lists, bold text and inline code. */
 export const Default: Story = {
   args: {
     children: `Two strings on the checkout page are out of date:
@@ -37,6 +44,7 @@ Run \`hl push\` when you are ready.`,
   },
 };
 
+/** Code and tables scroll inside the message. */
 export const CodeAndTable: Story = {
   args: {
     children: `\`\`\`json

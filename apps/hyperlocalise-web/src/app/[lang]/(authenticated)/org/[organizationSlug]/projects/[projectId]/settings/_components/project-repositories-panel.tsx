@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Column } from "@/components/ui/layout/column";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownIcon,
@@ -226,7 +227,7 @@ export function ProjectRepositoriesPanel({
       : [];
 
   return (
-    <Rows tagName="section" spacing="2.5u">
+    <Rows tagName="section" spacing="3u">
       <ProjectSettingsSectionHeading
         icon={GitBranchIcon}
         tone="spruce"
@@ -347,9 +348,17 @@ export function ProjectRepositoriesPanel({
                 padding="1.5u"
               >
                 <Row spacing="1u" alignY="center">
-                  <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground">
+                  <Column
+                    tagName="span"
+                    width="1.25rem"
+                    alignY="center"
+                    textAlign="center"
+                    textNumeric="tabular"
+                    textSize="xsmall"
+                    textTone="subtle"
+                  >
                     {index + 1}
-                  </span>
+                  </Column>
                   <RepositoryProviderIcon
                     provider={repository.provider}
                     className="size-4 shrink-0"
@@ -438,7 +447,7 @@ export function ProjectRepositoriesPanel({
       )}
 
       {rows.length > 0 ? (
-        <TypographyP size="xsmall" tone="subtle">
+        <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.orderHelp} />
         </TypographyP>
       ) : null}

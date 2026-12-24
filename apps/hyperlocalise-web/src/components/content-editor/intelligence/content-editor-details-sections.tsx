@@ -84,6 +84,11 @@ function useDetailsSections() {
   return useContext(DetailsSectionsContext);
 }
 
+/** The level of a heading inside a section: a section named by its tab has no heading of its own. */
+export function useDetailsHeadingTag(): "h3" | "h4" {
+  return useDetailsSections()?.standalone ? "h3" : "h4";
+}
+
 function sectionElementId(prefix: string, id: ContentEditorDetailsSectionId) {
   return `${prefix}details-${id}`;
 }
@@ -167,8 +172,7 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
               minWidth="0"
               flexSize="grow"
               lineClamp={1}
-              size="xxsmall"
-              weight="medium"
+              typographyRole="group-title"
               tone="content"
             >
               {title}
@@ -189,8 +193,7 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
               minWidth="0"
               flexSize="grow"
               lineClamp={1}
-              size="xxsmall"
-              weight="medium"
+              typographyRole="group-title"
               tone="content"
             >
               {title}
@@ -240,7 +243,7 @@ export function ContentEditorDetailsCompactRow({
           {icon
             ? createElement(icon, { className: "size-3.5 shrink-0 text-muted-foreground" })
             : null}
-          <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+          <Title tagName="h3" typographyRole="group-title" tone="content">
             {title}
           </Title>
         </Row>
@@ -296,9 +299,16 @@ export function ContentEditorDetailsJumpChips({
         >
           {chip.label}
           {chip.count !== undefined ? (
-            <span className="rounded-sm bg-muted px-1 tabular-nums text-foreground">
+            <Box
+              tagName="span"
+              borderRadius="standard"
+              background="muted"
+              paddingX="0.5u"
+              textTone="content"
+              textNumeric="tabular"
+            >
               {chip.count}
-            </span>
+            </Box>
           ) : null}
         </Button>
       ))}

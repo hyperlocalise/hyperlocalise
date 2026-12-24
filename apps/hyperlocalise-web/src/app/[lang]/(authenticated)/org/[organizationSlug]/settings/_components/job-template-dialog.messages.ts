@@ -71,6 +71,32 @@ export const jobTemplateDialogMessages = defineMessages({
     id: "KKu94J7JCu",
     description: "Default name of a job template made from the TEP starting point",
   },
+  presetTwoStepReview: {
+    defaultMessage: "Two-step review",
+    id: "akuMeGzkS9",
+    description:
+      "Job template starting point: AI translation, then two reviews by different people",
+  },
+  presetTwoStepReviewHint: {
+    defaultMessage: "AI translation, first review, second review",
+    id: "Qu4VmCeySL",
+    description: "Hint under the two-step review job template starting point",
+  },
+  presetTwoStepReviewName: {
+    defaultMessage: "Two-step review",
+    id: "UsHM+JpGMf",
+    description: "Default name of a job template made from the two-step review starting point",
+  },
+  presetFirstReviewTitle: {
+    defaultMessage: "First review",
+    id: "IQfxvrcyq8",
+    description: "Default task title of the first review in a two-step review job template",
+  },
+  presetSecondReviewTitle: {
+    defaultMessage: "Second review",
+    id: "j23mMPE2eR",
+    description: "Default task title of the second review in a two-step review job template",
+  },
   presetBlank: {
     defaultMessage: "Blank",
     id: "daY5o3Xi+w",

@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -78,13 +79,11 @@ export function IssueCustomColumnField({
           ? member?.displayName || member?.email
           : currentValue;
     return (
-      <TypographyP
-        className={cn("leading-5 wrap-break-word", variant === "sidebar" && "px-2")}
-        size="small"
-        tone="content"
-      >
-        {label?.trim() ? label : emptyValue}
-      </TypographyP>
+      <Box paddingX={variant === "sidebar" ? "1u" : undefined}>
+        <TypographyP breakBehavior="word" size="small" tone="content">
+          {label?.trim() ? label : emptyValue}
+        </TypographyP>
+      </Box>
     );
   }
 

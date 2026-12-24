@@ -36,6 +36,15 @@ describe("loadTmsLiveList", () => {
     ).rejects.toThrow("Connect Crowdin");
   });
 
+  it("says so when the TMS refuses the saved credentials", async () => {
+    await expect(
+      loadTmsLiveList(
+        failing("smartling_auth_invalid", 409, "Smartling refused the saved credentials."),
+        "Failed to load TMS projects",
+      ),
+    ).rejects.toThrow("Smartling refused the saved credentials.");
+  });
+
   it("names the list that failed on an internal error", async () => {
     await expect(
       loadTmsLiveList(failing("internal_error", 500), "Failed to load TMS jobs"),

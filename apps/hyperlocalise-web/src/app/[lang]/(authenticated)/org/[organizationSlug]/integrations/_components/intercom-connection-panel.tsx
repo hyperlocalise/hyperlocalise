@@ -25,6 +25,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace-integrations";
 import {
@@ -72,8 +73,13 @@ export function IntercomConnectionPanel({
           restEndpoint: isIntercomRestEndpoint(body.restEndpoint) ? body.restEndpoint : null,
           helpCenters: body.helpCenters,
         };
-      } catch {
-        throw new Error("Failed to load Intercom help centers");
+      } catch (error) {
+        throw new Error(
+          goSvcErrorMessage(
+            error,
+            intl.formatMessage(intercomConnectionPanelMessages.helpCentersFailed),
+          ),
+        );
       }
     },
   });
@@ -205,8 +211,12 @@ export function IntercomConnectionPanel({
                   ))}
                 </Rows>
               ) : detailsQuery.isSuccess ? (
-                <TypographyP size="xsmall" tone="subtle">
+                <TypographyP size="small" tone="subtle">
                   <FormattedMessage {...intercomConnectionPanelMessages.noHelpCenters} />
+                </TypographyP>
+              ) : detailsQuery.isError ? (
+                <TypographyP size="small" tone="critical">
+                  {detailsQuery.error.message}
                 </TypographyP>
               ) : null}
             </Rows>

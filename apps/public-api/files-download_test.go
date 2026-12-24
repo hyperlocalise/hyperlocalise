@@ -59,6 +59,7 @@ func TestFileDownloadRoute(t *testing.T) {
 	}{
 		{errStoredFileNotFound, http.StatusNotFound, "file_not_found"},
 		{errFileStorageUnavailable, http.StatusServiceUnavailable, "file_storage_unavailable"},
+		{errTranslationsNeedReview, http.StatusConflict, "translations_need_review"},
 	} {
 		t.Run("maps "+tc.code, func(t *testing.T) {
 			store := &fakeResourceStore{}
@@ -134,7 +135,7 @@ func TestStoredFileDownloadDatabase(t *testing.T) {
 		require.ErrorIs(t, err, errFileStorageUnavailable)
 	})
 
-	blobs := blobServer(t, map[string]string{prefix + "fr.json": `{"a":"b"}`, prefix + "loose.json": `{}`})
+	blobs := blobServer(t, map[string]string{prefix + "fr.json": `{"a":"b"}`, prefix + "loose.json": `{}`, prefix + "en.json": `{}`})
 	var err error
 	f.store.objects, err = objectstore.AddLocation(screenshotObjects(t), vercelblob.LocationID, blobs, "r2-primary")
 	require.NoError(t, err)
@@ -164,6 +165,21 @@ func TestStoredFileDownloadDatabase(t *testing.T) {
 		require.Equal(t, `{"a":"b"}`, string(body))
 		require.Equal(t, "fr.json", file.Filename)
 		require.Equal(t, "application/json", file.ContentType)
+	})
+
+	t.Run("holds back a job's output when the project delivers only after review", func(t *testing.T) {
+		source := insertFile(t, &f.project, nil, prefix+"en.json")
+		f.exec(t, `UPDATE stored_files SET role = 'source', source_kind = 'repository_file' WHERE id = $1`, source)
+		f.exec(t, `UPDATE projects SET delivery_requirement = 'approved' WHERE id = $1`, f.project)
+		t.Cleanup(func() {
+			_, _ = f.pool.Exec(context.Background(), `UPDATE projects SET delivery_requirement = 'any' WHERE id = $1`, f.project)
+		})
+		_, err := f.store.openStoredFile(ctx, f.actor, projectFile)
+		require.ErrorIs(t, err, errTranslationsNeedReview)
+		// Its source files stay open: they are no translation.
+		file, err := f.store.openStoredFile(ctx, f.actor, source)
+		require.NoError(t, err)
+		require.NoError(t, file.Body.Close())
 	})
 
 	t.Run("missing files and blobs", func(t *testing.T) {

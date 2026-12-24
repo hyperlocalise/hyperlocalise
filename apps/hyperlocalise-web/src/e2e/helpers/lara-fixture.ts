@@ -15,6 +15,7 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
+import { modelPickerMessages } from "@/packages/choosing-models/model-picker.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatModelName } from "@/lib/models/format-model-name";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
@@ -28,6 +29,9 @@ const UI_TIMEOUT_MS = 30_000;
 /** Lara on Hyperlocalise's account. */
 export const LARA_MODEL: ModelChoice = { source: "managed", provider: "lara", id: "lara" };
 export const LARA_NAME = formatModelName(LARA_MODEL.id);
+/** Lara's reasoning mode, which costs more. */
+const LARA_THINK_MODEL: ModelChoice = { ...LARA_MODEL, id: "lara-think-low" };
+export const LARA_THINK_NAME = formatModelName(LARA_THINK_MODEL.id);
 
 /** What the Lara mock makes of a text. */
 export const laraTranslation = (locale: string, text: string) => `[Lara ${locale}] ${text}`;
@@ -74,13 +78,23 @@ export async function readRecordedUsage(organizationId: string, jobId: string) {
   return rows.filter(({ payload }) => payload.jobId === jobId);
 }
 
-/** The source characters a job recorded for Lara, by target language. */
-export async function readLaraCharacters(organizationId: string, jobId: string) {
+const LARA_USAGE = {
+  lara: { lineItemId: "mt.lara.characters", modelId: "lara/lara" },
+  think: { lineItemId: "mt.lara_think.low.characters", modelId: "lara/lara-think-low" },
+};
+
+/** The source characters a job recorded for Lara or Lara Think, by target language. */
+export async function readLaraCharacters(
+  organizationId: string,
+  jobId: string,
+  engine: keyof typeof LARA_USAGE = "lara",
+) {
+  const { lineItemId, modelId } = LARA_USAGE[engine];
   const usage = (await readRecordedUsage(organizationId, jobId)).filter(
-    ({ payload }) => payload.lineItemId === "mt.lara.characters",
+    ({ payload }) => payload.lineItemId === lineItemId,
   );
   const characters = usage.map(({ operationKey, payload }) => {
-    expect(payload).toMatchObject({ unit: "character", modelId: "lara/lara" });
+    expect(payload).toMatchObject({ unit: "character", modelId });
     return [operationKey.split(":").at(-1)!, Number(payload.quantity)] as const;
   });
   // One record for each language, so none is billed twice.
@@ -93,13 +107,13 @@ export function jobModelPicker(dialog: Locator) {
   return dialog.getByRole("combobox", { name: `${uiText(modelMessages.job)}, ` });
 }
 
-/** Has Lara do the job of an open job dialog, whatever the workspace's default is. */
-export async function chooseLaraForJob(page: Page, dialog: Locator) {
+/** Has Lara, or Lara Think, do the job of an open job dialog, whatever the workspace's default is. */
+export async function chooseLaraForJob(page: Page, dialog: Locator, name = LARA_NAME) {
   await jobModelPicker(dialog).click({ timeout: UI_TIMEOUT_MS });
-  await page.getByRole("option", { name: LARA_NAME, exact: true }).click();
+  await page.getByRole("option", { name, exact: true }).click();
   await dialog
     .getByRole("combobox", {
-      name: [uiText(modelMessages.job), LARA_NAME, uiText(modelMessages.managed)].join(", "),
+      name: [uiText(modelMessages.job), name, uiText(modelPickerMessages.managed)].join(", "),
       exact: true,
     })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

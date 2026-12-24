@@ -34,21 +34,25 @@ function RangeCalendar() {
 const meta = {
   title: "UI/Calendar",
   component: Calendar,
-  decorators: [
-    (Story) => (
-      <div className="p-6">
-        <Story />
-      </div>
-    ),
-  ],
+  tags: ["autodocs"],
+  args: { ...month, value: "2026-11-18", onValueChange: () => {}, months: 1 },
+  argTypes: {
+    mode: { control: false },
+    value: { control: false },
+    months: { control: "inline-radio", options: [1, 2] },
+    min: { control: "text" },
+    max: { control: "text" },
+    defaultMonth: { control: false },
+    today: { control: false },
+  },
 } satisfies Meta<typeof Calendar>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
-/** The arrow keys move by day, and Enter picks one. */
-export const Single: Story = {
-  render: () => <SingleCalendar />,
+/** One day. The arrow keys move by day, and Enter picks one. */
+export const Default: Story = {
+  render: ({ months, min, max }) => <SingleCalendar months={months} min={min} max={max} />,
   play: async ({ canvas, userEvent }) => {
     const selected = canvas.getByRole("gridcell", { selected: true });
     await expect(selected).toHaveTextContent("18");
@@ -58,10 +62,12 @@ export const Single: Story = {
   },
 };
 
+/** `mode="range"` picks a first and a last day. Two months give it room. */
 export const Range: Story = {
   render: () => <RangeCalendar />,
 };
 
+/** `min` and `max` are the first and last day people can pick. */
 export const DisabledDays: Story = {
   render: () => <SingleCalendar min="2026-11-12" max="2026-11-30" />,
   play: async ({ canvasElement }) => {

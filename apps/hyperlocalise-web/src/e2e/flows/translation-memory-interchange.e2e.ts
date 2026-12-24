@@ -24,6 +24,7 @@ import * as XLSX from "xlsx";
 
 import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { tmAlignPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/align/_components/tm-align-page.messages";
 import { tmImportAttemptDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
 
 import {
@@ -47,6 +48,7 @@ import {
   waitForMemoryImport,
 } from "../helpers/library-fixture";
 import {
+  alignMemoryFiles,
   asWritten,
   countAttempts,
   exportMemory,
@@ -79,6 +81,21 @@ const UI_TIMEOUT_MS = 30_000;
 const CSV_HEADER = "source_locale,target_locale,source_text,target_text";
 const TMX_START = `<?xml version="1.0"?><tmx version="1.4"><header srclang="en-US"/><body>`;
 const XLIFF_START = `<?xml version="1.0"?><xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0"`;
+
+const CARE_GUIDE = `# Care guide
+
+Rinse the filter under warm water every 14 days.
+
+Do not use soap.
+
+Let it dry for 24 hours before you put it back.
+`;
+const CARE_GUIDE_FRENCH = `# Guide d'entretien
+
+Rincez le filtre à l'eau tiède tous les 14 jours.
+
+Laissez-le sécher 24 heures avant de le remettre en place.
+`;
 
 const APPROVED: SeedEntry = { sourceText: "Save changes", targetText: "Enregistrer" };
 const DRAFT: SeedEntry = {
@@ -148,6 +165,7 @@ function workbook(rows: string[][]): Buffer {
 describe("translation memory import and export", () => {
   useE2eBrowser();
 
+  // @journey tm.export
   it.each([
     { format: "tmx" as const, extension: "tmx" },
     // An XLIFF file holds one language pair, so the Japanese entry stays behind.
@@ -208,6 +226,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.import.review
   it(
     "HL-1661: exports only approved entries unless asked, and imports an approved entry as a draft unless told to approve",
     async () => {
@@ -245,6 +264,60 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.align
+  it(
+    "makes entries from an old document and its translation, after a person checks the pairs",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memories } = await signInWithMemories(page, 1);
+      const memoryId = memories[0]!.id;
+      const target = (number: number) =>
+        page.getByRole("textbox", {
+          name: uiText(tmAlignPageMessages.targetText, { number }),
+          exact: true,
+        });
+      const checkbox = (number: number) =>
+        page.getByRole("checkbox", {
+          name: uiText(tmAlignPageMessages.selectPair, { number }),
+          exact: true,
+        });
+
+      const imported = await alignMemoryFiles(page, slug, memoryId, {
+        source: memoryFile("care-en.md", CARE_GUIDE),
+        target: memoryFile("care-fr.md", CARE_GUIDE_FRENCH),
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        review: async () => {
+          // The translator left the third paragraph out.
+          expect(await target(3).inputValue()).toBe("");
+          expect(await checkbox(3).isChecked()).toBe(false);
+          await target(3).fill("N'utilisez pas de savon.");
+          expect(await checkbox(3).isChecked()).toBe(true);
+          await checkbox(1).click();
+        },
+        selected: 3,
+      });
+
+      expect(imported).toMatchObject({ status: "completed", counts: { created: 3, failed: 0 } });
+      const content = await readMemoryContent(memoryId);
+      expect(content.map((unit) => [unit.sourceText, unit.targetText, unit.reviewStatus])).toEqual([
+        ["Do not use soap.", "N'utilisez pas de savon.", "pending"],
+        [
+          "Let it dry for 24 hours before you put it back.",
+          "Laissez-le sécher 24 heures avant de le remettre en place.",
+          "pending",
+        ],
+        [
+          "Rinse the filter under warm water every 14 days.",
+          "Rincez le filtre à l'eau tiède tous les 14 jours.",
+          "pending",
+        ],
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.import.overwrite
   it(
     "HL-1661: keeps an existing translation with Keep existing, and replaces it with Overwrite",
     async () => {
@@ -294,6 +367,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.import.refused
   it.each([
     {
       problem: "a damaged TMX file",
@@ -390,6 +464,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.import
   it.each([
     {
       format: "CSV row",
@@ -444,6 +519,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.export
   it(
     "HL-1661: offers XLIFF for one language pair only, in the app and the API",
     async () => {
@@ -477,6 +553,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.export.private
   it(
     "HL-1661: leaves out the names of projects the person cannot open",
     async () => {
@@ -519,6 +596,7 @@ describe("translation memory import and export", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.import.roles
   it.each(["translator", "reviewer"] as const)(
     "HL-1661: gives a %s no way to import, in the app or the API",
     async (role) => {
@@ -546,6 +624,7 @@ describe("translation memory import and export", () => {
       const menuItem = (name: string) => page.getByRole("menuitem", { name, exact: true });
       await menuItem(uiText(pageMessages.exportAction)).waitFor({ state: "visible" });
       expect(await menuItem(uiText(pageMessages.importAction)).count()).toBe(0);
+      expect(await menuItem(uiText(pageMessages.alignAction)).count()).toBe(0);
 
       await openPage(
         page,

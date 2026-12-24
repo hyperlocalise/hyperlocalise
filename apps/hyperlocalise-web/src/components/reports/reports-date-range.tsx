@@ -142,9 +142,9 @@ export function ReportsDateRange({
           width="auto"
           padding="0"
           spacing="0"
-          className="max-h-(--available-height) overflow-y-auto"
+          overflow="auto"
         >
-          <div className="flex flex-col sm:flex-row">
+          <Box display="flex" collapseBelow="small">
             <ul
               aria-label={intl.formatMessage(messages.readyRanges)}
               className="flex flex-wrap gap-1 border-b p-2 sm:w-44 sm:flex-col sm:flex-nowrap sm:border-e sm:border-b-0"
@@ -213,7 +213,7 @@ export function ReportsDateRange({
                 {intl.formatMessage(pickedFrom ? messages.pickLastDay : messages.pickFirstDay)}
               </Text>
             </Box>
-          </div>
+          </Box>
         </PopoverContent>
       </Popover>
     </Field>

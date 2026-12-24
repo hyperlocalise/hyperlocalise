@@ -1,0 +1,153 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+
+import { Box } from "@/components/ui/layout/box";
+import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
+
+import { createNativeJobDetail } from "./job-detail.fixture";
+import type { JobDetailRecord } from "./job-detail-types";
+import { NativeJobDetailContent } from "./native-job-detail-content";
+
+const reader = "user_ana";
+
+const offeredTask = createNativeJobDetail({
+  id: "job_proofread_checkout",
+  kind: "proofread",
+  status: "waiting_for_review",
+  createdByUserId: "user_mia",
+  ownerUserId: reader,
+  ownerAcceptedAt: null,
+  assigneeType: "user",
+  assignmentMode: "direct",
+  dueAt: "2026-06-12T09:00:00.000Z",
+  workflowRunId: null,
+  contextSnapshot: null,
+  inputPayload: {
+    sourceFileId: "file_checkout",
+    sourceLocale: "en-US",
+    targetLocales: ["fr-FR"],
+    metadata: {
+      title: "Proofread the checkout",
+      sourcePath: "locales/checkout.json",
+      workflowTaskStep: "proofread",
+    },
+  },
+});
+
+function handlers(job: JobDetailRecord) {
+  return [
+    http.get("*/v1/orgs/:organizationSlug/jobs/:jobId", () => HttpResponse.json({ job })),
+    http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/events", () =>
+      HttpResponse.json({ events: [] }),
+    ),
+    http.get("*/v1/orgs/:organizationSlug/jobs/:jobId/assignable-owners", () =>
+      HttpResponse.json({ members: [] }),
+    ),
+    http.get("*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet/assignable-members", () =>
+      HttpResponse.json({ members: [] }),
+    ),
+    http.get("*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet", () =>
+      HttpResponse.json({ issues: [], total: 0 }),
+    ),
+    http.post("*/v1/orgs/:organizationSlug/jobs/:jobId/accept", () =>
+      HttpResponse.json({ job: { id: job.id, ownerUserId: reader } }),
+    ),
+    http.post("*/v1/orgs/:organizationSlug/jobs/:jobId/decline", () =>
+      HttpResponse.json({ job: { id: job.id, ownerUserId: null } }),
+    ),
+  ];
+}
+
+/** A task's page when it was given to the reader, and how managers see the answers. */
+const meta = {
+  title: "App/Project/Jobs/Accept or decline",
+  component: NativeJobDetailContent,
+  decorators: [
+    (Story) => (
+      <AppShellStoreProvider defaultNavigationGroups={[]}>
+        <Box padding="3u">
+          <Story />
+        </Box>
+      </AppShellStoreProvider>
+    ),
+  ],
+  parameters: {
+    layout: "fullscreen",
+    nextjs: { appDirectory: true },
+    msw: { handlers: handlers(offeredTask) },
+  },
+  args: {
+    jobId: offeredTask.id,
+    organizationSlug: "acme",
+    projectId: offeredTask.projectId!,
+    currentUserId: reader,
+    taskOwnerOnly: true,
+    canMarkOwnTaskDone: true,
+  },
+} satisfies Meta<typeof NativeJobDetailContent>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Offered: Story = {
+  play: async () => {
+    await expect(await screen.findByRole("button", { name: "Accept" })).toBeVisible();
+    await expect(screen.getByRole("button", { name: "Decline" })).toBeVisible();
+  },
+};
+
+export const Declining: Story = {
+  play: async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "Decline" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await waitFor(() => expect(dialog).toBeVisible());
+    await userEvent.type(within(dialog).getByRole("textbox"), "On holiday until Monday");
+  },
+};
+
+const declinedTask: JobDetailRecord = {
+  ...offeredTask,
+  ownerUserId: null,
+  declinedBy: [
+    {
+      userId: "user_ana",
+      name: "Ana Ruiz",
+      reason: "On holiday until Monday",
+      declinedAt: "2026-06-08T09:00:00.000Z",
+    },
+    {
+      userId: "user_ben",
+      name: "Ben Okafor",
+      reason: null,
+      declinedAt: "2026-06-07T09:00:00.000Z",
+    },
+  ],
+};
+
+/** For a manager: nobody has the task, two people declined it, and one said why. */
+export const DeclinedForManager: Story = {
+  parameters: { msw: { handlers: handlers(declinedTask) } },
+  args: {
+    currentUserId: "user_mia",
+    taskOwnerOnly: false,
+    canEditJobFields: true,
+    canManageAnyJobs: true,
+  },
+  play: async () => {
+    await expect(await screen.findByText("Ana Ruiz: On holiday until Monday")).toBeVisible();
+    await expect(screen.getByText("Ben Okafor")).toBeVisible();
+  },
+};

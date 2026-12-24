@@ -229,7 +229,7 @@ export function ProjectFileSegmentationDialog({
             <FormattedMessage {...messages.unsupportedFormat} />
           </Text>
         ) : (
-          <Rows spacing="2u">
+          <Rows spacing="3u">
             <Row spacing="1u" alignY="center">
               <Checkbox
                 id="segmentation-enabled"

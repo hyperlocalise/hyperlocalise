@@ -11,11 +11,13 @@ import "../src/app/globals.css";
 import "./docs.css";
 import { QueryProvider } from "../src/components/query-provider";
 import { ThemeProvider } from "../src/components/theme-provider";
+import { DROPPED_STYLES_MESSAGE } from "../src/components/ui/layout/tokens";
 import { Toaster } from "../src/components/ui/sonner";
 import { TooltipProvider } from "../src/components/ui/tooltip";
 import { SUPPORTED_APP_LOCALES } from "../src/lib/app-i18n/locales";
 import { cn } from "../src/lib/primitives/cn";
 import { mswHandlers } from "./msw-handlers";
+import { checkPageText } from "./page-text";
 import {
   StorybookDecorator,
   type StorybookDirection,
@@ -45,6 +47,9 @@ const googleSans = Google_Sans({
 
 // Props that feature code shouldn't reach for, or that only help while debugging ui-sdk.
 const HIDDEN_PROPS = ["className", "style", "data-slot", "debug", "controller"];
+
+// Styles that closed components dropped while the current story was shown.
+let droppedStyles: string[] = [];
 
 const preview: Preview = {
   globalTypes: {
@@ -160,7 +165,7 @@ const preview: Preview = {
     },
   },
   // Runs before the accessibility check. Mid-fade colors would fail its contrast rules.
-  async afterEach() {
+  async afterEach(context) {
     const running = document
       .getAnimations()
       .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
@@ -180,6 +185,9 @@ const preview: Preview = {
     for (let tries = 0; tries < 40 && areas.some(isUnmeasured); tries += 1) {
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
+    if (droppedStyles.length > 0) throw new Error(droppedStyles.join("\n\n"));
+    // Only in test runs, so that a known problem doesn't show as an error in Storybook.
+    if (import.meta.env.VITE_STORYBOOK_A11Y_TEST === "error") await checkPageText(context);
   },
   async beforeEach() {
     // Every story of a test run shares one browser page. Without this, a panel that one story
@@ -194,6 +202,16 @@ const preview: Preview = {
       googleSansFlex.variable,
       googleSans.variable,
     );
+
+    droppedStyles = [];
+    const logError = console.error;
+    console.error = (...args: unknown[]) => {
+      if (String(args[0]).startsWith(DROPPED_STYLES_MESSAGE)) droppedStyles.push(args.join(" "));
+      logError(...args);
+    };
+    return () => {
+      console.error = logError;
+    };
   },
 };
 

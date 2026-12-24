@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
@@ -100,21 +101,23 @@ export function DictionaryProjectsPanel({
       </Box>
 
       {loading ? (
-        <div className="grid divide-y divide-border rounded-lg border border-border">
-          {[0, 1].map((index) => (
-            <Box
-              key={index}
-              display="flex"
-              alignY="center"
-              spacing="1u"
-              paddingX="1.5u"
-              paddingY="1.25u"
-            >
-              <Skeleton shape="tile" size={5} />
-              <Skeleton height={3.5} width={28} />
-            </Box>
-          ))}
-        </div>
+        <Box borderRadius="medium" border="standard">
+          <Rows spacing="0" dividers>
+            {[0, 1].map((index) => (
+              <Box
+                key={index}
+                display="flex"
+                alignY="center"
+                spacing="1u"
+                paddingX="1.5u"
+                paddingY="1u"
+              >
+                <Skeleton shape="tile" size={5} />
+                <Skeleton height={3.5} width={28} />
+              </Box>
+            ))}
+          </Rows>
+        </Box>
       ) : projects.length > 0 ? (
         <List variant="divided" frame="outline">
           {projects.map((project) => (
@@ -169,7 +172,7 @@ export function DictionaryProjectsPanel({
       )}
 
       {showPriority ? (
-        <Text lineHeight="loose" size="xsmall" tone="subtle">
+        <Text lineHeight="loose" size="small" tone="subtle">
           <FormattedMessage {...messages.priorityHelp} />
         </Text>
       ) : null}
@@ -243,12 +246,20 @@ function AssignProjectPicker({
       </PopoverTrigger>
       <PopoverContent align="start" padding="0" sideOffset={6}>
         {assignable.length === 0 ? (
-          <div className="grid justify-items-center gap-1 px-4 py-6 text-center">
+          <Box
+            display="flex"
+            flexDirection="column"
+            alignY="center"
+            spacing="0.5u"
+            paddingX="2u"
+            paddingY="3u"
+            textAlign="center"
+          >
             <FolderSimpleIcon aria-hidden className="mb-1 size-5 text-muted-foreground" />
             <Text size="small" weight="semibold">
               <FormattedMessage {...messages.noOtherProjects} />
             </Text>
-            <Text size="xsmall" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage
                 {...(workspaceHasProjects ? messages.noOtherProjectsHelp : messages.noProjectsHelp)}
               />
@@ -259,7 +270,7 @@ function AssignProjectPicker({
             >
               <FormattedMessage {...messages.createProject} />
             </OrgNavLink>
-          </div>
+          </Box>
         ) : (
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.search)} />
@@ -274,7 +285,6 @@ function AssignProjectPicker({
                         onAssign(project.id);
                         setOpen(false);
                       }}
-                      className="gap-2.5"
                     >
                       <ProjectIconTile
                         icon={resolveProjectIcon(project.icon, project.id)}
