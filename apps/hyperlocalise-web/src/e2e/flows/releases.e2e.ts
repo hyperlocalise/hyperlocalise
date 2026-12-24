@@ -49,7 +49,7 @@ import {
   seedDestination,
   SOURCE_PATH,
 } from "../helpers/releases-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageNameText, languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT = 120_000;
 
@@ -77,7 +77,7 @@ describe("Releases: publishing", () => {
       );
       await create.getByRole("textbox", { name: uiText(tabMessages.nameLabel) }).fill("Mobile app");
       await create.getByRole("checkbox", { name: SOURCE_PATH }).click();
-      await create.getByRole("checkbox", { name: "fr-FR" }).click();
+      await create.getByRole("checkbox", { name: languageOptionText("fr-FR") }).click();
       await create.getByRole("button", { name: uiText(createMessages.continue) }).click();
       await create.getByRole("button", { name: uiText(createMessages.create) }).click();
       await create.waitFor({ state: "hidden", timeout: RELEASE_TIMEOUT_MS });
@@ -236,9 +236,10 @@ describe("Releases: publishing", () => {
         }),
         uiText(settingsMessages.title),
       );
-      await settings.getByRole("checkbox", { name: "de-DE" }).click();
+      await settings.getByRole("checkbox", { name: languageOptionText("de-DE") }).click();
       await settings
-        .getByText(uiText(settingsMessages.removedLocales, { locales: "de-DE" }))
+        .getByText(uiPattern(settingsMessages.removedLocales))
+        .getByText(languageNameText("de-DE"))
         .waitFor();
       await settings.getByRole("button", { name: uiText(settingsMessages.save) }).click();
       await settings.waitFor({ state: "hidden", timeout: RELEASE_TIMEOUT_MS });

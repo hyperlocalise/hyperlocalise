@@ -204,12 +204,6 @@ export const inboxBellMessages = defineMessages({
     id: "WFZ0MpGo5o",
     description: "Vendor task update: the task has been marked done since the update was sent",
   },
-  moreLanguages: {
-    defaultMessage: "{languages}\u00a0+{count, number}",
-    id: "BYF7AuZkpH",
-    description:
-      "Languages of a task in the vendor's Inbox: the first two codes, then how many more, such as fr-FR, de-DE +3",
-  },
   untitled: {
     defaultMessage: "Your task",
     id: "eq9Dg0ibGE",

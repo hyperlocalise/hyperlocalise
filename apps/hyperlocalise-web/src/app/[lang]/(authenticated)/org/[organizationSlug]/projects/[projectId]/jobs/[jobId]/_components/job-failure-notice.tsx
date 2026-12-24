@@ -22,6 +22,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { LanguageList } from "@/components/ui/language";
 import {
   formatJobFailureReason,
   type JobFailureDetails,
@@ -85,7 +86,7 @@ export function JobFailureNotice({
               <Text size="small" tone="content">
                 <FormattedMessage
                   {...messages.failedLocales}
-                  values={{ locales: details.failedLocales.join(", ") }}
+                  values={{ locales: <LanguageList locales={details.failedLocales} /> }}
                 />
               </Text>
             ) : null}

@@ -39,7 +39,7 @@ import {
   waitForLocalesSaved,
 } from "../helpers/project-locales";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { uiText } from "../helpers/ui-text";
+import { languageOptionText, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -133,11 +133,13 @@ describe("project languages", () => {
         name: uiText(downloadTranslationsDialogMessages.title),
       });
       await downloadDialog
-        .getByRole("radio", { name: "de-DE", exact: true })
+        .getByRole("radio", { name: languageOptionText("de-DE"), exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      expect(await downloadDialog.getByRole("radio", { name: "fr-FR", exact: true }).count()).toBe(
-        0,
-      );
+      expect(
+        await downloadDialog
+          .getByRole("radio", { name: languageOptionText("fr-FR"), exact: true })
+          .count(),
+      ).toBe(0);
 
       await toggleTargetLocale(page, project, "fr-FR");
       // Only removing a language asks first, so this click saves.

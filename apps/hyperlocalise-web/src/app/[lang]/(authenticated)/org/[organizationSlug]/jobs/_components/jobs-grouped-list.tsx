@@ -26,6 +26,8 @@ import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { LanguageList } from "@/components/ui/language";
+import { formatLocaleNameList } from "@/lib/i18n/locale-display-names.messages";
 import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -180,7 +182,7 @@ function jobFailureSummary(job: JobRow, intl: ReturnType<typeof useIntl>) {
     job.status === "failed" && details.reason ? formatJobFailureReason(details.reason) : null,
     details.failedLocales.length > 0
       ? intl.formatMessage(jobsPageViewMessages.unfinishedLocales, {
-          locales: details.failedLocales.join(", "),
+          locales: formatLocaleNameList(intl, details.failedLocales),
         })
       : null,
   ]
@@ -217,7 +219,12 @@ function JobListItemTitle({ job }: { job: JobRow }) {
               taskId: job.externalTaskId ?? job.id,
             }}
           />
-          {locales.length ? ` · ${locales.join(", ")}` : null}
+          {locales.length ? (
+            <>
+              {" "}
+              · <LanguageList locales={locales} show="code" limit={4} />
+            </>
+          ) : null}
         </Text>
       </Box>
       {failureSummary ? (

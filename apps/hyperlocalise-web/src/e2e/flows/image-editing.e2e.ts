@@ -84,7 +84,7 @@ import {
 } from "../helpers/editor-actions";
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
 import { button } from "../helpers/screenshot-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -258,9 +258,7 @@ describe("translated images", () => {
       });
       await button(layers, imageViewerMessages.extract).click({ timeout: UI_TIMEOUT_MS });
       await layers.getByRole("button", { name: /Sign out/ }).click({ timeout: UI_TIMEOUT_MS });
-      await layers
-        .getByLabel(uiText(imageViewerMessages.replacement, { locale: GERMAN }), { exact: true })
-        .fill("Abmelden");
+      await layers.getByLabel(uiPattern(imageViewerMessages.replacement)).fill("Abmelden");
       await button(page, imageViewerMessages.saveRegenerate).click();
       await button(page.getByRole("dialog"), imageViewerMessages.saveRegenerate).click();
 

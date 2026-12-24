@@ -50,10 +50,10 @@ const button = (name: string | RegExp) => screen.getByRole("button", { name });
 async function fillIn(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByRole("textbox", { name: /^Name/ }), " Onboarding emails ");
   await user.click(screen.getByRole("combobox", { name: "Source locale" }));
-  await user.click(await screen.findByRole("option", { name: /\(en-US\)$/ }));
+  await user.click(await screen.findByRole("option", { name: /en-US$/ }));
   await user.click(screen.getByRole("combobox", { name: "Target locales" }));
-  await user.click(await screen.findByRole("option", { name: /\(fr-FR\)$/ }));
-  await user.click(await screen.findByRole("option", { name: /\(de-DE\)$/ }));
+  await user.click(await screen.findByRole("option", { name: /fr-FR$/ }));
+  await user.click(await screen.findByRole("option", { name: /de-DE$/ }));
 }
 
 describe("CreateMemoryDialog", () => {

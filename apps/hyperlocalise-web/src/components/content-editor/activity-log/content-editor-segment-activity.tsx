@@ -28,6 +28,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import { Language } from "@/components/ui/language";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatRevisionActorKind } from "@/lib/go-svc/go-svc-cat-revisions.types";
@@ -233,7 +234,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
           />
         </SheetTitle>
         <SheetDescription>
-          {selection.label} · {query.targetLocale}
+          {selection.label} · <Language locale={query.targetLocale} show="name" />
         </SheetDescription>
       </SheetHeader>
       <Box display="flex" flexDirection="column" spacing="1.5u" paddingX="3u" paddingBottom="3u">

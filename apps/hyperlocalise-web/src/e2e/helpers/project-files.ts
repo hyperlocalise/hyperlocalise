@@ -30,7 +30,7 @@ import { e2eUrl, organizationPath } from "../constants";
 import { waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { BACKGROUND_WORK } from "./public-api";
-import { uiText } from "./ui-text";
+import { languageOptionText, uiText } from "./ui-text";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
 /** Time for an AI job on a file, and the follow-up it starts when it fails, to end. */
@@ -358,7 +358,7 @@ export async function downloadTranslations(
   const dialog = page.getByRole("dialog", {
     name: uiText(downloadTranslationsDialogMessages.title),
   });
-  await dialog.getByRole("radio", { name: locale, exact: true }).check();
+  await dialog.getByRole("radio", { name: languageOptionText(locale), exact: true }).check();
   await dialog
     .getByRole("checkbox", { name: uiText(downloadTranslationsDialogMessages.approvedOnly) })
     .setChecked(approvedOnly);

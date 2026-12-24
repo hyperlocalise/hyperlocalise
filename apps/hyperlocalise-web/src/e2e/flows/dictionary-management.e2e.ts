@@ -59,7 +59,7 @@ import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-ac
 import { downloadWith, UI_WAIT } from "../helpers/glossary-interchange-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { chooseMenuItem, csvFile, waitForPathId } from "../helpers/library-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { languageOptionText, uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
 /** The same invented names as `dictionaries.e2e.ts`. `Vexqil` is never accepted. */
@@ -692,7 +692,7 @@ describe("Managing a spellcheck dictionary", () => {
       await chooseMenuItem(
         page,
         button(page, uiText(dictionaryWordsPanelMessages.moveToLocale)),
-        "de-DE",
+        languageOptionText("de-DE"),
       );
       await page
         .getByText(uiText(dictionaryDetailMessages.wordsMoved, { count: 1, locale: "de-DE" }))

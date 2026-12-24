@@ -81,6 +81,7 @@ import { startTranslationImport } from "@/lib/projects/files/translation-import-
 import { uploadProjectFile } from "@/lib/projects/files/project-upload-client";
 import { getSupportedSourceUploadAccept } from "@/lib/translation/file-formats";
 import { List, ListItem } from "@/components/ui/list";
+import { Language, LanguageList } from "@/components/ui/language";
 
 import {
   ProjectPageShell,
@@ -121,6 +122,11 @@ import {
   ProjectFilesPageStoreProvider,
   useProjectFilesPageStore,
 } from "../store/project-files-store-context";
+
+/** A file does not always say what language it is in. */
+function languageOrUnknown(locale: string | null | undefined) {
+  return locale ? <Language locale={locale} show="code" /> : "?";
+}
 
 const FILE_ACCEPT = getSupportedSourceUploadAccept();
 const MAX_UPLOAD_FILES = PROJECT_FILES_MAX_UPLOAD;
@@ -1343,7 +1349,7 @@ export function ProjectFilesPageContentView({
                                 <FormattedMessage
                                   {...messages.catalogBadge}
                                   values={{
-                                    source: bilingual.summary.sourceLocale ?? "?",
+                                    source: languageOrUnknown(bilingual.summary.sourceLocale),
                                     count: bilingual.summary.targets.filter(
                                       (target) => target.translatedUnits > 0,
                                     ).length,
@@ -1353,8 +1359,8 @@ export function ProjectFilesPageContentView({
                                 <FormattedMessage
                                   {...messages.bilingualBadge}
                                   values={{
-                                    source: bilingual.summary.sourceLocale ?? "?",
-                                    target: bilingual.summary.targets[0]?.locale ?? "?",
+                                    source: languageOrUnknown(bilingual.summary.sourceLocale),
+                                    target: languageOrUnknown(bilingual.summary.targets[0]?.locale),
                                   }}
                                 />
                               )}
@@ -1389,8 +1395,8 @@ export function ProjectFilesPageContentView({
                         <FormattedMessage
                           {...messages.bilingualWrongSource}
                           values={{
-                            fileLocale: wrongSourceLocale,
-                            projectLocale: projectSourceLocale,
+                            fileLocale: <Language locale={wrongSourceLocale} show="code" />,
+                            projectLocale: <Language locale={projectSourceLocale} show="code" />,
                           }}
                         />
                       </Box>
@@ -1563,17 +1569,14 @@ function BilingualUploadControl({
           {option.locales.length === 1 && firstLocale ? (
             <FormattedMessage
               {...messages.bilingualAlsoImport}
-              values={{ locale: firstLocale.locale }}
+              values={{ locale: <Language locale={firstLocale.locale} show="code" /> }}
             />
           ) : (
             <FormattedMessage
               {...messages.catalogAlsoImport}
               values={{
                 count: option.locales.length,
-                locales: intl.formatList(
-                  option.locales.map((entry) => entry.locale),
-                  { type: "conjunction" },
-                ),
+                locales: <LanguageList locales={option.locales.map((entry) => entry.locale)} />,
               }}
             />
           )}

@@ -18,6 +18,7 @@ import {
   getLocaleFlagEmoji,
   getLocaleLabel,
   isRtlLocale,
+  localeBadgeCode,
   localeDirection,
   normalizeProjectLocalePatch,
   normalizeProjectLocales,
@@ -38,6 +39,42 @@ describe("locales", () => {
     expect(getLocaleFlagEmoji("zh-CN")).toBe("🇨🇳");
     expect(getLocaleFlagEmoji("fr-FR")).toBe("🇫🇷");
     expect(getLocaleFlagEmoji("")).toBeNull();
+  });
+
+  it("uses the flag of the country a language without a region belongs to", () => {
+    expect(getLocaleFlagEmoji("de")).toBe("🇩🇪");
+    expect(getLocaleFlagEmoji("ja")).toBe("🇯🇵");
+    expect(getLocaleFlagEmoji("no")).toBe("🇳🇴");
+    expect(getLocaleFlagEmoji("kk")).toBe("🇰🇿");
+  });
+
+  it("has no flag when a language belongs to no single country", () => {
+    for (const locale of ["ar", "ca", "cy", "ta", "zh-Hant", "es-419", "eo"]) {
+      expect(getLocaleFlagEmoji(locale), locale).toBeNull();
+    }
+  });
+
+  it("follows a region that is written out", () => {
+    expect(getLocaleFlagEmoji("ar-EG")).toBe("🇪🇬");
+    expect(getLocaleFlagEmoji("ca-ES")).toBe("🇪🇸");
+    expect(getLocaleFlagEmoji("zh-Hant-TW")).toBe("🇹🇼");
+  });
+
+  it("has no flag for test languages", () => {
+    expect(getLocaleFlagEmoji("en-XA")).toBeNull();
+  });
+
+  it("uses the language subtag where a flag would be", () => {
+    expect(localeBadgeCode("vi-VN")).toBe("VI");
+    expect(localeBadgeCode("es-419")).toBe("ES");
+    expect(localeBadgeCode("zh-Hant-TW")).toBe("ZH");
+  });
+
+  it("names a language in the language that is asked for", () => {
+    expect(getLocaleLabel("ca")).toBe("Catalan");
+    expect(getLocaleLabel("ca", "fr")).toBe("catalan");
+    expect(getLocaleLabel("zh-Hant")).toBe("Chinese (Traditional)");
+    expect(getLocaleLabel("sr-Latn-RS")).toBe("Serbian (Latin, Serbia)");
   });
 
   it("canonicalizes BCP-47 tags", () => {

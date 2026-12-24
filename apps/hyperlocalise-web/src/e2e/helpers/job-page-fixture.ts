@@ -216,7 +216,7 @@ export async function expectToastCount(page: Page, text: string, count: number) 
 }
 
 /** The row of the job's Activity that says this, with the time it happened. */
-export function activityRow(page: Page, text: string) {
+export function activityRow(page: Page, text: string | RegExp) {
   // The innermost item: a list around the rows has their text too.
   return page
     .getByRole("listitem")

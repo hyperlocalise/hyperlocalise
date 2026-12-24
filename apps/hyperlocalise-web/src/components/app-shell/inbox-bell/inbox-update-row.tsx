@@ -48,6 +48,7 @@ import { ListItem } from "@/components/ui/list";
 import { RelativeTime } from "@/components/ui/relative-time";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Text } from "@/components/ui/typography";
+import { LanguageList } from "@/components/ui/language";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { glossaryReviewPath } from "@/lib/notifications/glossary-review-path";
@@ -207,12 +208,6 @@ export function formatUrgent(
       });
 }
 
-function formatLanguages(locales: readonly string[], intl: IntlShape) {
-  const languages = locales.slice(0, SHOWN_LANGUAGES).join(", ");
-  const count = locales.length - SHOWN_LANGUAGES;
-  return count > 0 ? intl.formatMessage(messages.moreLanguages, { languages, count }) : languages;
-}
-
 /** Whoever acted, when they have a name. go-svc names a person without one by their id. */
 function namedActor(notification: InboxNotification) {
   const { actor } = notification;
@@ -296,7 +291,8 @@ function UpdateStatus({
   const locales = notification.task?.targetLocales ?? payload.targetLocales ?? [];
   const about = isAboutString(notification)
     ? notification.task?.title
-    : payload.glossaryName || formatLanguages(locales, intl);
+    : payload.glossaryName ||
+      (locales.length > 0 ? <LanguageList locales={locales} limit={SHOWN_LANGUAGES} /> : null);
 
   return (
     <Text size="xsmall" tone="subtle" breakBehavior="anywhere" lineClamp={3}>
@@ -308,7 +304,7 @@ function UpdateStatus({
       >
         {status}
       </Text>
-      {about ? ` · ${about}` : null}
+      {about ? <> · {about}</> : null}
     </Text>
   );
 }

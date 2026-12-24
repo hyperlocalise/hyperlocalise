@@ -53,6 +53,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { useStableValue } from "@/hooks/use-stable-value";
 import { readApiError, readApiResponseError } from "@/lib/api-error";
 import {
@@ -66,10 +67,7 @@ import type {
   TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
 import { apiClient } from "@/lib/api-client-instance";
-import {
-  formatLocaleDisplayName,
-  formatLocaleOptionLabel,
-} from "@/lib/i18n/locale-display-names.messages";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { mapCatConcordanceForAiRecommendation } from "@/lib/translation/content-editor-recommendation-mapper";
 import { uploadNativeVisualContextScreenshot } from "@/lib/translation/upload-native-visual-context";
 import { AiFeaturesUpgradeHrefProvider } from "@/lib/billing/ai-features-upgrade-href";
@@ -2703,12 +2701,12 @@ export function ProjectFileContentEditorWorkspace({
                             label={formatLocaleOptionLabel(intl, locale)}
                           >
                             <Text tagName="span" lineClamp={1} size="inherit">
-                              {formatLocaleDisplayName(intl, locale)}
+                              <Language locale={locale} show="name" />
                             </Text>
                             <Text tagName="span" font="mono" tone="subtle" size="inherit">
                               <FormattedMessage
                                 {...projectFileCatWorkspaceMessages.localeCodeInParens}
-                                values={{ locale }}
+                                values={{ locale: <Language locale={locale} show="code" /> }}
                               />
                             </Text>
                           </SelectItem>

@@ -60,12 +60,6 @@ export function remainingCount(counts: ProjectLocaleProgressCounts) {
   return Math.max(0, counts.total - counts.translated);
 }
 
-export function localeBadgeCode(locale: string) {
-  const canonical = canonicalizeLocale(locale) ?? locale.trim();
-  const language = canonical.split("-")[0] ?? canonical;
-  return language.slice(0, 3).toUpperCase();
-}
-
 export function buildLocaleProgressRow(input: {
   locale: string;
   words: ProjectLocaleProgressCounts;

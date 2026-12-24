@@ -30,6 +30,7 @@ import {
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { LanguageList } from "@/components/ui/language";
 import { isAgentAssignedJob, readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
@@ -37,7 +38,6 @@ import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider
 
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import {
-  formatLocaleList,
   formatReadinessProgress,
   formatWordsToDo,
   getReadinessNumber,
@@ -222,12 +222,10 @@ export function jobDetailTaskProperties(
         intl.formatMessage(messages.percentTranslated, { progress }))
       : null;
   const providerName = formatProviderKind(input.externalProviderKind);
-  const targetLocales = formatLocaleList(
-    resolveProviderTargetLocales(
-      input.externalProviderKind,
-      payload,
-      input.externalTargetLocales?.length ? input.externalTargetLocales : input.nativeTargetLocales,
-    ),
+  const targetLocales = resolveProviderTargetLocales(
+    input.externalProviderKind,
+    payload,
+    input.externalTargetLocales?.length ? input.externalTargetLocales : input.nativeTargetLocales,
   );
   const kindLabel = formatJobKind(input.kind, intl);
   const taskType =
@@ -269,7 +267,7 @@ export function jobDetailTaskProperties(
       id: "target-locales",
       icon: TranslateIcon,
       label: intl.formatMessage(messages.labelTargetLocales),
-      value: targetLocales,
+      value: <LanguageList locales={targetLocales} show="full" empty={emptyValue} />,
     },
     {
       id: "assignees",

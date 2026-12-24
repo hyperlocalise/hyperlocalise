@@ -29,6 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { apiClient } from "@/lib/api-client-instance";
 
 import { hyperlabMessages as sharedMessages } from "./hyperlab.messages";
@@ -243,7 +244,7 @@ export function HyperlabPackComparison({
                   <FormattedMessage
                     {...messages.coverageMissing}
                     values={{
-                      locale: entry.locale,
+                      locale: <Language locale={entry.locale} show="code" />,
                       versions: intl.formatList(entry.missingFrom, { type: "conjunction" }),
                     }}
                   />

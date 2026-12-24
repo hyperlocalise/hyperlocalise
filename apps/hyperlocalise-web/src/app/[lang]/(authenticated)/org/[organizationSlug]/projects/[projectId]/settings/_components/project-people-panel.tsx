@@ -69,6 +69,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { Language } from "@/components/ui/language";
 
 import {
   ProjectAccessLanguages,
@@ -684,9 +685,7 @@ function OwningTeamLanguagesDialog({
                         )
                       }
                     />
-                    <Text tagName="span" font="mono" size="inherit">
-                      {locale}
-                    </Text>
+                    <Language locale={locale} />
                   </label>
                 ))}
               </Grid>
@@ -726,8 +725,8 @@ function GrantLocales({ locales, intl }: { locales: string[]; intl: IntlShape })
   return (
     <>
       {locales.map((locale) => (
-        <Badge key={locale} variant="secondary" font="mono">
-          {locale}
+        <Badge key={locale} variant="secondary">
+          <Language locale={locale} show="name" />
         </Badge>
       ))}
     </>
@@ -906,9 +905,7 @@ function ProjectGrantDialog({
                       disabled={isSaving}
                       onCheckedChange={(checked) => toggleLocale(locale, checked === true)}
                     />
-                    <Text tagName="span" font="mono" size="inherit">
-                      {locale}
-                    </Text>
+                    <Language locale={locale} />
                   </label>
                 ))}
               </Grid>

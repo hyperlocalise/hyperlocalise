@@ -77,7 +77,7 @@ describe("JobsKanbanBoard", () => {
     );
 
     expect(
-      screen.getByText("Translation interrupted for one locale · Unfinished: ja-JP"),
+      screen.getByText("Translation interrupted for one locale · Unfinished: Japanese (Japan)"),
     ).toBeInTheDocument();
   });
 });

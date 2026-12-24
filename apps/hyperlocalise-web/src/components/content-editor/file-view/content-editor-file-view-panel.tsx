@@ -65,6 +65,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Title } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language, LanguageRoute } from "@/components/ui/language";
 import { cn } from "@/lib/primitives/cn";
 import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 
@@ -403,7 +404,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
       title={
         <FormattedMessage
           {...contentEditorFileViewMessages.sourceHeading}
-          values={{ locale: segment.sourceLocale }}
+          values={{ locale: <Language locale={segment.sourceLocale} show="code" /> }}
         />
       }
     >
@@ -479,7 +480,11 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                 <TooltipContent>{displayName}</TooltipContent>
               </Tooltip>
               <FileViewLocalePill>
-                {segment.sourceLocale} → {segment.targetLocale}
+                <LanguageRoute
+                  source={segment.sourceLocale}
+                  targets={[segment.targetLocale]}
+                  show="code"
+                />
               </FileViewLocalePill>
               {shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? (
                 <SegmentStatusBadge status={segment.status} />
@@ -704,7 +709,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                           title={
                             <FormattedMessage
                               {...contentEditorFileViewMessages.targetHeading}
-                              values={{ locale: segment.targetLocale }}
+                              values={{
+                                locale: <Language locale={segment.targetLocale} show="code" />,
+                              }}
                             />
                           }
                         >
@@ -754,7 +761,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                           title={
                             <FormattedMessage
                               {...contentEditorFileViewMessages.targetHeading}
-                              values={{ locale: segment.targetLocale }}
+                              values={{
+                                locale: <Language locale={segment.targetLocale} show="code" />,
+                              }}
                             />
                           }
                         >
@@ -802,7 +811,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                         title={
                           <FormattedMessage
                             {...contentEditorFileViewMessages.targetHeading}
-                            values={{ locale: segment.targetLocale }}
+                            values={{
+                              locale: <Language locale={segment.targetLocale} show="code" />,
+                            }}
                           />
                         }
                       >

@@ -60,7 +60,7 @@ import {
   readTemplates,
   readTemplateSettings,
 } from "../helpers/project-template-fixture";
-import { uiText } from "../helpers/ui-text";
+import { languageOptionText, uiText } from "../helpers/ui-text";
 
 // The roles of a template's translation memories are in translation-memory-roles.e2e.ts.
 
@@ -104,7 +104,7 @@ async function chooseSourceLocale(page: Page, dialog: Locator, locale: string) {
   await chooseOption(
     page,
     dialog.getByRole("combobox", { name: uiText(projectLocalePickerMessages.sourceLocaleLabel) }),
-    localeLabel(locale),
+    languageOptionText(locale),
   );
 }
 

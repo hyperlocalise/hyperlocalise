@@ -23,7 +23,7 @@ import { db, schema } from "@/lib/database/client";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { chooseFileAction, openFilesPage, readPlaywrightDownload } from "./project-files";
 import { BACKGROUND_WORK } from "./public-api";
-import { uiText } from "./ui-text";
+import { languageOptionText, uiText } from "./ui-text";
 
 type ZipOptions = {
   /** Every file to put in the zip. The first is the one whose menu opens the dialog. */
@@ -54,7 +54,9 @@ export async function openDownloadDialog(
   }
   await dialog
     .getByRole("radio", {
-      name: locale ?? uiText(downloadTranslationsDialogMessages.allLocales),
+      name: locale
+        ? languageOptionText(locale)
+        : uiText(downloadTranslationsDialogMessages.allLocales),
       exact: true,
     })
     .check();

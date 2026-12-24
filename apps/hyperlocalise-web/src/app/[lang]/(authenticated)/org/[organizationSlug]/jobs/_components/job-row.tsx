@@ -15,18 +15,13 @@ import { Row } from "@/components/ui/layout/row";
 import type { ReactNode } from "react";
 import type { IntlShape } from "react-intl";
 
-import {
-  formatJobFailureReason,
-  readJobFailureDetails,
-  shouldShowJobFailureDetails,
-} from "@/lib/projects/jobs/job-failure-details";
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import { formatRelativeTimestamp, type TimestampIntl } from "@/lib/time-zone/format-timestamp";
 
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
-import { formatLocaleList, getCrowdinTargetLocales } from "./provider-crowdin-job-display";
+import { getCrowdinTargetLocales } from "./provider-crowdin-job-display";
 
 export type JobsScope = "all" | "personal";
 
@@ -149,14 +144,6 @@ export function JobSourceLabel({ job, compact = false }: { job: ApiJob; compact?
       </Text>
     </Row>
   );
-}
-
-function targetLocales(job: ApiJob) {
-  if (job.externalTargetLocales?.length) return job.externalTargetLocales.join(", ");
-  if (job.reviewTargetLocale) return job.reviewTargetLocale;
-  const nativeTargetLocales = getInputPayloadStringArray(job, "targetLocales");
-  if (nativeTargetLocales.length > 0) return nativeTargetLocales.join(", ");
-  return "—";
 }
 
 function assignees(job: ApiJob, intl?: IntlShape) {
@@ -288,7 +275,7 @@ export function jobMatchesFilters(
       job.externalProviderKind,
       job.externalStatus,
       job.lastError,
-      targetLocales(job),
+      ...getJobTargetLocaleIds(job),
       assignees(job),
       // The name may come from a title, so the file name is searched on its own too.
       nativeJobSourceFileDisplayLabel({
@@ -310,39 +297,4 @@ export function getJobTargetLocaleIds(job: ApiJob) {
       ? [job.reviewTargetLocale]
       : getInputPayloadStringArray(job, "targetLocales");
   return getCrowdinTargetLocales(null, fallbackTargetLocales);
-}
-
-export function taskDetailSummary(job: ApiJob, intl?: IntlShape) {
-  const locales = formatLocaleList(getJobTargetLocaleIds(job));
-  const people = assignees(job, intl);
-  const assignmentSummary =
-    locales === "—" && people === "—"
-      ? intl
-        ? intl.formatMessage(jobsPageViewMessages.noLocalesOrAssignees)
-        : "No locales or assignees"
-      : locales === "—"
-        ? people
-        : people === "—"
-          ? locales
-          : `${locales} · ${people}`;
-  const failure = readJobFailureDetails(job);
-  const failureParts = shouldShowJobFailureDetails(job, failure)
-    ? [
-        failure.reason ? formatJobFailureReason(failure.reason) : null,
-        failure.failedLocales.length > 0
-          ? intl
-            ? intl.formatMessage(jobsPageViewMessages.unfinishedLocales, {
-                locales: failure.failedLocales.join(", "),
-              })
-            : `Unfinished: ${failure.failedLocales.join(", ")}`
-          : null,
-      ].filter((part): part is string => Boolean(part))
-    : [];
-  if (failureParts.length === 0) {
-    return assignmentSummary;
-  }
-  if (locales === "—" && people === "—") {
-    return failureParts.join(" · ");
-  }
-  return `${assignmentSummary} · ${failureParts.join(" · ")}`;
 }

@@ -54,13 +54,13 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language, LanguageFlag } from "@/components/ui/language";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
   DEFAULT_PRETRANSLATION_POLICY,
@@ -76,20 +76,7 @@ type LocaleOption = {
   id: string;
   label: string;
   searchValue: string;
-  flag: string | null;
 };
-
-function LocaleFlag({ flag }: { flag: string | null }) {
-  if (!flag) {
-    return null;
-  }
-
-  return (
-    <Text tagName="span" aria-hidden="true" size="small" lineHeight="none">
-      {flag}
-    </Text>
-  );
-}
 
 type CreateTranslationJobDialogProps = {
   open: boolean;
@@ -128,7 +115,6 @@ function TargetLocalesField({
         id: locale,
         label: formatLocaleDisplayName(intl, locale),
         searchValue: formatLocaleOptionLabel(intl, locale),
-        flag: getLocaleFlagEmoji(locale),
       })),
     [intl, locales],
   );
@@ -179,8 +165,8 @@ function TargetLocalesField({
                   }
                 >
                   <Box tagName="span" display="inline-flex" alignY="center" spacing="0.5u">
-                    <LocaleFlag flag={option.flag} />
-                    {option.id}
+                    <LanguageFlag locale={option.id} />
+                    {option.label}
                   </Box>
                 </TooltipTrigger>
                 <TooltipContent>{option.searchValue}</TooltipContent>
@@ -208,15 +194,7 @@ function TargetLocalesField({
                   alignY="center"
                   spacing="1u"
                 >
-                  <LocaleFlag flag={option.flag} />
-                  <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-                    <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                      {option.label}
-                    </Text>
-                    <Text tagName="span" display="block" lineClamp={1} size="xsmall" tone="subtle">
-                      {option.id}
-                    </Text>
-                  </Text>
+                  <Language locale={option.id} />
                 </Box>
               </ComboboxItem>
             )}
@@ -383,8 +361,7 @@ export function CreateTranslationJobDialog({
                 textWeight="medium"
                 textTone="content"
               >
-                <LocaleFlag flag={getLocaleFlagEmoji(sourceLocale)} />
-                {sourceLocale}
+                <Language locale={sourceLocale} />
               </Box>
             </Field>
             <TargetLocalesField

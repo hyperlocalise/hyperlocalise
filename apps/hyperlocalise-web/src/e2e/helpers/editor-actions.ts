@@ -55,7 +55,7 @@ import {
 import type { PersonName } from "./emulator-identity";
 import { displayNameOfEmail } from "./job-page-fixture";
 import { BACKGROUND_WORK } from "./public-api";
-import { uiPattern, uiText } from "./ui-text";
+import { languageOptionText, uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const PAGE_TIMEOUT_MS = 60_000;
@@ -158,7 +158,7 @@ export async function openTaskDialog(page: Page) {
 /** Ticks exactly these languages in a task dialog. The editor's own language starts ticked. */
 async function chooseLanguages(dialog: Locator, all: readonly string[], wanted: readonly string[]) {
   for (const locale of all) {
-    const box = dialog.getByRole("checkbox", { name: locale, exact: true });
+    const box = dialog.getByRole("checkbox", { name: languageOptionText(locale), exact: true });
     if ((await box.count()) === 0) continue;
     const checked = (await box.getAttribute("aria-checked")) === "true" || (await box.isChecked());
     if (checked !== wanted.includes(locale)) await box.click();

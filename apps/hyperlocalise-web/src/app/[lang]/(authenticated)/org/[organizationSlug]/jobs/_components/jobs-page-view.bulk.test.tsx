@@ -296,7 +296,7 @@ describe("jobs list bulk actions", () => {
         },
       ],
     });
-    expect(screen.getByText("Unfinished: ja-JP, it-IT")).toBeVisible();
+    expect(screen.getByText(/^Unfinished: Japanese.*Italian/)).toBeVisible();
     const dueChip = document.querySelector("[data-slot='due-chip']")!;
     expect(dueChip).toBeVisible();
     await userEvent.hover(dueChip);

@@ -53,7 +53,7 @@ import {
   waitForPathId,
   type GlossaryContent,
 } from "../helpers/library-fixture";
-import { uiText } from "../helpers/ui-text";
+import { languageOptionText, uiText } from "../helpers/ui-text";
 
 const libraryMessages = glossariesPageViewMessages;
 const detailMessages = glossaryDetailPageContentMessages;
@@ -259,7 +259,7 @@ describe("glossary creation, rename and deletion", () => {
       await dialog
         .getByRole("button", { name: `${uiText(libraryMessages.sourceLocaleLabel)}:` })
         .click();
-      await page.getByRole("option", { name: "de-DE" }).click();
+      await page.getByRole("option", { name: languageOptionText("de-DE") }).click();
       await dialog
         .getByPlaceholder(uiText(libraryMessages.descriptionPlaceholder))
         .fill(description);

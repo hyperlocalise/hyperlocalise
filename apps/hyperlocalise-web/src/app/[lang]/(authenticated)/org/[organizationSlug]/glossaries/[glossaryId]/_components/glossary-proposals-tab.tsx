@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
 import { readableEnumLabel } from "@/components/glossary/glossary-term-property-pickers";
-import { LocaleName } from "@/components/locale-name/locale-name";
+
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Row } from "@/components/ui/layout/row";
@@ -47,6 +47,7 @@ import type {
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Language } from "@/components/ui/language";
 
 import { usageStatusMessages } from "./glossary-concept-status-table";
 import { GlossaryProposalRejectPopover } from "./glossary-proposal-reject-popover";
@@ -278,7 +279,9 @@ export function GlossaryProposalsTab({
                   <Text weight="medium" breakBehavior="anywhere" size="inherit">
                     {proposal.term}
                   </Text>
-                  <LocaleName locale={proposal.locale} className="text-xs text-muted-foreground" />
+                  <Text tagName="span" size="xsmall" tone="subtle">
+                    <Language locale={proposal.locale} show="name" />
+                  </Text>
                 </TableCell>
                 <TableCell maxWidth="large">
                   <Text breakBehavior="anywhere" size="inherit">

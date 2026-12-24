@@ -23,6 +23,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Title } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Language } from "@/components/ui/language";
 
 import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
 import { parsePluralMessage } from "@/components/content-editor/message-format/content-editor-plural-forms";
@@ -91,7 +92,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
-            values={{ locale: segment.targetLocale }}
+            values={{ locale: <Language locale={segment.targetLocale} show="code" /> }}
           />
         </Title>
         {segment.isLocked ? (

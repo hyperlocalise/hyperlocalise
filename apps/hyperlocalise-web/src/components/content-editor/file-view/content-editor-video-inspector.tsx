@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useId } from "react";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/typography";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -31,6 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Language } from "@/components/ui/language";
 import {
   MAX_VIDEO_TEXT_ELEMENTS,
   videoTimecode,
@@ -234,7 +235,10 @@ export function ContentEditorVideoInspector({
               </Field>
               <Field>
                 <FieldLabel htmlFor={`${id}-replacement`}>
-                  {intl.formatMessage(messages.replacement, { locale: targetLocale })}
+                  <FormattedMessage
+                    {...messages.replacement}
+                    values={{ locale: <Language locale={targetLocale} show="code" /> }}
+                  />
                 </FieldLabel>
                 <Textarea
                   id={`${id}-replacement`}

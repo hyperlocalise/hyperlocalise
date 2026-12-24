@@ -54,10 +54,10 @@ export const FilledIn: Story = {
       "Onboarding emails",
     );
     await userEvent.click(screen.getByRole("combobox", { name: "Source locale" }));
-    await userEvent.click(await screen.findByRole("option", { name: /\(en-US\)$/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /en-US$/ }));
     await userEvent.click(screen.getByRole("combobox", { name: "Target locales" }));
-    await userEvent.click(await screen.findByRole("option", { name: /\(fr-FR\)$/ }));
-    await userEvent.click(await screen.findByRole("option", { name: /\(de-DE\)$/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /fr-FR$/ }));
+    await userEvent.click(await screen.findByRole("option", { name: /de-DE$/ }));
     await userEvent.click(screen.getByRole("combobox", { name: /^Use in projects/ }));
     await userEvent.click(await screen.findByRole("option", { name: "Lifecycle emails" }));
     await userEvent.keyboard("{Escape}");

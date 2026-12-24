@@ -29,6 +29,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language, LanguageList } from "@/components/ui/language";
 import { isRetryWaiting, remainingStrings, type JobActivityRun } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
 import { JobInspectorHost } from "./job-detail-view";
@@ -62,15 +63,33 @@ function stepMessage(step: JobEventRecord): ReactNode | null {
       return (
         <FormattedMessage
           {...messages.stepTranslationsReused}
-          values={{ count: step.payload.reusedCount, locale }}
+          values={{
+            count: step.payload.reusedCount,
+            locale: <Language locale={locale} show="name" />,
+          }}
         />
       );
     case "locale_retrying":
-      return <FormattedMessage {...messages.stepLocaleRetrying} values={{ locale }} />;
+      return (
+        <FormattedMessage
+          {...messages.stepLocaleRetrying}
+          values={{ locale: <Language locale={locale} show="name" /> }}
+        />
+      );
     case "locale_completed":
-      return <FormattedMessage {...messages.stepLocaleCompleted} values={{ locale }} />;
+      return (
+        <FormattedMessage
+          {...messages.stepLocaleCompleted}
+          values={{ locale: <Language locale={locale} show="name" /> }}
+        />
+      );
     case "locale_failed":
-      return <FormattedMessage {...messages.stepLocaleFailed} values={{ locale }} />;
+      return (
+        <FormattedMessage
+          {...messages.stepLocaleFailed}
+          values={{ locale: <Language locale={locale} show="name" /> }}
+        />
+      );
     case "job_succeeded":
       return <FormattedMessage {...messages.stepSucceeded} />;
     case "job_failed":
@@ -85,7 +104,11 @@ function stepMessage(step: JobEventRecord): ReactNode | null {
       return (
         <FormattedMessage
           {...messages.progressUpdate}
-          values={{ locale, done: step.payload.translatedCount, total: step.payload.totalCount }}
+          values={{
+            locale: <Language locale={locale} show="name" />,
+            done: step.payload.translatedCount,
+            total: step.payload.totalCount,
+          }}
         />
       );
     case "job_cancelled":
@@ -343,12 +366,12 @@ function isRetrySkipped(run: JobActivityRun, step: JobEventRecord) {
 function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
   switch (step.type) {
     case "job_started":
-      return step.payload.targetLocales.join(", ");
+      return <LanguageList locales={step.payload.targetLocales} />;
     case "locale_completed": {
       const locale = run?.locales.find((item) => item.locale === step.locale);
       return locale?.totalCount != null ? (
         <>
-          {step.locale} · {locale.translatedCount} / {locale.totalCount}
+          <Language locale={locale.locale} /> · {locale.translatedCount} / {locale.totalCount}
           {locale.reusedCount != null && (
             <>
               {" "}
@@ -413,9 +436,19 @@ function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
       ) : null;
     }
     case "job_failed":
-      return [step.payload.cause ?? step.payload.code, ...step.payload.failedLocales].join(" · ");
+      return (
+        <>
+          {step.payload.cause ?? step.payload.code}
+          {step.payload.failedLocales.length > 0 ? (
+            <>
+              {" "}
+              · <LanguageList locales={step.payload.failedLocales} />
+            </>
+          ) : null}
+        </>
+      );
     case "job_succeeded":
-      return step.payload.completedLocales.join(", ");
+      return <LanguageList locales={step.payload.completedLocales} />;
     default:
       return null;
   }
@@ -495,7 +528,7 @@ function EventInspector({
       : messages.details;
   const utc = (date: string) =>
     intl.formatDate(date, { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" }) + " UTC";
-  const info = (label: MessageDescriptor, value: string) => (
+  const info = (label: MessageDescriptor, value: ReactNode) => (
     <Grid columns={["35%", "fill"]} spacing="1u">
       <dt className="text-muted-foreground">
         <FormattedMessage {...label} />
@@ -542,7 +575,7 @@ function EventInspector({
         {info(messages.recorded, utc(step.createdAt))}
         {info(messages.runId, step.workflowRunId ?? intl.formatMessage(messages.noRunId))}
         {info(messages.eventId, step.id)}
-        {step.locale && info(messages.locale, step.locale)}
+        {step.locale && info(messages.locale, <Language locale={step.locale} />)}
         {step.type === "job_failed" && info(messages.code, step.payload.code)}
         {(step.type === "job_failed" ||
           step.type === "locale_failed" ||
@@ -559,7 +592,7 @@ function EventInspector({
         {(step.type === "job_failed" || step.type === "job_succeeded") && (
           <>
             {step.payload.failedLocales.length > 0 &&
-              info(messages.failedLocales, step.payload.failedLocales.join(", "))}
+              info(messages.failedLocales, <LanguageList locales={step.payload.failedLocales} />)}
             {info(
               messages.followUp,
               step.payload.followUpJobId ?? intl.formatMessage(messages.noFollowUp),
@@ -668,7 +701,12 @@ function EventInspector({
           ))}
           {retries.map((event) => (
             <Text key={event.id} size="xsmall">
-              <FormattedMessage {...messages.retryAt} /> · {event.locale} ·{" "}
+              <FormattedMessage {...messages.retryAt} /> ·{" "}
+              {event.locale ? (
+                <>
+                  <Language locale={event.locale} show="name" /> ·
+                </>
+              ) : null}{" "}
               {utc(retryStartedAt(event))}
               {step.type === "job_failed" && (
                 <>
@@ -964,7 +1002,11 @@ export function JobRunTimeline({
                                       ? "skipped"
                                       : "finished",
                               )}
-                              values={{ locale: step.locale }}
+                              values={{
+                                locale: step.locale ? (
+                                  <Language locale={step.locale} show="name" />
+                                ) : null,
+                              }}
                             />
                           ) : context.length > 1 ? (
                             <FormattedMessage {...messages.context} />

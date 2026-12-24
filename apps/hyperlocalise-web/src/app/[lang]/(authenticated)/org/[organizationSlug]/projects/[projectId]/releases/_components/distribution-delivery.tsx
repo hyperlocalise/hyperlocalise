@@ -54,6 +54,7 @@ import {
   resolveOtaLocale,
 } from "@/lib/ota/locale-delivery";
 import { List, ListItem } from "@/components/ui/list";
+import { Language } from "@/components/ui/language";
 
 import {
   deliveryQueryKey,
@@ -291,10 +292,7 @@ export function DistributionDelivery({
                     constrainChildren={false}
                     width="auto"
                   >
-                    {language}
-                    <Text tagName="span" font="mono" size="xsmall" weight="regular" tone="subtle">
-                      {locale.locale}
-                    </Text>
+                    <Language locale={locale.locale} />
                     {!locale.isInNextRelease ? (
                       <Badge intent="warning">
                         <FormattedMessage {...messages.dropped} />
@@ -486,7 +484,12 @@ function TurnOffDialog({
                 <ListItem key={request.requested}>
                   <FormattedMessage
                     {...(request.locale ? messages.requestFallsBackTo : messages.requestBundled)}
-                    values={{ requested: request.requested, locale: request.locale }}
+                    values={{
+                      requested: request.requested,
+                      locale: request.locale ? (
+                        <Language locale={request.locale} show="code" />
+                      ) : null,
+                    }}
                   />
                 </ListItem>
               ))}
@@ -560,7 +563,10 @@ function DisplayNameDialog({
             <DialogDescription>
               <FormattedMessage
                 {...messages.nameDescription}
-                values={{ locale: locale.locale, distribution: distributionName }}
+                values={{
+                  locale: <Language locale={locale.locale} show="code" />,
+                  distribution: distributionName,
+                }}
               />
             </DialogDescription>
           </DialogHeader>

@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
+import { LanguageList } from "@/components/ui/language";
 import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import { providerLabel, type GlossaryListRow } from "./glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
@@ -73,15 +74,9 @@ export function useGlossariesTableColumns(
       id: "languages",
       label: intl.formatMessage(glossariesTableMessages.languagesLabel),
       width: "wide",
-      cell: (glossary) => {
-        const languages = glossaryLanguagesLabel(glossary);
-        return languages ? (
-          <Tooltip whenTruncated>
-            <TooltipTrigger render={<Box tagName="span" />}>{languages}</TooltipTrigger>
-            <TooltipContent>{languages}</TooltipContent>
-          </Tooltip>
-        ) : null;
-      },
+      cell: (glossary) => (
+        <LanguageList locales={glossaryLocales(glossary)} show="code" limit={3} />
+      ),
     },
     {
       id: "projects",
@@ -117,8 +112,9 @@ export function useGlossariesTableColumns(
   ];
 }
 
-function glossaryLanguagesLabel(glossary: GlossaryListRow) {
-  return [glossary.sourceLocaleLabel, glossary.secondaryLocaleSummary].filter(Boolean).join(", ");
+/** The source first, then what the glossary has terms in. */
+function glossaryLocales(glossary: GlossaryListRow) {
+  return [...new Set([glossary.sourceLocale, ...glossary.localeCoverage])].filter(Boolean);
 }
 
 function GlossaryNameCell({

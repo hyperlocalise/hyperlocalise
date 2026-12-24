@@ -46,7 +46,7 @@ type Story = StoryObj<typeof meta>;
 export const MetadataOnly: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("marketing/home.json")).toBeInTheDocument();
-    await expect(canvas.getByText("fr-FR")).toBeInTheDocument();
+    await expect(canvas.getAllByText("fr-FR")).not.toHaveLength(0);
     await expect(canvas.queryByText("Source preview")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Content Editor")).not.toBeInTheDocument();
   },

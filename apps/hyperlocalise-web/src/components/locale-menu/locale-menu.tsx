@@ -15,6 +15,7 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { LanguageFlag } from "@/components/ui/language";
 import { PropertyMenu, type PropertyMenuOption } from "@/components/ui/property-menu";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
@@ -44,6 +45,7 @@ export function LocaleMenu({
   all?: { label: string; onSelect: () => void };
   /** Offers a code that is typed and not in the list. */
   allowOther?: boolean;
+  /** Stands where the flag goes while `all` is chosen. */
   icon?: ReactNode;
   showCaret?: boolean;
   disabled?: boolean;
@@ -55,6 +57,7 @@ export function LocaleMenu({
       value: locale,
       label: formatLocaleDisplayName(intl, locale),
       keywords: [locale],
+      icon: <LanguageFlag locale={locale} />,
       detail: locale,
       checked: locale === value,
       onSelect: () => onValueChange(locale),
@@ -68,6 +71,7 @@ export function LocaleMenu({
     return {
       value: `other:${locale}`,
       label: intl.formatMessage(messages.useCode, { locale }),
+      icon: <LanguageFlag locale={locale} />,
       // An old code changes, such as iw to he. Otherwise the name has what was typed.
       keywords: locale.toLowerCase() === query.toLowerCase() ? undefined : [query],
       onSelect: () => onValueChange(locale),
@@ -78,7 +82,7 @@ export function LocaleMenu({
     <PropertyMenu
       name={name}
       value={value ? formatLocaleDisplayName(intl, value) : (all?.label ?? "")}
-      icon={icon}
+      icon={value ? <LanguageFlag locale={value} /> : icon}
       showCaret={showCaret}
       disabled={disabled}
       searchPlaceholder={intl.formatMessage(allowOther ? messages.searchOrCode : messages.search)}

@@ -58,6 +58,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { PageShell } from "@/components/ui/page-shell";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 import { getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
 import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import { PROJECT_OVERVIEW_CALM_MESH_SRC } from "../../projects/[projectId]/_components/project-overview-mesh-stage";
@@ -1195,7 +1196,14 @@ function OverviewBoardRow({
             {issue.title}
           </Text>
           <Text lineClamp={1} size="xsmall" tone="subtle">
-            {[issue.projectName, issue.locale, asked].filter(Boolean).join(" · ")}
+            {issue.projectName}
+            {issue.locale ? (
+              <>
+                {" "}
+                · <Language locale={issue.locale} show="name" />
+              </>
+            ) : null}
+            {asked ? ` · ${asked}` : null}
           </Text>
         </Box>
         <span className="flex w-8 shrink-0 justify-end text-end text-xs leading-4 text-muted-foreground">

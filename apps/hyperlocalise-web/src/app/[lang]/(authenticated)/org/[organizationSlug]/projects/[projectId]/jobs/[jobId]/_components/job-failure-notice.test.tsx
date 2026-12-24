@@ -60,13 +60,13 @@ describe("the notice on a failed job", () => {
   it("gives the reason, the locales and the code when nothing else on the page does", () => {
     renderWithIntl(<JobFailureNotice details={details} variant="failed" />);
     expect(screen.getByText(REASON)).toBeTruthy();
-    expect(screen.getByText(/de-DE/)).toBeTruthy();
+    expect(screen.getByText(/German \(Germany\)/)).toBeTruthy();
     expect(screen.getByText("Technical details")).toBeTruthy();
   });
 
   it("leaves the locales and the code to the failed run", () => {
     renderWithIntl(<JobFailureNotice details={details} variant="failed" showDetails={false} />);
-    expect(screen.queryByText(/de-DE/)).toBeNull();
+    expect(screen.queryByText(/German \(Germany\)/)).toBeNull();
     expect(screen.queryByText("Technical details")).toBeNull();
   });
 

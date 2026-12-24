@@ -38,7 +38,7 @@ import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { isUnansweredTask } from "@/lib/projects/jobs/person-task";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { LanguageList } from "@/components/ui/language";
 
 import { columnStyles, useJobContentEditorHref, type ColumnKey } from "./jobs-kanban-board";
 import type { MyJobsTab } from "./jobs-list-url-state";
@@ -74,7 +74,6 @@ import {
   type MyJobsSection,
 } from "./my-jobs-model";
 import { myJobsViewMessages as messages } from "./my-jobs-view.messages";
-import { formatLocaleList } from "./provider-crowdin-job-display";
 
 /** Long sections show this many rows, then a button for the rest. */
 const SECTION_PAGE_SIZE = 10;
@@ -156,41 +155,6 @@ function JobStatusText({ job }: { job: JobRow }) {
     <Badge intent={columnStyles[job.status].countIntent} appearance="muted" size="xs">
       {intl.formatMessage(getJobDisplayStatusMessage(job))}
     </Badge>
-  );
-}
-
-function LocaleChips({ localeIds }: { localeIds: string[] }) {
-  const visible = localeIds.slice(0, MAX_VISIBLE_LOCALES);
-  const hiddenCount = localeIds.length - visible.length;
-  if (localeIds.length === 0) return null;
-
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Box
-            tagName="span"
-            minWidth="0"
-            display="flex"
-            alignY="center"
-            spacing="0.5u"
-            hideBelow="medium"
-          />
-        }
-      >
-        {visible.map((localeId) => (
-          <Badge key={localeId} variant="secondary" size="xs" font="mono">
-            {localeId}
-          </Badge>
-        ))}
-        {hiddenCount > 0 ? (
-          <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
-            +{hiddenCount}
-          </Text>
-        ) : null}
-      </TooltipTrigger>
-      <TooltipContent>{formatLocaleList(localeIds)}</TooltipContent>
-    </Tooltip>
   );
 }
 
@@ -329,7 +293,13 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
           <JobSourceLabel job={job} compact />
         </Box>
       ) : null}
-      <LocaleChips localeIds={getJobTargetLocaleIds(job)} />
+      <Text tagName="span" size="xsmall" tone="subtle" hideBelow="medium">
+        <LanguageList
+          locales={getJobTargetLocaleIds(job)}
+          show="code"
+          limit={MAX_VISIBLE_LOCALES}
+        />
+      </Text>
       <JobTime job={job} now={context.now} />
       <Column width="7.5rem" alignY="center">
         <Row spacing="0" alignX="end">
@@ -342,7 +312,6 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
 
 function RelatedJobChildRow({ context, job }: { context: RowContext; job: JobRow }) {
   const localeIds = getJobTargetLocaleIds(job);
-  const label = formatLocaleList(localeIds);
 
   return (
     <div
@@ -353,7 +322,7 @@ function RelatedJobChildRow({ context, job }: { context: RowContext; job: JobRow
       <Column alignY="center">
         <TitleLink context={context} job={job}>
           <Text tagName="span" display="block" lineClamp={1} tone="content" size="inherit">
-            {label}
+            <LanguageList locales={localeIds} show="full" />
           </Text>
         </TitleLink>
       </Column>
@@ -423,7 +392,9 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
             </span>
           </Box>
         </button>
-        <LocaleChips localeIds={localeIds} />
+        <Text tagName="span" size="xsmall" tone="subtle" hideBelow="medium">
+          <LanguageList locales={localeIds} show="code" limit={MAX_VISIBLE_LOCALES} />
+        </Text>
         <JobTime job={first} now={context.now} />
         <Column width="7.5rem" />
       </div>

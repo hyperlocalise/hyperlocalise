@@ -42,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Language } from "@/components/ui/language";
 import type {
   CatReplaceFindIn,
   CatReplaceMatch,
@@ -254,7 +255,10 @@ export function ContentEditorFindReplaceDialog({
             <FormattedMessage {...messages.title} />
           </DialogTitle>
           <DialogDescription>
-            <FormattedMessage {...messages.description} values={{ locale }} />
+            <FormattedMessage
+              {...messages.description}
+              values={{ locale: <Language locale={locale} show="code" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
 

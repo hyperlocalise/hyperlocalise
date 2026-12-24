@@ -515,8 +515,8 @@ describe("ReleaseDistributionsTab", () => {
       const save = within(dialog).getByRole("button", { name: "Save changes" });
       expect((save as HTMLButtonElement).disabled).toBe(true);
 
-      await user.click(within(dialog).getByRole("checkbox", { name: "de-DE" }));
-      expect(within(dialog).getByText(/Removed: de-DE/)).toBeTruthy();
+      await user.click(within(dialog).getByRole("checkbox", { name: "German (Germany) de-DE" }));
+      expect(within(dialog).getByText(/^Removed:/)).toHaveTextContent("German (Germany)");
       await user.click(within(dialog).getByRole("checkbox", { name: "checkout.json" }));
 
       await user.click(save);
@@ -605,7 +605,7 @@ describe("ReleaseDistributionsTab", () => {
 
       await user.click(await screen.findByRole("button", { name: "Settings of Mobile JSON" }));
       const dialog = await screen.findByRole("dialog");
-      await user.click(within(dialog).getByRole("checkbox", { name: "de-DE" }));
+      await user.click(within(dialog).getByRole("checkbox", { name: "German (Germany) de-DE" }));
 
       // Another member renames the distribution and the list refreshes.
       getMock.mockResolvedValue(settingsBody({ ...liveDistribution, name: "Renamed elsewhere" }));
@@ -619,7 +619,9 @@ describe("ReleaseDistributionsTab", () => {
 
       expect((within(dialog).getByLabelText("Name") as HTMLInputElement).disabled).toBe(true);
       expect(
-        within(dialog).getByRole("checkbox", { name: "fr-FR" }).hasAttribute("data-disabled"),
+        within(dialog)
+          .getByRole("checkbox", { name: "French (France) fr-FR" })
+          .hasAttribute("data-disabled"),
       ).toBe(true);
 
       finishSave({ ok: true, json: async () => ({}) });
@@ -1058,7 +1060,7 @@ describe("release review", () => {
 
       await user.type(dialog.getByLabelText("Name"), "Mobile JSON");
       await user.click(dialog.getByRole("checkbox", { name: "messages.json" }));
-      await user.click(dialog.getByRole("checkbox", { name: "fr-FR" }));
+      await user.click(dialog.getByRole("checkbox", { name: "French (France) fr-FR" }));
       await user.click(dialog.getByRole("button", { name: "Continue" }));
       // Going back keeps every choice.
       await user.click(dialog.getByRole("button", { name: "Back" }));
@@ -1111,7 +1113,7 @@ describe("release review", () => {
       renderPanel();
       const dialog = await openCreate(user);
       await user.type(dialog.getByLabelText("Name"), "Android");
-      await user.click(dialog.getByRole("checkbox", { name: "en-US" }));
+      await user.click(dialog.getByRole("checkbox", { name: "English (United States) en-US" }));
       await user.click(dialog.getByRole("combobox", { name: "Format" }));
       await user.click(await screen.findByRole("option", { name: "Android XML" }));
       await user.click(dialog.getByRole("checkbox", { name: "messages.json" }));

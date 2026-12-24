@@ -48,7 +48,7 @@ import {
 import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Text, TypographyP } from "@/components/ui/typography";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { parseLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -270,14 +270,9 @@ const TranslationMemoryDetailPageContentView = observer(
                       <List direction="row" spacing="1u">
                         {memory.localeCoverage.map((locale) => (
                           <Box tagName="li" key={locale}>
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={<Badge intent="neutral" appearance="muted" />}
-                              >
-                                {intl.formatDisplayName(locale, { type: "language" }) ?? locale}
-                              </TooltipTrigger>
-                              <TooltipContent>{locale}</TooltipContent>
-                            </Tooltip>
+                            <Badge intent="neutral" appearance="muted">
+                              <Language locale={locale} />
+                            </Badge>
                           </Box>
                         ))}
                       </List>

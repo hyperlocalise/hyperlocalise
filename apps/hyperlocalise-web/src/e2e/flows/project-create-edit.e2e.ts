@@ -54,7 +54,7 @@ import {
 } from "../helpers/issue-sheet-fixture";
 import { chooseMenuItem, localIds, seedGlossary } from "../helpers/library-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
-import { uiText } from "../helpers/ui-text";
+import { languageOptionText, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 240_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -145,7 +145,7 @@ function sourceLocalePicker(scope: Page | Locator) {
 /** Picks a source language in the project form or the locale settings. */
 async function chooseSourceLocale(page: Page, scope: Page | Locator, locale: string) {
   await sourceLocalePicker(scope).click();
-  const option = page.getByRole("option", { name: localeLabel(locale), exact: true });
+  const option = page.getByRole("option", { name: languageOptionText(locale), exact: true });
   await option.click();
   await option.waitFor({ state: "hidden" });
 }

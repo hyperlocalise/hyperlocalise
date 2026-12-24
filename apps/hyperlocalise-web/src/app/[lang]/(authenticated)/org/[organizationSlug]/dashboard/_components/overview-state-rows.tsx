@@ -18,6 +18,7 @@ import {
   ProjectsIcon,
 } from "@/components/ui/app-icons";
 import { Rows } from "@/components/ui/layout/rows";
+import { LanguageRoute } from "@/components/ui/language";
 import {
   CalendarBlankIcon,
   FileTextIcon,
@@ -28,7 +29,6 @@ import {
 } from "@phosphor-icons/react";
 import { useIntl, type IntlShape } from "react-intl";
 
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import {
   isOverviewJobKind,
@@ -46,7 +46,7 @@ import {
   type OverviewRowAction,
   type OverviewRowTone,
 } from "./overview-action-row";
-import { formatDueLabel, formatLanguageList } from "./overview-format";
+import { formatDueLabel, formatLanguageList, VISIBLE_LANGUAGES } from "./overview-format";
 import {
   overviewAssignmentAction,
   type OverviewAssignmentActionKind,
@@ -196,15 +196,32 @@ function remainingWork(
       });
 }
 
-function assignmentLanguages(job: JobRow, workload: OverviewWorkload | undefined, intl: IntlShape) {
-  const target = formatLanguageList(getJobTargetLocaleIds(job), intl);
-  if (!target) return null;
-  return workload?.sourceLocale
-    ? intl.formatMessage(messages.localeRoute, {
-        source: formatLocaleDisplayName(intl, workload.sourceLocale),
-        target,
-      })
-    : target;
+/** The task's languages, after its project and before what is left. */
+function AssignmentDetail({
+  job,
+  workload,
+  remaining,
+}: {
+  job: JobRow;
+  workload: OverviewWorkload | undefined;
+  remaining: string | null;
+}) {
+  const locales = getJobTargetLocaleIds(job);
+  return (
+    <>
+      {job.projectName}
+      {job.projectName && locales.length > 0 ? " · " : null}
+      {locales.length > 0 ? (
+        <LanguageRoute
+          source={workload?.sourceLocale}
+          targets={locales}
+          limit={VISIBLE_LANGUAGES}
+        />
+      ) : null}
+      {remaining && (job.projectName || locales.length > 0) ? " · " : null}
+      {remaining}
+    </>
+  );
 }
 
 export function OverviewAssignmentRows({
@@ -247,13 +264,13 @@ export function OverviewAssignmentRows({
             icon={ASSIGNMENT_ICONS[kind]}
             tone={tone}
             title={stripDefaultTitleTimestamp(getJobName(job, intl))}
-            detail={[
-              job.projectName,
-              assignmentLanguages(job, workload, intl),
-              remainingWork(kind, workload, intl),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+            detail={
+              <AssignmentDetail
+                job={job}
+                workload={workload}
+                remaining={remainingWork(kind, workload, intl)}
+              />
+            }
             status={
               kind === "error"
                 ? intl.formatMessage(messages.jobFailed)

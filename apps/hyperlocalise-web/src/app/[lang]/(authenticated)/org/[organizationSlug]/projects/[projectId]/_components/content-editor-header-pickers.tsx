@@ -40,11 +40,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { LanguageFlag } from "@/components/ui/language";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 
 import { CONTENT_EDITOR_ALL_FILES_SOURCE_PATH } from "@/lib/projects/content-editor-all-files";
 
@@ -308,7 +308,6 @@ export function ContentEditorLocaleSelect({
         locale,
         label: formatLocaleDisplayName(intl, locale),
         searchValue: formatLocaleOptionLabel(intl, locale),
-        flag: getLocaleFlagEmoji(locale),
       })),
     [intl, targetLocales],
   );
@@ -331,7 +330,13 @@ export function ContentEditorLocaleSelect({
     >
       <SelectTrigger
         size="sm"
-        leading={<LocaleOptionFlag flag={selectedOption?.flag ?? null} />}
+        leading={
+          selectedTargetLocale ? (
+            <LanguageFlag locale={selectedTargetLocale} />
+          ) : (
+            <LocaleIcon className="size-4 shrink-0 text-muted-foreground" />
+          )
+        }
         width="2xs"
         font="mono"
         textSize="xsmall"
@@ -353,7 +358,7 @@ export function ContentEditorLocaleSelect({
             key={option.locale}
             value={option.locale}
             label={option.label}
-            leading={<LocaleOptionFlag flag={option.flag} />}
+            leading={<LanguageFlag locale={option.locale} />}
             trailing={intl.formatMessage(contentEditorHeaderPickersMessages.localeCode, {
               locale: option.locale,
             })}
@@ -370,19 +375,7 @@ type ContentEditorLocaleOption = {
   locale: string;
   label: string;
   searchValue: string;
-  flag: string | null;
 };
-
-function LocaleOptionFlag({ flag }: { flag: string | null }) {
-  if (!flag) {
-    return <LocaleIcon className="size-4 shrink-0 text-muted-foreground" />;
-  }
-  return (
-    <span aria-hidden="true" className="w-4 shrink-0 text-center text-sm leading-none">
-      {flag}
-    </span>
-  );
-}
 
 function parseRepositorySelectValue(value: string) {
   const separator = value.indexOf(":");

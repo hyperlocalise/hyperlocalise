@@ -12,6 +12,8 @@
  */
 "use client";
 
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { Language } from "@/components/ui/language";
 import { DateInput } from "@/components/ui/date-input";
 import { useId, useState } from "react";
 import { useIntl } from "react-intl";
@@ -150,7 +152,11 @@ export function LogTimeDialog({
               placeholder={intl.formatMessage(messages.chooseLanguage)}
               value={targetLocale ?? ""}
               disabled={languages.length === 0}
-              options={languages.map((locale) => ({ value: locale, label: locale }))}
+              options={languages.map((locale) => ({
+                value: locale,
+                label: formatLocaleOptionLabel(intl, locale),
+                content: <Language locale={locale} />,
+              }))}
               onChange={setTargetLocale}
             />
           </Grid>
