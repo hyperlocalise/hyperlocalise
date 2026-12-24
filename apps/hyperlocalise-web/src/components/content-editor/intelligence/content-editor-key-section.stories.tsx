@@ -126,7 +126,7 @@ export const SearchingAgain: Story = {
 };
 
 export const ReadOnly: Story = {
-  args: Found.args,
+  args: { ...Found.args, onSetMaxLength: undefined },
   decorators: [
     (Story) => (
       <ContentEditorKeyDetailsEditingContext.Provider value={null}>

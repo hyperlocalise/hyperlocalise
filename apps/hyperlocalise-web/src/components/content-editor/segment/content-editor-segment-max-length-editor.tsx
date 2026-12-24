@@ -14,16 +14,18 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, FormattedNumber, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { revealClassName } from "@/components/content-editor/shared/reveal-class-name";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+
+import { contentEditorKeyDetailsMessages } from "@/components/content-editor/intelligence/content-editor-key-details.messages";
+import { useUndoToast } from "@/components/content-editor/intelligence/use-undo-toast";
 
 import { ContentEditorCharacterMeter } from "./content-editor-character-meter";
 
@@ -66,6 +68,7 @@ export function ContentEditorSegmentMaxLengthEditor({
   onFinishEditing?: () => void;
 }) {
   const intl = useIntl();
+  const showUndo = useUndoToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(maxLength != null ? String(maxLength) : "");
@@ -105,6 +108,13 @@ export function ContentEditorSegmentMaxLengthEditor({
     return parsed;
   }
 
+  async function saveLimit(next: number | null) {
+    await onSave(next);
+    if (next === null && maxLength != null) {
+      showUndo(contentEditorKeyDetailsMessages.limitRemoved, () => onSave(maxLength));
+    }
+  }
+
   async function commitDraft() {
     const parsed = validateDraft();
     if (parsed === undefined) {
@@ -121,7 +131,7 @@ export function ContentEditorSegmentMaxLengthEditor({
 
     setError(null);
     try {
-      await onSave(nextValue);
+      await saveLimit(nextValue);
       setIsEditing(false);
       onFinishEditing?.();
     } catch (saveError) {
@@ -137,7 +147,7 @@ export function ContentEditorSegmentMaxLengthEditor({
     setDraft("");
     setError(null);
     try {
-      await onSave(null);
+      await saveLimit(null);
       setIsEditing(false);
       onFinishEditing?.();
     } catch (saveError) {
@@ -165,12 +175,12 @@ export function ContentEditorSegmentMaxLengthEditor({
             maxLength={maxLength}
             variant={compact ? "inline" : "panel"}
             unit={!compact}
-            className="flex-1"
+            className={compact ? undefined : "flex-1"}
           />
         ) : (
           <p
             className={
-              compact ? "flex-1 text-sm text-subtle-foreground" : "flex-1 text-sm text-foreground"
+              compact ? "text-sm text-subtle-foreground" : "flex-1 text-sm text-foreground"
             }
           >
             {maxLength != null && maxLength > 0 ? (
@@ -188,7 +198,7 @@ export function ContentEditorSegmentMaxLengthEditor({
             type="button"
             variant={compact ? "ghost" : "outline"}
             size={compact ? "icon-xs" : "icon-sm"}
-            className={compact ? revealClassName : "size-7"}
+            className={compact ? undefined : "size-7"}
             aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.maxLengthEdit)}
             onClick={() => setIsEditing(true)}
           >
@@ -200,11 +210,28 @@ export function ContentEditorSegmentMaxLengthEditor({
   }
 
   return (
-    <Rows spacing="1u">
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+    <Rows spacing={compact ? "0.5u" : "1u"}>
+      <Row
+        spacing={compact ? "0.5u" : "1u"}
+        alignY="center"
+        wrap={compact ? "nowrap" : "wrap"}
+        constrainChildren={false}
+      >
+        {compact && characterCount != null ? (
+          <Text
+            tagName="span"
+            size="small"
+            tone={maxLength != null && characterCount > maxLength ? "critical" : "subtlest"}
+          >
+            <FormattedNumber value={characterCount} /> /
+          </Text>
+        ) : null}
         <Input
           ref={inputRef}
-          type="number"
+          // The steppers of a number field take the room the limit needs.
+          type={compact ? "text" : "number"}
+          size={compact ? "compact" : undefined}
+          aria-invalid={error ? true : undefined}
           min={1}
           max={MAX_SEGMENT_LENGTH}
           inputMode="numeric"
@@ -214,7 +241,7 @@ export function ContentEditorSegmentMaxLengthEditor({
           )}
           aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.maxLengthTitle)}
           numeric="tabular"
-          width="3xs"
+          width={compact ? "4xs" : "3xs"}
           disabled={isSaving}
           onChange={(event) => {
             setDraft(event.currentTarget.value);
@@ -246,18 +273,22 @@ export function ContentEditorSegmentMaxLengthEditor({
             }
           }}
         />
-        <Text tagName="span" size="small" tone="subtlest">
-          <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthUnit} />
-        </Text>
-        {characterCount != null ? (
-          <span className={usedCountClassName}>
-            <FormattedMessage
-              {...contentEditorIntelligencePanelMessages.maxLengthUsed}
-              values={{ count: characterCount }}
-            />
-          </span>
-        ) : null}
-        {hasChanges ? (
+        {compact ? null : (
+          <>
+            <Text tagName="span" size="small" tone="subtlest">
+              <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthUnit} />
+            </Text>
+            {characterCount != null ? (
+              <span className={usedCountClassName}>
+                <FormattedMessage
+                  {...contentEditorIntelligencePanelMessages.maxLengthUsed}
+                  values={{ count: characterCount }}
+                />
+              </span>
+            ) : null}
+          </>
+        )}
+        {hasChanges && !compact ? (
           <Button
             type="button"
             size="sm"
@@ -268,12 +299,12 @@ export function ContentEditorSegmentMaxLengthEditor({
             <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthSave} />
           </Button>
         ) : null}
-        {maxLength != null && maxLength > 0 ? (
+        {/* Without a Save button, Tab must leave the field to save what was typed. */}
+        {maxLength != null && maxLength > 0 && !(compact && hasChanges) ? (
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
-
+            variant={compact ? "quiet" : "ghost"}
+            size={compact ? "xs" : "sm"}
             disabled={isSaving}
             data-max-length-clear=""
             onClick={() => void handleClear()}
@@ -285,6 +316,10 @@ export function ContentEditorSegmentMaxLengthEditor({
       {error ? (
         <Text size="xsmall" tone="critical">
           {error}
+        </Text>
+      ) : compact ? (
+        <Text size="xxsmall" tone="subtlest">
+          <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthHint} />
         </Text>
       ) : null}
     </Rows>

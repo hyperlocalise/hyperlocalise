@@ -168,7 +168,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
 
     await user.click(await screen.findByRole("tab", { name: "Key details" }));
     await user.click(await screen.findByRole("button", { name: "Set character limit" }));
-    const input = await screen.findByRole("spinbutton", { name: "Character limit" });
+    const input = await screen.findByRole("textbox", { name: "Character limit" });
     await user.clear(input);
     await user.type(input, "32");
     await user.tab();

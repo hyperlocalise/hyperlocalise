@@ -315,7 +315,7 @@ export async function setCharacterLimit(page: Page, row: Locator, maxLength: num
   await page
     .getByRole("button", { name: uiText(contentEditorIntelligencePanelMessages.maxLengthEdit) })
     .click({ timeout: UI_TIMEOUT_MS });
-  const input = page.getByRole("spinbutton", {
+  const input = page.getByRole("textbox", {
     name: uiText(contentEditorIntelligencePanelMessages.maxLengthTitle),
   });
   await input.fill(String(maxLength));
