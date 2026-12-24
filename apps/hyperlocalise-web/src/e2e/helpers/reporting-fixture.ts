@@ -748,7 +748,7 @@ export async function readBudget(page: Page, projectName: string): Promise<Budge
   if (!row) throw new Error(`No budget of ${projectName}`);
   const cell = (message: MessageDescriptor) => row[uiText(message)]!.trim();
   const toCome = cell(budgetsTabMessages.toComeColumn);
-  const amount = toCome.replace("*", "").trim();
+  const amount = toCome.replace(/\*$/, "").trim();
   return {
     budget: usd(cell(budgetsTabMessages.budgetColumn)),
     spent: usd(cell(budgetsTabMessages.spentColumn)),
