@@ -77,7 +77,7 @@ func processMemoryInterchangeRun(ctx context.Context, pool *pgxpool.Pool, object
 	var organizationID, memoryID, userID string
 	var options []byte
 	err := pool.QueryRow(ctx, `update memory_import_attempts set status='running', processing_started_at=now() where id=$1 and operation=$2 and (status='queued' or (status='running' and (processing_started_at is null or processing_started_at < now() - interval '15 minutes'))) returning operation, mode, format, coalesce(source_object_location,''), coalesce(source_object_key,''), options, organization_id::text, memory_id::text, coalesce(created_by_user_id::text,'')`, message.AttemptID, message.Operation).Scan(&operation, &mode, &format, &location, &sourceKey, &options, &organizationID, &memoryID, &userID)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return unclaimedOutcome(ctx, pool, message.AttemptID)
 	}
 	if err != nil {

@@ -84,12 +84,12 @@ func TestMarkJobDonePromotesAtTheEndOfAChain(t *testing.T) {
 
 	_, _, err := f.jobs.orgJobMarkDoneHandler(orgJobRequest(first, ""), actor)
 	require.NoError(t, err)
-	waitForMasterPromotions(t.Context())
+	require.True(t, backgroundWork.Wait(t.Context()))
 	require.Equal(t, 0, memoryEntryCount(t, f.scope, auto), "a task with a later step does not promote")
 
 	_, _, err = f.jobs.orgJobMarkDoneHandler(orgJobRequest(second, ""), actor)
 	require.NoError(t, err)
-	waitForMasterPromotions(t.Context())
+	require.True(t, backgroundWork.Wait(t.Context()))
 	require.Equal(t, 1, memoryEntryCount(t, f.scope, auto))
 	require.Equal(t, 0, memoryEntryCount(t, f.scope, manual), "a manual Master TM waits for a request")
 	require.Equal(t, 0, memoryEntryCount(t, f.scope, working), "promotion never writes a Working TM")

@@ -493,7 +493,7 @@ func parseModelFindings(raw string) ([]modelFinding, error) {
 		Findings []modelFinding `json:"findings"`
 	}
 	if err := json.Unmarshal([]byte(raw), &output); err != nil {
-		return nil, fmt.Errorf("%w: %v", ErrUnreadableOutput, err)
+		return nil, fmt.Errorf("%w: %w", ErrUnreadableOutput, err)
 	}
 	return output.Findings, nil
 }

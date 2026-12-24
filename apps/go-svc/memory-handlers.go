@@ -103,8 +103,12 @@ func (api *memoryAPI) listMemories(r *http.Request, actor memoryActor) (any, int
 		if projectID == "" || utf16Length(projectID) > 128 {
 			return map[string]any{"memories": []memoryRecord{}, "total": 0}, 200, nil
 		}
-		if _, projectErr := api.ownedMemoryProject(r.Context(), actor, projectID); projectErr != nil {
-			return map[string]any{"memories": []memoryRecord{}, "total": 0}, 200, nil
+		if _, err := api.ownedMemoryProject(r.Context(), actor, projectID); err != nil {
+			// Only a project the actor cannot see lists nothing; a failed lookup is an error.
+			if _, refused := errors.AsType[*memoryError](err); refused {
+				return map[string]any{"memories": []memoryRecord{}, "total": 0}, 200, nil
+			}
+			return nil, 0, err
 		}
 	}
 	where := memoryAccessPredicate("m", 1, 2, 3)

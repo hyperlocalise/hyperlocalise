@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
@@ -38,14 +39,14 @@ func cachedJSON[T any](ctx context.Context, cache domainResearchCache, key strin
 		return false, nil
 	}
 	value, err := cache.Get(ctx, key)
-	if err == gosvcvalkey.ErrNil {
+	if errors.Is(err, gosvcvalkey.ErrNil) {
 		return false, nil
 	}
 	if err != nil {
 		return false, workspaceFailure(503, "research_cache_unavailable", "Research cache is temporarily unavailable.")
 	}
 	if err := json.Unmarshal([]byte(value), target); err != nil {
-		return false, nil
+		return false, nil //nolint:nilerr // an unreadable cached value counts as a miss
 	}
 	return true, nil
 }

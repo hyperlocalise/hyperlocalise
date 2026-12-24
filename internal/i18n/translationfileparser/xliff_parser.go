@@ -3,6 +3,7 @@ package translationfileparser
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -47,7 +48,7 @@ func readXLIFF(content []byte) ([]*xliffElement, error) {
 	for {
 		before := int(decoder.InputOffset())
 		token, err := decoder.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
@@ -429,7 +430,7 @@ func normalizeXLIFFMarkup(value []byte) string {
 	for {
 		before := int(decoder.InputOffset())
 		token, err := decoder.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return out.String()
 		}
 		if err != nil {
@@ -811,7 +812,7 @@ func xliffInlineCodes(source *xliffElement, value string) (xliffInlineSignature,
 	for {
 		before := int(decoder.InputOffset())
 		token, err := decoder.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return signature, nil
 		}
 		if err != nil {

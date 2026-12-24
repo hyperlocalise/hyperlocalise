@@ -389,6 +389,24 @@ func TestIrisGenerationReviewFixes(t *testing.T) {
 		require.Equal(t, 0, provider.calls)
 	})
 
+	t.Run("fails a job that panics, so a restart does not run it again", func(t *testing.T) {
+		provider := &stubIrisProvider{during: func() { panic("a bug") }}
+		api := newIrisGenerationFixture(t, provider)
+		rec := irisRequest(api, http.MethodPost, irisTestPath+"/generate", map[string]any{
+			"idempotencyKey": "88888888-8888-8888-8888-888888888888",
+			"request":        map[string]any{"model": "flux-2-klein", "prompt": "a cat"},
+		})
+		require.Equal(t, http.StatusOK, rec.Code)
+		var queued, job irisJobRecord
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &queued))
+		got := irisRequest(api, http.MethodGet, irisTestPath+"/jobs/"+queued.ID, nil)
+		require.NoError(t, json.Unmarshal(got.Body.Bytes(), &job))
+		require.Equal(t, "failed", job.Status)
+
+		api.recoverPending(t.Context())
+		require.Equal(t, 1, provider.calls)
+	})
+
 	t.Run("recovers queued jobs after a restart", func(t *testing.T) {
 		provider := &stubIrisProvider{outputs: []irisProviderOutput{{
 			Bytes: []byte("png-bytes"), Filename: "image.png", ContentType: "image/png",

@@ -3,6 +3,7 @@ package poeditor
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -280,7 +281,7 @@ func TestHTTPClientUploadTermsFileUsesProjectsUpload(t *testing.T) {
 		var fileContent string
 		for {
 			part, err := reader.NextPart()
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				break
 			}
 			if err != nil {

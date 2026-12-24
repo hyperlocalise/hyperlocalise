@@ -263,7 +263,7 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 	}
 	keyID, err := api.RequireTranslationKey(r, actor, project, sourcePath, body.ExternalStringID)
 	if err != nil {
-		if catErr, ok := err.(*Error); ok && catErr.Code == "cat_segment_not_found" {
+		if catErr, ok := errors.AsType[*Error](err); ok && catErr.Code == "cat_segment_not_found" {
 			return nil, 0, Failure(400, "translation_key_not_found", "Translation key not found")
 		}
 		return nil, 0, err

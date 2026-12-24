@@ -3,6 +3,7 @@ package translationfileparser
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"html"
 	"io"
@@ -208,7 +209,7 @@ func MarshalQtLinguistStaged(template []byte, values, staged map[string]string, 
 		before := int(decoder.InputOffset())
 		tok, err := decoder.Token()
 		if err != nil {
-			if err == io.EOF {
+			if errors.Is(err, io.EOF) {
 				break
 			}
 			return nil, fmt.Errorf("qt linguist xml decode: %w", err)

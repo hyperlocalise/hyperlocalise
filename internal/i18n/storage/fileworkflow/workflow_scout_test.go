@@ -43,7 +43,7 @@ func TestError_FormattingAndUnwrap(t *testing.T) {
 			Code:  ErrorCodeTimeout,
 			Cause: cause,
 		}
-		if got := err.Unwrap(); got != cause {
+		if got := err.Unwrap(); !errors.Is(got, cause) {
 			t.Errorf("err.Unwrap() = %v, want %v", got, cause)
 		}
 	})

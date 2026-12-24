@@ -439,7 +439,7 @@ type pdfOverflowError struct{}
 func (pdfOverflowError) Error() string { return "pdf text overflow" }
 
 func errorsIsOverflow(err error) bool {
-	_, ok := err.(pdfOverflowError)
+	_, ok := errors.AsType[pdfOverflowError](err)
 	return ok
 }
 

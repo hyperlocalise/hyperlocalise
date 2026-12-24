@@ -99,7 +99,7 @@ func holdEditorRequestToGrantLocales(r *http.Request, scope *projectGrantScope) 
 	}
 	// A body that is not a JSON object is left to the handler to refuse.
 	if json.Unmarshal(raw, &body) != nil {
-		return nil
+		return nil //nolint:nilerr // the handler refuses a body that is not a JSON object
 	}
 	if body.TargetLocale != nil && !scope.AllowsLocale(projectGrantRead, trimEditorCat(*body.TargetLocale)) {
 		return denied

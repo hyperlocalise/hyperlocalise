@@ -148,7 +148,7 @@ func (l *lokalise) GetTask(ctx context.Context, projectID, taskID string) (*Task
 func (l *lokalise) task(ctx context.Context, projectID, taskID string) (*lokaliseTask, error) {
 	id, err := strconv.ParseInt(strings.TrimSpace(taskID), 10, 64)
 	if projectID == "" || err != nil || id <= 0 {
-		return nil, nil
+		return nil, nil //nolint:nilerr // an ID Lokalise never gives out is a task that does not exist
 	}
 	var body struct {
 		Task *lokaliseTask `json:"task"`

@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/publicauth"
 )
@@ -539,7 +540,10 @@ func (api *irisGenerationAPI) start(fn func()) {
 		api.run(fn)
 		return
 	}
-	go fn()
+	go func() {
+		defer background.Recover(context.Background(), "iris_generation")
+		fn()
+	}()
 }
 
 func (api *irisGenerationAPI) createUpload(w http.ResponseWriter, r *http.Request) {
@@ -860,6 +864,17 @@ func (api *irisGenerationAPI) runJob(job irisJobRecord) {
 		cleanupCtx, cleanupCancel := irisCleanupContext(ctx)
 		defer cleanupCancel()
 		_ = api.deleteObject(cleanupCtx, irisRunLockKey(job.ID))
+	}()
+	defer func() {
+		recovered := recover()
+		if recovered == nil {
+			return
+		}
+		background.LogPanic(ctx, "iris_generation", recovered, "job_id", job.ID)
+		// A job left pending would be generated, and paid for, again after each restart.
+		if job.Status != "succeeded" {
+			api.failJob(ctx, job, "INTERNAL", "Something went wrong while generating")
+		}
 	}()
 	current, err := api.loadJob(ctx, job.OrgID, job.ID)
 	if err == nil {
