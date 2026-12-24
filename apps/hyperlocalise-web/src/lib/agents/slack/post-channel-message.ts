@@ -23,7 +23,9 @@ import { env } from "@/lib/env";
 
 type SlackChat = Chat<{ slack: Adapter<unknown, unknown> }>;
 
-type SlackPostableMessage = string | { markdown: string };
+export type SlackOutboundFile = { data: Buffer; filename: string; mimeType?: string };
+
+type SlackPostableMessage = string | { markdown: string; files?: SlackOutboundFile[] };
 
 type SlackOutboundAdapter = {
   getInstallation: (teamId: string) => Promise<{ botToken?: string } | null>;
@@ -90,6 +92,8 @@ export async function postSlackChannelMessage(input: {
   text: string;
   /** Post as a reply in the thread this message `ts` started. */
   threadTs?: string;
+  /** Uploaded in the same place, ahead of the text. */
+  files?: SlackOutboundFile[];
 }): Promise<{ ts: string | null }> {
   const connector = await findSlackConnectorForOrganization(input.organizationId);
   const teamId = getSlackConnectorTeamId(connector);
@@ -106,14 +110,18 @@ export async function postSlackChannelMessage(input: {
 
   const channelId = toCanonicalSlackChannelId(input.channelId);
   const threadTs = input.threadTs?.trim();
+  const message = {
+    markdown: input.text,
+    ...(input.files?.length ? { files: input.files } : {}),
+  };
   // Chat SDK: bare strings post as plain Slack `text` (no markdown). Use
   // `{ markdown }` so Slack renders via `markdown_text`.
   const posted = await adapter.withBotToken(
     installation.botToken,
     () =>
       threadTs
-        ? adapter.postMessage(`${channelId}:${threadTs}`, { markdown: input.text })
-        : adapter.postChannelMessage(channelId, { markdown: input.text }),
+        ? adapter.postMessage(`${channelId}:${threadTs}`, message)
+        : adapter.postChannelMessage(channelId, message),
     { installationId: teamId },
   );
   return { ts: readPostedMessageTs(posted) };

@@ -582,13 +582,7 @@
             {
               "id": "connect.slack.file",
               "title": "Post a file, and get it back translated",
-              "who": "Anyone",
-              "bugs": [
-                {
-                  "ticket": "HL-2236",
-                  "title": "The Slack bot never posts a translated file, or a failure, back to the thread"
-                }
-              ]
+              "who": "Anyone"
             },
             {
               "id": "connect.slack.image",
@@ -598,21 +592,12 @@
             {
               "id": "connect.slack.screenshot",
               "title": "Post a screenshot, and the bot finds the string",
-              "who": "Anyone",
-              "missing": "No test, because the bot cannot do this yet.",
-              "bugs": [
-                {
-                  "ticket": "HL-2238",
-                  "title": "The Slack bot treats a screenshot with a question as an image to translate"
-                }
-              ]
+              "who": "Anyone"
             },
             {
               "id": "connect.slack.query",
               "title": "Raise a query from a channel",
-              "who": "Anyone",
-              "missing": "No test, because the bot cannot do this yet.",
-              "bugs": [{ "ticket": "HL-2237", "title": "People cannot raise a query from Slack" }]
+              "who": "Anyone"
             }
           ]
         },

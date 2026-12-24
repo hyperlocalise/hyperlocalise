@@ -212,7 +212,9 @@ The AI mock works out each reply from the request:
 | Translate "Sign out" to `fr-FR`, in a job or as an editor suggestion | `[fr-FR] Sign out` |
 | Chat message "hello" | `Mock reply to: hello` |
 | Chat message with files, such as "to French in Website" | The assistant's real tools find the project, attach it and queue a job for each file. The answer names each file, or says why it was not queued. |
-| An email to the email agent, or a Slack message with an image | The target language is the one the message names, from `REQUEST_LOCALES` in the mock: "French" is `fr-FR`. Without one, the app asks for it. `MOCK_AI_UNSURE` in an email makes the agent ask for a yes first. In Slack, text after " - " is what to change in the image. |
+| An email to the email agent, or a Slack message with an image | The target language is the one the message names, from `REQUEST_LOCALES` in the mock: "French" is `fr-FR`. Without one, the app asks for it. `MOCK_AI_UNSURE` in an email makes the agent ask for a yes first. In Slack, text after " - " is what to change in the image, and a message with a "?" asks about the image instead. |
+| A Slack message with an image and a "?" | The assistant's real tool looks up each line of the image's text. The answer names each string it finds, or says that it is in no project. |
+| Slack message `raise a query about "Pay now" in French: Is it a verb?` | The assistant's real tools find the string and raise a query with the title after the colon. The answer is the query's number and link, or why it was not raised. |
 | A source text or message that contains `MOCK_AI_FAIL` | An error, so you can test a failure |
 | A source text that contains `MOCK_AI_KEEP` | The source text unchanged, so you can test a translation that is the same as its source |
 | A string in a file that contains `MOCK_AI_FAIL_de-DE` | An error for `de-DE` only, so you can test one failed language |
@@ -371,7 +373,7 @@ One Slack workspace is always there: Hyperlocalise's own, where the Slack Connec
 
 - **Permissions are checked.** A call without its scope gets `missing_scope`, and an unknown token gets `invalid_auth`.
 - **The bot starts in no channel.** Add it with `inviteSlackBot`, or it hears nothing and its messages get `not_in_channel`.
-- **Files.** `postSlackFiles` posts files with a message, and `readSlackFiles` downloads the ones in a thread. The bot posts a translated image and the message about it as two messages.
+- **Files.** `postSlackFiles` posts files with a message, and `readSlackFiles` downloads the ones in a thread. The bot posts a translated image and the message about it as two messages. A translated file, or a failure, follows once `runCron("job-change-events")` has run after the job finished, with the file and its message as two messages again.
 - **Private and shared channels.** Make a channel with `{ name, isPrivate: true }`. With an `outsider` among the people, someone from another Slack workspace, the channels are shared through Slack Connect.
 - **Slack that is busy.** `makeSlackBusy` turns the app's next messages away with 429.
 - **Repeated and forged events.** `sendSlackEvent` tells the app about a message again, or signs the event with another secret.

@@ -691,7 +691,7 @@ export type ActivityPayloadByEventType = {
     name: string;
     projectId: string;
     queryId: string;
-    source: "manual" | "mcp" | "qa_promote";
+    source: "manual" | "mcp" | "qa_promote" | "slack";
   };
   query_deleted: {
     identifier: string;

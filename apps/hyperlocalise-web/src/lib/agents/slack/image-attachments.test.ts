@@ -29,7 +29,13 @@ describe("interpretSlackImageRequest", () => {
   it("reads the request with the model it is given", async () => {
     const ownModel = { modelId: "claude-sonnet-5" };
     generateTextMock.mockResolvedValueOnce({
-      output: { targetLocale: "ja", instructions: null, confidence: 0.9, missingFields: [] },
+      output: {
+        request: "localize",
+        targetLocale: "ja",
+        instructions: null,
+        confidence: 0.9,
+        missingFields: [],
+      },
     });
 
     const intent = await interpretSlackImageRequest(
@@ -79,6 +85,7 @@ describe("interpretSlackImageRequest", () => {
         },
       ),
     ).resolves.toEqual({
+      request: "localize",
       targetLocale: null,
       instructions: null,
       confidence: 0,

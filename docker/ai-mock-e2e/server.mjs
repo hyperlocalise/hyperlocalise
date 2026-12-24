@@ -64,7 +64,11 @@
 //   "check" when it says "check", or something unknown. Its target language is the locale or the
 //   language in REQUEST_LOCALES that the email names, and MOCK_AI_UNSURE in it makes the answer unsure
 // - the Slack bot reads the target language of an image in the same way. When a message leaves it out,
-//   it is the last one the thread named
+//   it is the last one the thread named. A message with a "?" asks about the image instead
+// - the assistant looks up the text of an image that a Slack message asks about, and names each string
+//   it finds: "Pay now" is checkout.pay in Website: <link>
+// - a Slack message that says raise a query about "Pay now" in French: Is it a verb? makes the assistant
+//   find that string and raise the query, with what follows the colon as its title
 // - the assistant, when files come with a message, looks for the project the message names, attaches it
 //   to the conversation and starts a translation job for each file. It says which it queued, or why not
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
@@ -884,6 +888,7 @@ function slackImageIntent(prompt) {
   const targetLocale =
     requestedLocale(message) ?? asked.map(requestedLocale).findLast(Boolean) ?? null;
   return json({
+    request: message.includes("?") ? "question" : "localize",
     targetLocale,
     // The bot is told to leave out what is not an instruction. The mock takes what is after a dash.
     instructions: / - (.+)$/m.exec(message)?.[1] ?? null,
@@ -895,6 +900,70 @@ function slackImageIntent(prompt) {
 /** Files that came with a chat message: `buildStoredFileContext` in the web app. */
 const CHAT_FILE = /^- (.+): sourceFileId=(\S+), fileFormat=(\w+), contentType=/gm;
 
+const callTool = (name, input) => ({ toolCalls: [{ name, arguments: JSON.stringify(input) }] });
+
+/** What the tools called since the last message of a person returned, oldest first. */
+function toolResults(request) {
+  const asked = request.messages.findLastIndex(({ role }) => role === "user");
+  return request.messages
+    .slice(asked)
+    .filter(({ role }) => role === "tool")
+    .map((message) => JSON.parse(textOf(message)));
+}
+
+/** The text of the images in a Slack message: `appendSlackImageTextContext` in the web app. */
+const CHAT_IMAGE_TEXTS = /^Text in the attached images [^\n]*:\n([\s\S]+)$/m;
+const RAISE_QUERY = /raise a query about "(.+?)"[^:\n]*: (.+)$/im;
+
+/** The assistant's answer to a question about the text in an image. */
+function chatImageReply(prompt, request) {
+  const lines = CHAT_IMAGE_TEXTS.exec(prompt)?.[1].split("\n") ?? [];
+  const texts = lines.filter((text) => text.startsWith("- ")).map((text) => JSON.parse(text.slice(2)));
+  if (texts.length === 0) {
+    return null;
+  }
+  const [found] = toolResults(request);
+  if (!found) {
+    return callTool("find_project_strings", { texts });
+  }
+  if (!found.success) {
+    return { content: `I can't look for it: ${found.error}` };
+  }
+  const answers = [
+    ...found.strings.map(
+      ({ text, key, projectName, url }) => `"${text}" is ${key} in ${projectName}: ${url}`,
+    ),
+    ...found.notFound.map((text) => `"${text}" is in no project.`),
+  ];
+  return { content: answers.join("\n") };
+}
+
+/** The assistant's work on a query it is asked to raise, one tool call after another. */
+function chatQueryReply(prompt, request) {
+  const [sentence, text, title] = RAISE_QUERY.exec(prompt) ?? [];
+  if (!text) {
+    return null;
+  }
+  const targetLocale = requestedLocale(sentence.slice(0, sentence.indexOf(": "))) ?? undefined;
+  const [found, raised] = toolResults(request);
+  if (!found) {
+    return callTool("find_project_strings", { texts: [text] });
+  }
+  const string = found.strings?.[0];
+  if (!string) {
+    return { content: `I can't find "${text}".` };
+  }
+  if (!raised) {
+    const { projectId, stringId } = string;
+    return callTool("raise_query", { title, projectId, stringId, targetLocale });
+  }
+  return {
+    content: raised.success
+      ? `I raised ${raised.identifier}: ${raised.url}`
+      : `I can't raise it: ${raised.error}`,
+  };
+}
+
 /** The assistant's work on files that came with a message, one tool call after another. */
 function chatFileReply(prompt, request) {
   const files = [...prompt.matchAll(CHAT_FILE)];
@@ -902,27 +971,21 @@ function chatFileReply(prompt, request) {
   if (files.length === 0 || !targetLocale) {
     return null;
   }
-  const asked = request.messages.findLastIndex(({ role }) => role === "user");
-  const results = request.messages
-    .slice(asked)
-    .filter(({ role }) => role === "tool")
-    .map((message) => JSON.parse(textOf(message)));
-  const call = (name, input) => ({ toolCalls: [{ name, arguments: JSON.stringify(input) }] });
-  const [list, attached, ...jobs] = results;
+  const [list, attached, ...jobs] = toolResults(request);
   if (!list) {
-    return call("list_projects", { limit: 50 });
+    return callTool("list_projects", { limit: 50 });
   }
   const project = list.projects.find(({ name }) => prompt.includes(name));
   if (!project) {
     return { content: "I can't find that project." };
   }
   if (!attached) {
-    return call("update_interaction_project", { projectId: project.id });
+    return callTool("update_interaction_project", { projectId: project.id });
   }
   const next = files[jobs.length];
   if (next) {
     const [, , sourceFileId, fileFormat] = next;
-    return call("createTranslationJob", {
+    return callTool("createTranslationJob", {
       type: "file",
       sourceFileId,
       fileFormat,
@@ -1067,9 +1130,12 @@ function reply(request) {
   }
   // The assistant, which always has tools.
   if (request.tools?.length) {
-    const fileReply = chatFileReply(prompt, request);
-    if (fileReply) {
-      return fileReply;
+    const chatReply =
+      chatFileReply(prompt, request) ??
+      chatQueryReply(prompt, request) ??
+      chatImageReply(prompt, request);
+    if (chatReply) {
+      return chatReply;
     }
     return { content: `Mock reply to: ${prompt.trim()}` };
   }
