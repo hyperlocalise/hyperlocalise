@@ -80,3 +80,6 @@ featureFlags:
   - slug: workspace-query-agent-replies
     name: Agent replies in queries
     default_value: false
+  - slug: workspace-decide-media
+    name: Image and video inputs on the Decide step
+    default_value: false

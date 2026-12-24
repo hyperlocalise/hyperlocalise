@@ -36,6 +36,26 @@ describe("mcp server connections", () => {
     await fixture.cleanup();
   });
 
+  it("says when a server is already connected", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    await fixture.authHeadersFor(identity);
+    const connect = () =>
+      createMcpServerConnection({
+        organizationId: globalThis.__testApiAuthContext!.organization.localOrganizationId,
+        userId: globalThis.__testApiAuthContext!.user.localUserId,
+        displayName: "Docs MCP",
+        serverUrl: "https://mcp.example.com/v1",
+        transport: "http",
+        authKind: "none",
+      });
+
+    expect(await connect()).toMatchObject({ ok: true });
+    expect(await connect()).toMatchObject({
+      ok: false,
+      error: { code: "mcp_server_connection_duplicate_url" },
+    });
+  });
+
   it("encrypts bearer credentials and rebuilds auth headers", async () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     await fixture.authHeadersFor(identity);

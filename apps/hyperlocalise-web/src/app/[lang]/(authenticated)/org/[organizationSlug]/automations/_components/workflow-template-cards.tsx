@@ -256,6 +256,8 @@ export function WorkflowTemplateCards({
                   )}
                   disabled={disabled}
                   aria-busy={creating}
+                  aria-labelledby={`workflow-template-${templateId}-title`}
+                  aria-describedby={`workflow-template-${templateId}-description`}
                   onClick={() => onCreate(templateId)}
                 >
                   <WorkflowTemplateCardBody

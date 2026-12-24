@@ -22,7 +22,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { automationUndoMessages as undoMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-undo.messages";
 import { automationDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automation-detail-page-content.messages";
-import { automationsNewPageContentMessages as newPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-new-page-content.messages";
 import { workspaceAutomationFormMessages as formMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-form.messages";
 import { workspaceAutomationTriggerMessages as triggerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/workspace-automation-trigger-settings.messages";
 import { db, schema } from "@/lib/database/client";
@@ -39,13 +38,17 @@ import {
 } from "../fixtures/browser";
 import {
   chooseFormMenuItem,
+  createAutomation,
   formButton,
+  INSTRUCTIONS,
+  nameField,
   openAutomation,
   openRunHistoryRow,
   readAutomation,
   readAutomationRuns,
   seedUploadAutomation,
   setAutomationActive,
+  startNewAutomation,
   waitForAutomationRuns,
   waitForUploadTriggers,
 } from "../helpers/automation-fixture";
@@ -62,37 +65,9 @@ import { createApiKey, uploadSourceFile } from "../helpers/public-api";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
-const INSTRUCTIONS = "Do the planned work and nothing else.";
 
 const source = (text: string) => JSON.stringify({ title: text });
 const newPath = (name: string) => `${name}-${randomUUID().slice(0, 8)}.json`;
-
-/** Fills in a new automation's name, project and instructions on its page. */
-async function startNewAutomation(page: Page, project: NativeProjectFixture, name: string) {
-  await openPage(
-    page,
-    organizationPath(project.organizationSlug, "/automations/new"),
-    "page-automation-new",
-  );
-  await waitForSettledPage(page);
-  await nameField(page).fill(name);
-  await chooseFormMenuItem(page, uiText(formMessages.selectProject), project.projectName);
-  // The instructions have no label.
-  await page.getByPlaceholder(uiText(formMessages.instructionsPlaceholder)).fill(INSTRUCTIONS);
-}
-
-/** Creates the filled-in automation and returns its id, from the page the app then opens. */
-async function createAutomation(page: Page) {
-  await formButton(page, uiText(newPageMessages.createAutomation)).click();
-  await page.waitForURL(/\/automations\/[0-9a-f-]{36}$/, { timeout: 60_000 });
-  await page.getByTestId("page-automation").waitFor({ state: "visible", timeout: 30_000 });
-  await waitForSettledPage(page);
-  return new URL(page.url()).pathname.split("/").at(-1)!;
-}
-
-function nameField(page: Page) {
-  return page.getByRole("textbox", { name: uiText(formMessages.automationNameLabel) });
-}
 
 async function readIssueTitles(projectId: string) {
   const issues = await db

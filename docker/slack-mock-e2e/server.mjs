@@ -12,6 +12,8 @@
 //
 // - conversations.inviteShared, the Slack Connect invitation. It is recorded, and no email is sent.
 // - GET calls to the Web API. Slack answers them, and the emulator only takes POST for most methods.
+// - A bot posts only to channels it is in, since the app does not ask for `chat:write.public`. The
+//   emulator lets it post to every public channel.
 // - A method nobody knows gets `unknown_method`, as from Slack, and a log line.
 // - Slack that is busy, on demand: see below.
 // - Events only from the channels that the bot is in.
@@ -258,6 +260,20 @@ const tokenOf = (request) =>
 const isApp = ({ store }, request) =>
   getSlackStore(store).tokens.findOneBy("token", tokenOf(request))?.token_type === "bot";
 
+/** Whether this call posts a bot's message to a channel that the bot is not in. */
+function postsFromOutside({ store }, request, url, body) {
+  if (url.pathname !== "/api/chat.postMessage") return false;
+  const slack = getSlackStore(store);
+  const token = slack.tokens.findOneBy("token", tokenOf(request));
+  if (token?.token_type !== "bot") return false;
+  const text = body.toString("utf8");
+  const channelId = request.headers.get("content-type")?.startsWith("application/json")
+    ? JSON.parse(text).channel
+    : new URLSearchParams(text).get("channel");
+  const channel = slack.channels.findOneBy("channel_id", channelId ?? "");
+  return Boolean(channel) && !channel.members.includes(token.user_id);
+}
+
 async function handleSlack(request, url, body) {
   const isMethod = url.pathname.startsWith("/api/");
   const slackError = (error) => Response.json({ ok: false, error });
@@ -271,6 +287,7 @@ async function handleSlack(request, url, body) {
     return Response.json({ error: "not_found" }, { status: 404 });
   }
 
+  if (postsFromOutside(workspace, request, url, body)) return slackError("not_in_channel");
   if (workspace.busy > 0 && url.pathname === "/api/chat.postMessage" && isApp(workspace, request)) {
     workspace.busy -= 1;
     return Response.json(

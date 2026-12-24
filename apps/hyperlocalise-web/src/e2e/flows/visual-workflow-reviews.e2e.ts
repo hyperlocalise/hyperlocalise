@@ -30,14 +30,7 @@ import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
 import { taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import type { QaDomain } from "@/lib/qa/quality-domains";
 
-import { organizationPath } from "../constants";
-import {
-  getE2ePage,
-  loginAsAdmin,
-  openPage,
-  useE2eBrowser,
-  waitForSettledPage,
-} from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { readTranslations, seedSourceFile } from "../helpers/content-editor-fixture";
 import { runCron } from "../helpers/cron";
 import { waitForFileJob } from "../helpers/file-job-fixture";
@@ -60,16 +53,19 @@ import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "../helpers/publ
 import { uiText } from "../helpers/ui-text";
 import {
   openWorkflowEditor,
-  patchWorkflow,
   readStepRuns,
   readStepStatuses,
   readWorkflow,
   readWorkflowRuns,
-  requestPublish,
   statusSwitch,
   waitForWorkflowRuns,
-  type WorkflowDefinition,
 } from "../helpers/visual-workflow-fixture";
+import {
+  finishTemplate,
+  readMessages,
+  startFromTemplate,
+  TEMPLATE_SLACK_CHANNEL,
+} from "../helpers/workflow-template-fixture";
 
 /** Several people work in turn, and a sync's run starts a minute after its last file. */
 const TEST_TIMEOUT_MS = 900_000;
@@ -81,15 +77,9 @@ const SYNC_OVER = { timeout: 180_000, interval: 5_000 };
 const RESUMED = { timeout: 300_000, interval: 5_000 };
 const RESUME_CRON = "github-repository-automation-dispatch";
 const HOUR_MS = 3_600_000;
-/**
- * The templates gather their Slack messages for five minutes, so no message is sent during a
- * test: what each step has queued for this channel is read from the database.
- */
-const SLACK_CHANNEL = "C0E2EREVIEWS";
 /** The AI mock leaves this text as it is, and a translation equal to its source fails QA here. */
 const UNTRANSLATABLE = "MOCK_AI_KEEP Track your parcel";
 
-type TemplateTitle = Parameters<typeof uiText>[0];
 type Setup = Awaited<ReturnType<typeof setUp>>;
 
 /** A signed-in admin with an API key and a French and German project. */
@@ -120,58 +110,6 @@ async function provisionReviewProject(
     })
     .where(eq(schema.projects.id, project.projectId));
   return project;
-}
-
-/** Starts a workflow from its card on the New automation page, and returns the draft's ID. */
-async function startFromTemplate(
-  page: Page,
-  project: NativeProjectFixture,
-  title: TemplateTitle,
-): Promise<string> {
-  await openPage(
-    page,
-    organizationPath(project.organizationSlug, "/automations/create"),
-    "page-automations-create",
-  );
-  await waitForSettledPage(page);
-  await page.getByRole("button", { name: uiText(title), exact: true }).click();
-  await page.waitForURL(/\/visual-workflows\/[0-9a-f-]{36}$/, { timeout: 60_000 });
-  return new URL(page.url()).pathname.split("/").at(-1)!;
-}
-
-/**
- * Makes the choices a template leaves to the person: a channel for every Slack step, and these
- * settings by step ID. Then publishes it. Before that, publishing is refused.
- */
-async function finishTemplate(
-  page: Page,
-  project: NativeProjectFixture,
-  workflowId: string,
-  choices: Record<string, Record<string, unknown>> = {},
-) {
-  expect(await requestPublish(page, project, workflowId)).toMatchObject({
-    status: 400,
-    body: { error: "invalid_graph" },
-  });
-  const definition = (await readWorkflow(workflowId)).definition as WorkflowDefinition;
-  expect(definition.nodes.map(({ id }) => id)).toEqual(
-    expect.arrayContaining(Object.keys(choices)),
-  );
-  await patchWorkflow(page, project, workflowId, {
-    definition: {
-      ...definition,
-      nodes: definition.nodes.map((node) => ({
-        ...node,
-        config: {
-          ...(node.config as Record<string, unknown>),
-          ...(node.type === "action.notify_slack" ? { channelId: SLACK_CHANNEL } : {}),
-          ...choices[node.id],
-        },
-      })),
-    },
-  });
-  const published = await requestPublish(page, project, workflowId);
-  expect(published.status, JSON.stringify(published.body)).toBe(200);
 }
 
 const byLanguage = (locales: string, person: Teammate) => ({
@@ -308,21 +246,6 @@ function expectDue(task: Task, hours: number) {
   expect(Math.abs(due - hours * HOUR_MS)).toBeLessThan(HOUR_MS / 6);
 }
 
-/** The Slack messages a workflow has queued, by run and step. */
-async function readMessages(workflowId: string) {
-  const messages = schema.visualWorkflowPendingMessages;
-  return db
-    .select({
-      runId: messages.runId,
-      step: messages.nodeId,
-      target: messages.target,
-      text: messages.message,
-    })
-    .from(messages)
-    .where(eq(messages.workflowId, workflowId))
-    .orderBy(asc(messages.createdAt));
-}
-
 /** Saves a translation of a string, found by its source text, as the editor does. */
 async function translate(
   person: Pick<Teammate, "identity">,
@@ -441,7 +364,7 @@ describe("workflow templates that give people work", () => {
       }
       const messages = await readMessages(workflowId);
       expect(messages).toMatchObject([
-        { runId: run.id, step: "notify_slack", target: { channelId: SLACK_CHANNEL } },
+        { runId: run.id, step: "notify_slack", target: { channelId: TEMPLATE_SLACK_CHANNEL } },
       ]);
       expect(messages[0]!.text).toContain(
         "2 files are being translated with AI. 2 post-edit tasks",

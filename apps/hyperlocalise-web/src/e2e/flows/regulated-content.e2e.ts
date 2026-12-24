@@ -335,9 +335,9 @@ describe("Regulated content", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey project.domain > review.qa.gate
+  // @journey project.domain > review.qa.gate > flow.qa
   it(
-    "a workflow asks people for files with a low estimate, and for every medical file",
+    "a workflow asks people for files with a low or no estimate, and for every medical file",
     async () => {
       const id = uniqueWord();
       const { page, admin, project } = await provisionQaProject([], NO_NUMBERS);
@@ -357,6 +357,7 @@ describe("Regulated content", () => {
         ]);
       const weak = await seed("weak", `Lisez ceci MOCK_AI_MQM_minor ${id}`);
       const good = await seed("good", `Lisez ceci d'abord ${id}`);
+      const unchecked = await seed("unchecked", `Lisez ceci MOCK_AI_FAIL ${id}`);
       const reviewer = await addTeammate(admin, project.organizationId, "reviewer", {
         firstName: "Rita",
         lastName: "Domaintest",
@@ -435,6 +436,14 @@ describe("Regulated content", () => {
         reviewReasons: [],
       });
       expect(high.steps).toMatchObject({ review: "skipped", ship: "succeeded" });
+      // The AI gave no estimate. Without one, a person decides, not the workflow.
+      const unknown = await run("unchecked", unchecked);
+      expect(unknown.check).toMatchObject({
+        needsHumanReview: true,
+        reviewReasons: ["checks_incomplete"],
+        incompleteChecks: ["quality_estimate"],
+      });
+      expect(unknown.steps).toMatchObject({ review: "succeeded", ship: "skipped" });
 
       await setDomain(page, project, "Medical");
       const medical = await run("good again", good);
@@ -454,6 +463,7 @@ describe("Regulated content", () => {
         .orderBy(asc(schema.jobs.createdAt));
       expect(tasks).toMatchObject([
         { owner: reviewer.userId, input: { metadata: { title: "Review weak" } } },
+        { owner: reviewer.userId, input: { metadata: { title: "Review unchecked" } } },
         { owner: reviewer.userId, input: { metadata: { title: "Review good again" } } },
       ]);
     },
