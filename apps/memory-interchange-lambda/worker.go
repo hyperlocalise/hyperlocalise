@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -134,6 +135,8 @@ type memoryImportRunOptions struct {
 	ConflictMode string `json:"conflictMode"`
 	// RegionalLocales gives the bare languages of a TMS, such as fr, the region the workspace uses.
 	RegionalLocales bool `json:"regionalLocales"`
+	// LocaleMapping says where each language of the file is saved, or that it is skipped.
+	LocaleMapping memoryinterchange.LocaleMapping `json:"localeMapping"`
 }
 
 func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectstore.Registry, attemptID, mode, format, location, key string, options []byte) error {
@@ -178,7 +181,13 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 	}
 	maxUnits := 1_000_000
 	var parsedOptions memoryImportRunOptions
-	if err := json.Unmarshal(options, &parsedOptions); err == nil && parsedOptions.MaxUnits != nil && *parsedOptions.MaxUnits > 0 {
+	if len(options) > 0 {
+		// Importing with the defaults instead could save languages the person chose to skip.
+		if err := json.Unmarshal(options, &parsedOptions); err != nil {
+			return permanentMemoryInterchangeFailure("invalid_options", fmt.Errorf("read import options: %w", err))
+		}
+	}
+	if parsedOptions.MaxUnits != nil && *parsedOptions.MaxUnits > 0 {
 		maxUnits = *parsedOptions.MaxUnits
 	}
 	importOptions, err := memoryinterchange.ParseImportOptions(parsedOptions.ReviewStatus, parsedOptions.ConflictMode)
@@ -194,7 +203,21 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 			return err
 		}
 	}
+	readUnits := len(candidates)
+	fileLocales := memoryinterchange.FileLocales(candidates)
+	if mode == "preview" {
+		if err := suggestLocales(ctx, pool, memoryID, fileLocales); err != nil {
+			return err
+		}
+	}
+	parserIssues := issues
+	candidates, leftOut := parsedOptions.LocaleMapping.Apply(candidates)
 	if len(candidates) > maxUnits {
+		for _, candidate := range candidates[maxUnits:] {
+			leftOut = append(leftOut, memoryinterchange.PlannedImport{
+				Candidate: candidate, Action: memoryinterchange.ImportActionSkip, SkipReason: memoryinterchange.SkipReasonOverLimit,
+			})
+		}
 		candidates = candidates[:maxUnits]
 		issues = append(issues, memoryinterchange.Issue{Severity: "warning", Code: "truncated_units", Message: "Import truncated to maxUnits"})
 	}
@@ -205,7 +228,7 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		}
 	}
 	servicelog.NoteContext(ctx, "entries", len(candidates), "failed_entries", failed)
-	if len(candidates) == 0 && failed > 0 {
+	if readUnits == 0 && failed > 0 {
 		if err := persistMemoryDiagnostics(ctx, pool, attemptID, issues); err != nil {
 			return err
 		}
@@ -242,10 +265,18 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		return err
 	}
 
+	changes := planned
+	if len(leftOut) > 0 {
+		changes = slices.Concat(leftOut, planned)
+	}
+	summary := memoryinterchange.SummarizeImport(changes, parserIssues, importOptions)
 	counts := map[string]any{
 		"totalRead": len(candidates), "created": created, "updated": updated,
 		"variantCreated": variantCreated, "skipped": skipped, "warned": warned, "failed": failed,
 		"samples": memoryImportReportSamples(candidates, memoryImportReportSampleLimit),
+		"locales": fileLocales, "summary": summary,
+		"sampleChanges": memoryinterchange.SampleChanges(changes, importOptions),
+		"reportReady":   storeImportReport(ctx, store, memoryID, attemptID, changes, parserIssues, importOptions),
 	}
 
 	if mode == "preview" {
@@ -262,6 +293,21 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 
 	created, updated, variantCreated, skipped, err = applyPlannedMemoryImport(ctx, tx, memoryID, attemptID, userID, planned, importOptions)
 	if err != nil {
+		return err
+	}
+	// Entries that changed after the plan was made were left alone.
+	if missed := summary.New - created - variantCreated; missed > 0 {
+		summary.New -= missed
+		summary.Skip(skipReasonChangedMeanwhile, "", missed)
+	}
+	if missed := counts["updated"].(int) - updated; missed > 0 {
+		fromUpdated := min(missed, summary.Updated)
+		summary.Updated -= fromUpdated
+		summary.Unchanged -= missed - fromUpdated
+		summary.Skip(skipReasonChangedMeanwhile, "", missed)
+	}
+	counts["summary"] = summary
+	if counts["saved"], err = savedByReviewStatus(ctx, tx, memoryID, attemptID); err != nil {
 		return err
 	}
 	counts["created"] = created

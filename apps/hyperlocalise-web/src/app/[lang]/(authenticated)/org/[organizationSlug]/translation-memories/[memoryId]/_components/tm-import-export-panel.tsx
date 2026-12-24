@@ -55,11 +55,7 @@ import { tmImportAttemptsQueryKey } from "./tm-import-history";
 import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmImportExportPanelMessages as messages } from "./tm-import-export-panel.messages";
-import {
-  DEFAULT_TM_IMPORT_OPTIONS,
-  OptionToggle,
-  TmImportOptionsFields,
-} from "./tm-import-options";
+import { OptionToggle } from "./tm-import-options";
 import { useTmImport } from "./use-tm-import";
 
 // Exports hold approved entries only.
@@ -190,7 +186,6 @@ export function TmImportExportPanel({
   const [exportMetadata, setExportMetadata] = useState<ReadonlySet<MemoryExportMetadataField>>(
     () => new Set(DEFAULT_EXPORT_METADATA),
   );
-  const [importOptions, setImportOptions] = useState(DEFAULT_TM_IMPORT_OPTIONS);
 
   const exportSource = exportSourceLocale.trim();
   const exportTarget = exportTargetLocale.trim();
@@ -282,11 +277,6 @@ export function TmImportExportPanel({
             </DialogDescription>
           </DialogHeader>
           <Box display="grid" spacing="1.5u">
-            <TmImportOptionsFields
-              value={importOptions}
-              disabled={startImport.isPending}
-              onValueChange={setImportOptions}
-            />
             <FileDropArea
               accept={MEMORY_IMPORT_ACCEPT}
               maxSize={MEMORY_IMPORT_MAX_BYTES}
@@ -303,7 +293,7 @@ export function TmImportExportPanel({
                 />
               }
               onFiles={([file]) => {
-                if (file) startImport.mutate({ file, ...importOptions });
+                if (file) startImport.mutate({ file });
               }}
             />
           </Box>

@@ -55,6 +55,11 @@ export const translationMemoriesPageContentMessages = defineMessages({
     id: "ht4R+ZpGJt",
     description: "Toast when memory creation succeeds but the follow-up TMX or CSV import fails",
   },
+  importUploadFailed: {
+    defaultMessage: "The file could not be uploaded, so no memory was created. Try again.",
+    id: "rru3WOfFnM",
+    description: "Toast when a new memory is removed again because its file could not be uploaded",
+  },
   nameRequired: {
     defaultMessage: "Translation memory name is required.",
     id: "p+mx30+l3M",

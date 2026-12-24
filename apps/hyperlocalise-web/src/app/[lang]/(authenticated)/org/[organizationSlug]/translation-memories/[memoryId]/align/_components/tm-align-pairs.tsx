@@ -170,7 +170,7 @@ export const TmAlignPairs = observer(function TmAlignPairs({
         targetLocale: store.targetLocale,
         filename: `${name}.csv`,
       }),
-      ...options,
+      options,
     });
   };
 

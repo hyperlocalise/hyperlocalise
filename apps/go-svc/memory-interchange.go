@@ -30,6 +30,10 @@ type memoryImportPayload struct {
 	ReviewStatus *string `json:"reviewStatus"`
 	// ConflictMode is add (default: keep existing entries) or overwrite.
 	ConflictMode *string `json:"conflictMode"`
+	// LocaleMapping says where each language of the file is saved, or null to skip it.
+	LocaleMapping memoryinterchange.LocaleMapping `json:"localeMapping"`
+	// PreviewedAt is the completedAt of the preview the person confirms.
+	PreviewedAt *time.Time `json:"previewedAt"`
 }
 
 // importOptions validates the payload's review status and conflict mode.
@@ -109,7 +113,7 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 		return nil, 0, err
 	}
 	var payload memoryImportPayload
-	if err := readMemoryBody(r, []string{"format", "content", "attemptId", "dryRun", "mode", "maxUnits", "sourceFilename", "sourceByteSize", "reviewStatus", "conflictMode"}, &payload); err != nil {
+	if err := readMemoryBody(r, []string{"format", "content", "attemptId", "dryRun", "mode", "maxUnits", "sourceFilename", "sourceByteSize", "reviewStatus", "conflictMode", "localeMapping", "previewedAt"}, &payload); err != nil {
 		return nil, 0, err
 	}
 	importOptions, err := payload.importOptions()
@@ -264,7 +268,10 @@ func (api *memoryAPI) persistMemoryImportAttempt(ctx context.Context, tx pgx.Tx,
 	}
 	reported := make([]memoryinterchange.Issue, 0, len(issues))
 	for _, issue := range issues {
-		reported = append(reported, memoryinterchange.Issue(issue))
+		reported = append(reported, memoryinterchange.Issue{
+			Severity: issue.Severity, Code: issue.Code, Message: issue.Message,
+			UnitIndex: issue.UnitIndex, Tuid: issue.Tuid,
+		})
 	}
 	if err := memoryimport.RecordIssues(ctx, tx, attemptID, reported); err != nil {
 		return "", err
@@ -404,6 +411,8 @@ func (api *memoryAPI) listMemoryImportAttempts(r *http.Request, actor memoryActo
 		if scanErr != nil {
 			return nil, 0, scanErr
 		}
+		// The sample changes are for the review page; a list of up to 100 runs has no use for them.
+		attempt["counts"] = visibleAttemptCounts(attempt["counts"], m.readLocales, "sampleChanges")
 		attempts = append(attempts, attempt)
 	}
 	if err := rows.Err(); err != nil {
@@ -513,6 +522,7 @@ func (api *memoryAPI) loadMemoryImportAttempt(ctx context.Context, actor memoryA
 	if err != nil {
 		return nil, nil, err
 	}
+	attempt["counts"] = visibleAttemptCounts(attempt["counts"], m.readLocales)
 	rows, err := api.pool.Query(ctx, `select id, severity, code, message, unit_index, tuid, created_at from memory_import_attempt_diagnostics where attempt_id=$1 order by created_at, id`, attemptID)
 	if err != nil {
 		return nil, nil, err

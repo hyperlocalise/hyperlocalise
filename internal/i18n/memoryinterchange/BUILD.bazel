@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "export.go",
         "import_plan.go",
+        "import_summary.go",
         "interchange.go",
         "issues.go",
         "match_score.go",
@@ -30,6 +31,7 @@ go_test(
         "formats_test.go",
         "import_plan_equivalence_test.go",
         "import_plan_test.go",
+        "import_summary_test.go",
         "interchange_benchmark_test.go",
         "interchange_fuzz_test.go",
         "interchange_test.go",

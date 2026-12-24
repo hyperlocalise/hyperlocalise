@@ -94,10 +94,7 @@ func TestPlanImportActionsMatchesReference(t *testing.T) {
 		candidates, byExternal, bySource := randomImportScenario(rng)
 		want := referencePlanImportActions(candidates, byExternal, bySource)
 		got := PlanImportActions(candidates, byExternal, bySource)
-		// The reference predates skip reasons; only the actions are compared.
-		for i := range got {
-			got[i].SkipReason = ""
-		}
+		got = withoutReasons(got)
 		if !reflect.DeepEqual(got, want) {
 			for i := range want {
 				if i >= len(got) || !reflect.DeepEqual(got[i], want[i]) {
@@ -134,9 +131,17 @@ func TestPlanImportActionsReleasesEveryKeyOfUpdatedEntry(t *testing.T) {
 			t.Fatalf("candidate %d action = %q, want %q (plan %+v)", i, got[i].Action, want, got)
 		}
 	}
-	if !reflect.DeepEqual(got, referencePlanImportActions(candidates, byExternal, bySource)) {
+	if !reflect.DeepEqual(withoutReasons(got), referencePlanImportActions(candidates, byExternal, bySource)) {
 		t.Fatal("plan differs from reference")
 	}
+}
+
+// withoutReasons leaves only the actions: the reference predates skip reasons.
+func withoutReasons(plans []PlannedImport) []PlannedImport {
+	for i := range plans {
+		plans[i].SkipReason, plans[i].Existing = "", nil
+	}
+	return plans
 }
 
 func randomImportScenario(rng *rand.Rand) ([]Candidate, map[string]ExistingEntry, map[string]ExistingEntry) {

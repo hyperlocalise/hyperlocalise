@@ -27,8 +27,8 @@ export const tmImportExportPanelMessages = defineMessages({
   },
   importDialogDescription: {
     defaultMessage:
-      "Upload a TMX, XLIFF, XLSX, or CSV file. The import runs in the background and opens a report page with results and diagnostics.",
-    id: "q0caWAXWyC",
+      "Upload a TMX, XLIFF, XLSX, or CSV file. You choose its languages and review the changes before anything is saved.",
+    id: "ZEusGLyUAP",
     description: "Description for the translation memory file picker dialog",
   },
   importFormats: {

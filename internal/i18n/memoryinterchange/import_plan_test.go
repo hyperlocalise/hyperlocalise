@@ -179,7 +179,7 @@ func TestPlanImportActionsReportsSkippedDifferentTranslation(t *testing.T) {
 
 	planned := PlanImportActions([]Candidate{changed, same, repeated, repeatedAgain}, map[string]ExistingEntry{}, existingBySource)
 
-	wantReasons := []ImportSkipReason{IMPORT_SKIP_REASON_SOURCE_EXISTS, "", "", ""}
+	wantReasons := []ImportSkipReason{IMPORT_SKIP_REASON_SOURCE_EXISTS, SkipReasonUnchanged, "", SkipReasonRepeated}
 	for index, item := range planned {
 		if item.SkipReason != wantReasons[index] {
 			t.Fatalf("unit %d: skip reason %q, want %q", index, item.SkipReason, wantReasons[index])
