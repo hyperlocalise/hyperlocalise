@@ -74,7 +74,8 @@ import {
 
 const TEST_TIMEOUT_MS = 600_000;
 const UI_WORK = { timeout: 30_000, interval: 250 };
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 /** The scheduled job that goes on with waiting runs. */
 const RESUME_CRON = "github-repository-automation-dispatch";
 const FRENCH = "fr-FR";
@@ -103,7 +104,10 @@ async function setUp() {
 }
 
 /** The Human approval step, with the step it goes on to after each decision. */
-function approvalSteps(reviewer: { type: "user" | "team"; id: string }, deadline: Date) {
+function approvalSteps(
+  reviewer: { type: "user" | "team"; id: string },
+  time: { deadline: string } | { dueInHours: number },
+) {
   const nodes: WorkflowNode[] = [
     {
       id: "signoff",
@@ -113,7 +117,7 @@ function approvalSteps(reviewer: { type: "user" | "team"; id: string }, deadline
         reviewerId: reviewer.id,
         prompt: PROMPT,
         artifactReference: PATH,
-        deadline: deadline.toISOString(),
+        ...time,
       },
     },
     recordStep("release", { outcome: "released" }),
@@ -267,7 +271,7 @@ describe("medical device texts with two reviews and a sign-off", () => {
       });
       const signoff = approvalSteps(
         { type: "user", id: quinn.identity.workosUserId },
-        new Date(Date.now() + DAY_MS),
+        { dueInHours: 24 },
       );
       const { id: workflowId } = await start(
         page,
@@ -486,8 +490,8 @@ describe("medical device texts with two reviews and a sign-off", () => {
       const outsider = await add("Olga", "reviewer");
       const teamId = await createTeam(project.organizationId, "Regulatory affairs");
       await joinTeam(teamId, [quinn, mara]);
-      const ask = async (deadline: Date) => {
-        const { nodes, edges } = approvalSteps({ type: "team", id: teamId }, deadline);
+      const ask = async (time: Parameters<typeof approvalSteps>[1]) => {
+        const { nodes, edges } = approvalSteps({ type: "team", id: teamId }, time);
         return start(page, project, nodes, [["trigger", "signoff"], ...edges]);
       };
       const expectTaken = async (workflowId: string, count: number, taken: string) => {
@@ -498,15 +502,20 @@ describe("medical device texts with two reviews and a sign-off", () => {
           expect(statuses[step], step).toBe(step === taken ? "succeeded" : "skipped");
         }
       };
-      const late = await ask(new Date(Date.now() - 60_000));
+      const expectTwoDays = (request: Awaited<ReturnType<typeof waitForApproval>>) => {
+        const hours = (request.expiresAt.getTime() - request.createdAt.getTime()) / HOUR_MS;
+        expect(hours).toBeCloseTo(48, 1);
+      };
+      const late = await ask({ deadline: new Date(Date.now() - 60_000).toISOString() });
       await expectTaken(late.id, 1, "late");
       expect(await waitForApproval(late.id)).toMatchObject({
         status: "timed_out",
         decidedByUserId: null,
       });
 
-      const { id: workflowId, restart } = await ask(new Date(Date.now() + DAY_MS));
+      const { id: workflowId, restart } = await ask({ dueInHours: 48 });
       const first = await waitForApproval(workflowId);
+      expectTwoDays(first);
       await switchTo(page, outsider);
       expect(await decide(page, project, first.id, "rejected")).toEqual({
         status: 403,
@@ -527,6 +536,9 @@ describe("medical device texts with two reviews and a sign-off", () => {
 
       await restart();
       const second = await waitForApproval(workflowId, 2);
+      // The second run has its own two days, not what the first one left.
+      expectTwoDays(second);
+      expect(second.expiresAt.getTime()).toBeGreaterThan(first.expiresAt.getTime());
       await switchTo(page, quinn);
       await decideInInbox(page, project, second.interactionId, approvalMessages.reject);
       await expectTaken(workflowId, 2, "stop");

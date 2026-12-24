@@ -623,6 +623,27 @@ describe("VisualWorkflowConfigPanel", () => {
     );
   });
 
+  it("sets how many hours a Human Approval reviewer has", () => {
+    const onChangeConfig = vi.fn();
+
+    renderPanel(
+      <VisualWorkflowConfigPanel
+        node={humanApprovalNode()}
+        issues={[]}
+        onBack={vi.fn()}
+        onChangeConfig={onChangeConfig}
+        onChangeNodeType={vi.fn()}
+        onDeleteNode={vi.fn()}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Due in (hours)"), { target: { value: "48" } });
+
+    expect(onChangeConfig).toHaveBeenLastCalledWith(
+      expect.objectContaining({ kind: "flow.human_approval", dueInHours: 48 }),
+    );
+  });
+
   it("edits the bounded condition wait settings", async () => {
     const onChangeConfig = vi.fn();
 
