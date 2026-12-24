@@ -448,6 +448,8 @@ export type IssueNotificationType =
   | "job_opened"
   | "job_available"
   | "job_unclaimed"
+  /** Someone declined a task, and nobody is left who could do it (subject: the task). */
+  | "job_declined"
   | "job_completed"
   | "job_cancelled"
   | "job_due_soon"
@@ -480,6 +482,8 @@ export type IssueNotificationPayload = {
   /** The query a `query_answered` notification is about; its subject is the reader's task. */
   queryId?: string;
   jobKind?: string;
+  /** `job_declined`: why, in the words of the person who declined. */
+  declineReason?: string;
   dueAt?: string | null;
   targetLocale?: string | null;
   targetLocales?: string[];

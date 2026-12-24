@@ -36,6 +36,9 @@ func (s *postgresStore) claimJob(ctx context.Context, actor principal, jobID str
 		if err != nil {
 			return fmt.Errorf("claim task: %w", err)
 		}
+		if _, err := tx.Exec(ctx, taskaudience.AcceptTaskSQL, jobID, actor.UserID); err != nil {
+			return fmt.Errorf("accept claimed task: %w", err)
+		}
 		if err := insertTaskOwnerChange(ctx, tx, actor, jobID, projectID, kind, status, "user"); err != nil {
 			return err
 		}
@@ -78,6 +81,9 @@ func (s *postgresStore) releaseJob(ctx context.Context, actor principal, jobID s
 		}
 		if err != nil {
 			return fmt.Errorf("release task: %w", err)
+		}
+		if _, err := tx.Exec(ctx, taskaudience.ForgetAnswerSQL, jobID, actor.UserID); err != nil {
+			return fmt.Errorf("forget task answer: %w", err)
 		}
 		if err := insertTaskOwnerChange(ctx, tx, actor, jobID, projectID, kind, status, ""); err != nil {
 			return err

@@ -178,6 +178,8 @@ func TestValidateMessageAcceptsJobLifecycleEvents(t *testing.T) {
 		{"job_reopened", `{"jobId":"job-1","kind":"translation","projectId":"project-1","status":"waiting_for_review","taskStep":"translate","externalStringId":"key-1","targetLocale":"fr-FR"}`},
 		{"job_claimed", `{"jobId":"job-1","kind":"proofread","projectId":"project-1","taskStep":"proofread"}`},
 		{"job_released", `{"jobId":"job-1","kind":"proofread","projectId":"project-1","taskStep":"edit"}`},
+		{"job_accepted", `{"jobId":"job-1","kind":"proofread","projectId":"project-1","taskStep":"edit"}`},
+		{"job_declined", `{"jobId":"job-1","kind":"proofread","projectId":"project-1","taskStep":"edit"}`},
 	}
 	for _, tc := range cases {
 		t.Run(tc.eventType, func(t *testing.T) {

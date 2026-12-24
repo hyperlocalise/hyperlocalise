@@ -117,6 +117,8 @@ export const LATER_ACTIVITY_EVENT_TYPES = [
   "job_reopened",
   "job_claimed",
   "job_released",
+  "job_accepted",
+  "job_declined",
   "automation_created",
   "automation_deleted",
   "automation_run_started",
@@ -608,6 +610,20 @@ export type ActivityPayloadByEventType = {
     projectId?: string;
     taskStep?: ActivityTaskStep;
   };
+  /** The owner of a task said they will do it (go-svc `project-org-job-answers.go`). */
+  job_accepted: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
+  };
+  /** Someone declined a task given or offered to them. Their reason is not logged. */
+  job_declined: {
+    jobId: string;
+    kind: string;
+    projectId?: string;
+    taskStep?: ActivityTaskStep;
+  };
   automation_created: {
     automationId: string;
     name: string;
@@ -902,6 +918,8 @@ export type ActivityTargetKindByEventType = {
   job_reopened: "job";
   job_claimed: "job";
   job_released: "job";
+  job_accepted: "job";
+  job_declined: "job";
   automation_created: "automation";
   automation_deleted: "automation";
   automation_run_started: "automation";

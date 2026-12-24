@@ -213,6 +213,9 @@ func (api *projectAPI) orgJobClaimHandler(r *http.Request, actor projectActor) (
 	if len(claimed) == 0 {
 		return nil, 0, explainUnavailableTask(ctx, tx, actor, jobID)
 	}
+	if _, err := tx.Exec(ctx, taskaudience.AcceptTaskSQL, jobID, actor.userID); err != nil {
+		return nil, 0, fmt.Errorf("accept claimed task: %w", err)
+	}
 	taskStep, err := jobTaskStep(ctx, tx, jobID)
 	if err != nil {
 		return nil, 0, err
@@ -295,6 +298,9 @@ func (api *projectAPI) orgJobReleaseHandler(r *http.Request, actor projectActor)
 			return nil, 0, projectFailure(http.StatusConflict, "job_action_unavailable", "This task cannot be released")
 		}
 		return nil, 0, projectJobNotFound()
+	}
+	if _, err := tx.Exec(ctx, taskaudience.ForgetAnswerSQL, jobID, actor.userID); err != nil {
+		return nil, 0, fmt.Errorf("forget task answer: %w", err)
 	}
 	var assignmentMode string
 	var taskStep *string
@@ -465,9 +471,13 @@ func validateTaskAudienceMembers(ctx context.Context, tx pgx.Tx, organizationID 
 }
 
 // replaceTaskAudience writes a task's audience, replacing any it had, in the caller's transaction.
+// A new audience is a new offer, so it goes to people who declined the last one too.
 func replaceTaskAudience(ctx context.Context, tx pgx.Tx, organizationID, jobID string, entries []taskAudienceEntry) error {
 	if _, err := tx.Exec(ctx, `delete from job_audience_entries where job_id = $1`, jobID); err != nil {
 		return fmt.Errorf("clear task audience: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `delete from job_task_answers where job_id = $1 and answer = 'declined'`, jobID); err != nil {
+		return fmt.Errorf("clear task answers: %w", err)
 	}
 	for position, entry := range entries {
 		var userID, teamID *string

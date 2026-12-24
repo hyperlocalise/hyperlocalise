@@ -256,6 +256,33 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Inbox notification preview for the task's creator when a task given to a group is still unclaimed",
   },
+  jobDeclined: {
+    defaultMessage: "{actor} declined this task. Give it to someone else",
+    id: "B6JylSYRkD",
+    description:
+      "Inbox notification preview for the managers of a task when the person it was given to declined it and nobody is left to do it",
+  },
+  jobDeclinedWithReason: {
+    defaultMessage: "{actor} declined this task: {reason}",
+    id: "dUpqXCUzm9",
+    description:
+      "Inbox notification preview when someone declined a task and wrote why; reason is their own words",
+  },
+  jobDeclinedType: {
+    defaultMessage: "Declined task",
+    id: "l9QkxKEkAf",
+    description: "Inbox filter and badge label for notifications that someone declined a task",
+  },
+  jobFactDeclinedBy: {
+    defaultMessage: "Declined by",
+    id: "6tbtevEpWV",
+    description: "Label in the inbox task notification panel for the person who declined the task",
+  },
+  jobFactDeclineReason: {
+    defaultMessage: "Reason",
+    id: "9SXGAqSrjC",
+    description: "Label in the inbox task notification panel for why someone declined the task",
+  },
   jobAvailableType: {
     defaultMessage: "Task to claim",
     id: "ISsl4SNNMt",
