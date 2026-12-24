@@ -320,6 +320,16 @@ export class ContentEditorQueueStore {
     }
   }
 
+  setSourceApproved(segmentIds: string[]) {
+    for (const segmentId of segmentIds) {
+      const existing = this.segmentMeta.get(segmentId);
+      if (existing?.sourceReviewPending) {
+        const { sourceReviewPending: _ignored, ...rest } = existing;
+        this.segmentMeta.set(segmentId, rest);
+      }
+    }
+  }
+
   reconcileVisibleIds(visibleIds: ReadonlySet<string>) {
     // Runs on every queue page. Every row reads the ticked set, so only touch it
     // when a ticked row actually left the queue.

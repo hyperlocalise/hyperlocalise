@@ -217,6 +217,40 @@ export const Budgets: Story = {
   },
 };
 
+export const SetABudget: Story = {
+  parameters: Budgets.parameters,
+  play: async ({ canvas, canvasElement }) => {
+    await canvas.findByText("Forecast over");
+    await userEvent.click(canvas.getByRole("button", { name: "Set a budget" }));
+    const body = within(canvasElement.ownerDocument.body);
+    const project = await body.findByRole("button", { name: /^Project: Choose a project/ });
+    await waitFor(() => expect(project).toBeEnabled());
+    await userEvent.click(project);
+    await userEvent.click(await body.findByRole("option", { name: /^Web app/ }));
+    await expect(body.getByRole("textbox", { name: "Budget (USD)" })).toHaveValue("20000");
+  },
+};
+
+export const Quote: Story = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: { pathname, query: { tab: "estimate", tasks: "job_release" } },
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const create = await canvas.findByRole("button", { name: "Create quote" });
+    await waitFor(() => expect(create).toBeEnabled());
+    await userEvent.click(create);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.type(
+      await body.findByRole("textbox", { name: "Client" }),
+      "Northwind Industries Holdings (Asia Pacific) Pty Ltd",
+    );
+    await expect(body.getByRole("button", { name: "Print or save as PDF" })).toBeEnabled();
+  },
+};
+
 /** Opened by its button, or by the link in each email, which ends in `#report-emails`. */
 export const EmailSchedule: Story = {
   parameters: {

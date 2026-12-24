@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { randomUUID } from "node:crypto";
 
 import { HeadObjectCommand, S3Client, S3ServiceException } from "@aws-sdk/client-s3";
@@ -22,6 +23,7 @@ import { sampleWorkspaceSectionMessages } from "@/app/[lang]/(authenticated)/org
 import { db, schema } from "@/lib/database/client";
 import { SAMPLE_GUIDELINE_DOCUMENTS } from "@/lib/sample-workspace/sample-workspace-content";
 
+import { waitForDone } from "./done-mark";
 import { organizationPath } from "../constants";
 import { dismissUpdateAnnouncer, openPage } from "../fixtures/browser";
 import { provisionEditorFixture } from "./content-editor-fixture";
@@ -204,7 +206,7 @@ export async function loadSampleData(page: Page) {
     state: "visible",
     timeout: SAMPLE_WORK_TIMEOUT_MS,
   });
-  await waitForToast(page, uiText(sampleWorkspaceSectionMessages.loadedToast));
+  await waitForDone(page, doneMarkMessages.added);
 }
 
 /** Opens the dialog that asks whether to remove the sample data. */

@@ -125,6 +125,19 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-string-questions.tsx).
   <!-- 2026-12-24: "The ui look good but a bit like comments, we need some visual clarity", approved with "write all" -->
 
+- **Anything people look for has a color cue in front of its text: an icon, a flag, an avatar or a status color, then the word. The text always stays, because color or a picture alone leaves people guessing.**
+  Why: translators scan long lists all day. They find a color or a shape before they read, and the word confirms it.
+  Not for: prose, form labels, and columns where every row would have the same icon.
+  Example: [`Language`](apps/hyperlocalise-web/src/components/ui/language.tsx), [`PersonAvatar`](apps/hyperlocalise-web/src/components/ui/person-avatar.tsx) and [`app-icons`](apps/hyperlocalise-web/src/components/ui/app-icons.ts).
+  <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance" -->
+
+- **A language is its flag, its name and its code, in that order: "🇩🇪 German (Germany) de-DE". Use [`Language`](apps/hyperlocalise-web/src/components/ui/language.tsx), and `LanguageList` or `LanguageRoute` for several. A narrow column shows the flag and the code, with the name on hover. A language that belongs to no single country, such as Arabic, Catalan or Latin American Spanish, shows its letters on a colored tile instead of a flag, unless its code names the country.**
+  Why: the flag is found first, the name is what people say, and the code tells `fr-FR` from `fr-CA`. A guessed flag, such as Egypt's for all Arabic, is wrong for most of its readers.
+  Not for: text that has to be a string, such as an accessible name or a toast. Use `formatLocaleDisplayName` or `formatLocaleNameList` there, never the bare code.
+  Lint: `hyperlocalise/require-language-cue`.
+  Example: [`language.stories.tsx`](apps/hyperlocalise-web/src/components/ui/language.stories.tsx).
+  <!-- 2026-12-24: "Language we want flag for color cue, add tickets for disabling flag due to cultural politics later" (HL-2383, HL-2382) -->
+
 - **A feature or status has one icon, the same one everywhere. Take it from [`app-icons`](apps/hyperlocalise-web/src/components/ui/app-icons.ts): the left menu sets the icon of a feature. Lightning means automations and nothing else. An icon must not already mean something else to most people: a question mark means help, a seal means a verified account, and signal waves mean live.**
   Why: people learn an icon in the menu, then look for it on the page. A second icon for the same thing, or a second meaning for the same icon, sends them to the wrong place.
   Not for: icons people pick for themselves, such as project and column icons.
@@ -205,9 +218,25 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/failure-message-opening`.
   <!-- 2026-12-24: "any more components design languages we should consider", then "Work on all 5 separately" about the five proposed -->
 
-- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it. A toast is for a success, for Undo, and for a failure whose place on the page is gone.**
+- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it.**
   Why: a toast leaves before a translator deep in a string has looked up, and takes the reason with it.
   <!-- 2026-12-24: same request -->
+
+- **A success shows where people acted, in one or two words with a green icon, and goes after two seconds.**
+  - A switch, a setting or a field that saves itself: "Saved" beside it, with [`useDoneMark`](apps/hyperlocalise-web/src/components/ui/done-mark.tsx).
+  - A Save button: the button says "Saved" itself, at the same width, with `done` on [`Button`](apps/hyperlocalise-web/src/components/ui/button.tsx).
+  - Something added to a list: its new row says "Added" and scrolls into view. In a table or a divided list it also flashes once, with `flash` on `TableRow` or `ListItem`.
+  - Something removed: "Removed" in the place it was, with [`useRemovedRow`](apps/hyperlocalise-web/src/hooks/use-removed-row.tsx), and with Undo when it can come back. Undo has no timer: it stays until people leave or change the list.
+  - Work that goes on after the click: its own line in the list or history straight away, with a `Spinner`, which then becomes the result.
+
+  A next step, a warning or a value to copy is not a success message. Keep it on the page until it is no longer needed.
+  Why: people are looking at the control they pressed. A message in the corner makes them look away, and is gone if they don't.
+  Example: [`email-integration-row.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/email-integration-row.tsx) for a switch, and [`semrush-connection-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/semrush-connection-panel.tsx) for a list.
+  <!-- 2026-12-24: "it's anti pattern to have toast appear elsewhere rather at the action", then "Build as proposed" -->
+
+- **Use a toast only when the place is gone: Undo after its page closed, a result people need now on another page, or a shortcut that changed something out of view. Show one at a time, with a button or a link, and never make it the only place for the news.**
+  Why: when toasts are rare, the one that appears gets read.
+  <!-- 2026-12-24: "Use toast sparely" -->
 
 - **In the content editor, show everything a translator needs to decide without a click: QA results, glossary terms and definitions, TM matches, context. What they read is dark text, and what they press for every string ("Use", "Fix") looks like a button.**
   Why: translators have these panels open all day, and a hidden or faint detail costs them time on every string.
@@ -235,6 +264,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: people learn one place and one order for every list. A bar above the list would push the rows down under the pointer, just as people go for the next checkbox.
   Not for: the content editor, where selecting is a mode of its own toolbar.
   Example: the Under A List story in [`selection-bar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/selection-bar.stories.tsx).
+  Lint: `hyperlocalise/no-hand-made-selection-bar`.
   <!-- 2026-12-24: "Work on all 5 separately", about five suggestions, the fourth being one bar for selected rows; and "we almost always want to have color cue, icon/emoji with text to provide quick glance" -->
 - **Offer dates as Today, Last 7 days and Last 30 days before custom dates. Keep the period itself in the link, and turn it into a day with [`firstDayOf`](apps/hyperlocalise-web/src/lib/time-zone/date-periods.ts) only when asking the server.**
   Why: a link or a saved view with "Last 7 days" should still mean the last 7 days next week.

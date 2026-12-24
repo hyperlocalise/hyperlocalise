@@ -16,7 +16,6 @@ import { type ComponentProps, useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -24,10 +23,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  formatLocaleDisplayName,
-  formatLocaleOptionLabel,
-} from "@/lib/i18n/locale-display-names.messages";
+import { Language } from "@/components/ui/language";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
 import { issueLocalePickerMessages as messages } from "./issue-locale-picker.messages";
 
@@ -192,9 +189,7 @@ export function IssueLocalePicker({
       >
         <SelectValue placeholder={resolvedPlaceholder}>
           {trimmedValue ? (
-            <Text tagName="span" lineClamp={1} size="inherit">
-              {formatLocaleDisplayName(intl, trimmedValue)}
-            </Text>
+            <Language locale={trimmedValue} show="name" />
           ) : allowAny ? (
             intl.formatMessage(messages.anyLocale)
           ) : allowClear ? (
@@ -220,12 +215,7 @@ export function IssueLocalePicker({
         ) : null}
         {options.map((locale) => (
           <SelectItem key={locale} value={locale} label={formatLocaleOptionLabel(intl, locale)}>
-            <Text tagName="span" lineClamp={1} size="inherit">
-              {formatLocaleDisplayName(intl, locale)}
-            </Text>
-            <Text tagName="span" font="mono" tone="subtle" size="inherit">
-              {locale}
-            </Text>
+            <Language locale={locale} />
           </SelectItem>
         ))}
       </SelectContent>

@@ -13,7 +13,6 @@
 import {
   extractCrowdinLocaleReadinessEntry,
   formatLocaleLabel,
-  formatLocaleList,
   formatReadinessProgress,
   formatWordsToDo,
   getCrowdinLanguageLabel,
@@ -30,7 +29,6 @@ import {
 export {
   extractCrowdinLocaleReadinessEntry,
   formatLocaleLabel,
-  formatLocaleList,
   formatReadinessProgress,
   formatWordsToDo,
   getProviderPayloadString,

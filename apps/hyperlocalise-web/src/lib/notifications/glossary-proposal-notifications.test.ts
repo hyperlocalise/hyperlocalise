@@ -45,27 +45,30 @@ async function setup() {
     return user.id;
   }
 
-  const [glossary] = await db
-    .insert(schema.glossaries)
-    .values({ organizationId, name: "Product terms", sourceLocale: "en" })
-    .returning({ id: schema.glossaries.id });
-  const glossaryId = glossary!.id;
+  async function addGlossary(name: string) {
+    const [added] = await db
+      .insert(schema.glossaries)
+      .values({ organizationId, name, sourceLocale: "en" })
+      .returning({ id: schema.glossaries.id });
+    return added!.id;
+  }
+  const glossaryId = await addGlossary("Product terms");
   let proposals = 0;
 
   /** Proposes a new concept with its French term, as go-svc stores it: one row of the queue. */
-  async function propose(createdByUserId: string) {
+  async function propose(createdByUserId: string, toGlossaryId = glossaryId) {
     proposals += 1;
     const createdAt = new Date(Date.now() - 60_000 + proposals * 1000);
     const term = `Term ${proposals}`;
     const [concept] = await db
       .insert(schema.glossaryConcepts)
-      .values({ glossaryId, primaryTerm: term, reviewStatus: "proposed" })
+      .values({ glossaryId: toGlossaryId, primaryTerm: term, reviewStatus: "proposed" })
       .returning({ id: schema.glossaryConcepts.id });
     const terms = await db
       .insert(schema.glossaryTerms)
       .values(
         ["en", "fr"].map((locale) => ({
-          glossaryId,
+          glossaryId: toGlossaryId,
           conceptId: concept!.id,
           locale,
           term,
@@ -104,7 +107,16 @@ async function setup() {
       .set({ readAt: new Date() })
       .where(eq(schema.issueNotifications.organizationId, organizationId));
 
-  return { glossaryId, translatorId: owner.id, member, propose, approve, notifications, readAll };
+  return {
+    glossaryId,
+    addGlossary,
+    translatorId: owner.id,
+    member,
+    propose,
+    approve,
+    notifications,
+    readAll,
+  };
 }
 
 describe("runGlossaryProposalSweep", () => {
@@ -135,6 +147,35 @@ describe("runGlossaryProposalSweep", () => {
     const [settled, ...others] = await notifications();
     expect(others).toEqual([]);
     expect(settled!.readAt).not.toBeNull();
+  });
+
+  it("keeps each glossary's notification for each reviewer up to date at once", async () => {
+    const { glossaryId, addGlossary, member, propose, approve, notifications } = await setup();
+    const [first, second] = [await member("admin"), await member("localization_manager")];
+    const [names, done] = [await addGlossary("Names"), await addGlossary("Done")];
+    await propose(first, glossaryId);
+    await propose(second, glossaryId);
+    await propose(second, names);
+    const settled = await propose(second, done);
+    await runGlossaryProposalSweep();
+
+    await propose(first, glossaryId);
+    await approve(settled);
+    await runGlossaryProposalSweep();
+    const told = (await notifications()).map((row) => ({
+      about: [row.glossaryId, row.recipientUserId],
+      count: row.payload.proposalCount,
+      read: row.readAt !== null,
+    }));
+    expect(told).toHaveLength(4);
+    expect(told).toEqual(
+      expect.arrayContaining([
+        { about: [glossaryId, first], count: 3, read: false },
+        { about: [glossaryId, second], count: 3, read: false },
+        { about: [names, first], count: 1, read: false },
+        { about: [done, first], count: 1, read: true },
+      ]),
+    );
   });
 
   it("tells a reviewer who read it again only when someone proposes more", async () => {

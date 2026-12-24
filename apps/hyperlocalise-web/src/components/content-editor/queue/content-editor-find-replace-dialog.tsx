@@ -42,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Language } from "@/components/ui/language";
 import type {
   CatReplaceFindIn,
   CatReplaceMatch,
@@ -71,6 +72,7 @@ const SKIP_LABELS: Record<CatReplaceSkipReason, MessageDescriptor> = {
   hidden: messages.skipReasonHidden,
   approved: messages.skipReasonApproved,
   qa: messages.skipReasonQa,
+  sourceReview: messages.skipReasonSourceReview,
 };
 
 const FIND_IN_OPTIONS: readonly CatReplaceFindIn[] = ["target", "source"];
@@ -254,7 +256,10 @@ export function ContentEditorFindReplaceDialog({
             <FormattedMessage {...messages.title} />
           </DialogTitle>
           <DialogDescription>
-            <FormattedMessage {...messages.description} values={{ locale }} />
+            <FormattedMessage
+              {...messages.description}
+              values={{ locale: <Language locale={locale} show="code" /> }}
+            />
           </DialogDescription>
         </DialogHeader>
 

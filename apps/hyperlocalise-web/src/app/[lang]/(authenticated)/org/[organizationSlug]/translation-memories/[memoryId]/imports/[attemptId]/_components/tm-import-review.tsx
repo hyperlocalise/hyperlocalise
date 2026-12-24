@@ -16,8 +16,8 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DownloadSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -68,6 +68,7 @@ export function TmImportReview({
   downloading,
   onDownloadReport,
   onChanged,
+  failure,
 }: {
   organizationSlug: string;
   memoryId: string;
@@ -78,15 +79,23 @@ export function TmImportReview({
   onDownloadReport: () => void;
   /** Reads the attempt again. */
   onChanged: () => Promise<unknown>;
+  /** Holds what failed on this step, the report download included. */
+  failure: FailureNoticeState;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const chosenMapping = readMemoryImportLocaleMapping(attempt.options);
   const [mappingAgain, setMappingAgain] = useState(false);
-  const cancel = useTmImportCancel({ organizationSlug, memoryId, attemptId: attempt.id });
+  const cancel = useTmImportCancel({
+    organizationSlug,
+    memoryId,
+    attemptId: attempt.id,
+    failure,
+  });
 
   const preview = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (choices: TmImportChoices) => {
       try {
         return await client.memory.entries.queueImport(organizationSlug, memoryId, {
@@ -104,9 +113,10 @@ export function TmImportReview({
       setMappingAgain(false);
       await onChanged();
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.previewFailed), error),
   });
   const confirm = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         return await client.memory.entries.queueImport(organizationSlug, memoryId, {
@@ -125,7 +135,8 @@ export function TmImportReview({
         );
       }
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) =>
+      failure.show(intl.formatMessage(tmImportAttemptDetailMessages.importEntriesFailed), error),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ["translation-memories", organizationSlug] });
       return onChanged();
@@ -145,6 +156,7 @@ export function TmImportReview({
         cancelling={cancel.isPending || cancel.isSuccess}
         onPreview={(choices) => preview.mutate(choices)}
         onCancel={() => cancel.mutate()}
+        failure={failure.notice}
       />
     );
   }
@@ -172,6 +184,7 @@ export function TmImportReview({
       </Section>
       <TmImportSkippedReasons summary={summary} />
       <TmImportSampleChanges samples={review.sampleChanges} />
+      {failure.notice}
       <Row spacing="1u" wrap="wrap" constrainChildren={false} alignY="center">
         <Button
           type="button"
@@ -186,7 +199,10 @@ export function TmImportReview({
             type="button"
             variant="outline"
             disabled={busy}
-            onClick={() => setMappingAgain(true)}
+            onClick={() => {
+              failure.clear();
+              setMappingAgain(true);
+            }}
           >
             <FormattedMessage {...messages.back} />
           </Button>

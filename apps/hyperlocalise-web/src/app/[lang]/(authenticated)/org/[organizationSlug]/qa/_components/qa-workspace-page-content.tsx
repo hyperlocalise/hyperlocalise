@@ -12,13 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { QaIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 import { LoadError } from "@/components/ui/load-error";
 import {
   QaExportMenu,
@@ -106,6 +106,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   canSendToIssueTracker: boolean;
 }) {
   const intl = useIntl();
+  const exportFailure = useFailureNotice();
   const { client } = useGoSvcClient();
   const api = useMemo(() => createWorkspaceQaReportClient(client), [client]);
   const pageStore = useQaWorkspaceUiStore();
@@ -205,7 +206,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           : new Blob([buildWorkspaceQaCsv(input)], { type: QA_EXPORT_CSV_CONTENT_TYPE });
       triggerQaExportDownload(blob, workspaceQaFilename({ organizationSlug, exportedAt, format }));
     },
-    onError: () => toast.error(intl.formatMessage(messages.findingsExportFailed)),
+    onError: () => exportFailure.show(intl.formatMessage(messages.findingsExportFailed)),
   });
   // Without one, an empty findings list means nothing was checked, not that nothing is wrong.
   const hasCompletedScan = reports.some((row) => Boolean(row.lastSuccessfulAt));
@@ -258,6 +259,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           ) : undefined
         }
       />
+      {exportFailure.notice}
       {reportsQuery.isError ? (
         <LoadError
           size="compact"

@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CheckIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { LoadError } from "@/components/ui/load-error";
 import { Box } from "@/components/ui/layout/box";
@@ -31,7 +32,7 @@ import {
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import type {
   ApprovedTranslationsOnSourceChange,
   ProjectDeliveryRequirement,
@@ -49,6 +50,8 @@ type ContentEditorBehavior = {
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
   deliveryRequirement?: ProjectDeliveryRequirement;
   sourceTextEditable: boolean;
+  /** Older go-svc builds leave it out; treat that as off. */
+  sourceReviewRequired?: boolean;
   canManage: boolean;
 };
 
@@ -56,7 +59,8 @@ type BehaviorChange =
   | { automaticallyGroupIdenticalStrings: boolean }
   | { approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange }
   | { deliveryRequirement: ProjectDeliveryRequirement }
-  | { sourceTextEditable: boolean };
+  | { sourceTextEditable: boolean }
+  | { sourceReviewRequired: boolean };
 /** `keyof` on a union gives only shared keys, so take them from each member. */
 type BehaviorSetting = BehaviorChange extends infer Change
   ? Change extends unknown
@@ -103,6 +107,7 @@ export function ProjectContentEditorBehaviorSettings({
       }
     },
   });
+  const done = useDoneMark();
   const previewMutation = useMutation({
     onMutate: failure.clear,
     mutationFn: async () => {
@@ -148,10 +153,10 @@ export function ProjectContentEditorBehaviorSettings({
         );
       }
     },
-    onSuccess: (contentEditorBehavior) => {
+    onSuccess: (contentEditorBehavior, change) => {
       queryClient.setQueryData(queryKey, contentEditorBehavior);
       setConfirmation(null);
-      toast.success(intl.formatMessage(projectContentEditorBehaviorMessages.saved));
+      done.show(intl.formatMessage(doneMarkMessages.saved), Object.keys(change)[0]);
     },
     onError: (error, change) => {
       // The question is still open and shows the failure itself.
@@ -278,9 +283,11 @@ export function ProjectContentEditorBehaviorSettings({
         padding="2u"
       >
         <Box minWidth="0">
-          <label htmlFor="automatic-identical-string-grouping" className="text-sm font-medium">
-            <FormattedMessage {...projectContentEditorBehaviorMessages.settingLabel} />
-          </label>
+          <SettingLabel done={done.markAt("automaticallyGroupIdenticalStrings")}>
+            <label htmlFor="automatic-identical-string-grouping" className="text-sm font-medium">
+              <FormattedMessage {...projectContentEditorBehaviorMessages.settingLabel} />
+            </label>
+          </SettingLabel>
           <Box paddingTop="0.5u">
             <TypographyP maxWidth="42rem" size="small" tone="subtle">
               <FormattedMessage {...projectContentEditorBehaviorMessages.settingDescription} />
@@ -311,9 +318,11 @@ export function ProjectContentEditorBehaviorSettings({
         padding="2u"
       >
         <Box minWidth="0">
-          <label htmlFor="approved-translations-on-source-change" className="text-sm font-medium">
-            <FormattedMessage {...projectContentEditorBehaviorMessages.sourceChangeLabel} />
-          </label>
+          <SettingLabel done={done.markAt("approvedTranslationsOnSourceChange")}>
+            <label htmlFor="approved-translations-on-source-change" className="text-sm font-medium">
+              <FormattedMessage {...projectContentEditorBehaviorMessages.sourceChangeLabel} />
+            </label>
+          </SettingLabel>
           <Box paddingTop="0.5u">
             <TypographyP maxWidth="42rem" size="small" tone="subtle">
               <FormattedMessage {...projectContentEditorBehaviorMessages.sourceChangeDescription} />
@@ -361,9 +370,11 @@ export function ProjectContentEditorBehaviorSettings({
         padding="2u"
       >
         <Box minWidth="0">
-          <label htmlFor="delivery-requirement" className="text-sm font-medium">
-            <FormattedMessage {...projectContentEditorBehaviorMessages.deliveryLabel} />
-          </label>
+          <SettingLabel done={done.markAt("deliveryRequirement")}>
+            <label htmlFor="delivery-requirement" className="text-sm font-medium">
+              <FormattedMessage {...projectContentEditorBehaviorMessages.deliveryLabel} />
+            </label>
+          </SettingLabel>
           <Box paddingTop="0.5u">
             <TypographyP maxWidth="42rem" size="small" tone="subtle">
               <FormattedMessage {...projectContentEditorBehaviorMessages.deliveryDescription} />
@@ -420,9 +431,49 @@ export function ProjectContentEditorBehaviorSettings({
         padding="2u"
       >
         <Box minWidth="0">
-          <label htmlFor="source-text-editable" className="text-sm font-medium">
-            <FormattedMessage {...projectContentEditorBehaviorMessages.sourceTextEditableLabel} />
-          </label>
+          <SettingLabel done={done.markAt("sourceReviewRequired")}>
+            <label htmlFor="source-review-required" className="text-sm font-medium">
+              <FormattedMessage
+                {...projectContentEditorBehaviorMessages.sourceReviewRequiredLabel}
+              />
+            </label>
+          </SettingLabel>
+          <Box paddingTop="0.5u">
+            <TypographyP maxWidth="42rem" size="small" tone="subtle">
+              <FormattedMessage
+                {...projectContentEditorBehaviorMessages.sourceReviewRequiredDescription}
+              />
+            </TypographyP>
+          </Box>
+          {renderFailure("sourceReviewRequired")}
+        </Box>
+        {behaviorQuery.isLoading ? (
+          <Spinner />
+        ) : (
+          <Switch
+            id="source-review-required"
+            checked={behavior?.sourceReviewRequired ?? false}
+            disabled={!canManage || pending || behaviorQuery.isError}
+            onCheckedChange={(checked) => updateMutation.mutate({ sourceReviewRequired: checked })}
+          />
+        )}
+      </Box>
+      <Box
+        display="flex"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="3u"
+        borderRadius="standard"
+        border="standard"
+        background="canvas"
+        padding="2u"
+      >
+        <Box minWidth="0">
+          <SettingLabel done={done.markAt("sourceTextEditable")}>
+            <label htmlFor="source-text-editable" className="text-sm font-medium">
+              <FormattedMessage {...projectContentEditorBehaviorMessages.sourceTextEditableLabel} />
+            </label>
+          </SettingLabel>
           <Box paddingTop="0.5u">
             <TypographyP maxWidth="42rem" size="small" tone="subtle">
               <FormattedMessage
@@ -478,5 +529,14 @@ export function ProjectContentEditorBehaviorSettings({
         onConfirm={confirmChange}
       />
     </Box>
+  );
+}
+
+/** A setting's name, with "Saved" after its last word just after a change. */
+function SettingLabel({ done, children }: { done: ReactNode; children: ReactNode }) {
+  return (
+    <Text tagName="div" size="small">
+      {children} {done}
+    </Text>
   );
 }

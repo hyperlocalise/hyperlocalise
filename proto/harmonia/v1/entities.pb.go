@@ -616,9 +616,11 @@ type Key struct {
 	// Not a string to translate: the file no longer has it, or it only marks a callout block. It is
 	// here because it can come back with its translation, so lists and counts leave it out. A string
 	// someone hid by hand is hidden, not unlisted.
-	Unlisted      bool `protobuf:"varint,20,opt,name=unlisted,proto3" json:"unlisted,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Unlisted bool `protobuf:"varint,20,opt,name=unlisted,proto3" json:"unlisted,omitempty"`
+	// The string waits for its source text to be approved and takes no translation until then.
+	SourceReviewPending bool `protobuf:"varint,21,opt,name=source_review_pending,json=sourceReviewPending,proto3" json:"source_review_pending,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Key) Reset() {
@@ -787,6 +789,13 @@ func (x *Key) GetUnusedPluralForm() bool {
 func (x *Key) GetUnlisted() bool {
 	if x != nil {
 		return x.Unlisted
+	}
+	return false
+}
+
+func (x *Key) GetSourceReviewPending() bool {
+	if x != nil {
+		return x.SourceReviewPending
 	}
 	return false
 }
@@ -1847,7 +1856,7 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12'\n" +
-	"\x0fsource_outdated\x18\v \x01(\bR\x0esourceOutdated\"\xbb\x05\n" +
+	"\x0fsource_outdated\x18\v \x01(\bR\x0esourceOutdated\"\xef\x05\n" +
 	"\x03Key\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -1875,7 +1884,8 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"inlineTags\x12'\n" +
 	"\x0fplural_category\x18\x12 \x01(\tR\x0epluralCategory\x12,\n" +
 	"\x12unused_plural_form\x18\x13 \x01(\bR\x10unusedPluralForm\x12\x1a\n" +
-	"\bunlisted\x18\x14 \x01(\bR\bunlisted\x1a=\n" +
+	"\bunlisted\x18\x14 \x01(\bR\bunlisted\x122\n" +
+	"\x15source_review_pending\x18\x15 \x01(\bR\x13sourceReviewPending\x1a=\n" +
 	"\x0fInlineTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xa1\x05\n" +

@@ -39,6 +39,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -72,6 +73,7 @@ import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
 import type { TeamProjectGrant } from "@/lib/go-svc/go-svc-project-grant-api";
 import { List, ListItem } from "@/components/ui/list";
+import { LanguageList } from "@/components/ui/language";
 
 import type { OrganizationMemberDirectoryEntry, TeamDetail, TeamMemberRow } from "./teams-api";
 import { createTeamFormFromSummary } from "./team-form";
@@ -286,9 +288,16 @@ function ChangeTeamMemberRoleDialog({
   );
 }
 
+/** Where a `DoneMark` shows in the list: beside a member's name, or beside their role. */
+export function teamMemberPlace(workosUserId: string, part: "name" | "role" = "name") {
+  return `${part}:${workosUserId}`;
+}
+
 export function TeamDetailPageView({
   organizationSlug,
   team,
+  done,
+  removedMarkAt,
   canManageTeams,
   currentUserWorkosId,
   memberDirectory,
@@ -319,6 +328,10 @@ export function TeamDetailPageView({
 }: {
   organizationSlug: string;
   team: TeamDetail | undefined;
+  /** What just worked: "team", "ai", or a `teamMemberPlace`. */
+  done?: DoneMarkState;
+  /** The `markAt` of `useRemovedRow`, by WorkOS user id. */
+  removedMarkAt?: (workosUserId: string) => ReactNode;
   /** Projects shared with this team beyond the ones it owns (project access grants). */
   sharedProjects?: TeamProjectGrant[];
   /** AI is off for the whole workspace, which wins over the team's own switch. */
@@ -372,6 +385,7 @@ export function TeamDetailPageView({
           link: <OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />,
         }}
         title={team?.name ?? intl.formatMessage(teamDetailPageViewMessages.pageTitleFallback)}
+        badge={done?.markAt("team")}
         actions={
           pageState.canManageTeams && team ? (
             <Button
@@ -467,6 +481,7 @@ export function TeamDetailPageView({
             <TableBody>
               {pageState.members.map((member) => {
                 const isCurrentUser = member.workosUserId === currentUserWorkosId;
+                const removedMark = removedMarkAt?.(member.workosUserId);
                 const canUpdateRole = canUpdateTeamMemberRole({
                   member,
                   members: pageState.members,
@@ -481,7 +496,10 @@ export function TeamDetailPageView({
                 });
 
                 return (
-                  <TableRow key={member.workosUserId}>
+                  <TableRow
+                    key={member.workosUserId}
+                    flash={Boolean(done?.markAt(teamMemberPlace(member.workosUserId)))}
+                  >
                     <TableRowHeader>
                       <Row spacing="1.5u" alignY="center">
                         <Avatar aria-hidden>
@@ -489,54 +507,72 @@ export function TeamDetailPageView({
                             {identityInitials(member.email)}
                           </AvatarFallback>
                         </Avatar>
-                        <Text
-                          tagName="p"
-                          size="small"
-                          minWidth="0"
-                          lineClamp={1}
-                          weight="medium"
-                          tone="content"
+                        <Row
+                          spacing="1u"
+                          spacingY="0.5u"
+                          alignY="center"
+                          wrap="wrap"
+                          constrainChildren={false}
                         >
-                          {member.email}
-                          {isCurrentUser ? (
-                            <>
-                              {" · "}
-                              <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
-                            </>
-                          ) : null}
-                        </Text>
+                          <Text
+                            tagName="p"
+                            size="small"
+                            minWidth="0"
+                            lineClamp={1}
+                            weight="medium"
+                            tone="content"
+                          >
+                            {member.email}
+                            {isCurrentUser ? (
+                              <>
+                                {" · "}
+                                <FormattedMessage {...teamDetailPageViewMessages.youBadge} />
+                              </>
+                            ) : null}
+                          </Text>
+                          {removedMark ?? done?.markAt(teamMemberPlace(member.workosUserId))}
+                        </Row>
                       </Row>
                     </TableRowHeader>
 
                     <TableCell
                       label={<FormattedMessage {...teamDetailPageViewMessages.columnRole} />}
                     >
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Text
-                              tagName="span"
-                              display="block"
-                              lineClamp={1}
-                              size="small"
-                              tone="content"
-                            >
-                              {getTeamRoleLabel(member.role, intl)}
-                            </Text>
-                          }
-                        />
-                        <TooltipContent side="bottom" align="start">
-                          {getTeamRoleDescription(member.role, intl, team?.isVendor === true)}
-                        </TooltipContent>
-                      </Tooltip>
+                      <Row
+                        spacing="1u"
+                        spacingY="0.5u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                      >
+                        <Tooltip>
+                          <TooltipTrigger
+                            render={
+                              <Text
+                                tagName="span"
+                                display="block"
+                                lineClamp={1}
+                                size="small"
+                                tone="content"
+                              >
+                                {getTeamRoleLabel(member.role, intl)}
+                              </Text>
+                            }
+                          />
+                          <TooltipContent side="bottom" align="start">
+                            {getTeamRoleDescription(member.role, intl, team?.isVendor === true)}
+                          </TooltipContent>
+                        </Tooltip>
+                        {done?.markAt(teamMemberPlace(member.workosUserId, "role"))}
+                      </Row>
                     </TableCell>
 
                     {pageState.canManageMembers ? (
                       <TableCell align="end">
                         <MemberRowActions
                           member={member}
-                          canUpdateRole={canUpdateRole}
-                          canRemove={canRemove}
+                          canUpdateRole={canUpdateRole && !removedMark}
+                          canRemove={canRemove && !removedMark}
                           isBusy={isRemovingMember || isUpdatingMemberRole}
                           onChangeRole={onEditingMemberChange}
                           onRemoveMember={onRemovingMemberChange}
@@ -575,9 +611,12 @@ export function TeamDetailPageView({
                     {shared.projectName}
                   </OrgNavLink>
                   <Text tagName="span" size="small" tone="subtle">
-                    {shared.locales.length === 0
-                      ? intl.formatMessage(teamDetailPageViewMessages.sharedProjectsAllLanguages)
-                      : shared.locales.join(", ")}
+                    <LanguageList
+                      locales={shared.locales}
+                      empty={intl.formatMessage(
+                        teamDetailPageViewMessages.sharedProjectsAllLanguages,
+                      )}
+                    />
                   </Text>
                 </Row>
               </ListItem>
@@ -595,6 +634,7 @@ export function TeamDetailPageView({
             offAbove={workspaceAiDisabled ? "workspace" : null}
             canChange={pageState.canManageTeams}
             isSaving={isSavingAiSwitch}
+            done={done?.markAt("ai")}
             failure={aiSwitchFailure}
             onChange={onAiDisabledChange}
           />

@@ -18,6 +18,7 @@ import { useIntl } from "react-intl";
 import {
   useIssueTrackerMenu,
   type IssueTrackerMenuCopy,
+  type IssueTrackerMenuFailure,
 } from "@/components/issue-tracker/use-issue-tracker-menu";
 import {
   DropdownMenu,
@@ -36,13 +37,14 @@ import { linearTeamMenuMessages as messages } from "./linear-team-menu.messages"
 
 /**
  * Lists the person's Linear teams, or offers to connect Linear, and sends something to the team
- * they pick. `onSend` tells the person when it worked; the menu tells them when it did not.
+ * they pick. `onSend` tells the person when it worked; `failure` shows when it did not.
  */
 export function LinearTeamMenu({
   organizationSlug,
   copy,
   notice,
   trigger,
+  failure,
   onSend,
 }: {
   organizationSlug: string;
@@ -50,6 +52,8 @@ export function LinearTeamMenu({
   /** Shown instead of the teams when nothing can be sent. */
   notice?: string;
   trigger: (state: { sending: boolean }) => ReactElement;
+  /** The `useFailureNotice` of the place the menu is in, which shows its `notice`. */
+  failure: IssueTrackerMenuFailure;
   onSend: (team: LinearTeamOption) => Promise<void>;
 }) {
   const intl = useIntl();
@@ -62,6 +66,7 @@ export function LinearTeamMenu({
     messages,
     copy,
     onSend,
+    failure,
   });
 
   return (

@@ -33,7 +33,6 @@ const mocks = vi.hoisted(() => ({
   test: vi.fn(),
   replace: vi.fn(),
   search: "",
-  toastSuccess: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -54,8 +53,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace }),
   useSearchParams: () => new URLSearchParams(mocks.search),
 }));
-
-vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess, error: vi.fn() } }));
 
 function renderPage({ canManage = true, open = false } = {}) {
   if (open) {
@@ -319,7 +316,9 @@ describe("CdnDestinationsPageContent", () => {
     await waitFor(() =>
       expect(mocks.remove).toHaveBeenCalledWith("acme", cdnDestinationsFixture[0]!.id),
     );
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Destination removed."));
+    await waitFor(() =>
+      expect(document.querySelector("[data-ui-sdk-announcer]")).toHaveTextContent("Removed"),
+    );
   });
 
   it("lets a destination go when only revoked distributions reference it", async () => {

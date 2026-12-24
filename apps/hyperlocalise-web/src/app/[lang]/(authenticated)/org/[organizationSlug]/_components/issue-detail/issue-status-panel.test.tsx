@@ -30,7 +30,7 @@ const devTools = vi.hoisted(() => ({
   listJiraProjects: vi.fn(),
   createJiraQueryIssue: vi.fn(),
 }));
-const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toasts = vi.hoisted(() => ({ success: vi.fn() }));
 vi.mock("sonner", () => ({ toast: toasts }));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { devTools }, loading: false }),
@@ -284,9 +284,7 @@ describe("a query's Linear issue", () => {
     renderPanel({ status: "open", canSendToIssueTracker: true });
     await userEvent.click(sendButton()!);
     await userEvent.click(await screen.findByText("Engineering"));
-    await waitFor(() =>
-      expect(toasts.error).toHaveBeenCalledWith("Couldn't create the Linear issue."),
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't create the Linear issue");
   });
 });
 

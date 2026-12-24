@@ -12,14 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { announce } from "@ui-sdk/core";
 import { FormattedMessage, type IntlShape, type MessageDescriptor, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -417,6 +419,7 @@ export function ProjectContentSyncPanel({
     }
   }, [active, canManage, refetchConnections, refetchSync]);
 
+  const done = useDoneMark();
   const saveFailure = useFailureNotice();
   const syncNowFailure = useFailureNotice();
   const saveMutation = useMutation({
@@ -456,7 +459,7 @@ export function ProjectContentSyncPanel({
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey });
       setEdits(null);
-      toast.success(intl.formatMessage(messages.saved));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => saveFailure.show(intl.formatMessage(messages.saveError), error),
   });
@@ -471,7 +474,7 @@ export function ProjectContentSyncPanel({
         );
       }
     },
-    onSuccess: () => toast.success(intl.formatMessage(messages.syncStarted)),
+    onSuccess: () => announce(intl.formatMessage(messages.syncStarted)),
     onError: (error) => syncNowFailure.show(intl.formatMessage(messages.syncStartError), error),
     // The repositories haven't changed, so the GitLab project list isn't asked for again.
     onSettled: () => queryClient.invalidateQueries({ queryKey, exact: true }),
@@ -493,7 +496,7 @@ export function ProjectContentSyncPanel({
       setConfirmRemove(false);
       setEdits(null);
       await queryClient.invalidateQueries({ queryKey, exact: true });
-      toast.success(intl.formatMessage(messages.removed));
+      done.show(intl.formatMessage(doneMarkMessages.removed), "remove");
     },
   });
 
@@ -705,6 +708,8 @@ export function ProjectContentSyncPanel({
                   <ArrowsClockwiseIcon className="size-4" data-icon="inline-start" />
                   <FormattedMessage {...messages.syncNow} />
                 </Button>
+              ) : showNoRepositories ? (
+                done.markAt("remove")
               ) : null
             }
           />
@@ -1105,12 +1110,13 @@ export function ProjectContentSyncPanel({
                       <FormattedMessage {...messages.remove} />
                     </Button>
                   ) : (
-                    <Text tagName="span" size="inherit" />
+                    (done.markAt("remove") ?? <Text tagName="span" size="inherit" />)
                   )}
                   <Button
                     type="submit"
                     size="sm"
                     pending={saveMutation.isPending}
+                    done={done.labelAt("save")}
                     pendingLabel={<FormattedMessage {...messages.saving} />}
                     disabled={!dirty || !complete || busy}
                   >

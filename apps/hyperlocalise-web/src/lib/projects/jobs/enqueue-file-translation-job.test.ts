@@ -95,6 +95,12 @@ vi.mock("@/lib/billing/usage-control", () => ({
   usageFeatureIds: { translationJobs: "translation_jobs" },
 }));
 
+// source-review.test.ts runs it against the database.
+vi.mock("@/lib/projects/source-review/source-review", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isFileAwaitingSourceReview: async () => false,
+}));
+
 vi.mock("@/lib/database/client", () => {
   const createSelectBuilder = () => {
     const builder = {

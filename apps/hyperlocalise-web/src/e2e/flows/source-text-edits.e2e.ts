@@ -14,9 +14,11 @@ import { and, desc, eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -152,10 +154,7 @@ async function openBehaviorSettings(page: Page, project: NativeProjectFixture) {
 }
 
 async function waitForSavedBehavior(page: Page) {
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(behaviorMessages.saved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Turns "Allow source text editing" on or off in project settings. Turning it off asks first. */

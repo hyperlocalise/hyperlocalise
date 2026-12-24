@@ -16,6 +16,7 @@ import { and, eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { githubIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-integration-row.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
 import { repositoryAutomationSettingsActionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/repository-automation-settings-action.messages";
@@ -23,10 +24,10 @@ import { repositoryAutomationSettingsPanelMessages } from "@/app/[lang]/(authent
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl } from "../constants";
-import { toast } from "./bilingual-files";
+import { waitForDone } from "./done-mark";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { openIntegrations } from "./pipes-fixture";
-import { uiPattern, uiText } from "./ui-text";
+import { uiText } from "./ui-text";
 
 /** docker/github-mock-e2e/server.mjs, published on the host: GitHub itself, and the test controls. */
 const GITHUB_MOCK_URL = process.env.E2E_GITHUB_MOCK_URL ?? "http://localhost:4140";
@@ -124,10 +125,7 @@ export async function connectGithub(
   try {
     await openIntegrations(page, identity);
     await githubRow(page).connect.click({ timeout: UI_TIMEOUT });
-    await toast(page, uiPattern(githubIntegrationRowMessages.connectedToast)).waitFor({
-      state: "visible",
-      timeout: UI_TIMEOUT,
-    });
+    await waitForDone(page, doneMarkMessages.connected);
   } finally {
     await page.unroute(isInstallPage);
   }
@@ -149,10 +147,7 @@ export async function enableGithubRepository(page: Page, repository: GithubRepos
       exact: true,
     })
     .click();
-  await toast(
-    page,
-    uiPattern(githubIntegrationRowMessages.enabledRepositoriesUpdatedToast),
-  ).waitFor({ state: "visible", timeout: UI_TIMEOUT });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Opens a repository's sync settings from GitHub's row on the Integrations page. */
@@ -187,10 +182,7 @@ async function saveGithubPushTrigger(page: Page, settings: Locator, branches: st
       .click();
   }
   await settings.getByRole("button", { name: uiText(messages.saveSettings), exact: true }).click();
-  await toast(page, uiPattern(messages.saveSuccessToast)).waitFor({
-    state: "visible",
-    timeout: UI_TIMEOUT,
-  });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /**

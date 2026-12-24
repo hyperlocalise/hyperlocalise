@@ -25,6 +25,9 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
@@ -61,6 +64,9 @@ type DialogState =
   | { mode: "edit" | "view"; template: JobTemplateRecord; conflict?: boolean }
   | null;
 
+const NO_TEMPLATES: JobTemplateRecord[] = [];
+const templateKey = (template: JobTemplateRecord) => template.id;
+
 export function JobTemplatesPageContent({
   organizationSlug,
   canManage,
@@ -75,6 +81,8 @@ export function JobTemplatesPageContent({
   const showArchivedId = useId();
   const [showArchived, setShowArchived] = useState(false);
   const [dialog, setDialog] = useState<DialogState>(null);
+
+  const done = useDoneMark();
 
   const templatesQuery = useQuery({
     queryKey: jobTemplatesQueryKey(organizationSlug, { archived: showArchived }),
@@ -92,6 +100,8 @@ export function JobTemplatesPageContent({
 
   const assigneeOptionsQuery = useJobTemplateAssigneeOptions(organizationSlug, dialog !== null);
   const assigneeOptions = assigneeOptionsQuery.data ?? { people: [], teams: [] };
+
+  const removed = useRemovedRow(templatesQuery.data ?? NO_TEMPLATES, templateKey);
 
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: allJobTemplatesQueryKey(organizationSlug) });
@@ -120,10 +130,13 @@ export function JobTemplatesPageContent({
         : await client.jobTemplate.create(organizationSlug, body);
       return saved.jobTemplate;
     },
-    onSuccess: () => {
-      void invalidate();
+    onSuccess: async (saved, { template }) => {
       setDialog(null);
-      toast.success(intl.formatMessage(messages.saved));
+      await invalidate();
+      done.show(
+        intl.formatMessage(template ? doneMarkMessages.saved : doneMarkMessages.added),
+        saved.id,
+      );
     },
     onError: async (error, { template }) => {
       const code = error instanceof GoSvcClientError ? error.code : null;
@@ -167,9 +180,20 @@ export function JobTemplatesPageContent({
       }
       return archived;
     },
-    onSuccess: (archived) => {
-      void invalidate();
-      toast.success(intl.formatMessage(archived ? messages.archived : messages.restored));
+    onSuccess: async (archived, { template }) => {
+      if (archived) {
+        // It stays in its place with Undo, also when the list hides archived templates.
+        removed.remove(
+          { ...template, archivedAt: new Date().toISOString() },
+          intl.formatMessage(doneMarkMessages.archived),
+          { canUndo: true },
+        );
+        await invalidate();
+        return;
+      }
+      await invalidate();
+      removed.clear();
+      done.show(intl.formatMessage(doneMarkMessages.restored), template.id);
     },
     onError: (error, { archived }) =>
       archiveFailure.show(
@@ -185,7 +209,7 @@ export function JobTemplatesPageContent({
         : createJobTemplatePreset("blank"),
     [dialog],
   );
-  const templates = templatesQuery.data ?? [];
+  const templates = removed.rows;
 
   return (
     <SettingsPageBody data-testid="page-job-templates">
@@ -199,7 +223,10 @@ export function JobTemplatesPageContent({
               <Switch
                 id={showArchivedId}
                 checked={showArchived}
-                onCheckedChange={(checked) => setShowArchived(checked)}
+                onCheckedChange={(checked) => {
+                  removed.clear();
+                  setShowArchived(checked);
+                }}
               />
               <Label htmlFor={showArchivedId} weight="regular">
                 <FormattedMessage {...messages.showArchived} />
@@ -237,6 +264,7 @@ export function JobTemplatesPageContent({
         <List spacing="1.5u">
           {templates.map((template) => {
             const isArchived = Boolean(template.archivedAt);
+            const archivedMark = removed.markAt(template.id);
             return (
               <ListItem key={template.id}>
                 <Box borderRadius="panel" border="standard" padding="2u">
@@ -259,7 +287,8 @@ export function JobTemplatesPageContent({
                         <Text lineClamp={1} weight="medium" size="inherit">
                           {template.name}
                         </Text>
-                        {isArchived ? (
+                        {archivedMark ?? done.markAt(template.id)}
+                        {isArchived && !archivedMark ? (
                           <Badge variant="outline">
                             <FormattedMessage {...messages.archivedBadge} />
                           </Badge>
@@ -347,7 +376,11 @@ export function JobTemplatesPageContent({
                             <ArchiveIcon data-icon="inline-start" />
                           )}
                           <FormattedMessage
-                            {...(isArchived ? messages.restore : messages.archive)}
+                            {...(archivedMark
+                              ? doneMarkMessages.undo
+                              : isArchived
+                                ? messages.restore
+                                : messages.archive)}
                           />
                         </Button>
                       ) : null}

@@ -26,13 +26,6 @@ const mocks = vi.hoisted(() => ({
   checkGet: vi.fn(),
   defaultPost: vi.fn(),
   egressOrg: vi.fn(),
-  toastSuccess: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: {
-    success: (...args: unknown[]) => mocks.toastSuccess(...args),
-  },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -169,11 +162,12 @@ describe("GitLabServerConnectionPanel", () => {
       target: { value: "https://git.acme.example" },
     });
     expect(save).toHaveProperty("disabled", false);
+    listing([webConnection]);
     fireEvent.click(save);
 
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("GitLab connection saved."),
-    );
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Added"),
+    ).toBeInTheDocument();
     expect(mocks.connectionsPost).toHaveBeenCalledWith({
       param: { organizationSlug: "acme" },
       json: { name: "Website", serverUrl: "https://git.acme.example", accessToken: "glpat-secret" },
@@ -223,9 +217,12 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.change(screen.getByLabelText("Access token"), {
       target: { value: "glpat-secret" },
     });
+    listing([webConnection]);
     fireEvent.click(screen.getByRole("button", { name: "Check and save" }));
 
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Added"),
+    ).toBeInTheDocument();
     expect(mocks.connectionsPost).toHaveBeenCalledWith({
       param: { organizationSlug: "acme" },
       json: { name: "", serverUrl: "https://gitlab.com", accessToken: "glpat-secret" },
@@ -338,9 +335,9 @@ describe("GitLabServerConnectionPanel", () => {
     const code = await screen.findByRole("listitem", { name: "Code" });
     fireEvent.click(within(code).getByRole("button", { name: "Use for chat and automations" }));
 
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Chat and automations now use Code."),
-    );
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
     expect(mocks.defaultPost).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: codeConnection.id },
     });
@@ -370,7 +367,9 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "glpat-new" } });
     fireEvent.click(save);
 
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
     expect(mocks.connectionPut).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: webConnection.id },
       json: { name: "Web", serverUrl: "https://git.acme.example", accessToken: "glpat-new" },
@@ -399,7 +398,9 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "glpat-new" } });
     fireEvent.click(screen.getByRole("button", { name: "Check and save" }));
 
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
     // The host is never stored as a name.
     expect(mocks.connectionPut).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: unnamed.id },
@@ -441,7 +442,9 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.click(within(code).getByRole("button", { name: "Remove" }));
     fireEvent.click(within(code).getByRole("button", { name: "Remove connection" }));
 
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Removed"),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText("Access token")).toHaveProperty("value", "glpat-typed");
   });
 
@@ -460,7 +463,9 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Change" }));
     fireEvent.change(screen.getByLabelText("Access token"), { target: { value: "glpat-new" } });
     fireEvent.click(screen.getByRole("button", { name: "Check and save" }));
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalled());
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Saved"),
+    ).toBeInTheDocument();
     await screen.findByText(/The connection is working/);
     expect(mocks.checkGet).toHaveBeenCalledTimes(1);
 
@@ -486,9 +491,9 @@ describe("GitLabServerConnectionPanel", () => {
 
     fireEvent.click(within(code).getByRole("button", { name: "Remove" }));
     fireEvent.click(within(code).getByRole("button", { name: "Remove connection" }));
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("GitLab connection removed."),
-    );
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Removed"),
+    ).toBeInTheDocument();
     expect(mocks.connectionDelete).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: codeConnection.id },
     });
@@ -517,9 +522,9 @@ describe("GitLabServerConnectionPanel", () => {
     fireEvent.click(within(website).getByRole("button", { name: "Remove" }));
     fireEvent.click(within(website).getByRole("button", { name: "Remove connection" }));
 
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("GitLab connection removed."),
-    );
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Removed"),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 

@@ -46,6 +46,7 @@ import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
 
@@ -141,6 +142,8 @@ const eventActions = {
   string_segment_hidden: messages.stringSegmentHiddenAction,
   string_segment_unhidden: messages.stringSegmentUnhiddenAction,
   string_segment_locked: messages.stringSegmentLockedAction,
+  string_segment_source_approved: messages.stringSegmentSourceApprovedAction,
+  string_segment_source_review_requested: messages.stringSegmentSourceReviewRequestedAction,
   string_segment_unlocked: messages.stringSegmentUnlockedAction,
   string_segment_commented: messages.stringSegmentCommentedAction,
   string_segment_qa_finding_ignored: messages.stringSegmentQaFindingIgnoredAction,
@@ -503,11 +506,7 @@ function ActivityLogRow({
               textSize="xsmall"
               textTone="subtle"
             >
-              {targetLocale ? (
-                <Text tagName="span" font="mono" size="inherit">
-                  {targetLocale}
-                </Text>
-              ) : null}
+              {targetLocale ? <Language locale={targetLocale} show="name" /> : null}
               {modelId ? (
                 <Tooltip>
                   <TooltipTrigger render={<Box tagName="span" />}>

@@ -12,6 +12,8 @@
  */
 "use client";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Column } from "@/components/ui/layout/column";
 import { useEffect, useMemo, useState } from "react";
@@ -24,7 +26,6 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Rows } from "@/components/ui/layout/rows";
@@ -155,6 +156,7 @@ export function ProjectRepositoriesPanel({
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
 
+  const done = useDoneMark();
   const saveMutation = useMutation({
     onMutate: failure.clear,
     mutationFn: async (repositories: DraftRepository[]) => {
@@ -182,7 +184,7 @@ export function ProjectRepositoriesPanel({
         projectRepositories,
       );
       setDraft(null);
-      toast.success(intl.formatMessage(messages.saved));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
@@ -453,24 +455,29 @@ export function ProjectRepositoriesPanel({
         </TypographyP>
       ) : null}
 
-      {editable && dirty ? (
+      {/* Save stays a moment after saving, to say that it did. */}
+      {editable && (dirty || done.labelAt()) ? (
         <Row spacing="1u" alignX="end">
+          {dirty ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={saveMutation.isPending}
+              onClick={() => {
+                setDraft(null);
+                failure.clear();
+              }}
+            >
+              <FormattedMessage {...messages.discard} />
+            </Button>
+          ) : null}
           <Button
             type="button"
-            variant="outline"
             size="sm"
-            disabled={saveMutation.isPending}
-            onClick={() => {
-              setDraft(null);
-              failure.clear();
-            }}
-          >
-            <FormattedMessage {...messages.discard} />
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            disabled={saveMutation.isPending}
+            pending={saveMutation.isPending}
+            done={done.labelAt()}
+            disabled={!dirty}
             onClick={() => saveMutation.mutate(rows)}
           >
             <FormattedMessage {...messages.save} />

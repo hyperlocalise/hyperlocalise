@@ -61,21 +61,6 @@ export const projectSettingsPageContentMessages = defineMessages({
     id: "bvVDo6L8kL",
     description: "Accessible name for the locales settings save button",
   },
-  generalSaved: {
-    defaultMessage: "General settings saved",
-    id: "83uneIShnG",
-    description: "Toast after the general project settings section is saved",
-  },
-  styleGuideSaved: {
-    defaultMessage: "Style guide saved",
-    id: "gx3gSLBIsF",
-    description: "Toast after the project style guide is saved",
-  },
-  localesSaved: {
-    defaultMessage: "Locales saved",
-    id: "iEputUZkuD",
-    description: "Toast after the project locales are saved",
-  },
   loading: {
     defaultMessage: "Loading project settings...",
     id: "YwhxAul31F",

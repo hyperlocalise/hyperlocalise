@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import {
@@ -23,6 +24,7 @@ import { qaOrganizationSlug, qaWebsiteProjectId } from "@/components/qa/qa.fixtu
 import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entities";
 import {
   createQaMswHandlers,
+  createQaProjectStalledMswHandlers,
   qaDemoMswHandlers,
   qaWorstCaseMswHandlers,
   qaProjectCleanMswHandlers,
@@ -525,6 +527,28 @@ export const RunScan: Story = {
   },
 };
 
+export const StopError: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("*/qa-reports/:runId/stop", () =>
+          HttpResponse.json({ error: "internal_error", message: "Internal" }, { status: 500 }),
+        ),
+        // This story needs its own copy, because "Stalled" stops the shared scan.
+        ...createQaProjectStalledMswHandlers(),
+      ],
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Stop scan" }));
+    const question = within(
+      await within(canvasElement.ownerDocument.body).findByRole("alertdialog"),
+    );
+    await userEvent.click(question.getByRole("button", { name: "Stop scan" }));
+    await expect(await canvas.findByText(/Couldn't stop the scan/)).toBeInTheDocument();
+  },
+};
+
 export const RunError: Story = {
   parameters: {
     msw: {
@@ -534,7 +558,7 @@ export const RunError: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "Run QA check" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: "Run QA check" }));
-    await expect(await canvas.findByText("Couldn't start the QA scan.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't start the QA scan")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };

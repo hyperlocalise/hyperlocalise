@@ -58,6 +58,7 @@ import {
   uploadScreenshots,
   type UploadFile,
 } from "../helpers/screenshot-fixture";
+import { selectionBar } from "../helpers/selection-bar";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -163,9 +164,7 @@ async function linkString(page: Page, name: string, key: StringKey, keyId: strin
 
 async function selectScreenshots(page: Page, names: string[]) {
   for (const name of names) await card(page, name).getByRole("checkbox").check();
-  await page
-    .getByText(uiText(messages.selected, { count: names.length }), { exact: true })
-    .waitFor({ timeout: UI_TIMEOUT_MS });
+  await selectionBar(page, names.length).waitFor({ timeout: UI_TIMEOUT_MS });
 }
 
 // ---------------------------------------------------------------------------------------------

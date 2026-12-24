@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { TranslateIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -25,6 +25,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
+import { Language } from "@/components/ui/language";
 import { serializeMarkdownRange, serializeMarkdownSelectionContext } from "./selection-markdown";
 import { replaceMarkdownSelection } from "./replace-selection";
 import { markdownSelectionAiMessages as messages } from "./rewriting-with-ai.messages";
@@ -218,10 +219,13 @@ export function RewritePopover({
             <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
               <PopoverTitle>{intl.formatMessage(messages[action.key])}</PopoverTitle>
               <Text tagName="span" size="xsmall" tone="subtle">
-                {intl.formatMessage(messages.languages, {
-                  source: config.sourceLocale,
-                  target: config.targetLocale,
-                })}
+                <FormattedMessage
+                  {...messages.languages}
+                  values={{
+                    source: <Language locale={config.sourceLocale} show="code" />,
+                    target: <Language locale={config.targetLocale} show="code" />,
+                  }}
+                />
               </Text>
             </Row>
             {pending ? (

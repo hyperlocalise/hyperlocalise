@@ -117,6 +117,19 @@ export class JobsPageStore {
     this.searchDraft = "";
   }
 
+  /** What the list shows, with a search that is still being typed. */
+  get shownState(): JobsListUrlState {
+    return { ...this.state, search: this.searchDraft.trim() };
+  }
+
+  /** Shows the filters of a saved view. */
+  openView(state: JobsListUrlState) {
+    // The board has a column for each status and takes no status filter.
+    if (this.isBoardView && state.status !== "all") this.selectViewMode("row");
+    this.state = state;
+    this.searchDraft = state.search;
+  }
+
   setCreateJobOpen(open: boolean) {
     this.createJobOpen = open;
   }

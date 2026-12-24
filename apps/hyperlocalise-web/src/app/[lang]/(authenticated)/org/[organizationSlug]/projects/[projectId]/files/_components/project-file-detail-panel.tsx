@@ -55,6 +55,7 @@ import {
 } from "@/lib/projects/files/native-locale-readiness";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { List, ListItem } from "@/components/ui/list";
+import { Language, LanguageList } from "@/components/ui/language";
 
 type ProjectFileDetail = ProjectFileDetailResponse["file"];
 
@@ -459,7 +460,7 @@ export function ProjectFileDetailPanelView({
                 <TypographyP size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...messages.sourceLocale}
-                    values={{ locale: provider.sourceLocale }}
+                    values={{ locale: <Language locale={provider.sourceLocale} show="name" /> }}
                   />
                 </TypographyP>
               ) : null}
@@ -467,7 +468,7 @@ export function ProjectFileDetailPanelView({
                 <TypographyP size="xsmall" tone="subtle">
                   <FormattedMessage
                     {...messages.targets}
-                    values={{ locales: provider.targetLocales.join(", ") }}
+                    values={{ locales: <LanguageList locales={provider.targetLocales} /> }}
                   />
                 </TypographyP>
               ) : null}
@@ -510,7 +511,10 @@ export function ProjectFileDetailPanelView({
                     onClick={() => downloadTranslation(locale)}
                   >
                     <DownloadSimpleIcon />
-                    <FormattedMessage {...messages.downloadLocale} values={{ locale }} />
+                    <FormattedMessage
+                      {...messages.downloadLocale}
+                      values={{ locale: <Language locale={locale} show="code" /> }}
+                    />
                   </Button>
                 ))
               : null}
@@ -535,7 +539,7 @@ export function ProjectFileDetailPanelView({
               >
                 <Box paddingBottom="1u">
                   <TypographyP size="small" weight="medium" tone="content">
-                    {group.locale}
+                    <Language locale={group.locale} />
                   </TypographyP>
                 </Box>
                 <List spacing="1u">

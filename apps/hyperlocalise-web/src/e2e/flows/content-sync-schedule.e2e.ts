@@ -18,11 +18,13 @@ import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/gitlab-server-connection-panel.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
 import { projectContentSyncPanelMessages as syncMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-sync-panel.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
 import {
   readTranslations,
@@ -424,10 +426,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     await dialog
       .getByRole("button", { name: uiText(syncMessages.removeConfirm), exact: true })
       .click();
-    await page
-      .getByText(uiText(syncMessages.removed), { exact: true })
-      .first()
-      .waitFor({ state: "visible", timeout: UI_TIMEOUT });
+    await waitForDone(page, doneMarkMessages.removed);
     await syncNowButton(page).waitFor({ state: "hidden" });
     expect(await page.getByText(uiText(syncMessages.runsTitle), { exact: true }).count()).toBe(0);
 

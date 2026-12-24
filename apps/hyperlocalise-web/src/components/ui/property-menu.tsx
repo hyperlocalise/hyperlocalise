@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
-import { CaretUpDownIcon } from "@phosphor-icons/react";
+import { CaretUpDownIcon, ChecksIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -25,7 +25,13 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  type PopoverWidth,
+} from "@/components/ui/popover";
 import { propertyMenuMessages as messages } from "@/components/ui/property-menu.messages";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -82,11 +88,15 @@ export function PropertyPill({
 export type PropertyMenuOption = {
   value: string;
   label: string;
+  /** Shortens a long label in the middle, for file paths, which often differ at the end. */
+  cutLabel?: "middle";
   /** Also found by these. */
   keywords?: readonly string[];
   icon?: ReactNode;
   /** A word or two after the name. */
   detail?: ReactNode;
+  /** A second line under the name: what choosing it does, or a person's email. */
+  description?: string;
   /** Left out for a row that is an action, not a value. */
   checked?: boolean;
   onSelect: () => void;
@@ -129,9 +139,13 @@ export function PropertyMenu({
   loading = false,
   disabled = false,
   multiple = false,
+  onSelectAll,
+  onClear,
   showCaret = false,
+  width = "sm",
   optionFromSearch,
   emptyMessage,
+  error,
   open: controlledOpen,
   onOpenChange,
 }: {
@@ -154,11 +168,19 @@ export function PropertyMenu({
   disabled?: boolean;
   /** The list stays open after a choice, so that several can be made. */
   multiple?: boolean;
+  /** Adds a row that chooses everything. Leave it out while everything is chosen. */
+  onSelectAll?: () => void;
+  /** Adds a row that empties the field. Leave it out while nothing is chosen. */
+  onClear?: () => void;
   showCaret?: boolean;
+  /** How wide the list is. File paths need `2xl`. */
+  width?: PopoverWidth;
   /** A row for what is typed, such as a locale that the list doesn't have. */
   optionFromSearch?: (query: string) => PropertyMenuOption | null;
   /** Says why there is nothing to choose, when that is so before anything is typed. */
   emptyMessage?: string;
+  /** Why some rows are missing, such as people who didn't load. Shown above the rest. */
+  error?: string | null;
   /** Leave out `open` when nothing else opens it, such as a shortcut. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -173,12 +195,36 @@ export function PropertyMenu({
     onOpenChange?.(next);
   };
   const typedOption = query.trim() ? optionFromSearch?.(query.trim()) : null;
+  const actions: PropertyMenuOption[] = [
+    ...(onSelectAll
+      ? [
+          {
+            value: "select-all",
+            label: intl.formatMessage(messages.selectAll),
+            icon: <ChecksIcon />,
+            onSelect: onSelectAll,
+          },
+        ]
+      : []),
+    ...(onClear
+      ? [
+          {
+            value: "clear-all",
+            label: intl.formatMessage(messages.clear),
+            icon: <XIcon />,
+            onSelect: onClear,
+          },
+        ]
+      : []),
+  ];
   const shown = [
+    { id: "actions", options: actions } satisfies PropertyMenuGroup,
     ...groups,
     { id: "from-search", options: typedOption ? [typedOption] : [] } satisfies PropertyMenuGroup,
   ].filter(({ options }) => options.length > 0);
   const numbers = new Map(
     shown
+      .filter(({ id }) => id !== "actions")
       .flatMap(({ options }) => options)
       .map((option, index) => [option.value, index + firstNumber] as const),
   );
@@ -203,12 +249,17 @@ export function PropertyMenu({
       ) : (
         trigger
       )}
-      <PopoverContent align="start" width="sm" padding="0" sideOffset={4}>
+      <PopoverContent align="start" width={width} padding="0" sideOffset={4}>
         <Command onKeyDownCapture={chooseByNumber} query={query} onQueryChange={setQuery}>
           <CommandInput
             placeholder={searchPlaceholder}
             trailing={shortcut ? <Shortcut keys={shortcut} /> : null}
           />
+          {error ? (
+            <div role="alert" className="border-b border-border px-3 py-2 text-sm text-destructive">
+              {error}
+            </div>
+          ) : null}
           <CommandList aria-label={name} aria-multiselectable={multiple || undefined}>
             {shown.map((group) => (
               <CommandGroup key={group.id} heading={group.heading}>
@@ -217,14 +268,14 @@ export function PropertyMenu({
                   search={({ label, keywords }) => ({ label, keywords })}
                 >
                   {(option) => {
-                    const number = numbers.get(option.value)!;
+                    const number = numbers.get(option.value);
                     return (
                       <CommandItem
                         key={option.value}
                         value={option.value}
                         checked={option.checked}
                         trailing={
-                          number <= LAST_NUMBER_KEY ? (
+                          number === undefined ? undefined : number <= LAST_NUMBER_KEY ? (
                             <kbd
                               data-number-key={number}
                               aria-hidden
@@ -245,7 +296,18 @@ export function PropertyMenu({
                         }}
                       >
                         {option.icon}
-                        <span className="min-w-0 truncate">{option.label}</span>
+                        <span className="min-w-0">
+                          {option.cutLabel === "middle" ? (
+                            <MiddleCutText>{option.label}</MiddleCutText>
+                          ) : (
+                            <span className="block truncate">{option.label}</span>
+                          )}
+                          {option.description ? (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {option.description}
+                            </span>
+                          ) : null}
+                        </span>
                         {option.detail ? (
                           <span className="shrink-0 text-xs text-subtle-foreground">
                             {option.detail}

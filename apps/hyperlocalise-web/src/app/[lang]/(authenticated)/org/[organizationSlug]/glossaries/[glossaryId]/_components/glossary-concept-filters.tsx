@@ -33,6 +33,7 @@ import {
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
+import { languageFilterOption } from "@/components/ui/view-toolbar-language-option";
 import {
   glossaryGenderValues,
   glossaryPartOfSpeechValues,
@@ -73,7 +74,7 @@ function filterCategories(
       label: intl.formatMessage(messages.filterLanguageLabel),
       icon: <GlobeIcon className="size-4" aria-hidden />,
       choice: "one",
-      options: languages.map(({ locale, name }) => ({ value: locale, label: name })),
+      options: languages.map(({ locale }) => languageFilterOption(intl, locale)),
     },
     {
       id: "author",

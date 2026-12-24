@@ -14,6 +14,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/projectmemory"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -312,6 +313,17 @@ func (api *Editor) ApplyTranslation(r *http.Request, actor Actor, project Projec
 	if body.Group == nil && lockedIDs[CanonicalID(keyID)] {
 		return nil, 0, Failure(409, "cat_segment_locked", "Segment is locked")
 	}
+	// A string is translated once its source text is approved. Copies that wait are left alone.
+	waiting, err := sourcereview.Awaiting(r.Context(), tx, project.ID, keyIDs)
+	if err != nil {
+		return nil, 0, err
+	}
+	if waiting[CanonicalID(keyID)] {
+		return nil, 0, Failure(409, sourcereview.PendingCode, sourcereview.PendingMessage)
+	}
+	for id := range waiting {
+		lockedIDs[id] = true
+	}
 	status := "draft"
 	var reviewedAt *time.Time
 	var reviewedBy *string
@@ -608,6 +620,13 @@ func (api *Editor) ApplyStatus(r *http.Request, actor Actor, project Project, bo
 	}
 	// Approving needs the text to pass the must-fix checks, whoever saved it.
 	if status == "approved" {
+		waiting, err := sourcereview.Awaiting(r.Context(), tx, project.ID, []string{keyID})
+		if err != nil {
+			return nil, 0, err
+		}
+		if waiting[CanonicalID(keyID)] {
+			return nil, 0, Failure(409, sourcereview.PendingCode, sourcereview.PendingMessage)
+		}
 		if strings.TrimSpace(text) == "" {
 			return nil, 0, errEditorCatEmptyApproval()
 		}

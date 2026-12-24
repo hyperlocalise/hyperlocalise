@@ -133,10 +133,10 @@ export const BilingualFiles: Story = {
       new File([GERMAN_XLIFF.replace("de-DE", "pt-BR")], "acme-checkout.pt.xliff"),
     ]);
     const body = within(document.body);
-    await waitFor(() => expect(body.getByText("fr-FR · from file")).toBeVisible());
+    await waitFor(() => expect(body.getByText("French (France)")).toBeVisible());
     await waitFor(() => expect(body.getByText("2 of 3 units translated")).toBeVisible());
     await waitFor(() =>
-      expect(body.getByText("pt-BR isn't a target locale. Choose one.")).toBeVisible(),
+      expect(body.getByText(/isn't a target locale\. Choose one\./)).toBeVisible(),
     );
     await waitFor(() => expect(body.getByRole("button", { name: "Import 2 files" })).toBeVisible());
   },
@@ -224,7 +224,7 @@ export const SomeFailed: Story = {
 async function importFrenchXliff() {
   await addFiles([new File([BILINGUAL_XLIFF], "acme-checkout.fr.xliff")]);
   const body = within(document.body);
-  await waitFor(() => expect(body.getByText("fr-FR · from file")).toBeVisible());
+  await waitFor(() => expect(body.getByText("French (France)")).toBeVisible());
   await userEvent.click(body.getByRole("button", { name: "Import file" }));
   return body;
 }

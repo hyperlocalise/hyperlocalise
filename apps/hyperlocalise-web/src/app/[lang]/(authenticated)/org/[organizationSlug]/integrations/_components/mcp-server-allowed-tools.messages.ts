@@ -56,11 +56,6 @@ export const mcpServerAllowedToolsMessages = defineMessages({
     id: "WCdmZQVaxK",
     description: "Button that saves which tools of an MCP server automations may call",
   },
-  saved: {
-    defaultMessage: "Allowed tools saved.",
-    id: "yUTDkVwckE",
-    description: "Toast after saving which tools of an MCP server automations may call",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the allowed tools.",
     id: "g3BOvIcOwV",

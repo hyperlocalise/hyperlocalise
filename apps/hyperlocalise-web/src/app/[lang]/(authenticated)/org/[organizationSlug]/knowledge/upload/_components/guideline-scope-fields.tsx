@@ -28,11 +28,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SearchField } from "@/components/ui/search-field";
+import { Language, LanguageList } from "@/components/ui/language";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
-import { COMMON_LOCALES, getLocaleFlagEmoji } from "@/lib/i18n/locales";
+import { COMMON_LOCALES } from "@/lib/i18n/locales";
 
 import { customLocaleFromQuery, matchesSearchQuery } from "../store/guideline-upload-page-store";
 import { useGuidelineUploadPageStore } from "../store/guideline-upload-store-context";
@@ -136,7 +137,6 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
         id,
         label: formatLocaleDisplayName(intl, id),
         searchValue: formatLocaleOptionLabel(intl, id),
-        flag: getLocaleFlagEmoji(id),
       }))
       .toSorted((a, b) => a.label.localeCompare(b.label, intl.locale));
   }, [intl, suggestions, locales]);
@@ -154,7 +154,7 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
     selected.length === 0 ? (
       <FormattedMessage {...messages.localesAll} />
     ) : selected.length <= MAX_PILL_NAMES ? (
-      selected.map((option) => option.label).join(", ")
+      <LanguageList locales={selected.map((option) => option.id)} />
     ) : (
       <FormattedMessage {...messages.localesCount} values={{ count: selected.length }} />
     );
@@ -201,17 +201,7 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
               checked={locales.includes(option.id)}
               onCheckedChange={(checked) => store.toggleLocale(option.id, checked)}
             >
-              {option.flag ? (
-                <Text tagName="span" aria-hidden="true" lineHeight="none" size="inherit">
-                  {option.flag}
-                </Text>
-              ) : null}
-              <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-                {option.label}
-              </Text>
-              <Text tagName="span" size="xsmall" tone="subtle">
-                {option.id}
-              </Text>
+              <Language locale={option.id} />
             </CheckRow>
           ))}
           {customLocale ? (
@@ -221,7 +211,10 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
               className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-accent-muted"
             >
               <PlusIcon className="size-4 text-muted-foreground" />
-              <FormattedMessage {...messages.addCustomLocale} values={{ locale: customLocale }} />
+              <FormattedMessage
+                {...messages.addCustomLocale}
+                values={{ locale: <Language locale={customLocale} show="code" /> }}
+              />
             </button>
           ) : null}
           {visible.length === 0 && !customLocale ? (

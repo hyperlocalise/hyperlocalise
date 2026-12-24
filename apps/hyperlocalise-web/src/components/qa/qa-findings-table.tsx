@@ -13,10 +13,18 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import { useIntl } from "react-intl";
+import { useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 import {
   CaretDownIcon,
@@ -26,12 +34,16 @@ import {
   WarningCircleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
+import { QueriesIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,15 +62,14 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { OperationProgress } from "@/components/ui/operation-progress";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
+import { Language } from "@/components/ui/language";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
 import {
@@ -86,7 +97,6 @@ import { qaMqmMessages as mqmMessages } from "./qa-mqm.messages";
 import { qaMessages as m } from "./qa.messages";
 import { qaFindingsTableMessages as originalMessages } from "./qa-findings-table.messages";
 import { GuidelinePassage } from "./guideline-passage";
-import { QaNotice } from "./qa-status";
 import {
   QaCheckSettingCard,
   QA_NEXT_KEY,
@@ -289,6 +299,14 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   onPromoted?: () => void;
 }) {
   const intl = useIntl();
+  const bulkFailure = useFailureNotice();
+  const failure = useFailureNotice();
+  const [failedId, setFailedId] = useState<string | null>(null);
+  /** Says it in the finding's details, or above the list when they are closed. */
+  const showFailure = (id: string, message: MessageDescriptor) => {
+    setFailedId(id);
+    failure.show(intl.formatMessage(message));
+  };
   const { client } = useGoSvcClient();
   const queryClient = useQueryClient();
   const [store] = useState(() => new QaFindingsTableStore());
@@ -320,15 +338,15 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     onPromoted?.();
   }
   const explainFinding = useMutation({
+    onMutate: failure.clear,
     mutationFn: (id: string) => client.qaReport.findings.explain(organizationSlug, id),
     onSuccess: async () => {
       await refresh();
     },
-    onError: () => {
-      toast.error(intl.formatMessage(m.explainError));
-    },
+    onError: (_, id) => showFailure(id, m.explainError),
   });
   const annotate = useMutation({
+    onMutate: failure.clear,
     mutationFn: ({ anchorId, body }: { anchorId: string; body: QaAnnotationBody }) =>
       client.qaReport.findings.annotate(organizationSlug, anchorId, body),
     onSuccess: async () => {
@@ -336,11 +354,10 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       toast.success(intl.formatMessage(mqmMessages.errorAdded));
       await refresh();
     },
-    onError: () => {
-      toast.error(intl.formatMessage(mqmMessages.annotateFailed));
-    },
+    onError: (_, { anchorId }) => showFailure(anchorId, mqmMessages.annotateFailed),
   });
   const classify = useMutation({
+    onMutate: failure.clear,
     mutationFn: ({ id, values }: { id: string; values: QaMqmFormValues | "reset" }) =>
       client.qaReport.findings.classify(
         organizationSlug,
@@ -352,11 +369,10 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       toast.success(intl.formatMessage(mqmMessages.classificationSaved));
       await refresh();
     },
-    onError: () => {
-      toast.error(intl.formatMessage(mqmMessages.classifyFailed));
-    },
+    onError: (_, { id }) => showFailure(id, mqmMessages.classifyFailed),
   });
   const removeAnnotation = useMutation({
+    onMutate: failure.clear,
     mutationFn: ({ finding }: { finding: QaFindingRow; restoreAnchorId: string | null }) =>
       client.qaReport.findings.removeAnnotation(organizationSlug, finding.id),
     onSuccess: async (_, { finding, restoreAnchorId }) => {
@@ -384,12 +400,12 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       toast.success(intl.formatMessage(mqmMessages.errorRemoved), { action: undo });
       await refresh();
     },
-    onError: () => {
-      toast.error(intl.formatMessage(mqmMessages.removeFailed));
-    },
+    onError: (_, { finding }) => showFailure(finding.id, mqmMessages.removeFailed),
   });
   const mqmPending = annotate.isPending || classify.isPending || removeAnnotation.isPending;
   const review = useMutation({
+    onMutate: failure.clear,
+    onError: (_, { id }) => showFailure(id, m.reviewError),
     mutationFn: ({
       id,
       status,
@@ -453,7 +469,6 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       reviewReason,
     );
   const ignoreOne = (id: string, reviewReason: string) => {
-    review.reset();
     review.mutate({ id, status: "ignored", reason: reviewReason });
   };
   const ignoreForm = (onSubmit: () => void) => (
@@ -521,6 +536,11 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     await refresh();
   };
   const eligibleIds = new Set(eligible.map((f) => f.id));
+  const select = useRangeSelection({
+    ids: eligible.map((f) => f.id),
+    selectedCount: selected.length,
+    onSelect: (ids, checked) => store.setManySelected(ids, checked),
+  });
   const active = findings.find((f) => f.id === activeId);
   const activeIndex = active ? findings.indexOf(active) : -1;
   const annotatingRow = findings.find((f) => f.id === store.annotatingGroupId);
@@ -530,6 +550,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   const openFinding = (id: string | null, how: "press" | "step" = "press") => {
     store.closeMqmForms();
     store.closeIgnore();
+    failure.clear();
     const pressedRow = how === "press" ? rowElement(listRef.current, id ?? activeId) : null;
     anchorRef.current = pressedRow
       ? { id: (id ?? activeId)!, top: pressedRow.getBoundingClientRect().top }
@@ -623,8 +644,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         aria-current={isActive || undefined}
         className={cn(
           "relative flex items-start gap-3 px-3 py-3 hover:bg-accent-muted active:bg-accent",
-          (isActive || store.isSelected(finding.id)) &&
-            "bg-primary-muted hover:bg-primary-muted active:bg-primary-muted",
+          store.isSelected(finding.id) && "bg-primary-muted/40 hover:bg-primary-muted/40",
+          isActive && "bg-primary-muted hover:bg-primary-muted active:bg-primary-muted",
         )}
       >
         {canPromote ? (
@@ -637,7 +658,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 locale: finding.targetLocale,
                 check: qaCheckLabel(finding.checkType, intl),
               })}
-              onCheckedChange={(checked) => store.setSelected(finding.id, checked === true)}
+              onCheckedChange={(checked, { shiftKey }) =>
+                select(finding.id, checked === true, shiftKey)
+              }
             />
           </div>
         ) : null}
@@ -696,7 +719,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               textTone="subtle"
             >
               <Text tagName="span" size="inherit" tone="content">
-                {formatLocaleOptionLabel(intl, finding.targetLocale)}
+                <Language locale={finding.targetLocale} />
               </Text>
               <Text
                 tagName="span"
@@ -777,6 +800,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         glides={panelGlides}
         onMove={step}
         onClose={() => openFinding(null)}
+        failure={failedId === finding.id ? failure.notice : null}
         footer={
           <>
             <Button render={<Link href={finding.editorHref} />} size="sm">
@@ -804,7 +828,6 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 size="sm"
                 disabled={review.isPending}
                 onClick={() => {
-                  review.reset();
                   review.mutate({ id: finding.id, status: "open" });
                 }}
               >
@@ -813,13 +836,20 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             ) : null}
             {canReviewFinding && status === "open" && !fromReviewer ? (
               <QaIgnoreMenu
-                label={intl.formatMessage(m.ignore)}
-                size="sm"
-                variant="outline"
-                disabled={review.isPending || bulkRun.isRunning}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={review.isPending || bulkRun.isRunning}
+                  >
+                    {intl.formatMessage(m.ignore)}
+                    <CaretDownIcon data-icon="inline-end" />
+                  </Button>
+                }
                 onIgnore={(value) => ignoreOne(finding.id, value)}
                 onOther={() => {
-                  review.reset();
+                  failure.clear();
                   store.startIgnore(finding.id);
                 }}
               />
@@ -904,7 +934,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         </Rows>
         <Rows spacing="0.5u">
           <Text size="xsmall" weight="medium" tone="subtle">
-            {formatLocaleOptionLabel(intl, finding.targetLocale)}
+            <Language locale={finding.targetLocale} />
           </Text>
           {annotating ? (
             <QaMqmSelectableText
@@ -1075,106 +1105,75 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     );
   };
 
-  const selectionBar =
-    canPromote && eligible.length ? (
-      <Rows spacing="1u">
-        <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
-          <Label size="xsmall" weight="medium">
-            <Checkbox
-              disabled={bulkRun.isRunning}
-              checked={
-                selected.length === 0
-                  ? false
-                  : selected.length === eligible.length
-                    ? true
-                    : "indeterminate"
-              }
-              onCheckedChange={(checked) =>
-                checked ? store.selectAll(eligible.map((f) => f.id)) : store.clearSelection()
-              }
-            />
-            {intl.formatMessage(m.selectAllOpen, { count: eligible.length })}
-          </Label>
-          {selected.length ? (
-            <>
-              <Text tagName="span" size="xsmall" weight="medium" numeric="tabular">
-                {intl.formatMessage(m.selectedCount, { count: selected.length })}
-              </Text>
-              <Row
-                spacing="1u"
-                alignY="center"
-                wrap="wrap"
-                constrainChildren={false}
-                width="auto"
-                pushToEnd
-              >
-                {promotable.length ? (
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    disabled={bulkRun.isRunning}
-                    onClick={() => void promoteMany(promotable.map((f) => f.id))}
-                  >
-                    {intl.formatMessage(m.createSelected, { count: promotable.length })}
-                  </Button>
-                ) : null}
-                {canSendToIssueTracker && sendableToLinear.length ? (
-                  <QaSendToLinearMenu
-                    organizationSlug={organizationSlug}
-                    findingIds={sendableToLinear.map((f) => f.id)}
-                    disabled={bulkRun.isRunning}
-                    onSent={(findingIds) => {
-                      store.setManySelected(findingIds, false);
-                      void refresh();
-                    }}
-                  />
-                ) : null}
-                {canSendToIssueTracker && sendableToJira.length ? (
-                  <QaSendToJiraMenu
-                    organizationSlug={organizationSlug}
-                    findingIds={sendableToJira.map((f) => f.id)}
-                    disabled={bulkRun.isRunning}
-                    onSent={(findingIds) => {
-                      store.setManySelected(findingIds, false);
-                      void refresh();
-                    }}
-                  />
-                ) : null}
-                <QaIgnoreMenu
-                  label={intl.formatMessage(m.ignoreSelected, { count: selected.length })}
-                  size="xs"
-                  disabled={bulkRun.isRunning}
-                  onIgnore={ignoreSelected}
-                  onOther={() => store.startBulkIgnore()}
-                />
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  disabled={bulkRun.isRunning}
-                  onClick={() => store.clearSelection()}
-                >
-                  {intl.formatMessage(m.clearSelection)}
-                </Button>
-              </Row>
-            </>
-          ) : null}
-        </Row>
-        {bulkRun.progress ? (
-          <OperationProgress
-            layout="inline"
-            label={intl.formatMessage(
-              bulkRun.action === "ignore" ? m.bulkIgnoring : m.bulkPromoting,
-            )}
-            {...bulkRun.progress}
-            isStopping={bulkRun.isStopping}
-            onStop={bulkRun.progress.total > BULK_REVIEW_BATCH_SIZE ? bulkRun.stop : undefined}
-          />
-        ) : null}
-        {store.isBulkIgnoring && selected.length
+  const bulkBar = canPromote ? (
+    <SelectionBar
+      count={selected.length}
+      total={eligible.length}
+      scope={hasMore ? "loaded" : "list"}
+      onSelectAll={() => store.selectAll(eligible.map((f) => f.id))}
+      onClear={() => store.clearSelection()}
+      failure={bulkFailure.notice}
+      note={
+        store.isBulkIgnoring && selected.length
           ? ignoreForm(() => ignoreSelected(store.reason))
-          : null}
-      </Rows>
-    ) : null;
+          : null
+      }
+      progress={
+        bulkRun.progress
+          ? {
+              label: intl.formatMessage(
+                bulkRun.action === "ignore" ? m.bulkIgnoring : m.bulkPromoting,
+              ),
+              ...bulkRun.progress,
+              isStopping: bulkRun.isStopping,
+              onStop: bulkRun.progress.total > BULK_REVIEW_BATCH_SIZE ? bulkRun.stop : undefined,
+            }
+          : null
+      }
+    >
+      {promotable.length ? (
+        <SelectionBarAction
+          icon={<QueriesIcon />}
+          onClick={() => void promoteMany(promotable.map((f) => f.id))}
+        >
+          {intl.formatMessage(m.createSelected, { count: promotable.length })}
+        </SelectionBarAction>
+      ) : null}
+      {canSendToIssueTracker && sendableToLinear.length ? (
+        <QaSendToLinearMenu
+          organizationSlug={organizationSlug}
+          findingIds={sendableToLinear.map((f) => f.id)}
+          disabled={bulkRun.isRunning}
+          failure={bulkFailure}
+          onSent={(findingIds) => {
+            store.setManySelected(findingIds, false);
+            void refresh();
+          }}
+        />
+      ) : null}
+      {canSendToIssueTracker && sendableToJira.length ? (
+        <QaSendToJiraMenu
+          organizationSlug={organizationSlug}
+          findingIds={sendableToJira.map((f) => f.id)}
+          disabled={bulkRun.isRunning}
+          failure={bulkFailure}
+          onSent={(findingIds) => {
+            store.setManySelected(findingIds, false);
+            void refresh();
+          }}
+        />
+      ) : null}
+      <QaIgnoreMenu
+        trigger={
+          <SelectionBarAction icon={<MinusCircleIcon />} tone="warning" opensMenu>
+            {intl.formatMessage(m.ignoreSelected, { count: selected.length })}
+          </SelectionBarAction>
+        }
+        onIgnore={ignoreSelected}
+        onOther={() => store.startBulkIgnore()}
+      />
+    </SelectionBar>
+  ) : null;
 
   return (
     <Rows
@@ -1186,7 +1185,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         byPointerRef.current = false;
       }}
     >
-      {review.isError ? <QaNotice message={intl.formatMessage(m.reviewError)} /> : null}
+      {failedId === active?.id ? null : failure.notice}
       <Grid columns={beside ? ["fill", "23rem"] : 1} spacing="2u" alignY="start">
         <Rows spacing="1.5u" minWidth="0">
           {/* Clipped, not hidden: hidden would stop the bar below from sticking. */}
@@ -1196,16 +1195,22 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             aria-label={intl.formatMessage(originalMessages.listLabel)}
             className="overflow-clip rounded-xl border border-border bg-card"
           >
-            {selectionBar ? (
-              <div
-                className={cn(
-                  "border-b border-border px-3 py-2",
-                  // The actions stay in reach while people pick rows further down.
-                  selected.length ? "sticky top-0 z-20 bg-primary-muted" : "bg-muted-faint",
-                )}
-              >
-                {selectionBar}
-              </div>
+            {canPromote && eligible.length ? (
+              <Box background="faint" border="bottom" paddingX="1.5u" paddingY="1u">
+                <Label size="xsmall" weight="medium">
+                  <Checkbox
+                    disabled={bulkRun.isRunning}
+                    checked={
+                      selected.length === eligible.length ||
+                      (selected.length > 0 && "indeterminate")
+                    }
+                    onCheckedChange={(checked) =>
+                      checked ? store.selectAll(eligible.map((f) => f.id)) : store.clearSelection()
+                    }
+                  />
+                  {intl.formatMessage(m.selectAllOpen, { count: eligible.length })}
+                </Label>
+              </Box>
             ) : null}
             {groups.map(([severity, rows]) => (
               <Box key={severity} tagName="section">
@@ -1237,6 +1242,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             isLoadingMore={isLoadingMore}
             onLoadMore={onLoadMore}
           />
+          {bulkBar}
         </Rows>
         {active ? renderDetails(active) : null}
       </Grid>
@@ -1292,29 +1298,18 @@ function hasNotableWhitespace(text: string) {
 }
 
 function QaIgnoreMenu({
-  label,
-  size,
-  variant = "outline",
-  disabled,
+  trigger,
   onIgnore,
   onOther,
 }: {
-  label: string;
-  size: "xs" | "sm";
-  variant?: "outline" | "ghost";
-  disabled: boolean;
+  trigger: ReactElement;
   onIgnore: (reason: string) => void;
   onOther: () => void;
 }) {
   const intl = useIntl();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button type="button" variant={variant} size={size} disabled={disabled} />}
-      >
-        {label}
-        <CaretDownIcon data-icon="inline-end" />
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger render={trigger} />
       <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{intl.formatMessage(m.ignoreBecause)}</DropdownMenuLabel>

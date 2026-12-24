@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -68,6 +68,8 @@ export type ProjectCaptureVideoDialogProps = {
   inherited: boolean;
   /** A change is being saved. Changes are saved one at a time. */
   isSaving: boolean;
+  /** The `notice` of `useFailureNotice`, shown above the buttons. */
+  failure?: ReactNode;
   onAddRange: (range: { translationKeyId: string; startMs: number; endMs: number }) => void;
   onRemoveRange: (rangeId: string) => void;
   onSetCaptions: (sourcePath: string | null) => void;
@@ -123,6 +125,7 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
             )}
           </Box>
         </ScrollArea>
+        {props.failure}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.close} />

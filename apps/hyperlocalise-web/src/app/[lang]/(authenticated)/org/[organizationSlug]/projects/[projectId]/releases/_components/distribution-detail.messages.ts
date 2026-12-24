@@ -216,4 +216,10 @@ export const distributionDetailMessages = defineMessages({
     id: "+BniAL27gD",
     description: "Toast when files a rotation or revoke left behind could not be deleted again",
   },
+  cleanUpFailed: {
+    defaultMessage: "Couldn't delete the old files",
+    id: "h2r1yAjDiI",
+    description:
+      "Title of the message under the button when deleting files a rotation or revoke left behind failed",
+  },
 });

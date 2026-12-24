@@ -107,6 +107,8 @@ message Key {
   // here because it can come back with its translation, so lists and counts leave it out. A string
   // someone hid by hand is hidden, not unlisted.
   bool unlisted = 20;
+  // The string waits for its source text to be approved and takes no translation until then.
+  bool source_review_pending = 21;
 }
 
 enum CommentType {

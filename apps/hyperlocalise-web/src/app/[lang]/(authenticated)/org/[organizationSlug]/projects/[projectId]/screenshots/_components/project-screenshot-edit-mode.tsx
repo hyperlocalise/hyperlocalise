@@ -17,6 +17,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { replaceVisualContextScreenshotImage } from "@/lib/translation/upload-native-visual-context";
@@ -80,6 +81,9 @@ export function ProjectScreenshotEditMode({
   onChanged: () => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const { show: showFailure, clear: clearFailure } = failure;
+  const matchFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const [markerOverrides, setMarkerOverrides] = useState<Record<string, ProjectScreenshotMarker>>(
@@ -156,12 +160,12 @@ export function ProjectScreenshotEditMode({
           intl.formatMessage(messages.relocated, { missing: process.missingStringsCount ?? 0 }),
         );
       } else {
-        toast.error(intl.formatMessage(messages.relocateFailed));
+        showFailure(intl.formatMessage(messages.relocateFailed));
       }
     }
     setTracked(null);
     void refresh();
-  }, [hasActiveRun, process, isRunFinished, tracked, intl, refresh]);
+  }, [hasActiveRun, process, isRunFinished, tracked, intl, refresh, showFailure]);
 
   const isMatching = Boolean(activeRun) && !isRunFinished;
 
@@ -173,13 +177,14 @@ export function ProjectScreenshotEditMode({
       return next;
     });
 
-  const runBindingAction = async (id: string, action: () => Promise<unknown>, failure: string) => {
+  const runBindingAction = async (id: string, action: () => Promise<unknown>, title: string) => {
+    clearFailure();
     setBusy(id, true);
     try {
       await action();
       await refresh();
     } catch (error) {
-      toast.error(goSvcErrorMessage(error, failure));
+      showFailure(title, goSvcErrorMessage(error, title));
     } finally {
       setBusy(id, false);
     }
@@ -190,6 +195,7 @@ export function ProjectScreenshotEditMode({
     marker: ProjectScreenshotMarker | null,
   ) => {
     if (!screenshotId) return;
+    clearFailure();
     void (async () => {
       try {
         await client.cat.bindVisualContextScreenshot(organizationSlug, projectId, screenshotId, {
@@ -199,7 +205,8 @@ export function ProjectScreenshotEditMode({
         });
         await refresh();
       } catch (error) {
-        toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.bindFailed)));
+        const title = intl.formatMessage(messages.bindFailed);
+        showFailure(title, goSvcErrorMessage(error, title));
       }
     })();
   };
@@ -215,6 +222,7 @@ export function ProjectScreenshotEditMode({
       setTimeout(() => {
         timers.delete(bindingId);
         void (async () => {
+          clearFailure();
           setBusy(bindingId, true);
           try {
             await client.cat.updateVisualContextBinding(
@@ -226,7 +234,8 @@ export function ProjectScreenshotEditMode({
             );
             await refresh();
           } catch (error) {
-            toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.updateFailed)));
+            const title = intl.formatMessage(messages.updateFailed);
+            showFailure(title, goSvcErrorMessage(error, title));
           } finally {
             setBusy(bindingId, false);
             // Drop the local box unless a newer edit replaced it meanwhile.
@@ -269,6 +278,7 @@ export function ProjectScreenshotEditMode({
 
   const onConfirmMatch = async (scope: ProjectScreenshotMatchScope) => {
     if (!screenshotId) return;
+    matchFailure.clear();
     setIsStartingMatch(true);
     try {
       const { process: started } = await client.cat.matchVisualContextScreenshot(
@@ -281,7 +291,8 @@ export function ProjectScreenshotEditMode({
       setMatchDialogOpen(false);
       onChanged();
     } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.matchStartFailed)));
+      const title = intl.formatMessage(messages.matchStartFailed);
+      matchFailure.show(title, goSvcErrorMessage(error, title));
     } finally {
       setIsStartingMatch(false);
     }
@@ -289,6 +300,7 @@ export function ProjectScreenshotEditMode({
 
   const onReplaceImage = (file: File) => {
     if (!screenshotId) return;
+    clearFailure();
     setIsReplacing(true);
     void (async () => {
       try {
@@ -309,7 +321,8 @@ export function ProjectScreenshotEditMode({
         }
         await refresh();
       } catch (error) {
-        toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.replaceFailed)));
+        const title = intl.formatMessage(messages.replaceFailed);
+        showFailure(title, goSvcErrorMessage(error, title));
       } finally {
         setIsReplacing(false);
       }
@@ -333,7 +346,11 @@ export function ProjectScreenshotEditMode({
         onUpdateMarker={onUpdateMarker}
         onRemoveBinding={onRemoveBinding}
         onAcceptBinding={onAcceptBinding}
-        onMatchAgain={() => setMatchDialogOpen(true)}
+        failure={failure.notice}
+        onMatchAgain={() => {
+          matchFailure.clear();
+          setMatchDialogOpen(true);
+        }}
         isMatching={isMatching}
         onReplaceImage={onReplaceImage}
         isReplacing={isReplacing}
@@ -346,6 +363,7 @@ export function ProjectScreenshotEditMode({
           files={files}
           initialScope={{ kind: "project" }}
           isSubmitting={isStartingMatch}
+          notice={matchFailure.notice}
           onSearchKeys={onSearchKeys}
           onConfirm={(scope) => void onConfirmMatch(scope)}
           onOpenChange={setMatchDialogOpen}

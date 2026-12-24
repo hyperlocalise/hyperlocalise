@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { ArrowLeftIcon, GearIcon } from "@phosphor-icons/react";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
@@ -35,6 +36,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 
 import {
@@ -529,7 +531,7 @@ function TranslationReadiness({
             <ListItem key={locale.locale}>
               <Row spacing="1u" wrap="wrap" alignX="spaceBetween" alignY="center">
                 <Text tagName="span" weight="medium" size="inherit">
-                  {locale.locale}
+                  <Language locale={locale.locale} />
                 </Text>
                 <Row
                   tagName="span"
@@ -620,6 +622,7 @@ function PreviousAddresses({
   onChanged: () => Promise<void>;
 }) {
   const intl = useIntl();
+  const cleanUpFailure = useFailureNotice();
   const [deleting, setDeleting] = useState<OtaRetiredLocationView | null>(null);
   const locations = distribution.retiredLocations ?? [];
   const param = { ...scope, distributionId: distribution.id };
@@ -641,6 +644,7 @@ function PreviousAddresses({
     },
   });
   const cleanUp = useMutation({
+    onMutate: cleanUpFailure.clear,
     mutationFn: async () => {
       const response = await requireOk(
         await distributionsApi()[":distributionId"].cleanup.$post({ param }),
@@ -650,13 +654,17 @@ function PreviousAddresses({
     },
     onSuccess: async (cleanup) => {
       if (cleanup === "incomplete") {
-        toast.warning(intl.formatMessage(messages.cleanupIncomplete));
+        cleanUpFailure.show(intl.formatMessage(messages.cleanupIncomplete));
       } else {
         toast.success(intl.formatMessage(messages.filesDeleted));
       }
       await onChanged();
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) =>
+      cleanUpFailure.show(
+        intl.formatMessage(messages.cleanUpFailed),
+        error.message === actionFailed ? undefined : error,
+      ),
   });
   // Rotating or revoking deletes the old files; what is left is a failure to try again.
   const canCleanUp = locations.some(
@@ -743,6 +751,7 @@ function PreviousAddresses({
           <FormattedMessage {...messages.cleanUp} />
         </Button>
       ) : null}
+      {cleanUpFailure.notice}
 
       <ConfirmDialog
         open={deleting !== null}

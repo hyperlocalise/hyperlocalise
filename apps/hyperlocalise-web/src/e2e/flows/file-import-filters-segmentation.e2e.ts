@@ -45,6 +45,7 @@ import {
   readVisibleSourceTexts,
   saveFileSetting,
   saveSettingButton,
+  chooseSplit,
 } from "../helpers/file-settings";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import {
@@ -107,15 +108,9 @@ async function translateAndApprove(page: Page, row: Locator, text: string) {
   await approveButton(row).click({ timeout: UI_TIMEOUT_MS });
 }
 
-/** A check box by its label. Its label also names a hidden input, so `field` finds two. */
-function checkbox(dialog: Locator, label: MessageDescriptor) {
-  return dialog.getByRole("checkbox", { name: uiText(label), exact: true });
-}
-
 /** Turns segmentation on in its open dialog, with the file's own rules. */
 async function chooseCustomRules(dialog: Locator) {
-  await checkbox(dialog, segmentationMessages.enableLabel).check();
-  await checkbox(dialog, segmentationMessages.useCustomLabel).check();
+  await chooseSplit(dialog, segmentationMessages.custom);
   await field(dialog, srxEditorMessages.beforeBreakLabel).first().waitFor({ state: "visible" });
 }
 
@@ -423,7 +418,7 @@ describe("segmentation", () => {
       });
 
       const dialog = await openFileSetting(page, project, path, "segmentation");
-      await checkbox(dialog, segmentationMessages.enableLabel).check();
+      await chooseSplit(dialog, segmentationMessages.templateDefault);
       await saveFileSetting(dialog, "segmentation");
       expect((await readFileSettings(projectId, path)).segmentation).toMatchObject({
         enabled: true,
@@ -463,7 +458,7 @@ describe("segmentation", () => {
       expect(html.match(/<p>/g)).toHaveLength(1);
 
       const off = await openFileSetting(page, project, path, "segmentation");
-      await checkbox(off, segmentationMessages.enableLabel).uncheck();
+      await chooseSplit(off, segmentationMessages.off);
       await saveFileSetting(off, "segmentation");
       await waitForSourceTexts(projectId, path, ["Delivery", paragraph]);
       expect((await readFileStrings(projectId, path))[whole[0]]).toMatchObject({
@@ -525,8 +520,8 @@ describe("segmentation", () => {
       expect(await before.inputValue()).toBe("\\bapprox\\.");
       await before.fill("(approx");
       await saveSettingButton(invalid, "segmentation").click();
-      await page
-        .locator('[data-sonner-toast][data-type="error"]')
+      await invalid
+        .getByRole("alert")
         .filter({ hasText: uiPattern(segmentationMessages.validationFailed) })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await invalid.isVisible()).toBe(true);
@@ -565,7 +560,7 @@ describe("who can change a file's import filters and segmentation", () => {
 
       await signInMember(page, identity, "developer");
       const segmentation = await openFileSetting(page, project, path, "segmentation");
-      await checkbox(segmentation, segmentationMessages.enableLabel).check();
+      await chooseSplit(segmentation, segmentationMessages.templateDefault);
       await saveFileSetting(segmentation, "segmentation");
       await waitForSourceTexts(projectId, path, ["Need a hand?", " Write to us."]);
       const saved = await readFileSettings(projectId, path);

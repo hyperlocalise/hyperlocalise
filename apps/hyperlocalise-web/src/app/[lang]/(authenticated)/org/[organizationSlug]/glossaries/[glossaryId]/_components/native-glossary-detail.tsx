@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { Language } from "@/components/ui/language";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { OperationProgress } from "@/components/ui/operation-progress";
@@ -74,12 +76,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
 import { ExpandingSearchField } from "@/components/ui/search-field";
 import { readApiError } from "@/lib/api-error";
-import { getLocaleLabel } from "@/lib/i18n/locales";
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 
+import { GlossaryConceptSavedViews } from "./glossary-concept-saved-views";
 import {
   GlossaryConceptActiveFilters,
   GlossaryConceptFilterMenu,
@@ -281,6 +284,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   canManageGlossaries: boolean;
 }) {
   const intl = useIntl();
+  const nameFailure = useFailureNotice();
   const router = useRouter();
   const queryClient = useQueryClient();
   const store = useGlossaryDetailPageStore();
@@ -492,6 +496,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   });
 
   const updateGlossaryName = useMutation({
+    onMutate: nameFailure.clear,
     mutationFn: async (name: string) => {
       try {
         const body = await goSvcClient.glossary.update(organizationSlug, glossaryId, { name });
@@ -531,7 +536,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       store.setDeleteGlossaryDialogOpen(false);
       router.push(`/org/${organizationSlug}/glossaries`);
     },
-    onError: (error) => toast.error(error.message),
   });
 
   const invalidateConcepts = () =>
@@ -569,7 +573,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     /** Alternative terms, which keep their own statuses. */
     alternativesKept: number;
   }) => {
-    const language = getLocaleLabel(input.locale);
+    const language = formatLocaleDisplayName(intl, input.locale);
     if (input.terms.length === 0) {
       toast.info(intl.formatMessage(tableMessages.noTermsToChange, { language }));
       return;
@@ -619,12 +623,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     try {
       await updateGlossaryName.mutateAsync(name);
     } catch (error) {
-      store.syncNameDraft(glossary.name);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(messages.updateGlossaryNameFailed),
-      );
+      // The typed name stays, so people can try again.
+      nameFailure.show(intl.formatMessage(messages.updateGlossaryNameFailed), error);
     }
   };
 
@@ -673,11 +673,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     store.goToPreviousConceptPage();
   };
 
-  const sourceLanguageLabel = glossary.languages.find((language) => language.isSource)?.name;
+  const headerSource = glossary.languages.find((language) => language.isSource)?.locale;
   const metaLine = [
-    sourceLanguageLabel
-      ? intl.formatMessage(tableMessages.subtitleSourceLocale, { language: sourceLanguageLabel })
-      : null,
     intl.formatMessage(messages.targetLanguageCount, { count: targetLanguages.length }),
     glossary.controlLevel === "team" ? teamControlLevelDisplayLabel(glossary, intl) : null,
   ]
@@ -696,7 +693,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           label: isBulkDeleting
             ? intl.formatMessage(tableMessages.deleting)
             : intl.formatMessage(tableMessages.changingStatus, {
-                language: getLocaleLabel(changingLocale),
+                language: formatLocaleDisplayName(intl, changingLocale),
               }),
           ...bulkRun.progress,
           onStop: bulkRun.stop,
@@ -753,6 +750,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     if (event.key === "Escape") {
                       event.preventDefault();
                       store.revertNameDraft(glossary.name);
+                      nameFailure.clear();
                       event.currentTarget.blur();
                     }
                   }}
@@ -762,6 +760,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   variant="title"
                   titleSize="lg"
                 />
+                {nameFailure.notice}
               </>
             ) : (
               <PageHeaderTitle visibility="visible">{glossary.name}</PageHeaderTitle>
@@ -772,6 +771,15 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               </Text>
             ) : null}
             <Text size="small" tone="subtle">
+              {headerSource ? (
+                <>
+                  <FormattedMessage
+                    {...tableMessages.subtitleSourceLocale}
+                    values={{ language: <Language locale={headerSource} show="name" /> }}
+                  />
+                  {" · "}
+                </>
+              ) : null}
               {metaLine}
             </Text>
           </Box>
@@ -982,6 +990,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <VisuallyHidden tagName="h2" id="glossary-terms-heading">
             <FormattedMessage {...tableMessages.termsTitle} />
           </VisuallyHidden>
+          <GlossaryConceptSavedViews
+            organizationSlug={organizationSlug}
+            locales={glossary.languages.map((language) => language.locale)}
+          />
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <GlossaryTermStatusChips
               active={store.conceptUsageStatus}
@@ -1272,6 +1284,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         open={store.deleteGlossaryDialogOpen}
         onOpenChange={(open) => {
           store.setDeleteGlossaryDialogOpen(open);
+          if (!open) deleteGlossary.reset();
         }}
         title={<FormattedMessage {...messages.confirmDeleteGlossaryTitle} />}
         description={intl.formatMessage(messages.confirmDeleteGlossaryDescription, {
@@ -1282,6 +1295,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         icon={TrashIcon}
         destructive
         pending={deleteGlossary.isPending}
+        error={deleteGlossary.error?.message}
         onConfirm={() => deleteGlossary.mutate()}
       />
     </Box>

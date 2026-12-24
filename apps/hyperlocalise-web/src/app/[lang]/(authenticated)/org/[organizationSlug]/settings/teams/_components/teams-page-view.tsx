@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { DoneMarkState } from "@/components/ui/done-mark";
 import {
   Dialog,
   DialogContent,
@@ -186,6 +187,8 @@ function TeamRowActions({
 export function TeamsPageView({
   organizationSlug,
   teams,
+  done,
+  removedMarkAt,
   canManageTeams,
   isLoading,
   error,
@@ -206,6 +209,10 @@ export function TeamsPageView({
 }: {
   organizationSlug: string;
   teams: TeamSummaryRow[];
+  /** What just worked, by team id. */
+  done?: DoneMarkState;
+  /** The `markAt` of `useRemovedRow`, by team id. */
+  removedMarkAt?: (teamId: string) => ReactNode;
   canManageTeams: boolean;
   isLoading: boolean;
   error?: unknown;
@@ -320,6 +327,7 @@ export function TeamsPageView({
                                     <FormattedMessage {...teamsPageViewMessages.vendorTeam} />
                                   </Badge>
                                 ) : null}
+                                {removedMarkAt?.(team.id) ?? done?.markAt(team.id)}
                               </Row>
                               <Box paddingTop="0.25u" hideAbove="medium">
                                 <Text tagName="p" size="small" tone="subtle" lineClamp={1}>
@@ -357,14 +365,16 @@ export function TeamsPageView({
                   </TableCell>
 
                   <TableCell align="end">
-                    <TeamRowActions
-                      team={team}
-                      organizationSlug={organizationSlug}
-                      canManageTeams={pageState.canManageTeams}
-                      isDeletingTeam={isDeletingTeam}
-                      onEditTeam={onEditingTeamChange}
-                      onDeleteTeam={onDeletingTeamChange}
-                    />
+                    {removedMarkAt?.(team.id) ? null : (
+                      <TeamRowActions
+                        team={team}
+                        organizationSlug={organizationSlug}
+                        canManageTeams={pageState.canManageTeams}
+                        isDeletingTeam={isDeletingTeam}
+                        onEditTeam={onEditingTeamChange}
+                        onDeleteTeam={onDeletingTeamChange}
+                      />
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -43,6 +44,7 @@ export function GlossaryIgnoredTermsDialog({
   glossaryId,
   restoring,
   onRestore,
+  failure,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -50,6 +52,8 @@ export function GlossaryIgnoredTermsDialog({
   glossaryId: string;
   restoring: boolean;
   onRestore: (term: string) => void;
+  /** Why a term was not brought back. */
+  failure?: ReactNode;
 }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
@@ -72,6 +76,7 @@ export function GlossaryIgnoredTermsDialog({
             <FormattedMessage {...messages.ignoredDescription} />
           </DialogDescription>
         </DialogHeader>
+        {failure}
         {ignoredQuery.isPending ? (
           <Skeleton height={14} width="full" />
         ) : ignoredQuery.isError ? (

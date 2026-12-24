@@ -203,6 +203,7 @@ export default defineConfig({
       "hyperlocalise/require-field-name": "error",
       "hyperlocalise/require-format-locale": "error",
       "hyperlocalise/require-icon-button-name": "error",
+      "hyperlocalise/require-language-cue": "error",
       "hyperlocalise/require-plural": "error",
       "hyperlocalise/require-title-role": "error",
       "hyperlocalise/title-pairs": "error",
@@ -210,10 +211,21 @@ export default defineConfig({
       "hyperlocalise/group-spacing": "error",
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
+      "hyperlocalise/no-hand-made-selection-bar": "error",
       "hyperlocalise/one-changed-text": "error",
       "hyperlocalise/status-badge": "error",
     },
     overrides: [
+      {
+        files: [
+          "src/components/ui/selection-bar.messages.ts",
+          // Selecting is a mode of the editor's own toolbar.
+          "src/components/content-editor/**",
+          // Counts inside pickers, where there are no rows to act on.
+          "**/automations/_components/**",
+        ],
+        rules: { "hyperlocalise/no-hand-made-selection-bar": "off" },
+      },
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
         rules: formatjsRulesOff,
@@ -255,6 +267,24 @@ export default defineConfig({
           "src/components/marketing/**",
         ],
         rules: { "hyperlocalise/one-icon-per-meaning": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          // The component itself, and the helpers behind it.
+          "src/components/ui/language.tsx",
+          // Text for agents, APIs and logs, which has no flags.
+          "src/agents/**",
+          "src/api/**",
+          "src/lib/**",
+          "src/e2e/**",
+          "**/evals/**",
+          // Pages with their own look, and emails.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          "src/emails/**",
+        ],
+        rules: { "hyperlocalise/require-language-cue": "off" },
       },
       {
         // Tables point at each other's columns, inside functions that run later.

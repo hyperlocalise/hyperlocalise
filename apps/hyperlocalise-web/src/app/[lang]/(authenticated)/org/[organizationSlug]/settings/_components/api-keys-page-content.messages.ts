@@ -72,11 +72,6 @@ export const apiKeysPageContentMessages = defineMessages({
     id: "jPCdUY5rUE",
     description: "Permission update in progress",
   },
-  updated: {
-    defaultMessage: "Permissions updated",
-    id: "zLZYhA0LiE",
-    description: "Confirmation after updating permissions",
-  },
   updateFailed: {
     defaultMessage: "Couldn't update the API key permissions",
     id: "yYi8XAoIT2",
@@ -129,15 +124,10 @@ export const apiKeysPageContentMessages = defineMessages({
     id: "yG+LknAna6",
     description: "Error when revoking an API key fails",
   },
-  revokedToast: {
-    defaultMessage: "API key revoked",
-    id: "4Nb8hxfYt5",
-    description: "Success toast after revoking an API key",
-  },
-  copiedToast: {
-    defaultMessage: "API key copied to clipboard",
-    id: "bXM2sr8gtz",
-    description: "Success toast after copying a newly created API key",
+  revoked: {
+    defaultMessage: "Revoked",
+    id: "acaSYFWdXq",
+    description: "Shown for two seconds beside an API key after it was revoked",
   },
   copyFailedToast: {
     defaultMessage: "Couldn't copy this to the clipboard",

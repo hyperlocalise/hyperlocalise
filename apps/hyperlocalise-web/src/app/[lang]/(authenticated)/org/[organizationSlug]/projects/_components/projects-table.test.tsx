@@ -140,7 +140,7 @@ describe("ProjectsTable", () => {
         .getByRole("row", { name: /Crowdin Site/ })
         .querySelector('[data-slot="project-icon-tile"]'),
     ).not.toBeNull();
-    expect(screen.getAllByText("en → vi")).toHaveLength(2);
+    expect(screen.getAllByRole("cell", { name: /English Vietnamese$/ })).toHaveLength(2);
   });
 
   it("opens native delete from the actions menu instead of a standalone icon button", async () => {
@@ -191,7 +191,9 @@ describe("ProjectsTable", () => {
     );
     expect(screen.getByText("15 projects")).toBeInTheDocument();
     const row = screen.getByRole("link", { name: "Hyperlocalise Web" }).closest("tr")!;
-    expect(within(row).getByRole("cell", { name: /en → vi, fr/ })).toHaveTextContent("2");
+    expect(within(row).getByRole("cell", { name: /English Vietnamese French$/ })).toHaveTextContent(
+      "2",
+    );
     expect(within(row).getByRole("link", { name: "3 jobs" })).toHaveAttribute(
       "href",
       "/en/org/acme/projects/project_native/jobs",

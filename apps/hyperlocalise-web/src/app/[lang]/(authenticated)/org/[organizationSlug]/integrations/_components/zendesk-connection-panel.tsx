@@ -15,8 +15,9 @@ import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { siZendesk } from "simple-icons";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
@@ -94,6 +95,7 @@ export function ZendeskConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState(false);
   /** The connection in the form, or "new". */
@@ -125,8 +127,8 @@ export function ZendeskConnectionPanel({
     },
     onSuccess: async () => {
       setEditing(null);
-      toast.success(intl.formatMessage(messages.deleteSucceeded));
       await queryClient.invalidateQueries({ queryKey });
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: () => failure.show(intl.formatMessage(messages.deleteFailed)),
   });
@@ -139,6 +141,7 @@ export function ZendeskConnectionPanel({
       name={summary?.name ?? ""}
       description={summary?.detail ?? ""}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<SimpleBrandIcon icon={siZendesk} colored={connections.length > 0} />}
       isConnected={connections.length > 0}
       userIsAdmin={!disabled}
@@ -164,6 +167,7 @@ export function ZendeskConnectionPanel({
               <Box
                 tagName="li"
                 key={connection.id}
+                background={done.labelAt(connection.id) ? "positive" : undefined}
                 display="flex"
                 flexWrap="wrap"
                 alignY="center"
@@ -189,6 +193,7 @@ export function ZendeskConnectionPanel({
                   </Text>
                 </Box>
                 <Row spacing="1u" alignY="center" width="auto">
+                  {done.markAt(connection.id)}
                   <Button
                     type="button"
                     variant="outline"
@@ -224,9 +229,15 @@ export function ZendeskConnectionPanel({
             key={formTarget === "new" ? "new" : formTarget.id}
             organizationSlug={organizationSlug}
             connection={formTarget === "new" ? null : formTarget}
-            onSaved={async () => {
+            onSaved={async (connectionId) => {
               setEditing(null);
               await queryClient.invalidateQueries({ queryKey });
+              done.show(
+                intl.formatMessage(
+                  formTarget === "new" ? doneMarkMessages.added : doneMarkMessages.saved,
+                ),
+                connectionId,
+              );
             }}
             onCancel={connections.length > 0 ? () => setEditing(null) : undefined}
           />
@@ -250,7 +261,7 @@ function ZendeskConnectionForm({
 }: {
   organizationSlug: string;
   connection: ZendeskConnectionSummary | null;
-  onSaved: () => Promise<void>;
+  onSaved: (connectionId: string) => Promise<void>;
   onCancel?: () => void;
 }) {
   const intl = useIntl();
@@ -300,10 +311,10 @@ function ZendeskConnectionForm({
           intl.formatMessage(ERROR_MESSAGES[body?.error ?? ""] ?? messages.saveFailed),
         );
       }
+      return (await response.json()).zendeskConnection.id;
     },
-    onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.saveSucceeded));
-      await onSaved();
+    onSuccess: async (connectionId) => {
+      await onSaved(connectionId);
     },
     onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });

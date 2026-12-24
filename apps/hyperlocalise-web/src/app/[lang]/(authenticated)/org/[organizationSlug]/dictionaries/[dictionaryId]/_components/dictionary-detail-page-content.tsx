@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -52,6 +53,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -143,6 +145,15 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   canWriteDictionaries: boolean;
 }) {
   const intl = useIntl();
+  /** One place for each group of buttons, so a failure shows next to the one that was pressed. */
+  const headerFailure = useFailureNotice();
+  const exportFailure = useFailureNotice();
+  const addWordFailure = useFailureNotice();
+  const wordsFailure = useFailureNotice();
+  const bulkFailure = useFailureNotice();
+  const assignFailure = useFailureNotice();
+  const variantsFailure = useFailureNotice();
+  const deleteFailure = useFailureNotice();
   const router = useOrgRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -162,7 +173,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       throw new Error(goSvcErrorMessage(error, intl.formatMessage(fallback)), { cause: error });
     }
   }
-  const showError = (error: Error) => toast.error(error.message);
 
   const dictionaryQuery = useQuery({
     queryKey: ["spellcheck-dictionary", organizationSlug, dictionaryId],
@@ -289,6 +299,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       : null;
 
   const addWord = useMutation({
+    onMutate: addWordFailure.clear,
     mutationFn: ({ word, wordLocale }: { word: string; wordLocale: string }) =>
       call(
         () => dictionaryClient.addWord({ param, json: { locale: wordLocale, word } }),
@@ -303,11 +314,12 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       );
       await invalidateDictionary();
     },
-    onError: showError,
+    onError: (error) => addWordFailure.show(intl.formatMessage(messages.addFailed), error),
   });
 
   /** Puts removed words back; used by Undo. */
   const restoreWords = useMutation({
+    onMutate: wordsFailure.clear,
     mutationFn: ({ restore, wordLocale }: { restore: DictionaryWord[]; wordLocale: string }) =>
       call(async () => {
         for (const matchCase of [false, true]) {
@@ -323,12 +335,13 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             },
           });
         }
-      }, messages.addFailed),
+      }, messages.restoreWordsFailed),
     onSuccess: invalidateDictionary,
-    onError: showError,
+    onError: (error) => wordsFailure.show(intl.formatMessage(messages.restoreWordsFailed), error),
   });
 
   const removeWord = useMutation({
+    onMutate: wordsFailure.clear,
     mutationFn: (entry: DictionaryWord) =>
       call(
         () => dictionaryClient.removeWord({ param: { ...param, wordId: entry.id } }),
@@ -343,10 +356,11 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       });
       await invalidateDictionary();
     },
-    onError: showError,
+    onError: (error) => wordsFailure.show(intl.formatMessage(messages.removeFailed), error),
   });
 
   const setMatchCase = useMutation({
+    onMutate: wordsFailure.clear,
     mutationFn: ({ entry, matchCase }: { entry: DictionaryWord; matchCase: boolean }) =>
       call(
         () =>
@@ -357,20 +371,22 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
         messages.matchCaseFailed,
       ),
     onSuccess: invalidateDictionary,
-    onError: showError,
+    onError: (error) => wordsFailure.show(intl.formatMessage(messages.matchCaseFailed), error),
   });
 
   const setSharedLocales = useMutation({
+    onMutate: variantsFailure.clear,
     mutationFn: (next: string[]) =>
       call(
         () => dictionaryClient.update({ param, json: { sharedLocales: next } }),
         messages.updateFailed,
       ),
     onSuccess: invalidateDictionary,
-    onError: showError,
+    onError: (error) => variantsFailure.show(intl.formatMessage(messages.updateFailed), error),
   });
 
   const bulkWords = useMutation({
+    onMutate: bulkFailure.clear,
     mutationFn: async ({
       wordIds,
       ...input
@@ -393,7 +409,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     },
     // Also after a failure: the requests before it have changed their words.
     onSettled: invalidateDictionary,
-    onError: showError,
+    onError: (error) => bulkFailure.show(intl.formatMessage(messages.bulkFailed), error),
   });
 
   async function bulkDelete(wordIds: string[]) {
@@ -425,6 +441,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   }
 
   const updateDictionary = useMutation({
+    onMutate: () => {
+      headerFailure.clear();
+      deleteFailure.clear();
+    },
     mutationFn: (json: { name?: string; description?: string; status?: DictionaryStatus }) =>
       call(() => dictionaryClient.update({ param, json }), messages.updateFailed),
     onSuccess: async (response, json) => {
@@ -440,11 +460,15 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       await invalidateDictionary();
     },
     onError: (error, json) => {
-      if (json.status) showError(error);
+      // The dialog for the name and description shows its own.
+      if (!json.status) return;
+      const place = store.dialog === "delete" ? deleteFailure : headerFailure;
+      place.show(intl.formatMessage(messages.updateFailed), error);
     },
   });
 
   const duplicateDictionary = useMutation({
+    onMutate: headerFailure.clear,
     mutationFn: (source: DictionaryRecord) =>
       call(
         () =>
@@ -461,17 +485,18 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       toast.success(intl.formatMessage(messages.duplicated, { name: response.dictionary.name }));
       router.push(`${dictionariesHref}/${response.dictionary.id}`);
     },
-    onError: showError,
+    onError: (error) => headerFailure.show(intl.formatMessage(messages.duplicateFailed), error),
   });
 
   const attachProject = useMutation({
+    onMutate: assignFailure.clear,
     mutationFn: (projectId: string) =>
       call(
         () => dictionaryClient.attachProject({ param, json: { projectId } }),
         messages.attachFailed,
       ),
     onSuccess: invalidateDictionary,
-    onError: showError,
+    onError: (error) => assignFailure.show(intl.formatMessage(messages.attachFailed), error),
   });
 
   const detachProject = useMutation({
@@ -481,10 +506,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
         messages.detachFailed,
       ),
     onSuccess: invalidateDictionary,
-    onError: showError,
   });
 
   const deleteDictionary = useMutation({
+    onMutate: deleteFailure.clear,
     mutationFn: () =>
       call(() => dictionaryClient.remove({ param }), messages.deleteDictionaryFailed),
     onSuccess: async () => {
@@ -495,7 +520,8 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       store.closeDialog();
       router.push(dictionariesHref);
     },
-    onError: showError,
+    onError: (error) =>
+      deleteFailure.show(intl.formatMessage(messages.deleteDictionaryFailed), error),
   });
 
   function importRunner(origin: "file" | "paste", fileName?: string): DictionaryImportRunner {
@@ -521,6 +547,8 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   }
 
   async function exportWords(allLocales: boolean) {
+    const failure = allLocales ? headerFailure : exportFailure;
+    failure.clear();
     try {
       const response = await dictionaryClient.exportWords({
         param,
@@ -533,7 +561,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       const base = allLocales ? (dictionary?.name ?? "dictionary") : locale;
       downloadBlob(new Blob([body], { type }), `${base}.${allLocales ? "csv" : "txt"}`);
     } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.exportFailed)));
+      const title = intl.formatMessage(
+        allLocales ? messages.exportAllFailed : messages.exportFailed,
+      );
+      failure.show(title, goSvcErrorMessage(error, title));
     }
   }
 
@@ -659,6 +690,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             ) : null
           }
         />
+        {headerFailure.notice}
         {dictionaryQuery.isError ? (
           <TypographyP tone="critical" size="small">
             {dictionaryQuery.error.message}
@@ -686,7 +718,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 intent={entry.locale === locale ? "primary" : undefined}
                 appearance={entry.locale === locale ? "muted" : undefined}
               >
-                {entry.locale} {intl.formatNumber(entry.count)}
+                <Language locale={entry.locale} show="code" /> {intl.formatNumber(entry.count)}
               </Badge>
             ))}
             {hiddenLocales > 0 ? (
@@ -773,6 +805,8 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             </Row>
           </Box>
 
+          {exportFailure.notice}
+
           {canEdit ? (
             <form
               className="grid gap-1.5"
@@ -835,6 +869,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   </Text>
                 ) : null}
               </Row>
+              {addWordFailure.notice}
             </form>
           ) : status === "archived" && canWriteDictionaries ? (
             <TypographyP size="small" tone="subtle">
@@ -842,6 +877,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             </TypographyP>
           ) : null}
 
+          {wordsFailure.notice}
           <DictionaryWordsPanel
             locale={locale}
             words={words}
@@ -875,6 +911,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   }
                 : null
             }
+            bulkFailure={bulkFailure.notice}
             hasMore={wordsQuery.hasNextPage}
             loadingMore={wordsQuery.isFetchingNextPage}
             pageSize={DICTIONARY_WORDS_PAGE_SIZE}
@@ -926,6 +963,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           canManage={canWriteDictionaries}
           assigning={attachProject.isPending}
           removing={detachProject.isPending}
+          assignFailure={assignFailure.notice}
           onAssign={(projectId) => attachProject.mutate(projectId)}
           onRemove={async (projectId) => {
             await detachProject.mutateAsync(projectId);
@@ -935,6 +973,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             groups={variantGroups}
             canEdit={canEdit}
             pending={setSharedLocales.isPending}
+            failure={variantsFailure.notice}
             onChange={(base, shared) =>
               setSharedLocales.mutate(
                 shared ? [...sharedLocales, base] : sharedLocales.filter((entry) => entry !== base),
@@ -1005,7 +1044,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           ) : null}
           <DictionaryDeleteDialog
             open={store.dialog === "delete"}
-            onOpenChange={(open) => store.setDialogOpen("delete", open)}
+            onOpenChange={(open) => {
+              store.setDialogOpen("delete", open);
+              if (!open) deleteFailure.clear();
+            }}
             dictionaryName={dictionary.name}
             wordCount={dictionary.wordCount}
             status={status}
@@ -1018,6 +1060,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             }
             archiving={updateDictionary.isPending}
             deleting={deleteDictionary.isPending}
+            failure={deleteFailure.notice}
             // A press that lands while the dialog fades out must not run anything.
             onArchive={() => {
               if (store.dialog === "delete") updateDictionary.mutate({ status: "archived" });

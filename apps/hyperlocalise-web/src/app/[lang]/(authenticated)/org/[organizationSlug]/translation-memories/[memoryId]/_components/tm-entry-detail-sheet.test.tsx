@@ -313,6 +313,34 @@ describe("TmEntryDetailSheet", () => {
     expect(changed).toHaveTextContent("Current version");
   });
 
+  it("says above Save why an entry was not saved", async () => {
+    const user = userEvent.setup();
+    apiMocks.getEntry.mockResolvedValue(createDetail());
+    apiMocks.patchEntry.mockRejectedValue(new Error("The translation is too long"));
+    renderSheet({ startInEditMode: true });
+
+    await user.click(await screen.findByRole("button", { name: "Save changes" }));
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't save the entry");
+    expect(failure).toHaveTextContent("The translation is too long");
+
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says under a version why it was not restored", async () => {
+    const user = userEvent.setup();
+    apiMocks.getEntry.mockResolvedValue(detailWithHistory());
+    apiMocks.restoreEntry.mockRejectedValue(new Error("This memory is archived"));
+    renderSheet();
+
+    const restore = await screen.findByRole("button", { name: "Restore this version" });
+    await user.click(restore);
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't restore this version");
+    expect(restore.closest("li")).toContainElement(failure);
+  });
+
   it("restores a version whose texts are known, and says when someone saved first", async () => {
     const user = userEvent.setup();
     apiMocks.getEntry.mockResolvedValue(detailWithHistory());

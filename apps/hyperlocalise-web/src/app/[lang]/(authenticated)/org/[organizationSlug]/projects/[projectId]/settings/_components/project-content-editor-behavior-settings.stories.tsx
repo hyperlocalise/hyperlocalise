@@ -30,6 +30,7 @@ function handlers(deliveryRequirement: ProjectDeliveryRequirement) {
     approvedTranslationsOnSourceChange: "stay_approved",
     deliveryRequirement,
     sourceTextEditable: false,
+    sourceReviewRequired: true,
     canManage: true,
   };
   return [
@@ -81,6 +82,20 @@ export const DeliveryChoices: Story = {
     await userEvent.click(await canvas.findByRole("combobox", { name: "Deliver translations" }));
     await expect(await screen.findByRole("option", { name: /After one review/ })).toHaveTextContent(
       "1 reviewer",
+    );
+  },
+};
+
+/** "Saved" shows beside the name of the setting that changed, and nowhere else. */
+export const SettingSaved: Story = {
+  parameters: { msw: { handlers: handlers("two_reviews") } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("switch", { name: "Review source text before translation" }),
+    );
+    const mark = await canvas.findByText("Saved");
+    await expect(mark.parentElement).toHaveTextContent(
+      "Review source text before translation Saved",
     );
   },
 };

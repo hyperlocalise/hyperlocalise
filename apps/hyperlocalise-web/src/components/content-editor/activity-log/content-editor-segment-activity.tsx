@@ -28,6 +28,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import { Language } from "@/components/ui/language";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatRevisionActorKind } from "@/lib/go-svc/go-svc-cat-revisions.types";
@@ -148,6 +149,18 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
           id: "tqBVZwkSoj",
           description: "Activity action",
         });
+      case "string_segment_source_approved":
+        return intl.formatMessage({
+          defaultMessage: "Approved source text",
+          id: "T/9lA0Ztyk",
+          description: "Activity action",
+        });
+      case "string_segment_source_review_requested":
+        return intl.formatMessage({
+          defaultMessage: "Sent source text back to review",
+          id: "Hn1NvYDVPn",
+          description: "Activity action",
+        });
       case "string_segment_locked":
         return intl.formatMessage({
           defaultMessage: "Locked occurrence",
@@ -233,7 +246,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
           />
         </SheetTitle>
         <SheetDescription>
-          {selection.label} · {query.targetLocale}
+          {selection.label} · <Language locale={query.targetLocale} show="name" />
         </SheetDescription>
       </SheetHeader>
       <Box display="flex" flexDirection="column" spacing="1.5u" paddingX="3u" paddingBottom="3u">

@@ -59,6 +59,7 @@ import {
   ReportSectionState,
 } from "./report-section";
 import { Stat, StatGroup } from "@/components/ui/stat";
+import { Language } from "@/components/ui/language";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import {
   reportsQueryKey,
@@ -643,7 +644,9 @@ function TimeSection({
                 <TableCell>{utcDay(intl, entry.workDate)}</TableCell>
                 <TableCell>{entry.person ?? "—"}</TableCell>
                 <TableCell>{stepLabel(intl, entry.step as ReportStep)}</TableCell>
-                <TableCell tone="subtle">{entry.targetLocale}</TableCell>
+                <TableCell>
+                  <Language locale={entry.targetLocale} />
+                </TableCell>
                 <TableCell numeric>{formatDuration(intl, entry.minutes)}</TableCell>
                 <TableCell maxWidth="medium" overflow="truncate" tone="subtle">
                   {entry.note}

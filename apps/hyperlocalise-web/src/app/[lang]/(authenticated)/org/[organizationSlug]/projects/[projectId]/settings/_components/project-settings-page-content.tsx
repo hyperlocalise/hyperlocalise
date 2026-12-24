@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useSearchParams } from "next/navigation";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   TranslateIcon,
   LinkIcon,
@@ -23,8 +23,9 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import { Badge } from "@/components/ui/badge";
@@ -37,6 +38,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
+import { Language, LanguageList } from "@/components/ui/language";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -167,7 +169,7 @@ function focusFirstProjectFormError(errors: ProjectFormErrors) {
   }
 }
 
-function DetailRow({ label, value }: { label: string; value: string | null }) {
+function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   const intl = useIntl();
 
   return (
@@ -184,10 +186,12 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
 
 function ProjectSettingsSectionSave({
   isSaving,
+  done,
   disabled,
   ariaLabel,
 }: {
   isSaving: boolean;
+  done: ReactNode;
   disabled: boolean;
   ariaLabel: string;
 }) {
@@ -197,6 +201,7 @@ function ProjectSettingsSectionSave({
         type="submit"
         size="sm"
         pending={isSaving}
+        done={done}
         pendingLabel={<FormattedMessage {...projectSettingsPageContentMessages.saving} />}
         disabled={disabled}
         aria-label={ariaLabel}
@@ -354,6 +359,7 @@ export function ProjectSettingsPageContent({
 
   const iconFailure = useFailureNotice();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const [failedSection, setFailedSection] = useState<ProjectSettingsSection | null>(null);
   const updateProject = useMutation({
     mutationFn: async ({
@@ -412,15 +418,7 @@ export function ProjectSettingsPageContent({
         }),
         queryClient.invalidateQueries({ queryKey: projectsQueryKey(organizationSlug) }),
       ]);
-      toast.success(
-        intl.formatMessage(
-          section === "general"
-            ? projectSettingsPageContentMessages.generalSaved
-            : section === "styleGuide"
-              ? projectSettingsPageContentMessages.styleGuideSaved
-              : projectSettingsPageContentMessages.localesSaved,
-        ),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.saved), section);
     } catch (error) {
       setFailedSection(section);
       failure.show(intl.formatMessage(projectSettingsPageContentMessages.saveFailed), error);
@@ -678,6 +676,7 @@ export function ProjectSettingsPageContent({
                   </Field>
                   <ProjectSettingsSectionSave
                     isSaving={isSavingSection("general")}
+                    done={done.labelAt("general")}
                     disabled={!generalDirty}
                     ariaLabel={intl.formatMessage(
                       projectSettingsPageContentMessages.saveGeneralSettings,
@@ -746,6 +745,7 @@ export function ProjectSettingsPageContent({
                 </Field>
                 <ProjectSettingsSectionSave
                   isSaving={isSavingSection("styleGuide")}
+                  done={done.labelAt("styleGuide")}
                   disabled={!styleGuideDirty}
                   ariaLabel={intl.formatMessage(
                     projectSettingsPageContentMessages.saveStyleGuideSettings,
@@ -819,6 +819,7 @@ export function ProjectSettingsPageContent({
                     />
                     <ProjectSettingsSectionSave
                       isSaving={isSavingSection("locales")}
+                      done={done.labelAt("locales")}
                       disabled={!localesDirty}
                       ariaLabel={intl.formatMessage(
                         projectSettingsPageContentMessages.saveLocalesSettings,
@@ -832,14 +833,18 @@ export function ProjectSettingsPageContent({
                       label={intl.formatMessage(
                         projectSettingsPageContentMessages.sourceLocaleDetail,
                       )}
-                      value={project.sourceLocale}
+                      value={
+                        project.sourceLocale ? <Language locale={project.sourceLocale} /> : null
+                      }
                     />
                     <DetailRow
                       label={intl.formatMessage(
                         projectSettingsPageContentMessages.targetLocalesDetail,
                       )}
                       value={
-                        project.targetLocales?.length > 0 ? project.targetLocales.join(", ") : null
+                        project.targetLocales?.length > 0 ? (
+                          <LanguageList locales={project.targetLocales} limit={4} />
+                        ) : null
                       }
                     />
                   </Grid>

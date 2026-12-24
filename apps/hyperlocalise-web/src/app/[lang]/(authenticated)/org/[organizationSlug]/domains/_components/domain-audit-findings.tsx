@@ -11,8 +11,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { Grid } from "@/components/ui/layout/grid";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +35,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { List, ListItem } from "@/components/ui/list";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import {
   buildLocalisationAuditCriteria,
   groupLocalisationAuditCriteria,
@@ -232,11 +234,7 @@ function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) 
               {finding.templateKey}
             </Text>
           ) : null}
-          {finding.locale ? (
-            <Text tagName="span" font="mono" size="inherit">
-              {finding.locale}
-            </Text>
-          ) : null}
+          {finding.locale ? <Language locale={finding.locale} /> : null}
           {finding.location ? (
             <Text tagName="span" size="inherit">
               {finding.location}
@@ -266,11 +264,15 @@ function FilterSelect({
 }: {
   label: MessageDescriptor;
   value: string;
-  options: Array<{ value: string; label: string }>;
+  options: Array<{ value: string; label: string; content?: ReactNode }>;
   onChange: (value: string) => void;
 }) {
   const intl = useIntl();
-  const items = [{ value: ALL, label: intl.formatMessage(messages.filterAll) }, ...options];
+  const items: typeof options = [
+    { value: ALL, label: intl.formatMessage(messages.filterAll) },
+    ...options,
+  ];
+  const chosen = items.find((item) => item.value === value);
   return (
     <Field width="sm">
       <FieldLabel>
@@ -284,13 +286,13 @@ function FilterSelect({
         }}
       >
         <SelectTrigger width="full">
-          <SelectValue />
+          <SelectValue>{chosen?.content ?? chosen?.label}</SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
             {items.map((item) => (
               <SelectItem key={item.value} value={item.value} label={item.label}>
-                {item.label}
+                {item.content ?? item.label}
               </SelectItem>
             ))}
           </SelectGroup>
@@ -470,7 +472,8 @@ export function DomainAuditFindings({
               value={locale}
               options={summary.detectedLocales.map((entry) => ({
                 value: entry.locale,
-                label: entry.locale,
+                label: formatLocaleOptionLabel(intl, entry.locale),
+                content: <Language locale={entry.locale} />,
               }))}
               onChange={resetPage(setLocale)}
             />

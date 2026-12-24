@@ -18,6 +18,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -54,6 +55,7 @@ import {
   resolveOtaLocale,
 } from "@/lib/ota/locale-delivery";
 import { List, ListItem } from "@/components/ui/list";
+import { Language } from "@/components/ui/language";
 
 import {
   deliveryQueryKey,
@@ -125,6 +127,7 @@ export function DistributionDelivery({
   onChanged: () => Promise<void>;
 }) {
   const intl = useIntl();
+  const purgeFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const query = useDeliveryQuery(scope, distribution.id);
   const [turningOff, setTurningOff] = useState<string | null>(null);
@@ -132,6 +135,7 @@ export function DistributionDelivery({
   const param = { ...scope, distributionId: distribution.id };
 
   const availability = useMutation({
+    onMutate: purgeFailure.clear,
     mutationFn: ({ locale, enabled }: AvailabilityChange) =>
       updateLocale(param, locale, { enabled }, intl.formatMessage(messages.saveFailed)),
     onSuccess: (result, change) => {
@@ -148,7 +152,10 @@ export function DistributionDelivery({
       return;
     }
     if (result.cachePurge === "failed" || result.cachePurge === "not_configured") {
-      toast.warning(intl.formatMessage(messages.purgeFailed));
+      purgeFailure.show(
+        intl.formatMessage(messages.purgeFailed),
+        intl.formatMessage(messages.purgeFailedReason),
+      );
       return;
     }
     toast.success(
@@ -233,6 +240,7 @@ export function DistributionDelivery({
         </TypographyP>
       </Box>
 
+      {purgeFailure.notice}
       {failed ? (
         <AvailabilityProblem
           change={failed.change}
@@ -291,10 +299,7 @@ export function DistributionDelivery({
                     constrainChildren={false}
                     width="auto"
                   >
-                    {language}
-                    <Text tagName="span" font="mono" size="xsmall" weight="regular" tone="subtle">
-                      {locale.locale}
-                    </Text>
+                    <Language locale={locale.locale} />
                     {!locale.isInNextRelease ? (
                       <Badge intent="warning" appearance="muted">
                         <FormattedMessage {...messages.dropped} />
@@ -486,7 +491,12 @@ function TurnOffDialog({
                 <ListItem key={request.requested}>
                   <FormattedMessage
                     {...(request.locale ? messages.requestFallsBackTo : messages.requestBundled)}
-                    values={{ requested: request.requested, locale: request.locale }}
+                    values={{
+                      requested: request.requested,
+                      locale: request.locale ? (
+                        <Language locale={request.locale} show="code" />
+                      ) : null,
+                    }}
                   />
                 </ListItem>
               ))}
@@ -560,7 +570,10 @@ function DisplayNameDialog({
             <DialogDescription>
               <FormattedMessage
                 {...messages.nameDescription}
-                values={{ locale: locale.locale, distribution: distributionName }}
+                values={{
+                  locale: <Language locale={locale.locale} show="code" />,
+                  distribution: distributionName,
+                }}
               />
             </DialogDescription>
           </DialogHeader>

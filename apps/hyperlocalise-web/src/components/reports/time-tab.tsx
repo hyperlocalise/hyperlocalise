@@ -33,6 +33,7 @@ import { LogTimeDialog } from "./log-time-dialog";
 import { formatDuration, statCardChange, stepLabel, taskStepLabel } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportPager, ReportSectionState } from "./report-section";
 import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
+import { Language } from "@/components/ui/language";
 import { useReportCsv, useLoggedTime, type ReportSettings } from "./reports-queries";
 import { loggedTimeQuery, type SectionInput } from "./reports-section-queries";
 import type { ReportsUrlState } from "./reports-url-state";
@@ -151,7 +152,9 @@ export function TimeTab({
                       </TableCell>
                       <TableCell>{taskStepLabel(intl, row.taskStep)}</TableCell>
                       <TableCell>{stepLabel(intl, row.step)}</TableCell>
-                      <TableCell tone="subtle">{row.targetLocale}</TableCell>
+                      <TableCell>
+                        <Language locale={row.targetLocale} />
+                      </TableCell>
                       <TableCell numeric>{formatDuration(intl, row.minutes)}</TableCell>
                       <TableCell numeric>{intl.formatNumber(row.people)}</TableCell>
                     </TableRow>

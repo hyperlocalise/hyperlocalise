@@ -13,9 +13,10 @@ that mapping is trusted (source, pinned version, licence, evidence).
 - Dictionary filenames are never derived from the BCP 47 tag (e.g. by
   replacing `-` with `_`); every filename below was verified against the
   actual upstream repository listing.
-- No locale fallbacks in the initial release. A locale without an exact
-  mapping is unsupported rather than silently pointed at a different
-  regional variant or a generic/base-language dictionary.
+- No silent locale fallbacks. A locale without an exact mapping uses the
+  dictionary of another region only when it is listed in
+  [Locales that use another region's dictionary](#locales-that-use-another-regions-dictionary).
+  Any other one is unsupported.
 - Unsupported locales have no dictionary mapping at all.
 - The Hunspell wrapper speaks UTF-8 at the C API boundary. Dictionaries
   that declare a known 8-bit encoding are transcoded to UTF-8 at load
@@ -97,7 +98,21 @@ MIMOS list is smaller but Malay.
 Most dictionaries lack software and business words. We list those in
 [`words/`](words/README.md) and compile them into the services and the CLI. The dictionary files are not changed.
 
-## Unsupported for the initial release (9)
+## Locales that use another region's dictionary
+
+No dictionary exists for exactly these locales. They need no files of their own,
+and `borrowedDictionaries` in `registry.go` must match this table.
+
+| Locale | Uses | Reason |
+|---|---|---|
+| `en` | `en-US` | A project without a region gets US spelling, so "colour" is flagged. |
+| `en-IN` | `en-GB` | Indian English has British spelling. LibreOffice does the same. |
+| `es-419` | `es-MX` | Mexican Spanish is the nearest to a neutral Latin American Spanish. |
+| `fr-CA` | `fr-FR` | LibreOffice does the same. The dictionary has most Canadian words, such as "courriel" and "magasinage". |
+
+Words of the region that the dictionary lacks are in [`words/`](words/README.md).
+
+## Unsupported for the initial release (8)
 
 These locales have **no** dictionary mapping.
 
@@ -106,15 +121,13 @@ These locales have **no** dictionary mapping.
 | `bn-BD` | The LibreOffice dictionary (2018) flags 11.7% of the words in published translations, so most warnings would be wrong. |
 | `he-IL` | The LibreOffice dictionary (Hspell 1.4) is under the AGPL v3, which no other dictionary here is. It would also miss 23% of typos. |
 | `en-SG` | No exact `en-SG` dictionary exists from any authoritative source. Per policy, this is not silently mapped to `en-GB` or any other variant. |
-| `fr-CA` | No exact `fr-CA` dictionary exists from any authoritative source. Per policy, this is not silently mapped to `fr-FR` or generic French. |
 | `ja-JP` | No suitable general-purpose Hunspell dictionary exists; Japanese has no whitespace word boundaries and Hunspell's own maintainers consider the architecture unsuited to it ([hunspell/hunspell#502](https://github.com/hunspell/hunspell/issues/502)). |
 | `zh-CN` | No suitable general-purpose Hunspell dictionary exists, for the same word-boundary reason as `ja-JP`. |
 | `zh-TW` | No suitable general-purpose Hunspell dictionary exists, for the same word-boundary reason as `ja-JP`. |
 | `th-TH` | A dictionary exists (`th_TH.aff`/`th_TH.dic`, LibreOffice `th_TH/`), but correct checking requires a word-segmentation step (Thai has no inter-word spaces) that the current spell-check architecture does not provide. |
 | `tl-PH` | Only a legacy 2005 dictionary was identified (via the original OpenOffice.org contrib archive), with no acceptable current, reproducible, git-hosted upstream source. |
 
-Future fallback support for `en-SG` and `fr-CA` (or a segmentation step for
-`th-TH`) may be considered in a later release.
+Support for `en-SG` (or a segmentation step for `th-TH`) may be considered in a later release.
 
 ## API behavior for unsupported or unloaded locales
 

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Language } from "@/components/ui/language";
 import {
   BrowsersIcon,
   DotsThreeIcon,
@@ -26,7 +27,7 @@ import { Grid } from "@/components/ui/layout/grid";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -117,7 +118,8 @@ export type ProjectCapturesSectionViewProps = {
   onClearUploads: () => void;
   onOpenBindings: (capture: ProjectCapture) => void;
   onOpenVideo: (capture: ProjectCapture) => void;
-  onDelete: (capture: ProjectCapture) => Promise<boolean>;
+  /** Rejects with the reason when the capture was not deleted. */
+  onDelete: (capture: ProjectCapture) => Promise<void>;
   isDeleting: boolean;
 };
 
@@ -143,6 +145,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
   const fileInput = useRef<HTMLInputElement>(null);
   const replaceTarget = useRef<ProjectCapture | undefined>(undefined);
   const [deleteTarget, setDeleteTarget] = useState<ProjectCapture | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const groups = groupProjectCaptures(captures);
   const isEmpty = !isLoading && !isError && captures.length === 0 && !search;
 
@@ -271,7 +274,9 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
+          if (open) return;
+          setDeleteTarget(null);
+          setDeleteError(null);
         }}
         title={<FormattedMessage {...messages.deleteTitle} />}
         description={
@@ -289,9 +294,16 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
         destructive
         pending={isDeleting}
+        error={deleteError}
         onConfirm={async () => {
           if (!deleteTarget) return;
-          if (await onDelete(deleteTarget)) setDeleteTarget(null);
+          setDeleteError(null);
+          try {
+            await onDelete(deleteTarget);
+            setDeleteTarget(null);
+          } catch (error) {
+            setDeleteError(error instanceof Error ? error.message : String(error));
+          }
         }}
       />
     </Rows>
@@ -441,6 +453,7 @@ function CaptureGroupCard({
         <ChoiceRow
           label={messages.localeLabel}
           options={group.locales}
+          renderOption={(locale) => <Language locale={locale} show="code" />}
           value={shown.locale}
           onChange={choose("locale")}
         />
@@ -504,9 +517,12 @@ function ChoiceRow({
   options,
   value,
   onChange,
+  renderOption,
 }: {
   label: MessageDescriptor;
   options: string[];
+  /** What people see for an option, when it is more than its text. */
+  renderOption?: (option: string) => ReactNode;
   value: string;
   onChange: (values: string[]) => void;
 }) {
@@ -527,7 +543,7 @@ function ChoiceRow({
       >
         {options.map((option) => (
           <ToggleGroupItem key={option} value={option}>
-            {option}
+            {renderOption ? renderOption(option) : option}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

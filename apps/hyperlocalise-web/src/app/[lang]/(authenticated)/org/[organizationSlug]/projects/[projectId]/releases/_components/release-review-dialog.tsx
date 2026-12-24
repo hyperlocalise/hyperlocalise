@@ -65,6 +65,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { SearchField } from "@/components/ui/search-field";
+import { Language, LanguageFlag } from "@/components/ui/language";
 
 import { releaseReviewDialogMessages as messages } from "./release-review-dialog.messages";
 import {
@@ -900,7 +901,13 @@ function ReviewBody({
         >
           <SelectTrigger size="sm" aria-label={intl.formatMessage(messages.localeFilterLabel)}>
             <SelectValue>
-              {localeSummary ? localeLabel(localeSummary) : intl.formatMessage(messages.allLocales)}
+              {localeSummary ? (
+                <>
+                  <LanguageFlag locale={localeSummary.locale} /> {localeLabel(localeSummary)}
+                </>
+              ) : (
+                intl.formatMessage(messages.allLocales)
+              )}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -909,6 +916,7 @@ function ReviewBody({
             </SelectItem>
             {review.locales.map((locale) => (
               <SelectItem key={locale.locale} value={locale.locale}>
+                <LanguageFlag locale={locale.locale} />
                 {localeLabel(locale)}
               </SelectItem>
             ))}
@@ -1051,7 +1059,9 @@ function RowHeader({
       <Text tagName="span" minWidth="0" font="mono" size="xsmall" breakBehavior="all">
         {keyName}
       </Text>
-      <Badge variant="outline">{locale}</Badge>
+      <Badge variant="outline">
+        <Language locale={locale} show="code" />
+      </Badge>
       {children}
       {editorHref ? (
         <Button

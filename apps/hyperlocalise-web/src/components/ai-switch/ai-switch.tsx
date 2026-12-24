@@ -46,6 +46,7 @@ export function AiSwitch({
   offAbove = null,
   canChange,
   isSaving,
+  done,
   failure,
   onChange,
 }: {
@@ -54,6 +55,8 @@ export function AiSwitch({
   offAbove?: "workspace" | "team" | null;
   canChange: boolean;
   isSaving: boolean;
+  /** The `markAt()` of `useDoneMark`, shown beside the switch. */
+  done?: ReactNode;
   /** The `notice` of `useFailureNotice`, shown under the switch. */
   failure?: ReactNode;
   onChange: (aiDisabled: boolean) => void;
@@ -69,6 +72,7 @@ export function AiSwitch({
         label={intl.formatMessage(messages.label)}
         description={intl.formatMessage(COPY[scope].description)}
       >
+        {done}
         <Switch
           id={id}
           checked={!aiDisabled}

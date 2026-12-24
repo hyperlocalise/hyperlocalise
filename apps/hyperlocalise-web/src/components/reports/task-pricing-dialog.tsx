@@ -12,30 +12,27 @@
  */
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
+import {
+  ClockIcon,
+  CurrencyDollarIcon,
+  FloppyDiskIcon,
+  ReceiptIcon,
+  WalletIcon,
+} from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { isApiResponseErrorCode } from "@/lib/api-error";
-import { Grid } from "@/components/ui/layout/grid";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
+import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { isApiResponseErrorCode } from "@/lib/api-error";
+import { parseDuration, writeDuration } from "@/lib/reporting/duration";
 
 import { stepLabel } from "./report-format";
-import { ReportSelect } from "./reports-filter-bar";
 import { useSetTaskPricing, type TaskReport } from "./reports-queries";
 import { taskReportMessages as messages } from "./task-report.messages";
-import { FloppyDiskIcon } from "@phosphor-icons/react";
 
 type StepPricing = NonNullable<TaskReport["pricing"]>[number];
 
@@ -60,25 +57,30 @@ export function TaskPricingDialog({
   const intl = useIntl();
   const save = useSetTaskPricing(organizationSlug);
   const [rateCard, setRateCard] = useState(pricing.rateCardName ?? NONE);
-  const [minutes, setMinutes] = useState(pricing.estimatedMinutes?.toString() ?? "");
+  const [estimate, setEstimate] = useState(
+    pricing.estimatedMinutes === null ? "" : writeDuration(pricing.estimatedMinutes),
+  );
   const [fee, setFee] = useState(pricing.overrideUsd ? String(Number(pricing.overrideUsd)) : "");
-  const [error, setError] = useState<string | null>(null);
-  const ids = { minutes: useId(), fee: useId() };
+  const [errors, setErrors] = useState<{ estimate?: string; fee?: string }>({});
+  const failure = useFailureNotice();
   const step = stepLabel(intl, pricing.step);
 
   async function submit() {
-    setError(null);
-    const estimatedMinutes = minutes.trim() === "" ? null : Number(minutes);
-    if (
-      estimatedMinutes !== null &&
-      (!Number.isInteger(estimatedMinutes) ||
-        estimatedMinutes < 0 ||
-        estimatedMinutes > MAX_MINUTES)
-    )
-      return setError(intl.formatMessage(messages.minutesInvalid));
+    failure.clear();
+    const estimatedMinutes = estimate.trim() === "" ? null : parseDuration(estimate);
     const overrideUsd = fee.trim() === "" ? null : fee.trim();
-    if (overrideUsd !== null && !USD.test(overrideUsd))
-      return setError(intl.formatMessage(messages.feeInvalid));
+    const wrong = {
+      estimate:
+        estimate.trim() !== "" && (estimatedMinutes === null || estimatedMinutes > MAX_MINUTES)
+          ? intl.formatMessage(messages.estimateInvalid)
+          : undefined,
+      fee:
+        overrideUsd !== null && !USD.test(overrideUsd)
+          ? intl.formatMessage(messages.feeInvalid)
+          : undefined,
+    };
+    setErrors(wrong);
+    if (wrong.estimate || wrong.fee) return;
     try {
       await save.mutateAsync({
         jobId,
@@ -89,82 +91,90 @@ export function TaskPricingDialog({
       });
       toast.success(intl.formatMessage(messages.pricingSaved));
       onClose();
-    } catch (failure) {
-      setError(
-        isApiResponseErrorCode(failure, "task_rate_locked")
+    } catch (cause) {
+      failure.show(
+        intl.formatMessage(messages.pricingFailed),
+        isApiResponseErrorCode(cause, "task_rate_locked")
           ? intl.formatMessage(messages.pricingLocked)
-          : failure instanceof Error
-            ? failure.message
-            : String(failure),
+          : cause,
       );
     }
   }
 
+  const rateCardLabel = intl.formatMessage(messages.rateCardField);
+  const estimateLabel = intl.formatMessage(messages.estimateField);
+  const feeLabel = intl.formatMessage(messages.feeField);
+
   return (
-    <Dialog open onOpenChange={(open) => (open || save.isPending ? null : onClose())}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{intl.formatMessage(messages.pricingTitle, { step })}</DialogTitle>
-          <DialogDescription>{intl.formatMessage(messages.pricingDescription)}</DialogDescription>
-        </DialogHeader>
-        <Box display="grid" spacing="2u">
-          <Box display="grid" spacing="1u">
-            <ReportSelect
-              width="full"
-              label={intl.formatMessage(messages.rateCardField)}
-              value={rateCard}
-              options={[
-                { value: NONE, label: intl.formatMessage(messages.noCard) },
-                ...rateCardNames.map((name) => ({ value: name, label: name })),
-              ]}
-              onChange={setRateCard}
-            />
-            <FieldDescription>
-              {intl.formatMessage(messages.rateCardHelp, { step })}
-            </FieldDescription>
-          </Box>
-          <Grid columns={{ small: 2, base: 1 }} spacing="2u">
-            <Field>
-              <FieldLabel htmlFor={ids.minutes}>
-                {intl.formatMessage(messages.estimateField)}
-              </FieldLabel>
-              <Input
-                id={ids.minutes}
-                type="number"
-                min={0}
-                inputMode="numeric"
-                value={minutes}
-                onChange={(event) => setMinutes(event.target.value)}
-              />
-              <FieldDescription>{intl.formatMessage(messages.estimateHelp)}</FieldDescription>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={ids.fee}>{intl.formatMessage(messages.feeField)}</FieldLabel>
-              <Input
-                id={ids.fee}
-                inputMode="decimal"
-                value={fee}
-                onChange={(event) => setFee(event.target.value)}
-              />
-              <FieldDescription>{intl.formatMessage(messages.feeHelp, { step })}</FieldDescription>
-            </Field>
-          </Grid>
-          {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-        </Box>
-        <DialogFooter>
-          <Button variant="outline" disabled={save.isPending} onClick={onClose}>
-            {intl.formatMessage(messages.cancel)}
-          </Button>
-          <Button
-            pending={save.isPending}
-            pendingLabel={intl.formatMessage(messages.saving)}
-            onClick={() => void submit()}
-          >
-            <FloppyDiskIcon data-icon="inline-start" />
-            {intl.formatMessage(messages.savePricing)}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormDialog
+      open
+      onOpenChange={(open) => (open || save.isPending ? null : onClose())}
+      title={intl.formatMessage(messages.pricingTitle, { step })}
+      description={intl.formatMessage(messages.pricingDescription)}
+      submitLabel={intl.formatMessage(messages.savePricing)}
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      pending={save.isPending}
+      failure={failure.notice}
+      onSubmit={() => void submit()}
+    >
+      <Box display="grid" spacing="1u">
+        <OptionRow
+          label={rateCardLabel}
+          help={intl.formatMessage(
+            rateCard === NONE ? messages.projectCardHelp : messages.rateCardHelp,
+            { step },
+          )}
+        >
+          <OptionSelect
+            label={rateCardLabel}
+            value={rateCard}
+            disabled={save.isPending}
+            onValueChange={setRateCard}
+            options={[
+              {
+                value: NONE,
+                label: intl.formatMessage(messages.noCard),
+                icon: <WalletIcon aria-hidden className="size-4 text-muted-foreground" />,
+              },
+              ...rateCardNames.map((name) => ({
+                value: name,
+                label: name,
+                icon: <ReceiptIcon aria-hidden className="size-4 text-primary" />,
+              })),
+            ]}
+          />
+        </OptionRow>
+        <OptionRow
+          label={estimateLabel}
+          error={errors.estimate}
+          help={intl.formatMessage(messages.estimateHelp)}
+        >
+          <OptionInput
+            label={estimateLabel}
+            icon={<ClockIcon />}
+            placeholder={writeDuration(90)}
+            value={estimate}
+            invalid={Boolean(errors.estimate)}
+            disabled={save.isPending}
+            onValueChange={setEstimate}
+          />
+        </OptionRow>
+        <OptionRow
+          label={feeLabel}
+          error={errors.fee}
+          help={intl.formatMessage(messages.feeHelp, { step })}
+        >
+          <OptionInput
+            label={feeLabel}
+            icon={<CurrencyDollarIcon />}
+            inputMode="decimal"
+            value={fee}
+            invalid={Boolean(errors.fee)}
+            disabled={save.isPending}
+            onValueChange={setFee}
+          />
+        </OptionRow>
+      </Box>
+    </FormDialog>
   );
 }

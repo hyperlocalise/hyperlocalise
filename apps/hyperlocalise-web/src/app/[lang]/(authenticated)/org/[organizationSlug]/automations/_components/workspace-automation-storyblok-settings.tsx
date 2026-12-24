@@ -31,12 +31,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Language } from "@/components/ui/language";
 import type {
   WorkspaceAutomationFieldErrors,
   WorkspaceAutomationFormState,
 } from "@/lib/agents/workspace-automation-view-model";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { resolveStoryblokLanguage } from "@/lib/storyblok/storyblok-locale";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
 import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
@@ -257,7 +257,7 @@ export function WorkspaceAutomationStoryblokSettings({
           <List size="small" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
               <ListItem key={row.projectLocale}>
-                {formatLocaleOptionLabel(intl, row.projectLocale)}
+                <Language locale={row.projectLocale} />
                 {" → "}
                 {row.language
                   ? `${row.language.name || row.language.code} (${row.language.code})`

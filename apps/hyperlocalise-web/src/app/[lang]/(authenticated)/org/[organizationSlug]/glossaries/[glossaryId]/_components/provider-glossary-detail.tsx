@@ -37,6 +37,7 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { selectGlossaryPrimaryTerm, type GlossaryTermStatus } from "@/lib/glossary/glossary";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
@@ -157,7 +158,7 @@ export function ProviderGlossaryDetail({
           <>
             {glossary.languages.map((language) => (
               <Badge key={language.locale} variant="outline">
-                {language.name} <span className="ms-1 text-2xs opacity-70">{language.locale}</span>
+                <Language locale={language.locale} />
               </Badge>
             ))}
           </>
@@ -192,7 +193,9 @@ export function ProviderGlossaryDetail({
             <Table minWidth="large" frame="outline" rowHover>
               <TableHeader background="muted">
                 <TableRow>
-                  <TableHead>{sourceLanguage.name}</TableHead>
+                  <TableHead>
+                    <Language locale={sourceLanguage.locale} show="name" />
+                  </TableHead>
                   <TableHead>
                     <FormattedMessage {...messages.definitionLabel} />
                   </TableHead>

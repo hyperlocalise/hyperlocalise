@@ -14,12 +14,14 @@
  */
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Column } from "@/components/ui/layout/column";
-import { useState } from "react";
-import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
+import { useState, type ReactNode } from "react";
+import { CaretDownIcon, TranslateIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,9 +33,9 @@ import {
 import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import { Rows } from "@/components/ui/layout/rows";
-import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Language } from "@/components/ui/language";
 import { SearchField } from "@/components/ui/search-field";
 import type { DictionaryWord, DictionaryWordSort } from "@/lib/spellcheck-dictionary/client";
 import { cn } from "@/lib/primitives/cn";
@@ -75,6 +77,7 @@ export function DictionaryWordsPanel({
   onBulkDelete,
   onBulkMove,
   bulkPending,
+  bulkFailure,
   hasMore,
   loadingMore,
   pageSize,
@@ -111,6 +114,8 @@ export function DictionaryWordsPanel({
   onBulkMove: (wordIds: string[], locale: string) => Promise<void>;
   /** The bulk action that is running, with how many words it covers. */
   bulkPending: { action: "delete" | "move"; count: number } | null;
+  /** The `notice` of `useFailureNotice`, shown in the bar for selected words. */
+  bulkFailure?: ReactNode;
   hasMore: boolean;
   loadingMore: boolean;
   pageSize: number;
@@ -124,23 +129,30 @@ export function DictionaryWordsPanel({
   const selectedIds = words.filter((word) => selected.has(word.id)).map((word) => word.id);
   const allShownSelected = words.length > 0 && selectedIds.length === words.length;
 
-  function toggle(id: string, checked: boolean) {
-    setSelected((current) => {
-      const next = new Set(current);
-      if (checked) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  }
+  const select = useRangeSelection({
+    ids: words.map((word) => word.id),
+    selectedCount: selectedIds.length,
+    onSelect: (ids, checked) =>
+      setSelected((current) => {
+        const next = new Set(current);
+        for (const id of ids) {
+          if (checked) next.add(id);
+          else next.delete(id);
+        }
+        return next;
+      }),
+  });
+  const selectAll = () => setSelected(new Set(words.map((word) => word.id)));
+  const clearSelection = () => setSelected(new Set());
 
   async function runBulk(action: () => Promise<void>) {
     try {
       await action();
     } catch {
-      // The toast has said why. The words stay selected to try again.
+      // The bar says why. The words stay selected to try again.
       return;
     }
-    setSelected(new Set());
+    clearSelection();
   }
 
   const errorRow = (frame: "none" | "outline") =>
@@ -151,7 +163,7 @@ export function DictionaryWordsPanel({
         title={
           <FormattedMessage
             {...(loadError.more ? messages.loadMoreFailed : messages.loadFailed)}
-            values={{ locale }}
+            values={{ locale: <Language locale={locale} show="code" /> }}
           />
         }
         retrying={loadError.retrying}
@@ -194,7 +206,10 @@ export function DictionaryWordsPanel({
         textAlign="center"
       >
         <Text size="small" weight="semibold">
-          <FormattedMessage {...messages.emptyWords} values={{ locale }} />
+          <FormattedMessage
+            {...messages.emptyWords}
+            values={{ locale: <Language locale={locale} show="code" /> }}
+          />
         </Text>
         {canEdit ? (
           <TypographyP size="small" tone="subtle">
@@ -284,7 +299,10 @@ export function DictionaryWordsPanel({
           textSize="small"
           textWeight="semibold"
         >
-          <FormattedMessage {...messages.localeWordCount} values={{ count: localeTotal, locale }} />
+          <FormattedMessage
+            {...messages.localeWordCount}
+            values={{ count: localeTotal, locale: <Language locale={locale} show="code" /> }}
+          />
         </Box>
         <ul className="grid grid-cols-2 gap-px bg-border md:grid-cols-3 xl:grid-cols-4">
           {words.map((word) => (
@@ -306,100 +324,204 @@ export function DictionaryWordsPanel({
   }
 
   return (
-    <Box overflow="hidden" borderRadius="panel" border="standard">
-      <Box
-        display="flex"
-        flexWrap="wrap"
-        alignY="center"
-        spacing="1u"
-        border="bottom"
-        paddingX="1.5u"
-        paddingY="1u"
-      >
-        <Column minWidth="12rem" alignY="center">
-          <SearchField
-            pageSearch
-            value={query}
-            onValueChange={onQueryChange}
-            label={intl.formatMessage(messages.searchLabel)}
-            placeholder={intl.formatMessage(messages.search, { count: localeTotal })}
-          />
-        </Column>
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
-            <Text tagName="span" tone="subtle" size="inherit">
-              <FormattedMessage {...messages.sortLabel} />
-            </Text>
-            <Text tagName="span" weight="semibold" size="inherit">
-              {intl.formatMessage(SORT_LABELS[sort])}
-            </Text>
-            <CaretDownIcon data-icon="inline-end" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuRadioGroup
-              value={sort}
-              onValueChange={(value) => onSortChange(value as DictionaryWordSort)}
-            >
-              {(Object.keys(SORT_LABELS) as DictionaryWordSort[]).map((option) => (
-                <DropdownMenuRadioItem key={option} value={option}>
-                  {intl.formatMessage(SORT_LABELS[option])}
-                </DropdownMenuRadioItem>
-              ))}
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Text tagName="span" size="xsmall" tone="subtle">
-          {searching
-            ? loading || (loadError && words.length === 0)
-              ? null
-              : intl.formatMessage(messages.matchCount, { count: total })
-            : intl.formatMessage(messages.localeWordCount, { count: localeTotal, locale })}
-        </Text>
-      </Box>
-
-      {canEdit && selectedIds.length > 0 ? (
+    <Rows spacing="1.5u">
+      <Box overflow="hidden" borderRadius="panel" border="standard">
         <Box
           display="flex"
           flexWrap="wrap"
           alignY="center"
           spacing="1u"
           border="bottom"
-          background="primary"
           paddingX="1.5u"
-          paddingY="0.5u"
+          paddingY="1u"
         >
-          <Checkbox
-            checked={allShownSelected ? true : "indeterminate"}
-            disabled={bulkPending !== null}
-            aria-label={intl.formatMessage(messages.selectAll)}
-            onCheckedChange={(checked) =>
-              setSelected(checked === true ? new Set(words.map((word) => word.id)) : new Set())
-            }
-          />
-          <Text tagName="span" flexSize="grow" size="small" weight="semibold" tone="info">
-            <FormattedMessage {...messages.selectedCount} values={{ count: selectedIds.length }} />
-          </Text>
-          {bulkPending ? (
-            <OperationProgress
-              layout="inline"
-              label={
-                <FormattedMessage
-                  {...(bulkPending.action === "delete"
-                    ? messages.deletingWords
-                    : messages.movingWords)}
-                  values={{ count: bulkPending.count }}
-                />
-              }
+          <Column minWidth="12rem" alignY="center">
+            <SearchField
+              pageSearch
+              value={query}
+              onValueChange={onQueryChange}
+              label={intl.formatMessage(messages.searchLabel)}
+              placeholder={intl.formatMessage(messages.search, { count: localeTotal })}
             />
-          ) : null}
+          </Column>
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
+              <Text tagName="span" tone="subtle" size="inherit">
+                <FormattedMessage {...messages.sortLabel} />
+              </Text>
+              <Text tagName="span" weight="semibold" size="inherit">
+                {intl.formatMessage(SORT_LABELS[sort])}
+              </Text>
+              <CaretDownIcon data-icon="inline-end" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuRadioGroup
+                value={sort}
+                onValueChange={(value) => onSortChange(value as DictionaryWordSort)}
+              >
+                {(Object.keys(SORT_LABELS) as DictionaryWordSort[]).map((option) => (
+                  <DropdownMenuRadioItem key={option} value={option}>
+                    {intl.formatMessage(SORT_LABELS[option])}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Text tagName="span" size="xsmall" tone="subtle">
+            {searching
+              ? loading || (loadError && words.length === 0)
+                ? null
+                : intl.formatMessage(messages.matchCount, { count: total })
+              : intl.formatMessage(messages.localeWordCount, { count: localeTotal, locale })}
+          </Text>
+        </Box>
+
+        {loading ? (
+          <Rows spacing="0" dividers>
+            {Array.from({ length: 6 }, (_, index) => (
+              <Box key={index} paddingX="1.5u" paddingY="1.5u">
+                <Skeleton height={3.5} width={32} />
+              </Box>
+            ))}
+          </Rows>
+        ) : loadError && words.length === 0 ? (
+          <Box paddingX="1.5u" paddingY="1u">
+            {errorRow("none")}
+          </Box>
+        ) : words.length === 0 ? (
+          <Box
+            tagName="p"
+            paddingX="2u"
+            paddingY="3u"
+            textAlign="center"
+            textSize="small"
+            textTone="subtle"
+          >
+            <FormattedMessage {...messages.noMatches} values={{ query: query.trim() }} />
+          </Box>
+        ) : (
+          <table className="w-full text-sm">
+            <thead className="bg-muted text-start text-xs font-semibold text-muted-foreground">
+              <tr className="border-b border-border">
+                {canEdit ? (
+                  <th scope="col" className="w-10 px-3 py-2">
+                    <Checkbox
+                      checked={allShownSelected || (selectedIds.length > 0 && "indeterminate")}
+                      disabled={bulkPending !== null}
+                      aria-label={intl.formatMessage(messages.selectAll)}
+                      onCheckedChange={allShownSelected ? clearSelection : selectAll}
+                    />
+                  </th>
+                ) : null}
+                <th scope="col" className="px-3 py-2 text-start font-semibold">
+                  <FormattedMessage {...messages.wordColumn} />
+                </th>
+                <th scope="col" className="hidden px-3 py-2 text-start font-semibold md:table-cell">
+                  <FormattedMessage {...messages.addedByColumn} />
+                </th>
+                <th scope="col" className="hidden px-3 py-2 text-start font-semibold sm:table-cell">
+                  <FormattedMessage {...messages.addedColumn} />
+                </th>
+                {canEdit ? (
+                  <th scope="col" className="w-10">
+                    <VisuallyHidden>
+                      <FormattedMessage {...messages.actionsColumn} />
+                    </VisuallyHidden>
+                  </th>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              {words.map((word) => {
+                const isSelected = selected.has(word.id);
+                const imported = word.source === "import";
+                const by = imported
+                  ? intl.formatMessage(messages.importedFile)
+                  : (word.createdBy?.name ?? intl.formatMessage(messages.unknownMember));
+                return (
+                  <tr
+                    key={word.id}
+                    className={cn(
+                      "border-b border-border last:border-b-0",
+                      isSelected && "bg-primary-muted/40",
+                    )}
+                  >
+                    {canEdit ? (
+                      <td className="px-3 py-2">
+                        <Checkbox
+                          checked={isSelected}
+                          disabled={bulkPending !== null}
+                          aria-label={intl.formatMessage(messages.selectWord, { word: word.word })}
+                          onCheckedChange={(checked, { shiftKey }) =>
+                            select(word.id, checked === true, shiftKey)
+                          }
+                        />
+                      </td>
+                    ) : null}
+                    <td className="px-3 py-2 font-medium wrap-break-word">{entry(word)}</td>
+                    <td className="hidden px-3 py-2 md:table-cell">
+                      <Box
+                        tagName="span"
+                        display="inline-flex"
+                        alignY="center"
+                        spacing="1u"
+                        textTone="subtle"
+                      >
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-2xs font-semibold",
+                            imported ? "bg-secondary text-foreground" : identityTintClass(by),
+                          )}
+                        >
+                          {identityInitials(imported ? "IM" : by)}
+                        </span>
+                        {by}
+                      </Box>
+                    </td>
+                    <td className="hidden px-3 py-2 text-muted-foreground sm:table-cell">
+                      {formatAdded(word.createdAt, now, intl)}
+                    </td>
+                    {canEdit ? <td className="px-2 py-1 text-end">{removeButton(word)}</td> : null}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+
+        {footer}
+        {errorFooter}
+      </Box>
+      {canEdit ? (
+        <SelectionBar
+          count={selectedIds.length}
+          total={words.length}
+          scope={hasMore ? "loaded" : "list"}
+          onSelectAll={selectAll}
+          onClear={clearSelection}
+          failure={bulkFailure}
+          progress={
+            bulkPending
+              ? {
+                  label: (
+                    <FormattedMessage
+                      {...(bulkPending.action === "delete"
+                        ? messages.deletingWords
+                        : messages.movingWords)}
+                      values={{ count: bulkPending.count }}
+                    />
+                  ),
+                }
+              : null
+          }
+        >
           {moveLocales.length > 0 ? (
             <DropdownMenu>
               <DropdownMenuTrigger
-                disabled={bulkPending !== null}
-                render={<Button type="button" size="sm" variant="outline" />}
+                render={<SelectionBarAction icon={<TranslateIcon />} opensMenu />}
               >
                 <FormattedMessage {...messages.moveToLocale} />
-                <CaretDownIcon data-icon="inline-end" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {moveLocales.map((target) => (
@@ -407,151 +529,21 @@ export function DictionaryWordsPanel({
                     key={target}
                     onClick={() => void runBulk(() => onBulkMove(selectedIds, target))}
                   >
-                    {target}
+                    <Language locale={target} />
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
           ) : null}
-          <Button
-            type="button"
-            size="sm"
-            variant="destructive"
-            disabled={bulkPending !== null}
+          <SelectionBarAction
+            icon={<TrashIcon />}
+            destructive
             onClick={() => void runBulk(() => onBulkDelete(selectedIds))}
           >
             <FormattedMessage {...messages.delete} />
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="ghost"
-            disabled={bulkPending !== null}
-            onClick={() => setSelected(new Set())}
-          >
-            <FormattedMessage {...messages.clear} />
-          </Button>
-        </Box>
+          </SelectionBarAction>
+        </SelectionBar>
       ) : null}
-
-      {loading ? (
-        <Rows spacing="0" dividers>
-          {Array.from({ length: 6 }, (_, index) => (
-            <Box key={index} paddingX="1.5u" paddingY="1.5u">
-              <Skeleton height={3.5} width={32} />
-            </Box>
-          ))}
-        </Rows>
-      ) : loadError && words.length === 0 ? (
-        <Box paddingX="1.5u" paddingY="1u">
-          {errorRow("none")}
-        </Box>
-      ) : words.length === 0 ? (
-        <Box
-          tagName="p"
-          paddingX="2u"
-          paddingY="3u"
-          textAlign="center"
-          textSize="small"
-          textTone="subtle"
-        >
-          <FormattedMessage {...messages.noMatches} values={{ query: query.trim() }} />
-        </Box>
-      ) : (
-        <table className="w-full text-sm">
-          <thead className="bg-muted text-start text-xs font-semibold text-muted-foreground">
-            <tr className="border-b border-border">
-              {canEdit ? (
-                <th scope="col" className="w-10 px-3 py-2">
-                  {selectedIds.length === 0 ? (
-                    <Checkbox
-                      checked={false}
-                      disabled={bulkPending !== null}
-                      aria-label={intl.formatMessage(messages.selectAll)}
-                      onCheckedChange={(checked) =>
-                        checked === true && setSelected(new Set(words.map((word) => word.id)))
-                      }
-                    />
-                  ) : null}
-                </th>
-              ) : null}
-              <th scope="col" className="px-3 py-2 text-start font-semibold">
-                <FormattedMessage {...messages.wordColumn} />
-              </th>
-              <th scope="col" className="hidden px-3 py-2 text-start font-semibold md:table-cell">
-                <FormattedMessage {...messages.addedByColumn} />
-              </th>
-              <th scope="col" className="hidden px-3 py-2 text-start font-semibold sm:table-cell">
-                <FormattedMessage {...messages.addedColumn} />
-              </th>
-              {canEdit ? (
-                <th scope="col" className="w-10">
-                  <VisuallyHidden>
-                    <FormattedMessage {...messages.actionsColumn} />
-                  </VisuallyHidden>
-                </th>
-              ) : null}
-            </tr>
-          </thead>
-          <tbody>
-            {words.map((word) => {
-              const isSelected = selected.has(word.id);
-              const imported = word.source === "import";
-              const by = imported
-                ? intl.formatMessage(messages.importedFile)
-                : (word.createdBy?.name ?? intl.formatMessage(messages.unknownMember));
-              return (
-                <tr
-                  key={word.id}
-                  className={cn(
-                    "border-b border-border last:border-b-0",
-                    isSelected && "bg-primary-muted/60",
-                  )}
-                >
-                  {canEdit ? (
-                    <td className="px-3 py-2">
-                      <Checkbox
-                        checked={isSelected}
-                        disabled={bulkPending !== null}
-                        aria-label={intl.formatMessage(messages.selectWord, { word: word.word })}
-                        onCheckedChange={(checked) => toggle(word.id, checked === true)}
-                      />
-                    </td>
-                  ) : null}
-                  <td className="px-3 py-2 font-medium wrap-break-word">{entry(word)}</td>
-                  <td className="hidden px-3 py-2 md:table-cell">
-                    <Box
-                      tagName="span"
-                      display="inline-flex"
-                      alignY="center"
-                      spacing="1u"
-                      textTone="subtle"
-                    >
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-2xs font-semibold",
-                          imported ? "bg-secondary text-foreground" : identityTintClass(by),
-                        )}
-                      >
-                        {identityInitials(imported ? "IM" : by)}
-                      </span>
-                      {by}
-                    </Box>
-                  </td>
-                  <td className="hidden px-3 py-2 text-muted-foreground sm:table-cell">
-                    {formatAdded(word.createdAt, now, intl)}
-                  </td>
-                  {canEdit ? <td className="px-2 py-1 text-end">{removeButton(word)}</td> : null}
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-
-      {footer}
-      {errorFooter}
-    </Box>
+    </Rows>
   );
 }

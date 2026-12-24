@@ -180,6 +180,8 @@ export interface ContentEditorWorkspaceReview {
   onSetLocked?: (segmentIds: string[], isLocked: boolean) => void | Promise<void>;
   onBulkLock?: ContentEditorBulkRowsHandler;
   onBulkUnlock?: ContentEditorBulkRowsHandler;
+  /** Approves the ticked strings' source text, in projects that review it before translation. */
+  onBulkApproveSource?: ContentEditorBulkRowsHandler;
   /** Opens the task dialog for the ticked strings (native projects). */
   onCreateKeyTask?: (segmentIds: string[], onSaved: () => void) => void;
   /** Opens the tag dialog for the ticked strings (native projects). */

@@ -28,6 +28,7 @@ import {
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
+import { Language } from "@/components/ui/language";
 
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 
@@ -96,7 +97,7 @@ export function ContentEditorFileGenerateDialog({
             {imageContext ? (
               <FormattedMessage
                 {...imageViewerMessages.generateDescription}
-                values={{ locale: imageContext.targetLocale }}
+                values={{ locale: <Language locale={imageContext.targetLocale} show="code" /> }}
               />
             ) : (
               <FormattedMessage {...contentEditorFileViewMessages.generateDialogDescription} />

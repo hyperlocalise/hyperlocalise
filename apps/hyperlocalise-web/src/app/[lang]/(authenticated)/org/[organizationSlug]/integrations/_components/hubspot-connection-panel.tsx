@@ -15,8 +15,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
@@ -80,6 +81,7 @@ export function HubspotConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [expanded, setExpanded] = useState(false);
@@ -145,7 +147,7 @@ export function HubspotConnectionPanel({
         queryKey: ["pipes", organizationSlug, HUBSPOT_PIPES_SLUG],
       });
       setExpanded(false);
-      toast.success(intl.formatMessage(hubspotConnectionPanelMessages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(hubspotConnectionPanelMessages.disconnectFailed), error);
@@ -222,6 +224,7 @@ export function HubspotConnectionPanel({
       description={description}
       loadFailed={statusQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/hubspot-logo.svg"} />}
       action={action}
       expanded={expanded}

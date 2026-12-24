@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
+import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Row } from "@/components/ui/layout/row";
 import {
   Table,
@@ -34,6 +36,8 @@ import { settingsAccessTokenTableMessages as messages } from "./settings-access-
 
 export function SettingsAccessTokenTable({
   tokens,
+  done,
+  revokedMarkAt,
   canRevoke,
   neverUsedLabel,
   revokedLabel,
@@ -44,6 +48,10 @@ export function SettingsAccessTokenTable({
   editLabel,
 }: {
   tokens: readonly AccessTokenSummary[];
+  /** What just worked, by token id. */
+  done?: DoneMarkState;
+  /** The `markAt` of `useRemovedRow`, by token id. */
+  revokedMarkAt?: (tokenId: string) => ReactNode;
   canRevoke: boolean;
   neverUsedLabel: string;
   revokedLabel: string;
@@ -80,9 +88,12 @@ export function SettingsAccessTokenTable({
         {tokens.map((token) => (
           <TableRow key={token.id}>
             <TableRowHeader overflow="wrap">
-              <Text size="small" weight="medium" tone="content">
-                {token.name}
-              </Text>
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                <Text size="small" weight="medium" tone="content">
+                  {token.name}
+                </Text>
+                {revokedMarkAt?.(token.id) ?? done?.markAt(token.id)}
+              </Row>
               {token.revokedAt ? <StatusBadge status="stopped">{revokedLabel}</StatusBadge> : null}
             </TableRowHeader>
             <TableCell
@@ -114,7 +125,7 @@ export function SettingsAccessTokenTable({
               </Text>
             </TableCell>
             <TableCell align="end">
-              {!token.revokedAt && (onEdit || canRevoke) ? (
+              {!token.revokedAt && !revokedMarkAt?.(token.id) && (onEdit || canRevoke) ? (
                 <Row spacing="0.5u" alignX="end" alignY="center">
                   {onEdit ? (
                     <Button variant="ghost" size="sm" onClick={() => onEdit(token)}>

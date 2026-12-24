@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -71,6 +71,8 @@ export type ProjectCaptureBindingsDialogProps = {
    * waits while one is.
    */
   pendingNodeId: string | null;
+  /** The `notice` of `useFailureNotice`, shown above the buttons. */
+  failure?: ReactNode;
   onBind: (nodeId: string, translationKeyId: string | null) => void;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
 };
@@ -128,6 +130,7 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
             </List>
           )}
         </ScrollArea>
+        {props.failure}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.close} />

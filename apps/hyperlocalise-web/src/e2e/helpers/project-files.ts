@@ -30,6 +30,7 @@ import { e2eUrl, organizationPath } from "../constants";
 import { waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { BACKGROUND_WORK } from "./public-api";
+import { chooseProperty } from "./property-menu";
 import { uiText } from "./ui-text";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
@@ -342,6 +343,18 @@ export async function readPlaywrightDownload(download: Download): Promise<Buffer
   }
 }
 
+/** Leaves out translations that are not approved, in the open Download translations dialog. */
+export async function chooseApprovedOnly(dialog: Locator) {
+  await dialog
+    .getByRole("combobox", { name: uiText(downloadTranslationsDialogMessages.stringsLabel) })
+    .click();
+  // The row goes on with a line that explains it.
+  await dialog
+    .page()
+    .getByRole("option", { name: uiText(downloadTranslationsDialogMessages.approvedOnly) })
+    .click();
+}
+
 /** Downloads one language of a file from its menu, with only approved translations in it. */
 export async function downloadApprovedTranslations(page: Page, sourcePath: string, locale: string) {
   return downloadTranslations(page, sourcePath, locale, { approvedOnly: true });
@@ -358,10 +371,14 @@ export async function downloadTranslations(
   const dialog = page.getByRole("dialog", {
     name: uiText(downloadTranslationsDialogMessages.title),
   });
-  await dialog.getByRole("radio", { name: locale, exact: true }).check();
-  await dialog
-    .getByRole("checkbox", { name: uiText(downloadTranslationsDialogMessages.approvedOnly) })
-    .setChecked(approvedOnly);
+  await chooseProperty(
+    dialog,
+    uiText(downloadTranslationsDialogMessages.targetLocaleLabel),
+    locale,
+  );
+  if (approvedOnly) {
+    await chooseApprovedOnly(dialog);
+  }
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     dialog

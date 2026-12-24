@@ -19,7 +19,7 @@ import { observer } from "mobx-react-lite";
 import { ImageCanvas } from "./content-editor-image-canvas";
 import { ContentEditorFileGenerateDialog } from "./content-editor-file-generate-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -31,6 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
+import { Language } from "@/components/ui/language";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
@@ -787,7 +788,10 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                         />
                       </label>
                       <label className="flex flex-col gap-2 text-xs font-medium">
-                        {intl.formatMessage(messages.replacement, { locale: props.targetLocale })}
+                        <FormattedMessage
+                          {...messages.replacement}
+                          values={{ locale: <Language locale={props.targetLocale} show="code" /> }}
+                        />
                         <Textarea
                           value={selected.translations[props.targetLocale]?.text ?? ""}
                           maxLength={4000}
@@ -798,7 +802,10 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                         />
                       </label>
                       <label className="flex flex-col gap-2 text-xs font-medium">
-                        {intl.formatMessage(messages.instructions, { locale: props.targetLocale })}
+                        <FormattedMessage
+                          {...messages.instructions}
+                          values={{ locale: <Language locale={props.targetLocale} show="code" /> }}
+                        />
                         <Textarea
                           value={selected.translations[props.targetLocale]?.instructions ?? ""}
                           maxLength={2000}

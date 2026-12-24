@@ -25,6 +25,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Meter, type MeterSegment } from "@/components/ui/meter";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { LanguageFlag } from "@/components/ui/language";
 
 import { qaBreakdownMessages as messages } from "./qa-breakdown.messages";
 import { qaMessages as m } from "./qa.messages";
@@ -169,6 +170,11 @@ function BreakdownRowContent({ row, max }: { row: QaBreakdownRow; max: number })
       <Rows tagName="span" spacing="0.5u">
         <Row tagName="span" spacing="1u" alignY="start" alignX="spaceBetween">
           <Text tagName="span" size="small" breakBehavior="anywhere" lineClamp={3}>
+            {row.code ? (
+              <>
+                <LanguageFlag locale={row.code} />{" "}
+              </>
+            ) : null}
             {row.label}
             {row.code ? ` (${row.code.replaceAll("-", NON_BREAKING_HYPHEN)})` : null}
           </Text>

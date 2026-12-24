@@ -104,6 +104,8 @@ var implementedEventTypes = map[string]string{
 	"string_segment_status_changed":          "string_segment",
 	"string_segment_hidden":                  "string_segment",
 	"string_segment_unhidden":                "string_segment",
+	"string_segment_source_approved":         "string_segment",
+	"string_segment_source_review_requested": "string_segment",
 	"string_segment_locked":                  "string_segment",
 	"string_segment_unlocked":                "string_segment",
 	"string_segment_commented":               "string_segment",

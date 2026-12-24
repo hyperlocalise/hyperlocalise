@@ -19,6 +19,7 @@ import { ContentEditorOccurrenceBadge } from "@/components/content-editor/groups
 import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/components/content-editor/segment/content-editor-source-review";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
@@ -202,6 +203,9 @@ export function ContentEditorOfficeSegmentFieldsPane({
                         ) : null}
                         {canEdit && segment.outsideTask && !segment.isLocked ? (
                           <ContentEditorOutsideTaskBadge size="sm" />
+                        ) : null}
+                        {segment.sourceReviewPending ? (
+                          <ContentEditorSourceReviewBadge size="sm" />
                         ) : null}
                       </Row>
                       <Text size="xsmall" preserveWhitespace tone="subtle">

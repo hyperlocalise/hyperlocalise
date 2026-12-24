@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { projectFileImportSettingsDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
 import { projectContentEditorBehaviorMessages as behaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
@@ -25,6 +26,7 @@ import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_POLICY } from "@/lib/qa/qa-policy";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -125,10 +127,7 @@ async function confirmMerging(page: Page, answer: "confirmEnable" | "confirmDisa
     .getByRole("alertdialog")
     .getByRole("button", { name: uiText(behaviorMessages[answer]), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(behaviorMessages.saved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Turns on Automatically merge identical strings and checks the counts it asks to confirm. */

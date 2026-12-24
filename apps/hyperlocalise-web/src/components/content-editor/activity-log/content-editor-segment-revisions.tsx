@@ -129,9 +129,11 @@ export function SegmentRevisions({
         ? messages.restoreConflict
         : code === "cat_segment_locked"
           ? messages.restoreLocked
-          : code === "cat_operation_too_large"
-            ? messages.undoTooLarge
-            : fallback;
+          : code === "source_review_pending"
+            ? messages.restoreSourceReview
+            : code === "cat_operation_too_large"
+              ? messages.undoTooLarge
+              : fallback;
     toast.error(intl.formatMessage(message));
   };
 
@@ -156,7 +158,8 @@ export function SegmentRevisions({
     mutationFn: (operationId: string) =>
       scope.client.cat.undoOperation(scope.organizationSlug, scope.projectId, operationId),
     onSuccess: (result) => {
-      const skipped = result.skippedChangedCount + result.skippedLockedCount;
+      const skipped =
+        result.skippedChangedCount + result.skippedLockedCount + result.skippedSourceReviewCount;
       toast.success(intl.formatMessage(messages.undoDone, { count: result.restoredCount }), {
         description:
           skipped > 0 ? intl.formatMessage(messages.undoSkipped, { count: skipped }) : undefined,

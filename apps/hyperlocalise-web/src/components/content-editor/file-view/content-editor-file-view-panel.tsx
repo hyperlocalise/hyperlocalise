@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/components/content-editor/segment/content-editor-source-review";
 import { ContentEditorVideoWorkspace } from "./content-editor-video-workspace";
 import { imageViewerMessages } from "./content-editor-image-viewer.messages";
 import { ContentEditorImageWorkspace } from "./content-editor-image-workspace";
@@ -65,6 +66,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Title } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language, LanguageRoute } from "@/components/ui/language";
 import { cn } from "@/lib/primitives/cn";
 import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 
@@ -403,7 +405,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
       title={
         <FormattedMessage
           {...contentEditorFileViewMessages.sourceHeading}
-          values={{ locale: segment.sourceLocale }}
+          values={{ locale: <Language locale={segment.sourceLocale} show="code" /> }}
         />
       }
     >
@@ -479,7 +481,11 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                 <TooltipContent>{displayName}</TooltipContent>
               </Tooltip>
               <FileViewLocalePill>
-                {segment.sourceLocale} → {segment.targetLocale}
+                <LanguageRoute
+                  source={segment.sourceLocale}
+                  targets={[segment.targetLocale]}
+                  show="code"
+                />
               </FileViewLocalePill>
               {shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? (
                 <SegmentStatusBadge status={segment.status} />
@@ -490,6 +496,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
               {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
               {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
               {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
+              {segment.sourceReviewPending ? <ContentEditorSourceReviewBadge /> : null}
               {isWholeDocument ? (
                 <ContentEditorPresenceDocumentAvatars
                   fileId={segment.id}
@@ -704,7 +711,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                           title={
                             <FormattedMessage
                               {...contentEditorFileViewMessages.targetHeading}
-                              values={{ locale: segment.targetLocale }}
+                              values={{
+                                locale: <Language locale={segment.targetLocale} show="code" />,
+                              }}
                             />
                           }
                         >
@@ -754,7 +763,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                           title={
                             <FormattedMessage
                               {...contentEditorFileViewMessages.targetHeading}
-                              values={{ locale: segment.targetLocale }}
+                              values={{
+                                locale: <Language locale={segment.targetLocale} show="code" />,
+                              }}
                             />
                           }
                         >
@@ -802,7 +813,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                         title={
                           <FormattedMessage
                             {...contentEditorFileViewMessages.targetHeading}
-                            values={{ locale: segment.targetLocale }}
+                            values={{
+                              locale: <Language locale={segment.targetLocale} show="code" />,
+                            }}
                           />
                         }
                       >

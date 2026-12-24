@@ -85,6 +85,7 @@ func TestProjectInput(t *testing.T) {
 		TargetLocales:                      []string{"en-US"},
 		ProjectDescription:                 "From template",
 		SourceTextEditable:                 true,
+		SourceReviewRequired:               true,
 		ApprovedTranslationsOnSourceChange: "needs_review",
 		MemoryIDs:                          []string{"m"},
 		GlossaryIDs:                        []string{"g"},
@@ -97,6 +98,7 @@ func TestProjectInput(t *testing.T) {
 	require.Equal(t, []string{"vi-VN"}, in.TargetLocales)
 	require.Equal(t, "From template", in.Description)
 	require.True(t, in.Settings.SourceTextEditable)
+	require.True(t, in.Settings.SourceReviewRequired)
 	require.Equal(t, []string{"m"}, in.MemoryIDs)
 	require.Nil(t, in.DefaultJobTemplateID)
 

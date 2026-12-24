@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { EyeSlashIcon, PlusIcon } from "@phosphor-icons/react";
 import {
   keepPreviousData,
@@ -24,9 +24,12 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import {
   Combobox,
   ComboboxContent,
@@ -104,6 +107,10 @@ export function GlossaryFindTermsTab({
   onManageProjects?: () => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
+  const restoreFailure = useFailureNotice();
+  /** The terms of the last action, to show its failure in their row or in the bar. */
+  const [actedTerms, setActedTerms] = useState<readonly string[]>([]);
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [filters, setFilters] = useState<CandidateFilters>({
@@ -167,7 +174,13 @@ export function GlossaryFindTermsTab({
   };
   const invalidate = () => invalidateGlossaryContents(queryClient, organizationSlug, glossaryId);
 
+  const startAction = (terms: readonly string[]) => {
+    failure.clear();
+    setActedTerms(terms);
+  };
+
   const add = useMutation({
+    onMutate: startAction,
     mutationFn: (terms: readonly string[]) =>
       goSvcClient.glossary.termCandidates.accept(organizationSlug, glossaryId, terms),
     onSuccess: ({ added, skipped, proposed }, terms) => {
@@ -186,20 +199,26 @@ export function GlossaryFindTermsTab({
         },
       );
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.addFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.addFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
     onSettled: invalidate,
   });
 
   const restore = useMutation({
+    onMutate: restoreFailure.clear,
     mutationFn: (terms: readonly string[]) =>
       goSvcClient.glossary.termCandidates.restore(organizationSlug, glossaryId, terms),
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.restoreFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.restoreFailed);
+      restoreFailure.show(title, goSvcErrorMessage(error, title));
+    },
     onSettled: invalidate,
   });
 
   const ignore = useMutation({
+    onMutate: startAction,
     mutationFn: (terms: readonly string[]) =>
       goSvcClient.glossary.termCandidates.ignore(organizationSlug, glossaryId, terms),
     onSuccess: (_, terms) => {
@@ -211,8 +230,10 @@ export function GlossaryFindTermsTab({
         },
       });
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.ignoreFailed))),
+    onError: (error) => {
+      const title = intl.formatMessage(messages.ignoreFailed);
+      failure.show(title, goSvcErrorMessage(error, title));
+    },
     onSettled: invalidate,
   });
 
@@ -253,20 +274,16 @@ export function GlossaryFindTermsTab({
   const candidates = data?.candidates ?? [];
   const selected = candidates.filter(({ term }) => selectedTerms.has(term)).map(({ term }) => term);
   const pending = add.isPending || ignore.isPending;
-  const toggle = (term: string) =>
-    setSelectedTerms((current) => {
-      const next = new Set(current);
-      if (!next.delete(term)) next.add(term);
-      return next;
-    });
+  const failedTerm =
+    actedTerms.length === 1 && !selectedTerms.has(actedTerms[0]!) ? actedTerms[0] : null;
+  const clearSelection = () => {
+    setSelectedTerms(new Set());
+    failure.clear();
+  };
+  const selectAll = () => setSelectedTerms(new Set(candidates.map(({ term }) => term)));
 
   return (
-    <Box
-      tagName="section"
-      display="grid"
-      spacing="2u"
-      aria-labelledby="glossary-find-terms-heading"
-    >
+    <Rows tagName="section" spacing="2u" aria-labelledby="glossary-find-terms-heading">
       <VisuallyHidden tagName="h2" id="glossary-find-terms-heading">
         <FormattedMessage {...messages.heading} />
       </VisuallyHidden>
@@ -350,14 +367,10 @@ export function GlossaryFindTermsTab({
           ) : null}
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <Text tagName="span" size="small" tone="subtle" role="status">
-              {selected.length > 0 ? (
-                <FormattedMessage {...messages.selected} values={{ count: selected.length }} />
-              ) : (
-                <FormattedMessage
-                  {...(data.total > candidates.length ? messages.totalShown : messages.total)}
-                  values={{ count: data.total, shown: candidates.length }}
-                />
-              )}
+              <FormattedMessage
+                {...(data.total > candidates.length ? messages.totalShown : messages.total)}
+                values={{ count: data.total, shown: candidates.length }}
+              />
             </Text>
             {candidatesQuery.isFetching ? (
               <Spinner
@@ -367,35 +380,7 @@ export function GlossaryFindTermsTab({
               />
             ) : null}
             <Row spacing="1u" pushToEnd alignY="center" width="auto">
-              {selected.length > 0 ? (
-                <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSelectedTerms(new Set())}
-                  >
-                    <FormattedMessage {...messages.clearSelection} />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={pending}
-                    onClick={() => ignore.mutate(selected)}
-                  >
-                    <FormattedMessage {...messages.ignoreSelected} />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={pending}
-                    onClick={() => add.mutate(selected)}
-                  >
-                    <FormattedMessage {...messages.addSelected} />
-                  </Button>
-                </>
-              ) : data.ignoredCount > 0 ? (
+              {data.ignoredCount > 0 ? (
                 <Button
                   type="button"
                   variant="ghost"
@@ -410,6 +395,7 @@ export function GlossaryFindTermsTab({
               ) : null}
             </Row>
           </Row>
+          {ignoredOpen ? null : restoreFailure.notice}
           {candidates.length === 0 ? (
             <Empty size="compact" frame="dashed">
               <EmptyHeader>
@@ -432,18 +418,47 @@ export function GlossaryFindTermsTab({
               disabled={pending}
               selectedCount={selected.length}
               isSelected={(term) => selectedTerms.has(term)}
-              onToggle={toggle}
-              onToggleAll={() =>
-                setSelectedTerms(
-                  selected.length === candidates.length
-                    ? new Set()
-                    : new Set(candidates.map(({ term }) => term)),
-                )
+              onSelect={(terms, checked) =>
+                setSelectedTerms((current) => {
+                  const next = new Set(current);
+                  for (const term of terms) {
+                    if (checked) next.add(term);
+                    else next.delete(term);
+                  }
+                  return next;
+                })
               }
+              onToggleAll={selected.length === candidates.length ? clearSelection : selectAll}
               onAdd={(term) => add.mutate([term])}
               onIgnore={(term) => ignore.mutate([term])}
+              failedTerm={failedTerm}
+              failure={failure.notice}
             />
           )}
+          <SelectionBar
+            count={selected.length}
+            total={candidates.length}
+            scope={data.total > candidates.length ? "loaded" : "list"}
+            onSelectAll={selectAll}
+            onClear={clearSelection}
+            busy={pending}
+            failure={failedTerm ? null : failure.notice}
+          >
+            <SelectionBarAction
+              icon={<PlusIcon />}
+              tone="success"
+              onClick={() => add.mutate(selected)}
+            >
+              <FormattedMessage {...messages.addSelected} />
+            </SelectionBarAction>
+            <SelectionBarAction
+              icon={<EyeSlashIcon />}
+              tone="warning"
+              onClick={() => ignore.mutate(selected)}
+            >
+              <FormattedMessage {...messages.ignoreSelected} />
+            </SelectionBarAction>
+          </SelectionBar>
         </>
       ) : null}
       <GlossaryIgnoredTermsDialog
@@ -452,9 +467,10 @@ export function GlossaryFindTermsTab({
         organizationSlug={organizationSlug}
         glossaryId={glossaryId}
         restoring={restore.isPending}
+        failure={restoreFailure.notice}
         onRestore={(term) => restore.mutate([term])}
       />
-    </Box>
+    </Rows>
   );
 }
 
@@ -576,23 +592,33 @@ function CandidatesTable({
   disabled,
   selectedCount,
   isSelected,
-  onToggle,
+  onSelect,
   onToggleAll,
   onAdd,
   onIgnore,
+  failedTerm,
+  failure,
 }: {
   candidates: readonly GlossaryTermCandidate[];
   busy: boolean;
   disabled: boolean;
   selectedCount: number;
   isSelected: (term: string) => boolean;
-  onToggle: (term: string) => void;
+  onSelect: (terms: readonly string[], checked: boolean) => void;
   onToggleAll: () => void;
   onAdd: (term: string) => void;
   onIgnore: (term: string) => void;
+  /** The row whose action failed, and the notice that says so. */
+  failedTerm: string | null | undefined;
+  failure: ReactNode;
 }) {
   const intl = useIntl();
   const allSelected = selectedCount === candidates.length;
+  const select = useRangeSelection({
+    ids: candidates.map(({ term }) => term),
+    selectedCount,
+    onSelect,
+  });
   return (
     <Table
       minWidth="xlarge"
@@ -605,6 +631,7 @@ function CandidatesTable({
           <TableHead width="icon">
             <Checkbox
               checked={allSelected || (selectedCount > 0 && "indeterminate")}
+              disabled={disabled}
               onCheckedChange={onToggleAll}
               aria-label={intl.formatMessage(messages.selectAll)}
             />
@@ -629,7 +656,10 @@ function CandidatesTable({
             <TableCell>
               <Checkbox
                 checked={isSelected(term)}
-                onCheckedChange={() => onToggle(term)}
+                disabled={disabled}
+                onCheckedChange={(checked, { shiftKey }) =>
+                  select(term, checked === true, shiftKey)
+                }
                 aria-label={intl.formatMessage(messages.selectTerm, { term })}
               />
             </TableCell>
@@ -640,7 +670,10 @@ function CandidatesTable({
             </TableCell>
             <TableCell numeric>{intl.formatNumber(occurrences)}</TableCell>
             <TableCell maxWidth="large">
-              <CandidateExamples term={term} examples={examples} />
+              <Rows spacing="1u">
+                <CandidateExamples term={term} examples={examples} />
+                {term === failedTerm ? failure : null}
+              </Rows>
             </TableCell>
             <TableCell>
               <Row spacing="1u" alignX="end" width="auto">

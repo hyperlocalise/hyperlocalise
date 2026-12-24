@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Column } from "@/components/ui/layout/column";
 import { useState } from "react";
 import { CaretUpDownIcon, CheckCircleIcon, PlusCircleIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -29,6 +28,7 @@ import {
 } from "@/components/ui/command";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Language } from "@/components/ui/language";
 import { canonicalizeLocale, getLocaleLabel } from "@/lib/i18n/locales";
 
 import { dictionaryLocalePickerMessages as messages } from "./dictionary-locale-picker.messages";
@@ -93,14 +93,11 @@ export function DictionaryLocalePicker({
           />
         }
       >
-        <Text tagName="span" weight="semibold" size="inherit">
-          {locale}
+        <Text tagName="span" weight="medium" size="inherit">
+          <Language locale={locale} />
         </Text>
         <Text tagName="span" size="xsmall" tone="subtle">
-          {intl.formatMessage(messages.triggerWords, {
-            name: getLocaleLabel(locale),
-            count: currentCount,
-          })}
+          {intl.formatMessage(messages.triggerWords, { count: currentCount })}
         </Text>
         <CaretUpDownIcon aria-hidden className="size-4 text-muted-foreground" />
       </PopoverTrigger>
@@ -176,11 +173,8 @@ function LocaleItem({
   const intl = useIntl();
   return (
     <CommandItem value={locale} onSelect={() => onSelect(locale)}>
-      <Column tagName="span" width="3.5rem" alignY="center" textWeight="semibold">
-        {locale}
-      </Column>
-      <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-        {getLocaleLabel(locale)}
+      <Text tagName="span" minWidth="0" flexSize="grow" size="inherit">
+        <Language locale={locale} />
       </Text>
       <Text tagName="span" font="mono" size="xsmall" tone="subtle" numeric="tabular">
         {intl.formatNumber(count)}

@@ -27,6 +27,7 @@ import {
   type GroupedTableStateContent,
   type GroupedTableQuery,
 } from "@/components/ui/grouped-table";
+import { LanguageList } from "@/components/ui/language";
 import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import type { DictionaryListRow } from "./dictionary-list";
 import { DictionaryStatusBadge } from "./dictionary-status";
@@ -148,15 +149,11 @@ export function DictionariesTable({
       id: "locales",
       label: intl.formatMessage(dictionariesTableMessages.localesColumn),
       cell: (dictionary) => (
-        <OverflowChips
-          values={dictionary.locales ?? []}
-          shown={LIST_CHIPS}
-          render={(locale) => (
-            <Badge key={locale} variant="outline" font="mono">
-              {locale}
-            </Badge>
-          )}
-          emptyLabel={intl.formatMessage(dictionariesTableMessages.noLocales)}
+        <LanguageList
+          locales={dictionary.locales ?? []}
+          show="code"
+          limit={LIST_CHIPS}
+          empty={intl.formatMessage(dictionariesTableMessages.noLocales)}
         />
       ),
     },

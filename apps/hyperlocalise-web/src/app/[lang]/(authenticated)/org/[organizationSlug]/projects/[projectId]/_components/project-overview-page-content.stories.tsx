@@ -76,6 +76,34 @@ export const SourceUpdated: Story = {
   },
 };
 
+export const SourceReview: Story = {
+  args: {
+    jobs: [],
+    sourceReview: { required: true, waitingCount: 12, blocksTranslation: false, canReview: true },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("12 strings wait for source review")).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Review source text" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("queueFilter=source_review"),
+    );
+  },
+};
+
+/** Nothing left to translate is approved yet, so the review takes the place of Translate. */
+export const SourceReviewBlocksTranslation: Story = {
+  args: {
+    jobs: [],
+    sourceReview: { required: true, waitingCount: 12, blocksTranslation: true, canReview: true },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getAllByRole("link", { name: "Review source text" })[0],
+    ).toBeInTheDocument();
+    await expect(canvas.queryByRole("heading", { name: "Ready to translate" })).toBeNull();
+  },
+};
+
 export const SourceUpdatedTranslated: Story = {
   args: {
     jobs: [],

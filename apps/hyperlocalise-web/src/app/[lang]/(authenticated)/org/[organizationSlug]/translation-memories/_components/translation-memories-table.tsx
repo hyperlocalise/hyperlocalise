@@ -21,6 +21,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import type { GroupedTableColumn } from "@/components/ui/grouped-table";
+import { LanguageList } from "@/components/ui/language";
+import { memoryListMessages } from "./memory-list.messages";
 import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import { providerLabel, type MemoryListRow } from "./memory-list";
 import { MemoryRowActions, type MemoryRowActionHandlers } from "./memory-row-actions";
@@ -144,15 +146,14 @@ export function useTranslationMemoriesTableColumns(
       id: "languages",
       label: intl.formatMessage(translationMemoriesTableMessages.languagesColumn),
       width: "wide",
-      cell: (memory) =>
-        memory.localeSummary ? (
-          <Tooltip whenTruncated>
-            <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
-              {memory.localeSummary}
-            </TooltipTrigger>
-            <TooltipContent>{memory.localeSummary}</TooltipContent>
-          </Tooltip>
-        ) : null,
+      cell: (memory) => (
+        <LanguageList
+          locales={memory.localeCoverage}
+          show="code"
+          limit={3}
+          empty={<FormattedMessage {...memoryListMessages.noLocalesListed} />}
+        />
+      ),
     },
     {
       id: "projects",

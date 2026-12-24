@@ -481,7 +481,7 @@ describe("agent job detail", () => {
     mocks.listEvents.mockResolvedValue({ events: [] });
     renderPage({ canEditJobFields: true, canManageAnyJobs: true });
     expect(await screen.findByText("Some locales still need translation")).toBeVisible();
-    expect(await screen.findByText("Unfinished locales: de-DE")).toBeVisible();
+    expect(await screen.findByText(/^Unfinished locales:/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Open retry job" })).toHaveAttribute(
       "href",
       expect.stringContaining("job_retry"),

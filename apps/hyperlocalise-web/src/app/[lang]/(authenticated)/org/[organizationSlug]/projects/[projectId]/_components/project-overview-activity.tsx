@@ -40,11 +40,11 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { LanguageList } from "@/components/ui/language";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
@@ -103,14 +103,6 @@ function statusLabel(kind: ProjectOverviewJobKind, intl: IntlShape) {
   }
 }
 
-function localeSummary(job: ApiJob, intl: IntlShape) {
-  const locales = getJobTargetLocaleIds(job);
-  if (locales.length === 0) return null;
-  return locales.length <= PROJECT_OVERVIEW_INLINE_LOCALES
-    ? intl.formatList(locales.map((locale) => formatLocaleDisplayName(intl, locale)))
-    : locales.join(", ");
-}
-
 function ActivityTile({ tone }: { tone: ActivityTone }) {
   return (
     <IconTile tone={tone.tone}>
@@ -131,7 +123,7 @@ function ActivityRow({
   href: string;
   tone: ActivityTone;
   title: string;
-  subtitle: string | null;
+  subtitle: ReactNode;
   trailing: ReactNode;
   highlighted?: boolean;
   onHighlightEnd?: () => void;
@@ -245,14 +237,24 @@ function ActivityList({
             );
           }
           const job = item.job;
-          const locales = localeSummary(job, intl);
+          const locales = getJobTargetLocaleIds(job);
           return (
             <ActivityRow
               key={item.id}
               href={`${jobsHref}/${encodeURIComponent(job.id)}`}
               tone={activityTone(item.kind)}
               title={jobTitle(job, intl)}
-              subtitle={[statusLabel(item.kind, intl), locales].filter(Boolean).join(" · ")}
+              subtitle={
+                <>
+                  {statusLabel(item.kind, intl)}
+                  {locales.length > 0 ? (
+                    <>
+                      {" "}
+                      · <LanguageList locales={locales} limit={PROJECT_OVERVIEW_INLINE_LOCALES} />
+                    </>
+                  ) : null}
+                </>
+              }
               trailing={<RelativeTime value={job.updatedAt} />}
               highlighted={highlightedJobIds?.has(job.id)}
               onHighlightEnd={() => onHighlightEnd?.(job.id)}

@@ -19,7 +19,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
@@ -65,6 +67,9 @@ function providerMessage(destination: CdnDestination) {
     : formMessages.providerCompatible;
 }
 
+const NO_DESTINATIONS: CdnDestination[] = [];
+const destinationKey = (destination: CdnDestination) => destination.id;
+
 /** The workspace's shared S3 destinations: the list, or the one the URL names. */
 export function CdnDestinationsPageContent({
   organizationSlug,
@@ -87,6 +92,9 @@ export function CdnDestinationsPageContent({
     enabled: !sessionLoading,
     queryFn: ({ signal }) => client.settings.listCdnDestinations(organizationSlug, { signal }),
   });
+  const done = useDoneMark();
+  const removed = useRemovedRow(listQuery.data ?? NO_DESTINATIONS, destinationKey);
+  const destinations = removed.rows;
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: cdnDestinationsQueryKey(organizationSlug) });
 
@@ -160,6 +168,8 @@ export function CdnDestinationsPageContent({
             onChanged={invalidate}
             onRemoved={async () => {
               router.replace(listPath);
+              // Shown in the list, which people come back to.
+              removed.remove(selected, intl.formatMessage(doneMarkMessages.removed));
               await invalidate();
             }}
           />
@@ -196,7 +206,7 @@ export function CdnDestinationsPageContent({
               </Alert>
             )}
             <Box tagName="section" aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
-              {listQuery.data.length === 0 ? (
+              {destinations.length === 0 ? (
                 <Empty frame="dashed">
                   <EmptyHeader>
                     <EmptyTitle>
@@ -210,11 +220,14 @@ export function CdnDestinationsPageContent({
               ) : (
                 <Box display="grid" spacing="1.5u">
                   <List variant="divided" frame="outline" itemHover>
-                    {listQuery.data.map((destination) => (
+                    {destinations.map((destination) => (
                       <DestinationRow
                         key={destination.id}
                         organizationSlug={organizationSlug}
                         destination={destination}
+                        flash={done.markAt(destination.id) !== null}
+                        isRemoved={removed.markAt(destination.id) !== null}
+                        done={removed.markAt(destination.id) ?? done.markAt(destination.id)}
                       />
                     ))}
                   </List>
@@ -234,9 +247,9 @@ export function CdnDestinationsPageContent({
           onClose={closeCreate}
           onSubmit={async (input) => {
             const created = await client.settings.createCdnDestination(organizationSlug, input);
-            toast.success(intl.formatMessage(messages.created, { name: created.name }));
             closeCreate();
             await invalidate();
+            done.show(intl.formatMessage(doneMarkMessages.added), created.id);
           }}
         />
       ) : null}
@@ -245,22 +258,39 @@ export function CdnDestinationsPageContent({
 }
 
 function DestinationRow({
+  flash,
   organizationSlug,
   destination,
+  isRemoved,
+  done,
 }: {
   organizationSlug: string;
   destination: CdnDestination;
+  /** It was just removed, so it no longer opens. */
+  isRemoved: boolean;
+  /** It was just added. */
+  flash: boolean;
+  done: ReactNode;
 }) {
   return (
-    <ListItem>
+    <ListItem flash={flash}>
       <Row spacing="1.5u" alignY="center">
         <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
-          <Link
-            className="text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-inset focus-visible:after:ring-ring/50"
-            href={storageSettingsPath(organizationSlug, { destination: destination.id })}
-          >
-            {destination.name}
-          </Link>
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+            {isRemoved ? (
+              <Text tagName="span" size="small" weight="medium" breakBehavior="word">
+                {destination.name}
+              </Text>
+            ) : (
+              <Link
+                className="text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-inset focus-visible:after:ring-ring/50"
+                href={storageSettingsPath(organizationSlug, { destination: destination.id })}
+              >
+                {destination.name}
+              </Link>
+            )}
+            {done}
+          </Row>
           <Text size="xsmall" tone="subtle" breakBehavior="word">
             <FormattedMessage {...providerMessage(destination)} /> · {destination.bucket} ·{" "}
             {destination.region}
@@ -271,10 +301,12 @@ function DestinationRow({
             <DestinationUsageBadges destination={destination} />
           </Row>
         </Box>
-        <CaretRightIcon
-          aria-hidden
-          className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
-        />
+        {isRemoved ? null : (
+          <CaretRightIcon
+            aria-hidden
+            className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+          />
+        )}
       </Row>
     </ListItem>
   );
@@ -322,6 +354,7 @@ function DestinationDetail({
   const { client } = useGoSvcClient();
   const [open, setOpen] = useState<"edit" | "test" | "replace" | "remove" | null>(null);
   const close = () => setOpen(null);
+  const done = useDoneMark();
   const isInUse = (destination.activeDistributionCount ?? 0) > 0;
 
   return (
@@ -329,7 +362,12 @@ function DestinationDetail({
       <PageHeader
         titleVisibility="visible"
         title={destination.name}
-        badge={<DestinationStatus destination={destination} />}
+        badge={
+          <>
+            <DestinationStatus destination={destination} />
+            {done.markAt()}
+          </>
+        }
         actions={
           canManage ? (
             <>
@@ -389,6 +427,7 @@ function DestinationDetail({
                 <FormattedMessage {...formMessages.replaceCredentials} />
               </Button>
             ) : null}
+            {done.markAt("credentials")}
           </Row>
         </DetailRow>
       </DescriptionList>
@@ -439,9 +478,9 @@ function DestinationDetail({
           )}
           onSubmit={async (input) => {
             await client.settings.updateCdnDestination(organizationSlug, destination.id, input);
-            toast.success(intl.formatMessage(messages.updated));
             close();
             await onChanged();
+            done.show(intl.formatMessage(doneMarkMessages.saved));
           }}
         />
       ) : null}
@@ -459,9 +498,9 @@ function DestinationDetail({
           destination={destination}
           onClose={close}
           onReplaced={async () => {
-            toast.success(intl.formatMessage(messages.credentialsReplaced));
             close();
             await onChanged();
+            done.show(intl.formatMessage(doneMarkMessages.saved), "credentials");
           }}
         />
       ) : null}
@@ -470,10 +509,7 @@ function DestinationDetail({
           organizationSlug={organizationSlug}
           destination={destination}
           onClose={close}
-          onRemoved={async () => {
-            toast.success(intl.formatMessage(messages.deleted));
-            await onRemoved();
-          }}
+          onRemoved={onRemoved}
         />
       ) : null}
     </Box>

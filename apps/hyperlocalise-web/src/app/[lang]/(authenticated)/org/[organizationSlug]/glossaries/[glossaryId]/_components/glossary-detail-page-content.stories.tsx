@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import type {
@@ -375,8 +376,8 @@ export const FindTerms: Story = {
     await expect(await canvas.findByRole("checkbox", { name: "Select Learn more" })).toBeVisible();
 
     await userEvent.click(canvas.getByRole("checkbox", { name: "Select workspace" }));
-    await expect(canvas.getByText("1 term selected")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Add selected" }));
+    await expect(canvas.getByText("1 selected")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Add" }));
     await waitFor(() => expect(onAcceptTerms).toHaveBeenCalledWith(["workspace"]));
     await expect(await canvas.findByText("2 terms found")).toBeInTheDocument();
   },
@@ -469,7 +470,7 @@ export const ConceptDetail: Story = {
     await userEvent.type(sourceTermInput, "Agency updated");
     await expect(primaryTermInput).toHaveValue("Agency updated");
     await expect(await canvas.findByDisplayValue("Đại lý")).toBeInTheDocument();
-    await expect(await canvas.findByText("vi-VN")).toBeInTheDocument();
+    await expect(await canvas.findAllByText("vi-VN")).not.toHaveLength(0);
     await expect(await canvas.findByText("SOURCE")).toBeInTheDocument();
     await expect(await canvas.findAllByText("Draft")).not.toHaveLength(0);
     const addTermButtons = await canvas.findAllByRole("button", { name: "Add term" });
@@ -652,6 +653,49 @@ export const TermStatuses: Story = {
   },
 };
 
+const savedView = {
+  list: "glossary-concepts",
+  projectId: null,
+  description: "",
+  createdAt: "2026-12-24T00:00:00Z",
+  updatedAt: "2026-12-24T00:00:00Z",
+};
+
+/** The person's views sit above the term statuses, and hold a status, the search and the filters. */
+export const SavedViews: Story = {
+  parameters: {
+    ...ConceptList.parameters,
+    msw: {
+      handlers: createGlossaryDetailMswHandlers({
+        glossary: glossaryFixture,
+        concepts: conceptsFixture,
+        savedViews: [
+          {
+            ...savedView,
+            id: "view_replace",
+            name: "Terms to replace",
+            icon: { type: "icon", name: "warning", color: "butter" },
+            state: { usageStatus: "deprecated" },
+          },
+          // This glossary has no Welsh, so its view doesn't show.
+          { ...savedView, id: "view_welsh", name: "Welsh", icon: null, state: { locale: "cy" } },
+        ],
+      }),
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Terms to replace" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Terms to replace", pressed: true }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Deprecated/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(canvas.queryByRole("button", { name: "Welsh" })).toBeNull();
+  },
+};
+
 export const LoadingConceptList: Story = {
   parameters: {
     msw: {
@@ -781,7 +825,7 @@ export const Proposals: Story = {
     );
     await waitFor(() => expect(canvas.queryByText("Revendeur")).not.toBeInTheDocument());
     await userEvent.click(canvas.getByRole("checkbox", { name: "Select all proposals" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Approve selected" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Approve" }));
     await waitFor(() =>
       expect(onReview).toHaveBeenLastCalledWith({
         termIds: ["proposal-1", "proposal-3"],
@@ -877,6 +921,55 @@ export const Settings: Story = {
         canvas.queryByRole("button", { name: "Remove Vietnamese (Vietnam)" }),
       ).not.toBeInTheDocument(),
     );
+  },
+};
+
+const refused = () =>
+  HttpResponse.json(
+    { error: "forbidden", message: "Only the Product team can change this glossary." },
+    { status: 403 },
+  );
+
+function withRefusal(
+  parameters: ReturnType<typeof createListStoryParameters>,
+  handler: ReturnType<typeof http.patch>,
+) {
+  return { ...parameters, msw: { handlers: [handler, ...parameters.msw.handlers] } };
+}
+
+/** The switch goes back, and the notice says so under that setting. */
+export const SettingNotSaved: Story = {
+  parameters: withRefusal(
+    createListStoryParameters(
+      { ...glossaryFixture, requiredLocales: ["vi-VN", "fr-FR"] },
+      { missingRequiredLocaleCount: 38 },
+      "settings",
+    ),
+    http.patch("*/v1/orgs/:organizationSlug/glossaries/:glossaryId", refused),
+  ),
+  play: async ({ canvas }) => {
+    const caseSensitive = await canvas.findByRole("switch", { name: "Case-sensitive" });
+    await userEvent.click(caseSensitive);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save the settings");
+    await waitFor(() => expect(caseSensitive).not.toBeChecked());
+  },
+};
+
+/** The typed name stays, so people can copy it or try again. */
+export const NameNotSaved: Story = {
+  parameters: withRefusal(
+    createListStoryParameters(glossaryFixture),
+    http.patch("*/v1/orgs/:organizationSlug/glossaries/:glossaryId", refused),
+  ),
+  play: async ({ canvas }) => {
+    const name = await canvas.findByRole("textbox", { name: "Edit glossary name" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Product and support terms");
+    await userEvent.keyboard("{Enter}");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't update the glossary name",
+    );
+    await expect(name).toHaveValue("Product and support terms");
   },
 };
 
@@ -989,5 +1082,24 @@ export const ConceptHistory: Story = {
     const dialog = await within(document.body).findByRole("dialog", { name: "Compare versions" });
     const status = await within(dialog).findByRole("rowheader", { name: /status.*Changed/i });
     await expect(status.closest("tr")).toHaveTextContent(/Draft.*Preferred/);
+  },
+};
+
+export const VersionNotRestored: Story = {
+  render: (args) => <GlossaryConceptHistoryPage {...args} conceptId={conceptId} />,
+  parameters: withRefusal(
+    createListStoryParameters(glossaryFixture, {
+      historyEvents: historyFixture.filter((event) => event.conceptId === conceptId),
+    }),
+    http.post(
+      "*/v1/orgs/:organizationSlug/glossaries/:glossaryId/concepts/:conceptId/history/:eventId/restore",
+      refused,
+    ),
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: /^Restore/ }))[0]!);
+    const failure = await canvas.findByRole("alert");
+    await expect(failure).toHaveTextContent("Couldn't restore this version");
+    await expect(canvas.getAllByRole("article")[0]).toContainElement(failure);
   },
 };

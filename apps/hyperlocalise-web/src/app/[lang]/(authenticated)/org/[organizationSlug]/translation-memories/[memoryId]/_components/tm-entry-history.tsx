@@ -125,11 +125,16 @@ export function TmEntryHistory({
   canRestore,
   isRestoring,
   onRestore,
+  failedVersion,
+  failure,
 }: {
   detail: MemoryEntryDetailResponse;
   canRestore: boolean;
   isRestoring: boolean;
   onRestore: (version: number) => void;
+  /** The version that was not restored, and the notice that says so. */
+  failedVersion?: number;
+  failure?: ReactNode;
 }) {
   const intl = useIntl();
   const events = detail.auditEvents;
@@ -185,6 +190,7 @@ export function TmEntryHistory({
                   </Button>
                 </Box>
               ) : null}
+              {event.version === failedVersion ? failure : null}
             </Box>
           ))}
         </List>

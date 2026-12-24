@@ -127,11 +127,6 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     id: "HtM5Jg2cRQ",
     description: "Confirm disabling identical string merging",
   },
-  saved: {
-    defaultMessage: "Content Editor behavior updated",
-    id: "jX3Wpfqfza",
-    description: "Content Editor behavior save success",
-  },
   loadError: {
     defaultMessage: "Couldn't load the Content Editor behavior",
     id: "oEAkPAoRan",
@@ -141,6 +136,18 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     defaultMessage: "Couldn't update the Content Editor behavior",
     id: "rL/jfdS4Yp",
     description: "Content Editor behavior update failure",
+  },
+  sourceReviewRequiredLabel: {
+    defaultMessage: "Review source text before translation",
+    id: "rVQ3OWHfe7",
+    description:
+      "Label for the setting that makes source text wait for approval before translation",
+  },
+  sourceReviewRequiredDescription: {
+    defaultMessage:
+      "New and changed source text waits for an admin, localization manager or developer to approve it. AI, automations and translators can't translate it until then.",
+    id: "+pHHdcaRsj",
+    description: "Description of the setting that makes source text wait for approval",
   },
   sourceTextEditableLabel: {
     defaultMessage: "Allow source text editing",

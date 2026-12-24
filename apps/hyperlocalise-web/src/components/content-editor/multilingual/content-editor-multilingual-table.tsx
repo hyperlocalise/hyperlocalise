@@ -33,7 +33,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -45,7 +44,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/primitives/cn";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
@@ -97,6 +95,7 @@ import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrenc
 import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
 import { Meter } from "@/components/ui/meter";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Language } from "@/components/ui/language";
 
 const KEY_WIDTH = 224;
 const LANGUAGE_WIDTH = 320;
@@ -277,6 +276,7 @@ const TranslationCell = observer(function TranslationCell({
   const editable =
     config.canEdit !== false &&
     Boolean(config.onSaveTranslation) &&
+    !segment.sourceReviewPending &&
     !((segment.isLocked || segment.outsideTask) && locale === segment.targetLocale);
   const openTranslation = config.onOpenTranslation ?? onOpenTranslation;
   const label = intl.formatMessage(messages.open, {
@@ -511,8 +511,7 @@ function LocaleColumnHeader({
   progress?: { translated: number; approved: number };
 }) {
   const intl = useIntl();
-  const flag = getLocaleFlagEmoji(locale);
-  const language = formatLocaleDisplayName(intl, locale);
+
   const approved = progress ? Math.min(progress.approved, progress.translated) : 0;
   const progressLabel = progress
     ? intl.formatMessage(messages.localeProgress, {
@@ -521,71 +520,48 @@ function LocaleColumnHeader({
       })
     : null;
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={<Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u" />}
-      >
-        {flag ? (
-          <Text tagName="span" size="inherit" aria-hidden>
-            {flag}
-          </Text>
-        ) : null}
-        <Text
-          tagName="span"
-          aria-hidden
-          lineClamp={1}
-          font="mono"
-          size="xsmall"
-          weight="medium"
-          tone="content"
-        >
-          {locale}
-        </Text>
-        <VisuallyHidden>
-          {isSource ? intl.formatMessage(messages.source, { language }) : language}
-        </VisuallyHidden>
-        {isSource ? (
-          <Badge aria-hidden variant="secondary" size="xs" capitalization="uppercase">
-            {intl.formatMessage(messages.sourceTag)}
-          </Badge>
-        ) : null}
-        {progress && progressLabel ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="1u" />
-              }
+    <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
+      <Text tagName="span" minWidth="0" size="xsmall" weight="medium" tone="content">
+        <Language locale={locale} show="code" />
+      </Text>
+      {isSource ? (
+        <Badge variant="secondary" size="xs" capitalization="uppercase">
+          {intl.formatMessage(messages.sourceTag)}
+        </Badge>
+      ) : null}
+      {progress && progressLabel ? (
+        <Tooltip>
+          <TooltipTrigger
+            render={<Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="1u" />}
+          >
+            <Column tagName="span" width="3rem" alignY="center">
+              <Meter
+                size="small"
+                label={progressLabel}
+                segments={[
+                  { value: approved, tone: "positive" },
+                  { value: progress.translated - approved, tone: "primary" },
+                ]}
+              />
+            </Column>
+            <Text
+              tagName="span"
+              aria-hidden
+              size="xxsmall"
+              weight="regular"
+              tone="subtle"
+              numeric="tabular"
             >
-              <Column tagName="span" width="3rem" alignY="center">
-                <Meter
-                  size="small"
-                  label={progressLabel}
-                  segments={[
-                    { value: approved, tone: "positive" },
-                    { value: progress.translated - approved, tone: "primary" },
-                  ]}
-                />
-              </Column>
-              <Text
-                tagName="span"
-                aria-hidden
-                size="xxsmall"
-                weight="regular"
-                tone="subtle"
-                numeric="tabular"
-              >
-                {intl.formatNumber(progress.translated / 100, {
-                  style: "percent",
-                  maximumFractionDigits: 0,
-                })}
-              </Text>
-            </TooltipTrigger>
-            <TooltipContent>{progressLabel}</TooltipContent>
-          </Tooltip>
-        ) : null}
-      </TooltipTrigger>
-      <TooltipContent>{language}</TooltipContent>
-    </Tooltip>
+              {intl.formatNumber(progress.translated / 100, {
+                style: "percent",
+                maximumFractionDigits: 0,
+              })}
+            </Text>
+          </TooltipTrigger>
+          <TooltipContent>{progressLabel}</TooltipContent>
+        </Tooltip>
+      ) : null}
+    </Box>
   );
 }
 
@@ -900,10 +876,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                       });
                     }}
                   >
-                    {formatLocaleDisplayName(intl, locale)}{" "}
-                    <Text tagName="span" tone="subtle" size="inherit">
-                      {locale}
-                    </Text>
+                    <Language locale={locale} />
                   </DropdownMenuCheckboxItem>
                 ))}
               </DropdownMenuGroup>

@@ -30,11 +30,12 @@ export function IssueJiraRow(props: IssueTrackerRowProps) {
       tracker="jira"
       trackerIssue={issue.jiraIssue}
       messages={messages}
-      menu={({ trigger, onCreated }) => (
+      menu={({ trigger, onCreated, failure }) => (
         <JiraProjectMenu
           organizationSlug={organizationSlug}
           copy={messages}
           trigger={trigger}
+          failure={failure}
           onSend={async (project) => {
             const created = await client.devTools.createJiraQueryIssue(organizationSlug, {
               siteId: project.siteId,
