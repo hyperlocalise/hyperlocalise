@@ -214,11 +214,6 @@ export const membersPageContentMessages = defineMessages({
     id: "5Ftr9lj7RM",
     description: "Confirm button to update a workspace member’s role",
   },
-  updatingRole: {
-    defaultMessage: "Updating...",
-    id: "6TDcwIX1nJ",
-    description: "Submit button label while a member role is being updated",
-  },
   revokeInvitationMenu: {
     defaultMessage: "Revoke invitation...",
     id: "LeQu4ZEOkJ",
@@ -256,16 +251,6 @@ export const membersPageContentMessages = defineMessages({
     id: "VzdHtrwQej",
     description: "Description of the invite member dialog",
   },
-  emailLabel: {
-    defaultMessage: "Email",
-    id: "XbggbCCLjJ",
-    description: "Label for the invite member email field",
-  },
-  emailPlaceholder: {
-    defaultMessage: "name@company.com",
-    id: "6IYfhafec6",
-    description: "Placeholder for the invite member email field",
-  },
   roleLabel: {
     defaultMessage: "Role",
     id: "rcANTRobpQ",
@@ -296,11 +281,6 @@ export const membersPageContentMessages = defineMessages({
     defaultMessage: "Cancel",
     id: "R1l6Bs+7Ss",
     description: "Cancel button in members dialogs",
-  },
-  sendInvitation: {
-    defaultMessage: "Send invitation",
-    id: "a/rFdmsZ+t",
-    description: "Submit button to send a workspace invitation",
   },
   revokeDialogDescription: {
     defaultMessage: "{email} will no longer be able to accept this workspace invitation.",
