@@ -340,26 +340,27 @@ export const integrationCatalogCopy = {
       description: "Phrase TMS integration name on the integrations page",
     }),
     tagline: defineMessage({
-      defaultMessage: "Connect Phrase with OAuth and browse projects and jobs from one place.",
-      id: "lAVCRyjVJ+",
+      defaultMessage:
+        "Copy Phrase term bases and translation memories, and send files to Phrase from a workflow.",
+      id: "YaKQ8LnD/0",
       description: "Phrase TMS integration description on the integrations page",
     }),
     headline: defineMessage({
-      defaultMessage: "Keep Phrase. Coordinate review without leaving Hyperlocalise.",
-      id: "NZwRWGRcPA",
+      defaultMessage: "Keep Phrase. Bring its terms, memories and translations to Hyperlocalise.",
+      id: "8ITP8M3w16",
       description: "Phrase integration marketing page headline",
     }),
     overview: [
       defineMessage({
         defaultMessage:
-          "Connect Phrase to browse projects and jobs from Hyperlocalise using user OAuth.",
-        id: "DmbddKVG82",
+          "Connect Phrase TMS with OAuth to copy its term bases and translation memories into Hyperlocalise.",
+        id: "vrOekd+MdE",
         description: "Phrase integration marketing overview paragraph",
       }),
       defineMessage({
         defaultMessage:
-          "Bring enterprise TMS structure into the same workspace where agents, reviewers, and launch owners coordinate work.",
-        id: "GTskRjLujU",
+          "Workflows can also send new files to Phrase as jobs, follow the jobs until they are done, and bring the translations back for review.",
+        id: "BPigLfLedX",
         description: "Phrase integration marketing overview paragraph",
       }),
     ],
@@ -369,8 +370,8 @@ export const integrationCatalogCopy = {
       description: "Phrase integration product name on marketing detail page",
     }),
     productDescription: defineMessage({
-      defaultMessage: "OAuth-backed access to Phrase projects and localization jobs.",
-      id: "kN3DYAl5oF",
+      defaultMessage: "Term bases, translation memories and workflow steps for Phrase TMS.",
+      id: "DJBSlArqF8",
       description: "Phrase integration product description on marketing detail page",
     }),
     metadataTitle: defineMessage({
@@ -380,8 +381,8 @@ export const integrationCatalogCopy = {
     }),
     metadataDescription: defineMessage({
       defaultMessage:
-        "Keep Phrase as your TMS. Connect with OAuth to browse projects and jobs while review and launch work happen in Hyperlocalise.",
-      id: "LywjSWRGm4",
+        "Keep Phrase as your TMS. Copy its term bases and translation memories into Hyperlocalise, and send files to Phrase and back with workflows.",
+      id: "CIFRdHfqkw",
       description: "Phrase integration marketing page meta description",
     }),
   },

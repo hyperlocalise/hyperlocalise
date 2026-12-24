@@ -22,8 +22,8 @@ const m = defineMessages({
   },
   heroBody: {
     defaultMessage:
-      "Keep your memory, term bases and Phrase Strings projects. Get the TMS, workflows, creative localisation and reporting in a single workspace, without assembling products and add-ons.",
-    id: "I2fjYPBafw",
+      "Keep your memory, term bases and .phrase.yml. Get the TMS, workflows, creative localisation and reporting in a single workspace, without assembling products and add-ons.",
+    id: "f/zNlSy4/D",
     description: "Phrase alternative page: hero body",
   },
   asset0: {
@@ -252,19 +252,19 @@ const m = defineMessages({
   },
   migrationBody: {
     defaultMessage:
-      "Hyperlocalise connects to Phrase Strings, copies your term bases and memories, and keeps your .phrase.yml working while you move.",
-    id: "XvEKVXKUy0",
+      "Hyperlocalise copies your term bases and memories from Phrase, and its CLI keeps your .phrase.yml working while you move.",
+    id: "l4T0H4J1Z/",
     description: "Phrase alternative page: migration section body",
   },
   step0Title: {
-    defaultMessage: "Connect Phrase Strings",
-    id: "skTieVqM3V",
+    defaultMessage: "Connect Phrase",
+    id: "3Bmu9VQtsh",
     description: "Phrase alternative page: migration step 1 title",
   },
   step0Body: {
     defaultMessage:
-      "Sign in to Phrase and choose your Strings projects. They open in the Hyperlocalise editor, automations and QA without any export.",
-    id: "gho1I1tC1F",
+      "Sign in to Phrase from Integrations. Its term bases are ready to copy, and visual workflows can open Phrase jobs and bring finished translations back.",
+    id: "YRmzyheoJ6",
     description: "Phrase alternative page: migration step 1 body",
   },
   step0Duration: {
@@ -273,38 +273,38 @@ const m = defineMessages({
     description: "Phrase alternative page: migration step 1 duration",
   },
   step0VisualTitle: {
-    defaultMessage: "Connected Phrase Strings projects",
-    id: "bLxAA9y5l3",
+    defaultMessage: "Phrase connected",
+    id: "JDAzJFcw8j",
     description: "Phrase alternative page: migration step 1 visual title",
   },
   step0VisualItem0Meta: {
-    defaultMessage: "23 locales · 4 branches",
-    id: "jXNwlt35c8",
+    defaultMessage: "Ready to copy",
+    id: "xevs+G7G2z",
     description: "Phrase alternative page: migration step 1 visual item meta",
   },
   step0VisualItem0: {
-    defaultMessage: "Checkout and payments",
-    id: "AIfzQ4nICC",
+    defaultMessage: "Term bases",
+    id: "rQnyY2VkEW",
     description: "Phrase alternative page: migration step 1 visual item label",
   },
   step0VisualItem1Meta: {
-    defaultMessage: "23 locales",
-    id: "XhBVxyRG7r",
+    defaultMessage: "Ready to copy",
+    id: "xevs+G7G2z",
     description: "Phrase alternative page: migration step 1 visual item meta",
   },
   step0VisualItem1: {
-    defaultMessage: "Account settings",
-    id: "Y7D9192ImW",
+    defaultMessage: "Translation memories",
+    id: "34UVSKdMsw",
     description: "Phrase alternative page: migration step 1 visual item label",
   },
   step0VisualItem2Meta: {
-    defaultMessage: "Syncing 12 locales",
-    id: "HB/unJOziy",
+    defaultMessage: "Waiting for translations",
+    id: "ZDxGAwRER5",
     description: "Phrase alternative page: migration step 1 visual item meta",
   },
   step0VisualItem2: {
-    defaultMessage: "Partner portal",
-    id: "KTSGMeiUqe",
+    defaultMessage: "Workflow job in Phrase",
+    id: "DIoH83UBR+",
     description: "Phrase alternative page: migration step 1 visual item label",
   },
   step1Title: {
@@ -314,8 +314,8 @@ const m = defineMessages({
   },
   step1Body: {
     defaultMessage:
-      "Pick a Phrase glossary or translation memory and copy it straight in. Phrase TBX is read as-is, including forbidden terms, and merges with your existing glossary.",
-    id: "hZkElpkGEV",
+      "Pick a Phrase term base and copy it straight in. Bring memories over as TMX or through the API. Phrase TBX is read as-is, including forbidden terms, and merges with your existing glossary.",
+    id: "oAtya67+Nu",
     description: "Phrase alternative page: migration step 2 body",
   },
   step1Duration: {
@@ -540,14 +540,13 @@ const m = defineMessages({
     description: "Phrase alternative page: timeline event 1 time",
   },
   event0Title: {
-    defaultMessage: "Phrase Strings connected",
-    id: "EPsHeWEBk/",
+    defaultMessage: "Phrase connected",
+    id: "HMcPgy5+rM",
     description: "Phrase alternative page: timeline event 1 title",
   },
   event0Body: {
-    defaultMessage:
-      "Projects open in Hyperlocalise, term bases are copied over, and CI keeps using .phrase.yml.",
-    id: "QiRK1vxaVH",
+    defaultMessage: "Term bases and memories are copied over, and CI keeps using .phrase.yml.",
+    id: "x/bHlhV4Ff",
     description: "Phrase alternative page: timeline event 1 body",
   },
   event1Time: {
@@ -623,8 +622,8 @@ const m = defineMessages({
   },
   faq0Answer: {
     defaultMessage:
-      "Yes. Hyperlocalise connects to Phrase Strings. Projects open in the Hyperlocalise editor, automations and QA, and the CLI runs push and pull from your existing .phrase.yml.",
-    id: "kGen+1t1KY",
+      "Yes. Connect Phrase to copy term bases and memories, and to open jobs in Phrase from a visual workflow. For Phrase Strings, the CLI runs push and pull from your existing .phrase.yml. Phrase projects don't open in the Hyperlocalise editor.",
+    id: "6/BtKgOHMc",
     description: "Phrase alternative page: FAQ answer",
   },
   faq1Question: {
@@ -634,8 +633,8 @@ const m = defineMessages({
   },
   faq1Answer: {
     defaultMessage:
-      "Yes. Glossary import reads Phrase TBX directly and keeps forbidden terms. You can also copy a glossary or memory from a connected Phrase workspace without exporting files.",
-    id: "lqLMkWwM6o",
+      "Yes. Glossary import reads Phrase TBX directly and keeps forbidden terms. You can also copy a term base from a connected Phrase workspace without exporting files.",
+    id: "TCcabq5GhT",
     description: "Phrase alternative page: FAQ answer",
   },
   faq2Question: {
@@ -672,14 +671,14 @@ const m = defineMessages({
     description: "Phrase alternative page: FAQ answer",
   },
   ctaHeadline: {
-    defaultMessage: "See Phrase Strings in Hyperlocalise",
-    id: "bUmNK7/B0N",
+    defaultMessage: "See your Phrase setup in Hyperlocalise",
+    id: "Fqi1ZYfrvj",
     description: "Phrase alternative page: closing CTA headline",
   },
   ctaBody: {
     defaultMessage:
-      "Book a demo and we'll connect a Phrase Strings project, import a term base, and rebuild one of your Orchestrator flows live.",
-    id: "j7TMWxBot3",
+      "Book a demo and we'll connect Phrase, copy a term base, and rebuild one of your Orchestrator flows live.",
+    id: "7zdlBHT7xd",
     description: "Phrase alternative page: closing CTA body",
   },
   cardSummary: {
@@ -695,8 +694,8 @@ const m = defineMessages({
   },
   metaDescription: {
     defaultMessage:
-      "Looking for a Phrase alternative? Keep term bases, TM and .phrase.yml, connect Phrase Strings first, and get workflows, creative and policy checks in one product.",
-    id: "sJbss+EUul",
+      "Looking for a Phrase alternative? Keep term bases, TM and .phrase.yml, and get workflows, creative and policy checks in one product.",
+    id: "hXdQojupTK",
     description: "Phrase alternative page: meta description",
   },
   shortAnswer: {

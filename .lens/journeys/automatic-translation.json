@@ -117,7 +117,7 @@
             },
             {
               "id": "translate.lara.elsewhere",
-              "title": "In an automation, a connected tool or an emailed file",
+              "title": "In an automation or an emailed file",
               "who": "Manager",
               "missing": "No test."
             },

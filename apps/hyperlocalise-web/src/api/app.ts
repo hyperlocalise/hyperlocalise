@@ -18,10 +18,6 @@ import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import type {
   EmailAgentTaskQueue,
   JobQueue,
-  ProviderAgentCommentQueue,
-  ProviderAgentQaQueue,
-  ProviderAgentTranslationQueue,
-  ProviderAgentWritebackQueue,
   TranslationFileImportQueue,
   TranslationJobEventData,
 } from "@/lib/workflow/types";
@@ -63,10 +59,6 @@ import {
   createTranslationFileImportQueue,
   createTranslationQaScanQueue,
   createIssueAgentReplyQueue,
-  createProviderAgentCommentQueue,
-  createProviderAgentQaQueue,
-  createProviderAgentTranslationQueue,
-  createProviderAgentWritebackQueue,
 } from "@/workflows/adapters";
 import type {
   EngineSetupQueue,
@@ -88,10 +80,6 @@ export type CreateAppOptions = {
   emailAgentTaskQueue?: EmailAgentTaskQueue;
   githubWebhookHandler?: (request: Request) => Promise<Response>;
   jobQueue?: JobQueue<TranslationJobEventData>;
-  providerAgentTranslationQueue?: ProviderAgentTranslationQueue;
-  providerAgentQaQueue?: ProviderAgentQaQueue;
-  providerAgentCommentQueue?: ProviderAgentCommentQueue;
-  providerAgentWritebackQueue?: ProviderAgentWritebackQueue;
   fileStorageAdapter?: FileStorageAdapter;
   translationFileImportQueue?: TranslationFileImportQueue;
   localisationAuditQueue?: LocalisationAuditQueue;
@@ -103,13 +91,6 @@ export type CreateAppOptions = {
 
 export function createApp(options: CreateAppOptions = {}): Hono<EvlogVariables> {
   const jobQueue = options.jobQueue ?? createApiTranslationJobQueue();
-  const providerAgentTranslationQueue =
-    options.providerAgentTranslationQueue ?? createProviderAgentTranslationQueue();
-  const providerAgentQaQueue = options.providerAgentQaQueue ?? createProviderAgentQaQueue();
-  const providerAgentCommentQueue =
-    options.providerAgentCommentQueue ?? createProviderAgentCommentQueue();
-  const providerAgentWritebackQueue =
-    options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue();
 
   return new Hono<EvlogVariables>()
     .use("*", secureHeaders())
@@ -132,10 +113,6 @@ export function createApp(options: CreateAppOptions = {}): Hono<EvlogVariables> 
       createOrgScopedAppRoutes({
         ...options,
         jobQueue,
-        providerAgentTranslationQueue,
-        providerAgentQaQueue,
-        providerAgentCommentQueue,
-        providerAgentWritebackQueue,
       }),
     )
     .route("/v1", createPublicApiRoutes({ ...options, jobQueue }))
@@ -166,13 +143,6 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
         jobQueue: options.jobQueue ?? createApiTranslationJobQueue(),
         qaQueue: options.translationQaScanQueue ?? createTranslationQaScanQueue(),
         importQueue: options.translationFileImportQueue ?? createTranslationFileImportQueue(),
-        providerAgentTranslationQueue:
-          options.providerAgentTranslationQueue ?? createProviderAgentTranslationQueue(),
-        providerAgentQaQueue: options.providerAgentQaQueue ?? createProviderAgentQaQueue(),
-        providerAgentCommentQueue:
-          options.providerAgentCommentQueue ?? createProviderAgentCommentQueue(),
-        providerAgentWritebackQueue:
-          options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue(),
         issueAgentReplyQueue: createIssueAgentReplyQueue(),
       }),
     )

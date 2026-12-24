@@ -314,8 +314,8 @@ export const alternativeSharedMessages = defineMessages({
   },
   indexPathConnectedBody: {
     defaultMessage:
-      "Connect Crowdin, Lokalise, Phrase Strings or Smartling. Your projects show up in Hyperlocalise on day one, glossaries and memories copy across, and translators keep working where they are until you're ready.",
-    id: "SXVx8vOWL1",
+      "Connect Crowdin, Lokalise or Smartling and your projects show up in Hyperlocalise on day one. Glossaries and memories copy across, from Phrase too, and translators keep working where they are until you're ready.",
+    id: "nx/DlcUOJW",
     description: "Body of the connected switching path on the alternatives index",
   },
   indexPathFileTitle: {

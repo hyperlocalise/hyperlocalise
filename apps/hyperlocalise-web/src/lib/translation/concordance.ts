@@ -22,14 +22,8 @@ import {} from "@/lib/security/provider-credential-crypto";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
 import type { TranslationMemoryMatchResolution } from "@/lib/providers/contracts/translation-memory-matcher";
 import {
-  toAgentRunGlossaryMatchUsage,
-  type AgentRunGlossaryMatchUsage,
-} from "@/lib/providers/contracts/glossary-match";
-import {
   mergeTranslationMemoryMatches,
   normalizeSyncedDatabaseTranslationMemoryMatch,
-  toAgentRunTranslationMemoryMatchUsage,
-  type AgentRunTranslationMemoryMatchUsage,
   type NormalizedTranslationMemoryMatch,
 } from "@/lib/providers/contracts/translation-memory-match";
 import { normalizeTranslationMemorySourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
@@ -512,54 +506,6 @@ export class GlossaryConcordanceService {
   searchForContext(input: GlossaryConcordanceQuery) {
     return searchGlossaryConcordance(input);
   }
-
-  async collectUsageForUnits(input: {
-    projectId: string;
-    organizationId: string;
-    providerKind?: ExternalTmsProviderKind;
-    sourceLocale: string;
-    targetLocales: string[];
-    units: Array<{ externalStringId: string; key: string; sourceText: string }>;
-    maxUnits?: number;
-    actorUserId?: string | null;
-  }) {
-    const sample = input.units
-      .filter((unit) => unit.sourceText.trim().length > 0)
-      .slice(0, input.maxUnits ?? 5);
-
-    const usage: Array<{
-      externalStringId: string;
-      key: string;
-      matches: AgentRunGlossaryMatchUsage[];
-    }> = [];
-
-    for (const unit of sample) {
-      const matches = await this.searchForContext({
-        projectId: input.projectId,
-        organizationId: input.organizationId,
-        providerKind: input.providerKind,
-        sourceLocale: input.sourceLocale,
-        targetLocales: input.targetLocales,
-        sourceText: unit.sourceText,
-        actorUserId: input.actorUserId,
-      });
-
-      if (matches.length === 0) {
-        continue;
-      }
-
-      usage.push({
-        externalStringId: unit.externalStringId,
-        key: unit.key,
-        matches: matches.flatMap((match) => {
-          const usage = toAgentRunGlossaryMatchUsage(match);
-          return usage ? [usage] : [];
-        }),
-      });
-    }
-
-    return usage;
-  }
 }
 
 export class TranslationMemoryConcordanceService {
@@ -567,53 +513,6 @@ export class TranslationMemoryConcordanceService {
 
   searchForContext(input: MemoryConcordanceQuery) {
     return this.pipeline.search(input);
-  }
-
-  async collectUsageForUnits(input: {
-    projectId: string;
-    organizationId: string;
-    providerKind?: ExternalTmsProviderKind;
-    sourceLocale: string;
-    targetLocales: string[];
-    units: Array<{ externalStringId: string; key: string; sourceText: string }>;
-    maxUnits?: number;
-    translationMemoryMatchResolution?: TranslationMemoryMatchResolution;
-    actorUserId?: string | null;
-  }) {
-    const sample = input.units
-      .filter((unit) => unit.sourceText.trim().length > 0)
-      .slice(0, input.maxUnits ?? 5);
-
-    const usage: Array<{
-      externalStringId: string;
-      key: string;
-      matches: AgentRunTranslationMemoryMatchUsage[];
-    }> = [];
-
-    for (const unit of sample) {
-      const matches = await this.searchForContext({
-        projectId: input.projectId,
-        organizationId: input.organizationId,
-        providerKind: input.providerKind,
-        sourceLocale: input.sourceLocale,
-        targetLocales: input.targetLocales,
-        sourceText: unit.sourceText,
-        translationMemoryMatchResolution: input.translationMemoryMatchResolution,
-        actorUserId: input.actorUserId,
-      });
-
-      if (matches.length === 0) {
-        continue;
-      }
-
-      usage.push({
-        externalStringId: unit.externalStringId,
-        key: unit.key,
-        matches: matches.map(toAgentRunTranslationMemoryMatchUsage),
-      });
-    }
-
-    return usage;
   }
 }
 
@@ -623,16 +522,4 @@ export async function loadGlossaryMatchesForContext(input: GlossaryConcordanceQu
 
 export async function loadTranslationMemoryMatchesForContext(input: MemoryConcordanceQuery) {
   return new TranslationMemoryConcordanceService().searchForContext(input);
-}
-
-export async function collectGlossaryUsageForUnits(
-  input: Parameters<GlossaryConcordanceService["collectUsageForUnits"]>[0],
-) {
-  return new GlossaryConcordanceService().collectUsageForUnits(input);
-}
-
-export async function collectTranslationMemoryUsageForUnits(
-  input: Parameters<TranslationMemoryConcordanceService["collectUsageForUnits"]>[0],
-) {
-  return new TranslationMemoryConcordanceService().collectUsageForUnits(input);
 }
