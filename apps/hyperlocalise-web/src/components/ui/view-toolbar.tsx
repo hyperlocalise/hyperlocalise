@@ -214,21 +214,15 @@ export type ViewToolbarVariant = "bar" | "page";
  */
 export function ViewToolbar({
   variant = "bar",
-  divider = true,
   children,
   ...props
-}: WithoutStyling<React.ComponentProps<"header">> & {
-  variant?: ViewToolbarVariant;
-  /** The line below. Turn it off when what follows has a frame of its own. */
-  divider?: boolean;
-}) {
+}: WithoutStyling<React.ComponentProps<"header">> & { variant?: ViewToolbarVariant }) {
   return (
     <header
       {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar"
       className={cn(
-        "flex min-h-12 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2",
-        divider && "border-b border-border",
+        "flex min-h-12 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2",
         variant === "bar" && "bg-background px-4",
       )}
     >
