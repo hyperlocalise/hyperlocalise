@@ -29,6 +29,7 @@ import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenti
 import { workflowPastSyncPickerMessages as pastMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/workflow-past-sync-picker.messages";
 import { visualWorkflowsPageMessages as pageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflows-page.messages";
 import { unsavedChangesLeaveGuardMessages as leaveMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/unsaved-changes-leave-guard.messages";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -40,6 +41,7 @@ import {
   provisionWorkspaceMember,
   useE2eBrowser,
 } from "../fixtures/browser";
+import { waitForDone } from "../helpers/done-mark";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { uploadFileInBrowser } from "../helpers/project-files";
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
@@ -166,7 +168,7 @@ describe("building a visual workflow", () => {
       await issues.waitFor({ state: "hidden" });
 
       await saveWorkflow(page);
-      await waitForNotice(page, uiText(messages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       const saved = await readWorkflow(id);
       expect(saved).toMatchObject({
         name: "Translate the banner",
@@ -226,7 +228,7 @@ describe("building a visual workflow", () => {
       await selectStep(page, "machine_translate");
       await fillSetting(page, messages.localizationTargetLocales, "fr-FR");
       await saveWorkflow(page);
-      await waitForNotice(page, uiText(messages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       const { definition } = await readWorkflow(id);
       const before = template.definition as { nodes: { id: string; config: object }[] };
       expect(definition).toMatchObject({
@@ -535,7 +537,7 @@ describe("building a visual workflow", () => {
       await redoButton(page).click();
       await stepCard(page, "tell_shop").waitFor({ state: "visible" });
       await saveWorkflow(page);
-      await waitForNotice(page, uiText(messages.saved));
+      await waitForDone(page, doneMarkMessages.saved);
       expect(await readWorkflow(id)).toMatchObject({
         name: "Tell the shop",
         definition: {
@@ -649,7 +651,7 @@ describe("building a visual workflow", () => {
       await openWorkflowEditor(colleague, project.organizationSlug, id);
       await workflowNameBox(colleague).fill("Daily export");
       await saveWorkflow(colleague);
-      await waitForNotice(colleague, uiText(messages.saved));
+      await waitForDone(colleague, doneMarkMessages.saved);
       await workflowNameBox(page).fill("Hourly export");
       await saveWorkflow(page);
       await waitForNotice(page, uiText(messages.saveFailed));

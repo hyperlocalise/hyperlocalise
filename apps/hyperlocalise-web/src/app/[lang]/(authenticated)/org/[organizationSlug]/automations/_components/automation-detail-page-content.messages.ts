@@ -15,11 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const automationDetailPageContentMessages = defineMessages({
-  updateSuccess: {
-    defaultMessage: "Automation updated",
-    id: "TqKPfOkj7i",
-    description: "Toast when a workspace automation is saved successfully",
-  },
   updateError: {
     defaultMessage: "Couldn't save the automation",
     id: "m8dT+WkANJ",
@@ -32,21 +27,10 @@ export const automationDetailPageContentMessages = defineMessages({
     description:
       "Toast description when saving an automation that another person changed after it was opened",
   },
-  runQueued: {
-    defaultMessage: "Manual run queued",
-    id: "pMNkzc+47V",
-    description: "Toast when a manual automation run is queued successfully",
-  },
   runError: {
     defaultMessage: "Couldn't queue a manual run",
     id: "gKBw3/A59v",
     description: "Toast when queueing a manual automation run fails",
-  },
-  sourceFilesQueued: {
-    defaultMessage:
-      "{queued, plural, =0 {No automation runs queued} one {# automation run queued} other {# automation runs queued}}",
-    id: "Z9/shXBMll",
-    description: "Toast after existing source files are selected for automation runs",
   },
   sourceFilesRunError: {
     defaultMessage: "Couldn't run the automation for the selected files",

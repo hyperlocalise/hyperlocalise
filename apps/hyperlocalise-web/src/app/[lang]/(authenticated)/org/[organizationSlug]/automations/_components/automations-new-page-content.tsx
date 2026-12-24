@@ -18,7 +18,6 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
@@ -176,7 +175,6 @@ export function AutomationsNewPageContent({
           () => undefined,
         );
       }
-      toast.success(intl.formatMessage(automationsNewPageContentMessages.createSuccess));
       leaveTo(`${automationsBasePath}/${body.automation.id}`);
     },
     onError: (error) => {
