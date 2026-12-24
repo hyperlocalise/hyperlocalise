@@ -621,6 +621,25 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 			where j.organization_id = $2 and j.project_id = $1
 			order by d.source_file_version_id, j.created_at desc, j.id desc
 		),
+		-- Files with work still open: a job on any of the file's versions, or on some of its strings.
+		-- latest_jobs sees neither a job on an older upload nor one on strings.
+		open_jobs as (
+			select j.id
+			from jobs j
+			where j.organization_id = $2 and j.project_id = $1
+				and j.status in ('queued', 'running', 'waiting_for_review')
+		),
+		open_job_files as (
+			select v.repository_source_file_id
+			from open_jobs j
+			join translation_job_details d on d.job_id = j.id
+			join repository_source_file_versions v on v.id = d.source_file_version_id
+			union
+			select k.repository_source_file_id
+			from open_jobs j
+			join translation_job_keys jk on jk.job_id = j.id
+			join project_translation_keys k on k.id = jk.translation_key_id
+		),
 		hidden_files as (
 			select k.repository_source_file_id
 			from project_translation_keys k
@@ -661,7 +680,11 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 							'status', j.status,
 							'createdAt', j.created_at,
 							'type', j.type
-						) end
+						) end,
+						'inOpenJob', exists(
+							select 1 from open_job_files o
+							where o.repository_source_file_id = s.repository_source_file_id
+						)
 					) || case
 						when jsonb_array_length(p.target_locales) = 0 then '{}'::jsonb
 						else jsonb_build_object(

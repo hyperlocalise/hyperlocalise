@@ -755,6 +755,27 @@ describe("CreateJobDialog", () => {
     expect(screen.queryByText("1 file is already in an open job.")).not.toBeInTheDocument();
   });
 
+  it("flags a file whose open job is not its latest job, such as one on some of its strings", async () => {
+    apiMocks.nativeFilesGet.mockResolvedValue({
+      files: [
+        createProjectFileRecord({ latestJob: null, inOpenJob: true }),
+        createProjectFileRecord({
+          sourcePath: "marketing/pricing.json",
+          storedFileId: "file_pricing_json",
+          filename: "pricing.json",
+          latestJob: null,
+          inOpenJob: false,
+        }),
+      ],
+    });
+    renderDialog();
+
+    const home = await screen.findByRole("checkbox", { name: "marketing/home.json" });
+    expect(home.closest("label")).toHaveTextContent("In a job");
+    const pricing = screen.getByRole("checkbox", { name: "marketing/pricing.json" });
+    expect(pricing.closest("label")).not.toHaveTextContent("In a job");
+  });
+
   it("sends an explicit model only for the agent translation", async () => {
     const user = userEvent.setup();
     renderDialog();
