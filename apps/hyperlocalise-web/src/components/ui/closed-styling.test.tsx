@@ -63,6 +63,14 @@ import {
   CommandSeparator,
   CommandShortcut,
 } from "./command";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "./empty";
 import { Input } from "./input";
 import {
   InputGroup,
@@ -221,6 +229,34 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of an empty state", () => {
+    render(
+      // @ts-expect-error An empty state takes no className
+      <Empty data-testid="empty" className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error An empty state header takes no className */}
+        <EmptyHeader data-testid="header" className="p-9">
+          {/* @ts-expect-error An empty state icon takes no className */}
+          <EmptyMedia data-testid="media" className="p-9" />
+          {/* @ts-expect-error An empty state title takes no className */}
+          <EmptyTitle data-testid="title" className="p-9">
+            No files yet
+          </EmptyTitle>
+          {/* @ts-expect-error An empty state description takes no className */}
+          <EmptyDescription data-testid="description" className="p-9">
+            Upload one to start.
+          </EmptyDescription>
+        </EmptyHeader>
+        {/* @ts-expect-error Empty state content takes no className */}
+        <EmptyContent data-testid="content" className="p-9" />
+      </Empty>,
+    );
+
+    for (const id of ["empty", "header", "media", "title", "description", "content"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("empty")).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to the parts of a command list", () => {

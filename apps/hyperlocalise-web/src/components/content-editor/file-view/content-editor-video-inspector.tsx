@@ -183,7 +183,7 @@ export function ContentEditorVideoInspector({
             ))}
           </div>
         ) : (
-          <Empty className="px-2 py-5">
+          <Empty size="compact">
             <EmptyHeader>
               <EmptyTitle>{intl.formatMessage(messages.emptyText)}</EmptyTitle>
             </EmptyHeader>

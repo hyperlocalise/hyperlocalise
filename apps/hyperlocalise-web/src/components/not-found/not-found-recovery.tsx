@@ -47,8 +47,8 @@ export function NotFoundRecovery({
       className="flex min-h-dvh w-full items-center justify-center bg-background px-4 py-12 text-foreground"
       data-testid="page-not-found"
     >
-      <Empty className="max-w-xl border border-border bg-card px-6 py-12 shadow-resting sm:px-12">
-        <EmptyHeader className="max-w-md">
+      <Empty frame="card">
+        <EmptyHeader>
           <EmptyScene scene="lost" />
           <Text aria-hidden="true" size="small" weight="medium" tone="subtle">
             {statusCode}
@@ -56,10 +56,10 @@ export function NotFoundRecovery({
           <Title tagName="h1" typographyRole="page-title" wrapStyle="balance">
             {title}
           </Title>
-          <EmptyDescription className="max-w-md text-pretty">{description}</EmptyDescription>
+          <EmptyDescription>{description}</EmptyDescription>
         </EmptyHeader>
 
-        <EmptyContent className="max-w-md gap-3 sm:flex-row sm:justify-center">
+        <EmptyContent>
           <Button width="full-on-mobile" render={<Link href={homeHref} />}>
             <HouseIcon data-icon="inline-start" />
             {homeLabel}
