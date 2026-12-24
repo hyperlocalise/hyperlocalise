@@ -16,6 +16,8 @@ import { useEffect, useEffectEvent, type CSSProperties } from "react";
 import * as SDK from "@ui-sdk/react/progress";
 
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { withoutLayoutOverrides } from "@/components/ui/layout/tokens";
+import { progressWidthClassNames, type ProgressWidth } from "@/components/ui/progress";
 import { cn } from "@/lib/primitives/cn";
 
 // A 4 by 4 grid without its corners. Dots on one diagonal share a colour and light up together.
@@ -24,18 +26,27 @@ const DOTS = Array.from({ length: 16 }, (_, index) => ({
   row: Math.floor(index / 4),
 })).filter(({ column, row }) => !([0, 3].includes(column) && [0, 3].includes(row)));
 
+const LOADER_SIZES = { small: "size-3.5", medium: "size-4" } as const;
+
 /**
- * The 16px rainbow mark for an agent that is working right now. Leave out `label` when the text
+ * The rainbow mark for an agent that is working right now. Leave out `label` when the text
  * beside it already says so.
  */
-export function AgentLoader({ label, className }: { label?: string; className?: string }) {
+export function AgentLoader({
+  label,
+  size = "medium",
+}: {
+  label?: string;
+  /** `small` is 14px, for a status panel. `medium` is 16px. */
+  size?: keyof typeof LOADER_SIZES;
+}) {
   return (
     <svg
       viewBox="0 0 16 16"
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      className={cn("agent-dots size-4 shrink-0", className)}
+      className={cn("agent-dots shrink-0", LOADER_SIZES[size])}
     >
       {DOTS.map(({ column, row }) => (
         <circle
@@ -72,22 +83,23 @@ function TrottingUnicorn() {
 export function AgentProgress({
   value,
   unicorn = true,
-  className,
+  width = "fill",
   ...props
 }: {
   value: number | null;
   /** Turn off for long lists, where a few unicorns are enough. */
   unicorn?: boolean;
+  /** `small` is for a bar inside a row. The trail for `null` always has the same length. */
+  width?: ProgressWidth;
   "aria-label": string;
-  className?: string;
 }) {
   if (value === null) {
     return (
       <SDK.Progress
+        {...withoutLayoutOverrides(props)}
         value={null}
         data-slot="agent-progress"
-        className={cn("flex h-5 items-center", className)}
-        {...props}
+        className="flex h-5 items-center"
       >
         <span aria-hidden className="agent-rainbow agent-trail h-1.5 w-12 rounded-s-full" />
         <span aria-hidden className="-ms-2">
@@ -99,10 +111,10 @@ export function AgentProgress({
 
   return (
     <SDK.Progress
+      {...withoutLayoutOverrides(props)}
       value={value}
       data-slot="agent-progress"
-      className={cn("relative block", className)}
-      {...props}
+      className={cn("relative block", progressWidthClassNames[width])}
     >
       <SDK.ProgressTrack className="block h-1.5 w-full overflow-hidden rounded-full bg-muted">
         <SDK.ProgressIndicator className="agent-rainbow block h-full rounded-full transition-[width] duration-progress ease-out-quint motion-reduce:transition-none" />
@@ -132,7 +144,7 @@ export function AgentProgressFinish({
   word,
   lang,
   onDone,
-  className,
+  width = "fill",
   ...props
 }: {
   /** "Done" in the language that was finished. Leave it out and the unicorn only hops. */
@@ -140,8 +152,8 @@ export function AgentProgressFinish({
   lang?: string;
   /** Time to go back to a plain `Progress`. */
   onDone: () => void;
+  width?: ProgressWidth;
   "aria-label": string;
-  className?: string;
 }) {
   const finish = useEffectEvent(onDone);
   useEffect(() => {
@@ -150,7 +162,12 @@ export function AgentProgressFinish({
   }, []);
 
   return (
-    <SDK.Progress value={100} className={cn("relative block", className)} {...props}>
+    <SDK.Progress
+      {...withoutLayoutOverrides(props)}
+      value={100}
+      data-slot="agent-progress"
+      className={cn("relative block", progressWidthClassNames[width])}
+    >
       <SDK.ProgressTrack className="block h-1.5 w-full overflow-hidden rounded-full bg-muted">
         <SDK.ProgressIndicator className="block h-full rounded-full bg-subtle-foreground" />
       </SDK.ProgressTrack>

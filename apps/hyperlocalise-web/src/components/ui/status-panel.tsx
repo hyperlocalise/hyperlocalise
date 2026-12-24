@@ -64,7 +64,7 @@ export function StatusIcon({
 
   switch (status) {
     case "working":
-      return <AgentLoader label={label} className={sizeClassName} />;
+      return <AgentLoader label={label} size={size === "small" ? "small" : "medium"} />;
     case "waiting":
       return <CircleIcon {...a11y} className={quietClassName} />;
     case "stopped":

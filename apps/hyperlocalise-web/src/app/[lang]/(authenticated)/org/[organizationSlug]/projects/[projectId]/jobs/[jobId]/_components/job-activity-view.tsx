@@ -431,7 +431,7 @@ function LocaleRow({
             value={percent}
             unicorn={unicorn}
             aria-label={locale.locale}
-            className="w-20 sm:w-28"
+            width="small"
           />
         ) : justFinished ? (
           <AgentProgressFinish
@@ -439,7 +439,7 @@ function LocaleRow({
             lang={locale.locale}
             aria-label={locale.locale}
             onDone={() => setJustFinished(false)}
-            className="w-20 sm:w-28"
+            width="small"
           />
         ) : (
           <Progress
@@ -527,11 +527,9 @@ function RunCard({
         </Text>
 
         {live && run.stage === "preparing" ? (
-          <AgentProgress
-            value={null}
-            aria-label={intl.formatMessage(messages.stagePreparing)}
-            className="my-1"
-          />
+          <Box paddingY="0.5u">
+            <AgentProgress value={null} aria-label={intl.formatMessage(messages.stagePreparing)} />
+          </Box>
         ) : null}
 
         {run.locales.length > 0 ? (

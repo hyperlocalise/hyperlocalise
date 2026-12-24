@@ -13,8 +13,12 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { Box } from "./layout/box";
 import { AgentLoader, AgentProgress, AgentProgressFinish } from "./agent-progress";
+import { Box } from "./layout/box";
+import { Row } from "./layout/row";
+import { Rows } from "./layout/rows";
+import { Progress } from "./progress";
+import { Text } from "./typography";
 
 const meta = {
   title: "UI/AgentProgress",
@@ -58,6 +62,27 @@ export const Preparing: Story = {
 /** In a long list, `unicorn={false}` leaves only the bar. A few unicorns are enough. */
 export const WithoutUnicorn: Story = { args: { unicorn: false } };
 
+/** `width="small"` is for a bar inside a row. It is as long as a `Progress` with the same width. */
+export const InARow: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      <Row spacing="1u" alignY="center">
+        <AgentProgress value={65} width="small" aria-label="German" />
+        <Text size="small">German</Text>
+      </Row>
+      <Row spacing="1u" alignY="center">
+        <Progress value={40} size="medium" tone="neutral" width="small" aria-label="French" />
+        <Text size="small">French, stopped</Text>
+      </Row>
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    const width = (name: string) =>
+      canvas.getByRole("progressbar", { name }).getBoundingClientRect().width;
+    await expect(width("German")).toBe(width("French"));
+  },
+};
+
 /** `AgentLoader` marks an agent that is working, for a line of text or a row. */
 export const Loader: Story = {
   render: () => <AgentLoader label="Translating" />,
@@ -72,7 +97,7 @@ export const Loader: Story = {
  */
 export const Finish: Story = {
   render: () => (
-    <div className="flex w-28 flex-col gap-6">
+    <Rows spacing="3u">
       {[
         ["fr-FR", "Fini !"],
         ["ja-JP", "完成！"],
@@ -83,10 +108,11 @@ export const Finish: Story = {
           word={word}
           lang={locale!}
           aria-label={locale!}
+          width="small"
           onDone={() => undefined}
         />
       ))}
-    </div>
+    </Rows>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("progressbar", { name: "fr-FR" })).toHaveAttribute(
