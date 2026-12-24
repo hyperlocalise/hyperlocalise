@@ -151,16 +151,6 @@ export const projectPeoplePanelMessages = defineMessages({
     id: "gYYIf4WakI",
     description: "Remove grant button",
   },
-  removeTitle: {
-    defaultMessage: "Remove access?",
-    id: "8KQdzOyQ3b",
-    description: "Remove grant confirmation title",
-  },
-  removeDescription: {
-    defaultMessage: "{name} will no longer see this project, unless their team owns it.",
-    id: "D5fF6kcZjg",
-    description: "Remove grant confirmation description",
-  },
   cancel: {
     defaultMessage: "Cancel",
     id: "qz9XeGmw0N",
@@ -286,5 +276,42 @@ export const projectPeoplePanelMessages = defineMessages({
     defaultMessage: "Also changes the project's files, jobs and settings.",
     id: "hZxNUdCgFB",
     description: "Grant role manager description",
+  },
+  removedEffect: {
+    defaultMessage: "No longer sees this project, unless their team owns it.",
+    id: "rUPZ9OeT+W",
+    description:
+      "Shown under a team or person after their access to the project was removed, beside an Undo button",
+  },
+  undoRemove: {
+    defaultMessage: "Undo removing {name}",
+    id: "/8ymaaTlYn",
+    description: "Name for screen readers of the Undo button after someone's access was removed",
+  },
+  restoreFailed: {
+    defaultMessage: "Couldn't give access back",
+    id: "8RSxdjO73E",
+    description: "Title of the failure when undoing the removal of someone's access",
+  },
+  removeOwnTitle: {
+    defaultMessage: "Remove your own access?",
+    id: "iCBAN2Qbrc",
+    description: "Question before people remove their own access to a project",
+  },
+  removeOwnDescription: {
+    defaultMessage:
+      "You no longer see this project, unless your team owns it or you manage the workspace.",
+    id: "iKw1IJq7NE",
+    description: "What happens when people remove their own access to a project",
+  },
+  removeOwnWarning: {
+    defaultMessage: "You can't give yourself access again. Someone else has to.",
+    id: "YWH60ALBOb",
+    description: "Warning before people remove their own access to a project",
+  },
+  removeOwnConfirm: {
+    defaultMessage: "Remove my access",
+    id: "w6zMvvsTK6",
+    description: "Button that removes people's own access to a project",
   },
 });

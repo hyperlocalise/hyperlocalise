@@ -77,7 +77,7 @@ import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-he
 
 import { isJobStatusActive } from "./build-job-activity";
 import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
-import type { JobStatusAction } from "./job-status-control";
+import type { JobStatusAction } from "@/packages/completing-jobs/job-status-control";
 import {
   AGENT_JOB_PANEL_PROPERTY_IDS,
   JobAgentStatusPanel,
@@ -104,8 +104,11 @@ import {
   CancelJobDialog,
   JobStatusChange,
   MarkTaskDoneDialog,
+  type JobStatusMove,
   type MarkDoneBlock,
-} from "./job-status-dialogs";
+  type UntranslatedLinkRenderer,
+} from "@/packages/completing-jobs/job-status-dialogs";
+import { jobStatusDialogsMessages } from "@/packages/completing-jobs/job-status-dialogs.messages";
 import { JobFailureNotice } from "./job-failure-notice";
 import { JobProviderDetailSection } from "./job-provider-detail-section";
 import { NativeJobDescriptionField } from "./native-job-description-field";
@@ -125,14 +128,15 @@ import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { isClosedJobStatus } from "@/packages/tracking-jobs/job-status";
+import { isClosedJobStatus, type JobStatus } from "@/packages/tracking-jobs/job-status";
 import { urgentBadgeMessages } from "@/packages/tracking-jobs/urgent-badge.messages";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
 import { JobReferenceFiles } from "./job-reference-files";
 import { JobOpenQueriesNotice } from "./job-open-queries-notice";
-import { TaskAnswerActions, type TaskAnswerState } from "./task-answer-actions";
-import { taskAnswerMessages } from "./task-answer.messages";
-import { TaskAudienceDialog } from "./task-audience-dialog";
+import type { TaskAnswerState } from "@/packages/completing-jobs/task-answer-actions";
+import { WorkspaceTaskAnswerActions } from "./workspace-task-answer-actions";
+import { taskAnswerMessages } from "@/packages/completing-jobs/task-answer.messages";
+import { WorkspaceTaskAudienceDialog } from "./workspace-task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
 import { readJobModel } from "./job-model";
 import {
@@ -873,7 +877,7 @@ export function NativeJobDetailContent({
           {
             id: "mark-done",
             icon: CheckCircleIcon,
-            label: <FormattedMessage {...messages.markTaskDone} />,
+            label: <FormattedMessage {...jobStatusDialogsMessages.markTaskDone} />,
             onSelect: openMarkDoneDialog,
           },
         ]
@@ -903,7 +907,7 @@ export function NativeJobDetailContent({
           {
             id: "cancel",
             icon: CancelledIcon,
-            label: <FormattedMessage {...messages.cancelJob} />,
+            label: <FormattedMessage {...jobStatusDialogsMessages.cancelJob} />,
             onSelect: () => setCancelDialogOpen(true),
           },
         ]
@@ -1052,7 +1056,7 @@ export function NativeJobDetailContent({
         </Button>
       ) : null}
       {answerState ? (
-        <TaskAnswerActions
+        <WorkspaceTaskAnswerActions
           organizationSlug={organizationSlug}
           jobId={jobId}
           state={answerState}
@@ -1101,7 +1105,7 @@ export function NativeJobDetailContent({
           onClick={openMarkDoneDialog}
         >
           <CheckCircleIcon />
-          <FormattedMessage {...messages.markTaskDone} />
+          <FormattedMessage {...jobStatusDialogsMessages.markTaskDone} />
         </Button>
       ) : null}
       {showReopen ? (
@@ -1149,7 +1153,7 @@ export function NativeJobDetailContent({
             {showCancel ? (
               <DropdownMenuItem onClick={() => setCancelDialogOpen(true)}>
                 <CancelledIcon />
-                <FormattedMessage {...messages.cancelJob} />
+                <FormattedMessage {...jobStatusDialogsMessages.cancelJob} />
               </DropdownMenuItem>
             ) : null}
             {showMarkFailed ? (
@@ -1331,11 +1335,11 @@ export function NativeJobDetailContent({
         error={dialogFailure}
         onConfirm={() => markJobFailed.mutate()}
       >
-        {job ? <JobStatusChange name={jobName} job={job} to="failed" /> : null}
+        {job ? <JobStatusChange name={jobName} {...jobStatusMove(job, "failed", intl)} /> : null}
       </ConfirmDialog>
 
       {job && audienceDialogOpen ? (
-        <TaskAudienceDialog
+        <WorkspaceTaskAudienceDialog
           open={audienceDialogOpen}
           onOpenChange={setAudienceDialogOpen}
           organizationSlug={organizationSlug}
@@ -1359,12 +1363,16 @@ export function NativeJobDetailContent({
             setDialogFailure(undefined);
           }}
           name={jobName}
-          job={job}
+          change={jobStatusMove(job, "succeeded", intl)}
           pending={markTaskDone.isPending}
           error={dialogFailure}
           block={markDoneBlock}
           canCompleteUntranslated={canMarkAnyTaskDone}
-          untranslatedHref={contentEditorHref ? untranslatedStringsHref(contentEditorHref) : null}
+          renderUntranslatedLink={
+            contentEditorHref
+              ? untranslatedLinkRenderer(untranslatedStringsHref(contentEditorHref))
+              : null
+          }
           onMarkDone={(block) =>
             markTaskDone.mutate({
               acknowledgeOpenQueries: block?.kind === "openQueries",
@@ -1389,7 +1397,9 @@ export function NativeJobDetailContent({
         error={dialogFailure}
         onConfirm={() => reopenTask.mutate()}
       >
-        {job ? <JobStatusChange name={jobName} job={job} to="waiting_for_review" /> : null}
+        {job ? (
+          <JobStatusChange name={jobName} {...jobStatusMove(job, "waiting_for_review", intl)} />
+        ) : null}
       </ConfirmDialog>
 
       {job ? (
@@ -1400,7 +1410,7 @@ export function NativeJobDetailContent({
             setDialogFailure(undefined);
           }}
           name={jobName}
-          job={job}
+          change={jobStatusMove(job, "cancelled", intl)}
           pending={cancelJob.isPending}
           error={dialogFailure}
           laterCount={laterOpenJobCount}
@@ -1409,6 +1419,28 @@ export function NativeJobDetailContent({
       ) : null}
     </>
   );
+}
+
+function jobStatusMove(job: JobDetailRecord, to: JobStatus, intl: IntlShape): JobStatusMove {
+  const step = (status: JobStatus) => ({
+    status,
+    label: intl.formatMessage(getJobDisplayStatusMessage({ ...job, status })),
+  });
+  return { from: step(job.status), to: step(to) };
+}
+
+function untranslatedLinkRenderer(href: string): UntranslatedLinkRenderer {
+  return function renderUntranslatedLink({ kind, children }) {
+    return kind === "button" ? (
+      <Button autoFocus render={<Link href={href} />}>
+        {children}
+      </Button>
+    ) : (
+      <Link href={href} className="w-fit font-medium underline underline-offset-4">
+        {children}
+      </Link>
+    );
+  };
 }
 
 /** A task given to a group that nobody has claimed yet. */

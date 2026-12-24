@@ -16,6 +16,8 @@ import { expect, screen, within } from "storybook/test";
 
 import type { ProjectGrant } from "@/lib/go-svc/go-svc-project-grant-api";
 
+import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
+
 import { ProjectPeoplePanel } from "./project-people-panel";
 
 const PATH = "*/v1/orgs/acme/projects/project_1";
@@ -72,6 +74,17 @@ function handlers() {
       grants = grants.map((grant) => (grant.id === params.grantId ? { ...grant, ...body } : grant));
       return HttpResponse.json({ grant: grants.find((grant) => grant.id === params.grantId) });
     }),
+    http.post(`${PATH}/access-grants`, async ({ request }) => {
+      const body = (await request.json()) as Pick<ProjectGrant, "role" | "locales"> & {
+        teamId?: string;
+      };
+      const { principal } = initial.find((grant) =>
+        body.teamId ? grant.principal.kind === "team" : grant.principal.kind === "user",
+      )!;
+      const grant = { ...initial[0]!, ...body, principal, id: "grant_restored" };
+      grants = [grant, ...grants];
+      return HttpResponse.json({ grant }, { status: 201 });
+    }),
     http.delete(`${PATH}/access-grants/:grantId`, ({ params }) => {
       grants = grants.filter((grant) => grant.id !== params.grantId);
       return new HttpResponse(null, { status: 204 });
@@ -105,16 +118,55 @@ export const AccessChanged: Story = {
   },
 };
 
-/** A removed row stays a moment, without its buttons, so the list doesn't jump. */
+/** A removed row stays with Undo, which gives the same role and languages back. */
 export const AccessRemoved: Story = {
   parameters: { msw: { handlers: handlers() } },
   play: async ({ canvas, userEvent }) => {
-    const row = (await canvas.findByText("Nordic linguists")).closest("li")!;
-    await userEvent.click(within(row).getByRole("button", { name: "Remove" }));
+    const rowOf = async () =>
+      (await canvas.findByText("Nordic linguists")).closest<HTMLElement>("li")!;
+    const remove = async () =>
+      userEvent.click(within(await rowOf()).getByRole("button", { name: "Remove" }));
+    await remove();
     await userEvent.click(
-      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Remove" }),
+      await within(await rowOf()).findByRole("button", { name: "Undo removing Nordic linguists" }),
     );
-    await expect(await within(row).findByText("Removed")).toBeInTheDocument();
-    await expect(within(row).queryByRole("button")).not.toBeInTheDocument();
+    await expect(await canvas.findByText("Restored")).toBeInTheDocument();
+    await remove();
+    await expect(await within(await rowOf()).findByText("Removed")).toBeInTheDocument();
+    await expect(within(await rowOf()).getAllByRole("button")).toHaveLength(1);
+  },
+};
+
+/** Nobody can give themselves access again, so this one asks. */
+export const OwnAccess: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.delete(`${PATH}/access-grants/:grantId`, () =>
+          HttpResponse.json({ message: "The project is being moved." }, { status: 409 }),
+        ),
+        ...handlers(),
+      ],
+    },
+  },
+  decorators: [
+    (Story) => (
+      <AppShellSessionProvider
+        canDeleteQueries={false}
+        currentUser={{ avatarUrl: null, email: "ines@example.com", name: "Inês" }}
+      >
+        <Story />
+      </AppShellSessionProvider>
+    ),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    const name: HTMLElement = await canvas.findByText(/Vasconcelos/);
+    const row = name.closest<HTMLElement>("li")!;
+    await userEvent.click(within(row).getByRole("button", { name: "Remove" }));
+    const dialog = within(
+      await screen.findByRole("alertdialog", { name: "Remove your own access?" }),
+    );
+    await userEvent.click(dialog.getByRole("button", { name: "Remove my access" }));
+    await expect(await dialog.findByText(/^Couldn't remove access/)).toBeInTheDocument();
   },
 };

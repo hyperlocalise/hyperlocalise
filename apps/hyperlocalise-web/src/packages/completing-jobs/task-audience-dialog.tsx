@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,32 +10,35 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import type { Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import {
-  taskAssignmentModeOptions,
-  taskAutoStrategyOptions,
-} from "@/components/task-audience/task-assignment-options";
-import { taskAssignmentOptionsMessages } from "@/components/task-audience/task-assignment-options.messages";
+import { InboxIcon } from "@/components/ui/app-icons";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
+
+import { taskAssignmentModeOptions, taskAutoStrategyOptions } from "./task-assignment-options";
+import { taskAssignmentOptionsMessages } from "./task-assignment-options.messages";
 import {
   isTaskAudienceRole,
   TaskAudienceList,
   type TaskAudienceChoices,
   type TaskAudienceEntry,
-} from "@/components/task-audience/task-audience-list";
-import { InboxIcon } from "@/components/ui/app-icons";
-import { useFailureNotice } from "@/components/ui/failure-notice";
-import { FormDialog } from "@/components/ui/form-dialog";
-import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
-import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-
+  type TaskAudienceRole,
+} from "./task-audience-list";
 import { taskAudienceDialogMessages as messages } from "./task-audience-dialog.messages";
 
 export type TaskAudienceMode = "direct" | "claim" | "auto";
 export type TaskAutoStrategy = "least_busy" | "round_robin" | "first";
+
+export type TaskAudience = {
+  mode: TaskAudienceMode;
+  /** Only for `auto`. */
+  strategy?: TaskAutoStrategy;
+  assignees: Omit<TaskAudienceEntry, "key">[];
+  claimWithinHours: number | null;
+};
 
 /** The same limits as in go-svc. */
 const MAX_ENTRIES = 50;
@@ -52,30 +53,35 @@ const NO_CHOICES: TaskAudienceChoices = { people: [], teams: [] };
 export function TaskAudienceDialog({
   open,
   onOpenChange,
-  organizationSlug,
-  jobId,
   initial,
-  queryKey,
-  onSaved,
+  choices = NO_CHOICES,
+  choicesLoading = false,
+  choicesFailed = false,
+  roleIcons,
+  pending,
+  failure,
+  onSave,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  organizationSlug: string;
-  jobId: string;
   initial: {
     mode: TaskAudienceMode;
     strategy?: TaskAutoStrategy | null;
     claimWithinHours?: number | null;
     audience: Array<{ kind: "user" | "team"; id: string; roles: string[] | null }>;
   };
-  queryKey: readonly unknown[];
-  /** Runs once the page has the new audience. */
-  onSaved: () => void;
+  /** The people and teams of the workspace. */
+  choices?: TaskAudienceChoices;
+  choicesLoading?: boolean;
+  choicesFailed?: boolean;
+  /** The icon that the app shows for each role. */
+  roleIcons: Record<TaskAudienceRole, Icon>;
+  pending: boolean;
+  /** Why it did not save. */
+  failure?: ReactNode;
+  onSave: (audience: TaskAudience) => void;
 }) {
   const intl = useIntl();
-  const queryClient = useQueryClient();
-  const { client: goSvcClient, loading: tokenLoading } = useGoSvcClient();
-  const failure = useFailureNotice();
   const [mode, setMode] = useState<TaskAudienceMode>(initial.mode);
   const [strategy, setStrategy] = useState<TaskAutoStrategy>(initial.strategy ?? "least_busy");
   const [claimWithin, setClaimWithin] = useState(
@@ -90,60 +96,9 @@ export function TaskAudienceDialog({
     })),
   );
 
-  const choicesQuery = useQuery({
-    queryKey: ["task-audience-options", organizationSlug] as const,
-    enabled: open && !tokenLoading,
-    queryFn: async (): Promise<TaskAudienceChoices> => {
-      const [members, teams] = await Promise.all([
-        goSvcClient.member.list(organizationSlug),
-        goSvcClient.team.list(organizationSlug),
-      ]);
-      return {
-        people: members.members
-          .filter((member) => member.status === "active")
-          .map(({ userId, displayName, email, avatarUrl }) => ({
-            id: userId,
-            name: displayName || email,
-            email: displayName ? email : undefined,
-            userId,
-            avatarUrl,
-          })),
-        teams: teams.teams.map(({ id, name }) => ({ id, name })),
-      };
-    },
-  });
-
   const hours = claimWithin.trim() === "" ? null : Number(claimWithin);
   const hoursWrong =
     hours !== null && !(Number.isInteger(hours) && hours >= 1 && hours <= MAX_CLAIM_WITHIN_HOURS);
-
-  const save = useMutation({
-    onMutate: failure.clear,
-    mutationFn: () =>
-      goSvcClient.job.setAudience(organizationSlug, jobId, {
-        mode,
-        ...(mode === "auto" ? { strategy } : {}),
-        assignees:
-          mode === "direct"
-            ? []
-            : audience.map((entry) =>
-                entry.kind === "user"
-                  ? { kind: "user" as const, userId: entry.id, roles: entry.roles }
-                  : { kind: "team" as const, teamId: entry.id, roles: entry.roles },
-              ),
-        claimWithinHours: mode === "direct" ? null : hours,
-      }),
-    onSuccess: async () => {
-      onOpenChange(false);
-      await queryClient.invalidateQueries({ queryKey });
-      await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-      onSaved();
-    },
-    onError: (error) => {
-      const title = intl.formatMessage(messages.saveFailed);
-      failure.show(title, goSvcErrorMessage(error, title));
-    },
-  });
 
   const nobodyChosen = mode !== "direct" && audience.length === 0;
   const { direct, claim, auto } = taskAssignmentModeOptions(intl);
@@ -161,12 +116,20 @@ export function TaskAudienceDialog({
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
       showDescription
-      failure={failure.notice}
+      failure={failure}
       note={nobodyChosen ? <FormattedMessage {...messages.nobodyChosen} /> : null}
       submitLabel={<FormattedMessage {...messages.save} />}
       submitDisabled={nobodyChosen || (mode !== "direct" && hoursWrong)}
-      pending={save.isPending}
-      onSubmit={() => save.mutate()}
+      pending={pending}
+      onSubmit={() =>
+        onSave({
+          mode,
+          strategy: mode === "auto" ? strategy : undefined,
+          assignees:
+            mode === "direct" ? [] : audience.map(({ kind, id, roles }) => ({ kind, id, roles })),
+          claimWithinHours: mode === "direct" ? null : hours,
+        })
+      }
     >
       <OptionRow
         label={<FormattedMessage {...messages.modeLabel} />}
@@ -176,7 +139,7 @@ export function TaskAudienceDialog({
           label={intl.formatMessage(messages.modeLabel)}
           value={mode}
           options={modes}
-          disabled={save.isPending}
+          disabled={pending}
           onValueChange={setMode}
         />
       </OptionRow>
@@ -189,7 +152,7 @@ export function TaskAudienceDialog({
             label={intl.formatMessage(taskAssignmentOptionsMessages.strategyLabel)}
             value={strategy}
             options={strategies}
-            disabled={save.isPending}
+            disabled={pending}
             onValueChange={setStrategy}
           />
         </OptionRow>
@@ -199,15 +162,16 @@ export function TaskAudienceDialog({
           <OptionRow label={<FormattedMessage {...taskAssignmentOptionsMessages.assigneesLabel} />}>
             <TaskAudienceList
               value={audience}
-              choices={choicesQuery.data ?? NO_CHOICES}
+              choices={choices}
+              roleIcons={roleIcons}
               max={MAX_ENTRIES}
-              loading={choicesQuery.isPending}
+              loading={choicesLoading}
               error={
-                choicesQuery.isError
+                choicesFailed
                   ? intl.formatMessage(taskAssignmentOptionsMessages.choicesFailed)
                   : null
               }
-              disabled={save.isPending}
+              disabled={pending}
               onValueChange={setAudience}
             />
           </OptionRow>
@@ -227,7 +191,7 @@ export function TaskAudienceDialog({
               inputMode="numeric"
               placeholder={intl.formatMessage(taskAssignmentOptionsMessages.claimWithinNever)}
               invalid={hoursWrong}
-              disabled={save.isPending}
+              disabled={pending}
               onValueChange={setClaimWithin}
             />
           </OptionRow>

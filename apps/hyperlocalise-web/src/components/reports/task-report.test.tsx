@@ -435,6 +435,9 @@ describe("Task report", () => {
       await screen.findByRole("button", { name: "Edit time logged on Oct 16, 2026" }),
     );
     await userEvent.click(screen.getByRole("button", { name: "Delete entry" }));
+    const question = await screen.findByRole("alertdialog", { name: /on Oct 16, 2026\?$/ });
+    expect(callsTo("time-entry")).toHaveLength(1);
+    await userEvent.click(within(question).getByRole("button", { name: "Delete entry" }));
     await waitFor(() => expect(callsTo("time-entry")).toHaveLength(2));
     expect(callsTo("time-entry")[1]).toMatchObject({
       method: "delete",

@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,17 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
 import { CheckIcon, EyeIcon, XCircleIcon } from "@phosphor-icons/react";
-import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { FailureNotice, type FailureNoticeState } from "@/components/ui/failure-notice";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { FormDialog, FormDialogText } from "@/components/ui/form-dialog";
 import { Row } from "@/components/ui/layout/row";
-import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { taskAnswerMessages as messages } from "./task-answer.messages";
 
@@ -37,69 +31,37 @@ export type TaskAnswerState = "offered" | "available" | "accepted";
 
 /** Accept and Decline on a task's page, and Give back once it is accepted. */
 export function TaskAnswerActions({
-  organizationSlug,
-  jobId,
   state,
   disabled,
-  onAnswered,
-  failure,
+  pending,
+  onAccept,
+  declining,
+  onDecliningChange,
+  reason,
+  onReasonChange,
+  declineFailed,
+  onDecline,
 }: {
-  organizationSlug: string;
-  jobId: string;
   state: TaskAnswerState;
   disabled: boolean;
-  /** Runs after either answer, and after a refusal, when the task has changed under the reader. */
-  onAnswered: (answer: "accepted" | "declined" | "refused") => Promise<void>;
-  /** Shown under the page's buttons, because these ones go away once the task is not theirs. */
-  failure: FailureNoticeState;
+  /** An answer is on its way. */
+  pending: boolean;
+  onAccept: () => void;
+  /** The dialog that asks why is open. */
+  declining: boolean;
+  onDecliningChange: (declining: boolean) => void;
+  reason: string;
+  onReasonChange: (reason: string) => void;
+  declineFailed: boolean;
+  onDecline: () => void;
 }) {
   const intl = useIntl();
-  const { client } = useGoSvcClient();
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState("");
-
-  const answer = useMutation({
-    onMutate: failure.clear,
-    mutationFn: async (next: "accepted" | "declined") => {
-      if (next === "accepted") {
-        await client.job.accept(organizationSlug, jobId);
-      } else {
-        const trimmed = reason.trim();
-        await client.job.decline(organizationSlug, jobId, trimmed ? { reason: trimmed } : {});
-      }
-      return next;
-    },
-    onSuccess: async (next) => {
-      setOpen(false);
-      setReason("");
-      await onAnswered(next);
-    },
-    onError: async (error, next) => {
-      const gone =
-        error instanceof GoSvcClientError && (error.status === 404 || error.status === 409);
-      const title = intl.formatMessage(
-        next === "accepted" ? messages.acceptFailed : messages.declineFailed,
-      );
-      if (gone) {
-        setOpen(false);
-        failure.show(title, intl.formatMessage(messages.noLongerYours));
-        await onAnswered("refused");
-        return;
-      }
-      // Declining keeps its dialog open, which says so itself.
-      if (next === "accepted") failure.show(title);
-    },
-  });
   const declineLabel = state === "accepted" ? messages.giveBack : messages.decline;
 
   return (
     <>
       {state === "offered" ? (
-        <Button
-          size="sm"
-          disabled={disabled || answer.isPending}
-          onClick={() => answer.mutate("accepted")}
-        >
+        <Button size="sm" disabled={disabled || pending} onClick={onAccept}>
           <CheckIcon />
           <FormattedMessage {...messages.accept} />
         </Button>
@@ -107,18 +69,16 @@ export function TaskAnswerActions({
       <Button
         size="sm"
         variant="outline"
-        disabled={disabled || answer.isPending}
-        onClick={() => setOpen(true)}
+        disabled={disabled || pending}
+        onClick={() => onDecliningChange(true)}
       >
         <XCircleIcon />
         <FormattedMessage {...declineLabel} />
       </Button>
       <FormDialog
-        open={open}
+        open={declining}
         onOpenChange={(next) => {
-          if (answer.isPending) return;
-          setOpen(next);
-          if (!next) answer.reset();
+          if (!pending) onDecliningChange(next);
         }}
         size="lg"
         title={
@@ -129,7 +89,7 @@ export function TaskAnswerActions({
         description={<FormattedMessage {...messages.declineDescription} />}
         showDescription
         failure={
-          answer.isError && answer.variables === "declined" ? (
+          declineFailed ? (
             <FailureNotice title={intl.formatMessage(messages.declineFailed)} />
           ) : null
         }
@@ -141,16 +101,16 @@ export function TaskAnswerActions({
         }
         submitIcon={<XCircleIcon data-icon="inline-start" />}
         submitLabel={<FormattedMessage {...declineLabel} />}
-        pending={answer.isPending}
-        onSubmit={() => answer.mutate("declined")}
+        pending={pending}
+        onSubmit={onDecline}
       >
         <FormDialogText
           label={intl.formatMessage(messages.reasonLabel)}
           placeholder={intl.formatMessage(messages.reasonPlaceholder)}
           value={reason}
           maxLength={MAX_REASON_LENGTH}
-          disabled={answer.isPending}
-          onValueChange={setReason}
+          disabled={pending}
+          onValueChange={onReasonChange}
         />
       </FormDialog>
     </>

@@ -31,7 +31,6 @@ import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import { openPage, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { expectToast } from "../helpers/job-page-fixture";
 import { chooseOption, switchTo } from "../helpers/job-template-fixture";
 import { chooseMenuItem, createTeam, csvFile, moveToTeam } from "../helpers/library-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
@@ -47,6 +46,7 @@ import {
 } from "../helpers/query-fixture";
 import { chooseProperty, propertyField } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const UI_TIMEOUT_MS = 30_000;
 /** Several people sign in in turn. */
@@ -480,7 +480,7 @@ describe("query import, columns and templates", () => {
         type: columnMessages.typeText,
       });
       expect(again.response.status()).toBe(409);
-      await expectToast(page, "Another column already uses this key");
+      await expectFailure(page, "Another column already uses this key");
       await page.keyboard.press("Escape");
       await again.dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 

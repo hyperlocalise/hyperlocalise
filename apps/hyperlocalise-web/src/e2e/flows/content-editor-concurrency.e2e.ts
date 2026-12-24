@@ -48,6 +48,7 @@ import {
   typeTranslation,
   type SeededString,
 } from "../helpers/content-editor-fixture";
+import { expectFailure } from "../helpers/failure-notice";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { uploadFileInBrowser } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
@@ -104,12 +105,9 @@ async function withSecondEditor<T>(
   }
 }
 
-/** The warning the editor shows when someone saved the string after this person opened it. */
-function changedSinceLoadedToast(page: Page) {
-  return page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(useContentEditorMutationsMessages.translationChangedSinceLoaded) })
-    .first();
+/** What the editor shows under the string when someone saved it after this person opened it. */
+function conflictNotice(page: Page) {
+  return page.getByTestId("content-editor-conflict-notice");
 }
 
 describe("two people, or a person and a job, editing the same file", () => {
@@ -193,7 +191,7 @@ describe("two people, or a person and a job, editing the same file", () => {
             const refused = await saveRowDraft(other, theirRow);
             expect(refused.status()).toBe(409);
             expect(await refused.json()).toMatchObject({ error: "stale_base" });
-            await changedSinceLoadedToast(other).waitFor({
+            await conflictNotice(other).waitFor({
               state: "visible",
               timeout: UI_TIMEOUT_MS,
             });
@@ -248,7 +246,10 @@ describe("two people, or a person and a job, editing the same file", () => {
         const stale = await saveRowDraft(page, row);
         expect(stale.status()).toBe(409);
         expect(await stale.json()).toMatchObject({ error: "stale_base" });
-        await changedSinceLoadedToast(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        await expectFailure(
+          page,
+          uiText(useContentEditorMutationsMessages.translationChangedSinceLoaded),
+        );
         expect(await rowText(row)).toBe("Afficher le panier");
 
         // The editor has loaded the approved string now; the typed text is still unsaved.

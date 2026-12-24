@@ -52,6 +52,7 @@ import {
   seedScannedFindings,
 } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
+import { expectFailure } from "../helpers/failure-notice";
 
 const messages = { ...jiraProjectMenuMessages, ...qaSendToJiraMenuMessages };
 const UI_TIMEOUT_MS = 30_000;
@@ -270,7 +271,7 @@ describe("Jira issues from QA findings", () => {
         });
         await setJiraMode(jira, mode);
         await projectOption(page, LOCALIZATION).click();
-        await expectToast(page, uiPattern(toastSays));
+        await expectFailure(page, uiPattern(toastSays));
         // Still selected, to try again.
         expect(await findingCheckbox(page, key).isChecked()).toBe(true);
       }
@@ -334,7 +335,7 @@ describe("Jira issues from QA findings", () => {
       await openProjectQa(page, project);
       await selectFindings(page, [key]);
       await sendToProject(page, strict);
-      await expectToast(page, uiPattern(messages.requiredFields, { fields: "Cost center" }));
+      await expectFailure(page, uiPattern(messages.requiredFields, { fields: "Cost center" }));
 
       await sendButton(page).click();
       await projectOption(page, OPERATIONS).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -342,7 +343,7 @@ describe("Jira issues from QA findings", () => {
       const site = jiraSite("harbour", [LOCALIZATION]);
       const jira = await loadJiraSites(admin, [site]);
       await projectOption(page, OPERATIONS).click();
-      await expectToast(page, uiPattern(messages.projectUnavailable));
+      await expectFailure(page, uiPattern(messages.projectUnavailable));
       expect(await readJiraIssues(jira)).toEqual([]);
 
       await sendToProject(page, LOCALIZATION);
