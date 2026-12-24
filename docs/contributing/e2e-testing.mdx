@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4290, 4300, 4310, 4340, 4350, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4280, 4290, 4300, 4310, 4340, 4350, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock dataforseo-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock dataforseo-mock deepl-google-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -138,6 +138,7 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4250` | Bitbucket mock's test controls. `/repositories/<path>` lists a repository's branches, pull requests and webhooks, and `/repositories/<path>/files?ref=<branch>` its files. Write the path as one part, such as `acme%2Fweb`. |
 | `http://localhost:4260` | Sanity mock's test controls. `/tokens/<token>/documents` lists the documents that a token reaches, with drafts. |
 | `http://localhost:4270` | Intercom mock's test controls. `/workspaces/<token>/articles` lists the articles of the workspace that a token reaches, with drafts. |
+| `http://localhost:4280` | DeepL and Google Translate mock's test controls. `/requests?contains=<text>` lists the translate requests that held a text. `POST /keys` makes a key `working`, `refused` or `used-up`. |
 | `http://localhost:4310` | Loops mock's test controls. `/teams/<key>/emails` lists the emails of the team that an API key reaches. |
 | `http://localhost:4290` | DataForSEO mock's test controls. `/requests?text=<text>` lists the requests that held a text. |
 | `http://localhost:4300` | Website mock's test controls. `/requests?host=<host>` lists the requests a website received. |
@@ -217,6 +218,7 @@ E2E_BROWSER=webkit vp run test:e2e src/e2e/flows/main-flow.e2e.ts src/e2e/flows/
 | Google Drive | Our mock, `docker/google-drive-mock-e2e/server.mjs`, at `https://www.googleapis.com` through the [mock gateway](#mock-gateway) | The Drive API v3 calls the app makes: listing folders and shared drives, reading, downloading and exporting files, making folders and uploading files. Folders, the trash and `fields` work as in Drive. A test loads an account for the token of a connected person, changes, trashes or deletes files, makes Drive fail or refuse the token, and reads what the app wrote, with `helpers/google-drive-fixture.ts`. Any other call gets 404. |
 | Google Search Console | The Google Drive mock, `docker/google-drive-mock-e2e/search-console.mjs` | The sites and the queries that a test gives an account, by country. The account can also fail, or have its access taken away. Connect it with `connectSearchConsole` in `helpers/search-console-fixture.ts`. |
 | DataForSEO | Our mock, `docker/dataforseo-mock-e2e/server.mjs`, at `https://api.dataforseo.com` through the [mock gateway](#mock-gateway) | A domain has the rankings that a test gives it, by country. A search for keywords returns 25 ideas made from the word. A keyword that contains `MOCK_SEO_BUSY`, `MOCK_SEO_FAIL` or `MOCK_SEO_EMPTY` is refused, fails or finds nothing. |
+| DeepL, Google Translate | Our mock, `docker/deepl-google-mock-e2e/server.mjs`, at `https://api.deepl.com`, `https://api-free.deepl.com` and `https://translation.googleapis.com` through the [mock gateway](#mock-gateway) | Only checking a key and translating text. It is written from their documentation, and has not been compared with the real APIs. It accepts keys that start with `e2e-`, and DeepL's keys that end in `:fx` only at `api-free.deepl.com`. A translation names the engine and the language it was asked for. `MOCK_MT_BUSY_1` in a text turns the first request for it away. |
 | Vercel BotID | Our mock, `docker/botid-mock-e2e/server.mjs`, at `https://api.vercel.com` through the [mock gateway](#mock-gateway) | A request from an open page is a person's. A request without the page's proof, such as `page.request.post`, is a bot's, and so is a browser with `MOCK_BOT` in its user agent. |
 | Customers' websites | Our mock, `docker/website-mock-e2e/server.mjs`, at every name one level below `website-mock.test` | It serves the pages that a test makes, with their status, headers and redirects. See [Websites and DNS](#websites-and-dns). |
 | HubSpot API | Our mock, `docker/hubspot-mock-e2e/server.mjs` | Reached at `https://api.hubapi.com` through the [mock gateway](#mock-gateway). It accepts any token, and each token has its own account. An account holds one marketing email until a test loads others, and no blog posts or forms. Emails can be cloned and their drafts changed. Tests also edit or delete emails as a marketer, and make HubSpot busy, failing or signed out. Any other call gets 404. |
@@ -287,7 +289,9 @@ Most clients call a fixed HTTPS address, such as `https://api.linear.app`. Insid
 | `api.hubapi.com` | HubSpot mock |
 | `rest.iad-03.braze.com` | Braze mock |
 | `www.googleapis.com`, `searchconsole.googleapis.com` | Google Drive mock, also for Search Console |
+| `api.deepl.com`, `api-free.deepl.com` | DeepL and Google Translate mock |
 | `api.dataforseo.com` | DataForSEO mock |
+| `translation.googleapis.com` | DeepL and Google Translate mock |
 | `api.vercel.com` | Bot check mock |
 | Names one level below `website-mock.test` | Website mock |
 | `e2e.turbopuffer.com` | turbopuffer mock |
@@ -684,7 +688,8 @@ Start from these helpers:
 | `helpers/preview-bundle.ts` | Make a `.hlpreview.zip` of one screen, also with strings the project does not have or with its HTML changed. |
 | `helpers/image-file.ts` | Make a PNG with a text that the AI mock can translate, and read the text in one it made. |
 | `helpers/ai-provider-fixture.ts` | Connect, manage or disconnect an OpenAI key on the AI engine page, choose the model for translations, make the provider refuse a key, and read which service received an AI request and with which key. |
-| `helpers/lara-fixture.ts` | Choose Lara in a job dialog, read its estimate, and read the requests Lara received and the characters a job recorded for billing. The tests cover strings, editor suggestions, Lara Think, a language Lara does not have, and strings it refuses. `flows/lara.e2e.ts` translates files only once the pinned CLI can run Lara. Until then it checks that they are refused. |
+| `helpers/lara-fixture.ts` | Choose Lara in a job dialog, read its estimate, and read the requests Lara received and the characters a job recorded for billing. The tests cover strings, editor suggestions, a step of an automation, a file sent by email, Lara Think, a language Lara does not have, and strings it refuses. `flows/lara.e2e.ts` translates files only once the pinned CLI can run Lara. Until then it checks that they are refused. |
+| `helpers/translation-engine-fixture.ts` | Invent keys for DeepL and Google Translate, have them refused or used up, and read the keys a workspace saved and the requests the engines received. |
 | `helpers/linear-fixture.ts` | Connect a person's Linear account or open one for an API key, load its teams, make Linear fail or the connection expire, and read the issues it received. |
 | `helpers/design-plugins.ts` | Sign in from the Figma plugin or the Canva app through the consent page, use or refuse the code, and refresh or revoke the tokens. |
 | `helpers/figma-plugin.ts`, `helpers/canva-app.ts` | Upload a made-up design, translate it, read where each language stands and apply a translation, as the plugin does. |

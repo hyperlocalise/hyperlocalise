@@ -21,6 +21,10 @@ export const ROUTES = {
   "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
   "api.linear.app": "http://linear-mock:4081",
   "api.laratranslate.com": "http://lara-mock:4161",
+  // DeepL has a host of its own for the keys of its free plan.
+  "api.deepl.com": "http://deepl-google-mock:4281",
+  "api-free.deepl.com": "http://deepl-google-mock:4281",
+  "translation.googleapis.com": "http://deepl-google-mock:4281",
   // Lokalise's API, and its OAuth server.
   "api.lokalise.com": "http://lokalise-mock:4211",
   "app.lokalise.com": "http://lokalise-mock:4211",
