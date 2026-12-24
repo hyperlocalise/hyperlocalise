@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_017YNPwVGNnfAD5nC6S4A25Z",
+  "agent_id": "a40a411591fd421b7",
+  "subagent_type": "general-purpose",
+  "task_description": "TM import, export and history",
+  "token_usage": {
+    "input_tokens": 196,
+    "cache_creation_tokens": 1298835,
+    "cache_read_tokens": 21140435,
+    "output_tokens": 238390,
+    "api_call_count": 95
+  },
+  "started_at": "2026-12-24T23:43:50.188424+11:00",
+  "completed_at": "2026-12-25T00:33:34.946969+11:00"
+}
