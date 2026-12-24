@@ -559,7 +559,7 @@ export const ContentEditorEditorCommentsSection = observer(
         {/* The inspector's tab already says Comments. */}
         {variant === "inspector" ? null : (
           <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-            <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+            <Title tagName="h3" typographyRole="group-title" tone="content">
               <FormattedMessage {...contentEditorEditorPanelMessages.comments} />
             </Title>
             {isLoading ? (

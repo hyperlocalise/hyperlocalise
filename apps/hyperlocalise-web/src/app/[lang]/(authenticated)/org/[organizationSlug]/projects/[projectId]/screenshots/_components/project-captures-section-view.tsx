@@ -166,7 +166,7 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         <Rows spacing="0.5u" minWidth="0">
           <Row spacing="1u" alignY="center">
             <BrowsersIcon className="size-4 text-muted-foreground" />
-            <Title tagName="h2" id="project-captures-heading" size="xsmall" weight="medium">
+            <Title tagName="h2" id="project-captures-heading" typographyRole="card-title">
               <FormattedMessage {...messages.sectionTitle} />
             </Title>
             {captures.length > 0 ? (
@@ -370,7 +370,7 @@ function CaptureGroupCard({
           <Column alignY="start">
             <Tooltip whenTruncated>
               <TooltipTrigger
-                render={<Title tagName="h3" size="xsmall" weight="medium" lineClamp={1} />}
+                render={<Title tagName="h3" typographyRole="card-title" lineClamp={1} />}
               >
                 {group.title}
               </TooltipTrigger>

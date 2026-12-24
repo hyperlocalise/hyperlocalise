@@ -101,17 +101,11 @@ export function InboxGlossaryProposalPanel({
           <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="lg">
             {createElement(visual.typeIcon, { size: 16 })}
           </IconTile>
-          <Rows spacing="0.25u" minWidth="0">
-            <Title
-              tagName="h2"
-              typographyRole="card-title"
-              weight="medium"
-              wrapStyle="pretty"
-              tone="content"
-            >
+          <Rows spacing="0.5u" minWidth="0">
+            <Title tagName="h2" typographyRole="card-title" wrapStyle="pretty" tone="content">
               {notification.payload.issueTitle}
             </Title>
-            <Text size="xsmall" tone="subtle">
+            <Text size="small" tone="subtle">
               {visual.typeIconLabel}
               {" · "}
               {targetLocale ? `${formatLocaleDisplayName(intl, targetLocale)} · ` : null}

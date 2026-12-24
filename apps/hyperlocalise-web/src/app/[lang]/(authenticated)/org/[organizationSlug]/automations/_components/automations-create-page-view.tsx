@@ -25,7 +25,8 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Text, Title, TypographyP } from "@/components/ui/typography";
+import { Section } from "@/components/ui/section";
+import { Text, Title } from "@/components/ui/typography";
 import {
   workspaceAutomationTemplateMatchesCategory,
   type WorkspaceAutomationTemplate,
@@ -103,7 +104,7 @@ function BuildCardBody({
         <AutomationIconTile tone="builtIn" className="size-9 rounded-lg">
           <TypeIcon className="size-5" />
         </AutomationIconTile>
-        <Title tagName="span" size="xsmall" weight="medium" tone="content">
+        <Title tagName="span" typographyRole="card-title" tone="content">
           {title}
         </Title>
         {badge}
@@ -263,44 +264,28 @@ export function AutomationsCreatePageView({
         spacing="5u"
       >
         {assistant ? (
-          <Rows tagName="section" aria-labelledby="describe-automation-title" spacing="2u">
-            <Rows spacing="0.5u">
-              <Title
-                tagName="h2"
-                id="describe-automation-title"
-                typographyRole="card-title"
-                weight="medium"
-                wrapStyle="balance"
-                tone="content"
-              >
-                <FormattedMessage {...messages.describeTitle} />
-              </Title>
-              {assistant.aiFeaturesStatus === "denied" ? null : (
-                <TypographyP tone="subtle">
-                  <FormattedMessage {...messages.describeDescription} />
-                </TypographyP>
-              )}
-            </Rows>
+          <Section
+            title={<FormattedMessage {...messages.describeTitle} />}
+            description={
+              assistant.aiFeaturesStatus === "denied" ? undefined : (
+                <FormattedMessage {...messages.describeDescription} />
+              )
+            }
+          >
             <AutomationAssistantPrompt
               aiFeaturesStatus={assistant.aiFeaturesStatus}
               onSubmitPrompt={assistant.onSubmitPrompt}
               organizationSlug={organizationSlug}
               pending={assistant.pending}
             />
-          </Rows>
+          </Section>
         ) : null}
 
-        <Rows tagName="section" aria-labelledby="build-automation-title" spacing="2u">
-          <Title
-            tagName="h2"
-            id="build-automation-title"
-            typographyRole="card-title"
-            weight="medium"
-            wrapStyle="balance"
-            tone="content"
-          >
+        <Section
+          title={
             <FormattedMessage {...(assistant ? messages.buildTitle : messages.buildTitleAlone)} />
-          </Title>
+          }
+        >
           <Grid columns={{ base: 1, small: 2 }} spacing="2u">
             {renderAutomationLink({
               href: `${automationsBasePath}/new`,
@@ -329,29 +314,19 @@ export function AutomationsCreatePageView({
               />
             )}
           </Grid>
-        </Rows>
+        </Section>
 
         {showWorkflowTemplates || usableTemplates.length > 0 ? (
-          <Rows tagName="section" aria-labelledby="automation-templates-title" spacing="2u">
-            <Rows spacing="0.5u">
-              <Title
-                tagName="h2"
-                id="automation-templates-title"
-                typographyRole="card-title"
-                weight="medium"
-                wrapStyle="balance"
-                tone="content"
-              >
-                <FormattedMessage {...messages.templatesTitle} />
-              </Title>
-              <TypographyP tone="subtle">
-                <FormattedMessage
-                  {...(showWorkflowTemplates
-                    ? messages.templatesDescription
-                    : messages.templatesAgentDescription)}
-                />
-              </TypographyP>
-            </Rows>
+          <Section
+            title={<FormattedMessage {...messages.templatesTitle} />}
+            description={
+              <FormattedMessage
+                {...(showWorkflowTemplates
+                  ? messages.templatesDescription
+                  : messages.templatesAgentDescription)}
+              />
+            }
+          >
             <Tabs
               value={templateTab}
               onValueChange={(value) => {
@@ -409,7 +384,7 @@ export function AutomationsCreatePageView({
                 </Button>
               </Box>
             ) : null}
-          </Rows>
+          </Section>
         ) : null}
       </Box>
     </PageShell>

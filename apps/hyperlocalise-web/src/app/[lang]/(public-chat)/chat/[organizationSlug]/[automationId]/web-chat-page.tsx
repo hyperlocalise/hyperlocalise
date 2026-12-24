@@ -219,7 +219,7 @@ export function WebChatPage({
         <Text size="xsmall" weight="medium" capitalization="label" tone="subtle">
           {organizationName}
         </Text>
-        <Title tagName="h1" typographyRole="page-title" weight="medium">
+        <Title tagName="h1" typographyRole="page-title">
           {agentName}
         </Title>
       </Box>
@@ -234,7 +234,7 @@ export function WebChatPage({
           spacing="1u"
           textAlign="center"
         >
-          <Title tagName="h2" typographyRole="section-title" weight="medium">
+          <Title tagName="h2" typographyRole="section-title">
             <FormattedMessage {...webChatPageMessages.unavailableTitle} />
           </Title>
           <Text size="small" tone="subtle" maxWidth="24rem">

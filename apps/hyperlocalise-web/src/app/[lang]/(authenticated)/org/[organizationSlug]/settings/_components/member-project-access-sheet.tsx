@@ -158,7 +158,7 @@ export function MemberProjectAccessBody({
   return (
     <>
       <Row spacing="1u" alignY="center" width="auto">
-        <Title tagName="h3" flexSize="grow" size="xxsmall">
+        <Title tagName="h3" flexSize="grow" typographyRole="group-title">
           <FormattedMessage {...messages.title} />
         </Title>
         <Text tagName="span" size="small" tone="subtle">

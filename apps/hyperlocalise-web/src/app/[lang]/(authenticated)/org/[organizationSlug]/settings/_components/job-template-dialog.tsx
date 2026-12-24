@@ -325,7 +325,7 @@ export function JobTemplateDialog({
               </Box>
 
               <Box tagName="section" display="grid" spacing="1.5u">
-                <Title tagName="h3" size="xxsmall" weight="medium">
+                <Title tagName="h3" typographyRole="group-title">
                   <FormattedMessage {...messages.stepsLabel} />
                 </Title>
                 {stepsError ? (
@@ -475,7 +475,7 @@ function JobTemplateStepEditor({
     <ListItem aria-label={intl.formatMessage(messages.stepHeading, { index: position })}>
       <Box display="grid" spacing="1.5u" borderRadius="medium" border="standard" padding="2u">
         <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-          <Title tagName="h4" size="xxsmall" weight="medium">
+          <Title tagName="h4" typographyRole="group-title">
             <FormattedMessage {...messages.stepHeading} values={{ index: position }} />
           </Title>
           {readOnly ? null : (

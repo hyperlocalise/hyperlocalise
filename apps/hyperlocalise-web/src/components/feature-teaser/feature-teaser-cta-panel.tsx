@@ -47,11 +47,11 @@ export function FeatureTeaserCtaPanel({
 
   return (
     <div className={cn("flex flex-col gap-6", className)}>
-      <Rows spacing="1.5u">
+      <Rows spacing="0.5u">
         <Title tagName="h2" typographyRole="page-title">
           <FormattedMessage {...title} />
         </Title>
-        <TypographyP lineHeight="loose" className="sm:text-base" size="small" tone="subtle">
+        <TypographyP size="small" tone="subtle">
           <FormattedMessage {...description} />
         </TypographyP>
       </Rows>

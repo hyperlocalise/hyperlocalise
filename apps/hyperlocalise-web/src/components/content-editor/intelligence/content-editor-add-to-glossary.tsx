@@ -284,7 +284,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
   return (
     <Box borderRadius="panel" border="standard" background="faint" padding="1.5u">
       {showTitle ? (
-        <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+        <Title tagName="h3" typographyRole="group-title" tone="content">
           <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
         </Title>
       ) : null}

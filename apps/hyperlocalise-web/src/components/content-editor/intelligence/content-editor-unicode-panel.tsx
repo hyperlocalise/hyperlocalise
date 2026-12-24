@@ -203,8 +203,7 @@ export function ContentEditorUnicodePanel({
           <TextAaIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <Title
             tagName="h3"
-            size="xxsmall"
-            weight="medium"
+            typographyRole="group-title"
             tone="content"
             flexSize="grow"
             lineClamp={1}

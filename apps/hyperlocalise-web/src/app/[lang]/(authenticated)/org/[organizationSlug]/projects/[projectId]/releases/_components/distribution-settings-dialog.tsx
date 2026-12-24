@@ -248,8 +248,7 @@ export function DistributionSettingsDialog({
                 <Title
                   tagName="h3"
                   id="distribution-published-heading"
-                  size="xxsmall"
-                  weight="medium"
+                  typographyRole="group-title"
                 >
                   <FormattedMessage {...messages.publishedTitle} />
                 </Title>

@@ -146,7 +146,7 @@ export function ContentEditorVisualEditorDetailPanel({
         paddingY="1.5u"
       >
         <Rows spacing="0.75u" minWidth="0">
-          <Title tagName="h2" lineClamp={1} size="xxsmall" tone="content">
+          <Title tagName="h2" lineClamp={1} typographyRole="group-title" tone="content">
             {heading}
           </Title>
           <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>

@@ -119,7 +119,7 @@ function LocaleRegionColumn({
   return (
     <Rows tagName="section" aria-labelledby={headingId} spacing="1u">
       <Box paddingX="1u">
-        <Title id={headingId} tagName="h3" size="xxsmall">
+        <Title id={headingId} tagName="h3" typographyRole="group-title">
           <FormattedMessage {...REGION_GROUP_MESSAGES[group]} />
         </Title>
       </Box>

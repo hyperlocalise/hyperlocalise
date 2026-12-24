@@ -86,7 +86,7 @@ export function ModelProviderCard({
       </Row>
 
       <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingTop="2u">
-        <Title tagName="span" size="xsmall" weight="medium" tone="content">
+        <Title tagName="span" typographyRole="card-title" tone="content">
           {provider.label}
         </Title>
         {isManaged ? (

@@ -190,7 +190,7 @@ export function SegmentRevisions({
       border="bottom"
       paddingBottom="2u"
     >
-      <Title tagName="h3" size="xxsmall" weight="medium">
+      <Title tagName="h3" typographyRole="group-title">
         <FormattedMessage {...messages.title} />
       </Title>
       {revisions.isPending ? (

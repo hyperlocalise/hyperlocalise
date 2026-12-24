@@ -34,6 +34,17 @@ describe("hyperlocalise/require-title-role", () => {
     ).toHaveLength(2);
   });
 
+  it("reports a title that sets its own size or weight", () => {
+    expect(
+      lint(
+        "require-title-role",
+        `const a = <Title tagName="h2" size="small">Jobs</Title>;
+        const b = <Title tagName="h2" typographyRole="card-title" weight="medium">Jobs</Title>;
+        const c = <Text size="small" weight="medium">Jobs</Text>;`,
+      ),
+    ).toHaveLength(2);
+  });
+
   it("leaves other modules alone", () => {
     expect(lint("require-title-role", `import { TypographyH1 } from "./sample-page";`)).toEqual([]);
   });

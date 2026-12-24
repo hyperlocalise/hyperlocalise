@@ -41,7 +41,7 @@ export function DomainKeywordAnalysis({
   return (
     <Rows tagName="aside" spacing="2u" minWidth="0" aria-label={t(messages.serp)}>
       <Box tagName="section" borderRadius="medium" border="standard" padding="2u">
-        <Title tagName="h3" size="xxsmall">
+        <Title tagName="h3" typographyRole="group-title">
           {t(messages.trends)}
         </Title>
         <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
@@ -102,8 +102,8 @@ export function DomainKeywordAnalysis({
       </Box>
       <Box tagName="section" borderRadius="medium" border="standard">
         <Box display="flex" flexDirection="column" spacing="1u" border="bottom" padding="2u">
-          <Rows spacing="0.5u">
-            <Title tagName="h3" size="xxsmall">
+          <Rows spacing="0.25u">
+            <Title tagName="h3" typographyRole="group-title">
               {t(messages.serp)}
             </Title>
             <Text breakBehavior="word" size="small" tone="subtle">

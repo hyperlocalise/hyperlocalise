@@ -166,8 +166,7 @@ function WorkflowTemplateCardBody({
         <Title
           tagName="span"
           id={`workflow-template-${templateId}-title`}
-          size="xsmall"
-          weight="medium"
+          typographyRole="card-title"
           tone="content"
           wrapStyle="balance"
         >

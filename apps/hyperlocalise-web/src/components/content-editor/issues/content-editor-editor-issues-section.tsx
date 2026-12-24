@@ -382,7 +382,6 @@ function IssuePanelHeader({
         flexSize="grow"
         lineClamp={1}
         typographyRole="card-title"
-        weight="medium"
         tone="content"
       >
         <FormattedMessage {...messages.title} />

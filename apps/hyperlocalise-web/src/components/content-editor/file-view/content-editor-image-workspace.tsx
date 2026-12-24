@@ -482,7 +482,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   aria-label={intl.formatMessage(messages.sourceAlt)}
                 >
                   <Box border="bottom" paddingX="2u" paddingY="1.5u">
-                    <Title tagName="h2" size="xxsmall" weight="medium">
+                    <Title tagName="h2" typographyRole="group-title">
                       {originalLabel}
                     </Title>
                   </Box>
@@ -514,7 +514,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     paddingX="2u"
                     paddingY="1.5u"
                   >
-                    <Title tagName="h2" size="xxsmall" weight="medium">
+                    <Title tagName="h2" typographyRole="group-title">
                       {showGenerationCard
                         ? translatedLabel
                         : wipe
@@ -701,7 +701,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               border="bottom"
               padding="2u"
             >
-              <Title tagName="h2" size="xxsmall" weight="medium">
+              <Title tagName="h2" typographyRole="group-title">
                 {intl.formatMessage(messages.layers)}
                 {layers ? (
                   <Box tagName="span" paddingStart="1u" textTone="subtle" textNumeric="tabular">

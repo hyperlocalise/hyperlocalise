@@ -293,7 +293,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
             <>
               <Row spacing="2u" alignX="spaceBetween" alignY="center" width="auto">
                 <Box>
-                  <Title tagName="h3" size="xxsmall">
+                  <Title tagName="h3" typographyRole="group-title">
                     {intl.formatMessage(messages.verifyDomain, { domain: linkedDomain.domainKey })}
                   </Title>
                   <Text size="small" tone="subtle">
@@ -446,7 +446,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 </Text>
               ) : (
                 <Box>
-                  <Title tagName="h3" size="xxsmall">
+                  <Title tagName="h3" typographyRole="group-title">
                     {intl.formatMessage(messages.marketsTitle)}
                   </Title>
                   <Text size="small" tone="subtle">
@@ -582,7 +582,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           {step === "project" && mode !== "edit" ? (
             <>
               <Box>
-                <Title tagName="h3" size="xxsmall">
+                <Title tagName="h3" typographyRole="group-title">
                   {intl.formatMessage(messages.projectTitle)}
                 </Title>
                 <Text size="small" tone="subtle">

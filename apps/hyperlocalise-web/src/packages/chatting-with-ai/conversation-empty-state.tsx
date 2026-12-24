@@ -55,7 +55,7 @@ export const ConversationEmptyState = ({
               {icon}
             </Text>
           )}
-          <Rows spacing="0.5u">
+          <Rows spacing="0.25u">
             <Title tagName="h3" typographyRole="group-title">
               {resolvedTitle}
             </Title>

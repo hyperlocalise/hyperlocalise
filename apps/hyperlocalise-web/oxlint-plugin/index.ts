@@ -27,6 +27,7 @@ import requireFormatLocale from "./rules/require-format-locale.ts";
 import requireIconButtonName from "./rules/require-icon-button-name.ts";
 import requirePlural from "./rules/require-plural.ts";
 import requireTitleRole from "./rules/require-title-role.ts";
+import titlePairs from "./rules/title-pairs.ts";
 
 // Our own UI rules, shared in spirit with Iris's tools/oxlint-plugin-iris.
 export default definePlugin({
@@ -47,5 +48,6 @@ export default definePlugin({
     "require-icon-button-name": requireIconButtonName,
     "require-plural": requirePlural,
     "require-title-role": requireTitleRole,
+    "title-pairs": titlePairs,
   },
 });

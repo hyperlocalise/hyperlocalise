@@ -19,11 +19,21 @@ export default defineRule({
   meta: {
     type: "problem",
     docs: {
-      description: "Disallow headings sized for marketing pages, up to 60px, in the app.",
+      description: "Require titles in the app to take their size and weight from a typographyRole.",
     },
   },
   create(context) {
     return {
+      JSXAttribute(node) {
+        if (node.name.name !== "size" && node.name.name !== "weight") return;
+        if (node.parent?.type !== "JSXOpeningElement") return;
+        const element = node.parent.name;
+        if (element.type !== "JSXIdentifier" || element.name !== "Title") return;
+        context.report({
+          node,
+          message: `Leave out ${node.name.name}, and let the typographyRole set how the title looks. DESIGN.md says which role to pick.`,
+        });
+      },
       ImportDeclaration(node) {
         if (!TYPOGRAPHY.test(node.source.value)) return;
         for (const specifier of node.specifiers) {

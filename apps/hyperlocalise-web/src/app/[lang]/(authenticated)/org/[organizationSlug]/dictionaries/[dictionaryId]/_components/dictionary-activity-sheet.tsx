@@ -321,12 +321,7 @@ export function DictionaryActivitySheet({
               <Box display="grid" spacing="2.5u">
                 {groups.map((group) => (
                   <Box tagName="section" key={group.key} display="grid" spacing="1.5u">
-                    <Title
-                      tagName="h3"
-                      typographyRole="label-title"
-                      weight="semibold"
-                      tone="subtle"
-                    >
+                    <Title tagName="h3" typographyRole="label-title" tone="subtle">
                       {group.label}
                     </Title>
                     <List ordered spacing="2u">

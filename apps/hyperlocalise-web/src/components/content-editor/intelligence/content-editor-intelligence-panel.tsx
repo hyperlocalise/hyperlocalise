@@ -171,7 +171,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
                 <LightbulbIcon className="size-4 text-warning" />
               </Column>
               <Column width="fluid">
-                <Title tagName="h2" size="xxsmall" tone="content">
+                <Title tagName="h2" typographyRole="group-title" tone="content">
                   <FormattedMessage {...contentEditorIntelligencePanelMessages.panelTitle} />
                 </Title>
               </Column>

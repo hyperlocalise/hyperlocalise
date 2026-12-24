@@ -382,7 +382,7 @@ function GroupsBody({
             </List>
           )}
           <Box tagName="section" display="grid" spacing="1u" border="top" paddingTop="2u">
-            <Title tagName="h3" size="xxsmall" weight="medium">
+            <Title tagName="h3" typographyRole="group-title">
               <FormattedMessage {...messages.groupNewTitle} />
             </Title>
             <GroupForm

@@ -281,7 +281,7 @@ export function ContentEditorGlossaryConceptCard({
           width="auto"
           minWidth="0"
         >
-          <Title tagName="span" size="xxsmall" weight="medium" tone="content" breakBehavior="word">
+          <Title tagName="span" typographyRole="group-title" tone="content" breakBehavior="word">
             {concept.primaryTerm}
           </Title>
           <Text tagName="span" lineClamp={1} size="small" tone="subtle">

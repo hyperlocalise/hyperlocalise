@@ -57,17 +57,11 @@ function PanelHeader({
       <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="lg">
         {icon}
       </IconTile>
-      <Rows spacing="0.25u" minWidth="0">
-        <Title
-          tagName="h2"
-          typographyRole="card-title"
-          weight="medium"
-          wrapStyle="pretty"
-          tone="content"
-        >
+      <Rows spacing="0.5u" minWidth="0">
+        <Title tagName="h2" typographyRole="card-title" wrapStyle="pretty" tone="content">
           {notification.payload.issueTitle}
         </Title>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           {visual.typeIconLabel}
           {" · "}
           <RelativeTime value={notification.createdAt} format="compact" />
@@ -182,13 +176,7 @@ export function InboxJobNotificationPanel({
             {createElement(visual.typeIcon, { size: 20, weight: "bold" })}
           </IconTile>
           <Rows spacing="0.75u" minWidth="0">
-            <Title
-              tagName="h2"
-              typographyRole="card-title"
-              weight="medium"
-              wrapStyle="pretty"
-              tone="content"
-            >
+            <Title tagName="h2" typographyRole="card-title" wrapStyle="pretty" tone="content">
               {title}
             </Title>
             <Row
