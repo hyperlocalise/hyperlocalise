@@ -40,7 +40,7 @@ import {
   excelTargetColumnMissingMessage,
   providerKeyRejectedMessage,
 } from "@/lib/projects/jobs/job-failure-details";
-import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
+import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import {
   inferSupportedFileTranslationFileFormat,
   inferSupportedTranslationFileFormat,
@@ -53,7 +53,6 @@ import {
   type SupportedTranslationFileFormat,
 } from "@/lib/translation/file-formats";
 import type { SandboxTranslationContext } from "@/lib/translation/domain";
-import type { SandboxByokProvider } from "@/lib/translation/sandbox-llm";
 import {
   isSandboxFileTranslationFormat,
   sandboxEntriesLocaleOptions,
@@ -132,6 +131,7 @@ import {
   excelTargetColumnMissingLocales,
   redactedCliErrorTail,
   rejectedKeyProvider,
+  type OwnKeyProvider,
 } from "./file-translation-cli-output";
 
 import {
@@ -656,7 +656,8 @@ async function runTranslationStep(
   } = await import("@/lib/translation/sandbox");
   const { appendHlRunReportOutput } = await import("@/lib/translation/cli-token-usage");
   const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
-  const { isSandboxMachineTranslation } = await import("@/lib/translation/sandbox-llm");
+  const { isSandboxMachineTranslation, sandboxLaraEngineId } =
+    await import("@/lib/translation/sandbox-llm");
   let byok: Awaited<ReturnType<typeof loadSandboxByokCredential>> = null;
   if (options?.organizationId) {
     try {
@@ -754,8 +755,10 @@ async function runTranslationStep(
       ...result,
       progress,
       tokenUsage,
-      /** The Lara engine that translated, or null when an LLM did. */
-      laraEngineId: isSandboxMachineTranslation(byok) ? byok.engineId : null,
+      /** Whether a machine translation engine translated, not an LLM. */
+      machineTranslation: isSandboxMachineTranslation(byok),
+      /** The Lara engine that translated, whose characters we bill. */
+      laraEngineId: sandboxLaraEngineId(byok),
       writtenKeysByLocale: writtenEntries.writtenKeysByLocale,
       translatedKeysByLocale: writtenEntries.translatedKeysByLocale,
       failureCausesByLocale: failures.causesByLocale,
@@ -794,7 +797,7 @@ runTranslationStep.maxRetries = 0;
 function workspaceKeyFailures(input: {
   causesByLocale: Record<string, Record<string, FailureCause>>;
   /** The provider of the workspace's own key; null on the managed gateway. */
-  provider: SandboxByokProvider | null;
+  provider: OwnKeyProvider | null;
   output: string;
 }) {
   // CLIs before `error.reason` report every model failure as `model_error` and only print why.
@@ -987,14 +990,13 @@ async function assembleFileTranslationContextStep(input: {
   const { resolveWorkspaceKnowledgeFlag } = await import("@/lib/flags/workspace-flags");
   const { loadTranslationGuidelines } = await import("@/lib/translation/context");
   const { loadSandboxByokCredential } = await import("@/lib/translation/sandbox-byok");
-  const { isSandboxMachineTranslation, resolveSandboxLlmProfile } =
+  const { isSandboxMachineTranslation, resolveSandboxLlmProfile, sandboxMachineTranslationModel } =
     await import("@/lib/translation/sandbox-llm");
   const { env } = await import("@/lib/env");
-  const { generationModelFromGatewayId, glossaryUses, laraGenerationProvenance } =
+  const { generationModelFromGatewayId, glossaryUses, machineTranslationProvenance } =
     await import("@/lib/translation/generation-provenance");
   const { recordJobGenerationProvenance } =
     await import("@/lib/translation/generation-provenance-store");
-  const { laraModelId } = await import("@/lib/providers/lara/lara-engines");
 
   const { glossarySourceText, guidelineSourceText } = resolveFileTranslationSourceTexts(
     input.sourceText ?? input.sourceContent?.toString("utf8") ?? "",
@@ -1008,7 +1010,7 @@ async function assembleFileTranslationContextStep(input: {
         project.organizationId,
         readTranslationModelChoice(input.metadata),
       );
-  // Lara takes no guidelines, glossary or instructions. Glossary terms still check its answers.
+  // An engine takes no guidelines, glossary or instructions. Glossary terms still check its answers.
   const machineTranslation = isSandboxMachineTranslation(byok);
   const [attachedTerms, guidelines] = await Promise.all([
     listGlossaryTermsForProject({
@@ -1030,10 +1032,10 @@ async function assembleFileTranslationContextStep(input: {
       : null,
   ]);
 
-  const unsupportedLocales = machineTranslation
+  const unsupportedLocales = isSandboxMachineTranslation(byok)
     ? await (
         await import("@/lib/translation/lara-file-translation")
-      ).unsupportedLaraLocales(input.sourceLocale, input.targetLocales)
+      ).unsupportedEngineLocales(byok, input.sourceLocale, input.targetLocales)
     : [];
 
   const matchedTerms = attachedTerms
@@ -1072,9 +1074,10 @@ async function assembleFileTranslationContextStep(input: {
   } satisfies SandboxTranslationContext;
 
   if (isSandboxMachineTranslation(byok)) {
+    const { modelId, credentialSource } = sandboxMachineTranslationModel(byok);
     await recordJobGenerationProvenance(
       input.jobId,
-      laraGenerationProvenance(laraModelId(byok.engineId)),
+      machineTranslationProvenance(modelId, credentialSource),
     );
   } else {
     const llmProfile = resolveSandboxLlmProfile(env, byok);
@@ -2385,6 +2388,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           keyRefusedBy,
           failureCausesByLocale: runFailureCauses,
           tokenUsage: translation.tokenUsage,
+          machineTranslation: translation.machineTranslation,
           laraEngineId: translation.laraEngineId,
           writtenKeysByLocale: translation.writtenKeysByLocale,
           translatedKeysByLocale: translation.translatedKeysByLocale,
@@ -2427,6 +2431,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         keyRefusedBy,
         failureCausesByLocale: runFailureCauses,
         tokenUsage: translation.tokenUsage,
+        machineTranslation: translation.machineTranslation,
         laraEngineId: translation.laraEngineId,
         writtenKeysByLocale: translation.writtenKeysByLocale,
         translatedKeysByLocale: translation.translatedKeysByLocale,
@@ -2462,8 +2467,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         });
         let acceptedCount = 0;
         let invalidCount = 0;
-        if (result.laraEngineId) {
-          // The CLI refused these answers. Lara takes no feedback, so it is not asked again.
+        if (result.machineTranslation) {
+          // The CLI refused these answers. An engine takes no feedback, so it is not asked again.
           for (const [locale, causes] of Object.entries(result.failureCausesByLocale)) {
             const rejected = Object.keys(causes).filter(
               (key) => causes[key] === "validation_failed" && sourceEntries[key]?.trim(),
@@ -2477,8 +2482,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           }
         }
         for (const [targetLocale, entries] of Object.entries(delta)) {
-          const laraKeys = new Set(
-            result.laraEngineId ? result.translatedKeysByLocale[targetLocale] : [],
+          const engineKeys = new Set(
+            result.machineTranslation ? result.translatedKeysByLocale[targetLocale] : [],
           );
           const accepted: Record<string, string> = {};
           const feedback: string[] = [];
@@ -2507,7 +2512,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               placeholderMismatch: Boolean(placeholderMismatch),
               glossaryRetried: retried.has(key),
               strictTerminology: pretranslation.strictTerminology,
-              finalAnswer: laraKeys.has(key),
+              finalAnswer: engineKeys.has(key),
             });
             if (failures.length > 0) retried.add(key);
             if (outcome === "accept") {
@@ -2623,7 +2628,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           prefilledByLocale[targetLocale] = { ...prefilledByLocale[targetLocale], ...accepted };
           acceptedCount += Object.keys(accepted).length;
           for (const key of Object.keys(accepted)) {
-            if (!result.laraEngineId || !laraKeys.has(key)) continue;
+            if (!result.laraEngineId || !engineKeys.has(key)) continue;
             laraCharacters = addLaraCharacters(
               laraCharacters,
               result.laraEngineId,
@@ -2689,7 +2694,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           providerKeyRejected = true;
           throw new FileTranslationWorkflowError(
             "provider_key_rejected",
-            providerKeyRejectedMessage(llmProviderContentEditoralog[result.keyRefusedBy].label),
+            providerKeyRejectedMessage(choiceProviderLabel(result.keyRefusedBy)),
           );
         }
         if (

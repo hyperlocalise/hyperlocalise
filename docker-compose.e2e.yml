@@ -82,6 +82,8 @@ x-resend-env: &resend-env
 x-lara-env: &lara-env
   LARA_ACCESS_KEY_ID: e2e-lara-key
   LARA_ACCESS_KEY_SECRET: e2e-lara-secret
+  # Not a real price. Without one, web refuses every job on Lara Think.
+  LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS: "50"
 
 # The GitHub App, for web and github-mock, which must agree on it. None of it is real, and it wins over
 # real keys in .env.e2e. The private key was made for this file and opens nothing: it is a PEM file in

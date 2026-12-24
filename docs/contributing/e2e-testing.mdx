@@ -684,7 +684,7 @@ Start from these helpers:
 | `helpers/preview-bundle.ts` | Make a `.hlpreview.zip` of one screen, also with strings the project does not have or with its HTML changed. |
 | `helpers/image-file.ts` | Make a PNG with a text that the AI mock can translate, and read the text in one it made. |
 | `helpers/ai-provider-fixture.ts` | Connect, manage or disconnect an OpenAI key on the AI engine page, choose the model for translations, make the provider refuse a key, and read which service received an AI request and with which key. |
-| `helpers/lara-fixture.ts` | Choose Lara in a job dialog, read its estimate, and read the requests Lara received and the characters a job recorded for billing. `flows/lara.e2e.ts` translates files only once the pinned CLI can run Lara. Until then it checks that they are refused. |
+| `helpers/lara-fixture.ts` | Choose Lara in a job dialog, read its estimate, and read the requests Lara received and the characters a job recorded for billing. The tests cover strings, editor suggestions, Lara Think, a language Lara does not have, and strings it refuses. `flows/lara.e2e.ts` translates files only once the pinned CLI can run Lara. Until then it checks that they are refused. |
 | `helpers/linear-fixture.ts` | Connect a person's Linear account or open one for an API key, load its teams, make Linear fail or the connection expire, and read the issues it received. |
 | `helpers/design-plugins.ts` | Sign in from the Figma plugin or the Canva app through the consent page, use or refuse the code, and refresh or revoke the tokens. |
 | `helpers/figma-plugin.ts`, `helpers/canva-app.ts` | Upload a made-up design, translate it, read where each language stands and apply a translation, as the plugin does. |

@@ -2220,6 +2220,13 @@
       "when": 1798104495585,
       "tag": "0316_glossary_ignored_terms",
       "breakpoints": true
+    },
+    {
+      "idx": 317,
+      "version": "7",
+      "when": 1798104886689,
+      "tag": "0317_machine_translation_keys",
+      "breakpoints": true
     }
   ]
 }

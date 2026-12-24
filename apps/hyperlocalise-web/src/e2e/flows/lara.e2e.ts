@@ -24,8 +24,13 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { formatModelName } from "@/lib/models/format-model-name";
-import { WORKSPACE_LARA_TRANSLATION_FLAG } from "@/lib/flags/workos-flag-entities";
+import { AI_CREDIT_TOO_LOW_MESSAGE } from "@/lib/billing/lara-credit-hold";
+import {
+  WORKSPACE_LARA_THINK_FLAG,
+  WORKSPACE_LARA_TRANSLATION_FLAG,
+} from "@/lib/flags/workos-flag-entities";
 import { MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE } from "@/lib/translation/translation-model-choice";
+import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
 import { sandboxCliRunsLara } from "@/lib/translation/sandbox-cli-version";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
@@ -36,13 +41,20 @@ import {
   openAiEngine,
   providerKeyRequest,
 } from "../helpers/ai-provider-fixture";
+import { spendAllowanceDownTo } from "../helpers/billing";
 import {
+  editorRow,
   openContentEditor,
+  openRow,
   provisionEditorFixture,
   readTranslations,
   tickRows,
 } from "../helpers/content-editor-fixture";
-import { openAiTranslationDialog, submitAiTranslation } from "../helpers/editor-actions";
+import {
+  openAiTranslationDialog,
+  submitAiTranslation,
+  takeAiSuggestion,
+} from "../helpers/editor-actions";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { addProjectMemory, FILE_JOB_WORK, waitForFileJob } from "../helpers/file-job-fixture";
 import { readFileStrings, readVisibleSourceTexts } from "../helpers/file-settings";
@@ -58,6 +70,7 @@ import {
   jobModelPicker,
   LARA_MODEL,
   LARA_NAME,
+  LARA_THINK_NAME,
   laraRequestsWithText,
   laraTranslation,
   readLaraCharacters,
@@ -74,6 +87,7 @@ import {
 } from "../helpers/project-files";
 import { BACKGROUND_WORK, createApiKey } from "../helpers/public-api";
 import { createJob } from "../helpers/public-jobs-fixture";
+import { uiText } from "../helpers/ui-text";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
 const TEST_TIMEOUT_MS = 420_000;
@@ -81,6 +95,8 @@ const UI_TIMEOUT_MS = 30_000;
 const FRENCH = "fr-FR";
 const GERMAN = "de-DE";
 const LANGUAGES = [FRENCH, GERMAN];
+/** Not in the list of docker/lara-mock-e2e. */
+const UNKNOWN_TO_LARA = "xh-ZA";
 
 /** A word that no other test's texts hold. */
 const uniqueWord = () => `tent${randomUUID().slice(0, 8)}`;
@@ -99,6 +115,18 @@ async function signInWithLara(page: Page): Promise<EmulatorIdentity> {
   const identity = await loginAsAdmin(page);
   await enableWorkspaceFlag(identity, WORKSPACE_LARA_TRANSLATION_FLAG);
   return identity;
+}
+
+/** Has an AI job translate these strings from the editor, and returns the open job dialog. */
+async function openAiDialogForStrings(
+  page: Page,
+  { project, file }: Awaited<ReturnType<typeof provisionEditorFixture>>,
+  sourceTexts: string[],
+  locales: string[],
+) {
+  await openContentEditor(page, project, file.sourcePath);
+  await tickRows(page, sourceTexts);
+  return openAiTranslationDialog(page, { all: locales, wanted: locales });
 }
 
 /**
@@ -229,7 +257,8 @@ describe("translating with Lara", () => {
     TEST_TIMEOUT_MS,
   );
 
-  // @journey translate.lara
+  // @journey translate.lara.default
+  // @journey translate.lara.failed
   it(
     "translates new jobs as the workspace's default, and charges nothing for what it gets wrong",
     async () => {
@@ -265,6 +294,155 @@ describe("translating with Lara", () => {
       ]);
 
       await expectPrivateRequests(word, "web");
+      expect(await aiRequestsWithText(word)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey translate.lara.language
+  it(
+    "leaves a language Lara does not have alone, and says why",
+    async () => {
+      const page = getE2ePage();
+      const identity = await signInWithLara(page);
+      const word = uniqueWord();
+      const sourceText = `Pitch the ${word}`;
+      const fixture = await provisionEditorFixture(identity, [{ key: "title", sourceText }], {
+        targetLocales: [FRENCH, UNKNOWN_TO_LARA],
+      });
+      const { project } = fixture;
+
+      const dialog = await openAiDialogForStrings(
+        page,
+        fixture,
+        [sourceText],
+        [FRENCH, UNKNOWN_TO_LARA],
+      );
+      await chooseLaraForJob(page, dialog);
+      await submitAiTranslation(dialog);
+      const [job] = await waitForJobs(project.projectId, BACKGROUND_WORK);
+
+      expect(await readTranslations(project.projectId, FRENCH)).toMatchObject({
+        title: { text: laraTranslation(FRENCH, sourceText) },
+      });
+      expect((await readTranslations(project.projectId, UNKNOWN_TO_LARA)).title?.text ?? "").toBe(
+        "",
+      );
+      expect((await laraRequestsWithText(word)).map(({ target }) => target)).toEqual([FRENCH]);
+      expect(await readLaraCharacters(project.organizationId, job!.id)).toEqual({
+        [FRENCH]: characterCount(sourceText),
+      });
+      expect(await aiRequestsWithText(word)).toEqual([]);
+
+      await openJobPage(page, project, job!.id);
+      await page
+        .getByText(uiText(jobFailureCodeMessages.modelLanguageUnsupported))
+        .first()
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey translate.lara.failed
+  it(
+    "fails a job that Lara refuses in every language, without a charge or another model",
+    async () => {
+      const page = getE2ePage();
+      const identity = await signInWithLara(page);
+      const word = uniqueWord();
+      const sourceText = `Dry the ${word} MOCK_LARA_FAIL`;
+      const fixture = await provisionEditorFixture(identity, [{ key: "title", sourceText }], {
+        targetLocales: LANGUAGES,
+      });
+      const { project } = fixture;
+
+      const dialog = await openAiDialogForStrings(page, fixture, [sourceText], LANGUAGES);
+      await chooseLaraForJob(page, dialog);
+      await submitAiTranslation(dialog);
+      const jobs = await waitForJobs(project.projectId, BACKGROUND_WORK);
+
+      for (const job of jobs) {
+        expect(job).toMatchObject({ status: "failed", lastError: expect.stringMatching(/./) });
+        expect(await readRecordedUsage(project.organizationId, job.id)).toEqual([]);
+      }
+      for (const locale of LANGUAGES) {
+        expect((await readTranslations(project.projectId, locale)).title?.text ?? "").toBe("");
+      }
+      expect(await laraRequestsWithText(word)).not.toEqual([]);
+      expect(await aiRequestsWithText(word)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey translate.lara.suggest
+  it(
+    "suggests Lara's translation in the editor when Lara is the default",
+    async () => {
+      const page = getE2ePage();
+      const identity = await signInWithLara(page);
+      const word = uniqueWord();
+      const sourceText = `Pitch the ${word}`;
+      const { project, file } = await provisionEditorFixture(identity, [
+        { key: "title", sourceText },
+      ]);
+      await openAiEngine(page, project.organizationSlug);
+      await chooseTranslationModel(page, LARA_MODEL);
+
+      await openContentEditor(page, project, file.sourcePath);
+      const row = editorRow(page, sourceText);
+      await openRow(row);
+      await takeAiSuggestion(page, row, laraTranslation(FRENCH, sourceText));
+
+      await expectPrivateRequests(word, "web");
+      expect(await aiRequestsWithText(word)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey translate.lara.think
+  // @journey translate.lara.think.credit
+  it(
+    "translates with Lara Think at its own price, and refuses work the credit does not cover",
+    async () => {
+      const page = getE2ePage();
+      const identity = await signInWithLara(page);
+      await enableWorkspaceFlag(identity, WORKSPACE_LARA_THINK_FLAG);
+      const word = uniqueWord();
+      const short = `Pitch the ${word}`;
+      const long = `Fold the ${word} ${"slowly and carefully ".repeat(50)}`.trim();
+      const fixture = await provisionEditorFixture(identity, [
+        { key: "short", sourceText: short },
+        { key: "long", sourceText: long },
+      ]);
+      const { project } = fixture;
+      const translateWithThink = async (sourceText: string) => {
+        const dialog = await openAiDialogForStrings(page, fixture, [sourceText], [FRENCH]);
+        await chooseLaraForJob(page, dialog, LARA_THINK_NAME);
+        await submitAiTranslation(dialog);
+      };
+
+      await translateWithThink(short);
+      const job = await waitForOnlyJob(project.projectId, BACKGROUND_WORK);
+      expect(await readTranslations(project.projectId, FRENCH)).toMatchObject({
+        short: { text: laraTranslation(FRENCH, short) },
+      });
+      expect(await laraRequestsWithText(short)).toMatchObject([{ reasoning: true, noTrace: true }]);
+      expect(await readLaraCharacters(project.organizationId, job.id, "think")).toEqual({
+        [FRENCH]: characterCount(short),
+      });
+      expect(await readRecordedUsage(project.organizationId, job.id)).toHaveLength(1);
+
+      // Enough for the usual check, which asks for a cent. The long text costs about five.
+      await spendAllowanceDownTo(project.organizationId, "ai_tokens", 0.02);
+      await translateWithThink(long);
+      const refused = await vi.waitFor(async () => {
+        const jobs = await waitForJobs(project.projectId, BACKGROUND_WORK);
+        expect(jobs.length).toBeGreaterThan(1);
+        return jobs.at(-1)!;
+      }, BACKGROUND_WORK);
+      expect(refused).toMatchObject({ status: "failed", lastError: AI_CREDIT_TOO_LOW_MESSAGE });
+      expect(await laraRequestsWithText(long)).toEqual([]);
+      expect(await readRecordedUsage(project.organizationId, refused.id)).toEqual([]);
       expect(await aiRequestsWithText(word)).toEqual([]);
     },
     TEST_TIMEOUT_MS,

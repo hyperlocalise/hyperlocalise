@@ -105,13 +105,11 @@ import {
   mergeLaraCharacters,
   type LaraCharacters,
 } from "@/lib/billing/lara-characters";
-import {
-  billLaraUsage,
-  reportingEveryLaraFailure,
-} from "@/lib/translation/lara-string-translation";
+import { billLaraUsage } from "@/lib/translation/lara-string-translation";
+import { reportingEveryEngineFailure } from "@/lib/translation/machine-translation-string-engine";
 import {
   generationModelFromGatewayId,
-  laraGenerationProvenance,
+  machineTranslationProvenance,
 } from "@/lib/translation/generation-provenance";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import { tagSyncChanges } from "@/lib/sync/sync-changes";
@@ -1193,8 +1191,8 @@ export async function translateKeyBatch(input: {
         provenancePending = false;
         await recordJobGenerationProvenance(
           input.jobId,
-          generator.engine === "lara"
-            ? laraGenerationProvenance(generator.modelId)
+          generator.engine === "machine_translation"
+            ? machineTranslationProvenance(generator.modelId, generator.credentialSource)
             : {
                 model: generationModelFromGatewayId(generator.modelId, generator.credentialSource),
                 ...context.use,
@@ -1235,7 +1233,7 @@ export async function translateKeyBatch(input: {
       // only problem is a glossary term is kept for review, unless the project's terminology is
       // strict.
       const translate = async (targetLocales: string[], retryContext?: string) => {
-        const lastAttempt = Boolean(retryContext) || generator.engine === "lara";
+        const lastAttempt = Boolean(retryContext) || generator.engine === "machine_translation";
         let translation: StringTranslationJobResult;
         const retry = new Map<string, string[]>();
         try {
@@ -1248,7 +1246,7 @@ export async function translateKeyBatch(input: {
               ...(retryContext ? { context: retryContext } : {}),
             },
           });
-          translation = await reportingEveryLaraFailure(call);
+          translation = await reportingEveryEngineFailure(call);
         } catch (error) {
           if (!(error instanceof StringTranslationOutputError)) throw error;
           // The call was made, so its tokens count, and the languages that came back fine are kept.

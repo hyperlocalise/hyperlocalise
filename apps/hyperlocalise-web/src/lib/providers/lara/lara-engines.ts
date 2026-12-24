@@ -12,10 +12,10 @@
  */
 import {
   managedMachineTranslationEngines,
-  type MachineTranslationChoice,
+  type ManagedMachineTranslationChoice,
 } from "@/lib/providers/shared/model-preferences";
 
-export type LaraEngineId = MachineTranslationChoice["id"];
+export type LaraEngineId = ManagedMachineTranslationChoice["id"];
 /** How long Lara Think reasons. Each effort has its own price, so each has its own line item. */
 export type LaraReasoningEffort = "low" | "medium" | "high";
 

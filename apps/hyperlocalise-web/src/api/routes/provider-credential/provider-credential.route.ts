@@ -11,7 +11,6 @@
  * Version 2.0 or later.
  */
 import { isJobCreateAllowed } from "@/api/auth/capability-guards";
-import { badRequestResponse } from "@/api/response.schema";
 import { modelSettings, setModelPreference } from "@/lib/providers/model-preferences";
 import { Hono } from "hono";
 import { validator } from "hono/validator";
@@ -23,6 +22,10 @@ import {
   enqueueIntegrationDisconnectedActivity,
 } from "@/lib/activity-log/integration-events";
 import {
+  connectMachineTranslationKey,
+  disconnectMachineTranslationKey,
+} from "@/lib/providers/credentials/organization-machine-translation-keys";
+import {
   deleteOrganizationProviderCredential,
   listOrganizationProviderCredentialSummaries,
   revealOrganizationProviderCredential,
@@ -30,9 +33,11 @@ import {
 } from "@/lib/providers/credentials/organization-provider-credentials";
 
 import {
+  deleteEngineKeyQuerySchema,
   preferenceSchema,
   deleteProviderCredentialQuerySchema,
   revealProviderCredentialBodySchema,
+  updateEngineKeyBodySchema,
   updateProviderCredentialBodySchema,
 } from "./provider-credential.schema";
 import {
@@ -45,6 +50,7 @@ import {
   isUnavailableEngine,
   machineTranslationUnavailableResponse,
   providerCredentialNotFoundResponse,
+  providerInUseResponse,
   providerValidationFailedResponse,
 } from "./provider-credential.shared";
 
@@ -83,7 +89,7 @@ export function createProviderCredentialRoutes() {
       const canManage = isProviderCredentialMutationAllowed(role);
       if (!isJobCreateAllowed(role) && !canManage && !isProviderCredentialReadAllowed(role))
         return forbiddenResponse(c);
-      const { preferences, connections } = await modelSettings(
+      const { preferences, connections, engineConnections } = await modelSettings(
         c.var.auth.organization.localOrganizationId,
       );
       return c.json(
@@ -97,6 +103,13 @@ export function createProviderCredentialRoutes() {
               provider,
               ...(canManage ? { maskedApiKeySuffix, lastValidatedAt } : {}),
             })),
+            /** Machine translation engines on the workspace's own keys. */
+            engineConnections: engineConnections.map(
+              ({ provider, maskedApiKeySuffix, lastValidatedAt }) => ({
+                provider,
+                ...(canManage ? { maskedApiKeySuffix, lastValidatedAt } : {}),
+              }),
+            ),
           },
         },
         200,
@@ -121,6 +134,44 @@ export function createProviderCredentialRoutes() {
         );
         if (!preferences) return providerCredentialNotFoundResponse(c);
         return c.json({ preferences }, 200);
+      },
+    )
+    .put(
+      "/engines",
+      validator("json", (value, c) => {
+        const parsed = updateEngineKeyBodySchema.safeParse(value);
+        return parsed.success ? parsed.data : invalidProviderCredentialPayloadResponse(c);
+      }),
+      async (c) => {
+        if (!isProviderCredentialMutationAllowed(c.var.auth.membership.role))
+          return forbiddenResponse(c);
+        const connected = await connectMachineTranslationKey({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          userId: c.var.auth.user.localUserId,
+          ...c.req.valid("json"),
+        });
+        if (!connected.ok) return providerValidationFailedResponse(c, connected.error.code);
+        return c.body(null, 204);
+      },
+    )
+    .delete(
+      "/engines",
+      validator("query", (value, c) => {
+        const parsed = deleteEngineKeyQuerySchema.safeParse(value);
+        return parsed.success ? parsed.data : invalidProviderCredentialPayloadResponse(c);
+      }),
+      async (c) => {
+        if (!isProviderCredentialMutationAllowed(c.var.auth.membership.role))
+          return forbiddenResponse(c);
+        const disconnected = await disconnectMachineTranslationKey({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          userId: c.var.auth.user.localUserId,
+          provider: c.req.valid("query").provider,
+        });
+        if (disconnected.ok) return c.body(null, 204);
+        return disconnected.error.code === "provider_in_use"
+          ? providerInUseResponse(c)
+          : providerCredentialNotFoundResponse(c);
       },
     )
     .get("/", async (c) => {
@@ -222,11 +273,7 @@ export function createProviderCredentialRoutes() {
         return c.body(null, 204);
       } catch (error) {
         if (error instanceof Error && error.message === "provider_in_use")
-          return badRequestResponse(
-            c,
-            "provider_in_use",
-            "Change model defaults before disconnecting this provider.",
-          );
+          return providerInUseResponse(c);
         if (error instanceof Error && error.message === "forbidden") {
           return forbiddenResponse(c);
         }
