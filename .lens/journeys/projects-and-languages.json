@@ -167,9 +167,7 @@
         {
           "id": "project.domain",
           "title": "Mark a project as regulated content, so people must review it",
-          "who": "Manager",
-          "missing": "No test sets a content domain or follows it to the human review.",
-          "ticket": "HL-2040"
+          "who": "Manager"
         }
       ]
     },

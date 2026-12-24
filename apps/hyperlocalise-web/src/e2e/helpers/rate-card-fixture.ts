@@ -101,12 +101,12 @@ export async function openTaskReport(page: Page, project: NativeProjectFixture, 
     .click();
 }
 
-/** Prices a post-edit or proofread task with a rate card, on the task's Report tab. */
+/** Prices a post-edit or proofread task on its Report tab: with a rate card, or for a fixed fee. */
 export async function priceTask(
   page: Page,
   project: NativeProjectFixture,
   taskId: string,
-  cardName: string,
+  pricing: { cardName: string } | { fixedFee: string },
 ) {
   await openTaskReport(page, project, taskId);
   const dialog = await openDialog(
@@ -117,11 +117,18 @@ export async function priceTask(
     }),
     uiText(taskReportMessages.pricingTitle, { step: REVIEW() }),
   );
-  await chooseOption(
-    page,
-    dialog.getByRole("combobox", { name: uiText(taskReportMessages.rateCardField), exact: true }),
-    cardName,
-  );
+  if ("cardName" in pricing) {
+    const field = uiText(taskReportMessages.rateCardField);
+    await chooseOption(
+      page,
+      dialog.getByRole("combobox", { name: field, exact: true }),
+      pricing.cardName,
+    );
+  } else {
+    await dialog
+      .getByLabel(uiText(taskReportMessages.feeField), { exact: true })
+      .fill(pricing.fixedFee);
+  }
   await dialog
     .getByRole("button", { name: uiText(taskReportMessages.savePricing), exact: true })
     .click();

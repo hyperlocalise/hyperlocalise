@@ -156,6 +156,37 @@ export async function requestAs(
 }
 
 /**
+ * Saves a translation as this person, as the editor does, and returns the status and error of the
+ * answer. The project has one string with this key. With `approve`, the save also approves it.
+ */
+export async function saveTranslationAs(
+  person: Pick<Teammate, "identity">,
+  { projectId }: Pick<NativeProjectFixture, "projectId">,
+  change: { key: string; targetLocale: string; text: string; approve?: boolean },
+) {
+  const keys = schema.projectTranslationKeys;
+  const files = schema.repositorySourceFiles;
+  const [string] = await db
+    .select({ id: keys.id, sourcePath: files.sourcePath })
+    .from(keys)
+    .innerJoin(files, eq(files.id, keys.repositorySourceFileId))
+    .where(and(eq(keys.projectId, projectId), eq(keys.key, change.key)));
+  const { status, body } = await requestAs(
+    person,
+    "POST",
+    `/projects/${projectId}/files/detail/cat/translations`,
+    {
+      sourcePath: string!.sourcePath,
+      externalStringId: string!.id,
+      targetLocale: change.targetLocale,
+      text: change.text,
+      approve: change.approve ?? false,
+    },
+  );
+  return { status, error: body.error };
+}
+
+/**
  * Runs the scheduled job that opens waiting tasks and tells people about job changes, until every
  * change of these tasks has been handled. One run may leave some for the next.
  */
