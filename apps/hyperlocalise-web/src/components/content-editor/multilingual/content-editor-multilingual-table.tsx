@@ -64,10 +64,10 @@ import {
   cellStatusLabel,
   matchesHighlight,
   pluralFieldTakesTab,
-  STATUS_BAR_CLASS_NAME,
   type CellHighlight,
   type CellStatus,
 } from "./content-editor-multilingual-cell-status";
+import { ContentEditorMultilingualStatusIcon } from "./content-editor-multilingual-status-icon";
 import {
   ContentEditorMultilingualKeyPluralCell,
   withOtherLocalePluralForms,
@@ -406,7 +406,6 @@ const TranslationCell = observer(function TranslationCell({
     dirty: draft?.dirty,
     error: draft?.error,
   });
-  const statusBarClassName = STATUS_BAR_CLASS_NAME[status];
   const dimmed = !matchesHighlight(highlight, status, false);
   return (
     <button
@@ -415,7 +414,7 @@ const TranslationCell = observer(function TranslationCell({
       disabled={!editable && !openTranslation}
       data-status={status}
       className={cn(
-        "relative row-span-full grid w-full grid-cols-[minmax(0,1fr)_auto] grid-rows-subgrid gap-x-2 ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "relative row-span-full grid w-full grid-cols-[1rem_minmax(0,1fr)_auto] grid-rows-subgrid gap-x-2 ps-2 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         !text && "text-muted-foreground",
         dimmed && "opacity-35",
       )}
@@ -431,12 +430,10 @@ const TranslationCell = observer(function TranslationCell({
         onActivate();
       }}
     >
-      {statusBarClassName ? (
-        <span
-          aria-hidden
-          className={cn("absolute inset-y-2.5 start-1.5 w-[3px] rounded-full", statusBarClassName)}
-        />
-      ) : null}
+      <ContentEditorMultilingualStatusIcon
+        status={status}
+        className="col-start-1 row-start-2 mt-0.5"
+      />
       {text ? (
         <Tooltip whenTruncated>
           <TooltipTrigger
@@ -444,7 +441,7 @@ const TranslationCell = observer(function TranslationCell({
               <span
                 dir="auto"
                 className={cn(
-                  "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
+                  "col-start-2 row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
                   lines === 2 ? "line-clamp-2" : "line-clamp-1",
                 )}
               />
@@ -455,7 +452,7 @@ const TranslationCell = observer(function TranslationCell({
           <TooltipContent>{text}</TooltipContent>
         </Tooltip>
       ) : (
-        <span className="row-start-2 min-w-0">
+        <span className="col-start-2 row-start-2 min-w-0">
           <Box
             tagName="span"
             display="inline-flex"
@@ -472,13 +469,15 @@ const TranslationCell = observer(function TranslationCell({
         </span>
       )}
       {draft?.saving ? (
-        <span className="row-start-2" role="status">
+        <span className="col-start-3 row-start-2" role="status">
           {intl.formatMessage(messages.saving)}
         </span>
       ) : null}
       {draft?.error ? (
         <Tooltip>
-          <TooltipTrigger render={<span role="alert" className="row-start-2 text-destructive" />}>
+          <TooltipTrigger
+            render={<span role="alert" className="col-start-3 row-start-2 text-destructive" />}
+          >
             {intl.formatMessage(messages.retry)}
           </TooltipTrigger>
           <TooltipContent>{draft.error}</TooltipContent>
@@ -622,10 +621,7 @@ function MultilingualHelpPopover() {
         <Grid tagName="ul" columns={2} spacingX="2u" spacingY="0.75u" textSize="small">
           {LEGEND_STATUSES.map((item) => (
             <Row tagName="li" key={item.status} spacing="1u" alignY="center" width="auto">
-              <span
-                aria-hidden
-                className={cn("h-3.5 w-[3px] rounded-full", STATUS_BAR_CLASS_NAME[item.status])}
-              />
+              <ContentEditorMultilingualStatusIcon status={item.status} />
               {intl.formatMessage(item.message)}
             </Row>
           ))}

@@ -897,8 +897,8 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.queryByRole("button", { name: /^Fix$/i })).not.toBeInTheDocument();
   });
 
-  it("shows an error before warnings, and a count for additional QA issues", async () => {
-    const { workspace } = renderRow({
+  it("shows every QA issue, errors before warnings", () => {
+    renderRow({
       formatChecks: [
         {
           id: "spelling",
@@ -925,13 +925,12 @@ describe("ContentEditorSideBySideRow", () => {
       ],
     });
 
-    expect(screen.getByText("Length")).toBeInTheDocument();
-    expect(screen.queryByText("Spelling")).not.toBeInTheDocument();
-    await userEvent.setup().click(screen.getByRole("button", { name: /\+2 more/i }));
-    expect(workspace.ui.qaDetailsRevealNonce).toBe(1);
+    expect(screen.getByTestId("content-editor-inline-qa").textContent).toMatch(
+      /Too long.*Spelling.*Ambiguous noun: review/,
+    );
   });
 
-  it("shows a QA count on collapsed rows without the issue text", () => {
+  it("shows the issue text on collapsed rows", () => {
     renderRow({
       isFocused: false,
       isHovered: false,
@@ -947,9 +946,7 @@ describe("ContentEditorSideBySideRow", () => {
     });
 
     const status = screen.getByRole("button", { name: /Format & QA failed/i });
-    expect(status).toHaveAttribute("data-status", "fail");
-    expect(status).toHaveTextContent("1");
-    expect(screen.queryByText("Terminology consistency")).not.toBeInTheDocument();
+    expect(status).toHaveTextContent("Ambiguous noun: review");
   });
 
   it("shows a clear QA mark on collapsed rows when every check passed", () => {
@@ -969,7 +966,7 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.getByRole("button", { name: /No QA issues/i })).toBeInTheDocument();
   });
 
-  it("keeps hovered rows compact and does not reveal QA details", () => {
+  it("does not open the QA box on hovered rows", () => {
     renderRow({
       isFocused: false,
       isHovered: true,
@@ -984,8 +981,8 @@ describe("ContentEditorSideBySideRow", () => {
       ],
     });
 
-    expect(screen.getByRole("button", { name: /Format & QA warning/i })).toHaveTextContent("1");
-    expect(screen.queryByText("Terminology consistency")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Format & QA warning/i })).toBeInTheDocument();
+    expect(screen.queryByTestId("content-editor-inline-qa")).not.toBeInTheDocument();
   });
 
   it("prefers the loading status over a stale format check result on collapsed rows", () => {

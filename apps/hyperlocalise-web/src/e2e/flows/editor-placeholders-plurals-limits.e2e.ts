@@ -158,7 +158,7 @@ function qaBadge(row: Locator, message: MessageDescriptor) {
   const names = Array.from({ length: MAX_ROW_FINDINGS }, (_, index) =>
     escapeRegExp(uiText(message, { count: index + 1 })),
   );
-  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})$`) });
+  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})(?:\\s|$)`) });
 }
 
 function escapeRegExp(text: string) {

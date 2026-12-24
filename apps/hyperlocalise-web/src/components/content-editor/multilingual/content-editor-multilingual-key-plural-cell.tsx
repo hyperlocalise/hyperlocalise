@@ -36,10 +36,10 @@ import {
   cellStatusLabel,
   matchesHighlight,
   pluralFieldTakesTab,
-  STATUS_BAR_CLASS_NAME,
   type CellHighlight,
   type CellStatus,
 } from "./content-editor-multilingual-cell-status";
+import { ContentEditorMultilingualStatusIcon } from "./content-editor-multilingual-status-icon";
 import type { MultilingualDrafts } from "./store/content-editor-multilingual-drafts-store";
 import { saveMultilingualDraft } from "./store/save-multilingual-draft";
 import type {
@@ -327,7 +327,6 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     );
     const status =
       STATUS_ORDER.find((candidate) => statuses.includes(candidate)) ?? ("missing" as const);
-    const statusBarClassName = STATUS_BAR_CLASS_NAME[status];
     const dimmed = !matchesHighlight(highlight, status, false);
     return (
       <button
@@ -336,7 +335,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
         disabled={!editable && !openTranslation}
         data-status={status}
         className={cn(
-          "relative row-span-full w-full ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "relative row-span-full w-full ps-8 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           dimmed && "opacity-35",
         )}
         aria-label={label}
@@ -350,15 +349,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
           onActivate();
         }}
       >
-        {statusBarClassName ? (
-          <span
-            aria-hidden
-            className={cn(
-              "absolute inset-y-2.5 start-1.5 w-[3px] rounded-full",
-              statusBarClassName,
-            )}
-          />
-        ) : null}
+        <ContentEditorMultilingualStatusIcon status={status} className="absolute start-2 top-2.5" />
         <Box tagName="ul" display="flex" flexDirection="column" spacing="0.25u" paddingY="1u">
           {forms.map((form, index) => {
             const text = textOf(index);

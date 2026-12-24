@@ -142,6 +142,7 @@ import { ContentEditorPresenceMarker } from "@/components/content-editor/presenc
 import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import {
   ContentEditorSideBySideInlineQa,
+  ContentEditorSideBySideQaLines,
   ContentEditorSideBySideQaChecking,
 } from "./content-editor-side-by-side-inline-qa";
 import {
@@ -595,8 +596,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     copyClearButtons && !isCompact ? (
       <div
         className={cn(
-          "flex shrink-0 items-center transition-opacity",
-          !isFocused && "opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100",
+          "flex shrink-0 items-center",
+          // Over the end of the line while the row is closed, so they take no room from the key.
+          isFocused
+            ? "ms-auto"
+            : "absolute inset-y-0 end-1 bg-background opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100",
         )}
       >
         {copyClearButtons}
@@ -615,7 +619,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       sourcePath={segment.sourcePath}
       inline
       // Tags arrive with comments; they share the line and give way to the key.
-      className="min-w-1/2 flex-1"
+      className="min-w-1/2"
     />
   );
   const sourceTags =
@@ -623,7 +627,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       <ContentEditorSegmentTags
         tags={segmentTags}
         // A cell too narrow for a readable chip drops them; the type and counts are in the side panels.
-        className="hidden min-w-0 flex-nowrap overflow-hidden @[16rem]/source-footer:flex"
+        className="hidden min-w-0 shrink-[1000] flex-nowrap overflow-hidden @[16rem]/source-footer:flex"
         size="sm"
       />
     ) : null;
@@ -896,18 +900,25 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   );
   const showCompactEditActions =
     isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget;
+  const openQa = () => {
+    onFocus();
+    workspace?.ui.openDetailsTab("qa");
+  };
+  // Under the translation, level with the key line of the source card, so that the result of a
+  // check changes neither the width of the text nor, for one issue, the height of the row.
+  const showQaBelow = showCollapsedQaStatus && !isCompact;
   const collapsedQaStatus = (
     // Compact centres the 24px mark on the first text line, like the row's other marks.
     <div
-      className={cn("shrink-0", isCompact ? "flex h-(--editor-line-height) items-center" : "pt-2")}
+      className={cn(
+        "shrink-0",
+        isCompact ? "flex h-(--editor-line-height) items-center" : "px-1 pt-0.5",
+      )}
     >
       <ContentEditorSideBySideQaStatus
         formatChecks={formatChecks}
         isLoading={isFormatChecksLoading}
-        onActivate={() => {
-          onFocus();
-          workspace?.ui.openDetailsTab("qa");
-        }}
+        onActivate={openQa}
       />
     </div>
   );
@@ -1140,7 +1151,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )}
                 </Text>
               </Box>
-              <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer")}>
+              <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer relative")}>
                 {sourceMeta}
                 {sourceTags}
                 {occurrenceBadge}
@@ -1552,9 +1563,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 )}
               </button>
             )}
+            {!showQaBelow ? null : !isFormatChecksLoading && qaIssues.length > 0 ? (
+              <ContentEditorSideBySideQaLines formatChecks={formatChecks} onActivate={openQa} />
+            ) : (
+              collapsedQaStatus
+            )}
           </Column>
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
-          {showCollapsedQaStatus && !pluralFooterActions ? collapsedQaStatus : null}
+          {showCollapsedQaStatus && !pluralFooterActions && !showQaBelow ? collapsedQaStatus : null}
         </Row>
         {rowToolbar}
         {isDirty ? (
