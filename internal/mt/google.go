@@ -206,6 +206,14 @@ func truncateGoogleErrorBody(body []byte, max int) string {
 	return trimmed[:max] + "..."
 }
 
+// googleVariantCodes are Google's codes for one region or script of a language. Its plain code is
+// the usual variant: pt is Brazilian and fr is the French of France. See
+// https://cloud.google.com/translate/docs/languages.
+var googleVariantCodes = map[string]bool{
+	"pt-PT": true, "fr-CA": true,
+	"pa-Arab": true, "ms-Arab": true, "mni-Mtei": true,
+}
+
 // googleLanguageCode maps BCP 47 locales to Google v2 language codes.
 // Chinese uses the resolved script so regional variants map correctly.
 func googleLanguageCode(locale string) string {
@@ -220,6 +228,19 @@ func googleLanguageCode(locale string) string {
 			return "zh-TW"
 		}
 		return "zh-CN"
+	}
+	if script, conf := tag.Script(); conf == language.Exact {
+		if candidate := base.String() + "-" + script.String(); googleVariantCodes[candidate] {
+			return candidate
+		}
+	}
+	if region, conf := tag.Region(); conf == language.Exact {
+		if candidate := base.String() + "-" + region.String(); googleVariantCodes[candidate] {
+			return candidate
+		}
+	}
+	if base.String() == "nb" {
+		return "no" // Google lists Norwegian without naming Bokmål.
 	}
 	return base.String()
 }

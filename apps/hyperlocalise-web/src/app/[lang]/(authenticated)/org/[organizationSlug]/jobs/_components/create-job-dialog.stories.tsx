@@ -89,6 +89,7 @@ export const LaraSelected: Story = {
             models: {
               canManage: false,
               connections: [],
+              engineConnections: [],
               preferences: initialPreferences(),
               machineTranslationEngines: managedMachineTranslationEngines,
             },

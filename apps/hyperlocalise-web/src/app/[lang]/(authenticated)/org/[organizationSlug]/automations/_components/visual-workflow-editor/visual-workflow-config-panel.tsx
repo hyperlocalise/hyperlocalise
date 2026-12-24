@@ -167,7 +167,6 @@ import {
   choiceProviderLabel,
   isMachineTranslationChoice,
   type MachineTranslationChoice,
-  type MachineTranslationProvider,
   type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
 import {
@@ -3691,6 +3690,7 @@ export function VisualWorkflowConfigPanel({
             modelKeys={resources.modelKeys}
             defaultModelKey={resources.defaultModelKey}
             engines={resources.machineTranslationEngines}
+            enginesKnown={resources.machineTranslationEnginesKnown}
             defaultChoice={resources.defaultTranslationChoice}
             known={resources.modelKeysKnown}
             onChange={(model) => {
@@ -6527,14 +6527,15 @@ function translationModelValue(model: VisualTranslationModel) {
 
 /**
  * Which model AI translate runs with: the workspace default, or a model of a provider the workspace
- * has a key for. A chosen model whose key was removed stays shown, with what to do about it, and so
- * does a machine translation engine, which needs no key.
+ * has a key for, or a machine translation engine. A chosen model whose key was removed stays shown,
+ * with what to do about it.
  */
 function TranslationModelField({
   value,
   modelKeys,
   defaultModelKey,
   engines,
+  enginesKnown,
   defaultChoice,
   known,
   onChange,
@@ -6543,7 +6544,9 @@ function TranslationModelField({
   modelKeys: readonly VisualWorkflowModelKeyOption[];
   defaultModelKey: VisualWorkflowModelKeyOption | null;
   /** The machine translation engines the workspace can choose. */
-  engines: readonly { provider: MachineTranslationProvider; id: MachineTranslationChoice["id"] }[];
+  engines: readonly MachineTranslationChoice[];
+  /** False while the engines are loading or unknown. */
+  enginesKnown: boolean;
   /** The workspace's translation default; null when unknown. */
   defaultChoice: ModelChoice | null;
   /** False while loading, or when this person cannot see the workspace's keys. */
@@ -6561,7 +6564,7 @@ function TranslationModelField({
           provider: choiceProviderLabel(model.provider),
         });
   const choosableModels: VisualTranslationModel[] = [
-    ...engines.map((engine) => ({ ...engine, source: "managed" as const })),
+    ...engines,
     ...modelKeys.flatMap((key) =>
       (llmProviderContentEditoralog[key.provider]?.models ?? []).map((id) => ({
         provider: key.provider,
@@ -6575,9 +6578,11 @@ function TranslationModelField({
   const engine = current && isMachineTranslationChoice(current) ? current : null;
   const keyMissing =
     value !== undefined &&
-    !isMachineTranslationChoice(value) &&
-    known &&
-    !modelKeys.some((key) => key.provider === value.provider);
+    (isMachineTranslationChoice(value)
+      ? value.source === "byok" &&
+        enginesKnown &&
+        !engines.some((item) => item.provider === value.provider)
+      : known && !modelKeys.some((key) => key.provider === value.provider));
   const items = [
     {
       value: WORKSPACE_DEFAULT_MODEL_VALUE,
@@ -6616,7 +6621,7 @@ function TranslationModelField({
           keyMissing
             ? undefined
             : engine
-              ? engineNote(intl.formatMessage, [engine.id])
+              ? engineNote(intl.formatMessage, [engine])
               : intl.formatMessage(
                   !known || modelKeys.length > 0
                     ? messages.translationModelHint

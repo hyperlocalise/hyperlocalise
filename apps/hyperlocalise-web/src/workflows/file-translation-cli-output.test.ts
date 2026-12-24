@@ -49,6 +49,13 @@ describe("rejectedKeyProvider", () => {
     expect(rejectedKeyProvider(failure("gemini", reason))).toBe("gemini");
   });
 
+  it.each(["deepl", "google_translate"])("names the machine translation engine %s", (provider) => {
+    const output = (code: string) =>
+      `mt batch translation failed for profile "${provider}" (en-US -> fr-FR): ${code}: refused`;
+    expect(rejectedKeyProvider(output("mt_auth_failed"))).toBe(provider);
+    expect(rejectedKeyProvider(output("mt_rate_limited"))).toBeNull();
+  });
+
   it("is null for the managed gateway and for other failures", () => {
     expect(rejectedKeyProvider(failure("ai_gateway", "401 Unauthorized"))).toBeNull();
     expect(rejectedKeyProvider(failure("openai", "429 Too Many Requests"))).toBeNull();

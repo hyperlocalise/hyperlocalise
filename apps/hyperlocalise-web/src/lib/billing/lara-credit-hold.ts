@@ -126,7 +126,7 @@ async function laraEngineFor(
     organizationId,
     model ? { choice: withModelSource(model) } : undefined,
   );
-  return "engineId" in loaded ? loaded.engineId : null;
+  return "engine" in loaded && loaded.engine.provider === "lara" ? loaded.engine.id : null;
 }
 
 /** Keeps the SDK's own API version, the one its lock fields are written for. */

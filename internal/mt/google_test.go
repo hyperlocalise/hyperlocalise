@@ -271,6 +271,12 @@ func TestGoogleLanguageCode(t *testing.T) {
 	}{
 		{"en", "en"},
 		{"pt-BR", "pt"},
+		{"pt-PT", "pt-PT"},
+		{"fr-CA", "fr-CA"},
+		{"fr-FR", "fr"},
+		{"nb-NO", "no"},
+		{"pa-Arab-PK", "pa-Arab"},
+		{"pa-IN", "pa"},
 		{"en-GB", "en"},
 		{"zh", "zh-CN"},
 		{"zh-CN", "zh-CN"},

@@ -55,6 +55,7 @@ vi.mock("@/lib/api-client-instance", () => ({
                   models: {
                     canManage: false,
                     connections: [],
+                    engineConnections: [],
                     preferences: initialPreferences(),
                     machineTranslationEngines: [
                       { provider: "lara", id: "lara" },

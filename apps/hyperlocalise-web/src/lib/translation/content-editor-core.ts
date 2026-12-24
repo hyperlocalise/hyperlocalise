@@ -66,7 +66,7 @@ import {
   ContentEditorRecommendationEngine,
   loadContentEditorSuggestionModel,
 } from "@/lib/translation/generation";
-import { recommendWithLara } from "@/lib/translation/lara-content-editor-recommendation";
+import { recommendWithMachineTranslation } from "@/lib/translation/machine-translation-content-editor-recommendation";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { extractAiSdkTokenUsage, trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
@@ -536,23 +536,29 @@ export async function generateContentEditorAiRecommendation(
     deferBilling?: (task: () => Promise<unknown>) => void;
   },
 ): Promise<Result<ContentEditorAiRecommendationResult, ContentEditorAiRecommendationError>> {
-  // The suggestion uses the workspace's translation model, so its source decides the credit check.
+  const modelResult = await loadContentEditorSuggestionModel(input.projectId, {
+    acceptsMachineTranslation: input.acceptsMachineTranslation,
+  });
+  // Who pays decides the credit check. That is not always the workspace's translation preference:
+  // a workspace on its own DeepL key still gets the managed model for what DeepL can't answer.
   const aiFeatures = await ensureAiFeaturesAllowed({
     organizationId: input.organizationId,
     capability: "translation",
+    ...(modelResult.ok
+      ? {
+          modelSource:
+            modelResult.credentialSource === "byok" ? ("byok" as const) : ("managed" as const),
+        }
+      : {}),
   });
   if (!aiFeatures.ok) {
     return err(aiFeatures.error);
   }
-
-  const modelResult = await loadContentEditorSuggestionModel(input.projectId, {
-    acceptsMachineTranslation: input.acceptsMachineTranslation,
-  });
   if (!modelResult.ok) {
     return err({ code: modelResult.code, message: modelResult.message });
   }
-  if (modelResult.engine === "lara") {
-    return recommendWithLara(input, modelResult);
+  if (modelResult.engine === "machine_translation") {
+    return recommendWithMachineTranslation(input, modelResult);
   }
 
   const hasPreloadedConcordance =

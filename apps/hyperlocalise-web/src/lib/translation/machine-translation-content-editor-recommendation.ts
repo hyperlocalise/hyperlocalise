@@ -18,6 +18,10 @@ import { db, schema } from "@/lib/database/client";
 import type { FailureCause } from "@/lib/job-events/failure-cause";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
+import {
+  choiceProviderLabel,
+  type MachineTranslationChoice,
+} from "@/lib/providers/shared/model-preferences";
 import type {
   ContentEditorAiRecommendationError,
   ContentEditorAiRecommendationInput,
@@ -25,42 +29,52 @@ import type {
   StringTranslationGenerator,
   TranslationFileSettings,
 } from "@/lib/translation/domain";
-import {
-  billLaraUsage,
-  reportingEveryLaraFailure,
-} from "@/lib/translation/lara-string-translation";
+import { billLaraUsage } from "@/lib/translation/lara-string-translation";
+import { reportingEveryEngineFailure } from "@/lib/translation/machine-translation-string-engine";
 
 const TRY_AGAIN = "Try again in a few minutes.";
 
-/** What the editor shows when Lara gave no usable suggestion. */
-const FAILURE_MESSAGES: Partial<Record<FailureCause, string>> = {
-  model_language_unsupported:
-    "Lara doesn't support this language. To get suggestions in it, choose another translation model in AI engine.",
-  answer_rejected:
-    "Lara's translation repeated the source text or was too long for this string. Translate it yourself.",
-  validation_failed:
-    "Lara's translation broke a placeholder or the formatting. Translate this string yourself.",
-  model_rate_limited: `Lara is too busy to answer. ${TRY_AGAIN}`,
-  model_timeout: `Lara took too long to answer. ${TRY_AGAIN}`,
-  model_unavailable: `Lara is unavailable. ${TRY_AGAIN}`,
-};
+/** What the editor shows when an engine gave no usable suggestion. */
+function failureMessage(engine: string, cause: FailureCause | undefined): string {
+  switch (cause) {
+    case "model_language_unsupported":
+      return `${engine} doesn't support this language. To get suggestions in it, choose another translation model in AI engine.`;
+    case "answer_rejected":
+      return `${engine}'s translation repeated the source text or was too long for this string. Translate it yourself.`;
+    case "validation_failed":
+      return `${engine}'s translation broke a placeholder or the formatting. Translate this string yourself.`;
+    case "model_rate_limited":
+      return `${engine} is too busy to answer. ${TRY_AGAIN}`;
+    case "model_timeout":
+      return `${engine} took too long to answer. ${TRY_AGAIN}`;
+    case "model_unavailable":
+      return `${engine} is unavailable. ${TRY_AGAIN}`;
+    case "provider_key_rejected":
+      return `${engine} refused this workspace's API key. Check or replace the key in AI engine.`;
+    case "provider_quota_exhausted":
+      return `This workspace's ${engine} account reached its limit. Check its plan, or choose another translation model in AI engine.`;
+    default:
+      return `${engine} couldn't translate this string. ${TRY_AGAIN}`;
+  }
+}
 
 /**
- * Suggests Lara's translation of a string: the engine its jobs run on, Lara Think included, so a
- * suggestion reads like the translations around it. Lara takes no glossary, guidelines or draft
- * and gives no reason, and an answer that breaks the string's limit or placeholders is refused.
+ * Suggests a machine translation of a string, from the engine its jobs run on, so a suggestion
+ * reads like the translations around it. An engine takes no glossary, guidelines or draft and gives
+ * no reason, and an answer that breaks the string's limit or placeholders is refused.
  */
-export async function recommendWithLara(
+export async function recommendWithMachineTranslation(
   input: ContentEditorAiRecommendationInput,
-  lara: {
+  machineTranslation: {
+    choice: MachineTranslationChoice;
     project: { name: string; translationContext: string };
     translateStringJob: StringTranslationGenerator;
   },
 ): Promise<Result<ContentEditorAiRecommendationResult, ContentEditorAiRecommendationError>> {
-  const result = await reportingEveryLaraFailure(
-    lara.translateStringJob({
-      projectName: lara.project.name,
-      projectTranslationContext: lara.project.translationContext,
+  const result = await reportingEveryEngineFailure(
+    machineTranslation.translateStringJob({
+      projectName: machineTranslation.project.name,
+      projectTranslationContext: machineTranslation.project.translationContext,
       jobInput: {
         sourceText: input.sourceText,
         sourceLocale: input.sourceLocale,
@@ -76,8 +90,7 @@ export async function recommendWithLara(
     const cause = result.failures?.[0]?.cause;
     return err({
       code: "ai_recommendation_failed",
-      message:
-        (cause && FAILURE_MESSAGES[cause]) ?? `Lara couldn't translate this string. ${TRY_AGAIN}`,
+      message: failureMessage(choiceProviderLabel(machineTranslation.choice.provider), cause),
     });
   }
 

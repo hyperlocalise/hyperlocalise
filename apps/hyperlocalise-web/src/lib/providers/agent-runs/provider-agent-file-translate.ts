@@ -59,7 +59,7 @@ import {
   type HlRunEntries,
 } from "@/lib/translation/hl-run-entries";
 import { laraRunCharacters } from "@/lib/translation/lara-file-translation";
-import { isSandboxMachineTranslation } from "@/lib/translation/sandbox-llm";
+import { isSandboxMachineTranslation, sandboxLaraEngineId } from "@/lib/translation/sandbox-llm";
 import { createLogger } from "@/lib/log";
 import { loadTranslationContextProject } from "@/lib/translation/context";
 
@@ -293,9 +293,9 @@ async function runMultiFileTranslationInSandbox(input: {
   organizationId: string;
 }): Promise<{
   tokenUsage: CliBilledTokenUsage | null;
-  /** What happened to every string, when Lara translated them. */
-  laraEntries: HlRunEntries | null;
-  /** The Lara engine that translated them. */
+  /** What happened to every string, when a machine translation engine translated them. */
+  engineEntries: HlRunEntries | null;
+  /** The Lara engine that translated them, whose characters we bill. */
   laraEngineId: LaraEngineId | null;
 }> {
   const {
@@ -375,13 +375,17 @@ async function runMultiFileTranslationInSandbox(input: {
       const causes = Object.values(result.written.failureCausesByLocale).flatMap((locale) =>
         Object.values(locale),
       );
-      if (causes.includes("model_auth_failed")) {
+      if (byok.managed && causes.includes("model_auth_failed")) {
         logger.error(
           { organizationId: input.organizationId },
           "Lara refused the managed access key",
         );
       }
-      return { tokenUsage: null, laraEntries: result.document, laraEngineId: byok.engineId };
+      return {
+        tokenUsage: null,
+        engineEntries: result.document,
+        laraEngineId: sandboxLaraEngineId(byok),
+      };
     }
   }
 
@@ -394,7 +398,7 @@ async function runMultiFileTranslationInSandbox(input: {
       await readSandboxCliTokenUsage(input.sandboxId, reportPath),
       byok,
     ),
-    laraEntries: null,
+    engineEntries: null,
     laraEngineId: null,
   };
 }
@@ -874,7 +878,7 @@ export async function translateProviderJobFiles(input: {
           })),
         );
 
-        let laraEntries: HlRunEntries | null = null;
+        let engineEntries: HlRunEntries | null = null;
         let laraEngineId: LaraEngineId | null = null;
         try {
           const batch = await runMultiFileTranslationInSandbox({
@@ -889,7 +893,7 @@ export async function translateProviderJobFiles(input: {
             prefilledByLocale,
             organizationId: input.organizationId,
           });
-          ({ laraEntries, laraEngineId } = batch);
+          ({ engineEntries, laraEngineId } = batch);
           const combined = addCliTokenUsage(tokenUsage, batch.tokenUsage);
           tokenUsage =
             combined?.modelId && combined.credentialSource
@@ -922,13 +926,13 @@ export async function translateProviderJobFiles(input: {
 
           for (let preparedIndex = 0; preparedIndex < preparedFiles.length; preparedIndex += 1) {
             const prepared = preparedFiles[preparedIndex]!;
-            const laraRun = laraEntries
-              ? hlRunWrittenEntriesOfSource(laraEntries, prepared.workFilename)
+            const engineRun = engineEntries
+              ? hlRunWrittenEntriesOfSource(engineEntries, prepared.workFilename)
               : null;
-            if (laraRun && laraEngineId) {
+            if (engineRun && laraEngineId) {
               laraCharacters = mergeLaraCharacters(
                 laraCharacters,
-                laraRunCharacters(laraEngineId, laraRun, prepared.sourceEntries ?? {}),
+                laraRunCharacters(laraEngineId, engineRun, prepared.sourceEntries ?? {}),
               );
             }
             for (const [
@@ -937,9 +941,9 @@ export async function translateProviderJobFiles(input: {
             ] of prepared.localesNeedingByLocale) {
               const tmReuse = tmReuseByFileIndex[preparedIndex]?.[targetLocale];
               // The file has the source text of these strings, which is no translation.
-              const failedByLara = laraRun?.failureCausesByLocale[targetLocale] ?? {};
+              const failedByEngine = engineRun?.failureCausesByLocale[targetLocale] ?? {};
               const failureCounts = sumFailureCounts(
-                Object.values(failedByLara).map((cause) => ({ [cause]: 1 })),
+                Object.values(failedByEngine).map((cause) => ({ [cause]: 1 })),
               );
               for (const [cause, count] of Object.entries(failureCounts)) {
                 warnings.push(
@@ -976,7 +980,7 @@ export async function translateProviderJobFiles(input: {
                 }
 
                 for (const unit of localesNeedingTranslation) {
-                  if (unit.key in failedByLara) continue;
+                  if (unit.key in failedByEngine) continue;
                   const existing = existingTranslationForLocale(unit, targetLocale);
                   const from = existing?.text ?? "";
                   const to = translatedEntries[unit.key] ?? from;

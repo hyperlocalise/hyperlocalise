@@ -59,10 +59,68 @@
           ]
         },
         {
+          "id": "translate.engine",
+          "title": "Translate with DeepL or Google Translate on the company's own key",
+          "who": "Admin",
+          "missing": "No test: the stack has no stand-in for DeepL or Google Translate.",
+          "steps": [
+            {
+              "id": "translate.engine.rejected",
+              "title": "The provider refuses the key, or its limit is reached",
+              "who": "Admin",
+              "missing": "No test: the stack has no stand-in for DeepL or Google Translate."
+            },
+            {
+              "id": "translate.engine.language",
+              "title": "A language or variant it does not have",
+              "who": "Manager",
+              "missing": "No test: the stack has no stand-in for DeepL or Google Translate."
+            }
+          ]
+        },
+        {
           "id": "translate.lara",
           "title": "Translate with Lara instead of a model",
           "who": "Manager",
           "steps": [
+            {
+              "id": "translate.lara.default",
+              "title": "As the workspace's default, for new jobs",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.lara.suggest",
+              "title": "Suggestions in the editor come from Lara too",
+              "who": "Translator"
+            },
+            {
+              "id": "translate.lara.think",
+              "title": "With Lara Think, at its own price",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "translate.lara.think.credit",
+                  "title": "The workspace has too little credit for it",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
+              "id": "translate.lara.language",
+              "title": "A language Lara does not have",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.lara.failed",
+              "title": "Lara refuses or breaks a string, and no model takes over",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.lara.elsewhere",
+              "title": "In an automation, a connected tool or an emailed file",
+              "who": "Manager",
+              "missing": "No test."
+            },
             { "id": "translate.lara.file", "title": "A whole file", "who": "Manager" },
             {
               "id": "translate.lara.refused",
