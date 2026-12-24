@@ -70,6 +70,7 @@ describe("project template form", () => {
       teamId: null,
       automaticallyGroupIdenticalStrings: false,
       sourceTextEditable: true,
+      sourceReviewRequired: true,
       approvedTranslationsOnSourceChange: "needs_review" as const,
       deliveryRequirement: "two_reviews" as const,
       pretranslation: {
@@ -98,6 +99,7 @@ describe("project template form", () => {
       translationContext: "Formal tone",
       teamId: null,
       sourceTextEditable: true,
+      sourceReviewRequired: true,
       deliveryRequirement: "two_reviews",
       pretranslation: {
         memoryThreshold: 85,

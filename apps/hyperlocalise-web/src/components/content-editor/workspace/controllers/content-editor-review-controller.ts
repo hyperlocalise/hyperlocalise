@@ -103,6 +103,7 @@ export type ContentEditorReviewWorkspace = Pick<
   | "setSegmentStatus"
   | "setSegmentsHidden"
   | "setSegmentsLocked"
+  | "setSegmentsSourceApproved"
   | "setSelectedSegmentId"
   | "setTargetText"
   | "shellState"
@@ -1154,6 +1155,31 @@ export class ContentEditorReviewController {
         return;
       }
       this.workspace.setSegmentsHidden(segmentIds, isHidden);
+      this.workspace.clearChecked();
+    } catch {
+      // The handler has told the person. The rows stay ticked, so they can try again.
+    } finally {
+      if (this.isCurrentFileScope(fileScopeGeneration)) {
+        this.workspace.bulk.end();
+      }
+    }
+  }
+
+  async bulkApproveSource() {
+    const segmentIds = [...this.workspace.queue.checkedSegmentIds];
+    const handler = this.ports.review?.onBulkApproveSource;
+    if (segmentIds.length === 0 || !handler) {
+      return;
+    }
+
+    const fileScopeGeneration = this.workspace.fileScopeGeneration;
+    this.workspace.bulk.begin("approve_source");
+    try {
+      await handler(segmentIds, { onProgress: this.bulkProgressListener(fileScopeGeneration) });
+      if (!this.isCurrentFileScope(fileScopeGeneration)) {
+        return;
+      }
+      this.workspace.setSegmentsSourceApproved(segmentIds);
       this.workspace.clearChecked();
     } catch {
       // The handler has told the person. The rows stay ticked, so they can try again.

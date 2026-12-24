@@ -429,6 +429,7 @@ export function selectDetailsPanelProps(
     isMaxLengthSaving: inputs.isMaxLengthSaving ?? false,
     canEditTranslations: permissions.canEdit,
     isTranslationLocked: isContentEditorSegmentReadOnly(segment),
+    isSourceLocked: Boolean(segment.isLocked || segment.outsideTask),
     canLookupFreshContext: canLookupContext,
     canTriggerFindContext:
       canLookupContext &&

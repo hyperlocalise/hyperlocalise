@@ -457,9 +457,9 @@ describe("job templates", () => {
       expect(appliedResponse.status()).toBe(400);
       const appliedBody = (await appliedResponse.json()) as { error: string; message: string };
       expect(appliedBody).toMatchObject({ error: "assignee_not_found" });
-      // Submitting anyway says why in a toast.
-      await page
-        .locator("[data-sonner-toast]")
+      // Submitting anyway says why in the dialog.
+      await createDialog
+        .getByRole("alert")
         .getByText(appliedBody.message, { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
 

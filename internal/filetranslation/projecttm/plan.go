@@ -1,6 +1,7 @@
 package projecttm
 
 import (
+	"maps"
 	"regexp"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
@@ -17,6 +18,8 @@ type PlanInput struct {
 	// ProjectPrefilled is the project's saved translation by key; RetryKeys drop theirs.
 	ProjectPrefilled map[string]string
 	RetryKeys        []string
+	// WaitingKeys wait for their source text to be approved: nothing fills them, and they are held.
+	WaitingKeys []string
 }
 
 // Plan is how one language is filled before the model runs. Key lists follow the file's order.
@@ -31,7 +34,8 @@ type Plan struct {
 	ApprovedKeys []string
 	// LockKeys are approved keys also locked.
 	LockKeys []string
-	// HeldKeys, with AI fill off, are left for people: prefilled with their source, nothing saved.
+	// HeldKeys are left for people, prefilled with their source, nothing saved: what nothing filled
+	// with AI fill off, and the strings whose source text waits for review.
 	HeldKeys []string
 }
 
@@ -41,9 +45,12 @@ type Plan struct {
 // (planFilePretranslation, without the HTML copy-source cells).
 func PlanPretranslation(in PlanInput) Plan {
 	retry := stringSet(in.RetryKeys)
+	waiting := stringSet(in.WaitingKeys)
 	prefilled := make(map[string]string, len(in.MemoryPrefilled)+len(in.ProjectPrefilled))
 	for key, text := range in.MemoryPrefilled {
-		prefilled[key] = text
+		if _, waits := waiting[key]; !waits {
+			prefilled[key] = text
+		}
 	}
 	for key, text := range in.ProjectPrefilled {
 		if _, skip := retry[key]; !skip {
@@ -69,18 +76,15 @@ func PlanPretranslation(in PlanInput) Plan {
 			}
 		}
 	}
-	if !in.Policy.AIFill {
-		for _, entry := range in.Entries {
-			if _, ok := prefilled[entry.Key]; !ok {
-				plan.HeldKeys = append(plan.HeldKeys, entry.Key)
-			}
-		}
-		for _, entry := range in.Entries {
-			if _, ok := prefilled[entry.Key]; !ok {
-				prefilled[entry.Key] = entry.SourceText
-			}
+	held := map[string]string{}
+	for _, entry := range in.Entries {
+		_, waits := waiting[entry.Key]
+		if _, ok := prefilled[entry.Key]; !ok && (waits || !in.Policy.AIFill) {
+			plan.HeldKeys = append(plan.HeldKeys, entry.Key)
+			held[entry.Key] = entry.SourceText
 		}
 	}
+	maps.Copy(prefilled, held)
 	return plan
 }
 

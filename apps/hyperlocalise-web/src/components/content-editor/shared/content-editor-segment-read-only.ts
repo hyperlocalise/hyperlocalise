@@ -12,12 +12,14 @@
  */
 
 /**
- * Whether the person can only read the row's translation: it is locked, or (for a translator) no
- * open task of theirs covers it in this language. Lock and unlock controls still go by `isLocked`.
+ * Whether the person can only read the row's translation: it is locked, its source text waits for
+ * review, or (for a translator) no open task of theirs covers it in this language. Lock and unlock
+ * controls still go by `isLocked`.
  */
 export function isContentEditorSegmentReadOnly(segment: {
   isLocked?: boolean;
   outsideTask?: boolean;
+  sourceReviewPending?: boolean;
 }): boolean {
-  return Boolean(segment.isLocked || segment.outsideTask);
+  return Boolean(segment.isLocked || segment.outsideTask || segment.sourceReviewPending);
 }

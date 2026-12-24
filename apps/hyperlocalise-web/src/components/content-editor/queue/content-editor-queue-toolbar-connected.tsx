@@ -74,6 +74,7 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkUnhide,
     onBulkLock,
     onBulkUnlock,
+    onBulkApproveSource,
     onBulkCreateTask,
     onBulkEditTags,
     onDownloadFilteredView,
@@ -105,6 +106,7 @@ export const ContentEditorQueueToolbarConnected = observer(
     onBulkUnhide?: () => void;
     onBulkLock?: () => void;
     onBulkUnlock?: () => void;
+    onBulkApproveSource?: () => void;
     onBulkCreateTask?: () => void;
     onBulkEditTags?: () => void;
     onDownloadFilteredView?: (format: ContentEditorFilteredExportFormat) => void;
@@ -239,6 +241,7 @@ export const ContentEditorQueueToolbarConnected = observer(
         onBulkUnhide={onBulkUnhide}
         onBulkLock={onBulkLock}
         onBulkUnlock={onBulkUnlock}
+        onBulkApproveSource={onBulkApproveSource}
         onBulkCreateTask={onBulkCreateTask}
         onDismissNewTaskHint={showNewTaskHint ? dismissNewTaskHint : undefined}
         onBulkEditTags={onBulkEditTags}

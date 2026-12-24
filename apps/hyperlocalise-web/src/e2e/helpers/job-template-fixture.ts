@@ -34,6 +34,7 @@ import {
 } from "../fixtures/browser";
 import type { EmulatorIdentity, PersonName } from "./emulator-identity";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { propertyField } from "./property-menu";
 import { uiPattern, uiText } from "./ui-text";
 
 const PAGE_TIMEOUT_MS = 60_000;
@@ -336,9 +337,7 @@ export async function openCreateJobDialog(
 }
 
 export function templatePicker(dialog: Locator) {
-  return dialog.getByLabel(uiText(createJobHumanStepsSectionMessages.templateLabel), {
-    exact: true,
-  });
+  return propertyField(dialog, uiText(createJobHumanStepsSectionMessages.templateLabel));
 }
 
 export function submitCreateJob(dialog: Locator) {

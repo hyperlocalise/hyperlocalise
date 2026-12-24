@@ -45,6 +45,7 @@ import {
 } from "../helpers/jobs-list-fixture";
 import { chooseStatus, searchBox, waitForListQuery } from "../helpers/jobs-list-toolbar";
 import { toggleFilter } from "../helpers/filter-menu";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import { uiText } from "../helpers/ui-text";
 
 /** Time for the first jobs to arrive from go-svc after the page opens. */
@@ -206,6 +207,39 @@ describe("finding jobs on the jobs list", () => {
     await expectShownJobs(page, world.jobs);
     await expect(searchBox(page).inputValue()).resolves.toBe("");
     await waitForListQuery(page, {});
+  }, 120_000);
+
+  // @journey home.jobs.save
+  it("saves the filters as a view with an icon, and opens it as a list in a project", async () => {
+    const page = getE2ePage();
+    const waiting = jobsWhere((job) => job.status === "waiting_for_review");
+    await openWorkspaceJobs(page);
+    await chooseStatus(page, "waiting_for_review");
+    await expectShownJobs(page, waiting);
+
+    await saveViewButton(page).click();
+    const newView = viewForm(page);
+    await newView.name.fill("To review");
+    await pickViewIcon(page, { icon: "eye", color: "Sky" });
+    await newView.create.click();
+    await savedView(page, "To review", { open: true }).waitFor();
+
+    // My jobs has tabs of its own, so its views are separate.
+    await openPage(page, organizationPath(admin.organizationSlug, "/my-jobs"), "page-my-jobs");
+    await page
+      .getByRole("button", { name: uiText(viewToolbarMessages.newView), exact: true })
+      .waitFor();
+    await expect(savedView(page, "To review").count()).resolves.toBe(0);
+
+    await showProjectAs(page, world.projectB.id, "board");
+    await savedView(page, "To review").click();
+    await savedView(page, "To review", { open: true }).waitFor();
+    await activeStatus(page, "waiting_for_review").waitFor();
+    await waitForListQuery(page, { status: "waiting_for_review" });
+    await expectShownJobs(
+      page,
+      waiting.filter((job) => job.project === "b"),
+    );
   }, 120_000);
 
   // @journey home.jobs.scope

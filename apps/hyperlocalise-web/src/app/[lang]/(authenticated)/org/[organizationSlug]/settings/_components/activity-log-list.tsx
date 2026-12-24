@@ -142,6 +142,8 @@ const eventActions = {
   string_segment_hidden: messages.stringSegmentHiddenAction,
   string_segment_unhidden: messages.stringSegmentUnhiddenAction,
   string_segment_locked: messages.stringSegmentLockedAction,
+  string_segment_source_approved: messages.stringSegmentSourceApprovedAction,
+  string_segment_source_review_requested: messages.stringSegmentSourceReviewRequestedAction,
   string_segment_unlocked: messages.stringSegmentUnlockedAction,
   string_segment_commented: messages.stringSegmentCommentedAction,
   string_segment_qa_finding_ignored: messages.stringSegmentQaFindingIgnoredAction,

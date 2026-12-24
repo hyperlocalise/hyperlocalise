@@ -46,6 +46,7 @@ const TRIGGER_VARIANTS = {
   outline: "justify-between border-input bg-input/30 dark:hover:bg-input/50",
   ghost:
     "justify-start border-transparent bg-transparent px-2 hover:bg-accent focus-visible:bg-accent aria-expanded:bg-accent",
+  pill: "justify-start gap-2 rounded-full border-transparent bg-transparent px-2 hover:bg-accent focus-visible:bg-accent aria-expanded:bg-accent",
 } as const;
 
 const CONTENT_WIDTHS = {
@@ -103,7 +104,10 @@ function SelectTrigger({
    * fills the line on phones.
    */
   width?: keyof typeof TRIGGER_WIDTHS;
-  /** `ghost` reads as text until it is hovered, for a value that is edited in place. */
+  /**
+   * `ghost` reads as text until it is hovered, for a value that is edited in place. `pill` is one
+   * that stands between `PropertyPill`s.
+   */
   variant?: keyof typeof TRIGGER_VARIANTS;
   tone?: "default" | "subtle";
   textSize?: "small" | "xsmall";

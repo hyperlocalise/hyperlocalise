@@ -132,6 +132,11 @@ export type ContentEditorDetailsSectionProps = {
   isMaxLengthSaving?: boolean;
   canEditTranslations?: boolean;
   isTranslationLocked?: boolean;
+  /**
+   * The source text cannot be edited here either. A string whose source text waits for review
+   * has a locked translation only.
+   */
+  isSourceLocked?: boolean;
   onUseTmMatch?: (match: ContentEditorTranslationMemoryMatch) => void;
   /** Adds text at the end of the target, for when no target field is open to insert into. */
   onInsertCharacter?: (character: string) => void;
@@ -651,7 +656,7 @@ export function ContentEditorDetailsSourceSection(props: ContentEditorDetailsSec
         key={segmentId}
         segmentId={segmentId}
         sourceText={sourceText}
-        isLocked={Boolean(props.isTranslationLocked)}
+        isLocked={Boolean(props.isSourceLocked)}
         readOnly={props.canEditTranslations === false}
         editing={sourceTextEditing}
       />

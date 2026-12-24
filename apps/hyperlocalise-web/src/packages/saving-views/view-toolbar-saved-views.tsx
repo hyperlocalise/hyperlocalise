@@ -58,16 +58,19 @@ function toolbarEditor({ draft }: SavedViews): ViewToolbarViewEditor | null {
 /** The views at the start of a `ViewToolbar`: the list's own first, then the saved ones. */
 export const ViewToolbarSavedViews = observer(function ViewToolbarSavedViews({
   savedViews,
-  views,
-  selectedViewId,
+  views = [],
+  selectedViewId = "",
   onSelectView,
+  maxVisibleSavedViews,
 }: {
   savedViews: SavedViews;
-  /** The built-in views. */
-  views: readonly ViewToolbarViewItem[];
-  selectedViewId: string;
+  /** The built-in views, for a list that has some. */
+  views?: readonly ViewToolbarViewItem[];
+  selectedViewId?: string;
   /** `fromSaved` is true when a saved view was open, whose filters should go too. */
-  onSelectView: (viewId: string, fromSaved: boolean) => void;
+  onSelectView?: (viewId: string, fromSaved: boolean) => void;
+  /** Fewer than usual for a toolbar that needs the room for something else. */
+  maxVisibleSavedViews?: number;
 }) {
   return (
     <ViewToolbarViews
@@ -81,8 +84,9 @@ export const ViewToolbarSavedViews = observer(function ViewToolbarSavedViews({
         // While someone makes or edits a view, a built-in one is a part of it like any filter.
         const fromSaved = savedViews.hasOpenView && !savedViews.draft;
         if (fromSaved) savedViews.leave();
-        onSelectView(viewId, fromSaved);
+        onSelectView?.(viewId, fromSaved);
       }}
+      maxVisibleSavedViews={maxVisibleSavedViews}
       onNewView={savedViews.canStartView ? savedViews.startView : undefined}
       hasUnsavedState={savedViews.hasUnsavedState}
       viewEditor={toolbarEditor(savedViews)}

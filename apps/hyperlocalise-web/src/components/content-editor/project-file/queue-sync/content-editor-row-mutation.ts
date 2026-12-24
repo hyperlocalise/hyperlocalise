@@ -26,6 +26,7 @@ export type ContentEditorGroupStatus = NonNullable<ContentEditorQueueRow["groupS
 export type ContentEditorRowMutation =
   | { kind: "set_hidden"; segmentIds: readonly string[]; isHidden: boolean }
   | { kind: "set_locked"; segmentIds: readonly string[]; isLocked: boolean }
+  | { kind: "set_source_review"; segmentIds: readonly string[]; isPending: boolean }
   | { kind: "set_max_length"; segmentIds: readonly string[]; maxLength: number | null }
   | { kind: "set_design_url"; segmentIds: readonly string[]; designUrl: string | null }
   | { kind: "set_context"; segmentIds: readonly string[]; context: string | null }
@@ -73,7 +74,7 @@ function withoutKey<T extends object, K extends keyof T>(row: T, key: K): T {
   return rest as T;
 }
 
-function applyFlag<K extends "isHidden" | "isLocked">(
+function applyFlag<K extends "isHidden" | "isLocked" | "sourceReviewPending">(
   row: ContentEditorQueueRow,
   key: K,
   value: boolean,
@@ -116,6 +117,8 @@ function applyToOneRow(
       return applyFlag(row, "isHidden", mutation.isHidden);
     case "set_locked":
       return applyFlag(row, "isLocked", mutation.isLocked);
+    case "set_source_review":
+      return applyFlag(row, "sourceReviewPending", mutation.isPending);
     case "set_max_length": {
       if (mutation.maxLength == null || mutation.maxLength <= 0) {
         return withoutKey(row, "maxLength");

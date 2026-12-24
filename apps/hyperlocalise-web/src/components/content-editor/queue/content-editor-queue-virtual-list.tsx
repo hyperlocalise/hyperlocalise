@@ -14,6 +14,7 @@
  */
 import { StatusDot } from "@/components/ui/status-dot";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
+import { ContentEditorSourceReviewBadge } from "@/components/content-editor/segment/content-editor-source-review";
 import { ContentEditorPresenceRowAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -187,6 +188,7 @@ export function ContentEditorQueueVirtualList({
                           segment.isHidden ||
                           segment.isLocked ||
                           segment.outsideTask ||
+                          segment.sourceReviewPending ||
                           contentEditorRepeatCount(segment) > 0 ? (
                             <Box
                               tagName="span"
@@ -211,6 +213,9 @@ export function ContentEditorQueueVirtualList({
                                 <ContentEditorLockedStringBadge size="sm" />
                               ) : segment.outsideTask ? (
                                 <ContentEditorOutsideTaskBadge size="sm" />
+                              ) : null}
+                              {segment.sourceReviewPending ? (
+                                <ContentEditorSourceReviewBadge size="sm" />
                               ) : null}
                             </Box>
                           ) : null

@@ -41,7 +41,12 @@ const EVENT_GROUPS = {
   translation: { label: messages.eventTranslation, types: ["string_segment_translation_updated"] },
   review: {
     label: messages.eventReview,
-    types: ["string_segment_approved", "string_segment_status_changed"],
+    types: [
+      "string_segment_approved",
+      "string_segment_status_changed",
+      "string_segment_source_approved",
+      "string_segment_source_review_requested",
+    ],
   },
   comment: { label: messages.eventComment, types: ["string_segment_commented"] },
   qa: {
