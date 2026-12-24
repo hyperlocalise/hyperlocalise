@@ -179,8 +179,24 @@ describe("GlossaryFindTermsTab", () => {
     await userEvent.click(await screen.findByRole("checkbox", { name: "Select all terms" }));
     await userEvent.click(screen.getByRole("button", { name: "Add" }));
 
-    await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("Try later"));
+    const failure = await screen.findByRole("alert");
+    expect(failure.textContent).toContain("Couldn't add these terms");
+    expect(failure.textContent).toContain("Try later");
+    expect(mocks.error).not.toHaveBeenCalled();
     expect(screen.getByText("2 selected")).toBeTruthy();
+  });
+
+  it("says in its row why one term could not be ignored", async () => {
+    mocks.find.mockResolvedValue(found(["dashboard", "workspace"]));
+    mocks.ignore.mockRejectedValue(
+      new GoSvcClientError({ code: "service_unavailable", message: "Try later", status: 503 }),
+    );
+    renderTab();
+    await userEvent.click((await screen.findAllByRole("button", { name: /^Ignore/ }))[1]!);
+
+    const failure = await screen.findByRole("alert");
+    expect(failure.textContent).toContain("Couldn't ignore these terms");
+    expect(failure.closest("tr")?.textContent).toContain("workspace");
   });
 
   it("offers to undo an ignored term", async () => {

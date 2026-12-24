@@ -149,6 +149,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   const exportFailure = useFailureNotice();
   const addWordFailure = useFailureNotice();
   const wordsFailure = useFailureNotice();
+  const bulkFailure = useFailureNotice();
   const assignFailure = useFailureNotice();
   const variantsFailure = useFailureNotice();
   const deleteFailure = useFailureNotice();
@@ -384,7 +385,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   });
 
   const bulkWords = useMutation({
-    onMutate: wordsFailure.clear,
+    onMutate: bulkFailure.clear,
     mutationFn: async ({
       wordIds,
       ...input
@@ -407,7 +408,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     },
     // Also after a failure: the requests before it have changed their words.
     onSettled: invalidateDictionary,
-    onError: (error) => wordsFailure.show(intl.formatMessage(messages.bulkFailed), error),
+    onError: (error) => bulkFailure.show(intl.formatMessage(messages.bulkFailed), error),
   });
 
   async function bulkDelete(wordIds: string[]) {
@@ -909,6 +910,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   }
                 : null
             }
+            bulkFailure={bulkFailure.notice}
             hasMore={wordsQuery.hasNextPage}
             loadingMore={wordsQuery.isFetchingNextPage}
             pageSize={DICTIONARY_WORDS_PAGE_SIZE}
