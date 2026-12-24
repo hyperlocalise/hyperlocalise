@@ -63,8 +63,7 @@
             {
               "id": "assign.claim.due",
               "title": "Nobody has claimed it a day before it is due",
-              "who": "Manager",
-              "missing": "Managers should get a notice. The tests cover only the claim window, not the due date."
+              "who": "Manager"
             },
             { "id": "assign.claim.removed", "title": "Someone removed from the team can't claim it", "who": "Translator" }
           ]
@@ -104,8 +103,7 @@
             {
               "id": "ai.partly.next",
               "title": "The person after it gets those strings",
-              "who": "Translator",
-              "missing": "No test has a person's task after an AI job that finished with strings left out."
+              "who": "Translator"
             }
           ]
         },
@@ -127,8 +125,7 @@
                 {
                   "id": "ai.failed.retry.next",
                   "title": "The retry succeeds, and the next step opens",
-                  "who": "Translator",
-                  "missing": "Retry is tested on a job alone, never with a person waiting for it."
+                  "who": "Translator"
                 }
               ]
             },
@@ -141,8 +138,7 @@
         {
           "id": "ai.unstarted",
           "title": "The job never starts, so retry it or mark it failed",
-          "who": "Manager",
-          "missing": "The product allows both on a queued job. The tests retry only failed jobs, and mark only a running one as failed."
+          "who": "Manager"
         }
       ]
     },
@@ -179,8 +175,7 @@
             {
               "id": "edit.blocked.queries",
               "title": "Queries are still open, until the person confirms",
-              "who": "Translator",
-              "missing": "Mark done is refused with open_queries until the person confirms. No test does this."
+              "who": "Translator"
             }
           ]
         }
@@ -218,9 +213,7 @@
             {
               "id": "review.back.others",
               "title": "Send back when the task is open, or two people changed the string",
-              "who": "Reviewer",
-              "missing": "Only the plain case is tested: one translator, whose task is done.",
-              "ticket": "HL-2051"
+              "who": "Reviewer"
             }
           ]
         },
@@ -238,9 +231,7 @@
         {
           "id": "review.image",
           "title": "Review a translated image",
-          "who": "Reviewer",
-          "missing": "Images are translated in the tests, but nobody reviews one.",
-          "ticket": "HL-2031"
+          "who": "Reviewer"
         }
       ]
     },
@@ -275,8 +266,7 @@
             {
               "id": "manage.reopen.refused",
               "title": "Refused, because the next step is already finished",
-              "who": "Manager",
-              "missing": "The refusal later_step_finished appears in no test."
+              "who": "Manager"
             }
           ]
         },
@@ -285,14 +275,12 @@
         {
           "id": "manage.leaves",
           "title": "Someone leaves the company with an open task",
-          "who": "Manager",
-          "missing": "Tested only for an agency's freelancer. The tests of members leaving have no tasks."
+          "who": "Manager"
         },
         {
           "id": "manage.file",
           "title": "The file is moved or deleted while a task is open",
-          "who": "Manager",
-          "missing": "The tests that move and delete files have no tasks."
+          "who": "Manager"
         }
       ]
     },

@@ -50,6 +50,11 @@ export const domainRanksViewMessages = defineMessages({
     id: "M/bA5ZKYrc",
     description: "Toast after adding rank-tracking keywords",
   },
+  ranksTable: {
+    defaultMessage: "Tracked keywords",
+    id: "5lUpTjXRdm",
+    description: "Name of the table of tracked keywords and their rank, read out by screen readers",
+  },
   columnKeyword: {
     defaultMessage: "Keyword",
     id: "u0dyjBiqWo",

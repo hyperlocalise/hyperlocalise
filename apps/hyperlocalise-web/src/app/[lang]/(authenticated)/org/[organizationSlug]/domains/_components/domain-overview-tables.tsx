@@ -12,31 +12,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { GridTemplate } from "@/components/ui/layout/grid";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { DomainGridHeader, DomainGridRow } from "./domain-grid-list";
 import { DomainResearchEmpty } from "./domain-research-empty";
 import { domainOverviewViewMessages as messages } from "./domain-overview-view.messages";
 import type { DomainOverview } from "@/lib/domains/domain-overview";
-
-const KEYWORD_COLUMNS: GridTemplate = [
-  { min: "12rem", max: "1.4fr" },
-  { min: "4.5rem", max: "0.55fr" },
-  { min: "4.5rem", max: "0.55fr" },
-  { min: "4.5rem", max: "0.55fr" },
-];
-const PAGE_COLUMNS: GridTemplate = [
-  { min: "12rem", max: "1.4fr" },
-  { min: "4.5rem", max: "0.55fr" },
-  { min: "4.5rem", max: "0.55fr" },
-];
 
 export function DomainOverviewTables({ overview }: { overview: DomainOverview }) {
   const intl = useIntl();
@@ -74,69 +67,81 @@ export function DomainOverviewTables({ overview }: { overview: DomainOverview })
           }
         />
       ) : tab === "keywords" ? (
-        <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <DomainGridHeader columns={KEYWORD_COLUMNS}>
-            <Text tagName="span" size="inherit">
-              <FormattedMessage {...messages.columnKeyword} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnPosition} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnVolume} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnEstimatedTraffic} />
-            </Text>
-          </DomainGridHeader>
-          <Rows spacing="0" dividers>
+        <Table
+          frame="outline"
+          layout="fixed"
+          minWidth="medium"
+          aria-label={intl.formatMessage(messages.keywordsTab)}
+        >
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnKeyword} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnPosition} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnVolume} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnEstimatedTraffic} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {overview.topKeywords.map((row) => (
-              <DomainGridRow key={row.keyword} columns={KEYWORD_COLUMNS}>
-                <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
-                  {row.keyword}
-                </Text>
-                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+              <TableRow key={row.keyword}>
+                <TableRowHeader overflow="truncate">{row.keyword}</TableRowHeader>
+                <TableCell numeric tone="subtle">
                   {row.position ?? "—"}
-                </Text>
-                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+                </TableCell>
+                <TableCell numeric tone="subtle">
                   {intl.formatNumber(row.volume)}
-                </Text>
-                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+                </TableCell>
+                <TableCell numeric tone="subtle">
                   {intl.formatNumber(row.etv, { maximumFractionDigits: 0 })}
-                </Text>
-              </DomainGridRow>
+                </TableCell>
+              </TableRow>
             ))}
-          </Rows>
-        </Box>
+          </TableBody>
+        </Table>
       ) : (
-        <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <DomainGridHeader columns={PAGE_COLUMNS}>
-            <Text tagName="span" size="inherit">
-              <FormattedMessage {...messages.columnPage} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnKeywords} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnEstimatedTraffic} />
-            </Text>
-          </DomainGridHeader>
-          <Rows spacing="0" dividers>
+        <Table
+          frame="outline"
+          layout="fixed"
+          minWidth="medium"
+          aria-label={intl.formatMessage(messages.pagesTab)}
+        >
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnPage} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnKeywords} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnEstimatedTraffic} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {overview.topPages.map((row) => (
-              <DomainGridRow key={row.page} columns={PAGE_COLUMNS}>
-                <Text tagName="span" lineClamp={1} font="mono" size="small">
+              <TableRow key={row.page}>
+                <TableRowHeader overflow="truncate" mono weight="regular">
                   {row.page}
-                </Text>
-                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+                </TableRowHeader>
+                <TableCell numeric tone="subtle">
                   {intl.formatNumber(row.keywordCount)}
-                </Text>
-                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+                </TableCell>
+                <TableCell numeric tone="subtle">
                   {intl.formatNumber(row.etv, { maximumFractionDigits: 0 })}
-                </Text>
-              </DomainGridRow>
+                </TableCell>
+              </TableRow>
             ))}
-          </Rows>
-        </Box>
+          </TableBody>
+        </Table>
       )}
     </Box>
   );

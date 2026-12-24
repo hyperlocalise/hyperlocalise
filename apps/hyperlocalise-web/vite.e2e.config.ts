@@ -58,6 +58,8 @@ const SERIAL_FLOWS = [
   // Runs the global job-change-events job, and counts who it gives tasks to and tells.
   "src/e2e/flows/task-auto-assignment.e2e.ts",
   "src/e2e/flows/job-notifications.e2e.ts",
+  // The same two jobs, for tasks whose owner leaves, or that nobody claims before they are due.
+  "src/e2e/flows/task-changes.e2e.ts",
   // Runs the same two jobs. The reminder job also sends everyone's email digest.
   "src/e2e/flows/notification-settings.e2e.ts",
   // Runs the global translation-qa-scan job, which starts every project's daily scan.
