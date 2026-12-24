@@ -30,6 +30,7 @@ import { toQueueSegment } from "@/components/content-editor/workspace/store/cont
 import { markContentEditorFirstRunSeen } from "@/components/content-editor/workspace/store/content-editor-guidance-store.fixture";
 import {
   CONTENT_EDITOR_SEGMENT_NUMBERS_STORAGE_KEY,
+  DEFAULT_CONTENT_EDITOR_DENSITY,
   writeContentEditorDensity,
   writeContentEditorSegmentNumbers,
   type ContentEditorDensity,
@@ -171,8 +172,15 @@ const sideBySideArgs = {
   },
 } satisfies Story["args"];
 
+/** What people see until they pick a row size: Compact rows. */
 export const Default: Story = {
   args: sideBySideArgs,
+  decorators: [
+    (Story) => {
+      writeContentEditorDensity(DEFAULT_CONTENT_EDITOR_DENSITY);
+      return <Story />;
+    },
+  ],
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
@@ -195,15 +203,12 @@ export const Default: Story = {
     await expect(
       (await canvas.findAllByRole("button", { name: /Clear target/i })).length,
     ).toBeGreaterThan(0);
-    await expect(
-      (await canvas.findAllByRole("button", { name: /Generate AI suggestion/i })).length,
-    ).toBeGreaterThan(0);
     // The tools dock beside the grid: TM open, the rest in the right rail.
     await expect(await canvas.findByRole("tab", { name: /^Comments\b/ })).toBeInTheDocument();
     await expect(await canvas.findByRole("tab", { name: /^QA checks\b/ })).toBeInTheDocument();
 
     const imageKey = await canvas.findByText(segmentKeyText("assets.dashboard.hero"));
-    const imageRow = imageKey.closest(".grid.grid-cols-2");
+    const imageRow = imageKey.closest("[data-segment-row]");
     await expect(imageRow).not.toBeNull();
     await userEvent.click(
       within(imageRow as HTMLElement).getByRole("button", { name: /Click to translate/i }),
@@ -245,6 +250,10 @@ export const ComfortableDensity: Story = {
       await canvas.findByText(segmentKeyText("dashboard.reviews.pending.card")),
     ).toBeInTheDocument();
     await expect(canvasElement.querySelector('[data-slot="row-toolbar"]')).toBeNull();
+    // Compact keeps this in the row menu.
+    await expect(
+      (await canvas.findAllByRole("button", { name: /Generate AI suggestion/i })).length,
+    ).toBeGreaterThan(0);
   },
 };
 
