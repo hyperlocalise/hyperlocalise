@@ -13,9 +13,47 @@
  * Version 2.0 or later.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { announce } from "@ui-sdk/core";
 
 import { DONE_MARK_SHOWN_MS, DoneMark } from "@/components/ui/done-mark";
+
+/** Same as `--duration-exit`, `--duration-move` and `--ease-out-quint`. */
+const EXIT_MS = 120;
+const MOVE_MS = 200;
+const EASING = "cubic-bezier(0.23, 1, 0.32, 1)";
+
+/** Fades a row out, takes it away, and slides the rows below it up into the gap. */
+async function closeRow(row: Element | null | undefined, takeAway: () => void) {
+  if (!row?.animate) {
+    takeAway();
+    return;
+  }
+  const fade = row.animate(
+    { opacity: [1, 0] },
+    { duration: EXIT_MS, easing: EASING, fill: "forwards" },
+  );
+  await fade.finished.catch(() => undefined);
+
+  const below: { element: Element; top: number }[] = [];
+  for (let next = row.nextElementSibling; next; next = next.nextElementSibling) {
+    below.push({ element: next, top: next.getBoundingClientRect().top });
+  }
+  // At once, so the rows are measured in their new places before the browser paints.
+  flushSync(takeAway);
+  fade.cancel();
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const { element, top } of below) {
+    const distance = top - element.getBoundingClientRect().top;
+    if (distance > 0) {
+      element.animate(
+        { transform: [`translateY(${distance}px)`, "none"] },
+        { duration: MOVE_MS, easing: EASING },
+      );
+    }
+  }
+}
 
 /**
  * Keeps a removed row where it was for two seconds, so people see "Removed" on the row they acted
@@ -27,6 +65,7 @@ import { DONE_MARK_SHOWN_MS, DoneMark } from "@/components/ui/done-mark";
 export function useRemovedRow<T>(items: readonly T[], keyOf: (item: T) => string) {
   const [removed, setRemoved] = useState<{ item: T; index: number; label: string } | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const mark = useRef<HTMLSpanElement>(null);
 
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -46,10 +85,18 @@ export function useRemovedRow<T>(items: readonly T[], keyOf: (item: T) => string
     remove(item: T, label: string, { canUndo = false }: { canUndo?: boolean } = {}) {
       const index = rows.findIndex((row) => keyOf(row) === keyOf(item));
       window.clearTimeout(timer.current);
-      setRemoved({ item, index: index < 0 ? rows.length : index, label });
+      const next = { item, index: index < 0 ? rows.length : index, label };
+      setRemoved(next);
       announce(label);
       if (!canUndo) {
-        timer.current = window.setTimeout(() => setRemoved(null), DONE_MARK_SHOWN_MS);
+        timer.current = window.setTimeout(
+          () =>
+            void closeRow(mark.current?.closest("li, tr"), () =>
+              // Another row may have been removed while this one faded.
+              setRemoved((current) => (current === next ? null : current)),
+            ),
+          DONE_MARK_SHOWN_MS,
+        );
       }
     },
     clear() {
@@ -57,7 +104,7 @@ export function useRemovedRow<T>(items: readonly T[], keyOf: (item: T) => string
       setRemoved(null);
     },
     markAt: (key: string): ReactNode =>
-      removed && removedKey === key ? <DoneMark>{removed.label}</DoneMark> : null,
+      removed && removedKey === key ? <DoneMark elementRef={mark}>{removed.label}</DoneMark> : null,
   };
 }
 
