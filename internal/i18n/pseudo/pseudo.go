@@ -90,8 +90,12 @@ func New(options Options) *Translator {
 // without letters outside its placeholders is returned as it is. So is text whose changed form
 // would not pass the checks a translation must pass, so a pseudo file always works.
 func (t *Translator) Translate(sourcePath, source string) string {
-	transform := t.transform
-	if isMarkdown(sourcePath) {
+	extension := strings.ToLower(filepath.Ext(sourcePath))
+	transform := func(source string, brackets bool) string {
+		return t.transform(source, brackets, extension == ".pdf")
+	}
+	switch extension {
+	case ".md", ".mdx", ".markdown":
 		transform = t.transformMarkdown
 	}
 	for _, brackets := range []bool{t.options.Brackets, false} {
@@ -107,14 +111,6 @@ func (t *Translator) Translate(sourcePath, source string) string {
 		}
 	}
 	return source
-}
-
-func isMarkdown(sourcePath string) bool {
-	switch strings.ToLower(filepath.Ext(sourcePath)) {
-	case ".md", ".mdx", ".markdown":
-		return true
-	}
-	return false
 }
 
 var (
@@ -133,17 +129,18 @@ func (t *Translator) transformMarkdown(source string, brackets bool) string {
 		if source[loc[0]] != '|' || loc[0] < start {
 			continue
 		}
-		out.WriteString(t.transform(source[start:loc[0]], brackets))
+		out.WriteString(t.transform(source[start:loc[0]], brackets, false))
 		out.WriteByte('|')
 		start = loc[1]
 	}
-	out.WriteString(t.transform(source[start:], brackets))
+	out.WriteString(t.transform(source[start:], brackets, false))
 	return out.String()
 }
 
-func (t *Translator) transform(source string, brackets bool) string {
+func (t *Translator) transform(source string, brackets, pdf bool) string {
 	w := &writer{
 		options: t.options,
+		pdf:     pdf,
 		custom:  t.customSpans(source),
 		closers: closingBraces(source),
 		source:  source,
@@ -179,6 +176,7 @@ func (t *Translator) customSpans(source string) map[int]int {
 // part, or the end, is reached.
 type writer struct {
 	options Options
+	pdf     bool
 	custom  map[int]int
 	closers map[int]int
 	source  string
@@ -368,7 +366,7 @@ func (w *writer) flush() {
 	}
 	for i, r := range w.run {
 		if w.options.Accents {
-			if accented, ok := accents[r]; ok {
+			if accented, ok := accents[r]; ok && !(w.pdf && strings.ContainsRune(notInPDFFonts, accented)) {
 				r = accented
 			}
 		}
@@ -392,3 +390,7 @@ var accents = func() map[rune]rune {
 	}
 	return out
 }()
+
+// notInPDFFonts are accented letters that the fonts of the PDF writer do not have. One of them
+// would fail the whole file, so these letters stay plain in a PDF.
+const notInPDFFonts = "ƀɱǫṽẋƁƑṀǪṼẊ"

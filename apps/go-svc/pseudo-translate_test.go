@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/pseudo"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/stretchr/testify/require"
 )
 
@@ -46,4 +48,16 @@ func TestPseudoTranslate(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestPseudoTranslationCanBeWrittenToAPDF(t *testing.T) {
+	template, err := translationfileparser.FixtureSingleBlockPDF()
+	require.NoError(t, err)
+	entries, err := translationfileparser.ReadPDFEntries(template)
+	require.NoError(t, err)
+
+	text := pseudo.New(pseudo.DefaultOptions()).Translate("a.pdf", "abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+	require.Contains(t, text, "á")
+	_, _, err = translationfileparser.MarshalPDF(template, map[string]string{entries[0].Key: text})
+	require.NoError(t, err)
 }

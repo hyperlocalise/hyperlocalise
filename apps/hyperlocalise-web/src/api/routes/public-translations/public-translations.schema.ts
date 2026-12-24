@@ -12,6 +12,10 @@
  */
 import { z } from "zod";
 
+import {
+  MAX_PSEUDO_EXPANSION_PERCENT,
+  PSEUDO_LOCALE_PATTERN,
+} from "@/lib/projects/files/pseudo-translation";
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
 
 export const publicTranslationProjectParamsSchema = z.object({
@@ -47,18 +51,29 @@ export const publicTranslationBuildParamsSchema = z.object({
   buildId: z.uuid(),
 });
 
-export const createPublicTranslationBuildBodySchema = z.object({
-  /** Target locales to build; all of the project's when left out. */
-  locales: z.array(z.string().trim().min(1).max(32)).max(500).optional(),
-  /** Files to build; every file on the branch when left out. */
-  sourcePaths: z.array(z.string().trim().min(1).max(2048)).max(5_000).optional(),
-  branch: z.string().trim().max(128).optional(),
-  approvedOnly: z.boolean().optional(),
-  skipUntranslatedStrings: z.boolean().optional(),
-  skipUntranslatedFiles: z.boolean().optional(),
-  /** Where each file goes in the zip; see `resolveExportPathTemplate`. */
-  pathTemplate: z.string().trim().min(1).max(1024).optional(),
-});
+export const createPublicTranslationBuildBodySchema = z
+  .object({
+    /** Target locales to build; all of the project's when left out. */
+    locales: z.array(z.string().trim().min(1).max(32)).max(500).optional(),
+    /** Files to build; every file on the branch when left out. */
+    sourcePaths: z.array(z.string().trim().min(1).max(2048)).max(5_000).optional(),
+    branch: z.string().trim().max(128).optional(),
+    approvedOnly: z.boolean().optional(),
+    skipUntranslatedStrings: z.boolean().optional(),
+    skipUntranslatedFiles: z.boolean().optional(),
+    /** Build a pseudo-translation of the source text in one made-up locale instead. */
+    pseudo: z
+      .object({
+        locale: z.string().trim().max(32).regex(PSEUDO_LOCALE_PATTERN).optional(),
+        expansionPercent: z.number().int().min(0).max(MAX_PSEUDO_EXPANSION_PERCENT).optional(),
+        accents: z.boolean().optional(),
+        brackets: z.boolean().optional(),
+      })
+      .optional(),
+    /** Where each file goes in the zip; see `resolveExportPathTemplate`. */
+    pathTemplate: z.string().trim().min(1).max(1024).optional(),
+  })
+  .refine((body) => !(body.pseudo && body.locales?.length), { path: ["locales"] });
 
 export const publicTranslationImportParamsSchema = z.object({
   projectId: projectIdSchema,

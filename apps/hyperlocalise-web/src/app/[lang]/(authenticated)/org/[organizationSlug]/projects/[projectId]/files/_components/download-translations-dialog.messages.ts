@@ -31,8 +31,8 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description: "Empty state when there are no source files to download",
   },
   noTargetLocales: {
-    defaultMessage: "Add target locales in project settings before downloading translations.",
-    id: "v2bCyXiSqg",
+    defaultMessage: "Add target locales in project settings to download translations.",
+    id: "pnn0+z//wD",
     description: "Hint when the project has no target locales for download",
   },
   sourceFilesLabel: {
@@ -54,11 +54,6 @@ export const downloadTranslationsDialogMessages = defineMessages({
     defaultMessage: "Download",
     id: "alKFWoCQYb",
     description: "Submit button in the download translations dialog footer",
-  },
-  selectLocale: {
-    defaultMessage: "Select a target locale.",
-    id: "3f7/j1QWK0",
-    description: "Toast when download is attempted without a target locale",
   },
   selectSourceFile: {
     defaultMessage: "Select at least one source file.",
@@ -156,5 +151,41 @@ export const downloadTranslationsDialogMessages = defineMessages({
     defaultMessage: "None of the chosen files have translations to download.",
     id: "CjNqMhOk1R",
     description: "Toast when a zip build has no files because none were translated",
+  },
+  pseudo: {
+    defaultMessage: "Pseudo-translation",
+    id: "IK6wcKAqjQ",
+    description:
+      "Option in the download dialog's language list: files with made-up accented text for testing layouts",
+  },
+  pseudoDescription: {
+    defaultMessage: "Longer, accented source text, to test layouts before you translate.",
+    id: "wNFVKrCuVs",
+    description: "Explains the pseudo-translation option in the download dialog",
+  },
+  pseudoLength: {
+    defaultMessage: "Extra length",
+    id: "L/afE/CMNV",
+    description: "Label of the choice of how much longer pseudo-translated text is",
+  },
+  pseudoLengthNone: {
+    defaultMessage: "None",
+    id: "BDQpaFSpQE",
+    description: "Choice of extra length for pseudo-translated text: the text keeps its length",
+  },
+  pseudoAccents: {
+    defaultMessage: "Accented letters",
+    id: "jv+hwIGjly",
+    description: "Pseudo-translation option that replaces letters with accented ones",
+  },
+  pseudoBrackets: {
+    defaultMessage: "Brackets around each string",
+    id: "XA8UJTdixm",
+    description: "Pseudo-translation option that puts square brackets around every string",
+  },
+  pseudoZipHint: {
+    defaultMessage: "Several files download as one zip.",
+    id: "DBs4Ln0fQY",
+    description: "Hint in the download dialog when a pseudo-translation is chosen",
   },
 });

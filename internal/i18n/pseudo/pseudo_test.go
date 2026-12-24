@@ -43,6 +43,7 @@ func TestTranslate(t *testing.T) {
 		{"internal token", "a.md", "Run \x1eHLMDPH_A_0\x1f now", accentsOnly, "Ŕúñ \x1eHLMDPH_A_0\x1f ñóŵ"},
 		{"table row", "a.md", "| Name | `a|b` | 12 |", Options{Accents: true, Brackets: true}, "| [Ñáɱé] | `a|b` | 12 |"},
 		{"task list item", "a.mdx", "[x] Done [here][ref] and [^note]", Options{Accents: true, Brackets: true}, "[x] [Ðóñé [ĥéŕé][ref] áñð [^note]]"},
+		{"letters a PDF cannot have", "a.PDF", "Move box", accentsOnly, "Móvé bóx"},
 		{"less than sign", "en.json", "a < b and c", accentsOnly, "á < ƀ áñð ç"},
 		{"open brace", "en.po", "a { b", accentsOnly, "á { ƀ"},
 		{"only a placeholder", "en.json", "{name}", DefaultOptions(), "{name}"},

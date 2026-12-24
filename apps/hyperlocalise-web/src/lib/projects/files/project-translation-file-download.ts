@@ -36,6 +36,7 @@ import {
   loadProjectFileVariant,
   type ProjectFileVariantDownload,
 } from "./file-variant-download";
+import type { PseudoTranslationOptions } from "./pseudo-translation";
 import {
   htmlTranslationDownloadFailure,
   loadProjectHtmlTranslationDownload,
@@ -88,6 +89,11 @@ export type ProjectTranslationExportOptions = {
   skipUntranslatedStrings?: boolean;
   /** Answer `file_untranslated` instead of a file when no string has a translation. */
   skipUntranslatedFiles?: boolean;
+  /**
+   * Write a pseudo-translation of the source text instead of the translations. Every string has
+   * one, so the options about approved and untranslated strings do nothing.
+   */
+  pseudo?: PseudoTranslationOptions | null;
 };
 
 export type ProjectTranslationFileDownload = {
@@ -180,6 +186,7 @@ async function writeDocumentFromStrings(input: {
   targetLocale: string;
   branchName: string;
   approvedTranslationsOnly: boolean;
+  pseudo?: PseudoTranslationOptions;
   htmlExcludedElements?: readonly string[];
   htmlExcludedAttributes?: readonly string[];
 }): Promise<DocumentFromStrings | null> {
@@ -237,7 +244,7 @@ async function writeDocumentFromStrings(input: {
 /**
  * One source file in one locale, written in its own format: the same file the app's Download
  * translations, the public API and project builds return. `locale` must already be one of the
- * project's target locales.
+ * project's target locales, or the pseudo-locale with `pseudo`.
  */
 export async function loadProjectTranslationFileDownload(
   input: {
@@ -266,7 +273,9 @@ export async function loadProjectTranslationFileDownload(
   if (!sourceFile) {
     return err({ code: "source_file_not_found" });
   }
-  if (input.skipUntranslatedStrings && !canSkipUntranslatedStrings(input.sourcePath)) {
+  const pseudo = input.pseudo ?? undefined;
+  const skipUntranslatedStrings = !pseudo && input.skipUntranslatedStrings;
+  if (skipUntranslatedStrings && !canSkipUntranslatedStrings(input.sourcePath)) {
     return err({ code: "skip_untranslated_strings_unsupported" });
   }
 
@@ -290,8 +299,8 @@ export async function loadProjectTranslationFileDownload(
       headers: extra.headers ?? {},
     });
 
-  const requirement = input.preview ? "any" : await loadProjectDeliveryRequirement(scope);
-  const approvedOnly = input.approvedOnly === true || requiresApproval(requirement);
+  const requirement = input.preview || pseudo ? "any" : await loadProjectDeliveryRequirement(scope);
+  const approvedOnly = !pseudo && (input.approvedOnly === true || requiresApproval(requirement));
 
   const isWholeFile = Boolean(inferSupportedWholeFileTranslationFileFormat(input.sourcePath));
   // Read once, and only when needed: the Office and PDF writers come first.
@@ -318,11 +327,13 @@ export async function loadProjectTranslationFileDownload(
     format === "txt";
   const isOffice = Boolean(inferSupportedOfficeTranslationFileFormat(input.sourcePath));
   // With `approvedOnly`, a document is written from its approved strings, never the saved file.
-  const usesSavedFile = !(approvedOnly && (hasDocumentStringWriter || isOffice));
+  // A pseudo-translation is never a saved file.
+  const usesSavedFile = !pseudo && !(approvedOnly && (hasDocumentStringWriter || isOffice));
 
   // A saved file variant is a translation in itself; everything else needs a translated string.
   if (
     input.skipUntranslatedFiles &&
+    !pseudo &&
     !(usesSavedFile && (await loadFileVariant())) &&
     !(await hasTranslatedStrings({
       ...scope,
@@ -339,6 +350,7 @@ export async function loadProjectTranslationFileDownload(
     targetLocale: input.locale,
     branchName,
     approvedTranslationsOnly: approvedOnly,
+    pseudo,
   };
 
   const variantDownload = (variant: ProjectFileVariantDownload) =>
@@ -476,7 +488,7 @@ export async function loadProjectTranslationFileDownload(
     const sourceFormatDownload = await loadProjectSourceFormatTranslationDownload({
       ...stringOptions,
       fileStorageAdapter: input.fileStorageAdapter,
-      skipUntranslatedStrings: input.skipUntranslatedStrings,
+      skipUntranslatedStrings,
     });
     if (sourceFormatDownload?.kind === "file") {
       // A filled-in gettext template is a catalog, so it downloads as .po.
@@ -509,6 +521,7 @@ export async function loadProjectTranslationFileDownload(
     branchName,
     approvedTranslationsOnly: approvedOnly,
     includeAllSourceKeys: true,
+    pseudo,
   });
   if (result.loadedKeyCount === 0) {
     return err({ code: "translations_not_found" });

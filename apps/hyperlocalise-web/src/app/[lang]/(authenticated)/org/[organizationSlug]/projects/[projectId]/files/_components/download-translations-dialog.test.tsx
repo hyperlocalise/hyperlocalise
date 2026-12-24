@@ -209,6 +209,7 @@ describe("DownloadTranslationsDialog", () => {
       approvedOnly: false,
       skipUntranslatedStrings: false,
       skipUntranslatedFiles: true,
+      pseudo: null,
       pathTemplate: "{{target}}/{{sourcePath}}",
       progress: { total: 8, done: 8 },
       fileCount: 1,

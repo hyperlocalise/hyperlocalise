@@ -22,6 +22,8 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import type { PseudoTranslationOptions } from "@/lib/projects/files/pseudo-translation";
+
 import { storedFiles } from "./files";
 import { organizations, users } from "./organizations";
 import { projects } from "./projects";
@@ -65,6 +67,8 @@ export const projectTranslationBuilds = pgTable(
     approvedOnly: boolean("approved_only").notNull().default(false),
     skipUntranslatedStrings: boolean("skip_untranslated_strings").notNull().default(false),
     skipUntranslatedFiles: boolean("skip_untranslated_files").notNull().default(false),
+    /** Set when the build has a pseudo-translation, whose locale is the only one in `locales`. */
+    pseudo: jsonb("pseudo").$type<PseudoTranslationOptions | null>(),
     pathTemplate: text("path_template").notNull(),
     progressTotal: integer("progress_total").notNull().default(0),
     progressDone: integer("progress_done").notNull().default(0),

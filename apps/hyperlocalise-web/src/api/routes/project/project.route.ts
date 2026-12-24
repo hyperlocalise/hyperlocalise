@@ -46,6 +46,7 @@ import {
   createTranslationBuildErrorResponse,
   resolveExportBranch,
   translationBuildArchiveErrorResponse,
+  pseudoLocaleInProjectResponse,
   translationFileDownloadErrorResponse,
 } from "@/api/routes/public-translations/public-translations.shared";
 import {
@@ -58,6 +59,10 @@ import {
   getProjectTranslationBuild,
   loadProjectTranslationBuildArchive,
 } from "@/lib/projects/translation-builds/project-translation-build-service";
+import {
+  DEFAULT_PSEUDO_TRANSLATION_OPTIONS,
+  resolvePseudoLocale,
+} from "@/lib/projects/files/pseudo-translation";
 import { loadProjectTranslationFileDownload } from "@/lib/projects/files/project-translation-file-download";
 import {
   enqueueStringSegmentApprovedActivity,
@@ -300,6 +305,7 @@ import {
 import {
   resolveTranslationBuildAccess,
   scopedTranslationBuildLocales,
+  translationBuildAccessCoversSource,
 } from "./project-translation-build-access";
 import { createJobRoutes } from "./job.route";
 import { createMachineTranslationEstimateRoutes } from "./machine-translation-estimate.route";
@@ -4343,12 +4349,25 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const organizationId = c.var.auth.organization.localOrganizationId;
         // Open to the owner of an open task in the project, a vendor included
         // (`vendor-access.ts`): the task's file, in the task's languages.
-        const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
-        if (
-          !access ||
-          !taskRouteAccessCovers(access, { sourcePath: query.sourcePath, locale: query.locale })
-        ) {
-          return projectNotFoundResponse(c);
+        let locale = query.locale;
+        if (query.pseudo) {
+          const access = await resolveTranslationBuildAccess(c.var.auth, params.projectId);
+          if (!access || !translationBuildAccessCoversSource(access, [query.sourcePath])) {
+            return projectNotFoundResponse(c);
+          }
+          locale = resolvePseudoLocale(access.project) ?? undefined;
+          if (!locale) {
+            return pseudoLocaleInProjectResponse(c);
+          }
+        } else {
+          const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
+          if (
+            !access ||
+            !locale ||
+            !taskRouteAccessCovers(access, { sourcePath: query.sourcePath, locale })
+          ) {
+            return projectNotFoundResponse(c);
+          }
         }
 
         const branchName = await resolveExportBranch(params.projectId, query.branch);
@@ -4360,7 +4379,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           organizationId,
           projectId: params.projectId,
           sourcePath: query.sourcePath,
-          locale: query.locale,
+          locale,
+          pseudo: query.pseudo
+            ? {
+                expansionPercent:
+                  query.pseudoLength ?? DEFAULT_PSEUDO_TRANSLATION_OPTIONS.expansionPercent,
+                accents: query.pseudoAccents ?? DEFAULT_PSEUDO_TRANSLATION_OPTIONS.accents,
+                brackets: query.pseudoBrackets ?? DEFAULT_PSEUDO_TRANSLATION_OPTIONS.brackets,
+              }
+            : undefined,
           fileStorageAdapter: options.fileStorageAdapter,
           branchName,
           preview: query.preview,
@@ -4404,7 +4431,11 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         }
         const { project } = access;
         let locales = body.locales;
-        if (access.scoped) {
+        if (body.pseudo) {
+          if (!translationBuildAccessCoversSource(access, body.sourcePaths)) {
+            return projectNotFoundResponse(c);
+          }
+        } else if (access.scoped) {
           const scopedLocales = scopedTranslationBuildLocales(access.scoped, {
             projectTargetLocales: project.targetLocales,
             locales: body.locales,
@@ -4422,6 +4453,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const created = await createProjectTranslationBuild({
           organizationId: project.organizationId,
           projectId: project.id,
+          projectSourceLocale: project.sourceLocale,
           projectTargetLocales: project.targetLocales,
           createdByUserId: c.var.auth.user.localUserId,
           locales,
@@ -4430,6 +4462,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           approvedOnly: body.approvedOnly,
           skipUntranslatedStrings: body.skipUntranslatedStrings,
           skipUntranslatedFiles: body.skipUntranslatedFiles,
+          pseudo: body.pseudo,
           pathTemplate: body.pathTemplate,
         });
         if (isErr(created)) {

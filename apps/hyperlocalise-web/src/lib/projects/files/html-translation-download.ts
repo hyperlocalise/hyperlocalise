@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { PseudoTranslationOptions } from "@/lib/projects/files/pseudo-translation";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
   getLatestRepositorySourceFileVersion,
@@ -78,6 +79,8 @@ export async function loadProjectHtmlTranslationDownload(input: {
   approvedTranslationsOnly?: boolean;
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
+  /** Write a pseudo-translation of the source text instead of the translations. */
+  pseudo?: PseudoTranslationOptions;
   /** Keys left as the source has them, whatever their translation. */
   omitKeys?: ReadonlySet<string>;
   /** Tag names excluded by the file's HTML import settings. */
@@ -97,6 +100,7 @@ export async function loadProjectHtmlTranslationDownload(input: {
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
     branchName: input.branchName,
+    pseudo: input.pseudo,
   });
 
   const version = await getLatestRepositorySourceFileVersion({

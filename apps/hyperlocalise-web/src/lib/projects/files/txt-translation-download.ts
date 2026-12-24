@@ -14,6 +14,7 @@ import {
   getLatestRepositorySourceFileVersion,
   getStoredFileContent,
 } from "@/lib/file-storage/records";
+import type { PseudoTranslationOptions } from "@/lib/projects/files/pseudo-translation";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
@@ -56,6 +57,8 @@ export async function loadProjectTxtTranslationDownload(input: {
   approvedTranslationsOnly?: boolean;
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
+  /** Write a pseudo-translation of the source text instead of the translations. */
+  pseudo?: PseudoTranslationOptions;
 }): Promise<Result<ProjectTxtTranslationDownload | null, ProjectTxtTranslationDownloadError>> {
   const translations = await loadProjectTranslationsAsPrefilledEntries({
     organizationId: input.organizationId,
@@ -65,6 +68,7 @@ export async function loadProjectTxtTranslationDownload(input: {
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
     branchName: input.branchName,
+    pseudo: input.pseudo,
   });
   if (translations.loadedKeyCount === 0) {
     return ok(null);

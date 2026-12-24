@@ -12,6 +12,7 @@
  */
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
+import type { PseudoTranslationOptions } from "@/lib/projects/files/pseudo-translation";
 import type { ProjectTranslationBuildRecord } from "@/lib/projects/translation-builds/project-translation-build-service";
 
 /** How often the dialog checks a running build. */
@@ -26,6 +27,8 @@ export type StartTranslationBuildInput = {
   approvedOnly?: boolean;
   skipUntranslatedStrings?: boolean;
   skipUntranslatedFiles?: boolean;
+  /** Builds a pseudo-translation, without `locales`. */
+  pseudo?: PseudoTranslationOptions;
   fallbackMessage: string;
 };
 
@@ -44,6 +47,7 @@ export async function startTranslationBuild(
       approvedOnly: input.approvedOnly,
       skipUntranslatedStrings: input.skipUntranslatedStrings,
       skipUntranslatedFiles: input.skipUntranslatedFiles,
+      pseudo: input.pseudo,
     },
   });
   if (response.status !== 202) {
