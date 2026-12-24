@@ -424,11 +424,12 @@ export async function readTemplateChains(projectId: string) {
     const input = inputPayload as {
       sourceFileId: string;
       targetLocales: string[];
-      metadata: Record<string, string>;
+      metadata?: Record<string, string>;
     };
-    const chainId = input.metadata.jobChainId;
-    // The template's AI job and the job the template comes after are in no chain.
-    if (!chainId) continue;
+    const chainId = input.metadata?.jobChainId;
+    // The template's AI job and the job the template comes after are in no chain. An image's
+    // translation has no metadata at all.
+    if (!input.metadata || !chainId) continue;
     const task = {
       ...row,
       title: input.metadata.title!,
