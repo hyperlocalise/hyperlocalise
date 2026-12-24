@@ -181,7 +181,7 @@ export function TmProviderBanner({
       <Alert intent="warning" appearance="muted" announce="polite" data-testid="memory-sync-failed">
         <WarningIcon />
         <Row alignX="spaceBetween" alignY="center" spacing="2u" collapseBelow="small">
-          <Box display="grid" spacing="0.5u">
+          <Box display="flex" flexDirection="column" spacing="0.5u">
             <AlertTitle>
               <Text tagName="span" size="small" weight="medium">
                 {failure.at ? (
