@@ -17,8 +17,6 @@
 //   issue it creates is titled "Filed by <automation name>"
 // - the workflow assistant makes the changes it is given as JSON after MOCK_AI_EDIT_WORKFLOW, the
 //   operations of its tool: MOCK_AI_EDIT_WORKFLOW [{ "op": "rename_workflow", "name": "Nightly" }]
-// - an automation that looks up what strings are for in a repository is told "What it is: the string
-//   checkout.pay" for each, and nothing for a string with MOCK_AI_NO_CONTEXT in its text
 // - the public chat of an automation answers "hello" with "<automation name> replies to: hello". When
 //   the automation has knowledge files it looks "hello" up in them first, and the answer ends with
 //   the files that had something: "(from returns.md)"
@@ -29,6 +27,10 @@
 //   too low to be sent with a translation, and from 0.5 to 1 by how many of the text's words it has
 // - a quality estimate of a translation is "excellent", 97 of 100. MOCK_AI_MQM_minor in it gives 75,
 //   MOCK_AI_MQM_major 55 and MOCK_AI_MQM_critical 25, with one mistranslation on that marker
+// - the repository agent, which finds where a string is used, searches the clone for the string's text
+//   with its own tool and names every place, such as `src/cart.tsx:3`. With no place it answers "not
+//   found". A question in a query names its string in quotes. MOCK_AI_FAIL and MOCK_AI_BUSY_2 in what
+//   it is asked work as above
 // - a translated image is the source PNG with other text in it. No pixels change: the text is in a
 //   MockText chunk of the file. "Sign out" becomes "[fr-FR] Sign out", which is also what the mock
 //   reads in the image when it is asked for its text. An image without that chunk has no text. Where
@@ -593,24 +595,72 @@ function workflowEditCall(prompt, request) {
 }
 
 /**
- * What strings are for, in the format of `buildBatchFindContextRequest` in the web app. It asks in
- * the instructions, and its prompt is the same for every subagent.
+ * The agent that searches a repository for the use of strings: `buildBatchFindContextRequest` and
+ * `buildQuestionFindContextRequest` in the web app. Its request is in the system prompt.
  */
-function stringContexts(instructions) {
-  const [, batch] = instructions.split("\nFind context request (batch):\n");
-  const strings = [...(batch ?? "").matchAll(/^\[(\d+)\] (\{.*\})$/gm)];
-  const blocks = strings.map(([, id, string]) => {
-    const { key, sourceText } = JSON.parse(string);
-    return sourceText.includes("MOCK_AI_NO_CONTEXT")
-      ? `<string-context id="${id}" status="not_found">Nothing uses it.</string-context>`
-      : `<string-context id="${id}">**What it is:** the string ${key}</string-context>`;
+function repositoryAgentReply(asked, request) {
+  const error = trouble(asked, asked);
+  if (error) {
+    return error;
+  }
+  const questionLine = /^\{"comment":.*\}$/m.exec(asked)?.[0];
+  let texts;
+  if (questionLine) {
+    const { comment, queryTitle, queryDescription } = JSON.parse(questionLine);
+    const named = [comment, queryTitle, queryDescription]
+      .map((text) => /["“”]([^"“”]+)["“”]/.exec(text)?.[1])
+      .find(Boolean);
+    if (!named) {
+      return { content: stringContext(0, "Name the string in quotes.", "not_found") };
+    }
+    texts = [named];
+  } else {
+    texts = [...asked.matchAll(/^\[\d+\] (\{.*\})$/gm)].map(([, item]) => JSON.parse(item).sourceText);
+  }
+  const answers = request.messages.filter((message) => message.role === "tool");
+  if (answers.length === 0) {
+    return {
+      toolCalls: texts.map((pattern) => ({
+        name: "grep",
+        arguments: JSON.stringify({ pattern }),
+      })),
+    };
+  }
+  const blocks = texts.map((text, index) => {
+    const { success, matches = [], error: problem } = JSON.parse(textOf(answers[index]));
+    if (!success) {
+      throw new Error(`The repository agent could not search: ${problem}`);
+    }
+    if (matches.length === 0) {
+      return stringContext(index, `Searched every file for "${text}".`, "not_found");
+    }
+    const places = matches.map(({ path, line }) => `\`${path}:${line}\``).join(", ");
+    return stringContext(
+      index,
+      [
+        `**What it is:** The text "${text}".`,
+        `**Where/how it shows:** ${places}`,
+        `**Translation guidance:** Number of places that use it: ${matches.length}.`,
+      ].join("\n\n"),
+    );
   });
-  return blocks.length > 0 ? { content: blocks.join("\n") } : undefined;
+  return { content: blocks.join("\n") };
+}
+
+function stringContext(id, text, status) {
+  return `<string-context id="${id}"${status ? ` status="${status}"` : ""}>\n${text}\n</string-context>`;
 }
 
 function reply(request) {
   const prompt = textOf(request.messages.findLast((message) => message.role === "user"));
+  const system = textOf(request.messages.find((message) => message.role === "system"));
 
+  if (system.startsWith("You are the Hyperlocalise localization repository explorer.")) {
+    const start = system.search(/^Find context request \((batch|question)\):$/m);
+    return start === -1
+      ? refuse("The AI mock only plays the repository agent when it finds the use of strings")
+      : repositoryAgentReply(system.slice(start), request);
+  }
   // `hl run` in a sandbox: `buildMultiFileConfig` in src/lib/translation/sandbox.ts.
   const fileString = /^Translate from \S+ to (\S+)\.\n\n([\s\S]+)$/.exec(prompt);
   // A string job (`stringTranslationPrompt`) and an editor suggestion (`editorCatRecommendationUser`
@@ -622,14 +672,9 @@ function reply(request) {
   }
   // `composeWebChatInstructions` in the web app. Before the replies below, which go by the message:
   // a visitor may write anything.
-  const system = request.messages.find((message) => message.role === "system");
-  const chatName = /^You are (.+), a public web-chat agent\.$/m.exec(textOf(system))?.[1];
+  const chatName = /^You are (.+), a public web-chat agent\.$/m.exec(system)?.[1];
   if (chatName) {
     return publicChatReply(chatName, prompt, request);
-  }
-  const contexts = stringContexts(textOf(system));
-  if (contexts) {
-    return contexts;
   }
   if (fileString) {
     const translation = translate(fileString[1], source);

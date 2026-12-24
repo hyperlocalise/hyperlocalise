@@ -558,6 +558,58 @@ describe("reconcileSourceFileTranslationKeys", () => {
     ]);
   });
 
+  it("keeps a note that a person wrote or removed when the file is imported again", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const input = await snapshot(organization.id, project.id, [
+      { key: "edited", text: "Edited" },
+      { key: "removed", text: "Removed" },
+      { key: "untouched", text: "Untouched" },
+    ]);
+    const service = new ProjectTranslationService();
+    const importWithNotes = (note: string) =>
+      service.upsertKeysFromEntries({
+        organizationId: organization.id,
+        projectId: project.id,
+        repositorySourceFileId: input.repositorySourceFileId,
+        entries: ["edited", "removed", "untouched"].map((key) => ({
+          key,
+          text: `${key} text`,
+          context: note,
+        })),
+      });
+    await importWithNotes("First note of the file");
+    for (const [key, context] of [
+      ["edited", "Shown on the checkout button"],
+      ["removed", null],
+    ] as const) {
+      await db
+        .update(schema.projectTranslationKeys)
+        .set({ context, contextEditedAt: new Date() })
+        .where(
+          and(
+            eq(schema.projectTranslationKeys.projectId, project.id),
+            eq(schema.projectTranslationKeys.key, key),
+          ),
+        );
+    }
+
+    await importWithNotes("Second note of the file");
+
+    const keys = await db
+      .select({
+        key: schema.projectTranslationKeys.key,
+        context: schema.projectTranslationKeys.context,
+      })
+      .from(schema.projectTranslationKeys)
+      .where(eq(schema.projectTranslationKeys.projectId, project.id))
+      .orderBy(schema.projectTranslationKeys.key);
+    expect(keys).toEqual([
+      { key: "edited", context: "Shown on the checkout button" },
+      { key: "removed", context: null },
+      { key: "untouched", context: "Second note of the file" },
+    ]);
+  });
+
   it("rejects reconciles owned by a different workflow run", async () => {
     const { organization, project } = await createStoredProjectFixture();
     const version = await createSourceVersion({
