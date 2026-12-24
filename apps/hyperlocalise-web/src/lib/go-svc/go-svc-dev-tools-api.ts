@@ -41,6 +41,8 @@ export type LinearTeamOption = { id: string; key: string; name: string };
 
 export type LinearQaFindingIssues = {
   issues: Array<{ findingId: string; identifier: string; url: string }>;
+  /** Findings that had an issue before, so Linear got nothing new for them. */
+  alreadySent?: Array<{ findingId: string; identifier: string; url: string }>;
   failedCount: number;
   skippedCount: number;
 };

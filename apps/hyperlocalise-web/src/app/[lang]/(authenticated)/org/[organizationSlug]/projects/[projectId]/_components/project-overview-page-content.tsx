@@ -888,6 +888,7 @@ export function ProjectOverviewPageContent({
           projectId={projectId}
           sourcePaths={sourcePaths}
           initialSourcePath={sourcePaths[0]!}
+          sourceLocale={sourceLocale}
           targetLocales={targetLocales}
           branch={selectedBranch}
           deliveryRequirement={deliveryRequirement}

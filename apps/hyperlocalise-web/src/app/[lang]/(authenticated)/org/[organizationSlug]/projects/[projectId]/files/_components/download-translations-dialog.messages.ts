@@ -31,8 +31,8 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description: "Empty state when there are no source files to download",
   },
   noTargetLocales: {
-    defaultMessage: "Add target locales in project settings before downloading translations.",
-    id: "v2bCyXiSqg",
+    defaultMessage: "Add target locales in project settings to download translations.",
+    id: "pnn0+z//wD",
     description: "Hint when the project has no target locales for download",
   },
   sourceFilesLabel: {
@@ -54,11 +54,6 @@ export const downloadTranslationsDialogMessages = defineMessages({
     defaultMessage: "Download",
     id: "alKFWoCQYb",
     description: "Submit button in the download translations dialog footer",
-  },
-  selectLocale: {
-    defaultMessage: "Select a target locale.",
-    id: "3f7/j1QWK0",
-    description: "Toast when download is attempted without a target locale",
   },
   selectSourceFile: {
     defaultMessage: "Select at least one source file.",
@@ -156,5 +151,48 @@ export const downloadTranslationsDialogMessages = defineMessages({
     defaultMessage: "None of the chosen files have translations to download.",
     id: "CjNqMhOk1R",
     description: "Toast when a zip build has no files because none were translated",
+  },
+  pseudo: {
+    defaultMessage: "Pseudo-translation",
+    id: "IK6wcKAqjQ",
+    description:
+      "Option in the download dialog's language list: files with made-up accented text for testing layouts",
+  },
+  pseudoDescription: {
+    defaultMessage: "Changed source text, to test layouts before you translate.",
+    id: "K4bcxNxJYK",
+    description: "Explains the pseudo-translation option in the download dialog",
+  },
+  pseudoLocaleLabel: {
+    defaultMessage: "Pseudo-locale",
+    id: "kqf5hVOr/2",
+    description:
+      "Label of the choice between made-up locales such as en-XA, which change text in different ways",
+  },
+  pseudoAccents: {
+    defaultMessage: "Accented letters: {example}",
+    id: "FhgUxAFlyx",
+    description: "Describes the pseudo-locale en-XA. The example shows a changed text",
+  },
+  pseudoBrackets: {
+    defaultMessage: "Accents, repeated letters and brackets: {example}",
+    id: "UK8lUVWf+W",
+    description: "Describes the pseudo-locale en-XB. The example shows a changed text",
+  },
+  pseudoLong: {
+    defaultMessage: "Accents and much longer text, with a tall letter at both ends: {example}",
+    id: "5Pko1ME9vR",
+    description: "Describes the pseudo-locale en-XC. The example shows a changed text",
+  },
+  pseudoReadable: {
+    defaultMessage: "Like {locale}, but easier to read, also with dyslexia: {example}",
+    id: "VZ/lxNfOq4",
+    description:
+      "Describes the pseudo-locale en-XD. Locale is a code such as en-XC. The example shows a changed text",
+  },
+  pseudoZipHint: {
+    defaultMessage: "Several files download as one zip.",
+    id: "DBs4Ln0fQY",
+    description: "Hint in the download dialog when a pseudo-translation is chosen",
   },
 });

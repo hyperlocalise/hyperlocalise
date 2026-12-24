@@ -126,6 +126,8 @@ export type WorkspaceQaFinding = {
   status?: "open" | "ignored" | "resolved";
   ignoreReason?: string | null;
   issueIdentifier?: string | null;
+  /** The issue someone sent this finding to Linear as. */
+  linearIssue?: { identifier: string; url: string } | null;
   needsRecheck?: boolean;
   mqm?: QaFindingMqm;
 };
@@ -207,6 +209,8 @@ export type ProjectQaFinding = {
   status?: "open" | "ignored" | "resolved";
   ignoreReason?: string | null;
   issueIdentifier?: string | null;
+  /** The issue someone sent this finding to Linear as. */
+  linearIssue?: { identifier: string; url: string } | null;
   needsRecheck?: boolean;
   mqm?: QaFindingMqm;
 };

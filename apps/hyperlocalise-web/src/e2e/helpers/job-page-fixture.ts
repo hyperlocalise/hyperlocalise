@@ -26,7 +26,7 @@ import { openPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
 import { uploadFileInBrowser } from "./project-files";
 import { BACKGROUND_WORK } from "./public-api";
-import { uiText } from "./ui-text";
+import { uiPattern, uiText } from "./ui-text";
 
 const PAGE_TIMEOUT_MS = 60_000;
 const UI_TIMEOUT_MS = 30_000;
@@ -167,6 +167,15 @@ export async function openStaleJobPage(page: Page, project: NativeProjectFixture
 
 export function jobButton(page: Page, message: MessageDescriptor) {
   return page.getByRole("button", { name: uiText(message), exact: true });
+}
+
+/** Opens the run's timeline on an open job page, and waits until it says why a language failed. */
+export async function expectLanguageFailure(page: Page, reason: MessageDescriptor) {
+  await jobButton(page, jobActivityViewMessages.showTimeline).click({ timeout: UI_TIMEOUT_MS });
+  await page
+    .getByText(uiPattern(reason))
+    .first()
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 /** Opens "More job actions" and clicks one of its items. */

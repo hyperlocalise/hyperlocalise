@@ -81,6 +81,7 @@ type QaFinding = {
   status?: string;
   ignoreReason?: string | null;
   issueIdentifier?: string | null;
+  linearIssue?: { identifier: string; url: string } | null;
   needsRecheck?: boolean;
 };
 
@@ -153,6 +154,7 @@ function findingOf(finding: QaFinding) {
     status: finding.status ?? "open",
     ignoreReason: finding.ignoreReason ?? null,
     issueIdentifier: finding.issueIdentifier ?? null,
+    linearIssue: finding.linearIssue ?? null,
     needsRecheck: finding.needsRecheck ?? false,
   };
 }

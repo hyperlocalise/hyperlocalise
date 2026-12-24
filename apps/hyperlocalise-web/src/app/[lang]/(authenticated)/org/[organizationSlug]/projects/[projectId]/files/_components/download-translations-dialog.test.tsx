@@ -78,6 +78,7 @@ describe("DownloadTranslationsDialog", () => {
         projectId="proj_1"
         sourcePaths={["marketing/home.json", "marketing/pricing.json"]}
         initialSourcePath="marketing/home.json"
+        sourceLocale="en-US"
         targetLocales={["fr-FR", "de-DE"]}
       />,
     );
@@ -120,6 +121,7 @@ describe("DownloadTranslationsDialog", () => {
         projectId="proj_1"
         sourcePaths={["marketing/home.json"]}
         initialSourcePath="marketing/home.json"
+        sourceLocale="en-US"
         targetLocales={["fr-FR"]}
         deliveryRequirement="two_reviews"
       />,
@@ -142,6 +144,7 @@ describe("DownloadTranslationsDialog", () => {
           projectId="proj_1"
           sourcePaths={["marketing/home.json", "marketing/pricing.json"]}
           initialSourcePath="marketing/home.json"
+          sourceLocale="en-US"
           targetLocales={["fr-FR", "de-DE"]}
         />
       </IntlProvider>
@@ -180,6 +183,7 @@ describe("DownloadTranslationsDialog", () => {
         projectId="proj_1"
         sourcePaths={["marketing/home.json"]}
         initialSourcePath="marketing/home.json"
+        sourceLocale="en-US"
         targetLocales={["fr-FR", "de-DE"]}
         branch="release-2"
       />,
@@ -198,6 +202,43 @@ describe("DownloadTranslationsDialog", () => {
     );
   });
 
+  it("downloads a pseudo-translation, also in a project without languages", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: vi.fn(() => "blob:x"),
+      revokeObjectURL: vi.fn(),
+    });
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    renderDialog(
+      <DownloadTranslationsDialog
+        open
+        onOpenChange={() => undefined}
+        organizationSlug="acme"
+        projectId="proj_1"
+        sourcePaths={["home.json"]}
+        initialSourcePath="home.json"
+        sourceLocale="en-US"
+        targetLocales={[]}
+        deliveryRequirement="two_reviews"
+      />,
+    );
+
+    expect(screen.getByRole("radio", { name: "Pseudo-translation" })).toBeChecked();
+    expect(screen.queryByRole("checkbox", { name: "Approved translations only" })).toBeNull();
+    expect(screen.getByRole("radio", { name: "en-XC" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "en-XB" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/orgs/acme/projects/proj_1/files/translations/download?sourcePath=home.json&locale=en-XB&pseudo=true",
+      ),
+    );
+  });
+
   it("names the files a zip leaves out, and counts those past the fifth", async () => {
     const build = {
       id: "build_1",
@@ -209,6 +250,7 @@ describe("DownloadTranslationsDialog", () => {
       approvedOnly: false,
       skipUntranslatedStrings: false,
       skipUntranslatedFiles: true,
+      pseudo: false,
       pathTemplate: "{{target}}/{{sourcePath}}",
       progress: { total: 8, done: 8 },
       fileCount: 1,
@@ -242,6 +284,7 @@ describe("DownloadTranslationsDialog", () => {
         projectId="proj_1"
         sourcePaths={["a.json"]}
         initialSourcePath="a.json"
+        sourceLocale="en-US"
         targetLocales={["fr-FR", "de-DE"]}
       />,
     );

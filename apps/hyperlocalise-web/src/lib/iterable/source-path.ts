@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 
+import type { IterableResourceKind } from "./types";
+
 export function normalizeIterableSourcePath(value: string): string {
   return value
     .replace(/\\/g, "/")
@@ -59,6 +61,26 @@ export function buildIterableSmsSourcePath(input: { templateId: number; name: st
 export function buildIterableSnippetSourcePath(input: { name: string }): string {
   const slug = slugifyIterablePathSegment(input.name, input.name);
   return normalizeIterableSourcePath(`iterable/snippets/${slug}.html`);
+}
+
+export function buildIterableSourcePath(input: {
+  kind: IterableResourceKind;
+  id: string;
+  name: string;
+}): string {
+  const template = { templateId: Number(input.id), name: input.name };
+  switch (input.kind) {
+    case "email":
+      return buildIterableEmailSourcePath(template);
+    case "in_app":
+      return buildIterableInAppSourcePath(template);
+    case "push":
+      return buildIterablePushSourcePath(template);
+    case "sms":
+      return buildIterableSmsSourcePath(template);
+    case "snippet":
+      return buildIterableSnippetSourcePath(input);
+  }
 }
 
 export function iterableSnippetLocaleCopyName(sourceName: string, projectLocale: string): string {
