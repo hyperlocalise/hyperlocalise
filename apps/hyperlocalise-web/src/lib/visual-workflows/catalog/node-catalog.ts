@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+// The API reads this catalog too. The main entry creates a React context, which fails there.
+import type { Icon } from "@phosphor-icons/react";
 import {
   ArrowClockwiseIcon,
   BracketsCurlyIcon,
@@ -26,7 +28,6 @@ import {
   GitPullRequestIcon,
   GlobeIcon,
   HandTapIcon,
-  Icon,
   ListMagnifyingGlassIcon,
   PaperPlaneRightIcon,
   PathIcon,
@@ -41,7 +42,7 @@ import {
   UserSwitchIcon,
   UsersThreeIcon,
   WebhooksLogoIcon,
-} from "@phosphor-icons/react";
+} from "@phosphor-icons/react/ssr";
 import {
   AutomationsIcon,
   FailedIcon,
