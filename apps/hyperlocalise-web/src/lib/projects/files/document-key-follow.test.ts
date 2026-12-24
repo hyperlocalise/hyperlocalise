@@ -143,6 +143,64 @@ describe("planDocumentKeyRenames", () => {
     ]);
   });
 
+  it("follows WordPress paragraphs past an inserted block, and keeps the title and nested blocks apart", () => {
+    const renames = planDocumentKeyRenames(
+      [
+        row("t", "title", "One"),
+        row("a", "content.0.0.0", "One"),
+        row("b", "content.1.0.0", "Two"),
+        row("c", "content.2-0-1.0.0", "Three"),
+        row("d", "content.10.0.0", "Four"),
+      ],
+      [
+        { key: "title", text: "One" },
+        { key: "content.0.0.0", text: "New" },
+        { key: "content.1.0.0", text: "One" },
+        { key: "content.2.0.0", text: "Two, edited" },
+        { key: "content.3-0-1.0.0", text: "Three" },
+        { key: "content.11.0.0", text: "Four" },
+      ],
+      layoutFor("wordpress/blog-1a2b/post/42.json"),
+    );
+    expect(renames).toEqual([
+      { id: "a", from: "content.0.0.0", to: "content.1.0.0" },
+      { id: "b", from: "content.1.0.0", to: "content.2.0.0" },
+      { id: "c", from: "content.2-0-1.0.0", to: "content.3-0-1.0.0" },
+      { id: "d", from: "content.10.0.0", to: "content.11.0.0" },
+    ]);
+  });
+
+  it("follows Sanity list items, each within its own field", () => {
+    const renames = planDocumentKeyRenames(
+      [
+        row("t", "sanity.k.title", "One"),
+        row("a", "sanity.k.body.0.children.0.text", "One"),
+        row("b", "sanity.k.body.1.children.0.text", "Two"),
+        row("q", "sanity.k.faq.0.question", "Two"),
+      ],
+      [
+        { key: "sanity.k.title", text: "Changed" },
+        { key: "sanity.k.body.0.children.0.text", text: "New" },
+        { key: "sanity.k.body.1.children.0.text", text: "One" },
+        { key: "sanity.k.body.2.children.0.text", text: "Two" },
+        { key: "sanity.k.faq.0.question", text: "Two" },
+      ],
+      layoutFor("sanity-plugin/abc/production/post/one-doc.json"),
+    );
+    expect(renames).toEqual([
+      {
+        id: "a",
+        from: "sanity.k.body.0.children.0.text",
+        to: "sanity.k.body.1.children.0.text",
+      },
+      {
+        id: "b",
+        from: "sanity.k.body.1.children.0.text",
+        to: "sanity.k.body.2.children.0.text",
+      },
+    ]);
+  });
+
   it("ignores keys that are not the format's segment keys", () => {
     expect(
       planDocumentKeyRenames(

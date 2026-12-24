@@ -18,12 +18,17 @@ import JSZip from "jszip";
 
 import type { UploadFile } from "./screenshot-fixture";
 
-/** An element of the page: its node ID, the key of its string, and the text it was captured with. */
-export type PreviewNode = { id: string; key: string; text: string };
+/**
+ * An element of the page: its node ID, the key of its string, the text it was captured with, and
+ * the string's file when the capture names it.
+ */
+export type PreviewNode = { id: string; key: string; text: string; sourcePath?: string };
 
 export type PreviewBundle = {
   screenId: string;
   title: string;
+  /** What captured the page: a person's own HTML unless it says so. */
+  source?: "html" | "storybook";
   nodes: readonly PreviewNode[];
   locale?: string;
   viewport?: { width: number; height: number };
@@ -35,6 +40,7 @@ export type PreviewBundle = {
 export async function previewBundle({
   screenId,
   title,
+  source = "html",
   nodes,
   locale = "en-US",
   viewport = { width: 320, height: 480 },
@@ -43,11 +49,11 @@ export async function previewBundle({
   const manifest = {
     format: "hlpreview",
     version: 1,
-    source: { type: "html", screenId, title },
+    source: { type: source, screenId, title },
     locale,
     direction: "ltr",
     viewport,
-    nodes: nodes.map(({ id, key }) => ({ id, key })),
+    nodes: nodes.map(({ id, key, sourcePath }) => ({ id, key, sourcePath })),
   };
   const body = nodes.map(({ id, text }) => `<p data-hl-node="${id}">${text}</p>`).join("\n");
   const zip = new JSZip();

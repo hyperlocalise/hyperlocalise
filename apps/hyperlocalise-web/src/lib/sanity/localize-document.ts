@@ -58,6 +58,7 @@ import {
   buildSanityDocumentFileName,
   buildSanityDocumentSourcePath,
   isSanityStampSegmentKey,
+  SANITY_PLUGIN_SOURCE_PATH_PREFIX,
   parseSanityTranslationFile,
   propagateSanityTranslationsBySharedSource,
   segmentsToTranslationFile,
@@ -778,13 +779,24 @@ export async function collectSanityDocument(input: {
   }
 
   const organizationId = input.auth.organization.localOrganizationId;
-  const sourcePath = buildSanityDocumentSourcePath({
+  // The path holds the title the document had when it was first sent. A new title keeps the file,
+  // and with it the translations.
+  const [collectedBefore] = await listCollectedSanityDocuments({
+    organizationId,
+    projectId: project.id,
     sanityProjectId: input.sanityProjectId,
     dataset: input.dataset,
-    documentType: input.documentType,
-    documentTitle: input.documentTitle,
-    documentId: input.documentId,
+    documentIds: [input.documentId],
   });
+  const sourcePath =
+    collectedBefore?.sourcePath ??
+    buildSanityDocumentSourcePath({
+      sanityProjectId: input.sanityProjectId,
+      dataset: input.dataset,
+      documentType: input.documentType,
+      documentTitle: input.documentTitle,
+      documentId: input.documentId,
+    });
   const { fileBody, sourceHash, segmentCount } = buildSanitySourceFile(input.segments);
   const adapter = input.fileStorageAdapter;
   const filename = buildSanityDocumentFileName({
@@ -989,6 +1001,36 @@ export async function listCollectedSanityDocuments(input: {
   return uniquePageIds
     .map((documentId) => latestByPageId.get(documentId))
     .filter((page): page is StoredSanityDocument => page != null);
+}
+
+/**
+ * The file a document was last collected into, found by the document's id: a path the Studio builds
+ * from the current title names another file once the title changed.
+ */
+export async function findCollectedSanitySourcePath(input: {
+  organizationId: string;
+  projectId: string;
+  /** `sanity-plugin/<Sanity project>/<dataset>/<document type>/<file>`, as the Studio builds it. */
+  sourcePath: string;
+  documentId: unknown;
+}): Promise<string | null> {
+  const [prefix, sanityProjectId, dataset] = input.sourcePath.split("/");
+  if (
+    prefix !== SANITY_PLUGIN_SOURCE_PATH_PREFIX ||
+    !sanityProjectId ||
+    !dataset ||
+    typeof input.documentId !== "string"
+  ) {
+    return null;
+  }
+  const [collected] = await listCollectedSanityDocuments({
+    organizationId: input.organizationId,
+    projectId: input.projectId,
+    sanityProjectId,
+    dataset,
+    documentIds: [input.documentId.replace(/^drafts\./, "")],
+  });
+  return collected?.sourcePath ?? null;
 }
 
 async function listSanityDatasetJobs(input: {

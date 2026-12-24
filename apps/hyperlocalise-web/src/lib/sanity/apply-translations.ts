@@ -42,6 +42,32 @@ function childAtSegment(current: SanityFieldValue, key: string): SanityFieldValu
   return undefined;
 }
 
+/** The text the document has in its source language at a segment's field path. */
+export function readSanitySourceText(input: {
+  document: SanityDocumentRecord;
+  i18nMode: "document" | "field";
+  sourceSanityLocale: string;
+  fieldPath: string;
+}): string | null {
+  const [field, ...rest] = input.fieldPath.split(".");
+  let current: SanityFieldValue | undefined = input.document[field!];
+  if (input.i18nMode === "field") {
+    current = isSanityInternationalizedArray(current ?? null)
+      ? readSanityInternationalizedEntryValue(
+          current as SanityFieldValue[],
+          input.sourceSanityLocale,
+        )
+      : undefined;
+  }
+  for (const key of rest) {
+    if (current === undefined || current === null) {
+      return null;
+    }
+    current = childAtSegment(current, key);
+  }
+  return typeof current === "string" ? current : null;
+}
+
 function setAtPath(root: SanityFieldValue, path: string[], value: string): void {
   if (path.length === 0) {
     return;
