@@ -259,10 +259,7 @@ export function ReplyComposerView({
             onRemove={turnControls.onRemoveQueuedMessage}
           />
         ) : null}
-        <PromptInput
-          onSubmit={({ text, files }) => sendReply(text, files)}
-          className="overflow-hidden rounded-xl border border-border bg-muted-faint text-foreground shadow-resting [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
-        >
+        <PromptInput onSubmit={({ text, files }) => sendReply(text, files)}>
           <PromptInputBody>
             {attachments.files.length > 0 && (
               <Box paddingX="1.5u" paddingTop="1.5u">
@@ -300,11 +297,9 @@ export function ReplyComposerView({
               rows={1}
             />
           </PromptInputBody>
-          <PromptInputFooter className="min-h-10 flex-wrap gap-2 border-0 bg-transparent px-2 pb-2">
+          <PromptInputFooter>
             <PromptInputTools className="gap-2 text-sm text-muted-foreground">
               <PromptInputButton
-                className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent-muted hover:text-foreground"
-                size="icon-sm"
                 aria-label={addAttachmentsLabel}
                 tooltip={addAttachmentsLabel}
                 onClick={() => attachments.openFileDialog()}
@@ -325,7 +320,6 @@ export function ReplyComposerView({
                   setSelectedProjectId(projectId);
                   onDraftProjectChange?.(projectId);
                 }}
-                triggerStyle="prompt-input"
               />
               <RepositorySelector
                 repositories={repositories}
@@ -339,7 +333,6 @@ export function ReplyComposerView({
                   setSelectedRepositoryKeys(keys);
                   onDraftRepositoryChange?.(encodeChatRepositorySelection(keys));
                 }}
-                triggerStyle="prompt-input"
               />
               {isStreaming && turnControls ? (
                 <Button
@@ -358,7 +351,6 @@ export function ReplyComposerView({
               <PromptInputSubmit
                 size="sm"
                 disabled={(!replyText.trim() && attachments.files.length === 0) || disabled}
-                className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid-hover"
                 aria-label={sendReplyLabel}
                 tooltip={{
                   content: sendReplyLabel,
