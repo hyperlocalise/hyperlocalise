@@ -142,6 +142,18 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     id: "rL/jfdS4Yp",
     description: "Content Editor behavior update failure",
   },
+  sourceReviewRequiredLabel: {
+    defaultMessage: "Review source text before translation",
+    id: "rVQ3OWHfe7",
+    description:
+      "Label for the setting that makes source text wait for approval before translation",
+  },
+  sourceReviewRequiredDescription: {
+    defaultMessage:
+      "New and changed source text waits for an admin, localization manager or developer to approve it. AI, automations and translators can't translate it until then.",
+    id: "+pHHdcaRsj",
+    description: "Description of the setting that makes source text wait for approval",
+  },
   sourceTextEditableLabel: {
     defaultMessage: "Allow source text editing",
     id: "0f1vRHyb/+",

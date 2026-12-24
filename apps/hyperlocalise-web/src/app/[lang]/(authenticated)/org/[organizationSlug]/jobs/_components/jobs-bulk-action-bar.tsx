@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Calendar } from "@/components/ui/calendar";
 import { DateInput } from "@/components/ui/date-input";
 import { useState } from "react";
@@ -166,6 +167,7 @@ export function JobsBulkActionBar({
   onJobsSettled: (changedJobIds: string[]) => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [assignOpen, setAssignOpen] = useState(false);
@@ -195,6 +197,7 @@ export function JobsBulkActionBar({
   const bulkRun = useBulkRun<BulkAction["action"]>();
   const runBulkAction = async (input: BulkAction) => {
     const { action } = input;
+    failure.clear();
     const results: GoSvcBulkJobActionResult[] = [];
     // Jobs that a cascading cancel took along in an earlier request count as cancelled.
     const cancelledLater = new Set<string>();
@@ -240,7 +243,8 @@ export function JobsBulkActionBar({
       toast.warning(intl.formatMessage(message, { count }));
     }
     if (result.firstError !== undefined) {
-      toast.error(goSvcErrorMessage(result.firstError, intl.formatMessage(messages.actionFailed)));
+      const title = intl.formatMessage(messages.actionFailed);
+      failure.show(title, goSvcErrorMessage(result.firstError, title));
     }
     onJobsSettled(changedIds);
     // When no request went through, the dialog stays open to try again.
@@ -267,6 +271,11 @@ export function JobsBulkActionBar({
     void runBulkAction({ action: "update", changes: { dueAt } });
   };
 
+  const openConfirm = (kind: ConfirmKind) => {
+    failure.clear();
+    setConfirm(kind);
+  };
+
   const setUrgent = (urgent: boolean) =>
     void runBulkAction({ action: "update", changes: { urgent } });
 
@@ -278,6 +287,7 @@ export function JobsBulkActionBar({
         onSelectAll={onSelectAll}
         onClear={onClearSelection}
         busy={isPending}
+        failure={confirm === null ? failure.notice : null}
         progress={
           isPending && confirm === null
             ? {
@@ -418,11 +428,11 @@ export function JobsBulkActionBar({
         <SelectionBarAction
           icon={<ProhibitIcon />}
           tone="warning"
-          onClick={() => setConfirm("cancel")}
+          onClick={() => openConfirm("cancel")}
         >
           <FormattedMessage {...messages.cancelJobs} />
         </SelectionBarAction>
-        <SelectionBarAction icon={<TrashIcon />} destructive onClick={() => setConfirm("delete")}>
+        <SelectionBarAction icon={<TrashIcon />} destructive onClick={() => openConfirm("delete")}>
           <FormattedMessage {...messages.deleteJobs} />
         </SelectionBarAction>
       </SelectionBar>
@@ -430,7 +440,9 @@ export function JobsBulkActionBar({
       <AlertDialog
         open={confirm !== null}
         onOpenChange={(open) => {
-          if (!open && !isPending) setConfirm(null);
+          if (open || isPending) return;
+          setConfirm(null);
+          failure.clear();
         }}
       >
         <AlertDialogContent>
@@ -475,6 +487,7 @@ export function JobsBulkActionBar({
               {...countedProgress}
             />
           ) : null}
+          {failure.notice}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>
               <FormattedMessage {...messages.keepJobs} />

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -665,6 +666,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   const projectTargetLocales = projectQuery.data?.targetLocales;
   const projectSourceLocale = projectQuery.data?.sourceLocale ?? "en";
 
+  const openFailure = useFailureNotice();
+  const { show: showOpenFailure } = openFailure;
   const openFileInCat = useCallback(
     (sourcePath: string) => {
       const file = resolvedFiles.find((entry) => entry.sourcePath === sourcePath);
@@ -679,7 +682,10 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       );
       const targetLocale = targetLocaleResolution.targetLocale;
       if (!canOpenProjectFileContentEditor(file) || !targetLocale) {
-        toast.error(
+        showOpenFailure(
+          intl.formatMessage(messages.openFileFailed, {
+            filename: sourcePath.split("/").pop() || sourcePath,
+          }),
           targetLocale
             ? intl.formatMessage(messages.cannotOpenContentEditor)
             : intl.formatMessage(messages.noTargetLocale),
@@ -721,6 +727,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       resolvedFiles,
       router,
       selectedBranch,
+      showOpenFailure,
     ],
   );
 
@@ -1008,27 +1015,37 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
           })
         }
         filesTree={() => (
-          <ProjectFilesTreePanel
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            selectedSourcePath={selectedSourcePath}
-            onSelectSourcePath={setSelectedSourcePath}
-            onLoadedFilesChange={setLoadedFiles}
-            onActivateFile={openFileInCat}
-            contentEditorOpenHint={contentEditorOpenHint}
-            fileActions={treeFileActions}
-            branch={selectedBranch}
-            canUploadSources={canUploadSources}
-            headerActions={
-              <ProjectFilesBranchFilter
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                selectedBranch={selectedBranch}
-                onSelectedBranchChange={setSelectedBranch}
-                allowAllBranches={isProviderProject}
-              />
-            }
-          />
+          <>
+            <ProjectFilesTreePanel
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              selectedSourcePath={selectedSourcePath}
+              onSelectSourcePath={(sourcePath) => {
+                setSelectedSourcePath(sourcePath);
+                openFailure.clear();
+              }}
+              onLoadedFilesChange={setLoadedFiles}
+              onActivateFile={openFileInCat}
+              contentEditorOpenHint={contentEditorOpenHint}
+              fileActions={treeFileActions}
+              branch={selectedBranch}
+              canUploadSources={canUploadSources}
+              headerActions={
+                <ProjectFilesBranchFilter
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  selectedBranch={selectedBranch}
+                  onSelectedBranchChange={setSelectedBranch}
+                  allowAllBranches={isProviderProject}
+                />
+              }
+            />
+            {openFailure.notice ? (
+              <Box flexSize="fixed" padding="1.5u">
+                {openFailure.notice}
+              </Box>
+            ) : null}
+          </>
         )}
       />
     </>

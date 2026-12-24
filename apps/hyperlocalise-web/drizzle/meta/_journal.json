@@ -2364,8 +2364,15 @@
     {
       "idx": 337,
       "version": "7",
-      "when": 1798123271658,
-      "tag": "0337_guideline_document_sources",
+      "when": 1798121807877,
+      "tag": "0337_source_text_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 338,
+      "version": "7",
+      "when": 1798143583280,
+      "tag": "0338_guideline_document_sources",
       "breakpoints": true
     }
   ]

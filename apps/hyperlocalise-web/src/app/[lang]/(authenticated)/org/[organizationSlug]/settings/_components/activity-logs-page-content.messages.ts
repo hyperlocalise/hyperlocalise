@@ -464,6 +464,16 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "ZJtpLzte1C",
     description: "Activity log event type label for unhiding strings",
   },
+  stringSegmentSourceApprovedEventType: {
+    defaultMessage: "Source Text Approved",
+    id: "SXAmK4pax0",
+    description: "Activity log event type label for approving strings' source text",
+  },
+  stringSegmentSourceReviewRequestedEventType: {
+    defaultMessage: "Source Text Sent to Review",
+    id: "zM61P36f3I",
+    description: "Activity log event type label for sending strings' source text back to review",
+  },
   stringSegmentLockedEventType: {
     defaultMessage: "String Locked",
     id: "79CAb1uFN6",
@@ -1246,6 +1256,16 @@ export const activityLogsPageContentMessages = defineMessages({
     defaultMessage: "unhid a string",
     id: "LCaZaBXgAV",
     description: "Action for an unhidden string activity",
+  },
+  stringSegmentSourceApprovedAction: {
+    defaultMessage: "approved source text",
+    id: "3ajrlzwfuK",
+    description: "Action for an activity in which strings' source text was approved",
+  },
+  stringSegmentSourceReviewRequestedAction: {
+    defaultMessage: "sent source text back to review",
+    id: "Zisildviwk",
+    description: "Action for an activity in which strings' source text was sent back to review",
   },
   stringSegmentLockedAction: {
     defaultMessage: "locked a string",

@@ -14,7 +14,7 @@
  */
 import type { FormEvent, KeyboardEvent, ReactNode } from "react";
 import { isComposing } from "@ui-sdk/core";
-import { WarningIcon } from "@phosphor-icons/react";
+import { ArrowsInSimpleIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -48,8 +48,12 @@ export function FormDialog({
   description,
   size = "xl",
   properties,
+  errors = [],
+  failure,
   warning,
+  progress,
   note,
+  expanded,
   submitLabel,
   submitIcon,
   submitDisabled = false,
@@ -66,10 +70,21 @@ export function FormDialog({
   size?: DialogSize;
   /** One line of `PropertyMenu`s above the buttons, up to about five. Use `OptionRow`s for more. */
   properties?: ReactNode;
+  /** What is wrong with `properties`. The name shows its own error. */
+  errors?: readonly (string | undefined)[];
+  /** Why it didn't work, as the `notice` of `useFailureNotice`. What people typed stays. */
+  failure?: ReactNode;
   /** What to know before going on, such as text that will be missing. Not for a field's error. */
   warning?: ReactNode;
+  /** An `OperationProgress`, for work that takes several steps. */
+  progress?: ReactNode;
   /** What will happen, or what is still missing, beside the buttons: "About 1,284 entries". */
   note?: ReactNode;
+  /**
+   * Set while one long text has the dialog to itself. The dialog is larger, and its other fields,
+   * which are `children`, have to be hidden. Escape and the button go back, and nothing is lost.
+   */
+  expanded?: { title: ReactNode; backLabel: ReactNode; onBack: () => void };
   submitLabel: ReactNode;
   submitIcon?: ReactNode;
   submitDisabled?: boolean;
@@ -80,9 +95,11 @@ export function FormDialog({
   onSubmit: () => void;
   children?: ReactNode;
 }) {
+  const shownErrors = errors.filter((error) => error !== undefined);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!submitDisabled && !pending) onSubmit();
+    if (!submitDisabled && !pending && !expanded) onSubmit();
   }
 
   function submitFromKeyboard(event: KeyboardEvent<HTMLFormElement>) {
@@ -94,8 +111,21 @@ export function FormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size={size} scroll="body" padding="0" spacing="0" closeCorner="snug">
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && expanded) expanded.onBack();
+        else onOpenChange(nextOpen);
+      }}
+    >
+      <DialogContent
+        size={expanded ? "3xl" : size}
+        height={expanded ? "tall" : "auto"}
+        scroll="body"
+        padding="0"
+        spacing="0"
+        closeCorner="snug"
+      >
         <form
           noValidate
           onSubmit={submit}
@@ -103,13 +133,26 @@ export function FormDialog({
           className="flex min-h-0 flex-1 flex-col"
         >
           <DialogHeader inset="compact">
-            <DialogTitle variant="label">{title}</DialogTitle>
+            <DialogTitle variant="label">{expanded?.title ?? title}</DialogTitle>
             <DialogDescription visuallyHidden>{description}</DialogDescription>
           </DialogHeader>
           <ScrollArea overscroll="contain" height="fill">
             <div className="flex flex-col gap-2 px-5 pt-1 pb-4">{children}</div>
           </ScrollArea>
-          {warning ? (
+          {shownErrors.length > 0 ? (
+            <div className="shrink-0 px-5 pb-3">
+              <Alert intent="destructive" size="compact" announce="urgent">
+                <WarningCircleIcon weight="fill" />
+                <AlertDescription>
+                  {shownErrors.map((error) => (
+                    <div key={error}>{error}</div>
+                  ))}
+                </AlertDescription>
+              </Alert>
+            </div>
+          ) : null}
+          {failure ? <div className="shrink-0 px-5 pb-3">{failure}</div> : null}
+          {warning && !expanded ? (
             <div className="shrink-0 px-5 pb-3">
               <Alert intent="warning" size="compact" announce="polite">
                 <WarningIcon weight="fill" />
@@ -117,29 +160,39 @@ export function FormDialog({
               </Alert>
             </div>
           ) : null}
-          {properties ? (
+          {properties && !expanded ? (
             // A pill has 8px of its own, so its icon lines up with the text above.
             <div className="flex shrink-0 flex-wrap items-center gap-1 px-3 pb-3">{properties}</div>
           ) : null}
+          {progress ? <div className="shrink-0 px-5 pb-3">{progress}</div> : null}
           <DialogFooter inset="compact" divider layout="row" wrap>
             <div
               role="status"
               // On phones it goes above the buttons instead of into a narrow column beside them.
               className="me-auto min-w-0 text-sm text-foreground tabular-nums empty:hidden max-sm:basis-full sm:flex-1"
             >
-              {note}
+              {expanded ? null : note}
             </div>
-            <Button
-              variant="outline"
-              disabled={pending && !cancelWhilePending}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button type="submit" disabled={submitDisabled} pending={pending}>
-              {submitIcon}
-              {submitLabel}
-            </Button>
+            {expanded ? (
+              <Button variant="outline" onClick={expanded.onBack}>
+                <ArrowsInSimpleIcon data-icon="inline-start" />
+                {expanded.backLabel}
+              </Button>
+            ) : (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={pending && !cancelWhilePending}
+                  onClick={() => onOpenChange(false)}
+                >
+                  <FormattedMessage {...messages.cancel} />
+                </Button>
+                <Button type="submit" disabled={submitDisabled} pending={pending}>
+                  {submitIcon}
+                  {submitLabel}
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>
@@ -153,6 +206,8 @@ type FormDialogTextProps = {
   placeholder: string;
   value: string;
   onValueChange: (value: string) => void;
+  /** Shown in red below the field. */
+  error?: string;
   disabled?: boolean;
   maxLength?: number;
 };
@@ -167,7 +222,7 @@ export function FormDialogName({
   value,
   onValueChange,
   ...props
-}: FormDialogTextProps & { error?: string }) {
+}: FormDialogTextProps) {
   return (
     <Field density="compact">
       <FieldLabel visuallyHidden>{label}</FieldLabel>
@@ -191,17 +246,28 @@ export function FormDialogName({
 }
 
 /** Longer text under the name, such as a description. It has no border and grows as people type. */
-export function FormDialogText({ label, value, onValueChange, ...props }: FormDialogTextProps) {
+export function FormDialogText({
+  label,
+  error,
+  value,
+  onValueChange,
+  ...props
+}: FormDialogTextProps) {
   return (
-    // The field has 12px of its own, which this takes back so that its text lines up with the name.
-    <div className="-mx-3">
-      <Textarea
-        {...props}
-        variant="bare"
-        aria-label={label}
-        value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-      />
-    </div>
+    <Field density="compact">
+      <FieldLabel visuallyHidden>{label}</FieldLabel>
+      {/* The field has 12px of its own, which this takes back so that its text lines up with the name. */}
+      <div>
+        <div className="-mx-3">
+          <Textarea
+            {...props}
+            variant="bare"
+            value={value}
+            onChange={(event) => onValueChange(event.target.value)}
+          />
+        </div>
+      </div>
+      <FieldError errors={error ? [{ message: error }] : undefined} />
+    </Field>
   );
 }

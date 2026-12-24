@@ -103,11 +103,6 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     id: "16jzdfV84U",
     description: "Badge on the GitLab connection that chat and automations use",
   },
-  defaultSaved: {
-    defaultMessage: "Chat and automations now use {name}.",
-    id: "LQPCUXFTmO",
-    description: "Toast after marking a GitLab connection as the default",
-  },
   defaultFailed: {
     defaultMessage: "Couldn't change the default GitLab connection.",
     id: "2D+ErZZrHX",
@@ -139,11 +134,6 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     defaultMessage: "Removing…",
     id: "r2eGswphgY",
     description: "Button text while a GitLab connection is being removed",
-  },
-  removed: {
-    defaultMessage: "GitLab connection removed.",
-    id: "/ayzi+h3Zt",
-    description: "Toast after a GitLab connection is removed",
   },
   removeFailed: {
     defaultMessage: "Couldn't remove the GitLab connection.",
@@ -286,11 +276,6 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     defaultMessage: "Checking…",
     id: "WC0JBz+4vU",
     description: "Button label while a GitLab server connection is being checked",
-  },
-  saved: {
-    defaultMessage: "GitLab connection saved.",
-    id: "C0fLYasN09",
-    description: "Toast after a GitLab server connection is saved",
   },
   saveFailed: {
     defaultMessage: "Couldn't save the GitLab connection.",

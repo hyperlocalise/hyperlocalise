@@ -18,6 +18,7 @@ import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { type FailureNoticeState, useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -79,6 +80,7 @@ export function JobComesAfterField({
   editing?: JobComesAfterFieldEditing;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const { client: goSvcClient } = useGoSvcClient();
   const earlierJob = useQuery({
     queryKey: ["job", organizationSlug, projectId, afterJobId] as const,
@@ -116,6 +118,7 @@ export function JobComesAfterField({
             organizationSlug={organizationSlug}
             afterJobId={afterJobId}
             editing={editing}
+            failure={failure}
           />
         ) : null}
       </Row>
@@ -124,6 +127,7 @@ export function JobComesAfterField({
           {intl.formatMessage(messages.waiting)}
         </Text>
       ) : null}
+      {failure.notice}
     </Rows>
   );
 }
@@ -152,10 +156,12 @@ function JobComesAfterPicker({
   organizationSlug,
   afterJobId,
   editing,
+  failure,
 }: {
   organizationSlug: string;
   afterJobId: string | null;
   editing: JobComesAfterFieldEditing;
+  failure: FailureNoticeState;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -170,6 +176,7 @@ function JobComesAfterPicker({
   });
 
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (nextAfterJobId: string | null) =>
       (await goSvcClient.job.setAfter(organizationSlug, jobId, { afterJobId: nextAfterJobId })).job,
     onSuccess: async (job: GoSvcTaskAfter) => {
@@ -188,7 +195,7 @@ function JobComesAfterPicker({
       ]);
     },
     onError: (error) => {
-      toast.error(saveErrorMessage(error, intl));
+      failure.show(intl.formatMessage(messages.saveFailed), saveErrorMessage(error, intl));
     },
   });
 

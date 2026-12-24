@@ -173,12 +173,12 @@ describe("small project settings", () => {
         ["user", proofreader.userId],
       ]);
 
-      const none = uiText(createJobHumanStepsSectionMessages.noTemplate);
+      const none = uiText(createJobHumanStepsSectionMessages.templateLabel);
       const expectNoTemplate = async (target: NativeProjectFixture) => {
         const plain = await openCreateJobDialog(page, target, [fileName]);
         // The choice changes once the templates are there, so wait for them first.
         await waitForSettledPage(page);
-        expect(await templatePicker(plain).innerText()).toContain(none);
+        expect(await templatePicker(plain).innerText()).toMatch(new RegExp(`${none}$`));
       };
       await expectNoTemplate(other);
 

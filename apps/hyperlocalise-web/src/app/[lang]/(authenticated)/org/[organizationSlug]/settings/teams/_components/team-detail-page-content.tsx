@@ -103,7 +103,9 @@ export function TeamDetailPageContent({
     ]);
   };
 
+  const teamFailure = useFailureNotice();
   const updateTeam = useMutation({
+    onMutate: teamFailure.clear,
     mutationFn: (values: { name: string; slug: string }) =>
       activeTeamsApi.updateTeam(organizationSlug, teamId, toUpdateTeamPayload(values)),
     onSuccess: async () => {
@@ -112,9 +114,8 @@ export function TeamDetailPageContent({
       toast.success(intl.formatMessage(teamDetailPageContentMessages.teamUpdated));
     },
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(error, intl.formatMessage(teamDetailPageContentMessages.updateFailed)),
-      );
+      const title = intl.formatMessage(teamDetailPageContentMessages.updateFailed);
+      teamFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -206,12 +207,16 @@ export function TeamDetailPageContent({
       isAddingMember={addMember.isPending}
       isEditOpen={isEditOpen}
       isSavingTeam={updateTeam.isPending}
+      teamFailure={teamFailure.notice}
       isRemovingMember={removeMember.isPending}
       isUpdatingMemberRole={updateMemberRole.isPending}
       editingMember={editingMember}
       removingMember={removingMember}
       onAddMemberOpenChange={setIsAddMemberOpen}
-      onEditOpenChange={setIsEditOpen}
+      onEditOpenChange={(open) => {
+        teamFailure.clear();
+        setIsEditOpen(open);
+      }}
       onAddMember={(input) => addMember.mutate(input)}
       onUpdateTeam={(values) => updateTeam.mutate(values)}
       onUpdateMemberRole={(input) => updateMemberRole.mutate(input)}

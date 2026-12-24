@@ -13,11 +13,13 @@
  * Version 2.0 or later.
  */
 import { PaperclipIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
 import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { Section } from "@/components/ui/section";
+
+import { Text } from "@/components/ui/typography";
 
 import { jobReferenceFilesMessages as messages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-reference-files.messages";
 import {
@@ -36,41 +38,44 @@ export function CreateJobReferenceFiles({
   onFilesChange: (files: File[]) => void;
   disabled: boolean;
 }) {
-  const intl = useIntl();
   const room = JOB_REFERENCE_FILES_MAX - files.length;
-  const addButton =
-    room > 0 ? (
-      <FilePickerButton
-        variant="ghost"
-        multiple
-        maxFiles={room}
-        maxSize={JOB_REFERENCE_FILE_MAX_BYTES}
-        disabled={disabled}
-        onFiles={(added) => onFilesChange([...files, ...added])}
-      >
-        <PaperclipIcon data-icon="inline-start" />
-        <FormattedMessage {...messages.add} />
-      </FilePickerButton>
-    ) : null;
-  if (files.length === 0) return addButton;
-
   return (
-    <Section
-      level="group"
-      title={intl.formatMessage(messages.title)}
-      description={intl.formatMessage(createJobDialogMessages.referenceFilesHint)}
-      actions={addButton}
-    >
-      <Rows spacing="1u">
-        {files.map((file, index) => (
-          <FileRow
-            key={`${index}:${file.name}`}
-            file={file}
+    <Rows spacing="1u">
+      {files.length > 0 ? (
+        <>
+          <Text size="small">
+            <Text tagName="span" size="inherit" weight="medium">
+              <FormattedMessage {...messages.title} />
+            </Text>{" "}
+            <Text tagName="span" size="inherit" tone="subtle">
+              <FormattedMessage {...createJobDialogMessages.referenceFilesHint} />
+            </Text>
+          </Text>
+          {files.map((file, index) => (
+            <FileRow
+              key={`${index}:${file.name}`}
+              file={file}
+              disabled={disabled}
+              onRemove={() => onFilesChange(files.filter((_, other) => other !== index))}
+            />
+          ))}
+        </>
+      ) : null}
+      {room > 0 ? (
+        <Box>
+          <FilePickerButton
+            variant="outline"
+            multiple
+            maxFiles={room}
+            maxSize={JOB_REFERENCE_FILE_MAX_BYTES}
             disabled={disabled}
-            onRemove={() => onFilesChange(files.filter((_, other) => other !== index))}
-          />
-        ))}
-      </Rows>
-    </Section>
+            onFiles={(added) => onFilesChange([...files, ...added])}
+          >
+            <PaperclipIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.add} />
+          </FilePickerButton>
+        </Box>
+      ) : null}
+    </Rows>
   );
 }

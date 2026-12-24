@@ -122,11 +122,9 @@ describe("ContentEditorTranslationChanges", () => {
         translated,
       ],
     });
-    renderChanges(versions, { targetText: "Bonjour à toutes" });
+    renderChanges(versions, { targetText: "Salut à toutes" });
 
-    expect(await screen.findByText("Salut")).toHaveProperty("tagName", "DEL");
-    expect(screen.getByText("Bonjour")).toHaveProperty("tagName", "INS");
-    expect(screen.getByText("tous")).toHaveProperty("tagName", "DEL");
+    expect(await screen.findByText("tous")).toHaveProperty("tagName", "DEL");
     expect(screen.getByText("toutes")).toHaveProperty("tagName", "INS");
     expect(screen.getByText(/Hyperlocalise AI/)).toBeTruthy();
     expect(cat.segmentRevisions).toHaveBeenCalledWith(
@@ -136,6 +134,14 @@ describe("ContentEditorTranslationChanges", () => {
       { sourcePath: "app.json", targetLocale: "fr", limit: 100 },
       expect.objectContaining({ query: { branch: "spring" } }),
     );
+  });
+
+  it("shows the old and new text whole when little of it is the same", async () => {
+    const { versions } = versionsWith();
+    renderChanges(versions, { targetText: "Bonjour à toutes" });
+
+    expect(await screen.findByText("Salut à tous")).toHaveProperty("tagName", "DEL");
+    expect(screen.getByText("Bonjour à toutes")).toHaveProperty("tagName", "INS");
   });
 
   it("says when nothing changed since the approval", async () => {

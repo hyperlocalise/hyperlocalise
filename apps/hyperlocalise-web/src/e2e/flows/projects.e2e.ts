@@ -39,7 +39,10 @@ describe("projects", () => {
     await page
       .getByRole("textbox", { name: uiText(projectDialogMessages.nameLabel) })
       .fill(projectName);
-    await page.getByRole("button", { name: uiText(projectDialogMessages.saveProject) }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: uiText(projectDialogMessages.createProject) })
+      .click();
 
     await page.getByText(projectName).waitFor({ state: "visible" });
   });

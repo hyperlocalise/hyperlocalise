@@ -587,6 +587,23 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
 		tagPool[name] = tag
 	}
 
+	// Pieces of approved source text stay approved, and a join is approved when both parts are.
+	var approved bool
+	var approvedBy *string
+	affectedIDs := make([]string, len(affected))
+	for i := range affected {
+		affectedIDs[i] = affected[i].id
+	}
+	if err := tx.QueryRow(ctx, `
+        select coalesce(bool_and(source_approved_at is not null), false),
+            max(source_approved_by_user_id::text) filter (where id = $2)
+        from project_translation_keys where id = any($1::uuid[])`, affectedIDs, plan.kept.id).Scan(&approved, &approvedBy); err != nil {
+		return nil, err
+	}
+	if !approved {
+		approvedBy = nil
+	}
+
 	// An upload hides the keys it no longer has instead of deleting them, and they keep their
 	// key, so a split or join can need the key of one: such as the #srx.n of an old split, or
 	// a paragraph whose sentences an upload brought back together. Their strings are gone
@@ -637,9 +654,11 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
             -- source edited here and refuse the next split or join. A row that was edited never
             -- reaches this: the edit is refused first.
             imported_source_text=case when imported_source_text is null then null else $3 end,
+            source_approved_at=case when $7::boolean then clock_timestamp() end, source_approved_by_user_id=$8::uuid,
             updated_at=now()
         where id=$1`,
 		plan.kept.id, keptAdded.key, keptAdded.text, foldProjectKeySourceText(keptAdded.text), firstPosition, keptTagsJSON,
+		approved, approvedBy,
 	); err != nil {
 		return nil, err
 	}
@@ -691,12 +710,12 @@ func applySegmentEditPlan(ctx context.Context, tx pgx.Tx, actor editorCatActor, 
             insert into project_translation_keys (
                 organization_id, project_id, repository_source_file_id, branch_name, key,
                 source_text, normalized_source_text, context, type, position, inline_tags,
-                source_file_version_id
-            ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12)
+                source_file_version_id, source_approved_at, source_approved_by_user_id
+            ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, case when $13::boolean then now() end, $14::uuid)
             returning id`,
 			actor.OrganizationID, project.ID, file.id, first.branch, added.key,
 			added.text, foldProjectKeySourceText(added.text), first.context, first.keyType, position, tagsJSON,
-			first.sourceFileVersionID,
+			first.sourceFileVersionID, approved, approvedBy,
 		).Scan(&id); err != nil {
 			return nil, err
 		}

@@ -58,6 +58,7 @@ export function ModelPicker({
   defaultOption,
   onChange,
   onConnectProvider,
+  variant = "field",
   disabled,
   open: controlledOpen,
   onOpenChange,
@@ -72,6 +73,8 @@ export function ModelPicker({
   onChange: (key: string | null) => void;
   /** Adds a button to connect a provider. Leave it out for people who can't. */
   onConnectProvider?: () => void;
+  /** `pill` stands between the `PropertyPill`s of a dialog. */
+  variant?: "field" | "pill";
   disabled?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -95,14 +98,15 @@ export function ModelPicker({
       <SelectTrigger
         leading={<ProviderLogo provider={value.provider} />}
         aria-label={[label, value.name, source].join(", ")}
-        trailing={source}
-        width="lg"
+        {...(variant === "pill"
+          ? { variant: "pill", size: "compact", textSize: "small", showIcon: false }
+          : { trailing: source, width: "lg" })}
       >
         {value.name}
       </SelectTrigger>
       <SelectContent
         width="wide"
-        align="end"
+        align={variant === "pill" ? "start" : "end"}
         searchPlaceholder={t(m.search)}
         empty={t(m.empty)}
         footer={

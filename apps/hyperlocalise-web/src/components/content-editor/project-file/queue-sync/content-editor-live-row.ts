@@ -25,6 +25,8 @@ export type ContentEditorLiveRow = {
   designUrl: string;
   isHidden: boolean;
   isLocked: boolean;
+  /** The source text waits for approval before the string can be translated. */
+  sourceReviewPending: boolean;
 };
 
 /** The changes that bring a queue row in line with the feed. None when it already is. */
@@ -57,6 +59,9 @@ export function liveRowMutations(
   }
   if (Boolean(row.isLocked) !== live.isLocked) {
     mutations.push({ kind: "set_locked", segmentIds, isLocked: live.isLocked });
+  }
+  if (Boolean(row.sourceReviewPending) !== live.sourceReviewPending) {
+    mutations.push({ kind: "set_source_review", segmentIds, isPending: live.sourceReviewPending });
   }
   return mutations;
 }

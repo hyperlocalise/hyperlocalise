@@ -29,6 +29,7 @@ import {
   type AiFeaturesAccessStatus,
   useAiFeaturesAccess,
 } from "@/lib/billing/use-ai-features-access";
+import type { ProjectSourceReview } from "@/lib/go-svc/go-svc-client.types";
 import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-editor-all-files";
 import { useProjectLocaleProgressQuery } from "@/lib/projects/use-project-locale-progress";
@@ -95,6 +96,7 @@ import {
   LanguageSheet,
   ReviewSheet,
 } from "./project-overview-sheets";
+import { ProjectOverviewSourceReview } from "./project-overview-source-review";
 import {
   ProjectOverviewWordProgress,
   ProjectOverviewWordProgressBar,
@@ -109,6 +111,7 @@ import {
   useProjectFiles,
   useProjectQaAttention,
   useProjectSourceChanges,
+  useProjectSourceReview,
 } from "./use-project-overview-data";
 import {
   useProjectOverviewJobsQuery,
@@ -156,6 +159,8 @@ export type ProjectOverviewPageContentViewProps = {
   changedFiles?: readonly FileChip[];
   /** What the last content sync or upload changed; null while loading and for TMS projects. */
   sourceChanges?: ProjectSourceChanges | null;
+  /** Strings waiting for their source text to be approved; null while loading and when off. */
+  sourceReview?: ProjectSourceReview | null;
   selection?: LanguageSelection;
   onSelectionChange?: (selection: LanguageSelection) => void;
   onCreateJob?: () => void;
@@ -279,6 +284,7 @@ export function ProjectOverviewPageContentView({
   tmsProviderLabel = null,
   changedFiles = [],
   sourceChanges = null,
+  sourceReview = null,
   selection = NO_SELECTION,
   onSelectionChange = noop,
   onCreateJob = noop,
@@ -418,7 +424,31 @@ export function ProjectOverviewPageContentView({
     );
   }
 
-  const focusPanel = (
+  const firstLocale = locales[0]?.locale ?? project.targetLocales[0];
+  const sourceReviewNotice =
+    sourceReview && sourceReview.waitingCount > 0 ? (
+      <ProjectOverviewSourceReview
+        waitingCount={sourceReview.waitingCount}
+        canReview={sourceReview.canReview}
+        href={
+          stringsHref && firstLocale
+            ? buildLocaleEditorHref({
+                stringsHref,
+                locale: firstLocale,
+                queueFilter: "source_review",
+              })
+            : null
+        }
+      />
+    ) : null;
+
+  // Offers no translation to start while everything left to translate waits for the review.
+  const reviewIsFocus =
+    sourceReview?.blocksTranslation === true &&
+    (focus.kind === "work-to-translate" || focus.kind === "source-updated");
+  const focusPanel = reviewIsFocus ? (
+    sourceReviewNotice
+  ) : (
     <ProjectOverviewFocusPanel
       focus={focus}
       organizationSlug={organizationSlug}
@@ -469,6 +499,7 @@ export function ProjectOverviewPageContentView({
             // Fades in over the skeleton swap; opacity only, since this page opens many times a day.
             <Box entrance="fade">
               <Rows spacing="4u">
+                {reviewIsFocus ? null : sourceReviewNotice}
                 <Box hideBelow="medium">
                   <Columns spacing="4u" collapseBelow="large" alignY="start">
                     <Column width="fluid">{focusPanel}</Column>
@@ -658,6 +689,10 @@ export function ProjectOverviewPageContent({
     enabled: isNative,
     branch: selectedBranch,
   });
+  const sourceReviewQuery = useProjectSourceReview(organizationSlug, projectId, {
+    enabled: isNative,
+    branch: selectedBranch,
+  });
   const filesQuery = useProjectFiles(organizationSlug, projectId, {
     enabled: downloadOpen,
     branch: selectedBranch,
@@ -778,6 +813,7 @@ export function ProjectOverviewPageContent({
         tmsProviderLabel={tmsCta?.showConnectCta ? tmsCta.providerDisplayName : null}
         changedFiles={changedFiles}
         sourceChanges={sourceChangesQuery.data ?? null}
+        sourceReview={sourceReviewQuery.data ?? null}
         selection={selection}
         onSelectionChange={setSelection}
         onCreateJob={() => setCreateJobOpen(true)}

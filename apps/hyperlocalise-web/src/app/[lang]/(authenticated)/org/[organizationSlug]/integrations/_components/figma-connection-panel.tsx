@@ -16,8 +16,9 @@ import { useEffect, useState } from "react";
 import { CheckIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -98,6 +99,7 @@ export function FigmaConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const connectionsQuery = useFigmaConnections(organizationSlug);
@@ -158,7 +160,6 @@ export function FigmaConnectionPanel({
       }
     },
     onSuccess: async (result) => {
-      toast.success(intl.formatMessage(figmaConnectionPanelMessages.saveSucceeded));
       setAdding(false);
       setForm(emptyForm());
       if (isLocalHostName(window.location.hostname)) {
@@ -167,6 +168,7 @@ export function FigmaConnectionPanel({
       await queryClient.invalidateQueries({
         queryKey: ["figma-connections", organizationSlug],
       });
+      done.show(intl.formatMessage(doneMarkMessages.added), result.figmaConnection.id);
     },
     onError: (error) => {
       failure.show(intl.formatMessage(figmaConnectionPanelMessages.saveFailed), error);
@@ -186,10 +188,10 @@ export function FigmaConnectionPanel({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(figmaConnectionPanelMessages.deleteSucceeded));
       await queryClient.invalidateQueries({
         queryKey: ["figma-connections", organizationSlug],
       });
+      done.show(intl.formatMessage(doneMarkMessages.removed));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(figmaConnectionPanelMessages.deleteFailed), error);
@@ -257,6 +259,7 @@ export function FigmaConnectionPanel({
         }
         loadFailed={connectionsQuery.isError}
         failure={failure.notice}
+        done={done.markAt()}
         icon={<IntegrationLogo src="/images/figma-logo.svg" />}
         isConnected={isConnected}
         userIsAdmin={!disabled}
@@ -272,6 +275,7 @@ export function FigmaConnectionPanel({
                 <Box
                   tagName="li"
                   key={connection.id}
+                  background={done.labelAt(connection.id) ? "positive" : undefined}
                   display="flex"
                   flexWrap="wrap"
                   alignY="center"
@@ -295,6 +299,7 @@ export function FigmaConnectionPanel({
                     ) : null}
                   </Box>
                   <Row spacing="1u" alignY="center" width="auto">
+                    {done.markAt(connection.id)}
                     {connection.enabled ? (
                       <Badge variant="secondary">
                         <FormattedMessage {...figmaConnectionPanelMessages.enabled} />

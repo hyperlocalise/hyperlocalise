@@ -337,10 +337,14 @@ describe("CreateJobDialog", () => {
     expect(screen.getByRole("dialog", { name: "New job" })).toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toBeInTheDocument();
     expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/^Target locales:/)).toHaveTextContent("All locales");
+    expect(screen.getByRole("button", { name: /^Target locales:/ })).toHaveTextContent(
+      "All 2 locales",
+    );
     // A translation goes to the agent unless people are picked.
-    expect(screen.getByLabelText(/^Assignees:/)).toHaveTextContent("Hyperlocalise agent");
-    expect(screen.getByLabelText("Task type")).toHaveTextContent("Translation");
+    expect(screen.getByRole("button", { name: /^Assignees:/ })).toHaveTextContent(
+      "Hyperlocalise agent",
+    );
+    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
 
@@ -373,7 +377,8 @@ describe("CreateJobDialog", () => {
     await user.click(await screen.findByRole("combobox", { name: /Model for this job/ }));
     await user.click(await screen.findByRole("option", { name: "Lara" }));
 
-    expect(await screen.findByText("Estimated cost: $1.50")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "about $1.50" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "about $1.50" }));
     expect(screen.getByText(/900 words \(5,400 characters\)/)).toBeInTheDocument();
     // The closed picker stays mounted but hidden, and its note names both engines.
     const shownThinkNotes = () =>
@@ -407,7 +412,7 @@ describe("CreateJobDialog", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByLabelText(/^Target locales:/));
+    await user.click(screen.getByRole("button", { name: /^Target locales:/ }));
     const localeList = await screen.findByRole("listbox", { name: "Target locales" });
     expect(localeList).toHaveAttribute("aria-multiselectable", "true");
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
@@ -430,7 +435,7 @@ describe("CreateJobDialog", () => {
     );
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByLabelText(/^Target locales:/));
+    await user.click(screen.getByRole("button", { name: /^Target locales:/ }));
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
       "aria-checked",
       "false",
@@ -474,14 +479,15 @@ describe("CreateJobDialog", () => {
     expect(within(files).getByRole("checkbox", { name: "marketing/home.json" })).toBeChecked();
     expect(within(files).getByRole("checkbox", { name: "marketing/pricing.json" })).toBeChecked();
     expect(springFile).toBeChecked();
-    expect(screen.getByText("3 files")).toBeInTheDocument();
+    expect(screen.getByText("3 of 3")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Collapse marketing" }));
     expect(screen.queryByRole("checkbox", { name: "marketing/home.json" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Expand marketing" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Expand marketing" }));
-    await user.type(screen.getByLabelText("Search files…"), "pricing");
+    await user.click(screen.getByRole("button", { name: "Search files…" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search files…" }), "pricing");
     expect(screen.getByRole("checkbox", { name: "marketing/pricing.json" })).toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: "marketing/home.json" })).not.toBeInTheDocument();
   });
@@ -491,7 +497,8 @@ describe("CreateJobDialog", () => {
     renderDialog();
 
     await screen.findByRole("group", { name: "Files" });
-    await user.type(screen.getByLabelText("Search files…"), "pricing");
+    await user.click(screen.getByRole("button", { name: "Search files…" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search files…" }), "pricing");
     const marketingFolder = screen.getByRole("checkbox", { name: "Select all files in marketing" });
     const pricingFile = screen.getByRole("checkbox", { name: "marketing/pricing.json" });
 
@@ -499,14 +506,14 @@ describe("CreateJobDialog", () => {
     expect(pricingFile).toBeChecked();
     expect(marketingFolder).not.toBeChecked();
     expect(marketingFolder).toHaveProperty("indeterminate", true);
-    expect(screen.getByText("1 file")).toBeInTheDocument();
+    expect(screen.getByText("1 of 3")).toBeInTheDocument();
 
     await user.click(marketingFolder);
     expect(pricingFile).toBeChecked();
     expect(marketingFolder).toBeChecked();
-    expect(screen.getByText("3 files")).toBeInTheDocument();
+    expect(screen.getByText("3 of 3")).toBeInTheDocument();
 
-    await user.clear(screen.getByLabelText("Search files…"));
+    await user.clear(screen.getByRole("searchbox", { name: "Search files…" }));
     expect(screen.getByRole("checkbox", { name: "marketing/home.json" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "marketing/pricing.json" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Select all files in marketing" })).toBeChecked();
@@ -516,7 +523,7 @@ describe("CreateJobDialog", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByLabelText(/^Assignees:/));
+    await user.click(screen.getByRole("button", { name: /^Assignees:/ }));
     const assigneeList = await screen.findByRole("listbox", { name: "Assignees" });
     expect(assigneeList).toHaveAttribute("aria-multiselectable", "true");
     const mina = await screen.findByRole("option", { name: /Mina Chen/ });
@@ -525,9 +532,9 @@ describe("CreateJobDialog", () => {
     await user.click(mina);
     expect(mina).toHaveAttribute("aria-checked", "true");
     await user.keyboard("{Escape}");
-    expect(screen.getByLabelText(/^Assignees:/)).toHaveTextContent("Mina Chen");
+    expect(screen.getByRole("button", { name: /^Assignees:/ })).toHaveTextContent("Mina Chen");
 
-    await user.click(screen.getByLabelText(/^Assignees:/));
+    await user.click(screen.getByRole("button", { name: /^Assignees:/ }));
     expect(await screen.findByRole("option", { name: /Mina Chen/ })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -539,7 +546,7 @@ describe("CreateJobDialog", () => {
     apiMocks.nativeMembersList.mockRejectedValue(new Error("boom"));
     renderDialog();
 
-    await user.click(screen.getByLabelText(/^Assignees:/));
+    await user.click(screen.getByRole("button", { name: /^Assignees:/ }));
     expect(await screen.findByRole("option", { name: /Hyperlocalise agent/ })).toBeInTheDocument();
     // The load error's own message, as go-svc gave it.
     expect(await screen.findByRole("alert")).toHaveTextContent("boom");
@@ -554,7 +561,7 @@ describe("CreateJobDialog", () => {
       }),
     });
 
-    await user.click(screen.getByLabelText(/^Assignees:/));
+    await user.click(screen.getByRole("button", { name: /^Assignees:/ }));
     const assigneeList = await screen.findByRole("listbox", { name: "Assignees" });
     expect(assigneeList).toHaveAttribute("aria-multiselectable", "true");
     const mina = await screen.findByRole("option", { name: /Mina Chen/ });
@@ -564,7 +571,7 @@ describe("CreateJobDialog", () => {
     expect(mina).toHaveAttribute("aria-checked", "true");
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByLabelText(/^Assignees:/));
+    await user.click(screen.getByRole("button", { name: /^Assignees:/ }));
     expect(await screen.findByRole("option", { name: /Mina Chen/ })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -594,9 +601,9 @@ describe("CreateJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Release notes");
     await user.type(screen.getByLabelText("Description"), "Ship JP and KO first.");
-    await user.click(screen.getByLabelText("Task type"));
+    await user.click(screen.getByRole("button", { name: /^Task type:/ }));
     const taskTypeList = await screen.findByRole("listbox");
-    await user.click(within(taskTypeList).getByRole("option", { name: "Proofread" }));
+    await user.click(within(taskTypeList).getByRole("option", { name: /^Proofread/ }));
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
 
@@ -635,12 +642,9 @@ describe("CreateJobDialog", () => {
     await user.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
 
-    await waitFor(() =>
-      expect(apiMocks.toastWarning).toHaveBeenCalledWith(
-        expect.stringMatching(/^1 of 2 jobs created\..*1 file without a job is still selected\.$/),
-        expect.anything(),
-      ),
-    );
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Couldn't create every job: 1 of 2 created");
+    expect(notice).toHaveTextContent("1 file without a job is still selected.");
     expect(onCreated).toHaveBeenCalledWith(["job_home"]);
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(screen.getByRole("checkbox", { name: "marketing/home.json" })).not.toBeChecked();
@@ -688,15 +692,15 @@ describe("CreateJobDialog", () => {
       }),
     });
 
-    expect(screen.getByLabelText("Task type")).toHaveTextContent("Translation");
+    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Assignees:/)).toHaveTextContent("Unassigned");
+    expect(screen.getByRole("button", { name: /^Assignees:/ })).toHaveTextContent("Assign people");
     expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
 
-    await user.click(screen.getByLabelText("Task type"));
+    await user.click(screen.getByRole("button", { name: /^Task type:/ }));
     const listbox = await screen.findByRole("listbox");
-    await user.click(within(listbox).getByRole("option", { name: "Proofread" }));
-    expect(screen.getByLabelText("Task type")).toHaveTextContent("Proofread");
+    await user.click(within(listbox).getByRole("option", { name: /^Proofread/ }));
+    expect(screen.getByRole("button", { name: /^Task type:/ })).toHaveTextContent("Proofread");
   });
 
   it("creates Crowdin jobs with selected files, locales, and description", async () => {
@@ -740,7 +744,7 @@ describe("CreateJobDialog", () => {
     await user.click(await screen.findByRole("checkbox", { name: "locales/home.json" }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
 
-    await waitFor(() => expect(apiMocks.toastWarning).toHaveBeenCalled());
+    expect(await screen.findByRole("alert")).toHaveTextContent("1 job created before the error");
     expect(apiMocks.toastSuccess).not.toHaveBeenCalled();
   });
 
@@ -773,7 +777,7 @@ describe("CreateJobDialog", () => {
 
     await user.click(home);
     await user.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
-    expect(screen.getByRole("status")).toHaveTextContent("1 file is already in an open job.");
+    expect(screen.getByText("1 file is already in an open job.")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Leave them out" }));
     expect(home).not.toBeChecked();
@@ -823,14 +827,13 @@ describe("CreateJobDialog", () => {
     await user.type(screen.getByLabelText("Title"), "Release notes");
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
     await user.click(screen.getByRole("checkbox", { name: "marketing/pricing.json" }));
-    await user.click(screen.getByLabelText("Strings"));
+    await user.click(screen.getByRole("button", { name: /^Strings:/ }));
     await user.click(
       within(await screen.findByRole("listbox")).getByRole("option", {
         name: /Untranslated only/,
       }),
     );
-    await user.click(screen.getByRole("button", { name: "Then proofread" }));
-    await user.click(screen.getByLabelText(/^Proofreader:/));
+    await user.click(screen.getByRole("button", { name: /^Proofreader:/ }));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
 
     // home.json is fully translated, so only pricing.json is left.
@@ -868,7 +871,7 @@ describe("CreateJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "New strings");
     await user.click(await screen.findByRole("checkbox", { name: "marketing/pricing.json" }));
-    await user.click(screen.getByLabelText("Strings"));
+    await user.click(screen.getByRole("button", { name: /^Strings:/ }));
     await user.click(
       within(await screen.findByRole("listbox")).getByRole("option", {
         name: /Untranslated only/,
@@ -890,23 +893,19 @@ describe("CreateJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Spring");
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
-    await user.click(screen.getByLabelText(/^Assignees:/));
+    await user.click(screen.getByRole("button", { name: /^Assignees:/ }));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Then proofread" }));
-    await user.click(screen.getByLabelText(/^Proofreader:/));
+    await user.click(screen.getByRole("button", { name: /^Proofreader:/ }));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
-    await user.click(screen.getByRole("button", { name: "Create job" }));
-
-    await waitFor(() =>
-      expect(apiMocks.toastError).toHaveBeenCalledWith(
-        "The proofreader also translates these files, so they would review their own work. Choose a different proofreader.",
-      ),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The proofreader also translates these files",
     );
+    expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
     expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
 
     // Someone else may proofread, and the server is told to keep it that way.
-    await user.click(screen.getByLabelText(/^Proofreader:/));
+    await user.click(screen.getByRole("button", { name: /^Proofreader:/ }));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
     await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(2));
@@ -924,24 +923,20 @@ describe("CreateJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Spring");
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
-    await user.click(screen.getByLabelText(/^Assignees:/));
+    await user.click(screen.getByRole("button", { name: /^Assignees:/ }));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.keyboard("{Escape}");
-    await user.click(screen.getByRole("button", { name: "Then proofread" }));
-
     // One file goes to the first of two people, so only Mina translates.
-    await user.click(screen.getByLabelText(/^Proofreader:/));
+    await user.click(screen.getByRole("button", { name: /^Proofreader:/ }));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
-    await user.click(screen.getByRole("button", { name: "Create job" }));
-    await waitFor(() =>
-      expect(apiMocks.toastError).toHaveBeenCalledWith(
-        "The proofreader also translates these files, so they would review their own work. Choose a different proofreader.",
-      ),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The proofreader also translates these files",
     );
+    expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
     expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
 
-    await user.click(screen.getByLabelText(/^Proofreader:/));
+    await user.click(screen.getByRole("button", { name: /^Proofreader:/ }));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
     await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(2));
@@ -963,14 +958,12 @@ describe("CreateJobDialog", () => {
     await user.click(
       await screen.findByRole("checkbox", { name: "Select all files in marketing" }),
     );
-    await user.click(screen.getByLabelText(/^Assignees:/));
+    await user.click(screen.getByRole("button", { name: /^Assignees:/ }));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.keyboard("{Escape}");
 
-    expect(
-      screen.getByText("Files are split between 2 people by string count."),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Split: Split by files" })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("3 jobs · 50 strings")).toBeInTheDocument());
     await user.click(screen.getByRole("button", { name: "Create job" }));
 
@@ -996,12 +989,13 @@ describe("CreateJobDialog", () => {
     async function pickSplit(user: ReturnType<typeof userEvent.setup>) {
       await user.type(screen.getByLabelText("Title"), "Handbook");
       await user.click(await screen.findByRole("checkbox", { name: "marketing/pricing.json" }));
-      expect(screen.queryByRole("button", { name: "Split by words" })).not.toBeInTheDocument();
-      await user.click(screen.getByLabelText(/^Assignees:/));
+      expect(screen.queryByRole("button", { name: /^Split:/ })).not.toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /^Assignees:/ }));
       await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
       await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
       await user.keyboard("{Escape}");
-      await user.click(screen.getByRole("button", { name: "Split by words" }));
+      await user.click(screen.getByRole("button", { name: /^Split:/ }));
+      await user.click(await screen.findByRole("option", { name: /^Split by words/ }));
     }
 
     it("splits one file between the picked people in one request", async () => {
@@ -1013,13 +1007,10 @@ describe("CreateJobDialog", () => {
       const onCreated = vi.fn();
       renderDialog({ onCreated, branch: "release" });
       await pickSplit(user);
-      expect(
-        screen.getByText(
-          "The strings are split in file order between 2 people, with about as many words each.",
-        ),
-      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Split: Split by words" })).toBeInTheDocument();
       await waitFor(() => expect(screen.getByText("2 jobs · 30 strings")).toBeInTheDocument());
-      await user.click(screen.getByRole("button", { name: "Then proofread" }));
+      await user.click(screen.getByRole("button", { name: /^Proofreader:/ }));
+      await user.click(await screen.findByRole("option", { name: /^Then proofread/ }));
       await waitFor(() => expect(screen.getByText("4 jobs · 30 strings")).toBeInTheDocument());
       await user.click(screen.getByRole("button", { name: "Create job" }));
 
@@ -1048,15 +1039,12 @@ describe("CreateJobDialog", () => {
       const user = userEvent.setup();
       renderDialog();
       await pickSplit(user);
-      await user.click(screen.getByRole("button", { name: "Then proofread" }));
-      await user.click(screen.getByLabelText(/^Proofreader:/));
+      await user.click(screen.getByRole("button", { name: /^Proofreader:/ }));
       await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
-      await user.click(screen.getByRole("button", { name: "Create job" }));
-      await waitFor(() =>
-        expect(apiMocks.toastError).toHaveBeenCalledWith(
-          "The proofreader also translates these files, so they would review their own work. Choose a different proofreader.",
-        ),
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "The proofreader also translates these files",
       );
+      expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
       expect(apiMocks.createSplit).not.toHaveBeenCalled();
     });
 
@@ -1074,7 +1062,7 @@ describe("CreateJobDialog", () => {
       renderDialog({ onOpenChange });
       await pickSplit(user);
       await user.click(screen.getByRole("button", { name: "Create job" }));
-      await waitFor(() => expect(apiMocks.toastError).toHaveBeenCalledTimes(1));
+      expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't create the job");
       expect(onOpenChange).not.toHaveBeenCalled();
     });
   });
@@ -1085,7 +1073,7 @@ describe("CreateJobDialog", () => {
     renderDialog({ onCreated });
 
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
-    await user.click(await screen.findByLabelText("Job template"));
+    await user.click(await screen.findByRole("button", { name: /^Job template:/ }));
     await user.click(await screen.findByRole("option", { name: "MTPE" }));
 
     expect(screen.getByLabelText("Who does Post-edit")).toBeInTheDocument();
@@ -1135,7 +1123,9 @@ describe("CreateJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Homepage");
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
-    await waitFor(() => expect(screen.getByLabelText("Job template")).toHaveTextContent("TEP"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^Job template:/ })).toHaveTextContent("TEP"),
+    );
     await user.click(screen.getByRole("button", { name: "Create job" }));
 
     await waitFor(() => expect(onCreated).toHaveBeenCalled());
@@ -1160,7 +1150,7 @@ describe("CreateJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Release notes");
     await user.click(await screen.findByRole("checkbox", { name: "marketing/pricing.json" }));
-    await user.click(screen.getByLabelText("Strings"));
+    await user.click(screen.getByRole("button", { name: /^Strings:/ }));
     await user.click(
       within(await screen.findByRole("listbox")).getByRole("option", {
         name: /Untranslated only/,
@@ -1182,7 +1172,9 @@ describe("CreateJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Homepage");
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
-    await waitFor(() => expect(screen.getByLabelText("Job template")).toHaveTextContent("TEP"));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^Job template:/ })).toHaveTextContent("TEP"),
+    );
     await waitFor(() => expect(screen.getByText(/3 jobs/)).toBeInTheDocument());
     await user.click(screen.getByRole("button", { name: "Create job" }));
 

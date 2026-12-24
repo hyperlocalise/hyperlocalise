@@ -76,11 +76,6 @@ export const intercomConnectionPanelMessages = defineMessages({
     id: "wCMn9m+Net",
     description: "Toast when the Intercom WorkOS authorize URL cannot be created",
   },
-  disconnectedToast: {
-    defaultMessage: "Intercom disconnected.",
-    id: "X4e5FCrkXH",
-    description: "Toast after Intercom is disconnected",
-  },
   disconnectFailed: {
     defaultMessage: "Couldn't disconnect Intercom.",
     id: "XPzWBbAKqV",

@@ -16,7 +16,8 @@ with a `ViewToolbar` can use it, whatever its filters are.
 
 The package doesn't load or save. In the app, use
 [`useWorkspaceSavedViews`](../../components/saved-views/use-workspace-saved-views.ts), which keeps
-each person's views on the server.
+each person's views on the server. People in vendor teams reach only their own tasks, so they get no
+views.
 
 ## Add it to a list
 

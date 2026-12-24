@@ -37,6 +37,7 @@ go_library(
         "//internal/publicauth",
         "//internal/qapolicy",
         "//internal/servicelog",
+        "//internal/sourcereview",
         "//internal/synctag",
         "//internal/taskaudience",
         "//internal/translationorigin",

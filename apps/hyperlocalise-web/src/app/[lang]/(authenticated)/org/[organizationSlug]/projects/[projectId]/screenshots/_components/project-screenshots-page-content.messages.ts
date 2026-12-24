@@ -217,16 +217,6 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "bhzcM1bpb0",
     description: "Accessible label of the checkbox on a screenshot card",
   },
-  selected: {
-    defaultMessage: "{count, plural, one {# selected} other {# selected}}",
-    id: "Ng/9pEe4bn",
-    description: "Number of selected screenshots",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    id: "aj3XtMjue3",
-    description: "Button that clears the screenshot selection",
-  },
   matchSelected: {
     defaultMessage: "Match strings",
     id: "oswDAo0deM",

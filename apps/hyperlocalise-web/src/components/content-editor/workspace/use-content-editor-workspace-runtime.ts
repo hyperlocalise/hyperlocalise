@@ -449,6 +449,10 @@ export function useContentEditorWorkspaceRuntime({
   const handleBulkUnhide = useCallback(() => reviewController.bulkUnhide(), [reviewController]);
   const handleBulkLock = useCallback(() => reviewController.bulkLock(), [reviewController]);
   const handleBulkUnlock = useCallback(() => reviewController.bulkUnlock(), [reviewController]);
+  const handleBulkApproveSource = useCallback(
+    () => reviewController.bulkApproveSource(),
+    [reviewController],
+  );
   const handleSetLocked = useCallback(
     (segmentIds: string[], isLocked: boolean) => reviewController.setLocked(segmentIds, isLocked),
     [reviewController],
@@ -485,6 +489,7 @@ export function useContentEditorWorkspaceRuntime({
     handleBulkUnhide,
     handleBulkLock,
     handleBulkUnlock,
+    handleBulkApproveSource,
     handleSetLocked,
     resolvedBuildSegmentShareUrl,
     canLookupContext,

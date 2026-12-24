@@ -149,6 +149,19 @@ describe("ProjectContentEditorBehaviorSettings", () => {
     );
   });
 
+  it("asks for source review as soon as it is switched on", async () => {
+    const user = userEvent.setup();
+    renderSettings();
+    await user.click(
+      await screen.findByRole("switch", { name: "Review source text before translation" }),
+    );
+    await waitFor(() =>
+      expect(apiMocks.updateContentEditorBehavior).toHaveBeenCalledWith("acme", "project_1", {
+        sourceReviewRequired: true,
+      }),
+    );
+  });
+
   it("warns that edits not yet in the files are replaced when editing is turned off", async () => {
     const user = userEvent.setup();
     renderSettings(true, true);

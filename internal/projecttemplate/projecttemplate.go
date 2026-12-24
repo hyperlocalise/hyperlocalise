@@ -66,6 +66,7 @@ type Template struct {
 	TeamID                             *string  `json:"teamId"`
 	AutomaticallyGroupIdenticalStrings bool     `json:"automaticallyGroupIdenticalStrings"`
 	SourceTextEditable                 bool     `json:"sourceTextEditable"`
+	SourceReviewRequired               bool     `json:"sourceReviewRequired"`
 	ApprovedTranslationsOnSourceChange string   `json:"approvedTranslationsOnSourceChange"`
 	// DeliveryRequirement is what new projects ask of a translation before delivering it.
 	DeliveryRequirement string                       `json:"deliveryRequirement"`
@@ -97,6 +98,7 @@ type Fields struct {
 	TeamID                             *string
 	AutomaticallyGroupIdenticalStrings bool
 	SourceTextEditable                 bool
+	SourceReviewRequired               bool
 	ApprovedTranslationsOnSourceChange string
 	DeliveryRequirement                string
 	// Pretranslation's zero value is nativeproject.DefaultPretranslation.
@@ -124,6 +126,7 @@ func (t Template) Fields() Fields {
 		TeamID:                             t.TeamID,
 		AutomaticallyGroupIdenticalStrings: t.AutomaticallyGroupIdenticalStrings,
 		SourceTextEditable:                 t.SourceTextEditable,
+		SourceReviewRequired:               t.SourceReviewRequired,
 		ApprovedTranslationsOnSourceChange: t.ApprovedTranslationsOnSourceChange,
 		DeliveryRequirement:                t.DeliveryRequirement,
 		Pretranslation:                     t.Pretranslation,
@@ -175,6 +178,7 @@ type Body struct {
 	TeamID                             Nullable[string]                   `json:"teamId"`
 	AutomaticallyGroupIdenticalStrings *bool                              `json:"automaticallyGroupIdenticalStrings"`
 	SourceTextEditable                 *bool                              `json:"sourceTextEditable"`
+	SourceReviewRequired               *bool                              `json:"sourceReviewRequired"`
 	ApprovedTranslationsOnSourceChange *string                            `json:"approvedTranslationsOnSourceChange"`
 	DeliveryRequirement                *string                            `json:"deliveryRequirement"`
 	Pretranslation                     *nativeproject.PretranslationPatch `json:"pretranslation"`
@@ -191,7 +195,7 @@ type Body struct {
 func (b Body) Empty() bool {
 	return b.Name == nil && b.Description == nil && b.SourceLocale == nil && b.TargetLocales == nil &&
 		b.ProjectDescription == nil && b.TranslationContext == nil && !b.TeamID.Set &&
-		b.AutomaticallyGroupIdenticalStrings == nil && b.SourceTextEditable == nil &&
+		b.AutomaticallyGroupIdenticalStrings == nil && b.SourceTextEditable == nil && b.SourceReviewRequired == nil &&
 		b.ApprovedTranslationsOnSourceChange == nil && b.DeliveryRequirement == nil && b.Pretranslation == nil && b.MemoryIDs == nil && b.MemoryRoles == nil && b.GlossaryIDs == nil &&
 		!b.DefaultJobTemplateID.Set && !b.QACheckPolicy.Set && !b.QAScoringPolicy.Set && b.PlaceholderPatterns == nil
 }
@@ -225,6 +229,9 @@ func (b Body) ApplyTo(base Fields) Fields {
 	}
 	if b.SourceTextEditable != nil {
 		out.SourceTextEditable = *b.SourceTextEditable
+	}
+	if b.SourceReviewRequired != nil {
+		out.SourceReviewRequired = *b.SourceReviewRequired
 	}
 	if b.ApprovedTranslationsOnSourceChange != nil {
 		out.ApprovedTranslationsOnSourceChange = *b.ApprovedTranslationsOnSourceChange
@@ -471,6 +478,7 @@ func ProjectInputFromFields(f Fields, req ProjectRequest) (nativeproject.Input, 
 		Settings: nativeproject.Settings{
 			AutomaticallyGroupIdenticalStrings: f.AutomaticallyGroupIdenticalStrings,
 			SourceTextEditable:                 f.SourceTextEditable,
+			SourceReviewRequired:               f.SourceReviewRequired,
 			ApprovedTranslationsOnSourceChange: f.ApprovedTranslationsOnSourceChange,
 			DeliveryRequirement:                f.DeliveryRequirement,
 			Pretranslation:                     &pretranslation,
@@ -535,7 +543,7 @@ type DB = nativeproject.DB
 const templateColumns = `
 	t.id::text, t.name, t.description, t.source_locale, t.target_locales,
 	t.project_description, t.translation_context, t.team_id::text,
-	t.automatically_group_identical_strings, t.source_text_editable,
+	t.automatically_group_identical_strings, t.source_text_editable, t.source_review_required,
 	t.approved_translations_on_source_change, t.delivery_requirement,
 	t.pretranslation_memory_threshold, t.pretranslation_confirm_exact_matches,
 	t.pretranslation_lock_exact_matches, t.pretranslation_ai_fill,
@@ -554,7 +562,7 @@ func scan(row pgx.Row) (Template, error) {
 	var targets, memories, memoryRoles, glossaries, checkPolicy, scoringPolicy, placeholderPatterns []byte
 	if err := row.Scan(&t.ID, &t.Name, &t.Description, &t.SourceLocale, &targets,
 		&t.ProjectDescription, &t.TranslationContext, &t.TeamID,
-		&t.AutomaticallyGroupIdenticalStrings, &t.SourceTextEditable,
+		&t.AutomaticallyGroupIdenticalStrings, &t.SourceTextEditable, &t.SourceReviewRequired,
 		&t.ApprovedTranslationsOnSourceChange, &t.DeliveryRequirement,
 		&t.Pretranslation.MemoryThreshold, &t.Pretranslation.ConfirmExactMatches,
 		&t.Pretranslation.LockExactMatches, &t.Pretranslation.AIFill, &t.Pretranslation.StrictTerminology,
@@ -658,9 +666,9 @@ func Create(ctx context.Context, tx DB, organizationID, userID string, f Fields)
 			approved_translations_on_source_change, default_job_template_id,
 			pretranslation_memory_threshold, pretranslation_confirm_exact_matches,
 			pretranslation_lock_exact_matches, pretranslation_ai_fill, pretranslation_strict_terminology,
-			qa_check_policy, qa_scoring_policy, placeholder_patterns, delivery_requirement
+			qa_check_policy, qa_scoring_policy, placeholder_patterns, delivery_requirement, source_review_required
 		) values ($1,$2,$2,$3,$4,$5,$6::jsonb,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
-			$19::jsonb,$20::jsonb,$21::jsonb,$22)
+			$19::jsonb,$20::jsonb,$21::jsonb,$22,$23)
 		returning id::text`,
 		organizationID, userID, f.Name, f.Description, f.SourceLocale, targets,
 		f.ProjectDescription, f.TranslationContext, f.TeamID,
@@ -668,7 +676,7 @@ func Create(ctx context.Context, tx DB, organizationID, userID string, f Fields)
 		f.DefaultJobTemplateID,
 		f.Pretranslation.MemoryThreshold, f.Pretranslation.ConfirmExactMatches,
 		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill, f.Pretranslation.StrictTerminology,
-		jsonbArg(f.QACheckPolicy), jsonbArg(f.QAScoringPolicy), placeholders, f.DeliveryRequirement,
+		jsonbArg(f.QACheckPolicy), jsonbArg(f.QAScoringPolicy), placeholders, f.DeliveryRequirement, f.SourceReviewRequired,
 	).Scan(&id)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
@@ -722,7 +730,7 @@ func Update(ctx context.Context, tx DB, organizationID, userID, templateID strin
 			pretranslation_lock_exact_matches=$17, pretranslation_ai_fill=$18,
 			pretranslation_strict_terminology=$19,
 			qa_check_policy=$20::jsonb, qa_scoring_policy=$21::jsonb, placeholder_patterns=$22::jsonb,
-			delivery_requirement=$23,
+			delivery_requirement=$23, source_review_required=$24,
 			updated_at=now()
 		where organization_id=$1 and id=$2`,
 		organizationID, templateID, f.Name, f.Description, f.SourceLocale, targets,
@@ -731,7 +739,7 @@ func Update(ctx context.Context, tx DB, organizationID, userID, templateID strin
 		f.DefaultJobTemplateID,
 		f.Pretranslation.MemoryThreshold, f.Pretranslation.ConfirmExactMatches,
 		f.Pretranslation.LockExactMatches, f.Pretranslation.AIFill, f.Pretranslation.StrictTerminology,
-		jsonbArg(f.QACheckPolicy), jsonbArg(f.QAScoringPolicy), placeholders, f.DeliveryRequirement)
+		jsonbArg(f.QACheckPolicy), jsonbArg(f.QAScoringPolicy), placeholders, f.DeliveryRequirement, f.SourceReviewRequired)
 	if isUniqueViolation(err) {
 		return Template{}, ErrNameTaken
 	}
@@ -778,7 +786,7 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 	)
 	err := db.QueryRow(ctx, `
 		select p.source_locale, p.target_locales, p.description, p.translation_context, p.team_id::text,
-			p.automatically_group_identical_strings, p.source_text_editable,
+			p.automatically_group_identical_strings, p.source_text_editable, p.source_review_required,
 			p.approved_translations_on_source_change, p.delivery_requirement,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
@@ -799,7 +807,7 @@ func FromProject(ctx context.Context, db DB, organizationID, projectID, name str
 		where p.organization_id = $1 and p.id = $2 and p.source = 'native'`,
 		organizationID, projectID,
 	).Scan(&sourceLocale, &targets, &f.ProjectDescription, &f.TranslationContext, &f.TeamID,
-		&f.AutomaticallyGroupIdenticalStrings, &f.SourceTextEditable, &f.ApprovedTranslationsOnSourceChange, &f.DeliveryRequirement,
+		&f.AutomaticallyGroupIdenticalStrings, &f.SourceTextEditable, &f.SourceReviewRequired, &f.ApprovedTranslationsOnSourceChange, &f.DeliveryRequirement,
 		&f.Pretranslation.MemoryThreshold, &f.Pretranslation.ConfirmExactMatches,
 		&f.Pretranslation.LockExactMatches, &f.Pretranslation.AIFill, &f.Pretranslation.StrictTerminology,
 		&memories, &memoryRoles, &glossaries, &f.DefaultJobTemplateID, &checkPolicy, &scoring, &placeholders)

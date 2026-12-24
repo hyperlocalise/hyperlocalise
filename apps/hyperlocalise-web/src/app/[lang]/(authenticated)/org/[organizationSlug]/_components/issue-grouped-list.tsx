@@ -17,6 +17,7 @@ import Link from "next/link";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Rows } from "@/components/ui/layout/rows";
@@ -131,87 +132,96 @@ export function IssueListRow({
   onSelectionChange?: (issue: IssueGroupedListItem, checked: boolean, shiftKey: boolean) => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const emptyValue = intl.formatMessage(messages.emptyValue);
   const stopPropagation = (event: { stopPropagation: () => void }) => {
     event.stopPropagation();
   };
 
   return (
-    <div
-      data-selected={selected || undefined}
-      className={cn(
-        "flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0",
-        selected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
-      )}
-    >
-      {selectionEnabled ? (
-        <Checkbox
-          checked={selected}
-          disabled={selectionDisabled}
-          aria-label={intl.formatMessage(messages.rowSelectAria, { title: issue.title })}
-          onCheckedChange={(checked, { shiftKey }) =>
-            onSelectionChange?.(issue, checked === true, shiftKey)
-          }
-          onClick={stopPropagation}
-        />
-      ) : null}
+    <>
       <div
-        // A bigger target for the pointer. The keyboard opens the issue with the link inside.
-        role="presentation"
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch"
-        onClick={() => onActivate(issue)}
+        data-selected={selected || undefined}
+        className={cn(
+          "flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0",
+          selected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
+        )}
       >
-        <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
-        <Box minWidth="0" flexSize="grow" overflow="hidden">
-          <Link
-            href={buildIssueDetailHref({
-              organizationSlug,
-              projectId: issue.projectId,
-              issueId: issue.identifier,
-              scope: detailScope,
-            })}
-            className="block truncate text-foreground hover:underline"
+        {selectionEnabled ? (
+          <Checkbox
+            checked={selected}
+            disabled={selectionDisabled}
+            aria-label={intl.formatMessage(messages.rowSelectAria, { title: issue.title })}
+            onCheckedChange={(checked, { shiftKey }) =>
+              onSelectionChange?.(issue, checked === true, shiftKey)
+            }
             onClick={stopPropagation}
-            onKeyDown={stopPropagation}
-          >
-            <Box tagName="span" paddingEnd="1u">
-              <Text tagName="span" font="mono" size="xsmall" numeric="tabular" tone="subtle">
-                {issue.identifier}
-              </Text>
-            </Box>
-            {issue.title}
-          </Link>
-        </Box>
-        <Box display="flex" flexSize="fixed" alignY="center" spacing="1.5u">
-          {showProject && issue.projectName ? (
+          />
+        ) : null}
+        <div
+          // A bigger target for the pointer. The keyboard opens the issue with the link inside.
+          role="presentation"
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch"
+          onClick={() => onActivate(issue)}
+        >
+          <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
+          <Box minWidth="0" flexSize="grow" overflow="hidden">
             <Link
-              href={`/org/${organizationSlug}/projects/${encodeURIComponent(issue.projectId)}`}
-              className="hidden max-w-[7rem] min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline md:inline"
+              href={buildIssueDetailHref({
+                organizationSlug,
+                projectId: issue.projectId,
+                issueId: issue.identifier,
+                scope: detailScope,
+              })}
+              className="block truncate text-foreground hover:underline"
               onClick={stopPropagation}
               onKeyDown={stopPropagation}
             >
-              {issue.projectName}
+              <Box tagName="span" paddingEnd="1u">
+                <Text tagName="span" font="mono" size="xsmall" numeric="tabular" tone="subtle">
+                  {issue.identifier}
+                </Text>
+              </Box>
+              {issue.title}
             </Link>
-          ) : null}
-          <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
-            {issue.targetLocale ?? emptyValue}
-          </span>
-          <Box onClick={stopPropagation} onKeyDown={stopPropagation}>
-            <IssueAssigneeTableCell
-              organizationSlug={organizationSlug}
-              projectId={issue.projectId}
-              issueId={issue.identifier}
-              assigneeUserId={issue.assigneeUserId}
-              assigneeLabel={issue.assignee}
-              disabled={disableInlineEdits}
-            />
           </Box>
-          <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
-            <RelativeTime value={issue.updatedAt} format="compact" />
-          </span>
-        </Box>
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="1.5u">
+            {showProject && issue.projectName ? (
+              <Link
+                href={`/org/${organizationSlug}/projects/${encodeURIComponent(issue.projectId)}`}
+                className="hidden max-w-[7rem] min-w-0 truncate text-muted-foreground hover:text-foreground hover:underline md:inline"
+                onClick={stopPropagation}
+                onKeyDown={stopPropagation}
+              >
+                {issue.projectName}
+              </Link>
+            ) : null}
+            <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
+              {issue.targetLocale ?? emptyValue}
+            </span>
+            <Box onClick={stopPropagation} onKeyDown={stopPropagation}>
+              <IssueAssigneeTableCell
+                organizationSlug={organizationSlug}
+                projectId={issue.projectId}
+                issueId={issue.identifier}
+                assigneeUserId={issue.assigneeUserId}
+                assigneeLabel={issue.assignee}
+                disabled={disableInlineEdits}
+                failure={failure}
+              />
+            </Box>
+            <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
+              <RelativeTime value={issue.updatedAt} format="compact" />
+            </span>
+          </Box>
+        </div>
       </div>
-    </div>
+      {failure.notice ? (
+        <Box paddingX="1.5u" paddingBottom="1u">
+          {failure.notice}
+        </Box>
+      ) : null}
+    </>
   );
 }
 

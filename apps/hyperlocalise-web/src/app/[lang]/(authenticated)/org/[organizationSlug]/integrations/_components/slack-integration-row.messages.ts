@@ -65,21 +65,6 @@ export const slackIntegrationRowMessages = defineMessages({
     id: "IbjsEUkMYX",
     description: "Toast when Slack OAuth install URL generation fails",
   },
-  connectedToast: {
-    defaultMessage: "Slack connected",
-    id: "k8bxVI/FQf",
-    description: "Toast after returning from successful Slack OAuth",
-  },
-  enabledToast: {
-    defaultMessage: "Slack agent enabled",
-    id: "/zPj/3x/+q",
-    description: "Toast after enabling the Slack agent",
-  },
-  disabledToast: {
-    defaultMessage: "Slack agent disabled",
-    id: "gso6nAA1gq",
-    description: "Toast after disabling the Slack agent",
-  },
   updateFailed: {
     defaultMessage: "Couldn't change the Slack agent",
     id: "lUW7BUAEOv",

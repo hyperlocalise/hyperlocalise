@@ -33,6 +33,7 @@ import {
 import { ContentEditorShowChangesButton } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
 import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
+import { ContentEditorSourceReviewNotice } from "@/components/content-editor/segment/content-editor-source-review";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
 import {
@@ -129,6 +130,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
           ) : null}
         </Row>
       </Row>
+      <ContentEditorSourceReviewNotice segment={segment} />
       {isLoading ? (
         <Skeleton width="full" height={36} />
       ) : pluralForms && onPluralFormChange ? (

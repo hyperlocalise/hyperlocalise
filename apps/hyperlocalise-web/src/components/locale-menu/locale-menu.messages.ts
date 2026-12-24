@@ -18,6 +18,12 @@ export const localeMenuMessages = defineMessages({
     id: "6E9FNz7MWA",
     description: "Search field above a list of locales to choose one from",
   },
+  all: {
+    defaultMessage: "{count, plural, one {# locale} other {All # locales}}",
+    id: "nu82g7S5il",
+    description:
+      "The value of a field that holds locales, when all of a project's locales are chosen",
+  },
   searchOrCode: {
     defaultMessage: "Search, or type a code such as sw-KE",
     id: "M+cYgki+SL",
@@ -29,5 +35,11 @@ export const localeMenuMessages = defineMessages({
     id: "QgyuJ9pMlJ",
     description:
       "Row that chooses the locale code that was typed, because the list does not have it. locale is a code such as sw-KE.",
+  },
+  addCode: {
+    defaultMessage: "Add {locale}",
+    id: "XR6yI1OOf/",
+    description:
+      "Row that adds the locale code that was typed to the chosen locales, because the list does not have it. locale is a code such as sw-KE.",
   },
 });

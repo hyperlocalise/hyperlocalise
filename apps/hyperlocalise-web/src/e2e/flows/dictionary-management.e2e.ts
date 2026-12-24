@@ -59,6 +59,7 @@ import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-ac
 import { downloadWith, UI_WAIT } from "../helpers/glossary-interchange-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { chooseMenuItem, csvFile, waitForPathId } from "../helpers/library-fixture";
+import { selectionBar } from "../helpers/selection-bar";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -148,9 +149,7 @@ async function tickWords(page: Page, words: readonly string[]) {
       .getByRole("checkbox", { name: uiText(dictionaryWordsPanelMessages.selectWord, { word }) })
       .click();
   }
-  await page
-    .getByText(uiText(dictionaryWordsPanelMessages.selectedCount, { count: words.length }))
-    .waitFor({ state: "visible", ...UI_WAIT });
+  await selectionBar(page, words.length).waitFor({ state: "visible", ...UI_WAIT });
 }
 
 /** The button under the spelling warning of the open string's word. */

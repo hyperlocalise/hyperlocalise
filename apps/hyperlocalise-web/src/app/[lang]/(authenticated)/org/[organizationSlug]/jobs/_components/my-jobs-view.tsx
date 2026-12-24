@@ -28,6 +28,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -40,6 +41,7 @@ import { isUnansweredTask } from "@/lib/projects/jobs/person-task";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
+import { JOB_STATUS_KINDS } from "./job-status-kind";
 import { columnStyles, useJobContentEditorHref, type ColumnKey } from "./jobs-kanban-board";
 import type { MyJobsTab } from "./jobs-list-url-state";
 import {
@@ -144,18 +146,23 @@ function JobStatusIcon({ job }: { job: JobRow }) {
   return createElement(style.icon, {
     "aria-label": label,
     role: "img",
-    weight: style.iconWeight,
     className: cn("size-4 shrink-0", style.iconClassName),
   });
 }
 
 function JobStatusText({ job }: { job: JobRow }) {
   const intl = useIntl();
-  if (!isKanbanStatus(job.status)) return null;
+  if (!isKanbanStatus(job.status)) {
+    return (
+      <Badge intent="neutral" appearance="muted" size="xs">
+        {job.status}
+      </Badge>
+    );
+  }
   return (
-    <Badge intent={columnStyles[job.status].countIntent} appearance="muted" size="xs">
+    <StatusBadge status={JOB_STATUS_KINDS[job.status]} size="xs">
       {intl.formatMessage(getJobDisplayStatusMessage(job))}
-    </Badge>
+    </StatusBadge>
   );
 }
 
@@ -292,7 +299,6 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
       )}
       data-job-id={job.id}
     >
-      <JobStatusIcon job={job} />
       <Box minWidth="0" flexSize="grow">
         <TitleLink context={context} job={job}>
           <Box tagName="span" minWidth="0">
@@ -383,7 +389,6 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
           rowAccentClassName(first),
         )}
       >
-        <JobStatusIcon job={first} />
         <button
           type="button"
           className="-mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-start hover:bg-accent-muted"

@@ -32,9 +32,9 @@ const mocks = vi.hoisted(() => ({
   handOut: vi.fn(),
   markDone: vi.fn(),
   retry: vi.fn(),
+  cancel: vi.fn(),
   replace: vi.fn(),
   toastInfo: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -51,6 +51,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         handOut: mocks.handOut,
         markDone: mocks.markDone,
         retry: mocks.retry,
+        cancel: mocks.cancel,
       },
     },
     loading: false,
@@ -65,7 +66,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("sonner", () => ({
-  toast: { info: mocks.toastInfo, success: vi.fn(), error: mocks.toastError },
+  toast: { info: mocks.toastInfo, success: vi.fn() },
 }));
 vi.mock("@/components/app-shell/store/use-app-shell-breadcrumb", () => ({
   useAppShellBreadcrumbAppend: () => undefined,
@@ -236,8 +237,36 @@ describe("the task page for someone here through a task they own", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Retry job" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("This task was already finished or cancelled."),
+      expect(
+        screen.getByText("This task was already finished or cancelled.").closest("[role=alert]"),
+      ).toHaveTextContent("Couldn't retry the job"),
     );
+  });
+
+  it("keeps the confirmation open to try again, and closes it once the job has changed", async () => {
+    mocks.getJob.mockResolvedValue({
+      job: { ...task, kind: "translation", status: "queued", createdByUserId: "user_1" },
+    });
+    mocks.cancel
+      .mockRejectedValueOnce(new GoSvcClientError({ code: "internal", message: "x", status: 500 }))
+      .mockRejectedValueOnce(
+        new GoSvcClientError({ code: "job_action_unavailable", message: "x", status: 409 }),
+      );
+
+    renderPage({ canEditJobFields: true, canManageAnyJobs: true });
+    fireEvent.click(await screen.findByRole("button", { name: "More job actions" }));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Cancel job" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel job" }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole("alert")).toHaveTextContent("Couldn't cancel the job"),
+    );
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel job" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(
+      screen.getByText("This task was already finished or cancelled.").closest("[role=alert]"),
+    ).toHaveTextContent("Couldn't cancel the job");
   });
 
   it("does not offer Mark done to a task owner whose role cannot finish a task", async () => {
@@ -374,8 +403,8 @@ describe("the task page for someone here through a task they own", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Mark done" }));
     fireEvent.click((await screen.findAllByRole("button", { name: "Mark done" })).at(-1)!);
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledTimes(1));
-    expect(mocks.toastError.mock.calls[0]![0]).toContain("3");
+    const dialog = await screen.findByRole("alertdialog");
+    await waitFor(() => expect(within(dialog).getByRole("alert")).toHaveTextContent("3"));
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
@@ -507,7 +536,9 @@ describe("claimable tasks", () => {
     renderPage({ taskOwnerOnly: true, canMarkOwnTaskDone: true });
     fireEvent.click(await screen.findByRole("button", { name: "Claim" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Someone else claimed this task first"),
+      expect(
+        screen.getByText("Someone else claimed this task first").closest("[role=alert]"),
+      ).toHaveTextContent("Couldn't claim this task"),
     );
     await waitFor(() => expect(screen.queryByRole("button", { name: "Claim" })).toBeNull());
     expect(screen.queryByRole("button", { name: "Give back" })).toBeNull();
@@ -579,9 +610,11 @@ describe("answering a task given to the reader", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        "This task is finished or is no longer yours to answer",
-      ),
+      expect(
+        screen
+          .getByText("This task is finished or is no longer yours to answer")
+          .closest("[role=alert]"),
+      ).toHaveTextContent("Couldn't accept"),
     );
   });
 

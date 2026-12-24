@@ -25,6 +25,9 @@ import {
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { activeFiltersOf } from "@/components/ui/view-toolbar-filter-values";
+import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
+import type { SavedViews } from "@/packages/saving-views/saved-views-store";
+import { ViewToolbarSavedViews } from "@/packages/saving-views/view-toolbar-saved-views";
 import { cn } from "@/lib/primitives/cn";
 
 import { JOB_STATUS_FILTERS } from "../../_components/workspace-filter-params";
@@ -37,27 +40,30 @@ type JobsFilterField = "status" | "availability";
 
 const AVAILABLE_TO_ME = "me";
 
+/** The search needs room too. The other views are under "N more". */
+const VISIBLE_SAVED_VIEWS = 3;
+
 /** The jobs list's filters. A status has the icon and color it has on the board. */
 function filterCategories(
   intl: IntlShape,
-  offersAvailability: boolean,
+  { offersStatus, offersAvailability }: { offersStatus: boolean; offersAvailability: boolean },
 ): ViewToolbarFilterCategory<JobsFilterField>[] {
+  const status: ViewToolbarFilterCategory<JobsFilterField> = {
+    id: "status",
+    label: intl.formatMessage(messages.statusLabel),
+    icon: <CircleDashedIcon className="size-4" aria-hidden />,
+    choice: "one",
+    options: JOB_STATUS_FILTERS.map((status) => ({
+      value: status,
+      label: intl.formatMessage(getJobsStatusFilterMessage(status)),
+      icon: createElement(columnStyles[status].icon, {
+        "aria-hidden": true,
+        className: cn("size-4", columnStyles[status].iconClassName),
+      }),
+    })),
+  };
   return [
-    {
-      id: "status",
-      label: intl.formatMessage(messages.statusLabel),
-      icon: <CircleDashedIcon className="size-4" aria-hidden />,
-      choice: "one",
-      options: JOB_STATUS_FILTERS.map((status) => ({
-        value: status,
-        label: intl.formatMessage(getJobsStatusFilterMessage(status)),
-        icon: createElement(columnStyles[status].icon, {
-          "aria-hidden": true,
-          weight: columnStyles[status].iconWeight,
-          className: cn("size-4", columnStyles[status].iconClassName),
-        }),
-      })),
-    },
+    ...(offersStatus ? [status] : []),
     ...(offersAvailability
       ? [
           {
@@ -85,6 +91,7 @@ export function JobsListToolbar({
   showStatusFilter = true,
   availableOnly = false,
   onAvailableOnlyChange,
+  savedViews,
   trailing,
 }: {
   searchDraft: string;
@@ -92,14 +99,20 @@ export function JobsListToolbar({
   statusFilter: JobsListStatusFilter;
   onStatusFilterChange: (status: JobsListStatusFilter) => void;
   onClearFilters: () => void;
+  /** Not on the board, which has a column for each status. */
   showStatusFilter?: boolean;
   /** Set to offer the Available to me filter: tasks nobody has yet that the reader may claim. */
   availableOnly?: boolean;
   onAvailableOnlyChange?: (availableOnly: boolean) => void;
+  /** Leave out for a list that can't save views. */
+  savedViews?: SavedViews;
   trailing?: ReactNode;
 }) {
   const intl = useIntl();
-  const categories = filterCategories(intl, onAvailableOnlyChange !== undefined);
+  const categories = filterCategories(intl, {
+    offersStatus: showStatusFilter,
+    offersAvailability: onAvailableOnlyChange !== undefined,
+  });
   const selected = {
     status: showStatusFilter && statusFilter !== "all" ? [statusFilter] : [],
     availability: onAvailableOnlyChange && availableOnly ? [AVAILABLE_TO_ME] : [],
@@ -113,6 +126,12 @@ export function JobsListToolbar({
   return (
     <Rows spacing="1u">
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+        {savedViews ? (
+          <ViewToolbarSavedViews
+            savedViews={savedViews}
+            maxVisibleSavedViews={VISIBLE_SAVED_VIEWS}
+          />
+        ) : null}
         <div className="min-w-[12rem] flex-1 md:max-w-md">
           <SearchField
             pageSearch
@@ -123,7 +142,7 @@ export function JobsListToolbar({
           />
         </div>
         <Row spacing="1u" pushToEnd alignY="center" width="auto">
-          {showStatusFilter ? (
+          {categories.length > 0 ? (
             <ViewToolbarFilterMenu<JobsFilterField>
               categories={categories}
               selectedValues={selected}
@@ -134,6 +153,7 @@ export function JobsListToolbar({
           {trailing}
         </Row>
       </Row>
+      {savedViews ? <SavedViewEditor savedViews={savedViews} /> : null}
       <ViewToolbarActiveFilters<JobsFilterField>
         filters={activeFilters}
         categories={categories}

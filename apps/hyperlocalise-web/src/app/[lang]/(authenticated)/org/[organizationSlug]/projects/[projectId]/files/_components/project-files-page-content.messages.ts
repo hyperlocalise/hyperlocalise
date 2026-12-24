@@ -289,4 +289,10 @@ export const projectFilesPageContentMessages = defineMessages({
     id: "Ik3lLiqJti",
     description: "Hint explaining how to open the selected file in the Content Editor",
   },
+  openFileFailed: {
+    defaultMessage: "Couldn't open {filename}",
+    id: "+9SAFskm7+",
+    description:
+      "Title of the message when a file cannot be opened in the Content Editor. The reason follows it.",
+  },
 });

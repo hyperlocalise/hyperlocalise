@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import {
@@ -170,5 +171,30 @@ export const NarrowRow: Story = {
     await expect(date.textContent?.length).toBeGreaterThan(0);
     await userEvent.hover(date);
     await expect(await screen.findByRole("tooltip")).toHaveTextContent(/\d{4}/);
+  },
+};
+
+/** The reason stands in the row it is about. */
+export const AssigneeNotSaved: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.patch("*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet/:issueId", () =>
+          HttpResponse.json(
+            { error: "internal", message: "The server is busy. Try again in a minute." },
+            { status: 500 },
+          ),
+        ),
+        ...issueSheetMswHandlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const [assignee] = await canvas.findAllByRole("button", { name: /assignee/i });
+    await waitFor(() => expect(assignee!).toBeEnabled());
+    await userEvent.click(assignee!);
+    const options = await screen.findAllByRole("option");
+    await userEvent.click(options.at(-1)!);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save changes");
   },
 };

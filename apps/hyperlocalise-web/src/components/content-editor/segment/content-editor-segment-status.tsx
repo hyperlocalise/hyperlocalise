@@ -12,11 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { StatusDot, type StatusDotProps } from "@/components/ui/status-dot";
+import { StatusBadge, StatusMark, type StatusKind } from "@/components/ui/status-badge";
 import type { MessageDescriptor } from "react-intl";
 import { FormattedMessage, useIntl } from "react-intl";
-
-import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorSegmentStatusMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
@@ -34,53 +32,12 @@ export function getSegmentStatusMessage(status: ContentEditorSegmentStatus): Mes
   }
 }
 
-function queueStatusDotClassName(status: ContentEditorSegmentStatus) {
-  if (status === "reviewed") {
-    return "size-2.5 rounded-full bg-success-solid";
-  }
-
-  if (status === "needs_review") {
-    return "size-2.5 rounded-full bg-warning-solid";
-  }
-
-  return "size-2.5 rounded-full border border-input";
-}
-
-function segmentStatusPillClassName(status: ContentEditorSegmentStatus) {
-  switch (status) {
-    case "reviewed":
-      return "bg-success-muted text-success";
-    case "needs_review":
-      return "bg-warning-muted text-warning";
-    default:
-      return "bg-muted text-muted-foreground";
-  }
-}
-
-function segmentStatusDotProps(status: ContentEditorSegmentStatus): StatusDotProps {
-  switch (status) {
-    case "reviewed":
-      return { tone: "success" };
-    case "needs_review":
-      return { tone: "warning" };
-    default:
-      return { tone: "neutral", appearance: "ring" };
-  }
-}
-
-/** Colour of the thin status stripe on the start edge of a Compact grid row. */
-export function segmentStatusStripeClassName(status: ContentEditorSegmentStatus) {
-  switch (status) {
-    case "reviewed":
-      return "bg-success-solid";
-    case "needs_review":
-      return "bg-warning-solid";
-    case "skipped":
-      return "bg-muted-foreground/40";
-    default:
-      return "bg-transparent";
-  }
-}
+const SEGMENT_STATUS_KINDS = {
+  pending: "queued",
+  needs_review: "waiting",
+  reviewed: "done",
+  skipped: "stopped",
+} as const satisfies Record<ContentEditorSegmentStatus, StatusKind>;
 
 /**
  * Hidden TMS strings are not translator work. Prefer the Hidden badge over
@@ -93,33 +50,25 @@ export function shouldShowSegmentStatusBadge(
   return !(isHidden === true && status === "pending");
 }
 
-export function QueueStatusDot({ status }: { status: ContentEditorSegmentStatus }) {
+/** The status of a string as a circle, for narrow rows. */
+export function SegmentStatusMark({ status }: { status: ContentEditorSegmentStatus }) {
   const intl = useIntl();
   const statusLabel = intl.formatMessage(getSegmentStatusMessage(status));
 
   return (
-    <span
-      role="img"
-      aria-label={intl.formatMessage(contentEditorSegmentStatusMessages.statusDotAria, {
+    <StatusMark
+      status={SEGMENT_STATUS_KINDS[status]}
+      label={intl.formatMessage(contentEditorSegmentStatusMessages.statusDotAria, {
         status: statusLabel,
       })}
-      className={queueStatusDotClassName(status)}
     />
   );
 }
 
 export function SegmentStatusBadge({ status }: { status: ContentEditorSegmentStatus }) {
   return (
-    <span
-      data-slot="segment-status-badge"
-      data-status={status}
-      className={cn(
-        "inline-flex h-6 w-fit shrink-0 items-center gap-1.5 rounded-full ps-2 pe-2.5 text-xs font-medium whitespace-nowrap",
-        segmentStatusPillClassName(status),
-      )}
-    >
-      <StatusDot {...segmentStatusDotProps(status)} />
+    <StatusBadge status={SEGMENT_STATUS_KINDS[status]}>
       <FormattedMessage {...getSegmentStatusMessage(status)} />
-    </span>
+    </StatusBadge>
   );
 }

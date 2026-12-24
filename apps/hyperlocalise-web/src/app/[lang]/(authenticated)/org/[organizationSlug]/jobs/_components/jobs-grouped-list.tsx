@@ -17,6 +17,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge, StatusMark } from "@/components/ui/status-badge";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -33,7 +34,8 @@ import {
   readJobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
 
-import { columnStyles, DueChip, JobAssignees, JobRowActions } from "./jobs-kanban-board";
+import { JOB_STATUS_KINDS } from "./job-status-kind";
+import { DueChip, JobAssignees, JobRowActions } from "./jobs-kanban-board";
 import { jobsGroupedListMessages as messages } from "./jobs-grouped-list.messages";
 import {
   formatJobKind,
@@ -239,6 +241,29 @@ function JobListItemTitle({ job }: { job: JobRow }) {
   );
 }
 
+/** The status with its name, or only its circle where the row is too narrow for both. */
+function JobRowStatus({ job }: { job: JobRow }) {
+  const intl = useIntl();
+  const isKnown = isKanbanStatus(job.status);
+  const kind = isKnown ? JOB_STATUS_KINDS[job.status] : "queued";
+  const label = intl.formatMessage(isKnown ? getJobDisplayStatusMessage(job) : messages.otherGroup);
+  return (
+    <>
+      <Tooltip>
+        <TooltipTrigger render={<span className="flex shrink-0 @2xl:hidden" />}>
+          <StatusMark status={kind} label={label} />
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
+      <span className="hidden w-36 min-w-0 shrink-0 @2xl:flex">
+        <StatusBadge status={kind} maxWidth="full">
+          {label}
+        </StatusBadge>
+      </span>
+    </>
+  );
+}
+
 function JobListRow({
   buildDetailHref,
   job,
@@ -268,10 +293,6 @@ function JobListRow({
   const updated = new Date(job.updatedAt);
   const dueDate = jobDueDate(job);
   const isSelected = selection?.isSelected(job.id) ?? false;
-  const statusStyle = columnStyles[isKanbanStatus(job.status) ? job.status : "other"];
-  const statusLabel = isKanbanStatus(job.status)
-    ? intl.formatMessage(getJobDisplayStatusMessage(job))
-    : intl.formatMessage(messages.otherGroup);
 
   return (
     <div
@@ -302,21 +323,7 @@ function JobListRow({
           </Box>
         )}
       </Column>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium @2xl:w-36" />
-          }
-        >
-          {createElement(statusStyle.icon, {
-            "aria-hidden": true,
-            className: cn("size-4 shrink-0", statusStyle.iconClassName),
-            weight: statusStyle.iconWeight,
-          })}
-          <span className="sr-only @2xl:not-sr-only">{statusLabel}</span>
-        </TooltipTrigger>
-        <TooltipContent>{statusLabel}</TooltipContent>
-      </Tooltip>
+      <JobRowStatus job={job} />
       {showProject ? (
         <div className="hidden w-36 min-w-0 @5xl:block">
           <TypographyP lineClamp={1} size="small">

@@ -20,11 +20,6 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "ArfN+rWmow",
     description: "Error when the native job detail request fails",
   },
-  failedToUpdateJob: {
-    defaultMessage: "Couldn't update the job",
-    id: "XEYXDNKILU",
-    description: "Error when a native job title, description, or owner update fails",
-  },
   jobWrongProject: {
     defaultMessage: "Job does not belong to this project",
     id: "w1oESvG6DH",

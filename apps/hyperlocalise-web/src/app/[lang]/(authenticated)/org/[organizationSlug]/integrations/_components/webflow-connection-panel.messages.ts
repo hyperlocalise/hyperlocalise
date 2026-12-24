@@ -32,20 +32,10 @@ export const webflowConnectionPanelMessages = defineMessages({
     description:
       "Error toast when saving the Webflow connection fails because the workspace integration limit is reached.",
   },
-  saveSuccess: {
-    id: "Xsoxk/Vr1O",
-    defaultMessage: "Webflow connection saved.",
-    description: "Success toast when the Webflow connection is saved.",
-  },
   deleteFailed: {
     id: "34yrrjFBxi",
     defaultMessage: "Couldn't remove the Webflow connection.",
     description: "Error toast when removing the Webflow connection fails.",
-  },
-  deleteSuccess: {
-    id: "Oam8wqCN9r",
-    defaultMessage: "Webflow connection removed.",
-    description: "Success toast when the Webflow connection is removed.",
   },
   discoverFailed: {
     id: "s/rrHUJcb6",

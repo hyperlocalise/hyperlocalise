@@ -16,6 +16,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button, ButtonChevron } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
 import { OperationProgress, type OperationProgressProps } from "@/components/ui/operation-progress";
 import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
 import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
@@ -40,6 +41,8 @@ export type SelectionBarProps = {
   total: number;
   /** What `total` counts, when that is not the whole list. */
   scope?: keyof typeof selectAllMessages;
+  /** For a selection that also holds rows from other pages: whether the rows here are all in it. */
+  allSelected?: boolean;
   onSelectAll: () => void;
   /** Also runs on Escape. */
   onClear: () => void;
@@ -49,6 +52,8 @@ export type SelectionBarProps = {
   busy?: boolean;
   /** A line about the selection, such as a limit that is reached. */
   note?: ReactNode;
+  /** The `notice` of `useFailureNotice`, for an action that did not work. */
+  failure?: ReactNode;
   /** `SelectionBarAction` buttons, the most used first and Delete last. */
   children: ReactNode;
 };
@@ -62,18 +67,19 @@ export function SelectionBar({
   count,
   total,
   scope = "list",
+  allSelected = count >= total,
   onSelectAll,
   onClear,
   progress = null,
   busy = false,
   note,
+  failure,
   children,
 }: SelectionBarProps) {
   const intl = useIntl();
   const barRef = useRef<HTMLDivElement>(null);
   const cameFromRef = useRef<HTMLElement | null>(null);
   const locked = busy || progress !== null;
-  const allSelected = count >= total;
 
   const clear = () => {
     // The bar goes away, so focus goes back to the row it came from instead of the top of the page.
@@ -128,6 +134,7 @@ export function SelectionBar({
           }}
           className="sticky bottom-4 z-20 flex animate-in flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-border bg-popover px-3 py-2 text-popover-foreground shadow-floating duration-150 ease-out fade-in-0 motion-safe:slide-in-from-bottom-2"
         >
+          {failure ? <div className="min-w-0 basis-full">{failure}</div> : null}
           {count > 0 ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Checkbox
@@ -136,7 +143,7 @@ export function SelectionBar({
                 aria-label={intl.formatMessage(messages.toggleAll)}
                 onCheckedChange={allSelected ? clear : onSelectAll}
               />
-              <Text tagName="span" size="small" weight="semibold" numeric="tabular">
+              <Text tagName="span" size="small" weight="medium" numeric="tabular">
                 <FormattedMessage {...messages.selected} values={{ count }} />
               </Text>
               {allSelected ? null : (
@@ -163,9 +170,9 @@ export function SelectionBar({
                 <FormattedMessage {...messages.clear} />
               </Button>
               {note ? (
-                <Text tagName="span" size="xsmall" tone="subtle">
+                <Box textSize="xsmall" textTone="subtle">
                   {note}
-                </Text>
+                </Box>
               ) : null}
             </div>
           ) : null}

@@ -1,5 +1,5 @@
 {
-  "id": "7a9f1c16-ffd4-4b80-84a3-a1d487f6a1b8",
+  "id": "9bdce253-2642-4cef-9176-b508d0bf521b",
   "prevId": "ac4db50b-d9f6-428e-bc66-6b74b6070777",
   "version": "7",
   "dialect": "postgresql",
@@ -3599,6 +3599,13 @@
         },
         "source_text_editable": {
           "name": "source_text_editable",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "source_review_required": {
+          "name": "source_review_required",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -8026,6 +8033,13 @@
         },
         "source_text_editable": {
           "name": "source_text_editable",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "source_review_required": {
+          "name": "source_review_required",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -27680,6 +27694,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "source_review_hold": {
+          "name": "source_review_hold",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "sync_report": {
           "name": "sync_report",
           "type": "jsonb",
@@ -27833,6 +27853,22 @@
           ],
           "isUnique": false,
           "where": "\"repository_source_file_versions\".\"automation_batch_dispatched_at\" is null and \"repository_source_file_versions\".\"automation_batch_claim_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_repository_source_file_versions_source_review_hold": {
+          "name": "idx_repository_source_file_versions_source_review_hold",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"repository_source_file_versions\".\"source_review_hold\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -29063,6 +29099,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "source_approved_at": {
+          "name": "source_approved_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "source_approved_by_user_id": {
+          "name": "source_approved_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "imported_source_text": {
           "name": "imported_source_text",
           "type": "text",
@@ -29351,6 +29399,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "idx_project_translation_keys_source_approved_by": {
+          "name": "idx_project_translation_keys_source_approved_by",
+          "columns": [
+            {
+              "expression": "source_approved_by_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"project_translation_keys\".\"source_approved_by_user_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -29391,6 +29455,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_translation_keys_source_approved_by_user_id_users_id_fk": {
+          "name": "project_translation_keys_source_approved_by_user_id_users_id_fk",
+          "tableFrom": "project_translation_keys",
+          "tableTo": "users",
+          "columnsFrom": [
+            "source_approved_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "project_translation_keys_source_file_version_id_repository_source_file_versions_id_fk": {
@@ -32955,12 +33032,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "guideline_document_id": {
-          "name": "guideline_document_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "type": {
           "name": "type",
           "type": "text",
@@ -33196,21 +33267,6 @@
           "method": "btree",
           "with": {}
         },
-        "idx_issue_notifications_guideline_document": {
-          "name": "idx_issue_notifications_guideline_document",
-          "columns": [
-            {
-              "expression": "guideline_document_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "idx_issue_notifications_email_digest": {
           "name": "idx_issue_notifications_email_digest",
           "columns": [
@@ -33395,19 +33451,6 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "issue_notifications_guideline_document_id_guideline_documents_id_fk": {
-          "name": "issue_notifications_guideline_document_id_guideline_documents_id_fk",
-          "tableFrom": "issue_notifications",
-          "tableTo": "guideline_documents",
-          "columnsFrom": [
-            "guideline_document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -33416,11 +33459,11 @@
       "checkConstraints": {
         "issue_notifications_single_subject": {
           "name": "issue_notifications_single_subject",
-          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\", \"issue_notifications\".\"visual_workflow_id\", \"issue_notifications\".\"automation_id\", \"issue_notifications\".\"guideline_document_id\") = case when \"issue_notifications\".\"type\" = 'source_changed' and \"issue_notifications\".\"job_id\" is null then 0 else 1 end"
+          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\", \"issue_notifications\".\"visual_workflow_id\", \"issue_notifications\".\"automation_id\") = case when \"issue_notifications\".\"type\" = 'source_changed' and \"issue_notifications\".\"job_id\" is null then 0 else 1 end"
         },
         "issue_notifications_project_or_organization_subject": {
           "name": "issue_notifications_project_or_organization_subject",
-          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null or \"issue_notifications\".\"approval_request_id\" is not null or \"issue_notifications\".\"visual_workflow_id\" is not null or \"issue_notifications\".\"automation_id\" is not null or \"issue_notifications\".\"guideline_document_id\" is not null"
+          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null or \"issue_notifications\".\"approval_request_id\" is not null or \"issue_notifications\".\"visual_workflow_id\" is not null or \"issue_notifications\".\"automation_id\" is not null"
         }
       },
       "isRLSEnabled": false
@@ -35476,171 +35519,6 @@
           "tableTo": "projects",
           "columnsFrom": [
             "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.guideline_document_sources": {
-      "name": "guideline_document_sources",
-      "schema": "",
-      "columns": {
-        "document_id": {
-          "name": "document_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "organization_id": {
-          "name": "organization_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provider": {
-          "name": "provider",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "external_id": {
-          "name": "external_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "url": {
-          "name": "url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "connected_by_workos_user_id": {
-          "name": "connected_by_workos_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "content_hash": {
-          "name": "content_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "incomplete": {
-          "name": "incomplete",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "checked_at": {
-          "name": "checked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "attempted_at": {
-          "name": "attempted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "error_code": {
-          "name": "error_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "guideline_document_sources_org_document_key": {
-          "name": "guideline_document_sources_org_document_key",
-          "columns": [
-            {
-              "expression": "organization_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "provider",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "external_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_guideline_document_sources_attempted_at": {
-          "name": "idx_guideline_document_sources_attempted_at",
-          "columns": [
-            {
-              "expression": "attempted_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "guideline_document_sources_document_id_guideline_documents_id_fk": {
-          "name": "guideline_document_sources_document_id_guideline_documents_id_fk",
-          "tableFrom": "guideline_document_sources",
-          "tableTo": "guideline_documents",
-          "columnsFrom": [
-            "document_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "guideline_document_sources_organization_id_organizations_id_fk": {
-          "name": "guideline_document_sources_organization_id_organizations_id_fk",
-          "tableFrom": "guideline_document_sources",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "organization_id"
           ],
           "columnsTo": [
             "id"

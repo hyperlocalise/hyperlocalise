@@ -176,6 +176,8 @@ export const FILE_SEGMENT_ACTIVITY_EVENT_TYPES = [
   "string_segment_status_changed",
   "string_segment_hidden",
   "string_segment_unhidden",
+  "string_segment_source_approved",
+  "string_segment_source_review_requested",
   "string_segment_locked",
   "string_segment_unlocked",
   "string_segment_commented",
@@ -765,6 +767,8 @@ export type ActivityPayloadByEventType = {
   string_segment_hidden: StringSegmentActivityPayload;
   string_segment_unhidden: StringSegmentActivityPayload;
   string_segment_locked: StringSegmentActivityPayload;
+  string_segment_source_approved: StringSegmentActivityPayload;
+  string_segment_source_review_requested: StringSegmentActivityPayload;
   string_segment_unlocked: StringSegmentActivityPayload;
   string_segment_commented: StringSegmentActivityPayload;
   string_segment_qa_finding_ignored: StringSegmentQaActivityPayload;
@@ -955,6 +959,8 @@ export type ActivityTargetKindByEventType = {
   string_segment_hidden: "string_segment";
   string_segment_unhidden: "string_segment";
   string_segment_locked: "string_segment";
+  string_segment_source_approved: "string_segment";
+  string_segment_source_review_requested: "string_segment";
   string_segment_unlocked: "string_segment";
   string_segment_commented: "string_segment";
   string_segment_qa_finding_ignored: "string_segment";
