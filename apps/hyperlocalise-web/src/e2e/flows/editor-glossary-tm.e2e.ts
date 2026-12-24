@@ -268,6 +268,72 @@ describe("glossary and translation memory help in the editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.suggest.parts
+    it(
+      "lists translations of parts of a string, and puts them in at the cursor without saving",
+      async () => {
+        const SENTENCE = "Your payment failed, so please check the billing address and try again";
+        const { page, project, file } = await asAdmin([
+          { key: "tm.parts", sourceText: SENTENCE },
+          { key: "tm.checkout", sourceText: GO_TO_CHECKOUT },
+        ]);
+        await seedEditorMemory(project, {
+          "the billing address": "l'adresse de facturation",
+          // Inside the entry above, so the longer one takes its place.
+          "billing address": "adresse de facturation",
+          "Your payment failed": "Votre paiement a échoué",
+          [GO_TO_CHECKOUT]: CHECKOUT_IN_FRENCH,
+          "to checkout": "vers la caisse",
+        });
+
+        await openContentEditor(page, project, file.sourcePath);
+        const row = editorRow(page, SENTENCE);
+        await openRow(row);
+        await openEditorTool(page, "tm");
+        const parts = page.getByRole("region", {
+          name: uiText(panel.tmFragmentsTitle),
+          exact: true,
+        });
+        await parts.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        const items = await parts.getByRole("listitem").allInnerTexts();
+        expect(items).toHaveLength(2);
+        expect(items[0]).toContain("Votre paiement a échoué");
+        expect(items[1]).toContain("l'adresse de facturation");
+
+        const insert = (part: string) =>
+          parts
+            .getByRole("button", {
+              name: uiText(panel.tmFragmentInsertAria, { part }),
+              exact: true,
+            })
+            .click();
+        const { saves, stop } = recordTranslationSaves(page);
+        try {
+          await targetBox(row).click();
+          await insert("Your payment failed");
+          await page.keyboard.type(", vérifiez ");
+          await insert("the billing address");
+          await vi.waitFor(
+            async () =>
+              expect(await targetText(row)).toBe(
+                "Votre paiement a échoué, vérifiez l'adresse de facturation",
+              ),
+            SHOWN,
+          );
+          await page.waitForTimeout(SETTLE_MS);
+          expect(saves, "inserting a part does not save it").toEqual([]);
+        } finally {
+          stop();
+        }
+
+        // Beside an exact match there is no need for parts.
+        await openRow(editorRow(page, GO_TO_CHECKOUT));
+        await waitForTmMatch(page, CHECKOUT_IN_FRENCH);
+        expect(await parts.count()).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
     // @journey editor.type.words
     it(
       "lists words while typing: Tab takes the first, Enter one picked with the arrows, Escape none",

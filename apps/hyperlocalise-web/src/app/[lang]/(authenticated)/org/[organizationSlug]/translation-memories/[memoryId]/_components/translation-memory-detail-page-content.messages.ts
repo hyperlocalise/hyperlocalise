@@ -121,6 +121,11 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     description:
       "Menu item and button that open the page that makes memory entries from a file and its translation",
   },
+  findReplaceAction: {
+    defaultMessage: "Find and replace",
+    id: "gvTtoJTSV4",
+    description: "Menu item that opens the find and replace dialog of a translation memory",
+  },
   importTmxAction: {
     defaultMessage: "Import file",
     id: "mKYgAL4IBI",

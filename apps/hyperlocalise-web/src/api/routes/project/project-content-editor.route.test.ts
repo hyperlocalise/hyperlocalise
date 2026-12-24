@@ -24,6 +24,7 @@ import type { AppType } from "@/api/typed-app";
 import { PRODUCT_USAGE_ANALYTICS_EVENTS } from "@/lib/analytics/events";
 import { serverAnalytics } from "@/lib/analytics/server";
 import { db, schema } from "@/lib/database/client";
+import { createMemoryFileStorageAdapter } from "@/lib/file-storage/memory";
 import { ensureRepositorySourceFile } from "@/lib/file-storage/records";
 import { ensureImageVariantsForSourceFile } from "@/lib/projects/files/image-variant-service";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
@@ -2831,6 +2832,14 @@ describe("project file CAT routes", () => {
   });
 
   it("refuses a whole-file save made from an older version, and names the newer file", async () => {
+    // The versions are told apart by their stored files, so they are stored for real.
+    const { createStoredFile } = await vi.importActual<typeof import("@/lib/file-storage/records")>(
+      "@/lib/file-storage/records",
+    );
+    const adapter = createMemoryFileStorageAdapter();
+    createStoredFileMock.mockImplementation((input: Parameters<typeof createStoredFile>[0]) =>
+      createStoredFile({ ...input, adapter }),
+    );
     const { identity, project, organization } = await projectFixture.createStoredProjectFixture();
     const headers = await projectFixture.authHeadersFor(identity);
     const sourcePath = "docs/guide.adoc";

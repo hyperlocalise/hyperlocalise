@@ -161,6 +161,11 @@
           ]
         },
         {
+          "id": "tm.replace",
+          "title": "Find and replace in many entries",
+          "who": "Manager"
+        },
+        {
           "id": "tm.synced",
           "title": "A memory of another system is read-only",
           "who": "Manager"

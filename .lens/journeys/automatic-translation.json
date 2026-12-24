@@ -147,6 +147,11 @@
               "who": "System"
             },
             {
+              "id": "translate.file.numbers",
+              "title": "A match with other numbers or tags gets the string's own",
+              "who": "System"
+            },
+            {
               "id": "translate.file.structure",
               "title": "Comments, quotes and structure stay",
               "who": "System"

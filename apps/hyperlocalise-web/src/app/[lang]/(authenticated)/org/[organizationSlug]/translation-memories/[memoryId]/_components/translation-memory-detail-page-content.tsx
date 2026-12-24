@@ -26,6 +26,7 @@ import {
   DotsThreeIcon,
   DownloadSimpleIcon,
   FolderSimpleIcon,
+  MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
   UploadSimpleIcon,
@@ -81,6 +82,7 @@ import {
 import { TmEntryCleanupSubmenu } from "./tm-entry-cleanup-menu";
 import { TmEntryExplorer } from "./tm-entry-explorer";
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
+import { TmFindReplaceDialog } from "./tm-find-replace-dialog";
 import { TmImportHistory, tmImportAttemptsQueryKey } from "./tm-import-history";
 import { TmImportExportPanel } from "./tm-import-export-panel";
 import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
@@ -335,6 +337,7 @@ const TranslationMemoryDetailPageContentView = observer(
     const isLiveProviderMemory = Boolean(parseLiveProviderMemoryId(memoryId));
     const canEdit = memory?.capabilities?.edit.allowed ?? false;
     const alignHref = `/org/${organizationSlug}/translation-memories/${memoryId}/align`;
+    const canFindReplace = memory?.capabilities?.bulk_mutation?.allowed ?? false;
     const canReview = memory?.capabilities?.review.allowed ?? false;
     const canManageMemoryEntries = canEdit || canReview;
     const canDeleteMemory = memory?.capabilities?.delete.allowed ?? false;
@@ -482,6 +485,12 @@ const TranslationMemoryDetailPageContentView = observer(
                         </DropdownMenuItem>
                       </>
                     ) : null}
+                    {canFindReplace ? (
+                      <DropdownMenuItem onClick={() => pageStore.setFindReplaceOpen(true)}>
+                        <MagnifyingGlassIcon className="size-4" />
+                        <FormattedMessage {...messages.findReplaceAction} />
+                      </DropdownMenuItem>
+                    ) : null}
                     <DropdownMenuItem onClick={() => exportActionRef.current?.()}>
                       <DownloadSimpleIcon className="size-4" />
                       <FormattedMessage {...messages.exportAction} />
@@ -584,6 +593,15 @@ const TranslationMemoryDetailPageContentView = observer(
             ) : null
           }
         />
+
+        {pageStore.findReplaceOpen ? (
+          <TmFindReplaceDialog
+            organizationSlug={organizationSlug}
+            memoryId={memoryId}
+            onReplaced={invalidateEntries}
+            onClose={() => pageStore.setFindReplaceOpen(false)}
+          />
+        ) : null}
 
         <Dialog open={addEntryOpen} onOpenChange={(open) => pageStore.setAddEntryOpen(open)}>
           <DialogContent size="2xl">
