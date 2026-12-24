@@ -26,6 +26,7 @@ const {
   runApprovalReminderSweepMock: vi.fn(async () => 4),
   runDigestTickMock: vi.fn(async () => ({
     recipientsProcessed: 2,
+    recipientsFailed: 0,
     emailsEnqueued: 1,
     notificationsQueued: 3,
   })),
@@ -92,7 +93,7 @@ describe("issue notification digest cron route", () => {
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toMatchObject({
-      error: "notification_sweeps_failed",
+      error: "issue_notification_digest_incomplete",
       details: {
         failedSweeps: ["sourceChanges"],
         results: { emailsEnqueued: 1, glossaryProposals: { queues: 2, notified: 3 } },
@@ -100,6 +101,22 @@ describe("issue notification digest cron route", () => {
     });
     expect(runGlossaryProposalSweepMock).toHaveBeenCalledTimes(1);
     expect(runDigestTickMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers as failed when someone's digest failed", async () => {
+    runDigestTickMock.mockResolvedValueOnce({
+      recipientsProcessed: 2,
+      recipientsFailed: 1,
+      emailsEnqueued: 1,
+      notificationsQueued: 1,
+    });
+    const response = await tick();
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "issue_notification_digest_incomplete",
+      details: { failedSweeps: [], results: { recipientsFailed: 1, emailsEnqueued: 1 } },
+    });
   });
 
   it("sends the digest when a sweep does not end", async () => {
@@ -129,6 +146,7 @@ describe("issue notification digest cron route", () => {
     await expect(response.json()).resolves.toEqual({
       results: {
         recipientsProcessed: 2,
+        recipientsFailed: 0,
         emailsEnqueued: 1,
         notificationsQueued: 3,
         dueReminders: { considered: 5, notified: 2 },
