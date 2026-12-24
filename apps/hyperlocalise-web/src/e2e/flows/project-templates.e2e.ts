@@ -89,32 +89,7 @@ function textbox(scope: Page | Locator, message: MessageDescriptor) {
   return scope.getByRole("textbox", { name: uiText(message), exact: true });
 }
 
-function localeLabel(locale: string) {
-  return formatLocaleOptionLabel({ formatMessage: (message) => uiText(message) }, locale);
-}
-
-/** Picks an option of a select. */
-async function chooseOption(page: Page, select: Locator, name: string) {
-  await select.click();
-  const option = page.getByRole("option", { name, exact: true });
-  await option.click();
-  await option.waitFor({ state: "hidden" });
-}
-
-async function chooseSourceLocale(page: Page, dialog: Locator, locale: string) {
-  await chooseOption(
-    page,
-    dialog.getByRole("combobox", { name: uiText(projectLocalePickerMessages.sourceLocaleLabel) }),
-    languageOptionText(locale),
-  );
-}
-
-/** Adds a target language, or removes one that is chosen. */
-async function toggleTargetLocale(dialog: Locator, locale: string) {
-  await dialog.getByRole("button", { name: localeLabel(locale), exact: true }).click();
-}
-
-/** Picks a source language in the project dialog. The template dialog has other fields. */
+/** Picks a source language in the project dialog. */
 function chooseProjectSource(dialog: Locator, locale: string) {
   return chooseProperty(dialog, uiText(projectDialogMessages.sourceLocaleLabel), locale);
 }
@@ -504,8 +479,8 @@ describe("project templates", () => {
         uiText(templateMessages.createTitle),
       );
       await textbox(dialog, templateMessages.nameLabel).fill(firstName);
-      await chooseSourceLocale(page, dialog, "en-GB");
-      await toggleTargetLocale(dialog, "it-IT");
+      await chooseProperty(dialog, uiText(templateMessages.sourceLocaleLabel), "en-GB");
+      await toggleProperties(dialog, uiText(templateMessages.targetLocalesLabel), ["it-IT"]);
       await textbox(dialog, templateMessages.projectDescriptionLabel).fill("Mobile app");
       await textbox(dialog, templateMessages.translationContextLabel).fill("Short labels");
       const created = await saveAnswer(
@@ -537,15 +512,11 @@ describe("project templates", () => {
 
       dialog = await editTemplate(firstName);
       await textbox(dialog, templateMessages.nameLabel).fill(editedName);
-      await toggleTargetLocale(dialog, "de-DE");
-      await chooseOption(
-        page,
-        dialog.getByRole("combobox", { name: uiText(templateMessages.teamLabel), exact: true }),
-        teamName,
-      );
+      await toggleProperties(dialog, uiText(templateMessages.targetLocalesLabel), ["de-DE"]);
+      await chooseProperty(dialog, uiText(templateMessages.teamLabel), teamName);
       await textbox(dialog, templateMessages.translationContextLabel).fill("Informal tone");
       await dialog
-        .getByRole("switch", { name: uiText(templateMessages.sourceTextEditableLabel) })
+        .getByRole("checkbox", { name: uiText(templateMessages.sourceTextEditableHint) })
         .click();
       await textbox(dialog, templateMessages.placeholderPatternsLabel).fill("%[a-z]+%");
       await saveEdit();
@@ -581,7 +552,7 @@ describe("project templates", () => {
       // Neither a later edit nor deleting the template reaches the project.
       await openTemplates(page, slug);
       dialog = await editTemplate(editedName);
-      await toggleTargetLocale(dialog, "it-IT");
+      await toggleProperties(dialog, uiText(templateMessages.targetLocalesLabel), ["it-IT"]);
       await textbox(dialog, templateMessages.projectDescriptionLabel).fill("Changed later");
       await textbox(dialog, templateMessages.translationContextLabel).fill("Changed later");
       await saveEdit();
