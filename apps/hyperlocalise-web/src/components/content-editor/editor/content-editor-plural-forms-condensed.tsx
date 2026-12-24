@@ -65,7 +65,7 @@ export function PluralFormLines({
       {...props}
       className={cn(
         framed &&
-          "rounded-lg border border-border bg-background px-2.5 py-1.5 text-(length:--editor-font-size)",
+          "rounded-lg border border-border bg-background px-3 py-1.5 text-(length:--editor-font-size)",
         className,
       )}
     />

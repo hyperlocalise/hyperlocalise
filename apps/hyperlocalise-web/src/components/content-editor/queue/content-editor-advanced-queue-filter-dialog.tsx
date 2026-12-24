@@ -410,7 +410,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                 ) : null}
               </div>
               {timeZone && providerKind !== "crowdin" ? (
-                <Text size="xsmall" breakBehavior="word" tone="subtle">
+                <Text size="small" breakBehavior="word" tone="subtle">
                   <FormattedMessage {...messages.timeZoneHint} values={{ timeZone }} />
                 </Text>
               ) : null}

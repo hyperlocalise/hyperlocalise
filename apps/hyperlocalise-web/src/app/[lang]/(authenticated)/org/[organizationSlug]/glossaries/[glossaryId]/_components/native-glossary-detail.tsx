@@ -1475,7 +1475,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   <FormattedMessage {...messages.exportFilteredSummary} />
                 </Text>
               ) : (
-                <Text size="xsmall" tone="subtle">
+                <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.exportFilteredHint} />
                 </Text>
               )}

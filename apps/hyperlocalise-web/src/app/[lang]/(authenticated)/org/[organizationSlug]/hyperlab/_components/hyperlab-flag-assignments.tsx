@@ -134,7 +134,7 @@ export function HyperlabFlagAssignments({
               onRemove={(variant) => setRemoving({ experiment, variant })}
             />
           ))}
-          <TypographyP size="xsmall" tone="subtle">
+          <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.assignmentsNote} />
           </TypographyP>
         </>

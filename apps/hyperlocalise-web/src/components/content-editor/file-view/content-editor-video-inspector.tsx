@@ -156,7 +156,7 @@ export function ContentEditorVideoInspector({
         >
           {intl.formatMessage(messages.extract)}
         </Button>
-        <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">
+        <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
           {intl.formatMessage(canExtract ? messages.frameHint : messages.external)}
         </Text>
         {draft.elements.length ? (

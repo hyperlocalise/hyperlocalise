@@ -224,7 +224,7 @@ export function ContentEditorSideBySideQaLines({
     <button
       type="button"
       data-slot="qa-lines"
-      className="flex w-full flex-col gap-1 rounded-md px-2.5 py-1 text-start hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-ring"
+      className="flex w-full flex-col gap-1 rounded-md px-3 py-1 text-start hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-ring"
       onClick={onActivate}
     >
       <VisuallyHidden>{statusLabel}</VisuallyHidden>

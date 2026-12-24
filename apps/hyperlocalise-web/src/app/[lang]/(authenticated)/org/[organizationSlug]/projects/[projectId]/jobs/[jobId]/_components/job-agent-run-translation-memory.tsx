@@ -128,7 +128,7 @@ export function TranslationMemoryMatchesDetail({
                   </Text>
                 ) : null}
               </Row>
-              <Text size="xsmall" preserveWhitespace tone="subtle">
+              <Text size="small" preserveWhitespace tone="content">
                 {intl.formatMessage(messages.tmTextPair, {
                   sourceText: match.sourceText,
                   targetText: match.targetText,

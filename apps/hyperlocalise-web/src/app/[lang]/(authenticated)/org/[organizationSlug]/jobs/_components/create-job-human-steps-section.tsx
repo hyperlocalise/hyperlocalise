@@ -218,7 +218,7 @@ export function CreateJobHumanStepsSection({
 
       {selectedTemplate ? (
         <>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...(translateFirst
                 ? messages.translateHeadHint

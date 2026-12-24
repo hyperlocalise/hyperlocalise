@@ -139,7 +139,7 @@ export function DecideNodeFields({
         <Label>
           <FormattedMessage {...messages.inputsLabel} />
         </Label>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.inputsHelp} />
         </Text>
         {config.inputs.map((decideInput, index) => {
@@ -340,7 +340,7 @@ export function DecideNodeFields({
             ))}
           </SelectContent>
         </Select>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.branchHelp} />
         </Text>
       </Box>
@@ -413,7 +413,7 @@ function DecideQuestionCard({
           <TrashIcon className="size-4" />
         </Button>
       </Grid>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.questionIdHelp} values={{ id: question.id || "…" }} />
       </Text>
       <Box display="grid" spacing="0.5u">
@@ -493,7 +493,7 @@ function DecideQuestionCard({
                   />
                 </Box>
               </Grid>
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.booleanThresholdHelp} />
               </Text>
             </>
@@ -584,7 +584,7 @@ function DecideQuestionCard({
             </Grid>
           ))}
           {branches ? (
-            <Text size="xsmall" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.thresholdHelp} />
             </Text>
           ) : null}

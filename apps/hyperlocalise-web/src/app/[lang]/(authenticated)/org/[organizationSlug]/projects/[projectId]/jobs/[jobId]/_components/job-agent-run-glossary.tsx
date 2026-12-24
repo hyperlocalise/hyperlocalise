@@ -122,7 +122,7 @@ export function GlossaryMatchesDetail({ matches }: { matches: AgentRunGlossaryMa
                   {formatGlossaryTermStatusLabel(match)}
                 </Badge>
               </Row>
-              <Text size="xsmall" preserveWhitespace tone="subtle">
+              <Text size="small" preserveWhitespace tone="content">
                 {intl.formatMessage(messages.glossaryTermPair, {
                   sourceTerm: match.sourceTerm,
                   targetTerm: match.targetTerm,

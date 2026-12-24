@@ -1089,7 +1089,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 onStop={stopBulk}
                 isStopping={bulkStopping}
               />
-              <TypographyP size="xsmall" tone="subtle">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.bulkDeletingHint} />
               </TypographyP>
             </Box>

@@ -90,7 +90,7 @@ function PermissionList() {
           ))}
         </List>
       </Rows>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...figmaOauthConsentMessages.roleNote} />
       </Text>
     </Box>

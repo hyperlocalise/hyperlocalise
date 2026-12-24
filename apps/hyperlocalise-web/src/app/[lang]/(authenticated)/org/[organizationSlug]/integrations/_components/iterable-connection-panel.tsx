@@ -182,7 +182,7 @@ export function IterableConnectionPanel({
     >
       <Box display="grid" spacing="1.5u">
         {needsReauthorization ? (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...pipesConnectionPanelMessages.reconnectHint}
               values={{ providerName }}
@@ -213,7 +213,7 @@ export function IterableConnectionPanel({
             showLabel={intl.formatMessage(iterableConnectionPanelMessages.showApiKeyAriaLabel)}
             hideLabel={intl.formatMessage(iterableConnectionPanelMessages.hideApiKeyAriaLabel)}
           />
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...(isConnected
                 ? iterableConnectionPanelMessages.apiKeyRotateHint
@@ -238,7 +238,7 @@ export function IterableConnectionPanel({
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...iterableConnectionPanelMessages.regionHint} />
           </Text>
         </Field>
