@@ -25,11 +25,6 @@ export const sanityConnectionPanelMessages = defineMessages({
     id: "03DUwpgUma",
     description: "Toast when Sanity disconnect fails",
   },
-  disconnectedToast: {
-    defaultMessage: "Sanity disconnected.",
-    id: "uvMAUaKYI0",
-    description: "Toast after Sanity disconnect succeeds",
-  },
   loadErrorDescription: {
     defaultMessage: "Couldn't load Sanity connection status.",
     id: "NVlj94nEc/",
@@ -182,10 +177,5 @@ export const sanityConnectionPanelMessages = defineMessages({
     defaultMessage: "Couldn't save the Sanity API token.",
     id: "gXQdHXdtLO",
     description: "Toast when Sanity API token save fails",
-  },
-  saveApiTokenSucceeded: {
-    defaultMessage: "Sanity API token saved.",
-    id: "BEyFxTibmH",
-    description: "Toast after Sanity API token save succeeds",
   },
 });

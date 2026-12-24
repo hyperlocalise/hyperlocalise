@@ -13,11 +13,13 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { RepositoryAutomationSettingsPanel } from "./repository-automation-settings-panel";
 import { repositoryAutomationSettingsActionMessages } from "./repository-automation-settings-action.messages";
 import { Button } from "@/components/ui/button";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Box } from "@/components/ui/layout/box";
 import {
   Sheet,
@@ -45,6 +47,8 @@ export function RepositoryAutomationSettingsAction({
   archived,
   userCanManage,
 }: RepositoryAutomationSettingsActionProps) {
+  const intl = useIntl();
+  const done = useDoneMark();
   const [open, setOpen] = useState(false);
 
   if (!userCanManage || !enabled || archived) {
@@ -53,6 +57,7 @@ export function RepositoryAutomationSettingsAction({
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
+      {done.markAt()}
       <SheetTrigger render={<Button type="button" variant="outline" size="sm" />}>
         <FormattedMessage {...repositoryAutomationSettingsActionMessages.automationButton} />
       </SheetTrigger>
@@ -74,7 +79,10 @@ export function RepositoryAutomationSettingsAction({
             repositoryArchived={archived}
             userCanManage={userCanManage}
             showFullPageLink
-            onSaved={() => setOpen(false)}
+            onSaved={() => {
+              setOpen(false);
+              done.show(intl.formatMessage(doneMarkMessages.saved));
+            }}
           />
         </Box>
       </SheetContent>

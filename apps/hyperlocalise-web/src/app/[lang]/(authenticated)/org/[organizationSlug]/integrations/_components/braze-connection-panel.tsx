@@ -16,8 +16,9 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { CaretUpDownIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,7 @@ export function BrazeConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const apiKeyFieldId = useId();
@@ -120,7 +122,7 @@ export function BrazeConnectionPanel({
       setApiKey("");
       setSelectedEndpoint(null);
       setExpanded(false);
-      toast.success(intl.formatMessage(brazeConnectionPanelMessages.disconnectedToast));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
       failure.show(intl.formatMessage(brazeConnectionPanelMessages.disconnectFailed), error);
@@ -148,7 +150,7 @@ export function BrazeConnectionPanel({
           queryKey: ["braze", organizationSlug],
         }),
       ]);
-      toast.success(intl.formatMessage(brazeConnectionPanelMessages.savedToast));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => {
       failure.show(intl.formatMessage(brazeConnectionPanelMessages.saveFailed), error);
@@ -176,6 +178,7 @@ export function BrazeConnectionPanel({
       }
       loadFailed={statusQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={<IntegrationLogo src={summary?.logoSrc ?? "/images/braze-logo.svg"} />}
       isConnected={isConnected}
       userIsAdmin={userCanManage}
@@ -255,6 +258,7 @@ export function BrazeConnectionPanel({
             <Button
               type="button"
               pending={saveConnection.isPending}
+              done={done.labelAt("save")}
               pendingLabel={<FormattedMessage {...brazeConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {

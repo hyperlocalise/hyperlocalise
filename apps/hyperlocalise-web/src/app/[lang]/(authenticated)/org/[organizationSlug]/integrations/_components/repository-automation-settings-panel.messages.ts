@@ -35,20 +35,10 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     id: "VOgPWangfj",
     description: "Toast when repository automation settings save fails",
   },
-  saveSuccessToast: {
-    defaultMessage: "Automation settings saved",
-    id: "lO+u6H8vSf",
-    description: "Toast after repository automation settings are saved",
-  },
   resetFailed: {
     defaultMessage: "Couldn't reset the automation settings",
     id: "Huoo/Y7I+j",
     description: "Error when repository automation settings reset fails",
-  },
-  resetSuccessToast: {
-    defaultMessage: "Automation settings reset",
-    id: "MR4r0hcWXP",
-    description: "Toast after repository automation settings are reset",
   },
   triggerOff: {
     defaultMessage: "Off",

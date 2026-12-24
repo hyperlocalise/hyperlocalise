@@ -16,8 +16,9 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { EyeIcon, EyeSlashIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -75,6 +76,7 @@ export function WebflowConnectionPanel({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client, loading: sessionLoading } = useGoSvcClient();
   const displayNameId = useId();
@@ -134,7 +136,7 @@ export function WebflowConnectionPanel({
       }
     },
     onError: (error) => {
-      failure.show("Discover failed", error);
+      failure.show(intl.formatMessage(webflowConnectionPanelMessages.discoverFailed), error);
     },
   });
 
@@ -189,10 +191,10 @@ export function WebflowConnectionPanel({
     onSuccess: async () => {
       setSiteToken("");
       await queryClient.invalidateQueries({ queryKey: ["webflow-connections", organizationSlug] });
-      toast.success(intl.formatMessage(webflowConnectionPanelMessages.saveSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "save");
     },
     onError: (error) => {
-      failure.show("Save failed", error);
+      failure.show(intl.formatMessage(webflowConnectionPanelMessages.saveFailed), error);
     },
   });
 
@@ -212,10 +214,10 @@ export function WebflowConnectionPanel({
       setDiscovery(null);
       setCollectionIds([]);
       await queryClient.invalidateQueries({ queryKey: ["webflow-connections", organizationSlug] });
-      toast.success(intl.formatMessage(webflowConnectionPanelMessages.deleteSuccess));
+      done.show(intl.formatMessage(doneMarkMessages.disconnected));
     },
     onError: (error) => {
-      failure.show("Delete failed", error);
+      failure.show(intl.formatMessage(webflowConnectionPanelMessages.deleteFailed), error);
     },
   });
 
@@ -238,6 +240,7 @@ export function WebflowConnectionPanel({
       }
       loadFailed={connectionsQuery.isError}
       failure={failure.notice}
+      done={done.markAt()}
       icon={
         summary?.logoSrc ? (
           <IntegrationLogo src={summary.logoSrc} muted={!isConnected} />
@@ -420,6 +423,7 @@ export function WebflowConnectionPanel({
             <Button
               type="button"
               disabled={disabled || sessionLoading || saveMutation.isPending}
+              done={done.labelAt("save")}
               onClick={() => saveMutation.mutate()}
             >
               <FloppyDiskIcon />

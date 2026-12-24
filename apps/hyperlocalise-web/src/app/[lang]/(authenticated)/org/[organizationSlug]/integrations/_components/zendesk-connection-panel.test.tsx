@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -26,11 +26,6 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
-  toastSuccess: vi.fn(),
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -97,10 +92,11 @@ describe("ZendeskConnectionPanel", () => {
     const user = await fillNewConnection();
     expect(saveButton()).toBeDisabled();
     await user.type(screen.getByLabelText("OAuth client secret"), "secret");
+    listed(zendeskConnectionFixture);
     await user.click(saveButton());
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Zendesk connection saved."),
-    );
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Added"),
+    ).toBeInTheDocument();
     expect(mocks.create).toHaveBeenCalledWith({
       param: { organizationSlug: "acme" },
       json: {
@@ -163,7 +159,9 @@ describe("ZendeskConnectionPanel", () => {
     listed(zendeskConnectionFixture, zendeskBrandConnectionFixture);
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect Acme Shop Help" }));
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Zendesk disconnected."));
+    expect(
+      await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
+    ).toBeInTheDocument();
     expect(mocks.remove).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", connectionId: zendeskBrandConnectionFixture.id },
     });

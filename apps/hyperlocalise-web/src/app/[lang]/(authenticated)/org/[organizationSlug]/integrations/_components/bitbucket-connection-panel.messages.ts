@@ -60,6 +60,12 @@ export const bitbucketConnectionPanelMessages = defineMessages({
     id: "c1kHhl0GZ4",
     description: "Note in the open Bitbucket row about what the shared connection reaches",
   },
+  disconnectHint: {
+    defaultMessage:
+      "If you disconnect, project syncs that use this account stop until Bitbucket is connected again.",
+    id: "YXsn8FOkiO",
+    description: "Note above the button that disconnects Bitbucket, about what stops",
+  },
   disconnect: {
     defaultMessage: "Disconnect",
     id: "Ma7ERYjIOT",
@@ -69,12 +75,6 @@ export const bitbucketConnectionPanelMessages = defineMessages({
     defaultMessage: "Disconnecting…",
     id: "YSJXvZU9UJ",
     description: "Button label while Bitbucket is being disconnected",
-  },
-  disconnectedToast: {
-    defaultMessage:
-      "Bitbucket disconnected. Project syncs that use it stop until it is connected again.",
-    id: "6UMF+SVEkB",
-    description: "Toast after Bitbucket was disconnected from the workspace",
   },
   disconnectFailed: {
     defaultMessage: "Couldn't disconnect Bitbucket. Try again.",
