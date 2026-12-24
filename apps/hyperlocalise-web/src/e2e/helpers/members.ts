@@ -13,6 +13,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 
+import { inviteMemberDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/invite-member-dialog.messages";
 import { membersPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-page-content.messages";
 import { membersSettingsViewModelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model.messages";
 import { acceptInvitationFormMessages } from "@/app/auth/select-organization/_components/accept-invitation-form.messages";
@@ -27,6 +28,7 @@ import {
   waitForSettledPage,
 } from "../fixtures/browser";
 import type { EmulatorIdentity } from "./emulator-identity";
+import { chooseProperty } from "./property-menu";
 import { uiPattern, uiText } from "./ui-text";
 
 const GO_SVC_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080";
@@ -177,13 +179,10 @@ export async function inviteMember(
   await dialog.getByRole("textbox").fill(input.email);
   await chooseOption(dialog.getByRole("combobox").first(), roleOption(page, input.role));
   if (input.teamName) {
-    await chooseOption(
-      dialog.getByRole("combobox").nth(1),
-      page.getByRole("option", { name: input.teamName, exact: true }),
-    );
+    await chooseProperty(dialog, uiText(membersPageContentMessages.teamLabel), input.teamName);
   }
   await dialog
-    .getByRole("button", { name: uiText(membersPageContentMessages.sendInvitation) })
+    .getByRole("button", { name: uiText(inviteMemberDialogMessages.send, { count: 1 }) })
     .click();
   await dialog.waitFor({ state: "hidden", timeout: 30_000 });
   await memberRow(page, input.email).waitFor({ state: "visible", timeout: 30_000 });

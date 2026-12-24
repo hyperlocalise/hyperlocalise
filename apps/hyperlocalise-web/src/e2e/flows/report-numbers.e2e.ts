@@ -40,7 +40,7 @@ import { toggleFilter } from "../helpers/filter-menu";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { openJobPage } from "../helpers/job-page-fixture";
-import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
+import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
 import { openMembersPage, removeMember } from "../helpers/members";
 import { requestAs } from "../helpers/person-task-fixture";
