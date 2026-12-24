@@ -66,7 +66,8 @@ function TrottingUnicorn() {
 
 /**
  * How far an agent has got. `value` must be a real percentage: the unicorn never moves on a timer.
- * Pass `null` while there is nothing to count, for a short trail with no track.
+ * Pass `null` while there is nothing to count, for a short trail with no track. For work that isn't an
+ * agent's, use `Progress` or `OperationProgress`.
  */
 export function AgentProgress({
   value,

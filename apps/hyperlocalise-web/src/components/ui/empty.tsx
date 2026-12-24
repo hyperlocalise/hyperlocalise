@@ -49,6 +49,10 @@ type EmptyProps = React.ComponentProps<"div"> & {
   size?: "default" | "compact";
 };
 
+/**
+ * Stands in for a list or page that has nothing in it, and says what to do next. When loading
+ * failed, use `LoadError`. For the first visit to a feature, use `FirstRun`.
+ */
 function Empty({ className, frame = "none", size = "default", ...props }: EmptyProps) {
   return (
     <div
