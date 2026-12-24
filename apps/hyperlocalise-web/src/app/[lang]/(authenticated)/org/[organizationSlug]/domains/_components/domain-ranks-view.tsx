@@ -50,7 +50,7 @@ function parseKeywordLines(value: string) {
     }
     unique.set(keyword.toLowerCase(), keyword);
   }
-  return [...unique.values()].slice(0, 20).map((keyword) => ({ keyword }));
+  return [...unique.values()].map((keyword) => ({ keyword }));
 }
 
 export function DomainRanksView({
@@ -221,7 +221,10 @@ export function DomainRanksView({
                     numeric
                     tone="subtle"
                   >
-                    {intl.formatNumber(row.volume)}
+                    {/* A keyword that was typed in has no volume until its research is saved. */}
+                    {row.volume > 0
+                      ? intl.formatNumber(row.volume)
+                      : intl.formatMessage(messages.unranked)}
                   </TableCell>
                   <TableCell
                     label={<FormattedMessage {...messages.columnDevice} />}

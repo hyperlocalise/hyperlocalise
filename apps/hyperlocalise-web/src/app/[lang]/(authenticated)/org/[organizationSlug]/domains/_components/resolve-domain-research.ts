@@ -37,14 +37,6 @@ function resolveDomain(
   };
 }
 
-/** The locale's part of the catalog, or null when only other locales have research. */
-function resolveLocaleCatalog(catalog: DomainResearchCatalog, localeId: string) {
-  const filtered = filterCatalogForLocale(catalog, localeId);
-  const hasFilteredData = filtered.keywords.length > 0 || filtered.ranks.length > 0;
-  const hasUnfilteredData = catalog.keywords.length > 0 || catalog.ranks.length > 0;
-  return !hasFilteredData && hasUnfilteredData ? null : filtered;
-}
-
 /** What the domain pages show, from the loaded research and the locale in the address. */
 export function resolveDomainResearch({
   catalog,
@@ -61,8 +53,8 @@ export function resolveDomainResearch({
   return {
     domain,
     locale,
-    /** The part of the catalog for the locale. */
-    catalog: catalog && locale ? resolveLocaleCatalog(catalog, locale.id) : null,
+    /** The part of the catalog for the locale, empty until someone researches it. */
+    catalog: catalog && locale ? filterCatalogForLocale(catalog, locale.id) : null,
     isVerified: domain?.status === "verified",
   };
 }
