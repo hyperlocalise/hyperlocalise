@@ -174,7 +174,7 @@ describe("translating an HTML email with a job", () => {
 
       const dialog = await openFileSetting(email.page, email.project, EMAIL_FILE, "importFilters");
       await dialog
-        .getByLabel(uiText(importMessages.htmlMetaNamesLabel), { exact: true })
+        .getByRole("textbox", { name: uiText(importMessages.htmlMetaNamesLabel), exact: true })
         .fill("email subject\npreheader");
       await saveFileSetting(dialog, "importFilters");
       expect((await readFileSettings(projectId, EMAIL_FILE)).importSettings.html).toMatchObject({

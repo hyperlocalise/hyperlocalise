@@ -264,7 +264,7 @@ describe.each([
         [importMessages.contextFieldsLabel, "context"],
         [importMessages.limitFieldsLabel, "char_limit"],
       ] as const) {
-        await dialog.getByLabel(uiText(label), { exact: true }).fill(value);
+        await dialog.getByRole("textbox", { name: uiText(label), exact: true }).fill(value);
       }
       await saveFileSetting(dialog, "importFilters");
       await waitForSourceTexts(file.projectId, file.path, texts);
