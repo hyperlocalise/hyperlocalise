@@ -33,7 +33,6 @@ import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { WorkspaceSetupHeadline } from "@/components/workspace-setup/workspace-setup-layout";
 import { MEMORY_IMPORT_EXTENSIONS } from "@/lib/memory/interchange-formats";
-import { cn } from "@/lib/primitives/cn";
 
 import {
   GLOSSARY_IMPORT_EXTENSIONS,
@@ -75,12 +74,16 @@ export function KnowledgeFileSlot({
 
   return (
     <Rows spacing="0.75u">
-      <div
-        className={cn(
-          "flex items-center gap-3 rounded-xl border px-3.5 py-3",
-          file ? "border-border bg-background" : "border-dashed border-border bg-muted",
-          error ? "border-destructive" : null,
-        )}
+      <Box
+        display="flex"
+        alignY="center"
+        spacing="1.5u"
+        padding="1.5u"
+        border="standard"
+        borderRadius="panel"
+        borderTone={error ? "critical" : "standard"}
+        borderStyle={file ? undefined : "dashed"}
+        background={file ? "canvas" : "muted"}
       >
         <IconTile tone="content">{icon}</IconTile>
         <Box display="flex" flexDirection="column" spacing="0.25u" flexSize="fill">
@@ -136,7 +139,7 @@ export function KnowledgeFileSlot({
             event.target.value = "";
           }}
         />
-      </div>
+      </Box>
       {error ? (
         <Text size="small" tone="critical" role="alert">
           {error}
@@ -213,10 +216,10 @@ export const KnowledgeStep = observer(function KnowledgeStep() {
           />
         }
       />
-      <div className="flex w-full max-w-[460px] flex-col gap-3">
+      <Box width="full" maxWidth="step" display="flex" flexDirection="column" spacing="1.5u">
         <ConnectedKnowledgeSlot kind="glossary" />
         <ConnectedKnowledgeSlot kind="memory" />
-      </div>
+      </Box>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         <Button
           type="button"

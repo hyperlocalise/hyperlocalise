@@ -557,7 +557,9 @@ function AiUsageTable({
                       {intl.formatMessage(messages.underGroup, { group })}
                     </VisuallyHidden>
                   ) : null}
-                  <span className={muted ? "text-muted-foreground" : undefined}>{text}</span>
+                  <Text tagName="span" size="inherit" tone={muted ? "subtle" : "inherit"}>
+                    {text}
+                  </Text>
                 </>
               );
             return (

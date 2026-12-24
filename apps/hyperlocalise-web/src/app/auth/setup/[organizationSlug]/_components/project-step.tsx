@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { useId } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -56,7 +57,7 @@ export const ProjectStep = observer(function ProjectStep() {
           void controller.createProject();
         }}
       >
-        <div className="flex w-full max-w-[460px] flex-col gap-5">
+        <Box width="full" maxWidth="step" display="flex" flexDirection="column" spacing="2.5u">
           {store.projectRequestError ? (
             <Alert variant="destructive">
               <AlertDescription>{store.projectRequestError}</AlertDescription>
@@ -98,7 +99,7 @@ export const ProjectStep = observer(function ProjectStep() {
                 : undefined
             }
           />
-        </div>
+        </Box>
         <Row spacing="1u" alignY="center">
           <Button
             type="submit"

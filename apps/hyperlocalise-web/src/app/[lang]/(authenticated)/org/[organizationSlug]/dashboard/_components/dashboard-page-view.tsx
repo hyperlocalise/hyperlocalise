@@ -41,7 +41,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { cn } from "@/lib/primitives/cn";
 import {
   dailySeriesDays,
   type OverviewActivityItem,
@@ -272,7 +271,7 @@ function OverviewFeed({
 }) {
   // Fade in only when content replaces a skeleton, not when cached data renders straight away.
   const [revealOnLoad] = useState(Boolean(isLoading));
-  const revealClassName = revealOnLoad ? "fade-in-on-mount" : undefined;
+  const entrance = revealOnLoad ? "fade" : undefined;
 
   if (isLoading) {
     return (
@@ -286,18 +285,18 @@ function OverviewFeed({
 
   if (isError || isEmpty) {
     return (
-      <div className={cn("rounded-xl border border-border px-4 py-5", revealClassName)}>
+      <Box entrance={entrance} border="standard" borderRadius="panel" paddingX="2u" paddingY="2.5u">
         <TypographyP size="small" tone="subtle">
           {isError ? errorMessage : emptyMessage}
         </TypographyP>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className={revealClassName}>
+    <Box entrance={entrance}>
       <Rows spacing="1.5u">{children}</Rows>
-    </div>
+    </Box>
   );
 }
 
@@ -503,7 +502,7 @@ function OverviewMetricsTray({
             </CardContent>
           </Card>
         ) : (
-          <div className={revealOnLoad ? "fade-in-on-mount" : undefined}>
+          <Box entrance={revealOnLoad ? "fade" : undefined}>
             <StatGroup variant="cards">
               {metrics.map(({ key, label, value, detail, series }) => (
                 <Stat
@@ -515,7 +514,7 @@ function OverviewMetricsTray({
                 />
               ))}
             </StatGroup>
-          </div>
+          </Box>
         )}
       </Box>
     </section>

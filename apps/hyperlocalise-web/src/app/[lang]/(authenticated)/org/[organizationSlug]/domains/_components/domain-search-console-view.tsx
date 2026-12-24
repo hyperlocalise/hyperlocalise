@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { GridTemplate } from "@/components/ui/layout/grid";
 import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
 import { StatGroup } from "@/components/ui/stat";
@@ -51,8 +52,8 @@ import type {
 } from "@/lib/gsc/types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 
+import { DomainGridHeader, DomainGridRow } from "./domain-grid-list";
 import { useDomainResearch } from "./domain-research-context";
 import { DomainStat } from "./domain-stat";
 import { DomainResearchEmpty } from "./domain-research-empty";
@@ -60,8 +61,13 @@ import { DomainSearchConsoleConnect } from "./domain-search-console-connect";
 import { domainSearchConsoleViewMessages as messages } from "./domain-search-console-view.messages";
 import { useDomainSearchConsole } from "./use-domain-search-console";
 
-const QUERY_GRID =
-  "grid grid-cols-[minmax(12rem,1.6fr)_repeat(4,minmax(4.5rem,0.5fr))] items-center gap-3 px-3 py-2.5";
+const QUERY_COLUMNS: GridTemplate = [
+  { min: "12rem", max: "1.6fr" },
+  { min: "4.5rem", max: "0.5fr" },
+  { min: "4.5rem", max: "0.5fr" },
+  { min: "4.5rem", max: "0.5fr" },
+  { min: "4.5rem", max: "0.5fr" },
+];
 
 function dateRangeMessage(range: GscDateRange) {
   switch (range) {
@@ -403,12 +409,7 @@ function SearchConsoleTables({
         />
       ) : (
         <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <div
-            className={cn(
-              QUERY_GRID,
-              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
-            )}
-          >
+          <DomainGridHeader columns={QUERY_COLUMNS}>
             <Text tagName="span" size="inherit">
               {tab === "pages" ? (
                 <FormattedMessage {...messages.columnPage} />
@@ -428,7 +429,7 @@ function SearchConsoleTables({
             <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.position} />
             </Text>
-          </div>
+          </DomainGridHeader>
           <Rows spacing="0" dividers>
             {tab === "queries"
               ? snapshot.queries.map((row) => <SearchConsoleQueryRow key={row.query} row={row} />)
@@ -442,7 +443,7 @@ function SearchConsoleTables({
 
 function SearchConsoleQueryRow({ row }: { row: GscQueryRow }) {
   return (
-    <div className={QUERY_GRID}>
+    <DomainGridRow columns={QUERY_COLUMNS}>
       <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
         {row.query}
       </Text>
@@ -452,13 +453,13 @@ function SearchConsoleQueryRow({ row }: { row: GscQueryRow }) {
         ctr={row.ctr}
         position={row.position}
       />
-    </div>
+    </DomainGridRow>
   );
 }
 
 function SearchConsolePageRow({ row }: { row: GscPageRow }) {
   return (
-    <div className={QUERY_GRID}>
+    <DomainGridRow columns={QUERY_COLUMNS}>
       <Text tagName="span" lineClamp={1} font="mono" size="small">
         {row.page}
       </Text>
@@ -468,7 +469,7 @@ function SearchConsolePageRow({ row }: { row: GscPageRow }) {
         ctr={row.ctr}
         position={row.position}
       />
-    </div>
+    </DomainGridRow>
   );
 }
 

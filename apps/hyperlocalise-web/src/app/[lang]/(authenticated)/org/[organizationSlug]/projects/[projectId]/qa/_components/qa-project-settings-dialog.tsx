@@ -40,7 +40,7 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Popover,
   PopoverContent,
@@ -416,9 +416,16 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
               {groups.map((group) =>
                 group.checks.length === 0 ? null : (
                   <Rows tagName="section" key={group.id} spacing="0">
-                    <h3 className="pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                      {intl.formatMessage(GROUP_TITLES[group.id])}
-                    </h3>
+                    <Box paddingBottom="0.5u">
+                      <Title
+                        tagName="h3"
+                        typographyRole="label-title"
+                        capitalization="label"
+                        tone="subtle"
+                      >
+                        {intl.formatMessage(GROUP_TITLES[group.id])}
+                      </Title>
+                    </Box>
                     <div className="flex flex-col divide-y divide-border border-y border-border">
                       {group.checks.map((check) => (
                         <QaCheckRow
@@ -940,9 +947,9 @@ const QaScoreTab = observer(function QaScoreTab({
                     }}
                   />
                   {severity === "critical" ? (
-                    <span className="text-2xs opacity-90">
+                    <Text tagName="span" size="xxsmall" tone="inherit">
                       {intl.formatMessage(d.criticalFails)}
-                    </span>
+                    </Text>
                   ) : null}
                 </label>
               ))}
