@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01TR5w9JD4FQa5y26YXiCNuv",
+  "agent_id": "a0cfb595b946d2e20",
+  "subagent_type": "general-purpose",
+  "task_description": "TM library, create, details, delete",
+  "token_usage": {
+    "input_tokens": 224,
+    "cache_creation_tokens": 1348904,
+    "cache_read_tokens": 25259708,
+    "output_tokens": 245900,
+    "api_call_count": 107
+  },
+  "started_at": "2026-12-24T23:43:50.184339+11:00",
+  "completed_at": "2026-12-25T00:31:43.756951+11:00"
+}
