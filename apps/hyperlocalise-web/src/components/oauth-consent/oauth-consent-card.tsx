@@ -18,7 +18,7 @@ import { useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -97,7 +97,9 @@ export function OauthConsentCard({
         </Box>
 
         <Rows spacing="1u" textAlign="center">
-          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          <Title tagName="h1" typographyRole="section-title">
+            {title}
+          </Title>
           {description ? (
             <Text size="small" tone="subtle">
               {description}

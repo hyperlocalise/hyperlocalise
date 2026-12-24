@@ -82,7 +82,11 @@ export function HumanApprovalPanel({
   const approval = approvalQuery.data;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto p-6">
-      <p className="max-w-3xl whitespace-pre-wrap text-sm leading-6">{approval.prompt}</p>
+      <Box maxWidth="article">
+        <Text size="small" lineHeight="loose" preserveWhitespace>
+          {approval.prompt}
+        </Text>
+      </Box>
       <Box display="grid" spacing="0.5u" textSize="xsmall" textTone="subtle">
         {approval.artifactReference ? (
           <Text tagName="span" size="inherit">

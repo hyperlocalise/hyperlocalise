@@ -12,15 +12,15 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/hunspell"
+	"github.com/hyperlocalise/hyperlocalise/internal/hunspell"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 )
 
 var (
-	validDictDir     = filepath.Join("internal", "hunspell", "testdata", "valid")
-	malformedDictDir = filepath.Join("internal", "hunspell", "testdata", "malformed")
-	nonUTF8DictDir   = filepath.Join("internal", "hunspell", "testdata", "non_utf8")
-	noSetDictDir     = filepath.Join("internal", "hunspell", "testdata", "no_set")
+	validDictDir     = filepath.Join("..", "..", "internal", "hunspell", "testdata", "valid")
+	malformedDictDir = filepath.Join("..", "..", "internal", "hunspell", "testdata", "malformed")
+	nonUTF8DictDir   = filepath.Join("..", "..", "internal", "hunspell", "testdata", "non_utf8")
+	noSetDictDir     = filepath.Join("..", "..", "internal", "hunspell", "testdata", "no_set")
 )
 
 func newTestHunspellChecker(t *testing.T, dictDir string, dictionaries map[string]spellcheck.DictionaryFiles) *hunspellSpellChecker {

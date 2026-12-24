@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Separator } from "@/components/ui/separator";
+import { Box } from "@/components/ui/layout/box";
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Editor } from "@tiptap/core";
@@ -36,7 +38,7 @@ function scrollToSuggestion(editor: Editor, id: string) {
   card?.scrollIntoView({ behavior: preferredScrollBehavior(), block: "center" });
 }
 
-/** Floating bar while suggestions or a translation run are pending. */
+/** Floats over a `DocumentEditor` while AI translates it, or while suggestions wait for review. */
 export function DocumentSuggestionBar({
   editor,
   progress,
@@ -80,23 +82,23 @@ export function DocumentSuggestionBar({
         {progress ? (
           <>
             <Spinner size="sm" />
-            <span className="ms-1.5 tabular-nums">
+            <Box tagName="span" paddingStart="0.75u" textNumeric="tabular">
               {intl.formatMessage(messages.translateProgress, progress)}
-            </span>
+            </Box>
             <Button size="xs" variant="ghost" shape="pill" onClick={onStop}>
               {intl.formatMessage(messages.translateStop)}
             </Button>
             {suggestions.length > 0 ? (
-              <span className="mx-1 h-4 w-px bg-border" aria-hidden />
+              <Separator orientation="vertical" length="short" aria-hidden />
             ) : null}
           </>
         ) : null}
         {suggestions.length > 0 ? (
           <>
             <UnicornIcon className="size-3.5 text-category-2" weight="fill" />
-            <span className="ms-1 me-1 tabular-nums">
+            <Box tagName="span" paddingX="0.5u" textNumeric="tabular">
               {intl.formatMessage(messages.suggestionCount, { count: suggestions.length })}
-            </span>
+            </Box>
             <Button
               size="icon-xs"
               variant="ghost"

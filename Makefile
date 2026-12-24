@@ -67,6 +67,15 @@ build-memory-match-lambda: ## build the memory-match Lambda bootstrap binary
 	@mkdir -p dist/memory-match-lambda
 	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o dist/memory-match-lambda/bootstrap ./apps/memory-match-lambda
 
+.PHONY: build-qa-validate-lambda
+build-qa-validate-lambda: ## build the qa-validate Lambda and stage its dictionaries (requires libhunspell-dev + pkg-config)
+	bash apps/qa-validate-lambda/build/package.sh
+
+.PHONY: check-qa-validate-lambda
+check-qa-validate-lambda: ## test the qa-validate Lambda with real Hunspell (requires hunspell, libhunspell-dev + pkg-config)
+	CGO_ENABLED=1 go vet -tags cgo_hunspell ./apps/qa-validate-lambda ./internal/hunspell
+	CGO_ENABLED=1 go test -tags cgo_hunspell -race ./apps/qa-validate-lambda ./internal/hunspell ./internal/i18n/qavalidate
+
 .PHONY: build-visual-context-match-lambda
 build-visual-context-match-lambda: ## build the visual-context-match Lambda bootstrap binary
 	@mkdir -p dist/visual-context-match-lambda
@@ -98,6 +107,10 @@ spellcheck-quality: ## measure spell check on published translations, by hand (r
 .PHONY: bench-spellcheck
 bench-spellcheck: ## time spell check in a page of a QA scan, for every language (requires hunspell, libhunspell-dev + pkg-config)
 	@BENCH=1 bash apps/go-svc/build/spellcheck-quality.sh
+
+.PHONY: check-qa-validate-findings
+check-qa-validate-findings: ## compare the qa-validate Lambda's findings with hl validate, for every language (requires hunspell, libhunspell-dev + pkg-config)
+	@COMPARE=1 bash apps/go-svc/build/spellcheck-quality.sh
 
 .PHONY: docker-build-go-svc
 docker-build-go-svc: ## build go-svc container image locally

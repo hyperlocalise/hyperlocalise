@@ -62,7 +62,6 @@ import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
-import { cn } from "@/lib/primitives/cn";
 import {
   createDictionaryClient,
   type DictionaryRecord,
@@ -782,13 +781,14 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   {wordError}
                 </Text>
                 {store.newWord ? (
-                  <span
-                    className={cn(
-                      "shrink-0 tabular-nums",
-                      wordLength(store.newWord) > SPELLCHECK_MAX_WORD_LENGTH
-                        ? "text-destructive"
-                        : "text-muted-foreground",
-                    )}
+                  <Text
+                    tagName="span"
+                    size="inherit"
+                    flexSize="fixed"
+                    numeric="tabular"
+                    tone={
+                      wordLength(store.newWord) > SPELLCHECK_MAX_WORD_LENGTH ? "critical" : "subtle"
+                    }
                   >
                     <FormattedMessage
                       {...messages.wordLength}
@@ -797,7 +797,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                         max: SPELLCHECK_MAX_WORD_LENGTH,
                       }}
                     />
-                  </span>
+                  </Text>
                 ) : null}
               </Row>
             </form>

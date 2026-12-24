@@ -24,6 +24,7 @@ const LOGOS = {
 /** A company whose models or translation engine can be chosen. */
 export type ModelProvider = keyof typeof LOGOS;
 
+/** The logo of a company that makes models. */
 export function ProviderLogo({
   provider,
   large = false,

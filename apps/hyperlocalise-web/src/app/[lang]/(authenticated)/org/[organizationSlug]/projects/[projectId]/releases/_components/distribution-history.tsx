@@ -165,7 +165,7 @@ export function DistributionHistory({
       aria-busy={query.isPlaceholderData}
     >
       <Box>
-        <ViewToolbar className="bg-transparent px-0">
+        <ViewToolbar variant="page">
           <Row spacing="1u" alignY="baseline" wrap="wrap" constrainChildren={false} width="auto">
             <Title tagName="h3" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.historyTitle} />
@@ -197,7 +197,7 @@ export function DistributionHistory({
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
-          className="px-0"
+          variant="page"
           filters={activeFilters}
           onRemove={(field) => updateFilters({ [field]: EMPTY_HISTORY_FILTERS[field] })}
           onClearAll={() => updateFilters(EMPTY_HISTORY_FILTERS)}

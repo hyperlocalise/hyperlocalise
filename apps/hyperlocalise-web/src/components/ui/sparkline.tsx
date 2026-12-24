@@ -16,13 +16,14 @@ import { useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { cn } from "@/lib/primitives/cn";
 
-export type SparklineTone = "primary" | "neutral" | "positive" | "critical";
+export type SparklineTone = "primary" | "neutral" | "positive" | "critical" | "warning";
 
 const TONES: Record<SparklineTone, string> = {
   primary: "text-primary",
   neutral: "text-muted-foreground",
   positive: "text-success",
   critical: "text-destructive",
+  warning: "text-warning-solid",
 };
 
 const HEIGHTS = { small: "h-8", medium: "h-10", large: "h-16" } as const;

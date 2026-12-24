@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Separator } from "@/components/ui/separator";
 import { createElement, useState } from "react";
 import { RewritePopover } from "@/packages/rewriting-with-ai/rewrite-popover";
 import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
@@ -125,7 +126,7 @@ export function SelectionToolbar({
           icon={CodeIcon}
           onClick={() => editor.chain().focus().toggleCode().run()}
         />
-        <div className="mx-0.5 h-4 w-px bg-border" aria-hidden />
+        <Separator orientation="vertical" length="short" aria-hidden />
         <BubbleMenuButton
           active={editor.isActive("link")}
           label={intl.formatMessage(formattingMessages.bubbleLink)}

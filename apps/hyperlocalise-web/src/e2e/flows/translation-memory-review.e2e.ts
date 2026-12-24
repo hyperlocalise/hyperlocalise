@@ -64,6 +64,7 @@ import {
 } from "../helpers/public-api";
 import {
   chooseLocale,
+  entryButton,
   entryCheckbox,
   entryRow,
   memoryMenuButton,
@@ -184,7 +185,7 @@ async function chooseCleanup(page: Page, item: string) {
 
 /** Opens an entry's details from the list. */
 async function openEntryDetails(page: Page, sourceText: string) {
-  await entryRow(page, sourceText).click({ timeout: UI_TIMEOUT_MS });
+  await entryButton(page, sourceText).click({ timeout: UI_TIMEOUT_MS });
   const details = page.getByRole("dialog", { name: uiText(detailMessages.title), exact: true });
   await details.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   await details

@@ -23,6 +23,7 @@ import { sourcesMessages } from "./sources.messages";
 
 export type SourcesProps = ComponentProps<typeof Collapsible>;
 
+/** The pages that an AI reply is based on, under the reply. */
 export const Sources = (props: SourcesProps) => (
   <Box paddingBottom="1.5u" textSize="xsmall" textTone="subtle">
     <Collapsible {...props} />

@@ -70,6 +70,10 @@ const MAX_SELECTION_LENGTH = 12_000;
 const MAX_CONTEXT_LENGTH = 16_384;
 type SelectionSnapshot = { from: number; to: number; text: string; doc: Editor["state"]["doc"] };
 
+/**
+ * Asks AI to change the text selected in an editor, and replaces it once someone agrees. To translate
+ * a whole document, use `DocumentTranslateDialog`.
+ */
 export function RewritePopover({
   editor,
   config,
@@ -234,9 +238,9 @@ export function RewritePopover({
               </Box>
             ) : result ? (
               <Rows spacing="1.5u">
-                <p className="whitespace-pre-wrap text-sm leading-6" dir="auto">
+                <Text size="small" lineHeight="loose" preserveWhitespace dir="auto">
                   {result.suggestion}
-                </p>
+                </Text>
                 {result.reasoning ? (
                   <Text lineHeight="loose" size="xsmall" tone="subtle" dir="auto">
                     {result.reasoning}

@@ -18,20 +18,19 @@ import { createSearchNativeGlossaryTool } from "./search_native_glossary";
 
 const {
   toolCanAccessProjectMock,
-  toolProjectLinkedGlossaryWhereMock,
+  toolReadableGlossaryWhereMock,
   searchGlossaryConcordanceMock,
   dbSelectMock,
 } = vi.hoisted(() => ({
   toolCanAccessProjectMock: vi.fn(),
-  toolProjectLinkedGlossaryWhereMock: vi.fn(),
+  toolReadableGlossaryWhereMock: vi.fn(),
   searchGlossaryConcordanceMock: vi.fn(),
   dbSelectMock: vi.fn(),
 }));
 
 vi.mock("@/lib/tools/tool-access", () => ({
   toolCanAccessProject: (...args: unknown[]) => toolCanAccessProjectMock(...args),
-  toolProjectLinkedGlossaryWhere: (...args: unknown[]) =>
-    toolProjectLinkedGlossaryWhereMock(...args),
+  toolReadableGlossaryWhere: (...args: unknown[]) => toolReadableGlossaryWhereMock(...args),
 }));
 
 vi.mock("@/lib/glossary/glossary-concordance", () => ({
@@ -87,12 +86,12 @@ function createToolContext(
 describe("createSearchNativeGlossaryTool", () => {
   beforeEach(() => {
     toolCanAccessProjectMock.mockReset();
-    toolProjectLinkedGlossaryWhereMock.mockReset();
+    toolReadableGlossaryWhereMock.mockReset();
     searchGlossaryConcordanceMock.mockReset();
     dbSelectMock.mockReset();
 
     toolCanAccessProjectMock.mockResolvedValue({ id: "project-1" });
-    toolProjectLinkedGlossaryWhereMock.mockResolvedValue("linked-glossary-where");
+    toolReadableGlossaryWhereMock.mockResolvedValue("linked-glossary-where");
     searchGlossaryConcordanceMock.mockResolvedValue([]);
   });
 

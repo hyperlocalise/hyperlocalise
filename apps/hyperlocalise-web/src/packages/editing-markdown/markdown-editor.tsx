@@ -89,6 +89,10 @@ function useMarkdownEditorExtensions(
   );
 }
 
+/**
+ * Edits a description, a comment or another short text in markdown. For a whole file, use
+ * `DocumentEditor`. To show the result, use `MarkdownContent`.
+ */
 export function MarkdownEditor({
   id,
   value,

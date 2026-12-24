@@ -29,6 +29,7 @@ import {
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
@@ -165,10 +166,9 @@ export function ViewToolbarIconButton({
   label,
   shortcut,
   active = false,
-  className,
   children,
   ...props
-}: Omit<React.ComponentProps<typeof Button>, "variant" | "size"> & {
+}: WithoutStyling<Omit<React.ComponentProps<typeof Button>, "variant" | "size">> & {
   label: string;
   shortcut?: string | null;
   active?: boolean;
@@ -183,8 +183,8 @@ export function ViewToolbarIconButton({
             size="icon-sm"
             aria-label={label}
             data-active={active ? "" : undefined}
-            className={cn(VIEW_TOOLBAR_TRIGGER_CLASS, className)}
-            {...props}
+            {...withoutLayoutOverrides(props)}
+            className={cn("touch-manipulation select-none", VIEW_TOOLBAR_TRIGGER_CLASS)}
           />
         }
       >
@@ -202,18 +202,29 @@ export function ViewToolbarIconButton({
 /* -------------------------------------------------------------------------- */
 
 /**
+ * Where a toolbar sits. `bar` is a strip of its own, with a background and side padding, for a
+ * toolbar that runs edge to edge. `page` sits straight on a padded page, so its controls line up
+ * with the content below.
+ */
+export type ViewToolbarVariant = "bar" | "page";
+
+/**
  * The bar above a list or an editor: which view is open, how to filter it and how it looks. Use
  * it for every screen with views or filters, rather than a header bar of your own.
  */
-export function ViewToolbar({ className, children, ...props }: React.ComponentProps<"header">) {
+export function ViewToolbar({
+  variant = "bar",
+  children,
+  ...props
+}: WithoutStyling<React.ComponentProps<"header">> & { variant?: ViewToolbarVariant }) {
   return (
     <header
+      {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar"
       className={cn(
-        "flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-background px-4 py-2",
-        className,
+        "flex min-h-12 w-full min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border py-2",
+        variant === "bar" && "bg-background px-4",
       )}
-      {...props}
     >
       {children}
     </header>
@@ -234,7 +245,6 @@ export type ViewToolbarViewsProps = {
   onRenameSavedView?: (viewId: string, name: string) => void;
   savePlaceholder?: string;
   maxSavedViewNameLength?: number;
-  className?: string;
 };
 
 /**
@@ -251,7 +261,6 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   onRenameSavedView,
   savePlaceholder,
   maxSavedViewNameLength = 60,
-  className,
 }: ViewToolbarViewsProps) {
   const intl = useIntl();
   // useState, not useMemo: the React Compiler treats a value memoised once as constant and caches
@@ -278,10 +287,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
   const savedViews = views.filter((v) => v.kind === "saved");
 
   return (
-    <div
-      data-slot="view-toolbar-views"
-      className={cn("flex min-w-0 flex-wrap items-center gap-2", className)}
-    >
+    <div data-slot="view-toolbar-views" className="flex min-w-0 flex-wrap items-center gap-2">
       {systemViews.length > 0 ? (
         <div
           role="group"
@@ -475,15 +481,14 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
 /* -------------------------------------------------------------------------- */
 
 export function ViewToolbarControls({
-  className,
   children,
   ...props
-}: React.ComponentProps<"div">) {
+}: WithoutStyling<React.ComponentProps<"div">>) {
   return (
     <div
+      {...withoutLayoutOverrides(props)}
       data-slot="view-toolbar-controls"
-      className={cn("flex shrink-0 flex-wrap items-center gap-1", className)}
-      {...props}
+      className="flex shrink-0 flex-wrap items-center gap-1"
     >
       {children}
     </div>
@@ -1136,7 +1141,8 @@ export type ViewToolbarActiveFiltersProps<TField extends string = string> = {
   onRemove: (field: TField) => void;
   onClearAll: () => void;
   trailing?: ReactNode;
-  className?: string;
+  /** Match the `ViewToolbar` above. */
+  variant?: ViewToolbarVariant;
 };
 
 /**
@@ -1147,7 +1153,7 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
   onRemove,
   onClearAll,
   trailing,
-  className,
+  variant = "bar",
 }: ViewToolbarActiveFiltersProps<TField>) {
   const intl = useIntl();
   if (filters.length === 0) return null;
@@ -1156,8 +1162,8 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
     <div
       data-slot="view-toolbar-active-filters"
       className={cn(
-        "flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted-faint px-4 py-1.5",
-        className,
+        "flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted-faint py-1.5",
+        variant === "bar" && "px-4",
       )}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">

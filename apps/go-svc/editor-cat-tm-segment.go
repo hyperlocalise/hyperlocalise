@@ -277,8 +277,8 @@ func (api *editorCatAPI) loadEditorCatTmEntries(ctx context.Context, db dictiona
 		return nil, err
 	}
 
-	// A person who is here only through grants sees the translations they may read in the memory,
-	// which another of its projects can open too.
+	// A person who reads only some languages of the project sees the translations they may read in
+	// the memory, which another of its projects can open too.
 	rows, err := db.Query(ctx, `
         select `+memoryEntryColumns+`, e.normalized_source_text
         from memory_entries e

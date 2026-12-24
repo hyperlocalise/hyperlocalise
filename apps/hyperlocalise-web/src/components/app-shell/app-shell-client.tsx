@@ -196,10 +196,7 @@ export function AppShellClient({
                 paddingX="1.5u"
               >
                 <SidebarTrigger className="size-8" />
-                <Separator
-                  orientation="vertical"
-                  className="data-vertical:h-4 data-vertical:self-auto"
-                />
+                <Separator orientation="vertical" length="short" />
                 <AppShellBreadcrumb organizationSlug={organizationSlug} />
               </Box>
               <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">

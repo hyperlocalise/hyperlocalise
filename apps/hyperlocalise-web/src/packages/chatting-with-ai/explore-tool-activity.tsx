@@ -85,6 +85,10 @@ function formatExploreRollupLabel(
   return intl.formatMessage(toolActivityMessages.exploredCodebase, { count });
 }
 
+/**
+ * Puts an agent's reading and searching on one line, because each call alone says little. For a call
+ * that changes something, use `Tool`.
+ */
 export function ExploreToolActivity({
   parts,
   renderToolPart,

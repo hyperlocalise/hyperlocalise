@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Box } from "@/components/ui/layout/box";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -143,9 +144,14 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
   const uploading = uploadDocument.isPending || isSaved;
 
   return (
-    <div
+    <Box
       data-testid="page-guideline-upload"
-      className="mx-auto flex w-full max-w-4xl flex-col gap-6"
+      display="flex"
+      centered
+      width="full"
+      maxWidth="detail"
+      flexDirection="column"
+      spacing="3u"
     >
       <PageHeader
         titleVisibility="visible"
@@ -211,6 +217,6 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
           void finishCreate(documentId);
         }}
       />
-    </div>
+    </Box>
   );
 });

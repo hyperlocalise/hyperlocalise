@@ -7,7 +7,7 @@
 ## Context
 
 `go-svc` spell checks segments with Hunspell through a CGO wrapper
-(`apps/go-svc/internal/hunspell`), behind the `cgo_hunspell` build tag. The
+(`internal/hunspell`), behind the `cgo_hunspell` build tag. The
 shared package `internal/i18n/spellcheck` already contributes everything except
 the dictionary lookup itself: tokenization, markup and ICU stripping, entity
 decoding, and the locale-to-dictionary registry from
@@ -114,7 +114,7 @@ for each: `Straße`, `Grüße`, `Fußgängerübergang` accepted and `Strasze` fl
 for `de-DE`; `żółć`, `wąż`, `źdźbło` accepted for `pl-PL`.
 
 This is a real simplification over the CGO path, which must transcode itself
-because it passes Go strings to the C API (`apps/go-svc/internal/hunspell/encoding.go`).
+because it passes Go strings to the C API (`internal/hunspell/encoding.go`).
 
 ## Pipe protocol
 

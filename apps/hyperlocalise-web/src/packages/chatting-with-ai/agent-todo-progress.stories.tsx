@@ -18,12 +18,15 @@ import { AgentTodoProgress } from "./agent-todo-progress";
 const meta = {
   title: "Packages/Chatting with AI/Agent Todo Progress",
   component: AgentTodoProgress,
+  tags: ["autodocs"],
+  argTypes: { items: { control: false } },
 } satisfies Meta<typeof AgentTodoProgress>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const UnderWay: Story = {
+/** Steps that are done, under way and still to come. */
+export const Default: Story = {
   args: {
     items: [
       { id: "1", content: "Read the checkout strings", status: "completed" },
@@ -37,6 +40,7 @@ export const UnderWay: Story = {
 };
 
 export const LongSteps: Story = {
+  tags: ["!autodocs"],
   args: {
     items: [
       {

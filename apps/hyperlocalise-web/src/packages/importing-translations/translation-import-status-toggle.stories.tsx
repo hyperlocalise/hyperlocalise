@@ -19,6 +19,7 @@ import { TranslationImportStatusToggle } from "./translation-import-status-toggl
 const meta = {
   title: "Packages/Importing translations/Status Toggle",
   component: TranslationImportStatusToggle,
+  tags: ["autodocs"],
   args: { value: "needs_review", onChange: fn() },
   render: function Toggle(args) {
     const [value, setValue] = useState(args.value);
@@ -38,6 +39,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** The line under it explains the choice. */
 export const Default: Story = {
   play: async ({ args, canvas }) => {
     const [changed] = canvas.getAllByRole("button");
@@ -46,6 +48,7 @@ export const Default: Story = {
   },
 };
 
+/** `showHelp={false}` when the page explains it already. */
 export const WithoutHelp: Story = { args: { showHelp: false } };
 
 /** Someone who can't approve gets a note instead of the choice. */
@@ -56,4 +59,5 @@ export const CannotApprove: Story = {
   },
 };
 
+/** While the import runs. */
 export const Disabled: Story = { args: { disabled: true } };

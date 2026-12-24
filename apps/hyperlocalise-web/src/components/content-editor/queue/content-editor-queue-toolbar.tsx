@@ -495,14 +495,13 @@ export function ContentEditorQueueToolbar({
           }
         />
       ) : null}
-      <ViewToolbarControls className="gap-1.5">
+      <ViewToolbarControls>
         {extensionControls}
         {canEnterSelectionMode && !showBulkBar ? (
           <ViewToolbarIconButton
             label={intl.formatMessage(contentEditorBulkBarMessages.select)}
             active={isSelecting}
             aria-pressed={isSelecting}
-            className="touch-manipulation select-none"
             onClick={() => onSelectionModeChange?.(!isSelecting)}
           >
             <ListChecksIcon weight={isSelecting ? "duotone" : "regular"} aria-hidden />

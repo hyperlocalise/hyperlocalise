@@ -86,6 +86,16 @@ export function workflowSettingTemplateOptions(
   return HUMAN_TEXT_SETTINGS.has(`${nodeType}:${fieldName}`) ? { arrays: "joined" } : undefined;
 }
 
+/**
+ * Settings that a step decides on, so an empty value is an answer, not a missing one: a Switch then takes
+ * its default, an If its false branch, and Parse JSON its invalid one. By step type and setting.
+ */
+const SETTINGS_THAT_MAY_RESOLVE_EMPTY = new Set([
+  "logic.if:condition",
+  "logic.switch:expression",
+  "logic.json_parse:text",
+]);
+
 export function resolveWorkflowNodeInputs(
   node: CanonicalVisualWorkflowNode,
   context: VisualWorkflowExecutionContext,
@@ -118,6 +128,9 @@ export function resolveWorkflowNodeInputs(
   }
   for (const field of inputFields) {
     let value = config[field.name];
+    // Decided before the templates are filled in: the setting itself must not be empty.
+    const mayBeEmpty =
+      Boolean(value) && SETTINGS_THAT_MAY_RESOLVE_EMPTY.has(`${node.type}:${field.name}`);
     if (!bound[field.name]) {
       if (field.name === "collection") value = resolveVisualWorkflowCollection(value, context);
       // HTTP bodies are expanded in resolveUnboundHttpActionTemplates so JSON
@@ -166,7 +179,8 @@ export function resolveWorkflowNodeInputs(
     }
     if (
       field.required &&
-      (value === undefined || (!bound[field.name] && (value === null || value === "")))
+      (value === undefined ||
+        (!bound[field.name] && !mayBeEmpty && (value === null || value === "")))
     )
       throw new Error("missing_workflow_input");
     if (value !== undefined && !matchesWorkflowType(value, field.type))

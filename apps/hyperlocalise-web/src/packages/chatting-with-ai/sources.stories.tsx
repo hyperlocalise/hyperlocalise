@@ -15,9 +15,16 @@ import { expect, userEvent, waitFor } from "storybook/test";
 
 import { Source, Sources, SourcesContent, SourcesTrigger } from "./sources";
 
+// Without this the table also lists every HTML attribute.
+const OWN_PROPS = ["defaultOpen", "children"];
+
 const meta = {
   title: "Packages/Chatting with AI/Sources",
   component: Sources,
+  subcomponents: { SourcesTrigger, SourcesContent, Source },
+  tags: ["autodocs"],
+  parameters: { controls: { include: OWN_PROPS }, docs: { controls: { include: OWN_PROPS } } },
+  argTypes: { children: { control: false } },
   render: (args) => (
     <Sources {...args}>
       <SourcesTrigger count={2} />
@@ -32,9 +39,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Closed: Story = {};
-
-export const Open: Story = {
+/** Closed at first, with the number of sources. Each one opens in a new tab. */
+export const Default: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("button"));
     await waitFor(() =>

@@ -836,9 +836,9 @@ describe("project sharing levels", () => {
     TEST_TIMEOUT_MS,
   );
 
-  it(
-    "shows a person with a share for French only French in the project's translation memory and glossary",
-    async () => {
+  it.each(["share", "owning team"] as const)(
+    "shows a person whose %s covers only French only French in the project's translation memory and glossary",
+    async (access) => {
       const { page, admin, adminAuthorization, project } = await provisionSharedProject();
       const { organizationId, organizationSlug, projectId } = project;
       const source = "Checkout";
@@ -850,7 +850,7 @@ describe("project sharing levels", () => {
       await attachMemory(project, memory.id);
       const glossary = await seedGlossary(organizationId, {
         localeCoverage: [FRENCH, GERMAN],
-        // A team glossary, so that only the project's share opens it.
+        // Another team's glossary, so that only the project opens it.
         teamId: await createTeam(organizationId, `E2E Terms Team ${randomUUID().slice(0, 8)}`),
         concepts: { [source]: { "en-US": source, [FRENCH]: french, [GERMAN]: german } },
       });
@@ -858,13 +858,32 @@ describe("project sharing levels", () => {
       const { conceptId } = await readConceptTermIds(glossary.id);
 
       const person = await provisionMember(admin, "translator");
-      await shareProjectWithPerson(adminAuthorization, organizationSlug, {
-        projectId,
-        workosUserId: person.identity.workosUserId,
-        locales: [FRENCH],
-        role: "viewer",
-      });
+      if (access === "share") {
+        await shareProjectWithPerson(adminAuthorization, organizationSlug, {
+          projectId,
+          workosUserId: person.identity.workosUserId,
+          locales: [FRENCH],
+          role: "viewer",
+        });
+      }
       const authorization = await signInAs(page, person.identity);
+      if (access === "owning team") {
+        const owningTeamId = await createTeam(
+          organizationId,
+          `E2E French Team ${randomUUID().slice(0, 8)}`,
+        );
+        await setProjectTeam(projectId, owningTeamId);
+        await moveToTeam((await localIds(person.identity)).userId, owningTeamId);
+        expect(
+          await orgRequest(
+            adminAuthorization,
+            organizationSlug,
+            "PUT",
+            `/projects/${projectId}/owning-team-locales`,
+            { locales: [FRENCH] },
+          ),
+        ).toMatchObject({ status: 200, body: { owningTeamLocales: [FRENCH] } });
+      }
       const read = async (caller: string, path: string) => {
         const response = await orgRequest(caller, organizationSlug, "GET", path);
         expect(response.status, `${path}: ${JSON.stringify(response.body)}`).toBe(200);

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Separator } from "@/components/ui/separator";
 import {
   BookOpenTextIcon,
   CaretDownIcon,
@@ -91,7 +92,7 @@ function ToolbarButton({
 }
 
 function ToolbarDivider() {
-  return <div className="mx-0.5 h-4 w-px bg-border" aria-hidden />;
+  return <Separator orientation="vertical" length="short" aria-hidden />;
 }
 
 export function DocumentEditorBubbleToolbar({

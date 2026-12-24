@@ -47,6 +47,13 @@ const LUNA = GROUPS[0]!.models[0]!;
 const meta = {
   title: "Packages/Choosing models/Model Picker",
   component: ModelPicker,
+  tags: ["autodocs"],
+  argTypes: {
+    value: { control: false },
+    groups: { control: false },
+    defaultOption: { control: false },
+    open: { control: false },
+  },
   args: {
     label: "Translation",
     value: LUNA,
@@ -83,7 +90,8 @@ async function openPicker(canvas: { getByRole: typeof screen.getByRole }) {
   await waitFor(() => expect(screen.getByPlaceholderText("Search models…")).toBeVisible());
 }
 
-export const Closed: Story = {
+/** Open it to see the models, grouped by who pays for them. */
+export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(
       canvas.getByRole("combobox", { name: "Translation, GPT-6 Luna, Managed" }),
@@ -91,10 +99,12 @@ export const Closed: Story = {
   },
 };
 
+/** For people who may not change the model. */
 export const Disabled: Story = { args: { disabled: true } };
 
 /** The same model is listed once for each way to pay for it. */
 export const PickOwnKey: Story = {
+  tags: ["!autodocs"],
   play: async ({ args, canvas }) => {
     await openPicker(canvas);
     await userEvent.click(screen.getAllByRole("option", { name: "GPT-6 Luna" })[1]!);
@@ -106,6 +116,7 @@ export const PickOwnKey: Story = {
 };
 
 export const WithNote: Story = {
+  tags: ["!autodocs"],
   play: async ({ canvas }) => {
     await openPicker(canvas);
     await expect(screen.getByRole("option", { name: "Lara" })).toHaveAccessibleDescription(
@@ -114,6 +125,7 @@ export const WithNote: Story = {
   },
 };
 
+/** `defaultOption` for a task that can follow a setting made elsewhere. */
 export const FollowsDefault: Story = {
   args: {
     label: "Model for this job",
@@ -130,6 +142,7 @@ export const FollowsDefault: Story = {
 };
 
 export const NothingFound: Story = {
+  tags: ["!autodocs"],
   play: async ({ canvas }) => {
     await openPicker(canvas);
     await userEvent.type(screen.getByPlaceholderText("Search models…"), "zzz");
@@ -138,6 +151,7 @@ export const NothingFound: Story = {
 };
 
 export const ConnectProvider: Story = {
+  tags: ["!autodocs"],
   play: async ({ args, canvas }) => {
     await openPicker(canvas);
     await userEvent.click(screen.getByRole("button", { name: "Connect a provider" }));
@@ -149,6 +163,7 @@ export const ConnectProvider: Story = {
 };
 
 export const CannotConnect: Story = {
+  tags: ["!autodocs"],
   args: { onConnectProvider: undefined },
   play: async ({ canvas }) => {
     await openPicker(canvas);

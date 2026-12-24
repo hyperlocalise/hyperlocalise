@@ -13,16 +13,23 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { SHOW_CHARTS_STORAGE_KEY } from "@/components/qa/qa-overview-cards";
+import {
+  AppShellStoryFrame,
+  buildAppShellStoryProjectNavigationGroups,
+} from "@/components/app-shell/app-shell.stories.fixture";
+import { autumnMswHandlers } from "@/components/billing/autumn-msw-handlers";
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import { qaOrganizationSlug, qaWebsiteProjectId } from "@/components/qa/qa.fixture";
 import { DISABLED_WORKSPACE_FEATURE_FLAGS } from "@/lib/flags/workos-flag-entities";
 import {
   createQaMswHandlers,
+  qaDemoMswHandlers,
+  qaWorstCaseMswHandlers,
   qaProjectCleanMswHandlers,
   qaProjectErrorMswHandlers,
   qaProjectFailedMswHandlers,
   qaProjectFindingsErrorMswHandlers,
+  qaProjectFinishingMswHandlers,
   qaProjectHistoryMswHandlers,
   qaProjectLoadingMswHandlers,
   qaProjectLockedMswHandlers,
@@ -40,8 +47,6 @@ import {
 import { QaProjectPageContent } from "./qa-project-page-content";
 
 const meta = {
-  // The page remembers whether its charts are open, so one story would change the next.
-  beforeEach: () => window.localStorage.removeItem(SHOW_CHARTS_STORAGE_KEY),
   title: "App/QA/Project",
   component: QaProjectPageContent,
   parameters: {
@@ -83,28 +88,25 @@ export const Default: Story = {
       await canvas.findByRole("heading", { name: "Translation QA" }),
     ).toBeInTheDocument();
     await expect(await canvas.findByRole("button", { name: "Run QA check" })).toBeEnabled();
-    await expect(
-      await canvas.findByText("128 translations checked · 2 errors · 3 warnings"),
-    ).toBeInTheDocument();
     await expect(await canvas.findByText(/run a scan to verify fixes/)).toBeInTheDocument();
     const overview = within(canvas.getByRole("region", { name: "QA overview" }));
     await waitFor(async () =>
-      expect(await overview.findAllByText("From the selected scan")).toHaveLength(2),
+      expect(await overview.findByText("From the selected scan")).toBeInTheDocument(),
     );
     await expect(await overview.findByText("2 languages have findings")).toBeInTheDocument();
     await expect(await overview.findByText("Scans daily")).toBeInTheDocument();
-    await userEvent.click(await overview.findByRole("button", { name: "Show charts" }));
-    await expect(
-      await overview.findByRole("img", { name: "Findings by language: de-DE 3, fr-FR 2" }),
-    ).toBeInTheDocument();
-    await expect(
-      await overview.findByRole("region", { name: "Errors and warnings over time" }),
-    ).toBeInTheDocument();
+    await expect(await overview.findByText("128")).toBeInTheDocument();
+    const breakdown = within(canvas.getByRole("complementary", { name: "Breakdown of findings" }));
+    for (const section of ["Severity", "Check", "Language"]) {
+      await expect(await breakdown.findByRole("region", { name: section })).toBeInTheDocument();
+    }
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     // No filters are on, so there is nothing to clear.
-    await expect(await canvas.findByRole("button", { name: "Filter findings" })).toBeEnabled();
     await expect(canvas.queryByRole("button", { name: "Clear all" })).not.toBeInTheDocument();
-    await expect(await canvas.findByRole("radio", { name: "Open" })).toBeChecked();
+    await expect(await canvas.findByRole("button", { name: "Open" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     await expect(await canvas.findByRole("combobox", { name: "Scan" })).toHaveTextContent(
       /^Scan: /,
     );
@@ -133,9 +135,7 @@ export const Clean: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("No issues found")).toBeInTheDocument();
-    await expect(
-      await canvas.findByText("64 translations checked · 0 errors · 0 warnings"),
-    ).toBeInTheDocument();
+    await expect(await canvas.findByText("64")).toBeInTheDocument();
     await expect(canvas.queryByText("dashboard.reviews.pending")).not.toBeInTheDocument();
   },
 };
@@ -505,12 +505,7 @@ export const PromoteFindings: Story = {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(await canvas.findByRole("checkbox", { name: "Select all open (3)" }));
     await userEvent.click(await canvas.findByRole("button", { name: "Create issues (2)" }));
-    // Each finding names its new issue in its details.
-    for (const key of ["dashboard.reviews.pending", "checkout.pay_now"]) {
-      await userEvent.click(
-        await canvas.findByRole("button", { name: `Show or hide details for ${key}` }),
-      );
-    }
+    // Each row names its new issue.
     await waitFor(() => expect(canvas.getByText("Issue WEB-21")).toBeInTheDocument());
     await expect(await canvas.findByText("Issue WEB-22")).toBeInTheDocument();
   },
@@ -519,22 +514,78 @@ export const PromoteFindings: Story = {
 /** MQM scoring: errors show their severity, points and type; reviewers mark and reclassify errors. */
 export const MqmScoring: Story = {
   parameters: { msw: { handlers: qaProjectMqmMswHandlers } },
-  play: async ({ canvas }) => {
-    for (const toggle of await canvas.findAllByRole("button", {
-      name: /^Show or hide details for/,
-    })) {
-      await userEvent.click(toggle);
-    }
-    await expect(await canvas.findByText("Critical · 25 points")).toBeInTheDocument();
-    await expect(canvas.getByText("Accuracy › Mistranslation")).toBeInTheDocument();
-    await expect(canvas.getByText("AI review")).toBeInTheDocument();
-    await expect(canvas.getByText("Style error")).toBeInTheDocument();
-    const [markButton] = canvas.getAllByRole("button", { name: "Mark an error" });
-    await userEvent.click(markButton!);
-    await expect(await canvas.findByText("Whole segment")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("radio", { name: /Major/ }));
-    await userEvent.type(canvas.getByLabelText("Comment"), "Wrong number of days");
-    await userEvent.click(canvas.getByRole("button", { name: "Add error · −5 points" }));
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: /^Error / }))[0]!);
+    const details = within(await canvas.findByRole("complementary", { name: "Finding details" }));
+    await expect(details.getByText(/25 points/)).toBeInTheDocument();
+    await expect(details.getByText(/Accuracy/)).toBeInTheDocument();
+    await userEvent.click(details.getByRole("button", { name: "More actions for this finding" }));
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("menuitem", {
+        name: "Mark an error",
+      }),
+    );
+    await expect(await details.findByText("Whole segment")).toBeInTheDocument();
+    await userEvent.click(details.getByRole("radio", { name: /Major/ }));
+    await userEvent.type(details.getByLabelText("Comment"), "Wrong number of days");
+    await userEvent.click(details.getByRole("button", { name: "Add error · −5 points" }));
     await expect(await canvas.findByText("Wrong number of days")).toBeInTheDocument();
   },
+};
+
+/** The details panel opens the project's settings at the check that made the finding. */
+export const ChangeCheckSetting: Story = {
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(
+      (await canvas.findAllByRole("button", { name: / dashboard\.reviews\.pending$/ }))[0]!,
+    );
+    await userEvent.click(await canvas.findByRole("button", { name: "Change setting" }));
+    const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
+    await expect(dialog.getByRole("tab", { name: "Checks" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    await expect(dialog.getAllByText(/findings? in this scan/).length).toBeGreaterThan(0);
+  },
+};
+
+/** A scan that ends while the page is open shows its results without a reload. */
+export const ScanFinishes: Story = {
+  parameters: { msw: { handlers: qaProjectFinishingMswHandlers() } },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/^Checking translations…/)).toBeInTheDocument();
+    await expect(
+      await canvas.findByText("dashboard.reviews.pending", undefined, { timeout: 15_000 }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Run QA check" })).toBeEnabled();
+  },
+};
+
+/** Findings as a specialist meets them: one string can fail several checks. */
+export const Demo: Story = {
+  parameters: { msw: { handlers: qaDemoMswHandlers } },
+};
+
+/** The longest names and texts, the largest counts and the languages that break layouts. */
+export const WorstCase: Story = {
+  parameters: { msw: { handlers: qaWorstCaseMswHandlers } },
+};
+
+/** The page inside the app. */
+export const InApp: Story = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: { pathname: "/org/acme/projects/project_website/qa" },
+    },
+    msw: { handlers: [...autumnMswHandlers(), ...qaDemoMswHandlers] },
+  },
+  args: { organizationSlug: "acme", projectId: "project_website" },
+  decorators: [
+    (Story) => (
+      <AppShellStoryFrame navigationGroups={buildAppShellStoryProjectNavigationGroups()}>
+        <Story />
+      </AppShellStoryFrame>
+    ),
+  ],
 };
