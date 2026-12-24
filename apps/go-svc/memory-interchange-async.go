@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -213,6 +214,38 @@ func (api *memoryAPI) finalizeMemoryImport(ctx context.Context, actor memoryActo
 }
 
 func (api *memoryAPI) createMemoryExportHandler(r *http.Request, actor memoryActor, m memoryRecord) (any, int, error) {
+	return api.createMemoryExport(r, actor, m, nil)
+}
+
+// createMemorySelectionExportHandler exports chosen entries, or every entry the list shows for the
+// filters, whatever their review status. The body names them the way a bulk delete does.
+func (api *memoryAPI) createMemorySelectionExportHandler(r *http.Request, actor memoryActor, m memoryRecord) (any, int, error) {
+	var payload memoryEntryBulkDeletePayload
+	if err := readMemoryBody(r, []string{"entryIds", "filters"}, &payload); err != nil {
+		return nil, 0, err
+	}
+	if payload.Filters == nil {
+		ids, err := uniqueMemoryEntryIDs(payload.EntryIDs)
+		if err != nil {
+			return nil, 0, err
+		}
+		return api.createMemoryExport(r, actor, m, map[string]any{memoryinterchange.ExportOptionEntryIDs: ids})
+	}
+	if payload.EntryIDs != nil {
+		return nil, 0, invalidMemory()
+	}
+	if _, err := memoryEntryBulkFilters(payload.Filters); err != nil {
+		return nil, 0, err
+	}
+	filters := make(map[string]string, len(payload.Filters))
+	for key, value := range payload.Filters {
+		filters[key] = trimMemoryInput(value)
+	}
+	return api.createMemoryExport(r, actor, m, map[string]any{memoryinterchange.ExportOptionFilters: filters})
+}
+
+// createMemoryExport queues an export of the whole memory, or of a selection when there is one.
+func (api *memoryAPI) createMemoryExport(r *http.Request, actor memoryActor, m memoryRecord, selection map[string]any) (any, int, error) {
 	if api.interchange == nil {
 		return nil, 0, memoryFailure(503, "memory_interchange_unavailable", "Memory interchange processing is unavailable")
 	}
@@ -228,7 +261,8 @@ func (api *memoryAPI) createMemoryExportHandler(r *http.Request, actor memoryAct
 	if err != nil {
 		return nil, 0, invalidMemory()
 	}
-	if format == memoryinterchange.FormatXLIFF &&
+	// The worker refuses a selection with several language pairs as XLIFF.
+	if format == memoryinterchange.FormatXLIFF && selection == nil &&
 		(strings.TrimSpace(r.URL.Query().Get("sourceLocale")) == "" || strings.TrimSpace(r.URL.Query().Get("targetLocale")) == "") {
 		return nil, 0, memoryFailure(400, "memory_export_locale_pair_required", memoryinterchange.ErrXLIFFLocalePairRequired.Message)
 	}
@@ -242,6 +276,17 @@ func (api *memoryAPI) createMemoryExportHandler(r *http.Request, actor memoryAct
 		} else {
 			options[key] = values
 		}
+	}
+	delete(options, memoryinterchange.ExportOptionEntryIDs)
+	delete(options, memoryinterchange.ExportOptionFilters)
+	schemaVersion := 1
+	if selection != nil {
+		schemaVersion = memoryinterchange.ExportSelectionSchemaVersion
+		// The body alone says what to export.
+		delete(options, "sourceLocale")
+		delete(options, "targetLocale")
+		options["reviewStatus"] = memoryinterchange.EXPORT_REVIEW_STATUS_ALL
+		maps.Copy(options, selection)
 	}
 	// Set by the server only: a value from the query would name projects the person cannot open.
 	delete(options, memoryinterchange.ExportOptionVisibleProjects)
@@ -264,7 +309,7 @@ func (api *memoryAPI) createMemoryExportHandler(r *http.Request, actor memoryAct
 	if _, err := api.pool.Exec(r.Context(), `insert into memory_import_attempts (id, organization_id, memory_id, created_by_user_id, operation, status, mode, format, options) values ($1,$2,$3,$4,'export','queued','export',$5,$6::jsonb)`, attemptID, actor.organizationID, m.ID, actor.userID, format, optionsJSON); err != nil {
 		return nil, 0, err
 	}
-	if err := api.interchange.Publish(r.Context(), memoryInterchangeMessage{SchemaVersion: 1, AttemptID: attemptID, Operation: "export"}); err != nil {
+	if err := api.interchange.Publish(r.Context(), memoryInterchangeMessage{SchemaVersion: schemaVersion, AttemptID: attemptID, Operation: "export"}); err != nil {
 		_, _ = api.pool.Exec(context.Background(), `update memory_import_attempts set status='failed', failure_code='memory_interchange_enqueue_failed', completed_at=now() where id=$1`, attemptID)
 		return nil, 0, err
 	}

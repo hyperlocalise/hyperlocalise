@@ -22,6 +22,7 @@ go_library(
         "//internal/activitylog",
         "//internal/i18n/barelocale",
         "//internal/i18n/memoryinterchange",
+        "//internal/memoryentries",
         "//internal/objectstore",
         "//internal/objectstore/s3compat",
         "//internal/secretsmanager",

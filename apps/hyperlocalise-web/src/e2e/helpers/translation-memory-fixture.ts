@@ -16,6 +16,7 @@ import { expect, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
 import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
+import { tmExportSelectionDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-export-selection-dialog.messages";
 import { tmImportExportPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-export-panel.messages";
 import { tmAlignPageMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/align/_components/tm-align-page.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
@@ -330,6 +331,31 @@ export async function exportMemory(
     }),
   );
   return { attemptId, ...file };
+}
+
+/** Exports from the open dialog for selected entries, with the project names, and downloads the file. */
+export async function downloadSelection(page: Page, format: MemoryFormat, count: number) {
+  const dialog = page.getByRole("dialog", {
+    name: uiText(tmExportSelectionDialogMessages.title),
+    exact: true,
+  });
+  await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await chooseOption(
+    dialog,
+    uiText(panelMessages.exportFormatLabel),
+    uiText(FORMAT_LABELS[format]),
+  );
+  await dialog.getByText(uiText(panelMessages.exportMetadataProject), { exact: true }).click();
+  // The download starts by itself, once the worker has made the file.
+  const file = await downloadWith(
+    page,
+    dialog.getByRole("button", {
+      name: uiText(tmExportSelectionDialogMessages.submit, { count }),
+      exact: true,
+    }),
+  );
+  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+  return sortUnits(await readExportedFile(page, format, file.body));
 }
 
 /** Waits for the report page of an import or export, and returns its id. */
