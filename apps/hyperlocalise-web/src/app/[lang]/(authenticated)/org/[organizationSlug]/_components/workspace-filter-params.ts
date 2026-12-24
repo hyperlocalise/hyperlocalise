@@ -17,15 +17,6 @@ export const FILE_ORIGIN_FILTERS = ["repository", "provider", "combined"] as con
 export const FILE_SYNC_FILTERS = ["synced", "pending", "stale", "changed"] as const;
 export const GLOSSARY_SYNC_FILTERS = ["synced", "stale", "syncing", "error"] as const;
 export const JOB_SOURCE_FILTERS = ["native", "provider"] as const;
-export const JOB_STATUS_FILTERS = [
-  "queued",
-  "running",
-  "succeeded",
-  "failed",
-  "waiting_for_review",
-  "cancelled",
-] as const;
-
 export type TmsProviderKind = (typeof TMS_PROVIDER_KINDS)[number];
 
 export function isTmsProviderKind(value: string | null): value is TmsProviderKind {

@@ -552,3 +552,41 @@ export const Unavailable: Story = {
     await expect(await canvas.findByText("Couldn't load this issue.")).toBeInTheDocument();
   },
 };
+
+export const DeleteQuery: Story = {
+  parameters: Default.parameters,
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Query actions" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Delete" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: /^Delete .+-\d+\?$/ }));
+    await expect(dialog.getByRole("button", { name: "Delete query" })).toBeEnabled();
+  },
+};
+
+/** The replies go with it, so the question counts them. A failure stays in the question. */
+export const DeleteCommentFailed: Story = {
+  decorators: [withAgent],
+  parameters: {
+    msw: {
+      handlers: [
+        http.delete(`${feedPath}/comments/:commentId`, () =>
+          HttpResponse.json(
+            { error: "forbidden", message: "Only the author can delete this comment." },
+            { status: 403 },
+          ),
+        ),
+        ...CommentsChanged.parameters!.msw.handlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const buttons = await canvas.findAllByRole("button", { name: "Delete" });
+    await userEvent.click(buttons[0]!);
+    const dialog = within(
+      await screen.findByRole("alertdialog", { name: /^Delete the comment from / }),
+    );
+    await expect(dialog.getByText(/Its reply is deleted too/)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole("button", { name: "Delete comment" }));
+    await expect(await dialog.findByRole("alert")).toHaveTextContent("Couldn't delete the comment");
+  },
+};

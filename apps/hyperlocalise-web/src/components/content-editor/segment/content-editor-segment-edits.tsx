@@ -29,7 +29,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import type { ContentEditorSegmentEditInput } from "@/components/content-editor/project-file/use-content-editor-mutations";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
@@ -314,7 +314,7 @@ export function ContentEditorSegmentSplitDialog({
                           joined && index > 0 && "block",
                         )}
                       >
-                        {formatInternalMarkupForDisplay(piece)}
+                        <MessageText text={piece} />
                       </span>
                     </Text>
                   );

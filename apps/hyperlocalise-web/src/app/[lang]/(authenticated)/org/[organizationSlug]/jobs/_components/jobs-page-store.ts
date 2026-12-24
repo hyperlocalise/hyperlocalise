@@ -12,13 +12,13 @@
  */
 import { makeAutoObservable } from "mobx";
 
+import type { JobStatusFilter } from "@/packages/tracking-jobs/job-status";
+import type { MyJobsTab } from "@/packages/tracking-jobs/my-jobs-sections";
 import {
   clearJobsListFilters,
   parseJobsListSearchParams,
-  type JobsListStatusFilter,
   type JobsListUrlState,
   type JobsSource,
-  type MyJobsTab,
 } from "./jobs-list-url-state";
 import { readJobsViewMode, writeJobsViewMode, type JobsViewMode } from "./jobs-view-helpers";
 
@@ -78,7 +78,7 @@ export class JobsPageStore {
     if (this.viewModeRestored && this.isBoardView) this.setStatusFilter("all");
   }
 
-  setStatusFilter(status: JobsListStatusFilter) {
+  setStatusFilter(status: JobStatusFilter) {
     this.state = { ...this.state, status };
   }
 

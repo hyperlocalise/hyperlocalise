@@ -14,6 +14,7 @@ import { useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { Box } from "@/components/ui/layout/box";
@@ -232,14 +233,16 @@ function SuggestionRow({
                   aria-label={intl.formatMessage(messages.stringChoice, { start: times.start })}
                   width="full"
                 >
-                  <SelectValue>{chosen.sourceText}</SelectValue>
+                  <SelectValue>
+                    <MessageText text={chosen.sourceText} />
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {candidates.map((candidate) => (
                     <SelectItem key={candidate.translationKeyId} value={candidate.translationKeyId}>
                       <Rows spacing="0">
                         <Text tagName="span" lineClamp={1} size="small">
-                          {candidate.sourceText}
+                          <MessageText text={candidate.sourceText} />
                         </Text>
                         <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="subtle">
                           {stringPath(candidate)}
@@ -252,7 +255,7 @@ function SuggestionRow({
             ) : (
               <Tooltip whenTruncated>
                 <TooltipTrigger render={<Text lineClamp={1} size="small" />}>
-                  {chosen.sourceText}
+                  <MessageText text={chosen.sourceText} />
                 </TooltipTrigger>
                 <TooltipContent>{chosen.sourceText}</TooltipContent>
               </Tooltip>

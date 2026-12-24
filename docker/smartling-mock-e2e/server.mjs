@@ -32,7 +32,8 @@ const CHANGED_AT = "2026-12-01T00:00:00Z";
 const TOKEN_SECONDS = 480;
 const MODES = new Set(["normal", "fail", "revoked"]);
 
-/** accountUid -> { uid, userIdentifier, userSecret, projects, glossaries, memories, mode, requests } */
+/** accountUid -> { uid, userIdentifier, userSecret, projects, glossaries, memories, exports, mode,
+ * requests }. `exports` are the strings of a memory that become a TMX file. */
 const accounts = new Map();
 
 /** Access token -> accountUid. */
@@ -143,6 +144,18 @@ function glossaryResource(account, glossary) {
   };
 }
 
+/** The parts of a list of entries that this call asks for. Smartling counts from `offset`. */
+function searchedEntries(glossary, { localeIds, paging: { offset = 0, limit = 100 } = {} }) {
+  const items = glossary.entries.map((entry) => ({
+    entryUid: entry.uid,
+    archived: false,
+    translations: Object.entries(entry.terms)
+      .filter(([localeId]) => !localeIds?.length || localeIds.includes(localeId))
+      .map(([localeId, term]) => ({ localeId, term })),
+  }));
+  return { totalCount: items.length, items: items.slice(offset, offset + limit) };
+}
+
 function memoryResource(memory) {
   return {
     translationMemoryUid: memory.uid,
@@ -215,6 +228,86 @@ function importTmx(memory, tmx) {
 /** A job as Smartling answers it. `files` stays out. */
 function jobResource({ files: _files, percentComplete: _percentComplete, ...job }) {
   return { createdDate: CHANGED_AT, ...job };
+}
+
+/** The units of a memory that have a text in one of these languages, as a TMX file. */
+function memoryTmx(memory, localeIds) {
+  const units = memory.entries.map((entry) => {
+    const { sourceText, translations } = memoryEntry(memory, entry, localeIds);
+    const texts = [
+      [memory.sourceLocale, sourceText],
+      ...translations.map((item) => [item.targetLocaleId, item.translationText]),
+    ];
+    const variants = texts.map(
+      ([localeId, text]) => `<tuv xml:lang="${localeId}"><seg>${xml(text)}</seg></tuv>`,
+    );
+    return `<tu tuid="${entry.uid}">${variants.join("")}</tu>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<tmx version="1.4"><header srclang="${memory.sourceLocale}" datatype="plaintext" segtype="sentence"/>
+<body>${units.join("")}</body></tmx>`;
+}
+
+/**
+ * An operation of the Translation Memory GraphQL API: a new memory, the list of memories, and the
+ * three steps that make a TMX file of a memory. The file is not ready at the first look.
+ */
+function memoryOperation(account, { query = "", variables = {} }) {
+  switch (query.match(/^\s*(?:query|mutation)\s+(\w+)/)?.[1]) {
+    case "createTm": {
+      const { name, sourceLocaleId } = variables.createTm;
+      const memory = {
+        uid: randomUUID(),
+        name,
+        sourceLocale: sourceLocaleId,
+        localeIds: [sourceLocaleId],
+        entries: [],
+      };
+      account.memories.push(memory);
+      return { createTm: { tmUid: memory.uid, name, sourceLocaleId } };
+    }
+    case "searchTms": {
+      const { offset = 0, first = 100 } = variables.searchTmFilter;
+      const memories = account.memories.slice(offset, offset + first);
+      return {
+        searchTms: memories.map((memory) => ({
+          tmUid: memory.uid,
+          name: memory.name,
+          description: null,
+          sourceLocaleId: memory.sourceLocale,
+          localeSummary: memory.localeIds
+            .filter((localeId) => localeId !== memory.sourceLocale)
+            .map((translationLocaleId) => ({ translationLocaleId })),
+        })),
+      };
+    }
+    case "createStringSearch": {
+      const { tmUids, translationLocaleIds = [] } = variables.createStringSearchFilter;
+      const memory = account.memories.find((item) => item.uid === tmUids[0]);
+      const search = { searchUid: randomUUID(), memory, localeIds: translationLocaleIds, looks: 0 };
+      account.exports.push(search);
+      const stringCount = memory?.entries.length ?? 0;
+      return { createStringSearch: { searchUid: search.searchUid, stringCount } };
+    }
+    case "bulkExportTmStrings":
+      return { bulkExportTmStrings: { actionUid: variables.bulkExportTmStrings.searchUid } };
+    case "bulkExportTmStringsStatus": {
+      const search = account.exports.find((item) => item.searchUid === variables.actionUid);
+      if (!search) return undefined;
+      search.looks += 1;
+      const executionComplete = search.looks > 1;
+      return {
+        bulkExportTmStringsStatus: {
+          executionComplete,
+          tmxDownloadKey: executionComplete ? search.searchUid : null,
+          expired: false,
+          actionStatus: executionComplete ? "COMPLETED" : "IN_PROGRESS",
+        },
+      };
+    }
+    default:
+      return undefined;
+  }
 }
 
 const XML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
@@ -432,18 +525,14 @@ function libraryResource(account, method, api, rest, body) {
       return importUid ? answer : { glossaryImport: answer };
     }
     case "POST tm-graphql-api graphql 1": {
-      const { name, sourceLocaleId } = body.variables?.createTm ?? {};
-      if (!body.query?.includes("createTm")) return undefined;
-      const memory = {
-        uid: randomUUID(),
-        name,
-        sourceLocale: sourceLocaleId,
-        localeIds: [sourceLocaleId],
-        entries: [],
-      };
-      account.memories.push(memory);
+      const data = memoryOperation(account, body);
       // GraphQL answers without Smartling's envelope.
-      return { json: { data: { createTm: { tmUid: memory.uid, name, sourceLocaleId } } } };
+      return data && { json: { data } };
+    }
+    case "GET tm-tmx-api tmx 3": {
+      const search = account.exports.find((item) => item.searchUid === action);
+      if (uid !== "file" || !search) return notFound;
+      return { file: memoryTmx(search.memory, search.localeIds) };
     }
     case "POST tm-tmx-api tmx 2": {
       const memory = account.memories.find((item) => item.uid === body.tmUid);
@@ -479,6 +568,9 @@ function readResource(account, method, path, query, body) {
         );
       case "GET glossary-api/v3/accounts glossaries/:id":
         return glossary ? glossaryResource(account, glossary) : notFound;
+      case "POST glossary-api/v3/accounts glossaries/:id/entries/:id":
+        if (rest[3] !== "search") return undefined;
+        return glossary ? searchedEntries(glossary, body) : notFound;
       case "GET translation-memory-api/v2/accounts translation-memories":
         return page(account.memories.map(memoryResource), query);
       case "GET translation-memory-api/v2/accounts translation-memories/:id/entries":
@@ -596,6 +688,7 @@ async function handleControl(req, res) {
       })),
       glossaries,
       memories,
+      exports: [],
       mode: "normal",
       requests: [],
     });

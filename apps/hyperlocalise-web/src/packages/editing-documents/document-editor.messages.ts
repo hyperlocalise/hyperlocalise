@@ -431,11 +431,6 @@ export const documentEditorMessages = defineMessages({
     id: "P/T+1+1UdK",
     description: "Document editor: assistant section failed",
   },
-  assistantMatchPercent: {
-    defaultMessage: "{percent}%",
-    id: "i11VrAgWlc",
-    description: "Document editor: translation memory match score",
-  },
   glossaryForbidden: {
     defaultMessage: "Forbidden",
     id: "fNehARGcLY",

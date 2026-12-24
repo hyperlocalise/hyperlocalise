@@ -22,7 +22,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
 import { getCatShortcutLabel } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -122,8 +122,7 @@ function SearchResultRow({
 }) {
   const hasTarget = target.trim() !== "";
 
-  const displayTarget = formatInternalMarkupForDisplay(target);
-  const displaySource = formatInternalMarkupForDisplay(source);
+  const highlight = (text: string) => highlightPhrase(text, query);
 
   return (
     <Box
@@ -138,7 +137,7 @@ function SearchResultRow({
       <Rows spacing="0.5u">
         {hasTarget ? (
           <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="content">
-            {scope === "source" ? displayTarget : highlightPhrase(displayTarget, query)}
+            <MessageText text={target} renderText={scope === "source" ? undefined : highlight} />
             {badge ? <span className="ms-2 align-middle">{badge}</span> : null}
           </Text>
         ) : (
@@ -147,7 +146,7 @@ function SearchResultRow({
           </Text>
         )}
         <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtlest">
-          {scope === "target" ? displaySource : highlightPhrase(displaySource, query)}
+          <MessageText text={source} renderText={scope === "target" ? undefined : highlight} />
         </Text>
       </Rows>
       <Row spacing="1u" alignX="spaceBetween" alignY="end">

@@ -203,6 +203,7 @@ export default defineConfig({
       "hyperlocalise/require-field-name": "error",
       "hyperlocalise/require-format-locale": "error",
       "hyperlocalise/require-icon-button-name": "error",
+      "hyperlocalise/message-text-chips": "error",
       "hyperlocalise/require-language-cue": "error",
       "hyperlocalise/require-plural": "error",
       "hyperlocalise/require-title-role": "error",
@@ -285,6 +286,17 @@ export default defineConfig({
           "src/emails/**",
         ],
         rules: { "hyperlocalise/require-language-cue": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          // Passages of a Markdown document, whose syntax has a look of its own.
+          "src/packages/editing-documents/**",
+          // Pages with their own look.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+        ],
+        rules: { "hyperlocalise/message-text-chips": "off" },
       },
       {
         // Tables point at each other's columns, inside functions that run later.

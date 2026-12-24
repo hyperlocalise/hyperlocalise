@@ -15,7 +15,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { myJobsViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.messages";
+import { myJobsMessages } from "@/packages/tracking-jobs/my-jobs.messages";
 import { nativeJobDetailContentMessages as jobMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { taskAnswerMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/task-answer.messages";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
@@ -81,7 +81,7 @@ describe("answering a task", () => {
       await openPage(page, organizationPath(project.organizationSlug, "/my-jobs"), "page-my-jobs");
       const row = page.locator(`[data-job-id="${task.id}"]`);
       await row
-        .getByText(uiText(myJobsViewMessages.acceptOrDecline), { exact: true })
+        .getByText(uiText(myJobsMessages.acceptOrDecline), { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await openTask(page, project, task);
       await jobButton(page, messages.accept).click({ timeout: UI_TIMEOUT_MS });
@@ -109,7 +109,7 @@ describe("answering a task", () => {
       await switchTo(page, ana);
       await openTask(page, project, task);
       await jobButton(page, messages.decline).click({ timeout: UI_TIMEOUT_MS });
-      await page.getByRole("alertdialog").getByLabel(uiText(messages.reasonLabel)).fill(REASON);
+      await page.getByRole("dialog").getByLabel(uiText(messages.reasonLabel)).fill(REASON);
       await confirmInDialog(page, messages.decline);
       await waitForDoneOrToast(page, messages.declined);
       await expectOwner(task, null);

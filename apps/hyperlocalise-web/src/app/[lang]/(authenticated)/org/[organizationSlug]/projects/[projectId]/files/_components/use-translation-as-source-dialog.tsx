@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 import { z } from "zod";
 
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { Button } from "@/components/ui/button";
 import { FailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -474,7 +475,7 @@ function SendFailure({ error }: { error: Error }) {
                   <TooltipTrigger
                     render={<Text tagName="div" lineClamp={1} size="inherit" tone="content" />}
                   >
-                    {missing.sourceText}
+                    <MessageText text={missing.sourceText} />
                   </TooltipTrigger>
                   <TooltipContent>{missing.sourceText}</TooltipContent>
                 </Tooltip>

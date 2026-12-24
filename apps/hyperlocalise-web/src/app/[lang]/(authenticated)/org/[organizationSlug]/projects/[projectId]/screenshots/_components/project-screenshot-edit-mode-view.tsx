@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   CheckIcon,
@@ -641,7 +642,7 @@ function BindingRow({
           onClick={onSelect}
         >
           <Text tagName="span" lineClamp={2} size="small" weight="medium">
-            {binding.sourceText}
+            <MessageText text={binding.sourceText} />
           </Text>
           <Tooltip whenTruncated>
             <TooltipTrigger
@@ -847,7 +848,7 @@ function StringSearch({
                       {option.key}
                     </Text>
                     <Text tagName="span" lineClamp={2} size="small">
-                      {option.sourceText}
+                      <MessageText text={option.sourceText} />
                     </Text>
                   </Box>
                   {isBound ? (

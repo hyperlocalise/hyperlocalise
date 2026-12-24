@@ -334,19 +334,18 @@ func TestSmartlingGlossaryDownloadOfficialWritesOutputFile(t *testing.T) {
 
 func TestSmartlingGlossaryDownloadCSVToStdoutAndFile(t *testing.T) {
 	api := newFakeSmartlingAPI(t)
-	api.handle("GET /glossary-api/v2/accounts/acc-1/glossaries/g-1/entries", func(w http.ResponseWriter, _ *http.Request) {
-		writeSmartlingJSON(w, map[string]any{
-			"response": map[string]any{"code": "SUCCESS", "data": map[string]any{"items": []map[string]any{
-				{
-					"entryUid": "e-1",
-					"term":     "Checkout",
-					"translations": []map[string]any{
-						{"localeId": "fr-FR", "term": "Paiement"},
-						{"localeId": "de-DE", "term": "Kasse"},
-					},
-				},
-			}}},
-		})
+	api.handle("GET /glossary-api/v3/accounts/acc-1/glossaries/g-1", func(w http.ResponseWriter, _ *http.Request) {
+		writeSmartlingJSON(w, smartlingSuccess(map[string]any{"glossaryUid": "g-1", "localeIds": []string{"en-US", "fr-FR", "de-DE"}}))
+	})
+	api.handle("POST /glossary-api/v3/accounts/acc-1/glossaries/g-1/entries/search", func(w http.ResponseWriter, _ *http.Request) {
+		writeSmartlingJSON(w, smartlingSuccess(map[string]any{"items": []map[string]any{{
+			"entryUid": "e-1",
+			"translations": []map[string]any{
+				{"localeId": "en-US", "term": "Checkout"},
+				{"localeId": "fr-FR", "term": "Paiement"},
+				{"localeId": "de-DE", "term": "Kasse"},
+			},
+		}}}))
 	})
 
 	out, err := executeSmartlingCLI(t, "glossary", "download", "--account-uid", "acc-1", "--glossary-uid", "g-1", "-l", "fr-FR")
@@ -375,7 +374,7 @@ func TestSmartlingGlossaryDownloadCSVToStdoutAndFile(t *testing.T) {
 
 func TestSmartlingGlossaryDownloadFailureRemovesTempFile(t *testing.T) {
 	api := newFakeSmartlingAPI(t)
-	api.handle("GET /glossary-api/v2/accounts/acc-1/glossaries/g-1/entries", func(w http.ResponseWriter, _ *http.Request) {
+	api.handle("GET /glossary-api/v3/accounts/acc-1/glossaries/g-1", func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "nope", http.StatusForbidden)
 	})
 
@@ -442,17 +441,23 @@ func TestSmartlingAdminListRejectsInvalidOutput(t *testing.T) {
 
 func TestSmartlingTMListFiltersByNameTextAndJSON(t *testing.T) {
 	api := newFakeSmartlingAPI(t)
-	api.handle("GET /translation-memory-api/v2/accounts/acc-1/translation-memories", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("offset") != "0" || r.URL.Query().Get("limit") != "100" {
-			t.Errorf("unexpected paging query %q", r.URL.RawQuery)
+	api.handle("POST /tm-graphql-api/v2/accounts/acc-1/graphql", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Variables struct {
+				Filter struct{ Offset int } `json:"searchTmFilter"`
+			} `json:"variables"`
 		}
-		writeSmartlingJSON(w, smartlingSuccess(map[string]any{
-			"totalCount": 2,
-			"items": []map[string]any{
-				{"translationMemoryUid": "tm-1", "name": "Product TM", "sourceLocaleId": "en-US", "localeIds": []string{"fr-FR", "de-DE"}},
-				{"uid": "tm-2", "name": "Marketing", "sourceLocaleId": "en-US"},
-			},
-		}))
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		memories := []map[string]any{}
+		if body.Variables.Filter.Offset == 0 {
+			memories = []map[string]any{
+				{"tmUid": "tm-1", "name": "Product TM", "sourceLocaleId": "en-US", "localeSummary": []map[string]any{{"translationLocaleId": "fr-FR"}}},
+				{"tmUid": "tm-2", "name": "Marketing", "sourceLocaleId": "en-US"},
+			}
+		}
+		writeSmartlingJSON(w, map[string]any{"data": map[string]any{"searchTms": memories}})
 	})
 
 	out, err := executeSmartlingCLI(t, "tm", "list", "--account-uid", "acc-1", "--name", "product")
@@ -478,7 +483,7 @@ func TestSmartlingTMListFiltersByNameTextAndJSON(t *testing.T) {
 
 func TestSmartlingTMListWrapsAPIError(t *testing.T) {
 	api := newFakeSmartlingAPI(t)
-	api.handle("GET /translation-memory-api/v2/accounts/acc-1/translation-memories", func(w http.ResponseWriter, _ *http.Request) {
+	api.handle("POST /tm-graphql-api/v2/accounts/acc-1/graphql", func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "unavailable", http.StatusServiceUnavailable)
 	})
 

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ChangedText } from "@/components/ui/changed-text";
+import { RevisionDiffText } from "@/components/content-editor/activity-log/content-editor-revision-diff-text";
 import { useState } from "react";
 import { ArrowLeftIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -488,7 +488,12 @@ function PublishedValue({ change, side }: { change: OtaHistoryChange; side: "bef
       preserveWhitespace
       size="inherit"
     >
-      <ChangedText show={side} before={change.before} after={change.after} locale={change.locale} />
+      <RevisionDiffText
+        show={side}
+        before={change.before}
+        after={change.after}
+        locale={change.locale}
+      />
     </Text>
   );
 }

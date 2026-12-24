@@ -12,21 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useState, type ReactNode } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -635,41 +627,32 @@ function RemoveAssignmentDialog({
     },
   });
   return (
-    <AlertDialog open onOpenChange={(open) => !open && !mutation.isPending && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage
-              {...messages.removeTitle}
-              values={{ flag: flag.key, variant: variant.key }}
-            />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <FormattedMessage
-              {...(experimentState(experiment) === "running"
-                ? messages.assignmentImpactRunning
-                : messages.assignmentImpact)}
-              values={{ experiment: experiment.name }}
-            />
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {mutation.error ? (
+    <DeleteDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={
+        <FormattedMessage
+          {...messages.removeTitle}
+          values={{ flag: flag.key, variant: variant.key }}
+        />
+      }
+      description={
+        <FormattedMessage
+          {...(experimentState(experiment) === "running"
+            ? messages.assignmentImpactRunning
+            : messages.assignmentImpact)}
+          values={{ experiment: experiment.name }}
+        />
+      }
+      warning={<FormattedMessage {...messages.removeWarning} />}
+      confirmLabel={<FormattedMessage {...messages.removeConfirm} />}
+      pending={mutation.isPending}
+      failure={
+        mutation.error ? (
           <AssignmentError organizationSlug={organizationSlug} error={mutation.error} />
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={mutation.isPending}>
-            <FormattedMessage {...messages.cancel} />
-          </AlertDialogCancel>
-          <Button
-            type="button"
-            variant="destructive"
-            pending={mutation.isPending}
-            onClick={() => mutation.mutate()}
-          >
-            <FormattedMessage {...messages.remove} />
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+        ) : null
+      }
+      onConfirm={() => mutation.mutate()}
+    />
   );
 }

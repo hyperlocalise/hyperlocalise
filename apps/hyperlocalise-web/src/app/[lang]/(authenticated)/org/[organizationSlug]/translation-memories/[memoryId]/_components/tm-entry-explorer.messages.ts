@@ -165,8 +165,8 @@ export const tmEntryExplorerMessages = defineMessages({
   },
   confirmBulkDeleteBody: {
     defaultMessage:
-      "{count, plural, one {This permanently deletes the selected entry from this memory. This can't be undone.} other {This permanently deletes the # selected entries from this memory. This can't be undone.}}",
-    id: "WeieLFtX99",
+      "{count, plural, one {This deletes the selected entry from this memory.} other {This deletes the # selected entries from this memory.}}",
+    id: "nes8NU1alh",
     description: "Body of the dialog that confirms deleting selected translation memory entries",
   },
   confirmBulkDeleteAction: {
@@ -180,8 +180,9 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Title for confirming deletion of one translation memory entry",
   },
   confirmEntryDeleteBody: {
-    defaultMessage: "This permanently deletes this translation pair from the memory.",
-    id: "Ouf2KQDhYS",
+    defaultMessage:
+      "Projects that use this memory stop getting it as a match. Files that are already translated don't change.",
+    id: "YQ7JdMaa+C",
     description: "Explains the effect of deleting one translation memory entry",
   },
   confirmEntryDeleteAction: {
@@ -189,10 +190,10 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "lN15Ki2JjJ",
     description: "Confirms deletion of one translation memory entry",
   },
-  cancelBulkDelete: {
-    defaultMessage: "Cancel",
-    id: "kMySdc7EDT",
-    description: "Cancels bulk deletion of translation memory entries",
+  entryDeleteFailed: {
+    defaultMessage: "Couldn't delete the entry",
+    id: "JkNMsoY0H3",
+    description: "Error in the question that deletes one translation memory entry",
   },
   selectEntryAria: {
     defaultMessage: "Select entry {sourceText}",
@@ -391,22 +392,22 @@ export const tmEntryExplorerMessages = defineMessages({
   },
   confirmBulkDeleteMatchingBody: {
     defaultMessage:
-      "{count, plural, one {This permanently deletes the entry that matches your filters, including on other pages. This can't be undone.} other {This permanently deletes all # entries that match your filters, including on other pages. This can't be undone.}}",
-    id: "UFQ8BLL7n4",
+      "{count, plural, one {This deletes the entry that matches your filters, including on other pages.} other {This deletes all # entries that match your filters, including on other pages.}}",
+    id: "aB8gmEt3Ec",
     description:
       "Body of the dialog that confirms deleting every translation memory entry matching the filters",
   },
   confirmCleanupRejectedBody: {
     defaultMessage:
-      "{count, plural, one {This permanently deletes the rejected entry in this memory. This can't be undone.} other {This permanently deletes all # rejected entries in this memory. This can't be undone.}}",
-    id: "xAEMUwNnxk",
+      "{count, plural, one {This deletes the rejected entry in this memory.} other {This deletes all # rejected entries in this memory.}}",
+    id: "nxrqwM9I7z",
     description:
       "Body of the dialog that confirms deleting every rejected translation memory entry",
   },
   confirmCleanupSameAsSourceBody: {
     defaultMessage:
-      "{count, plural, one {This permanently deletes the entry whose translation is the same as its source. This can't be undone.} other {This permanently deletes all # entries whose translation is the same as their source. This can't be undone.}}",
-    id: "8CTsK3umIp",
+      "{count, plural, one {This deletes the entry whose translation is the same as its source.} other {This deletes all # entries whose translation is the same as their source.}}",
+    id: "cDrPuvCDRm",
     description:
       "Body of the dialog that confirms deleting translation memory entries that copy their source text",
   },
@@ -524,10 +525,10 @@ export const tmEntryExplorerMessages = defineMessages({
       "Part of a line in the delete dialog, when the selected entries have several pairs of locales",
   },
   deleteExportHint: {
-    defaultMessage: "Want a copy? Export the selected entries first.",
-    id: "1bXubWKojv",
+    defaultMessage: "You can't undo this. To keep a copy, export the selected entries first.",
+    id: "CO9lOFBBw0",
     description:
-      "Shown beside the export button in the dialog that deletes translation memory entries",
+      "Warning in the dialog that deletes translation memory entries, which also has an export button",
   },
   usageLabel: {
     defaultMessage: "Usage",

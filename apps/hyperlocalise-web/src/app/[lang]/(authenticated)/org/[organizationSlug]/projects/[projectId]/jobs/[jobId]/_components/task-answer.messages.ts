@@ -77,20 +77,15 @@ export const taskAnswerMessages = defineMessages({
     id: "tC6Mk5mOgr",
     description: "Label of the text field for why the reader declines a task",
   },
+  reasonPlaceholder: {
+    defaultMessage: "Why? You can leave this empty.",
+    id: "NgkiUBZz+h",
+    description: "In the empty field for why the reader declines a task",
+  },
   reasonHelp: {
     defaultMessage: "The people who manage the project can read it.",
     id: "gjWmWPKxtt",
     description: "Help under the reason field: who sees what the reader writes",
-  },
-  declining: {
-    defaultMessage: "Declining",
-    id: "khupnr/DRk",
-    description: "Label on the button while a task is being declined",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "0VLe6qcQ9o",
-    description: "Button that closes the dialog without declining the task",
   },
   answerLabel: {
     defaultMessage: "Answer",

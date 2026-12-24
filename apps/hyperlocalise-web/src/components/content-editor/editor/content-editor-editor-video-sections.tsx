@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { Box } from "@/components/ui/layout/box";
 import { ArrowClockwiseIcon, UploadSimpleIcon, VideoIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -85,7 +86,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
           />
         ) : (
           <p className="break-all text-pretty text-base leading-relaxed text-foreground lg:text-lg">
-            {segment.sourceText}
+            <MessageText text={segment.sourceText} />
           </p>
         )}
 
