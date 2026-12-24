@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { PseudoTranslationOptions } from "@/lib/projects/files/pseudo-translation";
 import { basename } from "node:path";
 
 import {
@@ -75,7 +74,7 @@ export async function loadProjectMarkupTranslationDownload(input: {
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
   /** Write a pseudo-translation of the source text instead of the translations. */
-  pseudo?: PseudoTranslationOptions;
+  pseudo?: boolean;
   signal?: AbortSignal;
 }): Promise<
   Result<ProjectMarkupTranslationDownload | null, ProjectMarkupTranslationDownloadError>

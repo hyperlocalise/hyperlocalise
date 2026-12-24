@@ -19,12 +19,11 @@ export class GoSvcPseudoApi {
   /** Pseudo-translates strings of one source file; the answer keeps their order. */
   translate(
     input: {
+      /** A pseudo-locale, whose region says how the text changes. */
+      locale: string;
       /** Its extension decides which syntax is kept. */
       sourcePath: string;
       placeholderPatterns: readonly string[];
-      expansionPercent: number;
-      accents: boolean;
-      brackets: boolean;
       texts: readonly string[];
     },
     options: GoSvcRequestOptions = {},

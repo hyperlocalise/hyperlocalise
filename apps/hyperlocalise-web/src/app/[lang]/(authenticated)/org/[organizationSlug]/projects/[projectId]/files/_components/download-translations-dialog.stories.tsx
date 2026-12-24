@@ -82,6 +82,7 @@ const meta = {
     projectId: "project_1",
     sourcePaths: ["leaflet/en.json", "device/manual.json"],
     initialSourcePath: "leaflet/en.json",
+    sourceLocale: "en-US",
     targetLocales: ["fr-FR", "de-DE"],
     deliveryRequirement: "two_reviews",
   },
@@ -107,11 +108,11 @@ export const OneFileOneLanguage: Story = {
   args: { sourcePaths: ["en.json"], initialSourcePath: "en.json", targetLocales: ["fr-FR"] },
 };
 export const NoLanguages: Story = { args: { targetLocales: [] } };
-/** Accented, longer source text for testing layouts: it has options of its own. */
+/** Changed source text for testing layouts, in one of four pseudo-locales. */
 export const PseudoTranslation: Story = {
   play: async ({ userEvent }) => {
     await userEvent.click(await screen.findByRole("radio", { name: "Pseudo-translation" }));
-    await expect(screen.getByRole("combobox", { name: "Extra length" })).toBeVisible();
+    await expect(screen.getByRole("radio", { name: "en-XC" })).toBeChecked();
   },
 };
 /** The project's setting did not load, so the dialog can't promise that everything is included. */

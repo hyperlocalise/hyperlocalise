@@ -151,7 +151,7 @@ export async function callerAllowsLocales(
 export async function callerAllowsBuild(
   access: ApiAuthContext,
   projectId: string,
-  build: { locales: readonly string[]; pseudo?: unknown },
+  build: { locales: readonly string[]; pseudo?: boolean },
 ) {
   const level = await resolveCallerProjectAccessLevel(access, projectId);
   return (
@@ -218,7 +218,7 @@ export function pseudoLocaleInProjectResponse(c: JsonContext) {
   return badRequestResponse(
     c,
     "pseudo_locale_in_project",
-    "The project already has this pseudo-translation locale. Choose another.",
+    "This pseudo-locale is one of the project's locales. Choose another.",
   );
 }
 

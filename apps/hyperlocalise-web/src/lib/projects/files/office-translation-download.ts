@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { PseudoTranslationOptions } from "@/lib/projects/files/pseudo-translation";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import {
   getLatestRepositorySourceFileVersion,
@@ -172,7 +171,7 @@ export async function loadProjectOfficeTranslationDownload(input: {
   /** The file's branch; the default branch's file when left out, its import settings from any. */
   branchName?: string | null;
   /** Write a pseudo-translation of the source text instead of the translations. */
-  pseudo?: PseudoTranslationOptions;
+  pseudo?: boolean;
 }): Promise<
   Result<ProjectOfficeTranslationDownload | null, ProjectOfficeTranslationDownloadError>
 > {

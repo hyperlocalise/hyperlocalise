@@ -14,7 +14,6 @@ import {
   getLatestRepositorySourceFileVersion,
   getStoredFileContent,
 } from "@/lib/file-storage/records";
-import type { PseudoTranslationOptions } from "@/lib/projects/files/pseudo-translation";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { loadProjectTranslationsAsPrefilledEntries } from "@/lib/projects/translations/project-translation-service";
@@ -74,7 +73,7 @@ export async function loadProjectPdfTranslationDownload(input: {
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
   /** Write a pseudo-translation of the source text instead of the translations. */
-  pseudo?: PseudoTranslationOptions;
+  pseudo?: boolean;
 }): Promise<Result<ProjectPdfTranslationDownload | null, ProjectPdfTranslationDownloadError>> {
   const format = inferSupportedPdfTranslationFileFormat(input.sourcePath);
   if (!format) {

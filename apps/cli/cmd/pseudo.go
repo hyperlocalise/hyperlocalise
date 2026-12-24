@@ -8,33 +8,16 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/runsvc"
-	"github.com/hyperlocalise/hyperlocalise/internal/i18n/pseudo"
 	"github.com/spf13/cobra"
 )
 
-// pseudoTextFlags are the flags that say how pseudo-translated text looks.
-type pseudoTextFlags struct {
-	length     int
-	noAccents  bool
-	noBrackets bool
-}
-
-func addPseudoTextFlags(cmd *cobra.Command, flags *pseudoTextFlags, prefix string) {
-	cmd.Flags().IntVar(&flags.length, prefix+"length", pseudo.DefaultExpansionPercent, fmt.Sprintf("extra length of pseudo-translated text, in percent (0 to %d)", pseudo.MaxExpansionPercent))
-	cmd.Flags().BoolVar(&flags.noAccents, prefix+"no-accents", false, "keep plain letters in pseudo-translated text")
-	cmd.Flags().BoolVar(&flags.noBrackets, prefix+"no-brackets", false, "leave out the brackets around pseudo-translated text")
-}
-
-func (f pseudoTextFlags) options() pseudo.Options {
-	return pseudo.Options{ExpansionPercent: f.length, Accents: !f.noAccents, Brackets: !f.noBrackets}
-}
+const pseudoLocaleUsage = "pseudo-locale to write: your source language with region XA, XB, XC or XD; default XC, such as en-XC"
 
 type pseudoOptions struct {
 	configPath  string
 	locale      string
 	bucket      string
 	sourcePaths []string
-	text        pseudoTextFlags
 	dryRun      bool
 	output      string
 }
@@ -54,14 +37,20 @@ func newPseudoCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "pseudo",
 		Short: "write pseudo-translated files to test layouts before translation",
-		Long: `Write a pseudo-translation of every source file in your i18n config: accented, longer text
-in brackets, such as [Šááṽéé çĥááñĝééš]. Load it in your app like any language to find text that is
-cut off, text that overflows, and text that is not translatable.
+		Long: `Write a pseudo-translation of every source file in your i18n config: source text that you can
+still read, but changed to find problems. Load it in your app like any language to find text that
+is cut off, text that overflows, and text that is not translatable.
+
+The region of --locale says how the text changes. "Pay now" becomes:
+  en-XA  Ṕâẏ ńŏẘ                      accents
+  en-XB  [!! Ṕâẏẏẏ ńŏŏŏẘ !!]          accents, repeated letters and brackets
+  en-XC  မြ······Ṕâẏ ńŏẘ······မြ  accents and a longer text between tall letters
+  en-XD  မြ······Pâẏ nŏw······မြ  the same, with fewer accents to read more easily
 
 Placeholders, tags and plural rules are kept. Nothing is sent to a provider, and the lockfile
 does not change.`,
 		Example: `  hyperlocalise pseudo
-  hyperlocalise pseudo --length 100 --file src/locales/en.json`,
+  hyperlocalise pseudo --locale en-XB --file src/locales/en.json`,
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -76,7 +65,6 @@ does not change.`,
 			report, err := runsvc.RunPseudo(cmd.Context(), runsvc.PseudoInput{
 				ConfigPath:  o.configPath,
 				Locale:      o.locale,
-				Options:     o.text.options(),
 				Bucket:      o.bucket,
 				SourcePaths: sourcePaths,
 				DryRun:      o.dryRun,
@@ -89,10 +77,9 @@ does not change.`,
 		},
 	}
 	cmd.Flags().StringVar(&o.configPath, "config", "", "path to i18n config")
-	cmd.Flags().StringVar(&o.locale, "locale", "", "locale to write the files as; default the source language with region XA, such as en-XA")
+	cmd.Flags().StringVar(&o.locale, "locale", "", pseudoLocaleUsage)
 	cmd.Flags().StringVar(&o.bucket, "bucket", "", "only write files of the given bucket")
 	cmd.Flags().StringSliceVar(&o.sourcePaths, "file", nil, "only write the given source file(s)")
-	addPseudoTextFlags(cmd, &o.text, "")
 	cmd.Flags().BoolVar(&o.dryRun, "dry-run", false, "list the files without writing them")
 	cmd.Flags().StringVar(&o.output, "output", o.output, "output format: text or json")
 	return cmd

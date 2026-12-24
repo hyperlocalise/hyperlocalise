@@ -3,7 +3,6 @@ package cmd
 import (
 	"bytes"
 	"encoding/json"
-	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -64,7 +63,7 @@ func TestPseudoWritesEveryTextFile(t *testing.T) {
 		"img/logo.png":   "not read",
 	})
 
-	out, err := runPseudoCmd(t, root, "--output", "json")
+	out, err := runPseudoCmd(t, root, "--locale", "en-XB", "--output", "json")
 	if err != nil {
 		t.Fatalf("pseudo: %v", err)
 	}
@@ -72,16 +71,16 @@ func TestPseudoWritesEveryTextFile(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &report); err != nil {
 		t.Fatalf("decode %q: %v", out, err)
 	}
-	if report.Locale != "en-XA" || report.Strings != 6 || len(report.Files) != 2 || len(report.SkippedImages) != 1 {
+	if report.Locale != "en-XB" || report.Strings != 6 || len(report.Files) != 2 || len(report.SkippedImages) != 1 {
 		t.Fatalf("unexpected report: %+v", report)
 	}
-	locale := readPseudoTestFile(t, root, "loc/en-XA.json")
-	for _, want := range []string{`"[Šááṽé]"`, `"[{n, plural, one {# ƒííļé} other {# ƒííļééš}}]"`} {
+	locale := readPseudoTestFile(t, root, "loc/en-XB.json")
+	for _, want := range []string{`"[!! Ṡâṿṿṿè !!]"`, `"{n, plural, one {#[!!  ḟíííĺè !!]} other {#[!!  ḟíííĺèśśś !!]}}"`} {
 		if !strings.Contains(locale, want) {
-			t.Errorf("en-XA.json lacks %s:\n%s", want, locale)
+			t.Errorf("en-XB.json lacks %s:\n%s", want, locale)
 		}
 	}
-	if got, want := readPseudoTestFile(t, root, "docs/en-XA/a/b.md"), "# [Ĥééļļóó]\n\n| [Á] | [Ɓééé] |"; !strings.HasPrefix(got, want) {
+	if got, want := readPseudoTestFile(t, root, "docs/en-XB/a/b.md"), "# [!! Ḣèĺĺĺĺŏ !!]\n\n| [!! Ḁ !!] | [!! Ḃèèèè !!] |"; !strings.HasPrefix(got, want) {
 		t.Errorf("b.md = %q, want prefix %q", got, want)
 	}
 
@@ -92,28 +91,28 @@ func TestPseudoWritesEveryTextFile(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "loc/en-US.json"), []byte(`{"save": "Keep"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if out, err = runPseudoCmd(t, root, "--length", "0", "--no-accents"); err != nil {
+	if out, err = runPseudoCmd(t, root, "--locale", "en-XB"); err != nil {
 		t.Fatalf("second pseudo: %v", err)
 	}
 	if !strings.Contains(out, "files=2 strings=4 dry_run=false") {
 		t.Errorf("second run: %s", out)
 	}
-	locale = readPseudoTestFile(t, root, "loc/en-XA.json")
-	if !strings.Contains(locale, `"[Keep]"`) || strings.Contains(locale, "old") {
+	locale = readPseudoTestFile(t, root, "loc/en-XB.json")
+	if !strings.Contains(locale, `"[!! Ḵèèèèṗ !!]"`) || strings.Contains(locale, "old") {
 		t.Errorf("second run left old text:\n%s", locale)
 	}
 }
 
 func TestPseudoDryRunWritesNothing(t *testing.T) {
 	root := writePseudoTestFiles(t, map[string]string{"i18n.yml": pseudoTestConfig, "loc/en-US.json": `{"save": "Save"}`})
-	out, err := runPseudoCmd(t, root, "--dry-run", "--bucket", "ui", "--locale", "en-ZZ")
+	out, err := runPseudoCmd(t, root, "--dry-run", "--bucket", "ui", "--file", "loc/en-US.json")
 	if err != nil {
 		t.Fatalf("pseudo: %v", err)
 	}
-	if !strings.Contains(out, "would write: ") || !strings.Contains(out, "en-ZZ.json") {
+	if !strings.Contains(out, "would write: ") || !strings.Contains(out, "en-XC.json") {
 		t.Errorf("unexpected output: %s", out)
 	}
-	if _, err := os.Stat(filepath.Join(root, "loc/en-ZZ.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(root, "loc/en-XC.json")); !os.IsNotExist(err) {
 		t.Errorf("dry run wrote the file: %v", err)
 	}
 }
@@ -130,12 +129,11 @@ llm: {profiles: {default: {provider: openai, model: gpt-5.2}}}
 		args   []string
 		want   string
 	}{
-		"target locale":  {single("{{target}}.json"), []string{"--locale", "fr"}, "is in the config"},
-		"source locale":  {single("{{target}}.json"), []string{"--locale", "en"}, "is in the config"},
+		"target locale":  {strings.Replace(single("{{target}}.json"), "[fr]", "[en-XA]", 1), []string{"--locale", "en-XA"}, "is in the config"},
+		"real locale":    {single("{{target}}.json"), []string{"--locale", "de"}, "is not a pseudo-locale"},
 		"shared target":  {single("out.json"), nil, `would overwrite the "fr" translation`},
 		"source file":    {single("a.json"), nil, "would overwrite"},
-		"path in locale": {single("{{target}}.json"), []string{"--locale", "../x"}, "invalid pseudo-locale"},
-		"length":         {single("{{target}}.json"), []string{"--length", "301"}, "between 0 and 300"},
+		"path in locale": {single("{{target}}.json"), []string{"--locale", "../en-XA"}, "is not a pseudo-locale"},
 		"output format":  {single("{{target}}.json"), []string{"--output", "xml"}, "unsupported output format"},
 		"unknown bucket": {single("{{target}}.json"), []string{"--bucket", "nope"}, "nope"},
 		"unknown file":   {single("{{target}}.json"), []string{"--file", "b.json"}, "b.json"},
@@ -159,7 +157,7 @@ func TestSyncBuildAsksForAPseudoTranslation(t *testing.T) {
 		response string
 		wantErr  string
 	}{
-		"supported":    {`{"build":{"id":"b1","status":"finished","fileCount":1,"pseudo":{"locale":"en-XA","expansionPercent":50,"accents":false,"brackets":true}}}`, ""},
+		"supported":    {`{"build":{"id":"b1","status":"finished","fileCount":1,"locales":["en-XB"],"pseudo":true}}`, ""},
 		"older server": {`{"build":{"id":"b1","status":"queued"}}`, "does not support pseudo-translation"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -177,7 +175,7 @@ func TestSyncBuildAsksForAPseudoTranslation(t *testing.T) {
 			zipPath := filepath.Join(t.TempDir(), "x.zip")
 
 			_, err := runHyperlocaliseBuild(t.Context(), rt, syncBuildOptions{
-				zipPath: zipPath, pseudo: true, pseudoText: pseudoTextFlags{length: 50, noAccents: true},
+				zipPath: zipPath, pseudo: true, locales: []string{"en-XB"},
 			})
 			if tt.wantErr == "" && err != nil || tt.wantErr != "" && (err == nil || !strings.Contains(err.Error(), tt.wantErr)) {
 				t.Fatalf("err = %v, want %q", err, tt.wantErr)
@@ -185,26 +183,19 @@ func TestSyncBuildAsksForAPseudoTranslation(t *testing.T) {
 			if _, statErr := os.Stat(zipPath); (statErr == nil) != (tt.wantErr == "") {
 				t.Errorf("zip: %v", statErr)
 			}
-			want := map[string]any{"expansionPercent": 50.0, "accents": false, "brackets": true}
-			if got, _ := body["pseudo"].(map[string]any); !maps.Equal(got, want) {
-				t.Errorf("pseudo = %v, want %v", got, want)
+			if locales, _ := body["locales"].([]any); body["pseudo"] != true || len(locales) != 1 || locales[0] != "en-XB" {
+				t.Errorf("body = %v", body)
 			}
 		})
 	}
 }
 
-func TestSyncBuildRefusesPseudoOptionsWithoutPseudo(t *testing.T) {
-	for args, want := range map[string]string{
-		"--pseudo-length=50":          "--pseudo-length needs --pseudo",
-		"--pseudo --locale=fr":        "[pseudo locale]",
-		"--pseudo --pseudo-length=-1": "between 0 and 300",
-	} {
-		cmd := newRootCmd("")
-		cmd.SetOut(&bytes.Buffer{})
-		cmd.SetErr(&bytes.Buffer{})
-		cmd.SetArgs(append([]string{"sync", "build"}, strings.Fields(args)...))
-		if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), want) {
-			t.Errorf("%s: err = %v, want %q", args, err, want)
-		}
+func TestSyncBuildRefusesARealLanguageAsPseudoLocale(t *testing.T) {
+	cmd := newRootCmd("")
+	cmd.SetOut(&bytes.Buffer{})
+	cmd.SetErr(&bytes.Buffer{})
+	cmd.SetArgs([]string{"sync", "build", "--pseudo", "--locale", "en-XA,fr"})
+	if err := cmd.Execute(); err == nil || !strings.Contains(err.Error(), `"fr" is not a pseudo-locale`) {
+		t.Errorf("err = %v", err)
 	}
 }

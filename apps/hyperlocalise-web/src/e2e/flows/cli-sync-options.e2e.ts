@@ -659,7 +659,7 @@ describe("hl sync options", () => {
         const zipPath = "pseudo.zip";
         const report = await runHlReport(workspace, secret, [
           ...BUILD,
-          ...["--pseudo", "--pseudo-length", "50", "--zip", zipPath],
+          ...["--pseudo", "--locale", "en-XB", "--zip", zipPath],
           ...["--path-template", "{{sourceDir}}/{{target}}{{sourceExt}}"],
         ]);
         expect(report).toMatchObject({ complete: true, fileCount: 2 });
@@ -667,13 +667,13 @@ describe("hl sync options", () => {
 
         const local = await runHlReport(workspace, secret, [
           "pseudo",
-          ...["--length", "50"],
+          ...["--locale", "en-XB"],
           ...JSON_REPORT,
         ]);
-        expect(local).toMatchObject({ locale: "en-XA", strings: 5 });
-        const cart = (await workspace.read("cart/en-XA.json")).toString("utf8");
-        expect(JSON.parse(cart).pay).toBe("[Þáááý ñóóŵ]");
-        for (const path of ["cart/en-XA.json", "footer/en-XA.json"]) {
+        expect(local).toMatchObject({ locale: "en-XB", strings: 5 });
+        const cart = (await workspace.read("cart/en-XB.json")).toString("utf8");
+        expect(JSON.parse(cart).pay).toBe("[!! Ṕâẏẏẏ ńŏŏŏẘ !!]");
+        for (const path of ["cart/en-XB.json", "footer/en-XB.json"]) {
           const written = await workspace.read(path);
           expect(await zip.file(path)!.async("string")).toBe(written.toString("utf8"));
         }

@@ -1,100 +1,122 @@
 package pseudo
 
 import (
-	"strings"
 	"testing"
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 )
 
-func TestTranslate(t *testing.T) {
-	accentsOnly := Options{Accents: true}
+// The texts are what our JavaScript package writes for the same messages, in ICU syntax.
+func TestTranslateWritesTheTextOfPseudolocalise(t *testing.T) {
+	for source, want := range map[string]map[Style]string{
+		"my name is {name}": {
+			StyleAccents:  "ṁẏ ńâṁè íś {name}",
+			StyleBrackets: "[!! ṁẏ ńâṁṁṁè íííś  !!]{name}",
+			StyleLong:     "မြ······ṁẏ ńâṁè íś {name}······မြ",
+			StyleReadable: "မြ······mẏ nâmè ís {name}······မြ",
+		},
+		"HELLO WORLD": {
+			StyleAccents:  "ḢḔĻĻÕ ẄÕŔĻḊ",
+			StyleBrackets: "[!! ḢḔĻĻĻĻÕ ẄÕŔŔŔĻḊ !!]",
+			StyleLong:     "မြ······ḢḔĻĻÕ ẄÕŔĻḊ······မြ",
+			StyleReadable: "မြ······HELLO WORLD······မြ",
+		},
+		"Click <b>here</b> to continue": {
+			StyleAccents:  "Ḉĺíćǩ <b>ḫèŕè</b> ṭŏ ćŏńṭíńůè",
+			StyleBrackets: "[!! Ḉĺíííćǩ  !!]<b>[!! ḫèŕŕŕè !!]</b>[!!  ṭŏŏŏ ćŏŏŏńṭíííńůèèè !!]",
+			StyleLong:     "မြ··········Ḉĺíćǩ <b>ḫèŕè</b> ṭŏ ćŏńṭíńůè··········မြ",
+			StyleReadable: "မြ··········Clíck <b>hèrè</b> tŏ cŏntínůè··········မြ",
+		},
+		"Hello 世界 🌍 abc": {
+			StyleBrackets: "[!! Ḣèĺĺĺĺŏ 世界 🌍 âḃććć !!]",
+			StyleLong:     "မြ········Ḣèĺĺŏ 世界 🌍 âḃć········မြ",
+		},
+		"Delete {count, plural, one {# file} other {# files}} from {folder}?": {
+			StyleBrackets: "[!! Ḋèĺĺĺèṭèèè  !!]{count, plural, one {#[!!  ḟíííĺè !!]} other {#[!!  ḟíííĺèśśś !!]}}[!!  ḟŕŕŕŏṁ  !!]{folder}[!! ? !!]",
+			StyleLong:     "မြ············Ḋèĺèṭè {count, plural, one {# ḟíĺè} other {# ḟíĺèś}} ḟŕŏṁ {folder}?············မြ",
+		},
+		"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ": {
+			StyleLong:     "မြ·······················âḃćḋèḟĝḫíĵǩĺṁńŏṗɋŕśṭůṿẘẋẏẓḀḂḈḊḔḞḠḢḬĴḴĻḾŊÕṔɊŔṠṮŨṼẄẌŸƵ·······················မြ",
+			StyleReadable: "မြ·······················âbcdèfghíjklmnŏpqrstůvwxẏzABCDEFGHIJKLMNOPQRSTUVWXYZ·······················မြ",
+		},
+		"Save your changes before you leave this page, or they will be lost for good.": {
+			StyleReadable: "မြ·························Sâvè ẏŏůr chângès bèfŏrè ẏŏů lèâvè thís pâgè, ŏr thèẏ wíll bè lŏst fŏr gŏŏd.·························မြ",
+		},
+	} {
+		for style, want := range want {
+			if got := New(style, nil).Translate("en.json", source); got != want {
+				t.Errorf("%s of %q:\n got %q\nwant %q", style, source, got, want)
+			}
+		}
+	}
+}
+
+func TestTranslateKeepsTheSyntaxOfFiles(t *testing.T) {
 	tests := []struct {
-		name    string
-		path    string
-		source  string
-		options Options
-		want    string
+		name   string
+		path   string
+		style  Style
+		source string
+		want   string
 	}{
-		{"defaults", "en.json", "Save changes", DefaultOptions(), "[Šááṽéé çĥááñĝééš]"},
-		{"longer without accents", "en.json", "Save", Options{ExpansionPercent: 100}, "Saaaveee"},
-		{"no vowels", "en.json", "Try ", Options{ExpansionPercent: 100}, "Try~~~ "},
-		{"spaces stay outside the brackets", "en.json", " Hi\n", Options{Brackets: true}, " [Hi]\n"},
-		{"simple argument", "en.json", "Hi {name}!", accentsOnly, "Ĥí {name}!"},
-		{"formatted argument", "en.json", "Due {when, date, short}", accentsOnly, "Ðúé {when, date, short}"},
-		{"mustache", "en.json", "Hi {{ user.name }}", accentsOnly, "Ĥí {{ user.name }}"},
+		{"spaces around the text", "en.po", StyleBrackets, " Hi\n", " [!! Ḣí !!]\n"},
+		{"formatted argument", "en.json", StyleAccents, "Due {when, date, short}", "Ḋůè {when, date, short}"},
+		{"mustache", "en.json", StyleAccents, "Hi {{ user.name }}", "Ḣí {{ user.name }}"},
 		{
-			"plural branches", "en.json",
-			"{count, plural, offset:1 =0 {none} one {# file} other {# files in {folder}}}", accentsOnly,
-			"{count, plural, offset:1 =0 {ñóñé} one {# ƒíļé} other {# ƒíļéš íñ {folder}}}",
+			"nested select", "en.json", StyleBrackets,
+			"{g, select, a {{n, plural, one {# cat} other {# cats}}} other {#x}}",
+			"{g, select, a {{n, plural, one {#[!!  ćâââṭ !!]} other {#[!!  ćâââṭś !!]}}} other {[!! #ẋ !!]}}",
 		},
-		{
-			"nested select", "en.json",
-			"{g, select, a {{n, plural, one {her cat} other {her cats}}} other {x}}", accentsOnly,
-			"{g, select, a {{n, plural, one {ĥéŕ çáţ} other {ĥéŕ çáţš}}} other {ẋ}}",
-		},
-		{"quoted braces", "en.json", "Type '{name}' here", accentsOnly, "Ţýþé '{name}' ĥéŕé"},
-		{"printf", "en.po", "%1$s of %d (100%%)", accentsOnly, "%1$s óƒ %d (100%%)"},
-		{"template", "en.json", "Hi ${name} and $t(common.bye)", accentsOnly, "Ĥí ${name} áñð $t(common.bye)"},
-		{"tags and entities", "a.html", `<a href="/x" title="a > b">Go</a>&nbsp;on`, accentsOnly, `<a href="/x" title="a > b">Ĝó</a>&nbsp;óñ`},
-		{"escapes", "a.properties", `One\nTwo é`, accentsOnly, `Óñé\nŢŵó é`},
-		{"link and email", "en.json", "See https://a.io/b or ask me@a.io", accentsOnly, "Šéé https://a.io/b óŕ ášķ me@a.io"},
-		{"internal token", "a.md", "Run \x1eHLMDPH_A_0\x1f now", accentsOnly, "Ŕúñ \x1eHLMDPH_A_0\x1f ñóŵ"},
-		{"table row", "a.md", "| Name | `a|b` | 12 |", Options{Accents: true, Brackets: true}, "| [Ñáɱé] | `a|b` | 12 |"},
-		{"task list item", "a.mdx", "[x] Done [here][ref] and [^note]", Options{Accents: true, Brackets: true}, "[x] [Ðóñé [ĥéŕé][ref] áñð [^note]]"},
-		{"letters a PDF cannot have", "a.PDF", "Move box", accentsOnly, "Móvé bóx"},
-		{"less than sign", "en.json", "a < b and c", accentsOnly, "á < ƀ áñð ç"},
-		{"open brace", "en.po", "a { b", accentsOnly, "á { ƀ"},
-		{"only a placeholder", "en.json", "{name}", DefaultOptions(), "{name}"},
-		{"only digits", "en.json", "100 %", DefaultOptions(), "100 %"},
-		{"empty", "en.json", "", DefaultOptions(), ""},
-		{"other scripts keep their letters", "ja.json", "保存", DefaultOptions(), "[保存~]"},
-		{
-			"custom placeholder", "en.json", "Hi __NAME__ there",
-			Options{Accents: true, PlaceholderPatterns: []string{`__[A-Z]+__`, `(`}},
-			"Ĥí __NAME__ ţĥéŕé",
-		},
+		{"quoted braces", "en.json", StyleAccents, "Type '{'name'}' here", "Ṯẏṗè '{'ńâṁè'}' ḫèŕè"},
+		{"printf", "en.po", StyleBrackets, "%1$s of %d (100%%)", "%1$s[!!  ŏḟḟḟ  !!]%d[!!  (100%%) !!]"},
+		{"template", "en.json", StyleAccents, "Hi ${name} and $t(common.bye)", "Ḣí ${name} âńḋ $t(common.bye)"},
+		{"tags and entities", "a.html", StyleBrackets, `<a href="/x" title="a > b">Go</a>&nbsp;on`, `<a href="/x" title="a > b">[!! Ḡŏ !!]</a>[!! &nbsp;ŏń !!]`},
+		{"escapes", "a.properties", StyleBrackets, `One\nTwo é`, `[!! Õńèèè\nṮṮṮẘŏ é !!]`},
+		{"link and email", "en.json", StyleBrackets, "See https://a.io/b or ask me@a.io", "[!! Ṡèèèè https://a.io/b ŏŕŕŕ âśśśǩ me@a.io !!]"},
+		{"internal token", "a.md", StyleAccents, "Run \x1eHLMDPH_A_0\x1f now", "Ŕůń \x1eHLMDPH_A_0\x1f ńŏẘ"},
+		{"table row", "a.md", StyleBrackets, "| Name | `a|b` | 12 |", "| [!! Ŋâṁṁṁè !!] | `a|b` | 12 |"},
+		{"task list item", "a.mdx", StyleLong, "[x] Done [here][ref]", "[x] မြ········Ḋŏńè [ḫèŕè][ref]········မြ"},
+		{"letters a PDF cannot have", "a.PDF", StyleLong, "Move box", "······Ḿŏvè bŏx······"},
+		{"less than sign", "en.json", StyleAccents, "a < b and c", "â < ḃ âńḋ ć"},
+		{"open brace", "en.po", StyleAccents, "a { b", "â { ḃ"},
+		{"only a placeholder", "en.json", StyleLong, "{name}", "{name}"},
+		{"only digits", "en.json", StyleBrackets, "100 %", "100 %"},
+		{"empty", "en.json", StyleLong, "", ""},
+		{"only spaces", "en.json", StyleLong, " \n ", " \n "},
+		{"other scripts keep their letters", "ja.json", StyleBrackets, "保存", "[!! 保存 !!]"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := New(tt.options).Translate(tt.path, tt.source); got != tt.want {
-				t.Fatalf("Translate(%q) = %q, want %q", tt.source, got, tt.want)
+			if got := New(tt.style, nil).Translate(tt.path, tt.source); got != tt.want {
+				t.Fatalf("Translate(%q) =\n%q, want\n%q", tt.source, got, tt.want)
 			}
 		})
 	}
 }
 
-func TestTranslateSharesTheExtraLengthBetweenShortParts(t *testing.T) {
-	source := strings.Repeat("a {x} ", 20)
-	got := New(Options{ExpansionPercent: 50}).Translate("en.json", source)
-	if added := len(got) - len(source); added != 10 {
-		t.Fatalf("added %d letters to 20, want 10: %q", added, got)
+func TestTranslateKeepsCustomPlaceholders(t *testing.T) {
+	got := New(StyleAccents, []string{`__[A-Z]+__`, `(`}).Translate("en.json", "Hi __NAME__ there")
+	if want := "Ḣí __NAME__ ṭḫèŕè"; got != want {
+		t.Fatalf("got %q, want %q", got, want)
 	}
 }
 
 func TestLocale(t *testing.T) {
 	for source, want := range map[string]string{
-		"en": "en-XA", "en-US": "en-XA", "pt_BR": "pt-XA", "ZH-Hans-CN": "zh-XA", "": "en-XA",
+		"en": "en-XB", "en-US": "en-XB", "pt_BR": "pt-XB", "ZH-Hans-CN": "zh-XB", "": "en-XB",
 	} {
-		if got := Locale(source); got != want {
+		got := Locale(source, StyleBrackets)
+		if got != want {
 			t.Errorf("Locale(%q) = %q, want %q", source, got, want)
 		}
-		if !IsLocale(Locale(source)) {
-			t.Errorf("IsLocale(%q) = false", Locale(source))
+		if style, err := StyleOf(got); err != nil || style != StyleBrackets || !IsLocale(got) {
+			t.Errorf("StyleOf(%q) = %q, %v", got, style, err)
 		}
 	}
-	for _, locale := range []string{"en", "en-US", "XA", "en-XA-x"} {
-		if IsLocale(locale) {
-			t.Errorf("IsLocale(%q) = true", locale)
-		}
-	}
-}
-
-func TestOptionsValidate(t *testing.T) {
-	for percent, ok := range map[int]bool{-1: false, 0: true, 300: true, 301: false} {
-		if err := (Options{ExpansionPercent: percent}).Validate(); (err == nil) != ok {
-			t.Errorf("Validate(%d) = %v, want ok=%t", percent, err, ok)
+	for _, locale := range []string{"", "en", "en-US", "XA", "en-XE", "en-XA-x"} {
+		if _, err := StyleOf(locale); err == nil || IsLocale(locale) {
+			t.Errorf("%q is taken for a pseudo-locale", locale)
 		}
 	}
 }
@@ -107,12 +129,14 @@ func FuzzTranslate(f *testing.F) {
 	}
 	f.Fuzz(func(t *testing.T, source string) {
 		for _, path := range []string{"en.json", "a.md", "a.html"} {
-			got := New(DefaultOptions()).Translate(path, source)
-			if utf8.ValidString(source) && !utf8.ValidString(got) {
-				t.Fatalf("invalid UTF-8 from %q: %q", source, got)
-			}
-			if got != source && segmentvalidate.FirstValidationError(path, source, got) != nil {
-				t.Fatalf("invalid translation of %q: %q", source, got)
+			for _, style := range []Style{StyleAccents, StyleBrackets, StyleLong, StyleReadable} {
+				got := New(style, nil).Translate(path, source)
+				if utf8.ValidString(source) && !utf8.ValidString(got) {
+					t.Fatalf("invalid UTF-8 from %q: %q", source, got)
+				}
+				if got != source && segmentvalidate.FirstValidationError(path, source, got) != nil {
+					t.Fatalf("invalid translation of %q: %q", source, got)
+				}
 			}
 		}
 	})

@@ -59,10 +59,7 @@ import {
   getProjectTranslationBuild,
   loadProjectTranslationBuildArchive,
 } from "@/lib/projects/translation-builds/project-translation-build-service";
-import {
-  DEFAULT_PSEUDO_TRANSLATION_OPTIONS,
-  resolvePseudoLocale,
-} from "@/lib/projects/files/pseudo-translation";
+import { isProjectLocale } from "@/lib/projects/files/pseudo-translation";
 import { loadProjectTranslationFileDownload } from "@/lib/projects/files/project-translation-file-download";
 import {
   enqueueStringSegmentApprovedActivity,
@@ -4349,22 +4346,19 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const organizationId = c.var.auth.organization.localOrganizationId;
         // Open to the owner of an open task in the project, a vendor included
         // (`vendor-access.ts`): the task's file, in the task's languages.
-        let locale = query.locale;
         if (query.pseudo) {
           const access = await resolveTranslationBuildAccess(c.var.auth, params.projectId);
           if (!access || !translationBuildAccessCoversSource(access, [query.sourcePath])) {
             return projectNotFoundResponse(c);
           }
-          locale = resolvePseudoLocale(access.project) ?? undefined;
-          if (!locale) {
+          if (isProjectLocale(access.project, query.locale)) {
             return pseudoLocaleInProjectResponse(c);
           }
         } else {
           const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
           if (
             !access ||
-            !locale ||
-            !taskRouteAccessCovers(access, { sourcePath: query.sourcePath, locale })
+            !taskRouteAccessCovers(access, { sourcePath: query.sourcePath, locale: query.locale })
           ) {
             return projectNotFoundResponse(c);
           }
@@ -4379,15 +4373,8 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           organizationId,
           projectId: params.projectId,
           sourcePath: query.sourcePath,
-          locale,
-          pseudo: query.pseudo
-            ? {
-                expansionPercent:
-                  query.pseudoLength ?? DEFAULT_PSEUDO_TRANSLATION_OPTIONS.expansionPercent,
-                accents: query.pseudoAccents ?? DEFAULT_PSEUDO_TRANSLATION_OPTIONS.accents,
-                brackets: query.pseudoBrackets ?? DEFAULT_PSEUDO_TRANSLATION_OPTIONS.brackets,
-              }
-            : undefined,
+          locale: query.locale,
+          pseudo: query.pseudo,
           fileStorageAdapter: options.fileStorageAdapter,
           branchName,
           preview: query.preview,

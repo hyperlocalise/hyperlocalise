@@ -33,7 +33,7 @@ import {
   booleanFlagSchema,
   translationExportOptionsQuerySchema,
 } from "@/api/routes/public-translations/public-translations.schema";
-import { MAX_PSEUDO_EXPANSION_PERCENT } from "@/lib/projects/files/pseudo-translation";
+import { PSEUDO_LOCALE_PATTERN } from "@/lib/projects/files/pseudo-translation";
 import { placeholderPatternsSchema } from "@/lib/i18n/placeholder-patterns";
 import {
   repositorySourceFileImportSettingsSchema,
@@ -267,12 +267,9 @@ export const projectFileRecordSchema = z.object({
 export const projectFileTranslationDownloadQuerySchema = z
   .object({
     sourcePath: z.string().trim().min(1).max(2048),
-    /** Left out with `pseudo` only: a pseudo-translation has a locale of its own. */
-    locale: z.string().trim().min(1).max(32).optional(),
+    locale: z.string().trim().min(1).max(32),
+    /** Write a pseudo-translation of the source text; `locale` is then a pseudo-locale. */
     pseudo: booleanFlagSchema,
-    pseudoLength: z.coerce.number().int().min(0).max(MAX_PSEUDO_EXPANSION_PERCENT).optional(),
-    pseudoAccents: booleanFlagSchema,
-    pseudoBrackets: booleanFlagSchema,
     /** The editor shows the file to a reviewer, so the project's delivery requirement waits. */
     preview: z
       .enum(["true", "false"])
@@ -280,7 +277,9 @@ export const projectFileTranslationDownloadQuerySchema = z
       .optional(),
   })
   .extend(translationExportOptionsQuerySchema.shape)
-  .refine((query) => query.pseudo === true || query.locale !== undefined, { path: ["locale"] });
+  .refine((query) => !query.pseudo || PSEUDO_LOCALE_PATTERN.test(query.locale), {
+    path: ["locale"],
+  });
 
 export const projectFilesResponseSchema = z.object({
   files: z.array(projectFileRecordSchema),

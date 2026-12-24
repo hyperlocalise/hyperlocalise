@@ -63,7 +63,6 @@ import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
 import { isEditedSegmentKey } from "@/lib/projects/files/segment-edits";
 import { isPluginDocumentSourcePath } from "@/lib/projects/files/plugin-document-source-path";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
-import type { PseudoTranslationOptions } from "@/lib/projects/files/pseudo-translation";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import {
   findMustFixViolations,
@@ -1290,8 +1289,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
     /**
      * Fill every string with a pseudo-translation of its source text. Saved translations, and
      * the options that choose among them, do not matter then. Hidden strings keep their source.
+     * `targetLocale` is a pseudo-locale.
      */
-    pseudo?: PseudoTranslationOptions;
+    pseudo?: boolean;
   }): Promise<{
     prefilled: Record<string, string>;
     retryKeys: string[];
@@ -1344,7 +1344,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         projectId: input.projectId,
         repositorySourceFileId: sourceFileId,
         sourcePath: input.sourcePath,
-        options: input.pseudo,
+        locale: input.targetLocale,
       });
       return { ...emptyPrefill, ...pseudo };
     }
@@ -1480,7 +1480,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     projectId: string;
     repositorySourceFileId: string;
     sourcePath: string;
-    options: PseudoTranslationOptions;
+    locale: string;
   }) {
     const [file] = await this.database
       .select({
@@ -1511,7 +1511,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       if (visible.length > 0) {
         const { texts } = await createGoSvcServerClient().pseudo.translate(
           {
-            ...input.options,
+            locale: input.locale,
             sourcePath: input.sourcePath,
             placeholderPatterns: file?.placeholderPatterns ?? [],
             texts: visible.map((key) => key.sourceText),

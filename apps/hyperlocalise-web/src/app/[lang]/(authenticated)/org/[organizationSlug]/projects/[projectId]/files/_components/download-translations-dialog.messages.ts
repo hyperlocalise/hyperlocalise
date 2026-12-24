@@ -159,29 +159,36 @@ export const downloadTranslationsDialogMessages = defineMessages({
       "Option in the download dialog's language list: files with made-up accented text for testing layouts",
   },
   pseudoDescription: {
-    defaultMessage: "Longer, accented source text, to test layouts before you translate.",
-    id: "wNFVKrCuVs",
+    defaultMessage: "Changed source text, to test layouts before you translate.",
+    id: "K4bcxNxJYK",
     description: "Explains the pseudo-translation option in the download dialog",
   },
-  pseudoLength: {
-    defaultMessage: "Extra length",
-    id: "L/afE/CMNV",
-    description: "Label of the choice of how much longer pseudo-translated text is",
-  },
-  pseudoLengthNone: {
-    defaultMessage: "None",
-    id: "BDQpaFSpQE",
-    description: "Choice of extra length for pseudo-translated text: the text keeps its length",
+  pseudoLocaleLabel: {
+    defaultMessage: "Pseudo-locale",
+    id: "kqf5hVOr/2",
+    description:
+      "Label of the choice between made-up locales such as en-XA, which change text in different ways",
   },
   pseudoAccents: {
-    defaultMessage: "Accented letters",
-    id: "jv+hwIGjly",
-    description: "Pseudo-translation option that replaces letters with accented ones",
+    defaultMessage: "Accented letters: {example}",
+    id: "FhgUxAFlyx",
+    description: "Describes the pseudo-locale en-XA. The example shows a changed text",
   },
   pseudoBrackets: {
-    defaultMessage: "Brackets around each string",
-    id: "XA8UJTdixm",
-    description: "Pseudo-translation option that puts square brackets around every string",
+    defaultMessage: "Accents, repeated letters and brackets: {example}",
+    id: "UK8lUVWf+W",
+    description: "Describes the pseudo-locale en-XB. The example shows a changed text",
+  },
+  pseudoLong: {
+    defaultMessage: "Accents and much longer text, with a tall letter at both ends: {example}",
+    id: "5Pko1ME9vR",
+    description: "Describes the pseudo-locale en-XC. The example shows a changed text",
+  },
+  pseudoReadable: {
+    defaultMessage: "Like {locale}, but easier to read, also with dyslexia: {example}",
+    id: "VZ/lxNfOq4",
+    description:
+      "Describes the pseudo-locale en-XD. Locale is a code such as en-XC. The example shows a changed text",
   },
   pseudoZipHint: {
     defaultMessage: "Several files download as one zip.",

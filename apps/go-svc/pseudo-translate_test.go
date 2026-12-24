@@ -23,13 +23,13 @@ func TestPseudoTranslate(t *testing.T) {
 		want   string
 	}{
 		"translates in order": {
-			`{"sourcePath":"en.json","placeholderPatterns":["__[A-Z]+__"],"expansionPercent":100,"accents":true,"brackets":true,"texts":["Hi __NAME__","{n}",""]}`,
-			serverCallToken(), http.StatusOK, `{"texts":["[Ĥííí __NAME__]","{n}",""]}`,
+			`{"locale":"en-XB","sourcePath":"en.json","placeholderPatterns":["__[A-Z]+__"],"texts":["Hi __NAME__","{n}",""]}`,
+			serverCallToken(), http.StatusOK, `{"texts":["[!! Ḣí  !!]__NAME__","{n}",""]}`,
 		},
-		"no texts":        {`{}`, serverCallToken(), http.StatusOK, `{"texts":[]}`},
-		"no token":        {`{}`, "", http.StatusUnauthorized, ""},
-		"not JSON":        {`{`, serverCallToken(), http.StatusBadRequest, ""},
-		"length too high": {`{"expansionPercent":301}`, serverCallToken(), http.StatusBadRequest, ""},
+		"no texts":     {`{"locale":"en-XA"}`, serverCallToken(), http.StatusOK, `{"texts":[]}`},
+		"no token":     {`{}`, "", http.StatusUnauthorized, ""},
+		"not JSON":     {`{`, serverCallToken(), http.StatusBadRequest, ""},
+		"other locale": {`{"locale":"fr"}`, serverCallToken(), http.StatusBadRequest, ""},
 		"too large": {
 			`{"texts":["` + strings.Repeat("a", maxPseudoTranslateBodyBytes) + `"]}`,
 			serverCallToken(), http.StatusRequestEntityTooLarge, "",
@@ -56,8 +56,8 @@ func TestPseudoTranslationCanBeWrittenToAPDF(t *testing.T) {
 	entries, err := translationfileparser.ReadPDFEntries(template)
 	require.NoError(t, err)
 
-	text := pseudo.New(pseudo.DefaultOptions()).Translate("a.pdf", "abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-	require.Contains(t, text, "á")
+	text := pseudo.New(pseudo.StyleLong, nil).Translate("a.pdf", "abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+	require.Contains(t, text, "·â")
 	_, _, err = translationfileparser.MarshalPDF(template, map[string]string{entries[0].Key: text})
 	require.NoError(t, err)
 }

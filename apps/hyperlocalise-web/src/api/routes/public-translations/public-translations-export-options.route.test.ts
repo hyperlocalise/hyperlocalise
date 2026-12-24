@@ -455,24 +455,21 @@ describe("pseudo-translation builds", () => {
       approvedOnly: true,
       skipUntranslatedStrings: true,
       skipUntranslatedFiles: true,
-      pseudo: { expansionPercent: 100 },
+      pseudo: true,
+      locales: ["en-XA", "en-XB"],
     });
     expect(created.status).toBe(202);
     await expect(created.json()).resolves.toMatchObject({
-      build: {
-        locales: ["en-XA"],
-        pseudo: { locale: "en-XA", expansionPercent: 100, accents: true, brackets: true },
-      },
+      build: { locales: ["en-XA", "en-XB"], pseudo: true },
     });
 
     await expect(runProjectTranslationBuild(enqueuedBuilds[0]!)).resolves.toBe("finished");
-    expect(pseudoTranslateMock).toHaveBeenCalledExactlyOnceWith(
+    expect(pseudoTranslateMock).toHaveBeenCalledTimes(2);
+    expect(pseudoTranslateMock).toHaveBeenCalledWith(
       {
+        locale: "en-XA",
         sourcePath: "lang/en.json",
         placeholderPatterns: ["__[A-Z]+__"],
-        expansionPercent: 100,
-        accents: true,
-        brackets: true,
         texts: ["Orders"],
       },
       expect.anything(),
@@ -490,22 +487,25 @@ describe("pseudo-translation builds", () => {
     expect(saved).toEqual([]);
   });
 
-  it("refuses a locale of the project, real languages beside it, and options out of range", async () => {
-    const { apiKey, project } = await setup(["fr"]);
+  it("builds en-XC by default, and refuses real languages and locales of the project", async () => {
+    const { apiKey, project } = await setup(["fr", "en-XB"]);
     await seedSource(project, "lang/en.json");
 
-    const taken = await post(apiKey, project.id, { pseudo: { locale: "FR" } });
+    const taken = await post(apiKey, project.id, { pseudo: true, locales: ["en-XB"] });
     expect(taken.status).toBe(400);
     await expect(taken.json()).resolves.toMatchObject({ error: "pseudo_locale_in_project" });
 
     for (const body of [
-      { pseudo: {}, locales: ["fr"] },
-      { pseudo: { locale: "../en" } },
-      { pseudo: { expansionPercent: 301 } },
+      { pseudo: true, locales: ["fr"] },
+      { pseudo: true, locales: ["en-XA", "../en-XA"] },
+      { pseudo: true, locales: ["en-XE"] },
     ]) {
       expect((await post(apiKey, project.id, body)).status).toBe(400);
     }
     expect(enqueuedBuilds).toHaveLength(0);
+
+    const created = await post(apiKey, project.id, { pseudo: true });
+    await expect(created.json()).resolves.toMatchObject({ build: { locales: ["en-XC"] } });
   });
 });
 
@@ -702,7 +702,7 @@ describe("a key limited to some of the project's languages", () => {
     ).toBe(200);
     expect((await build({ locales: ["fr"] })).status).toBe(202);
     // A pseudo-translation has only source text, which people of any language read.
-    const pseudo = await build({ pseudo: {} });
+    const pseudo = await build({ pseudo: true });
     expect(pseudo.status).toBe(202);
     const { build: pseudoBuild } = (await pseudo.json()) as { build: { id: string } };
     expect((await send(`/builds/${pseudoBuild.id}`)).status).toBe(200);

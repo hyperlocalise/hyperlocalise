@@ -21,9 +21,9 @@ const pseudoProfile = "pseudo"
 // PseudoInput says which files a pseudo-translation run writes, and how.
 type PseudoInput struct {
 	ConfigPath string
-	// Locale is the pseudo-locale to write; empty uses pseudo.Locale of the source locale.
+	// Locale is the pseudo-locale to write, which says how the text changes; empty is the source
+	// language in the default style.
 	Locale      string
-	Options     pseudo.Options
 	Bucket      string
 	SourcePaths []string
 	DryRun      bool
@@ -93,16 +93,17 @@ func RunPseudo(ctx context.Context, in PseudoInput) (PseudoReport, error) {
 // RunPseudo writes a pseudo-translation of every source file in the config, where the config
 // puts translations. It calls no provider, and neither reads nor writes the lockfile.
 func (s *Service) RunPseudo(ctx context.Context, in PseudoInput) (PseudoReport, error) {
-	if err := in.Options.Validate(); err != nil {
-		return PseudoReport{}, err
-	}
 	loaded, err := s.loadConfig(in.ConfigPath)
 	if err != nil {
 		return PseudoReport{}, fmt.Errorf("load config: %w", err)
 	}
 	locale := strings.TrimSpace(in.Locale)
 	if locale == "" {
-		locale = pseudo.Locale(loaded.Locales.Source)
+		locale = pseudo.Locale(loaded.Locales.Source, pseudo.DefaultStyle)
+	}
+	style, err := pseudo.StyleOf(locale)
+	if err != nil {
+		return PseudoReport{}, err
 	}
 	cfg, err := pseudoConfig(loaded, locale)
 	if err != nil {
@@ -110,7 +111,7 @@ func (s *Service) RunPseudo(ctx context.Context, in PseudoInput) (PseudoReport, 
 	}
 
 	run := *s
-	run.pseudo = &pseudoRun{locale: locale, text: pseudo.New(in.Options), targets: map[string]bool{}}
+	run.pseudo = &pseudoRun{locale: locale, text: pseudo.New(style, nil), targets: map[string]bool{}}
 	run.loadConfig = func(string) (*config.I18NConfig, error) { return cfg, nil }
 	run.loadLock = func(string) (*lockfile.File, error) { return &lockfile.File{}, nil }
 	run.saveLock = func(string, lockfile.File) error { return nil }
@@ -143,9 +144,6 @@ func (s *Service) RunPseudo(ctx context.Context, in PseudoInput) (PseudoReport, 
 // pseudoConfig is cfg with the pseudo-locale as a further target and one group that sends every
 // bucket to it. The other targets stay, so their folders are still not read as sources.
 func pseudoConfig(cfg *config.I18NConfig, locale string) (*config.I18NConfig, error) {
-	if err := config.ValidateLocaleMappingCode(locale); err != nil {
-		return nil, fmt.Errorf("invalid pseudo-locale %q: %w", locale, err)
-	}
 	if locale == cfg.Locales.Source || slices.Contains(cfg.Locales.Targets, locale) {
 		return nil, fmt.Errorf("locale %q is in the config, so pseudo-translation would overwrite its files; choose another with --locale", locale)
 	}
@@ -154,7 +152,7 @@ func pseudoConfig(cfg *config.I18NConfig, locale string) (*config.I18NConfig, er
 	out.Locales.Targets = append(slices.Clone(cfg.Locales.Targets), locale)
 	out.Buckets = make(map[string]config.BucketConfig, len(cfg.Buckets))
 	for name, bucket := range cfg.Buckets {
-		// Without segmentation, a string of several sentences gets one pair of brackets.
+		// Without segmentation, a string of several sentences is changed as one text.
 		bucket.Files = slices.Clone(bucket.Files)
 		for i := range bucket.Files {
 			bucket.Files[i].SRX = ""

@@ -440,7 +440,7 @@ describe("the task's file", () => {
     const pseudo = (sourcePath: string) =>
       s.request(
         "GET",
-        `/projects/${s.project.id}/files/translations/download?sourcePath=${encodeURIComponent(sourcePath)}&pseudo=true`,
+        `/projects/${s.project.id}/files/translations/download?sourcePath=${encodeURIComponent(sourcePath)}&pseudo=true&locale=en-XC`,
       );
 
     expect(await s.errorCode(await pseudo(s.otherFile.sourcePath))).toBe("project_not_found");

@@ -459,13 +459,13 @@ describe("downloading translations as a zip", () => {
       });
 
       expect(build.skipped).toEqual([]);
-      expect(Object.keys(files).toSorted()).toEqual([`en-XA/${HOME}`, `en-XA/${markdown}`]);
-      expect(JSON.parse(files[`en-XA/${HOME}`]!.toString("utf8"))).toEqual({
-        hello: "[Ĥíí {name}!]",
-        total: "[%d ƒííļééš]",
+      expect(Object.keys(files).toSorted()).toEqual([`en-XC/${HOME}`, `en-XC/${markdown}`]);
+      expect(JSON.parse(files[`en-XC/${HOME}`]!.toString("utf8"))).toEqual({
+        hello: "မြ···Ḣí {name}!···မြ",
+        total: "မြ·····%d ḟíĺèś·····မြ",
       });
-      expect(files[`en-XA/${markdown}`]!.toString("utf8")).toMatch(
-        /^# \[Ĝ.*\]\n\n\[Ŕ.* \[ĝ.*\]\(https:\/\/a\.io\)\.\]\n$/,
+      expect(files[`en-XC/${markdown}`]!.toString("utf8")).toMatch(
+        /^# မြ·+Ḡèṭ śṭâŕṭèḋ·+မြ\n\nမြ·+Ŕèâḋ ṭḫè \[ĝůíḋè\]\(https:\/\/a\.io\)\.·+မြ\n$/,
       );
       const saved = await db
         .select({ text: schema.projectTranslations.text })

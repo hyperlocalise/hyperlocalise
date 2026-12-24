@@ -32,21 +32,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { readApiResponseError } from "@/lib/api-error";
 import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
 import { cn } from "@/lib/primitives/cn";
 import {
-  DEFAULT_PSEUDO_TRANSLATION_OPTIONS,
-  type PseudoTranslationOptions,
+  DEFAULT_PSEUDO_LOCALE_REGION,
+  isProjectLocale,
+  PSEUDO_LOCALE_REGIONS,
+  pseudoLocale,
 } from "@/lib/projects/files/pseudo-translation";
 import {
   startTranslationBuild,
@@ -66,6 +59,7 @@ type DownloadTranslationsDialogProps = {
   projectId: string;
   sourcePaths: readonly string[];
   initialSourcePath: string;
+  sourceLocale: string;
   targetLocales: readonly string[];
   /** The files page's branch; the default branch when left out. */
   branch?: string | null;
@@ -84,8 +78,13 @@ const MAX_LOCALE_CARDS = 6;
 const ALL_LOCALES = "__all__";
 /** The radio value that downloads a pseudo-translation, which no project language has. */
 const PSEUDO = "__pseudo__";
-/** The extra lengths offered for a pseudo-translation, in percent. */
-const PSEUDO_LENGTHS = [0, 35, 50, 100, 200];
+/** What each pseudo-locale does to "Pay now". */
+const PSEUDO_EXAMPLES = {
+  XA: { message: messages.pseudoAccents, example: "Ṕâẏ ńŏẘ" },
+  XB: { message: messages.pseudoBrackets, example: "[!! Ṕâẏẏẏ ńŏŏŏẘ !!]" },
+  XC: { message: messages.pseudoLong, example: "မြ······Ṕâẏ ńŏẘ······မြ" },
+  XD: { message: messages.pseudoReadable, example: "မြ······Pâẏ nŏw······မြ" },
+} as const;
 
 /** Most files the toast names when a zip leaves some out; the rest are counted. */
 const MAX_LEFT_OUT_FILES_SHOWN = 5;
@@ -97,8 +96,8 @@ export type DownloadTranslationsOptions = {
   approvedOnly: boolean;
   skipUntranslatedStrings: boolean;
   skipUntranslatedFiles: boolean;
-  /** Download a pseudo-translation instead of a locale. */
-  pseudo?: PseudoTranslationOptions;
+  /** The locale is a pseudo-locale. */
+  pseudo?: boolean;
 };
 
 const DEFAULT_OPTIONS: DownloadTranslationsOptions = {
@@ -114,14 +113,9 @@ function buildDownloadHref(
   locale: string,
   options: DownloadTranslationsOptions = DEFAULT_OPTIONS,
 ) {
-  const params = new URLSearchParams(options.pseudo ? { sourcePath } : { sourcePath, locale });
+  const params = new URLSearchParams({ sourcePath, locale });
   if (options.branch) params.set("branch", options.branch);
-  if (options.pseudo) {
-    params.set("pseudo", "true");
-    params.set("pseudoLength", String(options.pseudo.expansionPercent));
-    params.set("pseudoAccents", String(options.pseudo.accents));
-    params.set("pseudoBrackets", String(options.pseudo.brackets));
-  }
+  if (options.pseudo) params.set("pseudo", "true");
   if (options.approvedOnly) params.set("approvedOnly", "true");
   if (options.skipUntranslatedStrings) params.set("skipUntranslatedStrings", "true");
   if (options.skipUntranslatedFiles) params.set("skipUntranslatedFiles", "true");
@@ -210,62 +204,6 @@ function LeftOutFiles({ files }: { files: readonly { sourcePath: string; locale:
   );
 }
 
-/** How the text of a pseudo-translation looks. */
-function PseudoOptionFields({
-  options,
-  onChange,
-}: {
-  options: PseudoTranslationOptions;
-  onChange: (options: PseudoTranslationOptions) => void;
-}) {
-  const intl = useIntl();
-  const id = useId();
-  const lengthLabel = (percent: number) =>
-    percent === 0
-      ? intl.formatMessage(messages.pseudoLengthNone)
-      : intl.formatNumber(percent / 100, { style: "percent", signDisplay: "always" });
-  return (
-    <>
-      <Rows spacing="0.5u">
-        <Label htmlFor={`${id}-length`}>
-          <FormattedMessage {...messages.pseudoLength} />
-        </Label>
-        <Select
-          value={String(options.expansionPercent)}
-          onValueChange={(value) => {
-            if (value) onChange({ ...options, expansionPercent: Number(value) });
-          }}
-        >
-          <SelectTrigger id={`${id}-length`}>
-            <SelectValue>{lengthLabel(options.expansionPercent)}</SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {PSEUDO_LENGTHS.map((percent) => (
-              <SelectItem key={percent} value={String(percent)}>
-                {lengthLabel(percent)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Rows>
-      {(
-        [
-          ["accents", messages.pseudoAccents],
-          ["brackets", messages.pseudoBrackets],
-        ] as const
-      ).map(([name, message]) => (
-        <Label key={name}>
-          <Checkbox
-            checked={options[name]}
-            onCheckedChange={(checked) => onChange({ ...options, [name]: checked === true })}
-          />
-          <FormattedMessage {...message} />
-        </Label>
-      ))}
-    </>
-  );
-}
-
 export function DownloadTranslationsDialog({
   open,
   onOpenChange,
@@ -273,6 +211,7 @@ export function DownloadTranslationsDialog({
   projectId,
   sourcePaths,
   initialSourcePath,
+  sourceLocale,
   targetLocales,
   branch,
   deliveryRequirement = "any",
@@ -290,7 +229,7 @@ export function DownloadTranslationsDialog({
   const approvedOnly = heldBackUntil !== null || chosenApprovedOnly;
   const [skipUntranslatedStrings, setSkipUntranslatedStrings] = useState(false);
   const [skipUntranslatedFiles, setSkipUntranslatedFiles] = useState(false);
-  const [pseudoOptions, setPseudoOptions] = useState(DEFAULT_PSEUDO_TRANSLATION_OPTIONS);
+  const [chosenPseudoRegion, setPseudoRegion] = useState(DEFAULT_PSEUDO_LOCALE_REGION);
 
   useEffect(() => {
     if (open) {
@@ -307,6 +246,14 @@ export function DownloadTranslationsDialog({
       ? chosenLocale
       : (targetLocales[0] ?? PSEUDO);
   const isPseudo = locale === PSEUDO;
+  const pseudoRegions = PSEUDO_LOCALE_REGIONS.filter(
+    (region) =>
+      !isProjectLocale({ sourceLocale, targetLocales }, pseudoLocale(sourceLocale, region)),
+  );
+  const pseudoRegion = pseudoRegions.includes(chosenPseudoRegion)
+    ? chosenPseudoRegion
+    : (pseudoRegions[0] ?? chosenPseudoRegion);
+  const exportLocale = isPseudo ? pseudoLocale(sourceLocale, pseudoRegion) : locale;
   const selectedSourcePaths =
     chosenSourcePaths?.filter((path) => sourcePaths.includes(path)) ??
     (sourcePaths.includes(initialSourcePath) ? [initialSourcePath] : sourcePaths.slice(0, 1));
@@ -327,7 +274,7 @@ export function DownloadTranslationsDialog({
 
     setIsDownloading(true);
     const options: DownloadTranslationsOptions = isPseudo
-      ? { ...DEFAULT_OPTIONS, branch, pseudo: pseudoOptions }
+      ? { ...DEFAULT_OPTIONS, branch, pseudo: true }
       : { branch, approvedOnly, skipUntranslatedStrings, skipUntranslatedFiles };
 
     try {
@@ -337,7 +284,7 @@ export function DownloadTranslationsDialog({
           organizationSlug,
           projectId,
           sourcePath,
-          locale,
+          exportLocale,
           intl.formatMessage(messages.downloadFileFailed, { sourcePath }),
           options,
         );
@@ -351,7 +298,7 @@ export function DownloadTranslationsDialog({
       const started = await startTranslationBuild({
         organizationSlug,
         projectId,
-        locales: locale === ALL_LOCALES || isPseudo ? undefined : [locale],
+        locales: locale === ALL_LOCALES ? undefined : [exportLocale],
         sourcePaths: selectedSourcePaths,
         ...options,
         fallbackMessage: failedMessage,
@@ -487,7 +434,33 @@ export function DownloadTranslationsDialog({
                   <FormattedMessage {...messages.optionsLabel} />
                 </Text>
                 {isPseudo ? (
-                  <PseudoOptionFields options={pseudoOptions} onChange={setPseudoOptions} />
+                  <RadioGroup
+                    label={<FormattedMessage {...messages.pseudoLocaleLabel} />}
+                    variant="list"
+                    value={pseudoRegion}
+                    onValueChange={(value) => {
+                      const region = pseudoRegions.find((offered) => offered === value);
+                      if (region) setPseudoRegion(region);
+                    }}
+                  >
+                    {pseudoRegions.map((region) => (
+                      <RadioGroupItem
+                        key={region}
+                        value={region}
+                        description={
+                          <FormattedMessage
+                            {...PSEUDO_EXAMPLES[region].message}
+                            values={{
+                              example: PSEUDO_EXAMPLES[region].example,
+                              locale: pseudoLocale(sourceLocale, "XC"),
+                            }}
+                          />
+                        }
+                      >
+                        {pseudoLocale(sourceLocale, region)}
+                      </RadioGroupItem>
+                    ))}
+                  </RadioGroup>
                 ) : (
                   (
                     [

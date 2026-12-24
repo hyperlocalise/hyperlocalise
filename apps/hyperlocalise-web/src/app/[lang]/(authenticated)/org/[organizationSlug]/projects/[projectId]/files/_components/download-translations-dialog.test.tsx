@@ -78,6 +78,7 @@ describe("DownloadTranslationsDialog", () => {
         projectId="proj_1"
         sourcePaths={["marketing/home.json", "marketing/pricing.json"]}
         initialSourcePath="marketing/home.json"
+        sourceLocale="en-US"
         targetLocales={["fr-FR", "de-DE"]}
       />,
     );
@@ -120,6 +121,7 @@ describe("DownloadTranslationsDialog", () => {
         projectId="proj_1"
         sourcePaths={["marketing/home.json"]}
         initialSourcePath="marketing/home.json"
+        sourceLocale="en-US"
         targetLocales={["fr-FR"]}
         deliveryRequirement="two_reviews"
       />,
@@ -142,6 +144,7 @@ describe("DownloadTranslationsDialog", () => {
           projectId="proj_1"
           sourcePaths={["marketing/home.json", "marketing/pricing.json"]}
           initialSourcePath="marketing/home.json"
+          sourceLocale="en-US"
           targetLocales={["fr-FR", "de-DE"]}
         />
       </IntlProvider>
@@ -180,6 +183,7 @@ describe("DownloadTranslationsDialog", () => {
         projectId="proj_1"
         sourcePaths={["marketing/home.json"]}
         initialSourcePath="marketing/home.json"
+        sourceLocale="en-US"
         targetLocales={["fr-FR", "de-DE"]}
         branch="release-2"
       />,
@@ -216,6 +220,7 @@ describe("DownloadTranslationsDialog", () => {
         projectId="proj_1"
         sourcePaths={["home.json"]}
         initialSourcePath="home.json"
+        sourceLocale="en-US"
         targetLocales={[]}
         deliveryRequirement="two_reviews"
       />,
@@ -223,13 +228,13 @@ describe("DownloadTranslationsDialog", () => {
 
     expect(screen.getByRole("radio", { name: "Pseudo-translation" })).toBeChecked();
     expect(screen.queryByRole("checkbox", { name: "Approved translations only" })).toBeNull();
-    expect(screen.getByRole("combobox", { name: "Extra length" })).toHaveTextContent("+35%");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Brackets around each string" }));
+    expect(screen.getByRole("radio", { name: "en-XC" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "en-XB" }));
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
-        "/api/orgs/acme/projects/proj_1/files/translations/download?sourcePath=home.json&pseudo=true&pseudoLength=35&pseudoAccents=true&pseudoBrackets=false",
+        "/api/orgs/acme/projects/proj_1/files/translations/download?sourcePath=home.json&locale=en-XB&pseudo=true",
       ),
     );
   });
@@ -245,7 +250,7 @@ describe("DownloadTranslationsDialog", () => {
       approvedOnly: false,
       skipUntranslatedStrings: false,
       skipUntranslatedFiles: true,
-      pseudo: null,
+      pseudo: false,
       pathTemplate: "{{target}}/{{sourcePath}}",
       progress: { total: 8, done: 8 },
       fileCount: 1,
@@ -279,6 +284,7 @@ describe("DownloadTranslationsDialog", () => {
         projectId="proj_1"
         sourcePaths={["a.json"]}
         initialSourcePath="a.json"
+        sourceLocale="en-US"
         targetLocales={["fr-FR", "de-DE"]}
       />,
     );

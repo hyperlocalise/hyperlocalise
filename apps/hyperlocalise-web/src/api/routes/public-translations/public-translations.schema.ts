@@ -12,10 +12,7 @@
  */
 import { z } from "zod";
 
-import {
-  MAX_PSEUDO_EXPANSION_PERCENT,
-  PSEUDO_LOCALE_PATTERN,
-} from "@/lib/projects/files/pseudo-translation";
+import { PSEUDO_LOCALE_PATTERN } from "@/lib/projects/files/pseudo-translation";
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
 
 export const publicTranslationProjectParamsSchema = z.object({
@@ -61,19 +58,16 @@ export const createPublicTranslationBuildBodySchema = z
     approvedOnly: z.boolean().optional(),
     skipUntranslatedStrings: z.boolean().optional(),
     skipUntranslatedFiles: z.boolean().optional(),
-    /** Build a pseudo-translation of the source text in one made-up locale instead. */
-    pseudo: z
-      .object({
-        locale: z.string().trim().max(32).regex(PSEUDO_LOCALE_PATTERN).optional(),
-        expansionPercent: z.number().int().min(0).max(MAX_PSEUDO_EXPANSION_PERCENT).optional(),
-        accents: z.boolean().optional(),
-        brackets: z.boolean().optional(),
-      })
-      .optional(),
+    /** Build pseudo-translations of the source text; `locales` are then pseudo-locales. */
+    pseudo: z.boolean().optional(),
     /** Where each file goes in the zip; see `resolveExportPathTemplate`. */
     pathTemplate: z.string().trim().min(1).max(1024).optional(),
   })
-  .refine((body) => !(body.pseudo && body.locales?.length), { path: ["locales"] });
+  .refine(
+    (body) =>
+      !body.pseudo || (body.locales ?? []).every((locale) => PSEUDO_LOCALE_PATTERN.test(locale)),
+    { path: ["locales"] },
+  );
 
 export const publicTranslationImportParamsSchema = z.object({
   projectId: projectIdSchema,

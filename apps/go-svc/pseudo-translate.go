@@ -12,11 +12,10 @@ import (
 const maxPseudoTranslateBodyBytes = 32 << 20
 
 type pseudoTranslateRequest struct {
+	// Locale is a pseudo-locale, which says how the text changes.
+	Locale              string   `json:"locale"`
 	SourcePath          string   `json:"sourcePath"`
 	PlaceholderPatterns []string `json:"placeholderPatterns"`
-	ExpansionPercent    int      `json:"expansionPercent"`
-	Accents             bool     `json:"accents"`
-	Brackets            bool     `json:"brackets"`
 	Texts               []string `json:"texts"`
 }
 
@@ -34,18 +33,13 @@ func (h *handler) pseudoTranslate(w http.ResponseWriter, r *http.Request) {
 		writeBadRequest(w, r, "invalid pseudo-translation request")
 		return
 	}
-	options := pseudo.Options{
-		ExpansionPercent:    req.ExpansionPercent,
-		Accents:             req.Accents,
-		Brackets:            req.Brackets,
-		PlaceholderPatterns: req.PlaceholderPatterns,
-	}
-	if err := options.Validate(); err != nil {
-		writeBadRequest(w, r, err.Error())
+	style, err := pseudo.StyleOf(req.Locale)
+	if err != nil {
+		writeBadRequest(w, r, "invalid pseudo-locale")
 		return
 	}
 
-	translator := pseudo.New(options)
+	translator := pseudo.New(style, req.PlaceholderPatterns)
 	texts := make([]string, len(req.Texts))
 	for i, text := range req.Texts {
 		if r.Context().Err() != nil {

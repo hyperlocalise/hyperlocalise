@@ -10,43 +10,37 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-/** How pseudo-translated text looks. go-svc changes the text (`internal/i18n/pseudo`). */
-export type PseudoTranslationOptions = {
-  /** Extra length, as a percentage of the text's letters. */
-  expansionPercent: number;
-  /** Replace Latin letters with accented ones that stay readable. */
-  accents: boolean;
-  /** Put [ and ] around each string. */
-  brackets: boolean;
-};
+/**
+ * Pseudo-translations are source text changed to test layouts. The region of the pseudo-locale
+ * says how: the four of our package `pseudolocalise`. go-svc changes the text
+ * (`internal/i18n/pseudo`), as the CLI does.
+ */
+export const PSEUDO_LOCALE_REGIONS = ["XA", "XB", "XC", "XD"] as const;
 
-export const DEFAULT_PSEUDO_TRANSLATION_OPTIONS: PseudoTranslationOptions = {
-  expansionPercent: 35,
-  accents: true,
-  brackets: true,
-};
+export type PseudoLocaleRegion = (typeof PSEUDO_LOCALE_REGIONS)[number];
 
-export const MAX_PSEUDO_EXPANSION_PERCENT = 300;
+/** Accents, longer text and marks at both ends, which test the most at once. */
+export const DEFAULT_PSEUDO_LOCALE_REGION: PseudoLocaleRegion = "XC";
 
-/** The codes a pseudo-locale can have; it names folders in a zip. */
-export const PSEUDO_LOCALE_PATTERN = /^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{1,8})*$/;
+/** A language with one of the regions, such as `en-XA`. */
+export const PSEUDO_LOCALE_PATTERN = /^[a-z]{2,3}-X[A-D]$/;
 
-/** The source language with region XA, such as `en-XA`, as the CLI and Android name it. */
-export function defaultPseudoLocale(sourceLocale: string | null | undefined): string {
+/** The source language with a pseudo-locale's region, as the CLI names it. */
+export function pseudoLocale(
+  sourceLocale: string | null | undefined,
+  region: PseudoLocaleRegion = DEFAULT_PSEUDO_LOCALE_REGION,
+): string {
   const language = sourceLocale?.trim().split(/[-_]/)[0] || "en";
-  return `${language.toLowerCase()}-XA`;
+  return `${language.toLowerCase()}-${region}`;
 }
 
-/**
- * The locale a pseudo-translation of the project is written as. Null when that is one of the
- * project's own languages, whose real translations it would pass for.
- */
-export function resolvePseudoLocale(
+/** Whether the project has this locale as a language, whose real translations it would pass for. */
+export function isProjectLocale(
   project: { sourceLocale: string | null; targetLocales: readonly string[] },
-  requested?: string,
-): string | null {
-  const locale = requested?.trim() || defaultPseudoLocale(project.sourceLocale);
+  locale: string,
+): boolean {
   const comparable = (code: string) => code.trim().replaceAll("_", "-").toLowerCase();
-  const taken = [project.sourceLocale ?? "", ...project.targetLocales].map(comparable);
-  return taken.includes(comparable(locale)) ? null : locale;
+  return [project.sourceLocale ?? "", ...project.targetLocales]
+    .map(comparable)
+    .includes(comparable(locale));
 }

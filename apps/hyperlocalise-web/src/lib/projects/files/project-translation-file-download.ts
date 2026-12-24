@@ -36,7 +36,6 @@ import {
   loadProjectFileVariant,
   type ProjectFileVariantDownload,
 } from "./file-variant-download";
-import type { PseudoTranslationOptions } from "./pseudo-translation";
 import {
   htmlTranslationDownloadFailure,
   loadProjectHtmlTranslationDownload,
@@ -93,7 +92,7 @@ export type ProjectTranslationExportOptions = {
    * Write a pseudo-translation of the source text instead of the translations. Every string has
    * one, so the options about approved and untranslated strings do nothing.
    */
-  pseudo?: PseudoTranslationOptions | null;
+  pseudo?: boolean;
 };
 
 export type ProjectTranslationFileDownload = {
@@ -186,7 +185,7 @@ async function writeDocumentFromStrings(input: {
   targetLocale: string;
   branchName: string;
   approvedTranslationsOnly: boolean;
-  pseudo?: PseudoTranslationOptions;
+  pseudo?: boolean;
   htmlExcludedElements?: readonly string[];
   htmlExcludedAttributes?: readonly string[];
 }): Promise<DocumentFromStrings | null> {
@@ -244,7 +243,7 @@ async function writeDocumentFromStrings(input: {
 /**
  * One source file in one locale, written in its own format: the same file the app's Download
  * translations, the public API and project builds return. `locale` must already be one of the
- * project's target locales, or the pseudo-locale with `pseudo`.
+ * project's target locales, or a pseudo-locale with `pseudo`.
  */
 export async function loadProjectTranslationFileDownload(
   input: {
@@ -273,7 +272,7 @@ export async function loadProjectTranslationFileDownload(
   if (!sourceFile) {
     return err({ code: "source_file_not_found" });
   }
-  const pseudo = input.pseudo ?? undefined;
+  const pseudo = input.pseudo === true;
   const skipUntranslatedStrings = !pseudo && input.skipUntranslatedStrings;
   if (skipUntranslatedStrings && !canSkipUntranslatedStrings(input.sourcePath)) {
     return err({ code: "skip_untranslated_strings_unsupported" });

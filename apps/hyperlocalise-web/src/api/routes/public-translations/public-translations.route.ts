@@ -199,7 +199,7 @@ export function createPublicTranslationRoutes(
 
         const locales: string[] = [];
         for (const requested of body.locales ?? []) {
-          const locale = resolveProjectTargetLocale(project, requested);
+          const locale = body.pseudo ? requested : resolveProjectTargetLocale(project, requested);
           if (!locale) {
             return localeNotInProjectResponse(c);
           }

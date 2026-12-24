@@ -64,6 +64,7 @@ export function ProjectFileActionDialogs({
             : [file.sourcePath, ...actions.nativeSourcePaths]
         }
         initialSourcePath={file.sourcePath}
+        sourceLocale={actions.sourceLocale}
         targetLocales={actions.targetLocales}
         branch={actions.branch}
         canApprove={canApproveImports}
@@ -75,6 +76,7 @@ export function ProjectFileActionDialogs({
         projectId={actions.projectId}
         sourcePaths={actions.nativeSourcePaths}
         initialSourcePath={file.sourcePath}
+        sourceLocale={actions.sourceLocale}
         targetLocales={actions.targetLocales}
         branch={actions.branch}
         deliveryRequirement={deliveryRequirement}

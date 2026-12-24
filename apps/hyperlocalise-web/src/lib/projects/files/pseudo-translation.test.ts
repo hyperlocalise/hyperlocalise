@@ -12,21 +12,22 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { defaultPseudoLocale, resolvePseudoLocale } from "./pseudo-translation";
+import { isProjectLocale, PSEUDO_LOCALE_PATTERN, pseudoLocale } from "./pseudo-translation";
 
-describe("resolvePseudoLocale", () => {
-  it("names the pseudo-locale after the source language, as the CLI does", () => {
-    expect(defaultPseudoLocale("en-US")).toBe("en-XA");
-    expect(defaultPseudoLocale("pt_BR")).toBe("pt-XA");
-    expect(defaultPseudoLocale(null)).toBe("en-XA");
+describe("pseudo-locales", () => {
+  it("are named after the source language, as the CLI does", () => {
+    expect(pseudoLocale("en-US")).toBe("en-XC");
+    expect(pseudoLocale("pt_BR", "XA")).toBe("pt-XA");
+    expect(pseudoLocale(null, "XD")).toBe("en-XD");
+    expect(pseudoLocale("fil-PH")).toMatch(PSEUDO_LOCALE_PATTERN);
+    for (const locale of ["en", "en-US", "en-XE", "EN-XA", "../en-XA"]) {
+      expect(locale).not.toMatch(PSEUDO_LOCALE_PATTERN);
+    }
   });
 
-  it("refuses a language the project has, however it is written", () => {
-    const project = { sourceLocale: "en-US", targetLocales: ["fr-FR", "en-XB"] };
-    expect(resolvePseudoLocale(project)).toBe("en-XA");
-    expect(resolvePseudoLocale(project, "qps-ploc")).toBe("qps-ploc");
-    expect(resolvePseudoLocale(project, "fr_fr")).toBeNull();
-    expect(resolvePseudoLocale(project, "EN-us")).toBeNull();
-    expect(resolvePseudoLocale({ ...project, targetLocales: ["en-XA"] })).toBeNull();
+  it("can be a language of the project, however it is written", () => {
+    const project = { sourceLocale: "en-US", targetLocales: ["fr-FR", "en_xb"] };
+    expect(isProjectLocale(project, "en-XA")).toBe(false);
+    expect(isProjectLocale(project, "en-XB")).toBe(true);
   });
 });
