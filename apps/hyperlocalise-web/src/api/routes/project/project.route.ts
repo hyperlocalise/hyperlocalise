@@ -174,6 +174,7 @@ import {
   replaceImageVariantBytes,
   updateImageVariantStatus,
 } from "@/lib/projects/files/image-variant-service";
+import type { FileVariantBase } from "@/lib/projects/files/file-variant-base";
 import {
   isImageUrlContentKind,
   localizeImageUrlTranslation,
@@ -1259,6 +1260,18 @@ async function writableProjectFileBranch(
   return { ok: true as const, branchName: writableBranch.value };
 }
 
+/** The base a whole-file save names: absent on older clients, empty when no file was shown. */
+function baseStoredFileIdFromForm(value: unknown): FileVariantBase {
+  return typeof value === "string" ? value.trim() || null : undefined;
+}
+
+function staleFileVariantResponse(
+  c: Context<{ Variables: AuthVariables }>,
+  targetAssetUrl: string | null,
+) {
+  return conflictResponse(c, "stale_base", "File changed", { targetAssetUrl });
+}
+
 function mediaVariantMutationErrorResponse(
   c: Context<{ Variables: AuthVariables }>,
   code: string,
@@ -2198,6 +2211,8 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             context: body.context ?? null,
             agentContext: body.agentContext ?? null,
             maxLength: body.maxLength,
+            acceptsMachineTranslation: body.acceptsMachineTranslation,
+            actorUserId: c.var.auth.user.localUserId,
             glossaryTerms: body.glossaryTerms,
             translationMemoryMatches: body.translationMemoryMatches,
           },
@@ -3051,6 +3066,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const forceRaw = asString(form.force);
         const force = forceRaw === "true" || forceRaw === "1";
         const file = asFile(form.file);
+        const baseStoredFileId = baseStoredFileIdFromForm(form.baseFileId);
 
         if (!sourcePath || !targetLocale || !file) {
           return invalidProjectPayloadResponse(c);
@@ -3238,9 +3254,23 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             repositorySourceFileId: sourceFile.id,
             createdByUserId: c.var.auth.user.localUserId,
             force,
+            baseStoredFileId,
           });
 
           if (!result.ok) {
+            if (result.error.code === "stale_base") {
+              const { currentStoredFileId } = result.error;
+              return staleFileVariantResponse(
+                c,
+                currentStoredFileId
+                  ? projectVideoAssetPath({
+                      organizationSlug,
+                      projectId: params.projectId,
+                      fileId: currentStoredFileId,
+                    })
+                  : null,
+              );
+            }
             return mediaVariantMutationErrorResponse(c, result.error.code, "File upload failed");
           }
 
@@ -3286,9 +3316,23 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             repositorySourceFileId: sourceFile.id,
             createdByUserId: c.var.auth.user.localUserId,
             force,
+            baseStoredFileId,
           });
 
           if (!result.ok) {
+            if (result.error.code === "stale_base") {
+              const { currentStoredFileId } = result.error;
+              return staleFileVariantResponse(
+                c,
+                currentStoredFileId
+                  ? projectImageAssetPath({
+                      organizationSlug,
+                      projectId: params.projectId,
+                      fileId: currentStoredFileId,
+                    })
+                  : null,
+              );
+            }
             return mediaVariantMutationErrorResponse(c, result.error.code, "File upload failed");
           }
 

@@ -131,10 +131,14 @@ describe("ProjectsTable", () => {
     expect(screen.getByText("Native")).toBeInTheDocument();
     expect(screen.getByText("Crowdin")).toBeInTheDocument();
     expect(
-      screen.getByTitle("Hyperlocalise Web").querySelector('[data-slot="project-icon-tile"]'),
+      screen
+        .getByRole("row", { name: /Hyperlocalise Web/ })
+        .querySelector('[data-slot="project-icon-tile"]'),
     ).not.toBeNull();
     expect(
-      screen.getByTitle("Crowdin Site").querySelector('[data-slot="project-icon-tile"]'),
+      screen
+        .getByRole("row", { name: /Crowdin Site/ })
+        .querySelector('[data-slot="project-icon-tile"]'),
     ).not.toBeNull();
     expect(screen.getAllByText("en → vi")).toHaveLength(2);
   });
@@ -187,7 +191,7 @@ describe("ProjectsTable", () => {
     );
     expect(screen.getByText("15 projects")).toBeInTheDocument();
     const row = screen.getByRole("link", { name: "Hyperlocalise Web" }).closest("tr")!;
-    expect(within(row).getByTitle("en → vi, fr")).toHaveTextContent("2");
+    expect(within(row).getByRole("cell", { name: /en → vi, fr/ })).toHaveTextContent("2");
     expect(within(row).getByRole("link", { name: "3 jobs" })).toHaveAttribute(
       "href",
       "/en/org/acme/projects/project_native/jobs",
@@ -220,6 +224,6 @@ describe("ProjectsTable", () => {
     );
 
     expect(document.querySelector('img[src="https://crowdin.example/site.png"]')).not.toBeNull();
-    expect(screen.getByTitle("Crowdin Site")).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Crowdin Site/ })).toBeInTheDocument();
   });
 });

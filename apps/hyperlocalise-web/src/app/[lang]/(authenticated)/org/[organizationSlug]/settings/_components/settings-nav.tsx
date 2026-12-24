@@ -75,7 +75,7 @@ export function SettingsNav({
                   href={href}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "flex min-h-9 items-center gap-3 rounded-lg px-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    "flex min-h-9 items-center gap-3 rounded-lg px-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                     isActive
                       ? "bg-sidebar-accent font-semibold text-sidebar-accent-foreground"
                       : "text-sidebar-foreground hover:bg-sidebar-accent",

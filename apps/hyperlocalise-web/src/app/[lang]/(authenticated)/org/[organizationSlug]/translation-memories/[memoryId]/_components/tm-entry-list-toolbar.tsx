@@ -22,11 +22,12 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonIndicator } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import {
@@ -45,14 +46,10 @@ import {
 } from "@/components/ui/select";
 import { ExpandingSearchField } from "@/components/ui/search-field";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import { cn } from "@/lib/primitives/cn";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { IssueLocalePicker } from "../../../_components/issue-detail/issue-locale-picker";
-import {
-  WorkspaceFilterField,
-  workspaceFilterTriggerClassName,
-} from "../../../_components/workspace-resource-shared";
-import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
+import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
 import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.messages";
 import {
   getActiveTmEntryFilterChips,
@@ -66,7 +63,7 @@ import {
   type TmEntryReviewStatus,
   type TmEntrySort,
   type TmEntrySortDir,
-} from "./tm-entry-list-state";
+} from "../store/tm-entry-list-state";
 
 function reviewStatusLabel(intl: ReturnType<typeof useIntl>, status: TmEntryReviewStatus): string {
   switch (status) {
@@ -243,7 +240,7 @@ export function TmEntryListToolbar({
           ))}
         </SegmentedControl>
 
-        <div className="ms-auto flex items-center gap-1.5">
+        <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
           <ExpandingSearchField
             pageSearch
             value={searchDraft}
@@ -253,80 +250,64 @@ export function TmEntryListToolbar({
           />
 
           <Popover>
-            <ToolbarTool label={filterLabel}>
-              <PopoverTrigger
+            <Tooltip>
+              <TooltipTrigger
                 render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={cn(
-                      TOOLBAR_TOOL_CLASS,
-                      "relative",
-                      filterChipCount > 0 && "text-foreground",
-                    )}
-                    aria-label={filterLabel}
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="pill"
+                        size="icon-compact"
+                        aria-label={filterLabel}
+                      />
+                    }
                   />
                 }
               >
                 <FunnelSimpleIcon />
-                {filterChipCount > 0 ? (
-                  <span
-                    aria-hidden
-                    className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
-                  />
-                ) : null}
-              </PopoverTrigger>
-            </ToolbarTool>
-            <PopoverContent
-              align="end"
-              padding="1.5u"
-              spacing="1.5u"
-              className="w-[22rem] sm:w-[28rem]"
-            >
-              <PopoverHeader className="px-1">
-                <PopoverTitle className="text-sm font-medium">
+                {filterChipCount > 0 ? <ButtonIndicator /> : null}
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{filterLabel}</TooltipContent>
+            </Tooltip>
+            <PopoverContent align="end" padding="1.5u" spacing="1.5u" width="2xl">
+              <PopoverHeader>
+                <PopoverTitle>
                   <FormattedMessage {...messages.filterPopoverTitle} />
                 </PopoverTitle>
               </PopoverHeader>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <WorkspaceFilterField label={intl.formatMessage(messages.sourceLocaleLabel)}>
+              <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
+                <FilterField label={intl.formatMessage(messages.sourceLocaleLabel)}>
                   <IssueLocalePicker
                     value={state.sourceLocale}
                     locales={localeOptions}
                     allowClear
                     onValueChange={(locale) => onStateChange({ sourceLocale: locale ?? undefined })}
                     aria-label={intl.formatMessage(messages.sourceLocaleLabel)}
-                    triggerClassName={workspaceFilterTriggerClassName}
                   />
-                </WorkspaceFilterField>
-                <WorkspaceFilterField label={intl.formatMessage(messages.targetLocaleLabel)}>
+                </FilterField>
+                <FilterField label={intl.formatMessage(messages.targetLocaleLabel)}>
                   <IssueLocalePicker
                     value={state.targetLocale}
                     locales={localeOptions}
                     allowClear
                     onValueChange={(locale) => onStateChange({ targetLocale: locale ?? undefined })}
                     aria-label={intl.formatMessage(messages.targetLocaleLabel)}
-                    triggerClassName={workspaceFilterTriggerClassName}
                   />
-                </WorkspaceFilterField>
-                <Collapsible defaultOpen={advancedFiltersActive} className="sm:col-span-2">
-                  <CollapsibleTrigger
-                    render={
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        width="full"
-                        align="between"
-                      />
-                    }
-                  >
-                    <FormattedMessage {...messages.moreFilters} />
-                    <CaretDownIcon className="size-4" />
-                  </CollapsibleTrigger>
-                  <CollapsibleContent className="grid gap-3 pt-3 sm:grid-cols-2">
-                    <WorkspaceFilterField label={intl.formatMessage(messages.originLabel)}>
+                </FilterField>
+              </Grid>
+              <Collapsible defaultOpen={advancedFiltersActive}>
+                <CollapsibleTrigger
+                  render={
+                    <Button type="button" size="sm" variant="ghost" width="full" align="between" />
+                  }
+                >
+                  <FormattedMessage {...messages.moreFilters} />
+                  <CaretDownIcon className="size-4" />
+                </CollapsibleTrigger>
+                <CollapsibleContent paddingTop="1.5u" spacing="1.5u">
+                  <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
+                    <FilterField label={intl.formatMessage(messages.originLabel)}>
                       <Select
                         value={state.origin ?? "all"}
                         onValueChange={(value) =>
@@ -335,9 +316,9 @@ export function TmEntryListToolbar({
                           })
                         }
                       >
-                        <SelectTrigger className={workspaceFilterTriggerClassName}>
+                        <FilterSelectTrigger>
                           <SelectValue />
-                        </SelectTrigger>
+                        </FilterSelectTrigger>
                         <SelectContent>
                           <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
                             <FormattedMessage {...messages.anyValue} />
@@ -353,8 +334,8 @@ export function TmEntryListToolbar({
                           ))}
                         </SelectContent>
                       </Select>
-                    </WorkspaceFilterField>
-                    <WorkspaceFilterField label={intl.formatMessage(messages.providerLabel)}>
+                    </FilterField>
+                    <FilterField label={intl.formatMessage(messages.providerLabel)}>
                       <Select
                         value={state.provider ?? "all"}
                         onValueChange={(value) =>
@@ -363,9 +344,9 @@ export function TmEntryListToolbar({
                           })
                         }
                       >
-                        <SelectTrigger className={workspaceFilterTriggerClassName}>
+                        <FilterSelectTrigger>
                           <SelectValue />
-                        </SelectTrigger>
+                        </FilterSelectTrigger>
                         <SelectContent>
                           <SelectItem value="all" label={intl.formatMessage(messages.anyValue)}>
                             <FormattedMessage {...messages.anyValue} />
@@ -377,8 +358,8 @@ export function TmEntryListToolbar({
                           ))}
                         </SelectContent>
                       </Select>
-                    </WorkspaceFilterField>
-                    <WorkspaceFilterField label={intl.formatMessage(messages.creatorLabel)}>
+                    </FilterField>
+                    <FilterField label={intl.formatMessage(messages.creatorLabel)}>
                       <Input
                         value={creatorDraft}
                         onChange={(event) => setCreatorDraft(event.currentTarget.value)}
@@ -390,60 +371,60 @@ export function TmEntryListToolbar({
                         placeholder={intl.formatMessage(messages.creatorPlaceholder)}
                         aria-label={intl.formatMessage(messages.creatorLabel)}
                       />
-                    </WorkspaceFilterField>
-                    <div className="sm:col-span-2">
-                      <DateRangeInput
-                        labels="visible"
-                        fromLabel={intl.formatMessage(messages.modifiedFromLabel)}
-                        toLabel={intl.formatMessage(messages.modifiedToLabel)}
-                        value={{ from: state.modifiedFrom ?? "", to: state.modifiedTo ?? "" }}
-                        onValueChange={(range) =>
-                          onStateChange({
-                            modifiedFrom: range.from || undefined,
-                            modifiedTo: range.to || undefined,
-                          })
-                        }
-                      />
-                    </div>
-                    <WorkspaceFilterField
-                      className="sm:col-span-2"
-                      label={intl.formatMessage(messages.importBatchLabel)}
-                    >
-                      <Input
-                        value={importBatchDraft}
-                        onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
-                        onBlur={() =>
-                          commitUuidFilter(importBatchDraft, (importBatchId) =>
-                            onStateChange({ importBatchId }),
-                          )
-                        }
-                        placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
-                        aria-label={intl.formatMessage(messages.importBatchLabel)}
-                      />
-                    </WorkspaceFilterField>
-                  </CollapsibleContent>
-                </Collapsible>
-              </div>
+                    </FilterField>
+                  </Grid>
+                  <DateRangeInput
+                    labels="visible"
+                    fromLabel={intl.formatMessage(messages.modifiedFromLabel)}
+                    toLabel={intl.formatMessage(messages.modifiedToLabel)}
+                    value={{ from: state.modifiedFrom ?? "", to: state.modifiedTo ?? "" }}
+                    onValueChange={(range) =>
+                      onStateChange({
+                        modifiedFrom: range.from || undefined,
+                        modifiedTo: range.to || undefined,
+                      })
+                    }
+                  />
+
+                  <FilterField label={intl.formatMessage(messages.importBatchLabel)}>
+                    <Input
+                      value={importBatchDraft}
+                      onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
+                      onBlur={() =>
+                        commitUuidFilter(importBatchDraft, (importBatchId) =>
+                          onStateChange({ importBatchId }),
+                        )
+                      }
+                      placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
+                      aria-label={intl.formatMessage(messages.importBatchLabel)}
+                    />
+                  </FilterField>
+                </CollapsibleContent>
+              </Collapsible>
             </PopoverContent>
           </Popover>
 
           <Popover>
-            <ToolbarTool label={displayLabel}>
-              <PopoverTrigger
+            <Tooltip>
+              <TooltipTrigger
                 render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={TOOLBAR_TOOL_CLASS}
-                    aria-label={displayLabel}
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="pill"
+                        size="icon-compact"
+                        aria-label={displayLabel}
+                      />
+                    }
                   />
                 }
               >
                 <SlidersHorizontalIcon />
-              </PopoverTrigger>
-            </ToolbarTool>
-            <PopoverContent align="end" spacing="1.5u" className="w-84">
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{displayLabel}</TooltipContent>
+            </Tooltip>
+            <PopoverContent align="end" spacing="1.5u" width="xl">
               <Row spacing="1u" alignY="center" textSize="small" width="auto">
                 <Text tagName="span" flexSize="grow" tone="subtle" size="inherit">
                   <FormattedMessage {...messages.sortByLabel} />
@@ -457,7 +438,7 @@ export function TmEntryListToolbar({
                 >
                   <SelectTrigger
                     size="sm"
-                    className="w-32"
+                    width="2xs"
                     aria-label={intl.formatMessage(messages.sortByLabel)}
                   >
                     <SelectValue />
@@ -479,7 +460,7 @@ export function TmEntryListToolbar({
                 >
                   <SelectTrigger
                     size="sm"
-                    className="w-32"
+                    width="2xs"
                     aria-label={intl.formatMessage(messages.orderLabel)}
                   >
                     <SelectValue />
@@ -495,7 +476,7 @@ export function TmEntryListToolbar({
               </Row>
             </PopoverContent>
           </Popover>
-        </div>
+        </Row>
       </Row>
 
       {chips.length > 0 ? (

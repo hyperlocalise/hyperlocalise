@@ -375,7 +375,7 @@ export function ContentEditorQueueToolbar({
               {tagSearch.active ? (
                 // Tag filters sit in the box as pills before the text, as fields do in a
                 // visual workflow's settings.
-                <InputGroup className="h-8 rounded-lg">
+                <InputGroup size="sm">
                   <InputGroupAddon
                     align="inline-start"
                     className="max-w-[60%] gap-1 overflow-x-auto py-0 ps-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -400,9 +400,14 @@ export function ContentEditorQueueToolbar({
                         : intl.formatMessage(contentEditorTagSearchMessages.searchPlaceholder)
                     }
                     aria-label={intl.formatMessage(contentEditorQueuePanelMessages.searchAria)}
-                    className="h-8 pe-9 font-mono text-xs [@media(pointer:coarse)]:text-base"
+                    font="mono"
                     data-content-editor-string-search="true"
                   />
+                  {isSearching ? (
+                    <InputGroupAddon align="inline-end">
+                      <Spinner size="sm" />
+                    </InputGroupAddon>
+                  ) : null}
                 </InputGroup>
               ) : (
                 <SearchField
@@ -419,9 +424,7 @@ export function ContentEditorQueueToolbar({
                   data-content-editor-string-search="true"
                 />
               )}
-              {isSearching && tagSearch.active ? (
-                <Spinner size="sm" placement="fieldEnd" />
-              ) : (
+              {isSearching && tagSearch.active ? null : (
                 <ContentEditorShortcutHint
                   shortcut="searchStrings"
                   className="top-1/2 end-2 -translate-y-1/2"
@@ -492,14 +495,13 @@ export function ContentEditorQueueToolbar({
           }
         />
       ) : null}
-      <ViewToolbarControls className="gap-1.5">
+      <ViewToolbarControls>
         {extensionControls}
         {canEnterSelectionMode && !showBulkBar ? (
           <ViewToolbarIconButton
             label={intl.formatMessage(contentEditorBulkBarMessages.select)}
             active={isSelecting}
             aria-pressed={isSelecting}
-            className="touch-manipulation select-none"
             onClick={() => onSelectionModeChange?.(!isSelecting)}
           >
             <ListChecksIcon weight={isSelecting ? "duotone" : "regular"} aria-hidden />
@@ -610,12 +612,20 @@ function ContentEditorBulkBar({
       aria-label={intl.formatMessage(contentEditorBulkBarMessages.barAria)}
       className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 rounded-lg border border-border bg-muted-faint px-2 py-px"
     >
-      <span role="status" className="px-1 text-xs font-medium text-foreground tabular-nums">
+      <Box
+        tagName="span"
+        role="status"
+        paddingX="0.5u"
+        textSize="xsmall"
+        textWeight="medium"
+        textTone="content"
+        textNumeric="tabular"
+      >
         <FormattedMessage
           {...contentEditorBulkBarMessages.selectedCount}
           values={{ count: selectedCount }}
         />
-      </span>
+      </Box>
       {selectAllButton}
       {onBulkApprove ? (
         <Button type="button" size="compact" onClick={onBulkApprove} disabled={!canMutate}>

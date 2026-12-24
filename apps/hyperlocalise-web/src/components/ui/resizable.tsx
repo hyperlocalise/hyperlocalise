@@ -16,6 +16,10 @@ import * as ResizablePrimitive from "react-resizable-panels";
 
 import { cn } from "@/lib/primitives/cn";
 
+/**
+ * Panels whose widths, or heights, people set by dragging the line between them. For a workspace
+ * that people keep open. For a layout with set widths, use `Columns`.
+ */
 function ResizablePanelGroup({ className, ...props }: ResizablePrimitive.GroupProps) {
   return (
     <ResizablePrimitive.Group
@@ -35,6 +39,7 @@ function ResizableHandle({
   className,
   ...props
 }: ResizablePrimitive.SeparatorProps & {
+  /** Shows a grip in the middle of the line, so people notice that it moves. */
   withHandle?: boolean;
 }) {
   return (

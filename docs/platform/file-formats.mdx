@@ -31,6 +31,21 @@ projects follow the [provider's capabilities](/platform/tms).
 Translation workflows require an enabled provider and the relevant workspace
 access. A listed extension still needs valid content for its parser or viewer.
 
+## Text encoding and line endings
+
+Save text files as UTF-8, with or without a byte order mark. Two formats also
+accept the encoding that their own tools use: UTF-16 with a byte order mark for
+Apple `.strings`, and ISO-8859-1 for Java `.properties`.
+
+When any other file is not UTF-8 and its text can't be read correctly, the
+import fails and says so, and no string is saved. This often happens with a CSV
+saved from Excel. In Excel, choose **CSV UTF-8** as the file type and upload the
+file again.
+
+Downloads keep the encoding, byte order mark, and line endings of the source
+file, so files from Xcode, Excel, or a Windows editor come back the way they
+were saved.
+
 ## Excel workbooks
 
 Native projects split each `.xlsx` upload into segments, using the same rules as
@@ -123,6 +138,10 @@ paragraphs are then saved as drafts on their segments. Added or removed
 paragraphs, and changed paragraphs that were split into sentences, keep the
 change only in the file; Platform lists them so you can edit those segments
 directly.
+
+If you change a paragraph that is locked, outside your tasks, or approved when
+you cannot approve that language, the save says so and the file keeps its
+earlier text.
 
 Office files uploaded before segment support are split into segments the first
 time you open them.

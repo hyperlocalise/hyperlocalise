@@ -28,7 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -384,7 +384,7 @@ function CreateColumnDialog({
               <FormattedMessage {...messages.addColumnDescription} />
             </DialogDescription>
           </DialogHeader>
-          <FieldGroup className="flex-row items-start gap-3">
+          <Row spacing="1.5u" alignY="start">
             <Box
               display="flex"
               flexSize="fixed"
@@ -397,7 +397,7 @@ function CreateColumnDialog({
               </FieldLabel>
               <IssueColumnIconPicker value={icon} onChange={setIcon} />
             </Box>
-            <Field className="min-w-0 flex-1 gap-1.5">
+            <Field density="compact" width="fill">
               <FieldLabel htmlFor="issue-sheet-column-label">
                 <FormattedMessage {...messages.columnLabelField} />
               </FieldLabel>
@@ -408,14 +408,18 @@ function CreateColumnDialog({
                 required
               />
             </Field>
-          </FieldGroup>
+          </Row>
           <Input
+            aria-label={intl.formatMessage(messages.columnKeyName)}
             name="key"
             placeholder={intl.formatMessage(messages.columnKeyPlaceholder)}
             required
           />
           <Select name="type" defaultValue="text" items={columnTypeItems}>
-            <SelectTrigger width="full">
+            <SelectTrigger
+              aria-label={intl.formatMessage(messages.columnTypePlaceholder)}
+              width="full"
+            >
               <SelectValue placeholder={intl.formatMessage(messages.columnTypePlaceholder)} />
             </SelectTrigger>
             <SelectContent>
@@ -427,6 +431,7 @@ function CreateColumnDialog({
             </SelectContent>
           </Select>
           <Input
+            aria-label={intl.formatMessage(messages.columnOptionsName)}
             name="options"
             placeholder={intl.formatMessage(messages.columnOptionsPlaceholder)}
           />

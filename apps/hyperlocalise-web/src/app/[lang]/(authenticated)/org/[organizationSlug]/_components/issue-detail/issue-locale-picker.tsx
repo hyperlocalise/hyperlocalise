@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo } from "react";
+import { type ComponentProps, useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
@@ -28,7 +28,6 @@ import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
-import { cn } from "@/lib/primitives/cn";
 
 import { issueLocalePickerMessages as messages } from "./issue-locale-picker.messages";
 
@@ -138,8 +137,7 @@ export function IssueLocalePicker({
   allowClear = false,
   allowAny = false,
   disabled = false,
-  className,
-  triggerClassName,
+  variant,
   placeholder,
   id,
   size = "default",
@@ -152,8 +150,7 @@ export function IssueLocalePicker({
   allowClear?: boolean;
   allowAny?: boolean;
   disabled?: boolean;
-  className?: string;
-  triggerClassName?: string;
+  variant?: ComponentProps<typeof SelectTrigger>["variant"];
   placeholder?: string;
   id?: string;
   size?: "sm" | "default";
@@ -190,7 +187,8 @@ export function IssueLocalePicker({
         size={size}
         showIcon={showIcon}
         aria-label={ariaLabel ?? resolvedPlaceholder}
-        className={cn("w-full", triggerClassName)}
+        width="full"
+        variant={variant}
       >
         <SelectValue placeholder={resolvedPlaceholder}>
           {trimmedValue ? (
@@ -204,12 +202,7 @@ export function IssueLocalePicker({
           ) : undefined}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent
-        align="start"
-        alignItemWithTrigger={false}
-        width="content"
-        className={className}
-      >
+      <SelectContent align="start" alignItemWithTrigger={false} width="content">
         {allowAny ? (
           <SelectItem value={ANY_LOCALE_VALUE} label={intl.formatMessage(messages.anyLocale)}>
             <FormattedMessage {...messages.anyLocale} />

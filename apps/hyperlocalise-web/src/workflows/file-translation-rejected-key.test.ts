@@ -41,6 +41,8 @@ const steps = vi.hoisted(() => ({
   getProjectOrganizationStep: vi.fn(async () => "org_1"),
   recordJobEventsStep: vi.fn(),
   ensureAiFeaturesAllowedStep: vi.fn(async () => ({ ok: true })),
+  holdLaraCreditStep: vi.fn(),
+  releaseLaraCreditStep: vi.fn(),
   getStoredFileStep: vi.fn(async () => ({
     id: "file_1",
     filename: "app.json",
@@ -241,6 +243,7 @@ beforeEach(() => {
     sent: [],
   });
   fillFromMemory({});
+  steps.holdLaraCreditStep.mockResolvedValue({ ok: true, holdId: null });
   steps.claimTranslationJobStep.mockResolvedValue({
     kind: "claimed",
     job: {
@@ -398,6 +401,54 @@ describe("a file job on Lara", () => {
   beforeEach(() => {
     sandbox.credential = { managed: true, provider: "lara", engineId: "lara" };
     sandbox.refusedBy = null;
+  });
+
+  it("holds credit for the strings each language still needs, and releases it at the end", async () => {
+    steps.holdLaraCreditStep.mockResolvedValue({ ok: true, holdId: "hold_1" });
+    fillFromMemory({ "de-DE": { welcome: "Willkommen" } });
+
+    await fileTranslationJobWorkflow(event);
+
+    // French needs "Welcome" and "Bye", German only "Bye".
+    expect(steps.holdLaraCreditStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ jobId: "job_1", workflowRunId: "run_1", characters: 13 }),
+    );
+    expect(steps.releaseLaraCreditStep).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org_1",
+      holdId: "hold_1",
+    });
+    expect(steps.releaseLaraCreditStep.mock.invocationCallOrder[0]).toBeGreaterThan(
+      steps.completeFileTranslationJobStep.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("releases the held credit after a crash", async () => {
+    steps.holdLaraCreditStep.mockResolvedValue({ ok: true, holdId: "hold_1" });
+    sandbox.crash = new Error("boom");
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow("boom");
+
+    expect(steps.releaseLaraCreditStep).toHaveBeenCalledOnce();
+  });
+
+  it("translates nothing and plans no follow-up when the credit does not cover the job", async () => {
+    steps.holdLaraCreditStep.mockResolvedValue({
+      ok: false,
+      error: { code: "ai_credit_too_low", message: "Not enough credit" },
+    });
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow("Not enough credit");
+
+    expect(steps.failTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        code: "ai_credit_too_low",
+        message: "Not enough credit",
+        followUpJobId: null,
+      }),
+    );
+    expect(sandbox.runs).toEqual([]);
+    expect(enqueueFollowUp).not.toHaveBeenCalled();
+    expect(steps.releaseLaraCreditStep).not.toHaveBeenCalled();
   });
 
   const storedFile = (locale: string) => sandbox.written[`app-${locale}.json`];

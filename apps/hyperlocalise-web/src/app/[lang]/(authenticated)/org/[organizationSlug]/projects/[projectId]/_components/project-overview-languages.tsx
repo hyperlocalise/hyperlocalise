@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import {
   CaretDownIcon,
@@ -133,17 +134,17 @@ function actionLabel(action: LanguageRowAction, mode: LanguagesMode, intl: IntlS
 function statusTone(status: LanguageStatus) {
   switch (status.kind) {
     case "failed":
-      return { dot: "bg-destructive-solid", text: "text-destructive" };
+      return { dot: "destructive" as const, text: "text-destructive" };
     case "retry-queued":
     case "translating":
     case "review-job":
     case "needs-review":
-      return { dot: "bg-primary-solid", text: "text-primary" };
+      return { dot: "primary" as const, text: "text-primary" };
     case "approved":
-      return { dot: "bg-success-solid", text: "text-success" };
+      return { dot: "success" as const, text: "text-success" };
     case "not-started":
     case "words-left":
-      return { dot: "bg-muted-foreground", text: "text-muted-foreground" };
+      return { dot: "neutral" as const, text: "text-muted-foreground" };
     default:
       return assertNever(status);
   }
@@ -381,7 +382,7 @@ function LanguageRow({
               type="button"
               onClick={onToggleExpanded}
               aria-expanded={expanded}
-              className="min-w-0 truncate rounded-sm text-start font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-mx-1 min-w-0 truncate rounded-sm px-1 text-start font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               {model.label}
             </button>
@@ -411,7 +412,7 @@ function LanguageRow({
           <FormattedMessage {...messages.percent} values={{ percent: row.approvalProgress }} />
         </Text>
         <span role="cell" className={cn("flex min-w-0 items-center gap-2 text-sm", tone.text)}>
-          <span className={cn("size-1.5 shrink-0 rounded-full", tone.dot)} aria-hidden />
+          <StatusDot tone={tone.dot} size="small" />
           <Text tagName="span" lineClamp={1} size="inherit">
             {languageStatusLabel(status, mode, intl)}
           </Text>
@@ -420,7 +421,7 @@ function LanguageRow({
           <button
             type="button"
             onClick={() => onAction(action)}
-            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap text-foreground outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring"
+            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap text-foreground outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {actionLabel(action, mode, intl)}
             <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
@@ -428,8 +429,10 @@ function LanguageRow({
         </Row>
       </div>
       <Collapsible open={canExpand && expanded}>
-        <CollapsibleContent className="border-t border-border-faint px-4 py-4">
-          {details}
+        <CollapsibleContent>
+          <Box border="top" borderTone="faint" padding="2u">
+            {details}
+          </Box>
         </CollapsibleContent>
       </Collapsible>
     </div>

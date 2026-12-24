@@ -12,35 +12,43 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createContext, useContext, useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useRef, useState } from "react";
 import {
   ArrowUpRightIcon,
+  CodeIcon,
   FigmaLogoIcon,
+  FileIcon,
   LinkSimpleIcon,
+  MapPinIcon,
   PaletteIcon,
   PencilSimpleIcon,
   PlusIcon,
-  RulerIcon,
   TagIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
-import { StatusPanelProperties, StatusPanelProperty } from "@/components/ui/status-panel";
+import {
+  StatusPanelProperties,
+  StatusPanelProperty,
+  StatusPanelPropertyActions,
+  StatusPanelPropertyField,
+} from "@/components/ui/status-panel";
 import { Spinner } from "@/components/ui/spinner";
 import { FieldError } from "@/components/ui/field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import { cn } from "@/lib/primitives/cn";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
-import { revealClassName } from "@/components/content-editor/shared/reveal-class-name";
-
 import { contentEditorKeyDetailsMessages as messages } from "./content-editor-key-details.messages";
+import { useUndoToast } from "./use-undo-toast";
 
 export type ContentEditorKeyDetailsEditing = {
   isSaving: boolean;
@@ -96,35 +104,92 @@ export function useContentEditorKeyDetailsVisible({
   return tags.length > 0 || Boolean(sanitizeExternalUrl(designUrl)) || editing !== null;
 }
 
-/** A string's tags and design link as property rows, editable in place for people who may. */
+export type ContentEditorKeyPlaces = {
+  location?: string | null;
+  component?: string | null;
+  filePath?: string | null;
+};
+
+const NO_PLACES: ContentEditorKeyPlaces = {};
+
+export function hasKeyPlaces({ location, component, filePath }: ContentEditorKeyPlaces) {
+  return Boolean(location || component || filePath);
+}
+
+/** Files are told apart by how their names end, so a long name is cut before this many letters. */
+const FILE_NAME_END = 14;
+
+/** Only the file's name. The whole path shows on hover and is what gets copied. */
+function FileName({ path }: { path: string }) {
+  const intl = useIntl();
+  const name = path.split("/").findLast(Boolean) ?? path;
+  return (
+    <Row spacing="0.5u" alignY="center">
+      <Tooltip>
+        <TooltipTrigger render={<Box tagName="span" dir="ltr" display="flex" minWidth="0" />}>
+          <Text tagName="span" size="inherit" lineClamp={1}>
+            {name.slice(0, -FILE_NAME_END)}
+          </Text>
+          <Text tagName="span" size="inherit" className="shrink-0">
+            {name.slice(-FILE_NAME_END)}
+          </Text>
+        </TooltipTrigger>
+        <TooltipContent>{path}</TooltipContent>
+      </Tooltip>
+      <StatusPanelPropertyActions>
+        <CopyButton
+          value={path}
+          label={intl.formatMessage(messages.copyFilePath)}
+          variant="quiet"
+          size="icon-xs"
+        />
+      </StatusPanelPropertyActions>
+    </Row>
+  );
+}
+
+function designIcon(designUrl: string | undefined) {
+  if (!designUrl) {
+    return PaletteIcon;
+  }
+  return describeDesignUrl(designUrl).isFigma ? FigmaLogoIcon : LinkSimpleIcon;
+}
+
+/** A string's places, tags and design link as property rows, editable in place for people who may. */
 export function ContentEditorKeyDetails({
   segmentId,
   tags,
   designUrl,
-  limit,
+  places = NO_PLACES,
 }: {
   segmentId?: string;
   tags: string[];
   designUrl?: string;
-  /** The string's character limit, shown as its own row. */
-  limit?: ReactNode;
+  /** Where in the product and its code the string is used. */
+  places?: ContentEditorKeyPlaces;
 }) {
   const editing = useKeyDetailsEditingFor(segmentId);
   const href = sanitizeExternalUrl(designUrl);
-  if (tags.length === 0 && !href && !editing && !limit) {
+  const { location, component, filePath } = places;
+  if (tags.length === 0 && !href && !editing && !hasKeyPlaces(places)) {
     return null;
   }
   return (
-    <StatusPanelProperties labelWidth="narrow">
-      {tags.length > 0 || editing ? (
-        <StatusPanelProperty icon={TagIcon} label={<FormattedMessage {...messages.tagsLabel} />}>
-          <KeyTags segmentId={segmentId} tags={tags} editing={editing} />
+    <StatusPanelProperties labelWidth="fit">
+      {location ? (
+        <StatusPanelProperty
+          icon={MapPinIcon}
+          label={<FormattedMessage {...messages.locationLabel} />}
+          labelHidden
+        >
+          {location}
         </StatusPanelProperty>
       ) : null}
       {href || editing ? (
         <StatusPanelProperty
-          icon={PaletteIcon}
+          icon={designIcon(designUrl)}
           label={<FormattedMessage {...messages.designLabel} />}
+          labelHidden
         >
           <DesignLink
             key={`${segmentId ?? ""}:${designUrl ?? ""}`}
@@ -134,9 +199,31 @@ export function ContentEditorKeyDetails({
           />
         </StatusPanelProperty>
       ) : null}
-      {limit ? (
-        <StatusPanelProperty icon={RulerIcon} label={<FormattedMessage {...messages.limitLabel} />}>
-          {limit}
+      {tags.length > 0 || editing ? (
+        <StatusPanelProperty
+          icon={TagIcon}
+          label={<FormattedMessage {...messages.tagsLabel} />}
+          labelHidden
+        >
+          <KeyTags segmentId={segmentId} tags={tags} editing={editing} />
+        </StatusPanelProperty>
+      ) : null}
+      {component ? (
+        <StatusPanelProperty
+          icon={CodeIcon}
+          label={<FormattedMessage {...messages.componentLabel} />}
+          labelHidden
+        >
+          {component}
+        </StatusPanelProperty>
+      ) : null}
+      {filePath ? (
+        <StatusPanelProperty
+          icon={FileIcon}
+          label={<FormattedMessage {...messages.fileLabel} />}
+          labelHidden
+        >
+          <FileName path={filePath} />
         </StatusPanelProperty>
       ) : null}
     </StatusPanelProperties>
@@ -167,6 +254,16 @@ function KeyTags({
   const [error, setError] = useState<string | null>(null);
   // Blur also fires while a save runs or as the field closes; only a real click-away commits.
   const ignoreBlurRef = useRef(false);
+
+  const showUndo = useUndoToast();
+
+  async function remove(tag: string) {
+    if (editing && segmentId && (await change([], [tag]))) {
+      showUndo(messages.tagRemoved, () =>
+        editing.onSetTags({ segmentIds: [segmentId], addTags: [tag], removeTags: [] }),
+      );
+    }
+  }
 
   async function change(addTags: string[], removeTags: string[]) {
     if (!editing || !segmentId) {
@@ -225,22 +322,28 @@ function KeyTags({
   const isSaving = editing?.isSaving ?? false;
 
   return (
-    <div>
+    <Box>
       <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
         {tags.map((tag) => (
           <span key={tag} className={chipClassName}>
             {filterByTag ? (
-              <button
-                type="button"
-                className="min-w-0 truncate rounded-sm hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-                aria-label={intl.formatMessage(messages.filterByTag, { tag })}
-                title={intl.formatMessage(messages.filterByTag, { tag })}
-                onClick={() => filterByTag(tag)}
-              >
-                {tag}
-              </button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      className="min-w-0 truncate rounded-sm hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                      aria-label={intl.formatMessage(messages.filterByTag, { tag })}
+                      onClick={() => filterByTag(tag)}
+                    />
+                  }
+                >
+                  {tag}
+                </TooltipTrigger>
+                <TooltipContent>{intl.formatMessage(messages.filterByTag, { tag })}</TooltipContent>
+              </Tooltip>
             ) : (
-              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" dir="auto">
                 {tag}
               </Text>
             )}
@@ -251,7 +354,7 @@ function KeyTags({
                 className="-me-1 size-4 rounded-sm"
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 disabled={isSaving}
-                onClick={() => void change([], [tag])}
+                onClick={() => void remove(tag)}
               >
                 <XIcon />
               </Button>
@@ -269,51 +372,61 @@ function KeyTags({
             <label htmlFor={inputId} className="sr-only">
               <FormattedMessage {...messages.addTagLabel} />
             </label>
-            <Input
-              id={inputId}
-              value={draft}
-              autoFocus
-              placeholder={intl.formatMessage(messages.addTagPlaceholder)}
-              aria-invalid={error ? true : undefined}
-              className="h-5 w-32 px-1.5 text-xs"
-              readOnly={isPending}
-              onChange={(event) => {
-                setDraft(event.target.value);
-                setError(null);
-              }}
-              onBlur={() => {
-                if (!ignoreBlurRef.current) {
-                  void add({ close: true });
-                }
-              }}
-              onKeyDown={(event) => {
-                // Keep the editor's own shortcuts from acting on this field's keys.
-                event.stopPropagation();
-                if (event.key === "Escape") {
-                  event.preventDefault();
-                  cancel();
-                }
-              }}
-            />
+            <StatusPanelPropertyField>
+              <Input
+                id={inputId}
+                value={draft}
+                autoFocus
+                placeholder={intl.formatMessage(messages.addTagPlaceholder)}
+                aria-invalid={error ? true : undefined}
+                size="compact"
+                width="4xs"
+                readOnly={isPending}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setError(null);
+                }}
+                onBlur={() => {
+                  if (!ignoreBlurRef.current) {
+                    void add({ close: true });
+                  }
+                }}
+                onKeyDown={(event) => {
+                  // Keep the editor's own shortcuts from acting on this field's keys.
+                  event.stopPropagation();
+                  if (event.key === "Escape") {
+                    event.preventDefault();
+                    cancel();
+                  }
+                }}
+              />
+            </StatusPanelPropertyField>
           </form>
         ) : editing ? (
-          <Button
-            variant="quiet"
-            size="xs"
-            className={tags.length > 0 ? "size-5 p-0" : addButtonClassName}
-            aria-label={intl.formatMessage(messages.addTag)}
-            title={tags.length > 0 ? intl.formatMessage(messages.addTag) : undefined}
-            disabled={isSaving}
-            onClick={startAdding}
-          >
-            <PlusIcon />
-            {tags.length > 0 ? null : <FormattedMessage {...messages.addTag} />}
-          </Button>
+          <Tooltip disabled={!(tags.length > 0)}>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="quiet"
+                  size="xs"
+                  className={tags.length > 0 ? "size-5 p-0" : addButtonClassName}
+                  aria-label={intl.formatMessage(messages.addTag)}
+                  disabled={isSaving}
+                  onClick={startAdding}
+                />
+              }
+            >
+              {tags.length > 0 ? <PlusIcon /> : <FormattedMessage {...messages.addTag} />}
+            </TooltipTrigger>
+            <TooltipContent>
+              {tags.length > 0 ? intl.formatMessage(messages.addTag) : undefined}
+            </TooltipContent>
+          </Tooltip>
         ) : null}
         {isPending ? <Spinner size="xs" tone="subtle" /> : null}
       </Row>
-      {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
-    </div>
+      {error ? <FieldError size="xsmall">{error}</FieldError> : null}
+    </Box>
   );
 }
 
@@ -332,6 +445,7 @@ function DesignLink({
   const [isEditing, setIsEditing] = useState(false);
   const [isPending, setIsPending] = useState(false);
   const [draft, setDraft] = useState(designUrl ?? "");
+  const showUndo = useUndoToast();
   const [error, setError] = useState<string | null>(null);
   // Blur also fires while a save runs or as the field closes; only a real click-away commits.
   const ignoreBlurRef = useRef(false);
@@ -350,6 +464,9 @@ function DesignLink({
     try {
       await editing.onSetDesignUrl({ segmentId, designUrl: next });
       setIsEditing(false);
+      if (next === null && designUrl) {
+        showUndo(messages.designUrlRemoved, () => editing.onSetDesignUrl({ segmentId, designUrl }));
+      }
     } catch (saveError) {
       setError(errorMessage(saveError, intl.formatMessage(messages.designUrlFailed)));
       ignoreBlurRef.current = false;
@@ -394,45 +511,54 @@ function DesignLink({
         <label htmlFor={inputId} className="sr-only">
           <FormattedMessage {...messages.designUrlLabel} />
         </label>
-        <Box position="relative">
-          <Input
-            id={inputId}
-            // Not type="url": the browser's own check would block the message below.
-            type="text"
-            inputMode="url"
-            value={draft}
-            autoFocus
-            onFocus={(event) => event.currentTarget.select()}
-            placeholder="https://www.figma.com/…"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={hintId}
-            className={cn("h-7 text-xs", isPending && "pe-7")}
-            readOnly={isPending}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setError(null);
-            }}
-            onBlur={() => {
-              if (!ignoreBlurRef.current && !error) {
-                submit();
-              }
-            }}
-            onKeyDown={(event) => {
-              event.stopPropagation();
-              if (event.key === "Escape") {
-                event.preventDefault();
-                cancel();
-              }
-            }}
-          />
-          {isPending ? <Spinner size="xs" tone="subtle" placement="fieldEnd" /> : null}
-        </Box>
+        <StatusPanelPropertyField>
+          <InputGroup size="compact">
+            <InputGroupInput
+              id={inputId}
+              // Not type="url": the browser's own check would block the message below.
+              type="text"
+              inputMode="url"
+              value={draft}
+              autoFocus
+              onFocus={({ currentTarget }) => {
+                // Selected backwards, so that a long address shows how it starts.
+                currentTarget.setSelectionRange(0, currentTarget.value.length, "backward");
+                currentTarget.scrollLeft = 0;
+              }}
+              placeholder="https://www.figma.com/…"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={hintId}
+              readOnly={isPending}
+              onChange={(event) => {
+                setDraft(event.target.value);
+                setError(null);
+              }}
+              onBlur={() => {
+                if (!ignoreBlurRef.current && !error) {
+                  submit();
+                }
+              }}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key === "Escape") {
+                  event.preventDefault();
+                  cancel();
+                }
+              }}
+            />
+            {isPending ? (
+              <InputGroupAddon align="inline-end">
+                <Spinner size="xs" tone="subtle" />
+              </InputGroupAddon>
+            ) : null}
+          </InputGroup>
+        </StatusPanelPropertyField>
         {error ? (
-          <FieldError className="mt-1 text-xs">{error}</FieldError>
+          <FieldError size="xsmall">{error}</FieldError>
         ) : (
-          <p id={hintId} className="mt-1 text-2xs text-subtle-foreground">
+          <Box tagName="p" id={hintId} textSize="xxsmall" textTone="subtlest" paddingTop="1u">
             <FormattedMessage {...messages.designUrlHint} />
-          </p>
+          </Box>
         )}
       </form>
     );
@@ -450,7 +576,6 @@ function DesignLink({
         disabled={isSaving}
         onClick={startEditing}
       >
-        <PlusIcon />
         <FormattedMessage {...messages.addDesignUrl} />
       </Button>
     );
@@ -458,34 +583,36 @@ function DesignLink({
 
   const href = sanitizeExternalUrl(designUrl);
   const target = describeDesignUrl(href ?? designUrl);
-  const TargetIcon = target.isFigma ? FigmaLogoIcon : LinkSimpleIcon;
   const name = (
-    <>
-      <TargetIcon className="size-3.5 shrink-0" />
-      <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-        {target.name}
-      </Text>
-    </>
+    <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" dir="auto">
+      {target.name}
+    </Text>
   );
 
   return (
-    <div>
-      <div className="group relative flex h-5 min-w-0 items-center gap-1">
+    <Box>
+      <Row spacing="0.5u" alignY="center" minWidth="0">
         {href ? (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={href}
-            aria-label={intl.formatMessage(messages.openDesign, { name: target.name })}
-            className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-foreground hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {name}
-            <ArrowUpRightIcon
-              aria-hidden
-              className="size-3 shrink-0 text-subtle-foreground rtl:-scale-x-100"
-            />
-          </a>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={intl.formatMessage(messages.openDesign, { name: target.name })}
+                  className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-foreground hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                />
+              }
+            >
+              {name}
+              <ArrowUpRightIcon
+                aria-hidden
+                className="size-3 shrink-0 text-subtle-foreground rtl:-scale-x-100"
+              />
+            </TooltipTrigger>
+            <TooltipContent>{href}</TooltipContent>
+          </Tooltip>
         ) : (
           <Box
             tagName="span"
@@ -499,41 +626,47 @@ function DesignLink({
           </Box>
         )}
         {editing ? (
-          <span
-            // Over the end of the name, so a long name has the whole line while they are hidden.
-            className={cn(
-              "absolute end-0 flex items-center bg-background pointer-coarse:static pointer-coarse:ms-auto",
-              revealClassName,
-            )}
-          >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={intl.formatMessage(messages.editDesignUrl)}
-              title={intl.formatMessage(messages.editDesignUrl)}
-              disabled={isSaving}
-              onClick={startEditing}
-            >
-              <PencilSimpleIcon className="size-3" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={intl.formatMessage(messages.removeDesignUrl)}
-              title={intl.formatMessage(messages.removeDesignUrl)}
-              pending={isPending}
-              disabled={isSaving}
-              onClick={() => void save(null)}
-            >
-              <XIcon className="size-3" />
-            </Button>
-          </span>
+          <StatusPanelPropertyActions end>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={intl.formatMessage(messages.editDesignUrl)}
+                    disabled={isSaving}
+                    onClick={startEditing}
+                  />
+                }
+              >
+                <PencilSimpleIcon className="size-3" />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.editDesignUrl)}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={intl.formatMessage(messages.removeDesignUrl)}
+                    pending={isPending}
+                    disabled={isSaving}
+                    onClick={() => void save(null)}
+                  />
+                }
+              >
+                <XIcon className="size-3" />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.removeDesignUrl)}</TooltipContent>
+            </Tooltip>
+          </StatusPanelPropertyActions>
         ) : null}
-      </div>
-      {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
-    </div>
+      </Row>
+      {error ? <FieldError size="xsmall">{error}</FieldError> : null}
+    </Box>
   );
 }
 

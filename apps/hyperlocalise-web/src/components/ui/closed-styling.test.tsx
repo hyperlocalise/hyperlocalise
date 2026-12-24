@@ -15,6 +15,7 @@ import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -29,7 +30,32 @@ import {
   AvatarGroupCount,
   AvatarImage,
 } from "./avatar";
+import { Badge } from "./badge";
+import { ButtonGroupSeparator } from "./button-group";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "./card";
 import { Checkbox } from "./checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
+import { Input } from "./input";
+import { InputGroupInput, InputGroupTextarea } from "./input-group";
+import {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from "./popover";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
+import { Textarea } from "./textarea";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -59,6 +85,21 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./dialog";
+import {
+  Field,
+  FieldContent,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  FieldTitle,
+} from "./field";
+import { ItemSeparator } from "./item";
+import { Label } from "./label";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import {
   Sheet,
@@ -71,8 +112,27 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "./sheet";
+import {
+  Select,
+  SelectContent,
+  SelectDetail,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "./select";
+import { Separator } from "./separator";
+import { SidebarSeparator } from "./sidebar";
 import { Skeleton } from "./skeleton";
 import { Spinner } from "./spinner";
+import {
+  ViewToolbar,
+  ViewToolbarActiveFilters,
+  ViewToolbarControls,
+  ViewToolbarIconButton,
+} from "./view-toolbar";
 
 /**
  * These components are styled by their props only. Each `@ts-expect-error` fails the type check if
@@ -116,6 +176,220 @@ describe("components without className", () => {
     expect(screen.getByText("MC")).not.toHaveClass("text-9xl");
     expect(screen.getByTestId("badge")).not.toHaveClass("p-9");
     expect(screen.getByText("+3")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to a badge", () => {
+    render(
+      <>
+        {/* @ts-expect-error The badge takes no className. */}
+        <Badge className="ms-2">Class</Badge>
+        {/* @ts-expect-error The badge takes no style. */}
+        <Badge style={{ color: "red" }}>Style</Badge>
+        <Badge render={<a href="#details" className="scroll-mt-4" />}>Link</Badge>
+      </>,
+    );
+
+    expect(screen.getByText("Class")).not.toHaveClass("ms-2");
+    expect(screen.getByText("Style")).not.toHaveAttribute("style");
+    expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to a separator", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <Separator data-testid="class" className="my-9" />
+        {/* @ts-expect-error style is not a prop */}
+        <Separator data-testid="style" style={{ color: "red" }} />
+        {/* @ts-expect-error className is not a prop */}
+        <ButtonGroupSeparator data-testid="group" className="my-9" />
+        {/* @ts-expect-error className is not a prop */}
+        <SidebarSeparator data-testid="sidebar" className="my-9" />
+        {/* @ts-expect-error className is not a prop */}
+        <ItemSeparator data-testid="item" className="my-9" />
+      </>,
+    );
+    for (const part of ["class", "group", "sidebar", "item"]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("my-9");
+    }
+    expect(screen.getByTestId("style")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of a view toolbar", () => {
+    render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error -- className and style are not part of ViewToolbar's props. */}
+        <ViewToolbar data-testid="bar" className="px-0" style={{ color: "red" }}>
+          {/* @ts-expect-error -- className is not part of ViewToolbarControls' props. */}
+          <ViewToolbarControls data-testid="controls" className="ms-auto">
+            {/* @ts-expect-error -- className is not part of ViewToolbarIconButton's props. */}
+            <ViewToolbarIconButton label="Select" className="size-20" />
+          </ViewToolbarControls>
+        </ViewToolbar>
+        <ViewToolbarActiveFilters
+          // @ts-expect-error -- className is not part of ViewToolbarActiveFilters' props.
+          className="px-0"
+          filters={[{ id: "locale", field: "locale", fieldLabel: "Language", valueLabel: "Thai" }]}
+          onRemove={() => {}}
+          onClearAll={() => {}}
+        />
+      </IntlProvider>,
+    );
+
+    expect(screen.getByTestId("bar")).toHaveClass("px-4");
+    expect(screen.getByTestId("bar")).not.toHaveClass("px-0");
+    expect(screen.getByTestId("bar")).not.toHaveAttribute("style");
+    expect(screen.getByTestId("controls")).not.toHaveClass("ms-auto");
+    expect(screen.getByRole("button", { name: "Select" })).not.toHaveClass("size-20");
+    expect(document.querySelector("[data-slot=view-toolbar-active-filters]")).toHaveClass("px-4");
+  });
+
+  it("ignores styling passed to the parts of a collapsible", () => {
+    render(
+      // @ts-expect-error The collapsible takes no className.
+      <Collapsible defaultOpen className="mt-9" data-testid="collapsible">
+        {/* @ts-expect-error The trigger takes no className. */}
+        <CollapsibleTrigger className="mt-9">Open</CollapsibleTrigger>
+        {/* @ts-expect-error The content takes no className. */}
+        <CollapsibleContent className="mt-9">Content</CollapsibleContent>
+      </Collapsible>,
+    );
+
+    const collapsible = screen.getByTestId("collapsible");
+    expect(collapsible).not.toHaveClass("mt-9");
+    expect(collapsible.querySelector(".mt-9")).toBeNull();
+    expect(screen.getByText("Content")).toBeInTheDocument();
+  });
+
+  it("ignores styling passed to the parts of a card", () => {
+    render(
+      // @ts-expect-error The card takes no className.
+      <Card className="mt-9" data-testid="card">
+        {/* @ts-expect-error The header takes no className. */}
+        <CardHeader className="mt-9">
+          {/* @ts-expect-error The title takes no className. */}
+          <CardTitle className="mt-9">Title</CardTitle>
+          {/* @ts-expect-error The description takes no style. */}
+          <CardDescription style={{ color: "red" }}>Description</CardDescription>
+          {/* @ts-expect-error The action takes no className. */}
+          <CardAction className="mt-9">Action</CardAction>
+        </CardHeader>
+        {/* @ts-expect-error The content takes no className. */}
+        <CardContent className="mt-9">Content</CardContent>
+        {/* @ts-expect-error The footer takes no className. */}
+        <CardFooter className="mt-9">Footer</CardFooter>
+      </Card>,
+    );
+
+    const card = screen.getByTestId("card");
+    expect(card).not.toHaveClass("mt-9");
+    expect(card.querySelector(".mt-9")).toBeNull();
+    expect(screen.getByText("Description")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of an alert", () => {
+    render(
+      // @ts-expect-error The alert takes no className.
+      <Alert announce="urgent" className="mt-9">
+        {/* @ts-expect-error The title takes no className. */}
+        <AlertTitle className="mt-9">Title</AlertTitle>
+        {/* @ts-expect-error The description takes no style. */}
+        <AlertDescription style={{ color: "red" }}>Description</AlertDescription>
+        {/* @ts-expect-error The action takes no className. */}
+        <AlertAction className="mt-9">Action</AlertAction>
+      </Alert>,
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).not.toHaveClass("mt-9");
+    expect(alert.querySelector(".mt-9")).toBeNull();
+    expect(screen.getByText("Description")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of a popover", async () => {
+    render(
+      <Popover defaultOpen>
+        {/* @ts-expect-error The trigger takes no className. */}
+        <PopoverTrigger className="mt-9">Open</PopoverTrigger>
+        {/* @ts-expect-error The content takes no className. */}
+        <PopoverContent className="mt-9" data-testid="popover">
+          {/* @ts-expect-error The header takes no style. */}
+          <PopoverHeader style={{ color: "red" }} data-testid="popover-header">
+            {/* @ts-expect-error The title takes no className. */}
+            <PopoverTitle className="mt-9">Title</PopoverTitle>
+            {/* @ts-expect-error The description takes no className. */}
+            <PopoverDescription className="mt-9">Description</PopoverDescription>
+          </PopoverHeader>
+          {/* @ts-expect-error The close button takes no className. */}
+          <PopoverClose className="mt-9">Close</PopoverClose>
+        </PopoverContent>
+      </Popover>,
+    );
+
+    const popover = await screen.findByTestId("popover");
+    expect(popover).not.toHaveClass("mt-9");
+    expect(popover.querySelector(".mt-9")).toBeNull();
+    expect(screen.getByTestId("popover-header")).not.toHaveAttribute("style");
+    expect(document.querySelector(".mt-9")).toBeNull();
+  });
+
+  it("ignores styling passed to the parts of tabs", () => {
+    render(
+      // @ts-expect-error Tabs take no className.
+      <Tabs defaultValue="one" className="mt-9" data-testid="tabs">
+        {/* @ts-expect-error The list takes no className. */}
+        <TabsList className="mt-9">
+          {/* @ts-expect-error A tab takes no className. */}
+          <TabsTrigger value="one" className="mt-9">
+            One
+          </TabsTrigger>
+        </TabsList>
+        {/* @ts-expect-error A panel takes no style. */}
+        <TabsContent value="one" className="mt-9" style={{ color: "red" }}>
+          Panel
+        </TabsContent>
+      </Tabs>,
+    );
+
+    expect(screen.getByTestId("tabs")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tablist")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tab")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tabpanel")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tabpanel")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to a textarea", () => {
+    render(
+      <>
+        {/* @ts-expect-error The textarea takes no className. */}
+        <Textarea aria-label="Class" className="min-h-9" />
+        {/* @ts-expect-error The textarea takes no style. */}
+        <Textarea aria-label="Style" style={{ color: "red" }} />
+        {/* @ts-expect-error A grouped textarea takes no className. */}
+        <InputGroupTextarea aria-label="Grouped" className="min-h-9" />
+      </>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Class" })).not.toHaveClass("min-h-9");
+    expect(screen.getByRole("textbox", { name: "Style" })).not.toHaveAttribute("style");
+    expect(screen.getByRole("textbox", { name: "Grouped" })).not.toHaveClass("min-h-9");
+  });
+
+  it("ignores styling passed to an input", () => {
+    render(
+      <>
+        {/* @ts-expect-error The input takes no className. */}
+        <Input aria-label="Class" className="pe-9" />
+        {/* @ts-expect-error The input takes no style. */}
+        <Input aria-label="Style" style={{ color: "red" }} />
+        {/* @ts-expect-error A grouped input takes no className. */}
+        <InputGroupInput aria-label="Grouped" className="pe-9" />
+      </>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Class" })).not.toHaveClass("pe-9");
+    expect(screen.getByRole("textbox", { name: "Style" })).not.toHaveAttribute("style");
+    expect(screen.getByRole("textbox", { name: "Grouped" })).not.toHaveClass("pe-9");
   });
 
   it("ignores styling passed to a checkbox", () => {
@@ -234,6 +508,128 @@ describe("components without className", () => {
     expect(screen.getByTestId("class")).not.toHaveClass("p-9");
     expect(screen.queryByTestId("bar")?.className ?? "").not.toContain("p-9");
     expect(screen.getByTestId("style").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the field parts", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <FieldSet data-testid="set" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <FieldLegend data-testid="legend" className="p-9">
+            Legend
+          </FieldLegend>
+          {/* @ts-expect-error className is not a prop */}
+          <FieldGroup data-testid="group" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <Field data-testid="field" className="p-9">
+              {/* @ts-expect-error className is not a prop */}
+              <FieldContent data-testid="content" className="p-9">
+                {/* @ts-expect-error className is not a prop */}
+                <FieldLabel data-testid="label" className="p-9">
+                  Label
+                </FieldLabel>
+                {/* @ts-expect-error className is not a prop */}
+                <FieldTitle data-testid="title" className="p-9">
+                  Title
+                </FieldTitle>
+                {/* @ts-expect-error className is not a prop */}
+                <FieldDescription data-testid="description" className="p-9">
+                  Help
+                </FieldDescription>
+                {/* @ts-expect-error className is not a prop */}
+                <FieldError data-testid="error" className="p-9">
+                  Wrong
+                </FieldError>
+              </FieldContent>
+              <FieldControl
+                // @ts-expect-error className is not a prop
+                className="p-9"
+                render={<button type="button" data-testid="control" />}
+              />
+            </Field>
+            {/* @ts-expect-error className is not a prop */}
+            <FieldSeparator data-testid="separator" className="p-9" />
+          </FieldGroup>
+        </FieldSet>
+      </>,
+    );
+    for (const part of [
+      "set",
+      "legend",
+      "group",
+      "field",
+      "content",
+      "label",
+      "title",
+      "description",
+      "error",
+      "control",
+      "separator",
+    ]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
+  });
+
+  it("ignores styling passed to a label", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <Label data-testid="class" className="p-9">
+          Name
+        </Label>
+        {/* @ts-expect-error style is not a prop */}
+        <Label data-testid="style" style={{ color: "red" }}>
+          Name
+        </Label>
+      </>,
+    );
+    expect(screen.getByTestId("class")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("style")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to select parts", () => {
+    render(
+      <Select defaultOpen defaultValue="fr">
+        {/* @ts-expect-error className is not a prop */}
+        <SelectTrigger data-testid="trigger" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <SelectValue data-testid="value" className="p-9" />
+        </SelectTrigger>
+        {/* @ts-expect-error className is not a prop */}
+        <SelectContent data-testid="content" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <SelectGroup data-testid="group" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <SelectLabel data-testid="label" className="p-9">
+              Languages
+            </SelectLabel>
+            {/* @ts-expect-error className is not a prop */}
+            <SelectItem data-testid="item" value="fr" className="p-9">
+              French
+            </SelectItem>
+          </SelectGroup>
+          {/* @ts-expect-error className is not a prop */}
+          <SelectSeparator data-testid="separator" className="p-9" />
+          {/* @ts-expect-error className is not a prop */}
+          <SelectDetail data-testid="detail" className="p-9">
+            1
+          </SelectDetail>
+        </SelectContent>
+      </Select>,
+    );
+    for (const part of [
+      "trigger",
+      "value",
+      "content",
+      "group",
+      "label",
+      "item",
+      "separator",
+      "detail",
+    ]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
   });
 
   it("ignores styling passed to a spinner", () => {

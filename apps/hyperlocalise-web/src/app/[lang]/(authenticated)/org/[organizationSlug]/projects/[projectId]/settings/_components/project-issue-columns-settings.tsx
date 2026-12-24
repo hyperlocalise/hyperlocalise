@@ -40,7 +40,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -273,9 +273,14 @@ export function ProjectIssueColumnsSettings({
     const canEditOptions = deletable && column.type === "select";
 
     return (
-      <div
+      <Box
+        tagName="li"
         key={column.id}
-        className="flex flex-wrap items-center gap-2 border-b border-border py-3 last:border-b-0"
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        spacing="1u"
+        paddingY="1.5u"
       >
         <Box display="flex" flexDirection="column" spacing="0.25u" minWidth="0" flexSize="grow">
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
@@ -383,7 +388,7 @@ export function ProjectIssueColumnsSettings({
             </Button>
           ) : null}
         </Row>
-      </div>
+      </Box>
     );
   }
 
@@ -434,11 +439,16 @@ export function ProjectIssueColumnsSettings({
                 <FormattedMessage {...messages.systemDescription} />
               </TypographyP>
             </Rows>
-            <Box display="grid" spacing="1u">
+            <Rows tagName="ul" role="list" spacing="0" dividers>
               {ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS.map((field) => (
-                <div
+                <Box
+                  tagName="li"
                   key={field.key}
-                  className="flex items-center justify-between gap-2 border-b border-border py-2 last:border-b-0"
+                  display="flex"
+                  alignX="spaceBetween"
+                  alignY="center"
+                  spacing="1u"
+                  paddingY="1.5u"
                 >
                   <TypographyP size="small" tone="content">
                     {field.label}
@@ -446,16 +456,18 @@ export function ProjectIssueColumnsSettings({
                   <Badge variant="outline">
                     <FormattedMessage {...messages.builtInBadge} />
                   </Badge>
-                </div>
+                </Box>
               ))}
-            </Box>
+            </Rows>
           </Rows>
 
           <Rows spacing="0.5u">
             <TypographyP size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.builtInTitle} />
             </TypographyP>
-            <Box>{builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}</Box>
+            <Rows tagName="ul" role="list" spacing="0" dividers>
+              {builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}
+            </Rows>
           </Rows>
 
           <Box>
@@ -468,7 +480,9 @@ export function ProjectIssueColumnsSettings({
               </TypographyP>
             ) : (
               <Box paddingTop="0.5u">
-                {customColumns.map((column) => renderColumnRow(column, customColumns))}
+                <Rows tagName="ul" role="list" spacing="0" dividers>
+                  {customColumns.map((column) => renderColumnRow(column, customColumns))}
+                </Rows>
               </Box>
             )}
           </Box>
@@ -500,7 +514,7 @@ export function ProjectIssueColumnsSettings({
                 <FormattedMessage {...messages.description} />
               </DialogDescription>
             </DialogHeader>
-            <FieldGroup className="flex-row items-start gap-3">
+            <Row spacing="1.5u" alignY="start">
               <Box
                 display="flex"
                 flexSize="fixed"
@@ -513,20 +527,20 @@ export function ProjectIssueColumnsSettings({
                 </FieldLabel>
                 <IssueColumnIconPicker value={createIcon} onChange={setCreateIcon} />
               </Box>
-              <Field className="min-w-0 flex-1 gap-1.5">
+              <Field density="compact" width="fill">
                 <FieldLabel htmlFor="issue-column-label">
                   <FormattedMessage {...messages.labelField} />
                 </FieldLabel>
                 <Input id="issue-column-label" name="label" required />
               </Field>
-            </FieldGroup>
-            <Field className="gap-1.5">
+            </Row>
+            <Field density="compact">
               <FieldLabel htmlFor="issue-column-key">
                 <FormattedMessage {...messages.keyField} />
               </FieldLabel>
               <Input id="issue-column-key" name="key" required pattern="^[a-z][a-z0-9_]*$" />
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...messages.typeField} />
               </FieldLabel>
@@ -550,7 +564,7 @@ export function ProjectIssueColumnsSettings({
                 </SelectContent>
               </Select>
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="issue-column-options">
                 <FormattedMessage {...messages.optionsField} />
               </FieldLabel>
@@ -598,7 +612,7 @@ export function ProjectIssueColumnsSettings({
                 <FormattedMessage {...messages.renameTitle} />
               </DialogTitle>
             </DialogHeader>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="rename-issue-column-label">
                 <FormattedMessage {...messages.labelField} />
               </FieldLabel>
@@ -658,7 +672,7 @@ export function ProjectIssueColumnsSettings({
                 <FormattedMessage {...messages.editOptionsTitle} />
               </DialogTitle>
             </DialogHeader>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="edit-issue-column-options">
                 <FormattedMessage {...messages.optionsField} />
               </FieldLabel>

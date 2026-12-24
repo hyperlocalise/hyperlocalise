@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { CaretLeftIcon, CaretRightIcon, CrosshairSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -25,6 +26,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 import { visualWorkflowNodeTitleMessage } from "./visual-workflow-node-picker";
@@ -177,7 +179,7 @@ export function VisualWorkflowIssueList({
       textTone="critical"
     >
       {stops.length > 1 ? (
-        <div className="mb-1 flex items-center justify-between gap-2">
+        <Box display="flex" alignX="spaceBetween" alignY="center" spacing="1u" paddingBottom="0.5u">
           <Text tagName="span" size="xsmall" weight="medium">
             <FormattedMessage
               {...messages.issuePosition}
@@ -204,7 +206,7 @@ export function VisualWorkflowIssueList({
               <CaretRightIcon />
             </Button>
           </Row>
-        </div>
+        </Box>
       ) : null}
       {!node ? (
         <Rows tagName="p" spacing="0">
@@ -239,17 +241,23 @@ export function VisualWorkflowIssueList({
             </Box>
           )}
           {onShowNode ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="mt-1"
-              aria-label={intl.formatMessage(messages.showStepOnCanvas)}
-              title={intl.formatMessage(messages.showStepOnCanvas)}
-              onClick={() => onShowNode(node.id)}
-            >
-              <CrosshairSimpleIcon />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    className="mt-1"
+                    aria-label={intl.formatMessage(messages.showStepOnCanvas)}
+                    onClick={() => onShowNode(node.id)}
+                  />
+                }
+              >
+                <CrosshairSimpleIcon />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.showStepOnCanvas)}</TooltipContent>
+            </Tooltip>
           ) : null}
         </Row>
       )}
@@ -341,13 +349,10 @@ export function VisualWorkflowSetupChecklist({
               {stop.node ? (
                 <button
                   type="button"
-                  className="flex w-full items-start gap-2 rounded-lg border border-border px-3 py-2 text-start text-sm hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex w-full items-start gap-2 rounded-lg border border-border px-3 py-2 text-start text-sm hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none"
                   onClick={() => onSelectNode(stop.node!.id)}
                 >
-                  <span
-                    aria-hidden
-                    className="mt-1.5 size-2 shrink-0 rounded-full border-2 border-destructive"
-                  />
+                  <StatusDot tone="destructive" appearance="ring" align="text" />
                   <Rows tagName="span" spacing="0" minWidth="0">
                     <Text tagName="span" weight="medium" size="inherit">
                       {intl.formatMessage(
@@ -371,10 +376,7 @@ export function VisualWorkflowSetupChecklist({
                   paddingY="1u"
                   textSize="small"
                 >
-                  <span
-                    aria-hidden
-                    className="mt-1.5 size-2 shrink-0 rounded-full border-2 border-destructive"
-                  />
+                  <StatusDot tone="destructive" appearance="ring" align="text" />
                   <Text tagName="span" size="xsmall" tone="subtle">
                     {lines}
                   </Text>

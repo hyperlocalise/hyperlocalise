@@ -311,6 +311,7 @@ export function ContentEditorVideoWorkspace(props: {
         </Box>
         {!source && props.isLoading ? (
           <Skeleton
+            role="status"
             width="full"
             aspectRatio="16/9"
             aria-label={intl.formatMessage(messages.loading)}
@@ -375,7 +376,14 @@ export function ContentEditorVideoWorkspace(props: {
     );
   }
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both p-3 sm:p-6">
+    <Box
+      minHeight="0"
+      flexSize="grow"
+      overflow="scrollY"
+      scrollbarGutter="both"
+      background="faint"
+      padding={{ base: "1.5u", small: "3u" }}
+    >
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-5">
         <div className="grid items-start gap-5 @6xl:grid-cols-[minmax(0,1fr)_22rem]">
           <Rows spacing="2u" minWidth="0">
@@ -468,9 +476,9 @@ export function ContentEditorVideoWorkspace(props: {
               />
               <Separator />
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                <span className="me-2 text-xs text-muted-foreground">
+                <Box tagName="span" paddingEnd="1u" textSize="xsmall" textTone="subtle">
                   {intl.formatMessage(messages.text)}
-                </span>
+                </Box>
                 {draft.elements.length ? (
                   draft.elements.map((element, index) => (
                     <Button
@@ -483,9 +491,9 @@ export function ContentEditorVideoWorkspace(props: {
                       <Text tagName="span" numeric="tabular" size="inherit">
                         {videoTimecode(element.timestamp)}
                       </Text>
-                      <span className="max-w-32 truncate">
+                      <Text tagName="span" maxWidth="8rem" lineClamp={1} size="inherit">
                         {element.text || intl.formatMessage(messages.element, { index: index + 1 })}
-                      </span>
+                      </Text>
                     </Button>
                   ))
                 ) : (
@@ -561,6 +569,6 @@ export function ContentEditorVideoWorkspace(props: {
           </aside>
         </div>
       </div>
-    </div>
+    </Box>
   );
 }

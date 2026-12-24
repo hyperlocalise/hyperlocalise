@@ -135,11 +135,11 @@ export function SourceUploadTriggerFields({
             })
           }
         >
-          <TabsList aria-labelledby="vw-source-uploads-label" className="w-full">
-            <TabsTrigger value="new_and_updated" className="flex-1">
+          <TabsList aria-labelledby="vw-source-uploads-label" width="fill">
+            <TabsTrigger value="new_and_updated">
               <FormattedMessage {...messages.uploadsNewAndUpdated} />
             </TabsTrigger>
-            <TabsTrigger value="new" className="flex-1">
+            <TabsTrigger value="new">
               <FormattedMessage {...messages.uploadsNewOnly} />
             </TabsTrigger>
           </TabsList>
@@ -161,11 +161,11 @@ export function SourceUploadTriggerFields({
             })
           }
         >
-          <TabsList aria-labelledby="vw-source-start-run-label" className="w-full">
-            <TabsTrigger value="file" className="flex-1">
+          <TabsList aria-labelledby="vw-source-start-run-label" width="fill">
+            <TabsTrigger value="file">
               <FormattedMessage {...messages.startRunFile} />
             </TabsTrigger>
-            <TabsTrigger value="batch" className="flex-1">
+            <TabsTrigger value="batch">
               <FormattedMessage {...messages.startRunBatch} />
             </TabsTrigger>
           </TabsList>
@@ -282,9 +282,9 @@ export function SourceUploadTriggerFields({
             <PlusIcon aria-hidden data-icon="inline-start" />
             <FormattedMessage {...messages.addPattern} />
           </Button>
-          <span className="ms-1 text-xs text-muted-foreground">
+          <Box tagName="span" paddingStart="0.5u" textSize="xsmall" textTone="subtle">
             <FormattedMessage {...messages.examplesLabel} />
-          </span>
+          </Box>
           {EXAMPLES[syntax].map((example) => (
             <Button
               key={example}

@@ -60,7 +60,7 @@ export function DefaultJobTemplateSelect({
   }
 
   return (
-    <Field className="gap-1.5">
+    <Field density="compact">
       <FieldLabel htmlFor={fieldId}>
         <FormattedMessage {...messages.label} />
       </FieldLabel>

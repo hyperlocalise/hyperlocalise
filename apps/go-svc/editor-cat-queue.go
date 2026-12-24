@@ -130,6 +130,8 @@ type editorCatQueueFile struct {
 	CanEditTranslations bool     `json:"canEditTranslations"`
 	// CanApproveTranslations is false for someone who may edit but not approve.
 	CanApproveTranslations bool `json:"canApproveTranslations"`
+	// CanManageStrings is false for someone who may not hide, lock or limit the length of strings.
+	CanManageStrings bool `json:"canManageStrings"`
 	// The project's QA check policy, sent only to a person here through a task, who cannot read
 	// the project's QA settings: their saves are checked against the same rules as everyone's.
 	QaChecks                  map[string]qaCheckSetting  `json:"qaChecks,omitempty"`
@@ -444,6 +446,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		TargetLocale:           query.targetLocale,
 		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
 		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
+		CanManageStrings:       actor.CanManageSegments(),
 		Truncated:              pagination.HasMore,
 		Segments:               keys,
 		Pagination:             &pagination,
@@ -469,6 +472,7 @@ func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor
 		TargetLocale:           query.targetLocale,
 		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
 		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
+		CanManageStrings:       actor.CanManageSegments(),
 		Truncated:              pagination.HasMore,
 		Segments:               keys,
 		Pagination:             &pagination,
@@ -523,6 +527,7 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		SourceAssetURL:   sourceURL,
 		TargetAssetURL:   targetURL,
 		ImageVariantID:   variantID,
+		SourceFileID:     &sourceFileID,
 	}
 	segments := []editorCatSegment{}
 	status := ""
@@ -545,6 +550,7 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		TargetLocale:           query.targetLocale,
 		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
 		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
+		CanManageStrings:       actor.CanManageSegments(),
 		Truncated:              false,
 		Segments:               segments,
 	}, nil
@@ -811,6 +817,14 @@ func editorCatQueueShowsHidden(query editorCatQueueQuery) bool {
 	return query.advancedFilter != nil && query.advancedFilter.Visibility == "hidden"
 }
 
+// editorCatQueueLeavesOutHiddenFiles reports whether a queue over every file leaves out the files a
+// manager hid. A task's strings and hidden strings were asked for by name, so they stay. So do the
+// files a queue names, which its caller checks first. GroupOccurrenceIDs leaves out the same files.
+func editorCatQueueLeavesOutHiddenFiles(query editorCatQueueQuery) bool {
+	isTask := query.advancedFilter != nil && query.advancedFilter.JobID != ""
+	return !isTask && !editorCatQueueShowsHidden(query)
+}
+
 // queueScope runs the queue's search, if it has one, and returns the SQL its keys are read with in
 // the same transaction.
 func (api *editorCatAPI) queueScope(ctx context.Context, tx pgx.Tx, actor editorCatActor, project editorCatProject, query editorCatQueueQuery, sourceFileID *string, includeSourcePath bool) (editorCatQueueScope, error) {
@@ -842,6 +856,8 @@ func editorCatQueueScopeSQL(actor editorCatActor, project editorCatProject, quer
 		if len(query.sourcePaths) > 0 {
 			args = append(args, query.sourcePaths)
 			where += ` and f.source_path = any($` + strconv.Itoa(len(args)) + `::text[])`
+		} else if editorCatQueueLeavesOutHiddenFiles(query) {
+			where += ` and not f.is_hidden`
 		}
 	}
 	// Strings the file no longer has, after a new version or a re-read with other import
@@ -1062,7 +1078,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		listSQL = `
         select ` + selectCols + `, 0
         from (
-            select f.id, f.source_path, f.message_format, f.placeholder_patterns
+            select f.id, f.source_path, f.message_format, f.placeholder_patterns, f.is_hidden
             from repository_source_files f
             where f.organization_id=$1 and f.project_id=$2
             order by f.source_path

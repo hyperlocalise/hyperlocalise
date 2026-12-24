@@ -12,47 +12,69 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ComponentProps } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/primitives/cn";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import type { FieldControlSize } from "@/components/ui/control-size";
 
-type PasswordInputProps = Omit<ComponentProps<typeof Input>, "type"> & {
+type PasswordInputProps = Omit<ComponentProps<typeof InputGroupInput>, "type"> & {
   showLabel: string;
   hideLabel: string;
+  size?: FieldControlSize;
+  /** Before the text, such as a key. */
+  icon?: ReactNode;
 };
 
+/**
+ * A field for a secret, with a button that shows it. The text is hidden again once the form empties the field, for example
+ * after saving.
+ */
 export function PasswordInput({
   showLabel,
   hideLabel,
   disabled,
-  className,
+  size,
+  icon,
+  value,
   ...props
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
-  const Icon = visible ? EyeSlashIcon : EyeIcon;
+  const [previousValue, setPreviousValue] = useState(value);
+  if (value !== previousValue) {
+    setPreviousValue(value);
+    if (value === "") setVisible(false);
+  }
 
   return (
-    <div className="relative w-full min-w-0">
-      <Input
+    <InputGroup
+      size={size}
+      // The whole field fades at once, so an empty one also looks disabled.
+      className={disabled ? "opacity-50 [&_:disabled]:opacity-100" : undefined}
+    >
+      {icon ? <InputGroupAddon>{icon}</InputGroupAddon> : null}
+      <InputGroupInput
         {...props}
+        value={value}
         disabled={disabled}
         type={visible ? "text" : "password"}
-        className={cn("pe-10", className)}
       />
-      <Button
-        type="button"
-        disabled={disabled}
-        variant="quiet"
-        size="icon-xs"
-        className="absolute inset-y-0 end-2 my-auto text-muted-foreground"
-        aria-label={visible ? hideLabel : showLabel}
-        onClick={() => setVisible((current) => !current)}
-      >
-        <Icon aria-hidden className="size-4" />
-      </Button>
-    </div>
+      <InputGroupAddon align="inline-end">
+        <InputGroupButton
+          size="icon-xs"
+          variant="quiet"
+          disabled={disabled}
+          aria-label={visible ? hideLabel : showLabel}
+          onClick={() => setVisible((current) => !current)}
+        >
+          {visible ? <EyeSlashIcon aria-hidden /> : <EyeIcon aria-hidden />}
+        </InputGroupButton>
+      </InputGroupAddon>
+    </InputGroup>
   );
 }

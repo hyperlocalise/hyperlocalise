@@ -28,18 +28,35 @@ async function waitForKeyboardAccess(root: Element) {
   await waitFor(() => expect(viewport).toHaveAttribute("tabindex", "0"));
 }
 
+// Without this the table also lists every HTML attribute.
+const OWN_PROPS = [
+  "height",
+  "maxHeight",
+  "frame",
+  "bleed",
+  "overscroll",
+  "tabStop",
+  "list",
+  "children",
+];
+
 const meta = {
   title: "UI/Scroll Area",
   component: ScrollArea,
+  tags: ["autodocs"],
+  parameters: { controls: { include: OWN_PROPS }, docs: { controls: { include: OWN_PROPS } } },
+  args: { height: "medium", maxHeight: "none", frame: "outline", bleed: "0", overscroll: "auto" },
+  argTypes: { list: { control: false }, children: { control: false } },
 } satisfies Meta<typeof ScrollArea>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <Box maxWidth="form" padding="2u">
-      <ScrollArea height="medium" frame="outline">
+/** Give it a height, so that it can scroll. */
+export const Default: Story = {
+  render: (args) => (
+    <Box maxWidth="form">
+      <ScrollArea {...args}>
         <Box padding="2u">
           <Rows spacing="1.5u">
             {Array.from({ length: 12 }, (_, index) => (
@@ -67,7 +84,7 @@ function edgeOf(root: Element, edge: string) {
   return root.querySelector(`[data-edge="${edge}"]`)!;
 }
 
-/** Long text blurs at the bottom while there is more, and at the top once scrolled down. */
+/** `maxHeight` lets short text take only the room it needs. Long text blurs at the bottom while there is more, and at the top once scrolled down. */
 export const LongText: Story = {
   render: () => (
     <Box maxWidth="article" padding="2u">
@@ -102,7 +119,7 @@ export const LongText: Story = {
 
     viewport.scrollTop = 120;
     await waitFor(() => expect(edgeOf(long, "y-start")).toBeVisible());
-    await expect(edgeOf(long, "y-end")).toBeVisible();
+    await waitFor(() => expect(edgeOf(long, "y-end")).toBeVisible());
 
     viewport.scrollTop = viewport.scrollHeight;
     await waitFor(() => expect(edgeOf(long, "y-end")).not.toBeVisible());
@@ -185,6 +202,7 @@ export const FocusedRows: Story = {
   },
 };
 
+/** Add a horizontal `ScrollBar` for content that is wider than the area. */
 export const Sideways: Story = {
   render: () => (
     <Box maxWidth="form" padding="2u">

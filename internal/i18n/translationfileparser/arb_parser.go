@@ -75,11 +75,10 @@ func (p ARBParser) ParseWithContext(content []byte) (map[string]string, map[stri
 // present, or targetLocale is provided without one in the template, the output
 // is normalized to the requested target locale.
 func MarshalARB(template []byte, sourceTemplate []byte, values map[string]string, targetLocale string) ([]byte, error) {
-	out, err := marshalARB(trimUTF8BOM(template), trimUTF8BOM(sourceTemplate), values, targetLocale)
-	if err != nil {
-		return nil, err
-	}
-	return keepUTF8BOM(template, out), nil
+	source, _ := splitTextLayout(sourceTemplate)
+	return keepTextLayout(template, func(plain []byte) ([]byte, error) {
+		return marshalARB(plain, source, values, targetLocale)
+	})
 }
 
 func marshalARB(template []byte, sourceTemplate []byte, values map[string]string, targetLocale string) ([]byte, error) {

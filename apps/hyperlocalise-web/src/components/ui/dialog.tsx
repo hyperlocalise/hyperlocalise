@@ -39,8 +39,9 @@ import {
 } from "@/components/ui/popout-document";
 
 /**
- * Holds one dialog. It renders at the end of the page, or of the modal around it. Pass `container`
- * to keep the theme of a light or dark area.
+ * A task to finish or leave before going back to the page, such as a short form. To ask "are you
+ * sure", use `ConfirmDialog`. For something long beside the page, use `Sheet`. It renders at the end
+ * of the page, or of the modal around it. Pass `container` to keep the theme of a light or dark area.
  */
 function Dialog({ container, ...props }: SDK.DialogProps) {
   const defaultContainer = useTopLayerContainer();

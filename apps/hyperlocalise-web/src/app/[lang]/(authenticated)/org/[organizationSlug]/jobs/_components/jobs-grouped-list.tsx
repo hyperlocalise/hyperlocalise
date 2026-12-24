@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
+import { Column } from "@/components/ui/layout/column";
+import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { CaretDownIcon, ArrowRightIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -20,6 +23,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -145,8 +149,6 @@ function DateGroupHeader({
   collapsed: boolean;
   onToggle: () => void;
 }) {
-  const intl = useIntl();
-
   const chevron = collapsed ? ArrowRightIcon : CaretDownIcon;
 
   return (
@@ -154,19 +156,15 @@ function DateGroupHeader({
       type="button"
       className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm font-medium text-foreground hover:bg-accent-muted"
       aria-expanded={!collapsed}
-      aria-label={intl.formatMessage(
-        collapsed ? messages.expandGroupAria : messages.collapseGroupAria,
-        {
-          date: label,
-        },
-      )}
       onClick={onToggle}
     >
       {createElement(chevron, { className: "size-3.5 text-muted-foreground" })}
-      <span>{label}</span>
-      <span className="rounded-full bg-card px-1.5 py-0.5 text-xs leading-none text-muted-foreground tabular-nums">
+      <Text tagName="span" size="inherit">
+        {label}
+      </Text>
+      <Badge variant="outline" size="sm" numeric="tabular">
         {count}
-      </span>
+      </Badge>
     </button>
   );
 }
@@ -203,26 +201,39 @@ function JobListItemTitle({ job }: { job: JobRow }) {
       >
         {getJobName(job, intl)}
       </Text>
-      <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
-        <FormattedMessage
-          {...jobsPageViewMessages.kindWithTaskId}
-          values={{
-            kind: formatJobKind(job, intl),
-            taskId: job.externalTaskId ?? job.id,
-          }}
-        />
-        {locales.length ? ` · ${locales.join(", ")}` : null}
-      </span>
-      {failureSummary ? (
-        <span
-          className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-destructive"
-          title={failureSummary}
+      <Box tagName="span" display="block" paddingTop="0.25u">
+        <Text
+          tagName="span"
+          display="block"
+          lineClamp={1}
+          size="xsmall"
+          weight="regular"
+          tone="subtle"
         >
-          <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
-          <Text tagName="span" lineClamp={1} size="inherit">
-            {failureSummary}
-          </Text>
-        </span>
+          <FormattedMessage
+            {...jobsPageViewMessages.kindWithTaskId}
+            values={{
+              kind: formatJobKind(job, intl),
+              taskId: job.externalTaskId ?? job.id,
+            }}
+          />
+          {locales.length ? ` · ${locales.join(", ")}` : null}
+        </Text>
+      </Box>
+      {failureSummary ? (
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-destructive" />
+            }
+          >
+            <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {failureSummary}
+            </Text>
+          </TooltipTrigger>
+          <TooltipContent>{failureSummary}</TooltipContent>
+        </Tooltip>
       ) : null}
     </Box>
   );
@@ -275,7 +286,7 @@ function JobListRow({
           onCheckedChange={() => selection.onToggle(job.id)}
         />
       ) : null}
-      <div className="min-w-32 flex-1">
+      <Column minWidth="8rem" alignY="center">
         {detailHref ? (
           renderJobLink({
             href: detailHref,
@@ -287,18 +298,22 @@ function JobListRow({
             <JobListItemTitle job={job} />
           </Box>
         )}
-      </div>
-      <span
-        className="flex shrink-0 items-center gap-1.5 text-xs font-medium @2xl:w-36"
-        title={statusLabel}
-      >
-        {createElement(statusStyle.icon, {
-          "aria-hidden": true,
-          className: cn("size-4 shrink-0", statusStyle.iconClassName),
-          weight: statusStyle.iconWeight,
-        })}
-        <span className="sr-only @2xl:not-sr-only">{statusLabel}</span>
-      </span>
+      </Column>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium @2xl:w-36" />
+          }
+        >
+          {createElement(statusStyle.icon, {
+            "aria-hidden": true,
+            className: cn("size-4 shrink-0", statusStyle.iconClassName),
+            weight: statusStyle.iconWeight,
+          })}
+          <span className="sr-only @2xl:not-sr-only">{statusLabel}</span>
+        </TooltipTrigger>
+        <TooltipContent>{statusLabel}</TooltipContent>
+      </Tooltip>
       {showProject ? (
         <div className="hidden w-36 min-w-0 @5xl:block">
           <TypographyP lineClamp={1} size="small">
@@ -318,29 +333,39 @@ function JobListRow({
       >
         {dueDate ? <DueChip job={job} now={now} /> : null}
       </span>
-      <span className="w-20 shrink-0 text-end text-xs text-muted-foreground tabular-nums">
+      <Column
+        tagName="span"
+        width="5rem"
+        alignY="center"
+        textAlign="end"
+        textNumeric="tabular"
+        textSize="xsmall"
+        textTone="subtle"
+      >
         {Number.isNaN(updated.getTime()) ? (
           "—"
         ) : (
-          <time
-            dateTime={job.updatedAt}
-            title={intl.formatDate(updated, { dateStyle: "medium", timeStyle: "short" })}
-          >
-            {showTime
-              ? intl.formatTime(updated)
-              : intl.formatDate(updated, {
-                  day: "numeric",
-                  month: "short",
-                  year:
-                    intl.formatDate(updated, { year: "numeric" }) ===
-                    intl.formatDate(now, { year: "numeric" })
-                      ? undefined
-                      : "numeric",
-                })}
-          </time>
+          <Tooltip>
+            <TooltipTrigger render={<time dateTime={job.updatedAt} />}>
+              {showTime
+                ? intl.formatTime(updated)
+                : intl.formatDate(updated, {
+                    day: "numeric",
+                    month: "short",
+                    year:
+                      intl.formatDate(updated, { year: "numeric" }) ===
+                      intl.formatDate(now, { year: "numeric" })
+                        ? undefined
+                        : "numeric",
+                  })}
+            </TooltipTrigger>
+            <TooltipContent>
+              {intl.formatDate(updated, { dateStyle: "medium", timeStyle: "short" })}
+            </TooltipContent>
+          </Tooltip>
         )}
-      </span>
-      <div className="ms-auto shrink-0">
+      </Column>
+      <Box pushToEnd flexSize="fixed">
         <JobRowActions
           buildJobDetailHref={buildDetailHref}
           job={job}
@@ -348,7 +373,7 @@ function JobListRow({
           projectId={projectId}
           renderJobLink={renderJobLink}
         />
-      </div>
+      </Box>
     </div>
   );
 }
@@ -386,6 +411,7 @@ export function JobsGroupedList({
   if (isLoading) {
     return (
       <Box
+        role="status"
         overflow="hidden"
         borderRadius="panel"
         border="standard"
@@ -453,22 +479,24 @@ export function JobsGroupedList({
               />
             </Box>
             {isCollapsed ? null : (
-              <div className="divide-y divide-border-faint border-t border-border-faint">
-                {group.jobs.map((job) => (
-                  <JobListRow
-                    key={job.id}
-                    buildDetailHref={buildDetailHref}
-                    job={job}
-                    now={clock}
-                    showTime={group.date === "today" || group.date === "yesterday"}
-                    organizationSlug={organizationSlug}
-                    projectId={projectId}
-                    renderJobLink={renderJobLink}
-                    selection={selection}
-                    showProject={showProject}
-                  />
-                ))}
-              </div>
+              <Box border="top" borderTone="faint">
+                <Rows spacing="0" dividers="faint">
+                  {group.jobs.map((job) => (
+                    <JobListRow
+                      key={job.id}
+                      buildDetailHref={buildDetailHref}
+                      job={job}
+                      now={clock}
+                      showTime={group.date === "today" || group.date === "yesterday"}
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      renderJobLink={renderJobLink}
+                      selection={selection}
+                      showProject={showProject}
+                    />
+                  ))}
+                </Rows>
+              </Box>
             )}
           </section>
         );

@@ -47,6 +47,7 @@ import {
   LIVE_PROGRESS_INTERVAL_MS,
   MAX_LIVE_FILES,
   MAX_LIVE_SCOPES,
+  ContentEditorUnansweredSaveError,
   type ContentEditorLiveSyncInput,
 } from "./content-editor-live-sync";
 
@@ -623,6 +624,15 @@ describe("ContentEditorLiveSync", () => {
       );
     });
 
+    it("reports a file without strings by the file's own id", () => {
+      configure({ rows: [row("file-1")] });
+      receive(view({ keys: [] }));
+      sync.focusString({}, { segmentIds: ["file-1"], targetLocale: "fr", editing: true });
+      expect(setFocus).toHaveBeenLastCalledWith(
+        expect.objectContaining({ keyId: "file-1", editing: true }),
+      );
+    });
+
     it("says which string this person is on once its file is live", () => {
       const field = {};
       configure();
@@ -720,6 +730,16 @@ describe("ContentEditorLiveSync", () => {
       await Promise.resolve();
       showEdits({ pending: sent, rejected: [], connection: "offline" });
       await expect(saved).resolves.toMatchObject({ text: "Salut", version: 1 });
+      expect(sync.edits.unsyncedCount).toBe(1);
+    });
+
+    it("says so when a caller needs an answer and there is none", async () => {
+      const saved = sync.save(save("Salut"), { requireAnswer: true });
+      const failure = expect(saved).rejects.toBeInstanceOf(ContentEditorUnansweredSaveError);
+      await vi.waitFor(() => expect(sent).toHaveLength(1));
+      await Promise.resolve();
+      showEdits({ pending: sent, rejected: [], connection: "offline" });
+      await failure;
       expect(sync.edits.unsyncedCount).toBe(1);
     });
 

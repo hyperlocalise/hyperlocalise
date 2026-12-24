@@ -93,11 +93,18 @@ func TestEditorCatTranslatorCannotApproveOrManageStrings(t *testing.T) {
 	})
 }
 
-func TestEditorCatQueueReportsApproveRight(t *testing.T) {
+func TestEditorCatQueueReportsApproveAndManageRights(t *testing.T) {
 	for _, tc := range []struct {
 		role    string
 		approve bool
-	}{{"translator", false}, {"developer", false}, {"reviewer", true}} {
+		manage  bool
+	}{
+		{"translator", false, false},
+		{"developer", false, false},
+		{"reviewer", true, false},
+		{"localization_manager", true, true},
+		{"admin", true, true},
+	} {
 		t.Run(tc.role, func(t *testing.T) {
 			api, scope := editorCatTestAPI(t, tc.role)
 			fileID := mustEditorCatSourceFile(t, scope, "a.json")
@@ -110,6 +117,7 @@ func TestEditorCatQueueReportsApproveRight(t *testing.T) {
 			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 			require.True(t, body.ContentEditorQueue.CanEditTranslations)
 			require.Equal(t, tc.approve, body.ContentEditorQueue.CanApproveTranslations)
+			require.Equal(t, tc.manage, body.ContentEditorQueue.CanManageStrings)
 		})
 	}
 }

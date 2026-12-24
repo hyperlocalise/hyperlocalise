@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { observer } from "mobx-react-lite";
 import { useId } from "react";
 import { useIntl, type IntlShape } from "react-intl";
@@ -188,7 +189,7 @@ function localeName(locale: string, intl: IntlShape) {
 
 /** Selected levels carry the same colors as findings: amber warnings, red blocking. */
 const LEVEL_SELECTED_CLASS: Record<QaCheckLevelChoice, string> = {
-  off: "bg-muted text-foreground",
+  off: "border-foreground/40 bg-muted text-foreground",
   warning: "border-warning-border bg-warning-muted text-warning hover:bg-warning-muted-hover",
   error:
     "border-destructive-border bg-destructive-muted text-destructive hover:bg-destructive-muted-hover",
@@ -295,11 +296,14 @@ export function countQaSettingsChanges(input: {
 /** Checks, quality score and schedule in tabs, saved together so nothing applies half-way. */
 export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog({
   settings,
+  findingsByCheck,
   isSaving,
   isError,
   onSave,
 }: {
   settings: QaProjectSettings | undefined;
+  /** Findings of the scan on the page, so a noisy check stands out. */
+  findingsByCheck?: Record<string, number>;
   isSaving: boolean;
   isError: boolean;
   onSave: (json: ProjectQaSettingsUpdate) => void;
@@ -350,7 +354,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
         <Tabs
           value={store.settingsTab}
           onValueChange={(value) => store.setSettingsTab(value as QaSettingsTab)}
-          className="min-h-0 gap-4"
+          spacing="2u"
         >
           <TabsList variant="line">
             <TabsTrigger value="checks">{intl.formatMessage(d.tabChecks)}</TabsTrigger>
@@ -358,7 +362,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
             <TabsTrigger value="schedule">{intl.formatMessage(d.tabSchedule)}</TabsTrigger>
           </TabsList>
           <ScrollArea overscroll="contain" bleed="3u" maxHeight="screen">
-            <TabsContent value="checks" className="flex flex-col gap-5">
+            <TabsContent value="checks" spacing="2.5u">
               <Rows spacing="1.5u">
                 <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                   {summary.mustFix > 0 ? (
@@ -366,7 +370,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                       {intl.formatMessage(d.summaryMustFix, { count: summary.mustFix })}
                     </Badge>
                   ) : null}
-                  <Badge variant="destructive" className="bg-destructive-muted">
+                  <Badge variant="destructive">
                     {intl.formatMessage(d.summaryBlocking, { count: summary.blocking })}
                   </Badge>
                   <Badge variant="warning">
@@ -391,28 +395,19 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                 <List spacing="0.5u" size="xsmall" tone="subtle">
                   <ListItem>
                     <Row spacing="1u">
-                      <span
-                        aria-hidden
-                        className="mt-1.5 size-2 shrink-0 rounded-full bg-warning-solid"
-                      />
+                      <StatusDot tone="warning" align="text" />
                       {intl.formatMessage(d.legendWarning)}
                     </Row>
                   </ListItem>
                   <ListItem>
                     <Row spacing="1u">
-                      <span
-                        aria-hidden
-                        className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid/60"
-                      />
+                      <StatusDot tone="destructive" appearance="ring" align="text" />
                       {intl.formatMessage(d.legendBlocking)}
                     </Row>
                   </ListItem>
                   <ListItem>
                     <Row spacing="1u">
-                      <span
-                        aria-hidden
-                        className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid"
-                      />
+                      <StatusDot tone="destructive" align="text" />
                       {intl.formatMessage(d.legendMustFix)}
                     </Row>
                   </ListItem>
@@ -429,6 +424,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                         <QaCheckRow
                           key={check}
                           check={check}
+                          findings={findingsByCheck?.[check] ?? 0}
                           policy={policy}
                           scoring={scoring}
                           targetLocales={targetLocales}
@@ -441,10 +437,10 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                 ),
               )}
             </TabsContent>
-            <TabsContent value="score" className="flex flex-col gap-5">
+            <TabsContent value="score" spacing="2.5u">
               <QaScoreTab scoring={scoring} disabled={disabled} store={store} />
             </TabsContent>
-            <TabsContent value="schedule" className="flex flex-col gap-5">
+            <TabsContent value="schedule" spacing="2.5u">
               <Field orientation="horizontal">
                 <FieldContent>
                   <FieldLabel htmlFor="qa-daily">
@@ -509,8 +505,14 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
   );
 });
 
+/** Brings the check that a finding pointed at into view when the settings open. */
+function scrollToRow(row: HTMLElement | null) {
+  row?.scrollIntoView({ block: "center" });
+}
+
 const QaCheckRow = observer(function QaCheckRow({
   check,
+  findings,
   policy,
   scoring,
   targetLocales,
@@ -518,6 +520,7 @@ const QaCheckRow = observer(function QaCheckRow({
   store,
 }: {
   check: TranslationQaCheckType;
+  findings: number;
   policy: QaCheckPolicy;
   scoring: QaScoringPolicy;
   targetLocales: readonly string[];
@@ -540,8 +543,19 @@ const QaCheckRow = observer(function QaCheckRow({
   const penalty = scoring.penalties[check] ?? defaultPenalty;
   const helpKey = `check_${check}` as keyof typeof d;
 
+  const requested = store.settingsCheck === check;
+
   return (
-    <Box display="flex" flexDirection="column" spacing="1u" paddingY="1.5u">
+    <Box
+      ref={requested ? scrollToRow : undefined}
+      display="flex"
+      flexDirection="column"
+      spacing="1u"
+      paddingY="1.5u"
+      paddingX={requested ? "1.5u" : "0"}
+      background={requested ? "primary" : "transparent"}
+      borderRadius={requested ? "medium" : "none"}
+    >
       <Row
         spacing="1.5u"
         alignX="spaceBetween"
@@ -556,6 +570,11 @@ const QaCheckRow = observer(function QaCheckRow({
             </Text>
             {blocksSomewhere && !dismissible ? (
               <Badge variant="destructive">{intl.formatMessage(d.mustFixBadge)}</Badge>
+            ) : null}
+            {findings > 0 ? (
+              <Text tagName="span" size="xsmall" weight="medium" tone="content" numeric="tabular">
+                {intl.formatMessage(d.findingsInScan, { count: findings })}
+              </Text>
             ) : null}
           </Row>
           {d[helpKey] ? (
@@ -618,9 +637,8 @@ const QaCheckRow = observer(function QaCheckRow({
               }}
             >
               <SelectTrigger
-                size="sm"
+                size="compact"
                 aria-label={intl.formatMessage(d.countsAsLabel, { check: label })}
-                className="h-7 text-xs"
               >
                 <SelectValue>{penaltyOptionLabel(penalty, intl)}</SelectValue>
               </SelectTrigger>
@@ -694,10 +712,8 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
         {intl.formatMessage(d.languages, { count: overrideCount })}
       </PopoverTrigger>
       <PopoverContent align="start" width="xl">
-        <PopoverTitle className="text-sm">
-          {intl.formatMessage(d.languagesTitle, { check: label })}
-        </PopoverTitle>
-        <PopoverDescription className="text-xs">
+        <PopoverTitle>{intl.formatMessage(d.languagesTitle, { check: label })}</PopoverTitle>
+        <PopoverDescription>
           {intl.formatMessage(targetLocales.length > 0 ? d.languagesHelp : d.languagesEmpty)}
         </PopoverDescription>
         {targetLocales.length > 0 ? (
@@ -736,11 +752,7 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
                         );
                       }}
                     >
-                      <SelectTrigger
-                        size="sm"
-                        aria-label={name}
-                        className="h-7 w-44 shrink-0 text-xs"
-                      >
+                      <SelectTrigger size="compact" width="xs" aria-label={name}>
                         <SelectValue>{optionLabel(value)}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
@@ -778,35 +790,37 @@ const QaEstimationThreshold = observer(function QaEstimationThreshold({
   const intl = useIntl();
   const domainFloor = QA_DOMAIN_PROFILES[scoring.domain].minEstimationThreshold;
   return (
-    <Field orientation="horizontal" className="rounded-lg bg-muted-faint p-3">
-      <FieldContent>
-        <FieldLabel htmlFor="qa-estimation-threshold">
-          {intl.formatMessage(messages.estimationThreshold)}
-        </FieldLabel>
-        <FieldDescription>
-          {intl.formatMessage(messages.estimationThresholdHelp)}
-          {domainFloor > 0
-            ? ` ${intl.formatMessage(messages.estimationThresholdFloor, { domainFloor })}`
-            : null}
-        </FieldDescription>
-      </FieldContent>
-      <Input
-        id="qa-estimation-threshold"
-        type="number"
-        inputMode="numeric"
-        className="w-24"
-        min={QA_SCORE_THRESHOLD_MIN}
-        max={QA_SCORE_THRESHOLD_MAX}
-        step={1}
-        disabled={disabled}
-        value={scoring.estimationThreshold}
-        onChange={(event) => {
-          const value = Number(event.target.value);
-          if (!Number.isFinite(value)) return;
-          store.updateScoring(scoring, { estimationThreshold: clampScore(value) });
-        }}
-      />
-    </Field>
+    <Box background="faint" borderRadius="medium" padding="1.5u">
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldLabel htmlFor="qa-estimation-threshold">
+            {intl.formatMessage(messages.estimationThreshold)}
+          </FieldLabel>
+          <FieldDescription>
+            {intl.formatMessage(messages.estimationThresholdHelp)}
+            {domainFloor > 0
+              ? ` ${intl.formatMessage(messages.estimationThresholdFloor, { domainFloor })}`
+              : null}
+          </FieldDescription>
+        </FieldContent>
+        <Input
+          id="qa-estimation-threshold"
+          type="number"
+          inputMode="numeric"
+          width="3xs"
+          min={QA_SCORE_THRESHOLD_MIN}
+          max={QA_SCORE_THRESHOLD_MAX}
+          step={1}
+          disabled={disabled}
+          value={scoring.estimationThreshold}
+          onChange={(event) => {
+            const value = Number(event.target.value);
+            if (!Number.isFinite(value)) return;
+            store.updateScoring(scoring, { estimationThreshold: clampScore(value) });
+          }}
+        />
+      </Field>
+    </Box>
   );
 });
 
@@ -865,7 +879,7 @@ const QaScoreTab = observer(function QaScoreTab({
               id="qa-pass-threshold"
               type="number"
               inputMode="decimal"
-              className="w-24"
+              width="3xs"
               min={QA_SCORE_THRESHOLD_MIN}
               max={QA_SCORE_THRESHOLD_MAX}
               step={0.5}
@@ -907,7 +921,8 @@ const QaScoreTab = observer(function QaScoreTab({
                     })}
                     numeric="tabular"
                     size="compact"
-                    className="w-20 bg-background text-center font-semibold text-foreground"
+                    width="4xs"
+                    align="end"
                     min={0}
                     max={QA_SEVERITY_POINTS_MAX}
                     step={1}
@@ -1010,7 +1025,8 @@ const QaDimensionWeights = observer(function QaDimensionWeights({
                 aria-label={intl.formatMessage(d.dimensionWeightLabel, { dimension: label })}
                 numeric="tabular"
                 size="compact"
-                className="w-20 text-end"
+                width="4xs"
+                align="end"
                 min={0}
                 max={QA_DIMENSION_WEIGHT_MAX}
                 step={0.5}

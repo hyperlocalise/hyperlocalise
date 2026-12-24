@@ -15,11 +15,9 @@ import type { Locator, Page, Request as PlaywrightRequest, Route } from "playwri
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
-import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
 import { db, schema } from "@/lib/database/client";
-import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { ooxmlFixture, type OoxmlFixtureName } from "@/lib/translation/ooxml/ooxml.fixture";
 
 import { useE2eBrowser } from "../fixtures/browser";
@@ -38,6 +36,8 @@ import {
   applyLayoutPreset,
   htmlDocument,
   markdownDocument,
+  multilingualCell,
+  multilingualLabel,
   openUploadedDocument,
   readSegments,
   showView,
@@ -145,17 +145,6 @@ function inlineQa(row: Locator) {
 /** Visual files open with Compact rows, which leave out the QA box under a row: use Comfortable. */
 async function useComfortableRows(page: Page) {
   await chooseDisplayOption(page, contentEditorRowSizeMessages.rowSizeGroup, "comfortable");
-}
-
-/** The name of a cell of the All languages table, and of the box it opens. */
-function multilingualLabel(key: string, locale: string) {
-  const language = formatLocaleDisplayName({ formatMessage: (message) => uiText(message) }, locale);
-  return uiText(multilingualMessages.open, { key, language });
-}
-
-/** A closed cell of the All languages table: one string in one language. */
-function multilingualCell(page: Page, key: string, locale: string) {
-  return page.getByRole("button", { name: multilingualLabel(key, locale), exact: true });
 }
 
 /** Approved translations of a file in one language, as the Files page downloads them. */

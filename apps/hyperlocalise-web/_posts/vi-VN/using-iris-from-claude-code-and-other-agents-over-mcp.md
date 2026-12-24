@@ -94,7 +94,7 @@ What screen do I have open in Hyperlocalise? Don't change anything.
 
 Nội dung này nên mô tả những gì đang hiển thị trên màn hình trong ứng dụng. Nếu thiếu công cụ, hãy đảm bảo Iris đang chạy. Máy chủ chỉ hoạt động khi ứng dụng đang mở.
 
-> **Máy chủ MCP của Iris khác với máy chủ MCP [Hyperlocalise được lưu trữ](/use-cases/localisation-for-ai-coding-agents).** Máy chủ được lưu trữ tại `hyperlocalise.com/mcp` cung cấp cho các tác tử quyền truy cập vào dự án, tệp nguồn và khóa dịch của bạn từ bất kỳ đâu. Máy chủ cục bộ của Iris bổ sung các nội dung sáng tạo (hình ảnh, video và giọng nói) trên máy Mac của bạn. Nhiều nhóm kết nối cả hai.
+> **Máy chủ MCP của Iris khác với [máy chủ MCP Hyperlocalise được lưu trữ](/use-cases/localisation-for-ai-coding-agents).** Máy chủ được lưu trữ tại `www.hyperlocalise.com/mcp` cung cấp cho các tác nhân quyền truy cập vào dự án, tệp nguồn và khóa dịch của bạn từ bất cứ đâu. Máy chủ cục bộ của Iris bổ sung các nội dung sáng tạo (hình ảnh, video và giọng nói) trên máy Mac của bạn. Nhiều nhóm kết nối cả hai máy chủ.
 
 ## Giao cho tác nhân một nhiệm vụ mà nó có thể hoàn thành.
 

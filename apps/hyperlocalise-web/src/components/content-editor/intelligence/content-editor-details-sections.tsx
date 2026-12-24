@@ -122,7 +122,7 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
     // The workspace tab already names the section and shows its count on the tab or rail
     // icon, so only its actions remain.
     return (
-      <section aria-label={title}>
+      <Box tagName="section" aria-label={title}>
         {action ? (
           <Box display="flex" alignY="center" alignX="end" spacing="1u" paddingBottom="1u">
             {action}
@@ -134,7 +134,7 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
         >
           {children}
         </ContentEditorSectionErrorBoundary>
-      </section>
+      </Box>
     );
   }
 
@@ -296,9 +296,16 @@ export function ContentEditorDetailsJumpChips({
         >
           {chip.label}
           {chip.count !== undefined ? (
-            <span className="rounded-sm bg-muted px-1 tabular-nums text-foreground">
+            <Box
+              tagName="span"
+              borderRadius="standard"
+              background="muted"
+              paddingX="0.5u"
+              textTone="content"
+              textNumeric="tabular"
+            >
               {chip.count}
-            </span>
+            </Box>
           ) : null}
         </Button>
       ))}

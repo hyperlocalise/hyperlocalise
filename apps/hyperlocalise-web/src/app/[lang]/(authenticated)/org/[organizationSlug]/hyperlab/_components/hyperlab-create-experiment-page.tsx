@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -24,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -203,16 +205,16 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
         backHref={`/org/${organizationSlug}/hyperlab/experiments`}
       >
         <Rows spacing="3u">
-          <nav aria-label={intl.formatMessage(messages.stepsLabel)}>
-            <ol className="flex flex-wrap gap-1">
+          <Box tagName="nav" aria-label={intl.formatMessage(messages.stepsLabel)}>
+            <List ordered direction="row" spacing="0.5u">
               {CREATE_EXPERIMENT_STEPS.map((step, index) => (
-                <li key={step}>
+                <Box tagName="li" key={step}>
                   <button
                     type="button"
                     aria-current={step === store.step ? "step" : undefined}
                     onClick={() => store.goTo(step)}
                     className={cn(
-                      "inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                      "inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50",
                       step === store.step
                         ? "bg-primary-muted text-primary"
                         : "text-muted-foreground hover:text-foreground",
@@ -223,10 +225,10 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
                     </Text>
                     <FormattedMessage {...STEP_MESSAGES[step]} />
                   </button>
-                </li>
+                </Box>
               ))}
-            </ol>
-          </nav>
+            </List>
+          </Box>
 
           {loadError ? (
             <HyperlabLoadError
@@ -266,7 +268,7 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
                 <FormattedMessage {...messages.back} />
               </Button>
             ) : (
-              <span />
+              <Text tagName="span" size="inherit" />
             )}
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <Button
@@ -327,7 +329,7 @@ const ContentStep = observer(function ContentStep({
           </FieldLabel>
           <Input
             id="hyperlab-new-experiment-name"
-            className="max-w-md"
+            width="xl"
             value={store.name}
             maxLength={255}
             onChange={(event) => store.setName(event.target.value)}
@@ -349,7 +351,7 @@ const ContentStep = observer(function ContentStep({
               }
             }}
           >
-            <SelectTrigger id="hyperlab-new-experiment-kind" width="full" className="max-w-md">
+            <SelectTrigger id="hyperlab-new-experiment-kind" width="xl">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -488,7 +490,7 @@ const VariantDraftCard = observer(function VariantDraftCard({
             </FieldLabel>
             <Input
               id={`${variant.id}-key`}
-              className="max-w-sm"
+              width="xl"
               value={variant.key}
               onChange={(event) => store.patchVariant(variant.id, { key: event.target.value })}
               aria-invalid={problem !== null}
@@ -577,7 +579,7 @@ const FlagDraftRow = observer(function FlagDraftRow({
 
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-lg p-3 ring-1 ring-border">
-      <Field className="w-60">
+      <Field width="md">
         <FieldLabel htmlFor={`${flag.id}-key`}>
           <FormattedMessage
             {...(flag.isNew ? sharedMessages.flagKeyLabel : sharedMessages.pickFlagLabel)}
@@ -613,7 +615,7 @@ const FlagDraftRow = observer(function FlagDraftRow({
         )}
         <Problem code={keyProblem} />
       </Field>
-      <Field className="w-48">
+      <Field width="sm">
         <FieldLabel htmlFor={`${flag.id}-value`}>
           <FormattedMessage {...messages.flagValueLabel} />
         </FieldLabel>
@@ -752,40 +754,31 @@ const ReviewStep = observer(function ReviewStep({
         </CardHeader>
         <CardContent>
           <Rows spacing="2u">
-            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.summaryAudience} />
-              </dt>
-              <dd>
+            <DescriptionList>
+              <DescriptionItem label={<FormattedMessage {...messages.summaryAudience} />}>
                 {hasOwnAudiences ? (
                   <FormattedMessage {...messages.summaryPerVersion} />
                 ) : (
                   audienceName(store.audienceId)
                 )}
-              </dd>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.summaryTraffic} />
-              </dt>
-              <dd>
+              </DescriptionItem>
+              <DescriptionItem label={<FormattedMessage {...messages.summaryTraffic} />}>
                 <FormattedMessage
                   {...messages.percent}
                   values={{ value: rolloutToPercent(store.rolloutPercentage) }}
                 />
-              </dd>
-              <dt className="text-muted-foreground">
-                <FormattedMessage {...messages.summarySchedule} />
-              </dt>
-              <dd>
+              </DescriptionItem>
+              <DescriptionItem label={<FormattedMessage {...messages.summarySchedule} />}>
                 {startWall.iso && endWall.iso
                   ? formatScheduleRange(startWall.iso, endWall.iso, schedule.timezone, intl.locale)
                   : null}
-              </dd>
-            </dl>
+              </DescriptionItem>
+            </DescriptionList>
             <HyperlabAllocationBar
               rolloutPercentage={store.rolloutPercentage}
               variants={store.activeVariants}
             />
-            <ul className="flex flex-col divide-y divide-border">
+            <List variant="divided">
               {store.activeVariants.map((variant) => {
                 const pack = distributions.find((item) => item.id === variant.distributionId);
                 return (
@@ -824,7 +817,7 @@ const ReviewStep = observer(function ReviewStep({
                   </Box>
                 );
               })}
-            </ul>
+            </List>
           </Rows>
         </CardContent>
       </Card>

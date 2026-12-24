@@ -12,6 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import { CheckIcon, CopyIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
@@ -217,7 +223,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
           }
         />
 
-        <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
+        <Box tagName="section" aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
           {endpointsQuery.isPending ? (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.loading} />
@@ -368,7 +374,7 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
               ))}
             </List>
           )}
-        </section>
+        </Box>
       </Rows>
 
       <CreateEndpointDialog
@@ -491,7 +497,14 @@ function EndpointDeliveries({
       <List spacing="0.5u" size="xsmall">
         {deliveries.map((delivery) => (
           <ListItem key={delivery.id}>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Row
+              spacing="1.5u"
+              spacingY="0.5u"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+            >
               <Text tagName="span" font="mono" size="inherit">
                 {delivery.eventType}
               </Text>
@@ -541,7 +554,7 @@ function EndpointDeliveries({
                   />
                 </Text>
               )}
-            </div>
+            </Row>
           </ListItem>
         ))}
       </List>
@@ -620,7 +633,7 @@ function CreateEndpointDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="grid gap-4">
-          <Field className="gap-2">
+          <Field density="compact">
             <FieldLabel htmlFor="webhook-url">
               <FormattedMessage {...messages.urlLabel} />
             </FieldLabel>
@@ -632,7 +645,7 @@ function CreateEndpointDialog({
               placeholder="https://example.com/hyperlocalise/webhooks"
             />
           </Field>
-          <Field className="gap-2">
+          <Field density="compact">
             <FieldLabel htmlFor="webhook-description">
               <FormattedMessage {...messages.descriptionLabel} />
             </FieldLabel>
@@ -642,7 +655,7 @@ function CreateEndpointDialog({
               onChange={(event) => setDescription(event.target.value)}
             />
           </Field>
-          <Field className="gap-2">
+          <Field density="compact">
             <FieldLabel htmlFor="webhook-project">
               <FormattedMessage {...messages.projectLabel} />
             </FieldLabel>
@@ -798,19 +811,20 @@ function SecretDialog({
           </Text>
         ) : null}
         {secret ? (
-          <Box position="relative">
-            <Input readOnly value={secret} font="mono" className="pe-24" />
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="absolute top-1/2 end-2 -translate-y-1/2"
-              onClick={() => handleCopy(secret)}
-            >
-              {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
-              <FormattedMessage {...(copied ? messages.copied : messages.copy)} />
-            </Button>
-          </Box>
+          <InputGroup>
+            <InputGroupInput
+              readOnly
+              aria-label={intl.formatMessage(messages.secretDialogTitle)}
+              value={secret}
+              font="mono"
+            />
+            <InputGroupAddon align="inline-end">
+              <InputGroupButton size="compact" onClick={() => handleCopy(secret)}>
+                {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
+                <FormattedMessage {...(copied ? messages.copied : messages.copy)} />
+              </InputGroupButton>
+            </InputGroupAddon>
+          </InputGroup>
         ) : null}
         <DialogFooter>
           <Button type="button" onClick={onClose}>

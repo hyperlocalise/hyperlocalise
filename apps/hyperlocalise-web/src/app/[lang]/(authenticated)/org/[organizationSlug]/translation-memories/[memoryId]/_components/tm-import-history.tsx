@@ -155,7 +155,12 @@ export function TmImportHistory({
         </DialogHeader>
 
         {loading || attemptsQuery.isPending ? (
-          <Box display="grid" spacing="1.5u" aria-label={intl.formatMessage(messages.loading)}>
+          <Box
+            role="status"
+            display="grid"
+            spacing="1.5u"
+            aria-label={intl.formatMessage(messages.loading)}
+          >
             {Array.from({ length: 3 }, (_, index) => (
               <Skeleton key={index} height={24} width="full" />
             ))}
@@ -192,9 +197,16 @@ export function TmImportHistory({
                 const filename = memoryInterchangeHistoryFilename(attempt);
                 const summary = memoryInterchangeHistorySummary(attempt);
                 return (
-                  <div
+                  <Box
                     key={attempt.id}
-                    className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
+                    display="flex"
+                    spacing="1.5u"
+                    alignY="center"
+                    alignX="spaceBetween"
+                    collapseBelow="small"
+                    border="standard"
+                    borderRadius="panel"
+                    padding="2u"
                   >
                     <Rows spacing="0.5u" minWidth="0">
                       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
@@ -249,7 +261,7 @@ export function TmImportHistory({
                     >
                       <FormattedMessage {...messages.viewReport} />
                     </Button>
-                  </div>
+                  </Box>
                 );
               })}
               {attemptsQuery.hasNextPage ? (

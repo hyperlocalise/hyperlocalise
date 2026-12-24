@@ -23,6 +23,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
+import { List, ListItem } from "@/components/ui/list";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import {
@@ -114,8 +115,8 @@ function RunSummary({ run }: { run: LocalisationDeepAuditRunListItem }) {
   const format = (value: number | null | undefined) =>
     value == null ? "–" : intl.formatNumber(value);
   return (
-    <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-      <CardContent className="grid gap-4 p-4">
+    <Card size="sm">
+      <CardContent spacing="2u">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
           <Metric label={messages.scoreLabel} value={format(run.score)} />
           {DIMENSIONS.map((dimension) => (
@@ -154,57 +155,65 @@ function RunHistory({
   onSelect: (id: string) => void;
 }) {
   return (
-    <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-      <CardContent className="grid gap-2 p-4">
+    <Card size="sm">
+      <CardContent spacing="1u">
         <TypographyH2 className="text-base">
           <FormattedMessage {...messages.runsTitle} />
         </TypographyH2>
-        <ul>
+        <List variant="divided" density="compact">
           {runs.map((run) => (
-            <li
-              key={run.id}
-              className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2 last:border-b-0"
-            >
+            <ListItem key={run.id}>
               <Row
                 spacing="1.5u"
+                alignX="spaceBetween"
                 alignY="center"
                 wrap="wrap"
                 constrainChildren={false}
-                textSize="small"
-                width="auto"
               >
-                <Text tagName="span" numeric="tabular" size="inherit">
-                  <FormattedDate value={run.createdAt} dateStyle="medium" timeStyle="short" />
-                </Text>
-                <StatusBadge status={run.status} />
-                {run.score != null ? (
-                  <Text tagName="span" tone="subtle" size="inherit">
-                    <FormattedMessage {...messages.runScore} values={{ score: run.score }} />
+                <Row
+                  spacing="1.5u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  textSize="small"
+                  width="auto"
+                >
+                  <Text tagName="span" numeric="tabular" size="inherit">
+                    <FormattedDate value={run.createdAt} dateStyle="medium" timeStyle="short" />
                   </Text>
-                ) : null}
-                <Text tagName="span" tone="subtle" size="inherit">
-                  <FormattedMessage {...messages.runPages} values={{ count: run.pagesRendered }} />
-                </Text>
-                {run.diff ? (
+                  <StatusBadge status={run.status} />
+                  {run.score != null ? (
+                    <Text tagName="span" tone="subtle" size="inherit">
+                      <FormattedMessage {...messages.runScore} values={{ score: run.score }} />
+                    </Text>
+                  ) : null}
                   <Text tagName="span" tone="subtle" size="inherit">
-                    <FormattedMessage {...messages.diffSummary} values={run.diff} />
+                    <FormattedMessage
+                      {...messages.runPages}
+                      values={{ count: run.pagesRendered }}
+                    />
                   </Text>
+                  {run.diff ? (
+                    <Text tagName="span" tone="subtle" size="inherit">
+                      <FormattedMessage {...messages.diffSummary} values={run.diff} />
+                    </Text>
+                  ) : null}
+                </Row>
+                {run.status === "succeeded" ? (
+                  run.id === selectedId ? (
+                    <TypographyP size="small" tone="subtle">
+                      <FormattedMessage {...messages.viewingRun} />
+                    </TypographyP>
+                  ) : (
+                    <Button size="sm" variant="ghost" onClick={() => onSelect(run.id)}>
+                      <FormattedMessage {...messages.viewRun} />
+                    </Button>
+                  )
                 ) : null}
               </Row>
-              {run.status === "succeeded" ? (
-                run.id === selectedId ? (
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.viewingRun} />
-                  </TypographyP>
-                ) : (
-                  <Button size="sm" variant="ghost" onClick={() => onSelect(run.id)}>
-                    <FormattedMessage {...messages.viewRun} />
-                  </Button>
-                )
-              ) : null}
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       </CardContent>
     </Card>
   );
@@ -291,8 +300,8 @@ export function DomainAuditView({
       </Row>
 
       {inFlight ? (
-        <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-          <CardContent className="grid gap-3 p-4">
+        <Card size="sm">
+          <CardContent spacing="1.5u">
             <Row
               spacing="1.5u"
               alignX="spaceBetween"
@@ -319,8 +328,8 @@ export function DomainAuditView({
       ) : null}
 
       {latest?.status === "failed" || latest?.status === "cancelled" ? (
-        <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
-          <CardContent className="grid gap-1 p-4">
+        <Card size="sm">
+          <CardContent spacing="0.5u">
             <TypographyP size="small" weight="medium">
               <FormattedMessage {...messages.failedTitle} />
             </TypographyP>

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -29,11 +29,12 @@ const oxlintBin = join(
 );
 const pluginPath = fileURLToPath(new URL("../index.ts", import.meta.url));
 
-/** The reports of `hyperlocalise/<rule>` for `source`, one per line. */
-export function lint(rule: string, source: string, options?: object) {
+/** The reports of `hyperlocalise/<rule>` for `source` in a file at `path`, one per line. */
+export function lint(rule: string, source: string, options?: object, path = "example.tsx") {
   const dir = mkdtempSync(join(tmpdir(), "hl-oxlint-"));
   try {
-    const file = join(dir, "example.tsx");
+    const file = join(dir, path);
+    mkdirSync(dirname(file), { recursive: true });
     const config = join(dir, ".oxlintrc.json");
     writeFileSync(file, source);
     writeFileSync(

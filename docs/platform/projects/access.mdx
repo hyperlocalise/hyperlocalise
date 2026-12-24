@@ -21,7 +21,7 @@ Organization-wide roles can have broader access than team-scoped members. Use th
 
 Every native or connected project has one **owning team**. Everyone on that team works with their normal workspace role, on **All languages** by default.
 
-To limit the owning team to some languages, select **Change** next to the team on **People** in [project settings](/platform/projects/settings) and tick the languages. Team members then read, translate and review only those languages, plus any languages shared with them separately. They can still change the project's files, jobs and settings if their workspace role allows it. Leave every language unticked to cover all languages, including ones added later.
+To limit the owning team to some languages, select **Change** next to the team on **People** in [project settings](/platform/projects/settings) and tick the languages. Team members then read, translate and review only those languages, plus any languages shared with them separately. The limit also covers the [project's translation memories and glossaries](#languages-in-memories-and-glossaries). They can still change the project's files, jobs and settings if their workspace role allows it. Leave every language unticked to cover all languages, including ones added later.
 
 **People** also lists anyone else the project is **shared with**. Select **Share project** to grant access to another team or a single person:
 
@@ -34,9 +34,21 @@ To limit the owning team to some languages, select **Change** next to the team o
 
 A grant never raises someone's workspace role. A localization manager with a **viewer** grant can still approve elsewhere, but only read this project through the grant. Pick **All languages** or a subset of the project's target locales (up to 200). Vendor teams and people in vendor teams cannot receive a grant.
 
+A **manager** grant on **All languages** lets someone whose workspace role manages projects, such as a developer, change the project's files, jobs, settings and [version branches](/platform/projects/branches). A manager grant on only some languages does not, because those changes affect every language. Moving the project to another team or deleting it stays with the owning team, admins and localization managers.
+
+A grant works the same way for a person's [connected AI agents](/platform/mcp): their tools find the shared project and follow the grant's role and languages.
+
+A grant opens the project's translation memories and glossaries too, in [the grant's languages](#languages-in-memories-and-glossaries).
+
 A grant also opens the project's queries. Every grant role can read, comment on and watch them. To change a query, a person needs a translator, reviewer or manager grant for the query's language, or for any language when the query has none, and a workspace role that can edit queries.
 
 Admins and localization managers can change grants and the owning team's languages on any project. A **manager** of the owning team can change them only on that team's projects. These changes appear in **Settings** → **Activity logs** as `project_access_granted`, `project_access_updated`, or `project_access_revoked`.
+
+### Languages in memories and glossaries
+
+A person who reaches a translation memory or glossary only through a grant on some languages, or through an owning team limited to some languages, sees entries and terms in the source language and those languages. This applies to lists, search, exports and history. Glossary import files and backups hold every language, so they stay closed.
+
+Every way in adds up. The person still sees every language of a memory or glossary that is open to the whole workspace, that belongs to one of their teams, or that is attached to another project they can read in every language.
 
 ## See who has access
 

@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -99,7 +100,7 @@ export function EditTimeDialog({
           <DialogDescription>{intl.formatMessage(messages.editTimeDescription)}</DialogDescription>
         </DialogHeader>
         <Box display="grid" spacing="2u">
-          <div className="grid gap-4 sm:grid-cols-3">
+          <Grid columns={{ small: 3, base: 1 }} spacing="2u">
             <Field>
               <FieldLabel htmlFor={ids.date}>{intl.formatMessage(timeMessages.date)}</FieldLabel>
               <DateInput
@@ -137,7 +138,7 @@ export function EditTimeDialog({
                 onChange={(event) => setMinutes(event.target.value)}
               />
             </Field>
-          </div>
+          </Grid>
           <Field>
             <FieldLabel htmlFor={ids.note}>{intl.formatMessage(timeMessages.note)}</FieldLabel>
             <Textarea

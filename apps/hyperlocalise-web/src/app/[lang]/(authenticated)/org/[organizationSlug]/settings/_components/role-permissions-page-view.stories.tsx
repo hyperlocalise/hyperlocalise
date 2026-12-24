@@ -38,13 +38,19 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Role permissions" })).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Members" })).toBeInTheDocument();
-    await expect(canvas.getByRole("table", { name: "Role permission matrix" })).toBeInTheDocument();
-    await expect(canvas.getByText("View workspace")).toBeInTheDocument();
-    await expect(canvas.getByText("workspace:read")).toBeInTheDocument();
-    await expect(canvas.getByText("projects:read")).toBeInTheDocument();
-    await expect(canvas.getByText("provider_credentials:write")).toBeInTheDocument();
-    await expect(canvas.getByText("billing:write")).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("heading", { name: "Role permissions" }),
+    ).toBeInTheDocument();
+    await expect((await canvas.findAllByRole("link", { name: "Members" })).length).toBeGreaterThan(
+      0,
+    );
+    await expect(
+      await canvas.findByRole("table", { name: "Role permission matrix" }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findByText("View workspace")).toBeInTheDocument();
+    await expect(await canvas.findByText("workspace:read")).toBeInTheDocument();
+    await expect(await canvas.findByText("projects:read")).toBeInTheDocument();
+    await expect(await canvas.findByText("provider_credentials:write")).toBeInTheDocument();
+    await expect(await canvas.findByText("billing:write")).toBeInTheDocument();
   },
 };

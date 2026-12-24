@@ -249,7 +249,7 @@ describe("ContentEditorEditorIssuesSection", () => {
     expect(listRequestQueries()).toHaveLength(2);
     expect(listRequestQueries()[1]!.offset).toBe(100);
 
-    const openHeader = await screen.findByRole("button", { name: /collapse.*open/i });
+    const openHeader = await screen.findByRole("button", { name: /^Open/, expanded: true });
     expect(openHeader).toHaveTextContent("120");
   });
 
@@ -269,7 +269,7 @@ describe("ContentEditorEditorIssuesSection", () => {
   it("shows status counts from the segment rows rather than a project-wide summary", async () => {
     renderSection();
 
-    const openHeader = await screen.findByRole("button", { name: /collapse.*open/i });
+    const openHeader = await screen.findByRole("button", { name: /^Open/, expanded: true });
     expect(openHeader).toHaveTextContent("1");
     expect(screen.queryByRole("button", { name: /resolved/i })).toBeNull();
   });

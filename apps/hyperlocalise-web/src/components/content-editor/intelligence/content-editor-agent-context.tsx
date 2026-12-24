@@ -13,26 +13,30 @@
  * Version 2.0 or later.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CodeIcon, FileIcon, MapPinIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import {
+  BrowserIcon,
+  type Icon,
+  InfoIcon,
+  TranslateIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
 import { AgentProgress } from "@/components/ui/agent-progress";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { OPERATION_PROGRESS_SLOW_MS } from "@/components/ui/operation-progress";
-import {
-  StatusPanelGroup,
-  StatusPanelProperties,
-  StatusPanelProperty,
-  StatusPanelRow,
-} from "@/components/ui/status-panel";
+import { StatusPanelGroup, StatusPanelRow } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { contentEditorAgentContextMessages as messages } from "./content-editor-agent-context.messages";
 import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
+import type { AgentContextAnswer } from "./split-agent-context";
 
 type AgentContextIntelligence = Pick<
   ContentEditorSegmentIntelligence,
@@ -53,66 +57,80 @@ function SlowSearchHint() {
   ) : null;
 }
 
-/** What the agent wrote about the string, and where in the code it found it. */
-function AgentAnswer({ intelligence }: { intelligence: AgentContextIntelligence }) {
+/** An answer that has no advice to put first, as the agent wrote it. */
+function WholeAnswer({
+  agentContext,
+  intent,
+}: Pick<AgentContextIntelligence, "agentContext" | "intent">) {
   const intl = useIntl();
-  const { agentContext, intent, locationBreadcrumb, componentName, filePath } = intelligence;
-  const places = [
-    { icon: MapPinIcon, label: messages.location, value: locationBreadcrumb },
-    { icon: CodeIcon, label: messages.component, value: componentName },
-    { icon: FileIcon, label: messages.file, value: filePath },
-  ].filter(({ value }) => Boolean(value));
-
-  return (
+  return agentContext?.trim() ? (
     <>
-      {agentContext?.trim() ? (
-        <ContentEditorExpandableContent>
-          <Rows spacing="1u">
-            <MarkdownContent
-              value={agentContext}
-              contentClassName="min-h-[1.25rem] px-0 py-0 text-sm leading-relaxed text-foreground"
-              ariaLabel={intl.formatMessage(
-                contentEditorIntelligencePanelMessages.agentContextAria,
-              )}
-            />
-            {intent ? (
-              <MarkdownContent
-                value={intent}
-                contentClassName="min-h-[1rem] px-0 py-0 text-xs leading-relaxed text-muted-foreground"
-                ariaLabel={intl.formatMessage(
-                  contentEditorIntelligencePanelMessages.translationIntentAria,
-                )}
-              />
-            ) : null}
-          </Rows>
-        </ContentEditorExpandableContent>
-      ) : null}
-      {places.length > 0 ? (
-        <StatusPanelProperties labelWidth="narrow">
-          {places.map(({ icon, label, value }) => (
-            <StatusPanelProperty key={label.id} icon={icon} label={<FormattedMessage {...label} />}>
-              <Text tagName="span" size="inherit" title={value}>
-                {value}
-              </Text>
-            </StatusPanelProperty>
-          ))}
-        </StatusPanelProperties>
-      ) : null}
+      <ContentEditorExpandableContent>
+        <MarkdownContent
+          value={agentContext}
+          contentClassName="wrap-anywhere px-0 py-0 text-sm leading-relaxed text-foreground"
+          ariaLabel={intl.formatMessage(contentEditorIntelligencePanelMessages.agentContextAria)}
+        />
+      </ContentEditorExpandableContent>
+      <TranslationIntent intent={intent} />
     </>
-  );
+  ) : null;
+}
+
+function TranslationIntent({ intent }: Pick<AgentContextIntelligence, "intent">) {
+  const intl = useIntl();
+  return intent ? (
+    <MarkdownContent
+      value={intent}
+      contentClassName="px-0 py-0 text-sm leading-relaxed text-muted-foreground"
+      ariaLabel={intl.formatMessage(contentEditorIntelligencePanelMessages.translationIntentAria)}
+    />
+  ) : null;
+}
+
+/** One part of the answer, in full: a translator should not have to open anything to read it. */
+function AnswerPart({
+  icon: PartIcon,
+  label,
+  value,
+}: {
+  icon: Icon;
+  label: MessageDescriptor;
+  value?: string;
+}) {
+  return value ? (
+    <Box tagName="li" paddingBottom="1u">
+      <Row spacing="1u" alignY="start">
+        <PartIcon aria-hidden className="mt-0.75 size-3.5 shrink-0 text-subtle-foreground" />
+        <Box minWidth="0" flexSize="grow">
+          <Text size="small" weight="medium">
+            <FormattedMessage {...label} />
+          </Text>
+          <MarkdownContent
+            value={value}
+            contentClassName="wrap-anywhere px-0 py-0 text-sm leading-relaxed text-foreground"
+          />
+        </Box>
+      </Row>
+    </Box>
+  ) : null;
 }
 
 /**
  * Where an agent stands on finding how the string is used in the connected repository, and what
- * it found. An answer stays readable while a new search runs or after one fails.
+ * it found, all in full with the advice first. An answer stays readable while a
+ * new search runs or after one fails.
  */
 export function ContentEditorAgentContext({
   intelligence,
   isLookingUp = false,
   error,
   action,
+  answer = null,
 }: {
   intelligence: AgentContextIntelligence;
+  /** The answer in parts, from `splitAgentContext`. Null shows it whole. */
+  answer?: AgentContextAnswer | null;
   isLookingUp?: boolean;
   /** Why the last search failed. */
   error?: string;
@@ -123,6 +141,8 @@ export function ContentEditorAgentContext({
   const rootRef = useRef<HTMLDivElement>(null);
   // The button leaves while the search runs. If it had focus, focus waits here instead of being lost.
   const wasLookingUpRef = useRef(isLookingUp);
+  // The rows move when the first answer arrives, so the news comes from a place that stays.
+  const [announcement, setAnnouncement] = useState<MessageDescriptor | null>(null);
   useEffect(() => {
     const root = rootRef.current;
     const started = isLookingUp && !wasLookingUpRef.current;
@@ -139,66 +159,95 @@ export function ContentEditorAgentContext({
     intelligence.filePath,
   );
 
+  const status = isLookingUp
+    ? messages.searching
+    : error !== undefined
+      ? messages.failed
+      : hasAnswer
+        ? messages.searched
+        : intelligence.agentContext === undefined
+          ? messages.notSearched
+          : messages.nothingFound;
+  const [lastStatus, setLastStatus] = useState(status);
+  if (status !== lastStatus) {
+    setLastStatus(status);
+    setAnnouncement(status);
+  }
+
   let row: ReactNode;
   if (isLookingUp) {
     row = (
       <StatusPanelRow
         status="working"
-        label={<FormattedMessage {...messages.searching} />}
+        label={<FormattedMessage {...status} />}
         detail={<AgentProgress value={null} aria-label={intl.formatMessage(messages.searching)} />}
       />
     );
   } else if (error !== undefined) {
     row = (
-      <StatusPanelRow
-        status="failed"
-        label={<FormattedMessage {...messages.failed} />}
-        detail={action}
-      />
+      <Box tagName="li" background="critical" borderRadius="medium" padding="1u">
+        <Row spacing="1u" alignY="start">
+          <WarningCircleIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-destructive" />
+          <Rows spacing="0.25u">
+            <Text size="small" weight="medium" tone="critical">
+              <FormattedMessage {...status} />
+            </Text>
+            <Text size="small" lineHeight="relaxed" tone="content" breakBehavior="anywhere">
+              {error}
+            </Text>
+          </Rows>
+          {action}
+        </Row>
+      </Box>
     );
   } else if (hasAnswer) {
     row = (
-      <StatusPanelRow
-        status="finished"
-        label={<FormattedMessage {...messages.searched} />}
-        detail={action}
-      />
+      <StatusPanelRow status="finished" label={<FormattedMessage {...status} />} detail={action} />
     );
   } else if (intelligence.agentContext === undefined) {
     row = (
-      <StatusPanelRow
-        status="waiting"
-        label={<FormattedMessage {...messages.notSearched} />}
-        detail={action}
-      />
+      <StatusPanelRow status="waiting" label={<FormattedMessage {...status} />} detail={action} />
     );
   } else {
     row = (
-      <StatusPanelRow
-        status="stopped"
-        label={<FormattedMessage {...messages.nothingFound} />}
-        detail={action}
-      />
+      <StatusPanelRow status="stopped" label={<FormattedMessage {...status} />} detail={action} />
     );
   }
 
+  const news = (
+    <VisuallyHidden role="status">
+      {announcement ? <FormattedMessage {...announcement} /> : null}
+    </VisuallyHidden>
+  );
+  const reason = isLookingUp ? <SlowSearchHint /> : null;
+
   return (
     <Rows ref={rootRef} tabIndex={-1} spacing="1u">
-      <Box aria-live="polite">
-        <StatusPanelGroup
-          title={intl.formatMessage(contentEditorIntelligencePanelMessages.agentContextTitle)}
-          titleTagName="h4"
-        >
-          {row}
-        </StatusPanelGroup>
-      </Box>
-      {isLookingUp ? <SlowSearchHint /> : null}
-      {!isLookingUp && error ? (
-        <Text size="small" lineHeight="relaxed" tone="subtle">
-          {error}
-        </Text>
-      ) : null}
-      {hasAnswer ? <AgentAnswer intelligence={intelligence} /> : null}
+      <StatusPanelGroup
+        title={intl.formatMessage(contentEditorIntelligencePanelMessages.agentContextTitle)}
+        titleTagName="h4"
+        titleStrong
+      >
+        {answer ? (
+          <>
+            <AnswerPart
+              icon={TranslateIcon}
+              label={messages.guidanceTitle}
+              value={answer.guidance}
+            />
+            <AnswerPart icon={InfoIcon} label={messages.whatItIs} value={answer.what} />
+            <AnswerPart icon={BrowserIcon} label={messages.whereItShows} value={answer.where} />
+          </>
+        ) : null}
+        {row}
+      </StatusPanelGroup>
+      {reason}
+      {answer ? (
+        <TranslationIntent intent={intelligence.intent} />
+      ) : (
+        <WholeAnswer agentContext={intelligence.agentContext} intent={intelligence.intent} />
+      )}
+      {news}
     </Rows>
   );
 }

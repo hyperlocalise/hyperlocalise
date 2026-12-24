@@ -64,14 +64,11 @@ export function ContentEditorSideBySideTmSuggestion({
           <DatabaseIcon className="mt-0.5 size-3.5 text-success" aria-hidden />
         </Column>
         <Column width="content">
-          <ContentEditorTmMatchPercent
-            matchPercent={match.matchPercent}
-            className="px-1.5 text-2xs"
-          />
+          <ContentEditorTmMatchPercent matchPercent={match.matchPercent} size="xs" />
         </Column>
         {match.needsReview ? (
           <Column width="content">
-            <ContentEditorTmNeedsReviewBadge className="h-4 px-1.5 text-2xs" />
+            <ContentEditorTmNeedsReviewBadge size="sm" />
           </Column>
         ) : null}
         <Column width="fluid">

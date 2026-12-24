@@ -98,6 +98,9 @@ const issueSubscriptionHandlers = [
 ];
 
 export const issueSheetMswHandlers = [
+  http.get(`${issueSheetBasePath}/:issueId/relationships`, () =>
+    HttpResponse.json({ relationships: [] }),
+  ),
   http.get("/api/orgs/:organizationSlug/projects/:projectId", () =>
     HttpResponse.json({ project: issueSheetProjectFixture }),
   ),

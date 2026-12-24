@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { JobModelField } from "@/components/model-picker/model-picker";
+import { JobModelField } from "@/components/model-picker/job-model-field";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -53,6 +53,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import {
@@ -138,7 +139,7 @@ function TargetLocalesField({
   const allSelected = locales.length > 0 && selectedLocales.length === locales.length;
 
   return (
-    <Field className="gap-1.5">
+    <Field density="compact">
       <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
         <FieldLabel htmlFor={fieldId}>
           <FormattedMessage {...messages.targetLocalesLabel} />
@@ -167,17 +168,23 @@ function TargetLocalesField({
         <ComboboxChips className="max-h-28 w-full overflow-y-auto">
           <ComboboxValue>
             {selectedOptions.map((option) => (
-              <ComboboxChip
-                key={option.id}
-                value={option}
-                title={option.searchValue}
-                removeLabel={intl.formatMessage(messages.removeLocale, { locale: option.id })}
-              >
-                <Box tagName="span" display="inline-flex" alignY="center" spacing="0.5u">
-                  <LocaleFlag flag={option.flag} />
-                  {option.id}
-                </Box>
-              </ComboboxChip>
+              <Tooltip key={option.id}>
+                <TooltipTrigger
+                  render={
+                    <ComboboxChip
+                      data-slot="combobox-chip"
+                      value={option}
+                      removeLabel={intl.formatMessage(messages.removeLocale, { locale: option.id })}
+                    />
+                  }
+                >
+                  <Box tagName="span" display="inline-flex" alignY="center" spacing="0.5u">
+                    <LocaleFlag flag={option.flag} />
+                    {option.id}
+                  </Box>
+                </TooltipTrigger>
+                <TooltipContent>{option.searchValue}</TooltipContent>
+              </Tooltip>
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
@@ -362,8 +369,8 @@ export function CreateTranslationJobDialog({
             <FormattedMessage {...messages.noTargetLocales} />
           </Text>
         ) : (
-          <FieldGroup className="gap-4">
-            <Field className="gap-1">
+          <FieldGroup density="compact">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...messages.sourceLocaleLabel} />
               </FieldLabel>

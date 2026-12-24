@@ -21,8 +21,8 @@ import {
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 
-import { translationImportProtectionOptionsMessages } from "@/components/translation-import/translation-import-protection-options.messages";
-import { translationImportStatusToggleMessages } from "@/components/translation-import/translation-import-status-toggle.messages";
+import { translationImportProtectionOptionsMessages } from "@/packages/importing-translations/translation-import-protection-options.messages";
+import { translationImportStatusToggleMessages } from "@/packages/importing-translations/translation-import-status-toggle.messages";
 
 import { readPlaywrightDownload, type UploadFile } from "./project-files";
 import { uiText } from "./ui-text";
@@ -41,7 +41,11 @@ async function openOverflowAction(page: Page, label: MessageDescriptor) {
 }
 
 /** Downloads the rows of the open editor, as the queue shows them now. */
-export async function exportBilingualFile(page: Page, format: "XLIFF" | "XLSX") {
+export async function exportBilingualFile(
+  page: Page,
+  format: "CSV" | "DOCX" | "TMX" | "XLIFF" | "XLSX",
+  { timeout = DOWNLOAD_TIMEOUT_MS }: { timeout?: number } = {},
+) {
   await openOverflowAction(page, contentEditorOverflowMenuMessages.downloadFilteredView);
   const dialog = page.getByRole("dialog", {
     name: uiText(contentEditorExportDialogMessages.title),
@@ -49,7 +53,7 @@ export async function exportBilingualFile(page: Page, format: "XLIFF" | "XLSX") 
   await dialog.waitFor({ state: "visible" });
   // The format buttons show the format's name, which has no message.
   await dialog.getByRole("radio", { name: format, exact: true }).click();
-  const download = page.waitForEvent("download", { timeout: DOWNLOAD_TIMEOUT_MS });
+  const download = page.waitForEvent("download", { timeout });
   await dialog
     .getByRole("button", { name: uiText(contentEditorExportDialogMessages.download), exact: true })
     .click();

@@ -22,7 +22,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { tmsProviderTitle } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/tms-resource-groups";
 import { tmsLiveProjectPickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/tms-live-project-picker.messages";
-import { workspaceGroupedTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-grouped-table.messages";
+import { groupedTableMessages } from "@/components/ui/grouped-table.messages";
 import { glossaryDetailPageContentMessages as detailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossariesPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-page-view.messages";
 import { glossariesTableMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/glossaries-table.messages";
@@ -160,7 +160,7 @@ async function expectNotListed(page: Page, name: string) {
 }
 
 function groupLoadError(page: Page) {
-  return page.getByText(uiText(workspaceGroupedTableMessages.loadFailed), { exact: true });
+  return page.getByText(uiText(groupedTableMessages.loadFailed), { exact: true });
 }
 
 /**
@@ -490,7 +490,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
       await openGlossaries(page, workspace);
       await groupLoadError(page).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await page
-        .getByRole("button", { name: uiText(workspaceGroupedTableMessages.retry), exact: true })
+        .getByRole("button", { name: uiText(groupedTableMessages.retry), exact: true })
         .waitFor({ state: "visible" });
       // A failure is not shown as an empty account, and the native glossary still opens.
       expect(await page.getByText(emptyTitle, { exact: true }).count()).toBe(0);
@@ -549,7 +549,7 @@ describe("Crowdin glossary access and outage recovery (HL-1399)", () => {
       await expectNotListed(page, glossary.name);
       await setCrowdinMode(workspace.token, "normal");
       await page
-        .getByRole("button", { name: uiText(workspaceGroupedTableMessages.retry), exact: true })
+        .getByRole("button", { name: uiText(groupedTableMessages.retry), exact: true })
         .click();
       await expectListedOnce(page, glossary.name);
       await vi.waitFor(async () => expect(await groupLoadError(page).count()).toBe(0), {

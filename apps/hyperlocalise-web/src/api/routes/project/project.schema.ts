@@ -245,6 +245,11 @@ export const projectFileRecordSchema = z.object({
       type: z.enum(["string", "file"]),
     })
     .nullable(),
+  /**
+   * Any open job covers the native file or some of its strings. `latestJob` is only the newest job
+   * on the file's latest upload.
+   */
+  inOpenJob: z.boolean().optional(),
   localeReadiness: z.record(z.string(), z.unknown()).optional(),
   /**
    * Hidden from the content editor's files panel: a TMS hides it, every string in it is hidden,
@@ -816,6 +821,8 @@ export const projectFileCatRecommendationBodySchema = z.object({
   context: z.string().trim().max(16_384).nullable().optional(),
   agentContext: z.string().trim().max(16_384).nullable().optional(),
   maxLength: z.number().int().positive().optional(),
+  /** A plain translation of `sourceText` will do, so a workspace on Lara gets Lara's. */
+  acceptsMachineTranslation: z.boolean().optional(),
   glossaryTerms: z
     .array(
       z.object({
@@ -1085,7 +1092,7 @@ export const projectFileCatVisualContextBindResponseSchema = z.object({
 export const projectFileCatRecommendationResponseSchema = z.object({
   recommendation: z.object({
     aiSuggestion: z.string(),
-    aiReasoning: z.string(),
+    aiReasoning: z.string().optional(),
   }),
 });
 
@@ -1330,6 +1337,8 @@ export const projectFileCatResponseSchema = z.object({
     canEditTranslations: z.boolean(),
     // False when the person may edit but not approve (translators and developers).
     canApproveTranslations: z.boolean().optional(),
+    // False when the person may not hide, lock or limit the length of strings.
+    canManageStrings: z.boolean().optional(),
     // The project's QA check policy, sent only to a person who is here through a task.
     qaChecks: z
       .record(z.string(), z.object({ enabled: z.boolean(), severity: z.string() }))

@@ -349,6 +349,12 @@ export const env = createEnv({
      */
     MEMORY_MATCH_LAMBDA_FUNCTION: z.string().optional(),
     /**
+     * Name or ARN of the qa-validate Lambda, which QA scans use for workspaces with
+     * `workspace-qa-validate-lambda` on. Defaults to the production Lambda on the production
+     * deployment only. Unset or empty, every scan uses the sandbox.
+     */
+    QA_VALIDATE_LAMBDA_FUNCTION: z.string().optional(),
+    /**
      * SQS queue of the file-translation-prepare Lambda. When set, key-value file jobs on the
      * managed model in workspaces with `workspace-file-translation-pipeline` on run on the
      * queued Go pipeline. Unset, every file job uses the sandbox workflow.
@@ -540,6 +546,9 @@ export const env = createEnv({
     MEMORY_MATCH_LAMBDA_FUNCTION:
       process.env.MEMORY_MATCH_LAMBDA_FUNCTION ??
       (isProductionDeployment ? "hyperlocalise-prod-memory-match" : undefined),
+    QA_VALIDATE_LAMBDA_FUNCTION:
+      process.env.QA_VALIDATE_LAMBDA_FUNCTION ??
+      (isProductionDeployment ? "hyperlocalise-prod-qa-validate" : undefined),
     FILE_TRANSLATION_PREPARE_QUEUE_URL: process.env.FILE_TRANSLATION_PREPARE_QUEUE_URL,
     OTA_S3_BUCKET: process.env.OTA_S3_BUCKET,
     OTA_S3_REGION: process.env.OTA_S3_REGION,

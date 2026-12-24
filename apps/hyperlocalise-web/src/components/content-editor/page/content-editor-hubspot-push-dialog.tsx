@@ -12,12 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import { useEffect, useMemo, useState } from "react";
 import { PaperPlaneRightIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -189,7 +191,7 @@ export function ContentEditorHubspotPushDialog({
           </Box>
         ) : null}
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="1u">
-          <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="1u" collapseBelow="small">
             <Box minWidth="0" flexSize="grow">
               <SearchField
                 value={search}
@@ -227,7 +229,7 @@ export function ContentEditorHubspotPushDialog({
                 }}
               />
             </Row>
-          </div>
+          </Box>
           <ScrollArea overscroll="contain" height="fill" frame="outline">
             {itemsQuery.isLoading ? (
               <Box
@@ -248,13 +250,13 @@ export function ContentEditorHubspotPushDialog({
                 frame="none"
               />
             ) : visibleItems.length === 0 ? (
-              <p className="p-6 text-center text-sm text-muted-foreground">
+              <Box tagName="p" padding="3u" textAlign="center" textSize="small" textTone="subtle">
                 <FormattedMessage
                   {...(items.length === 0 ? messages.noItems : messages.noMatchingItems)}
                 />
-              </p>
+              </Box>
             ) : (
-              <div className="divide-y divide-border">
+              <Rows spacing="0" dividers>
                 {visibleItems.map((item) => (
                   <HubspotPushItemRow
                     key={`${item.resourceKind}-${item.sourceId}`}
@@ -264,7 +266,7 @@ export function ContentEditorHubspotPushDialog({
                     onCheckedChange={(checked) => toggleSourcePath(item.sourcePath, checked)}
                   />
                 ))}
-              </div>
+              </Rows>
             )}
           </ScrollArea>
         </Box>
@@ -321,8 +323,8 @@ function HubspotPushNotes({
             : messages.pushPolicyKeepRemote)}
         />
       </Text>
-      <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
-        <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+      <Alert announce="static" intent="warning" size="compact">
+        <WarningIcon aria-hidden />
         <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.75u">
           <Text tone="content" size="inherit">
             <FormattedMessage {...pushProgressMessages.approveHint} />
@@ -338,7 +340,7 @@ function HubspotPushNotes({
             </Text>
           ) : null}
         </Box>
-      </div>
+      </Alert>
     </Box>
   );
 }
@@ -366,15 +368,30 @@ function HubspotPushItemRow({
         <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
           {item.name}
         </Text>
-        <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
-          {item.sourcePath}
-        </span>
+        <Box tagName="span" display="block" paddingTop="0.25u">
+          <Text
+            tagName="span"
+            display="block"
+            lineClamp={1}
+            font="mono"
+            size="xsmall"
+            tone="subtle"
+          >
+            {item.sourcePath}
+          </Text>
+        </Box>
         <ContentEditorPushLocaleProgressRows locales={item.locales ?? []} />
         {item.status === "push_failed" ? (
-          <span className="mt-1 block text-xs text-destructive">
+          <Box
+            tagName="span"
+            display="block"
+            textSize="xsmall"
+            textTone="critical"
+            paddingTop="0.5u"
+          >
             <FormattedMessage {...messages.lastPushFailed} />
             {item.lastError ? ` · ${item.lastError}` : null}
-          </span>
+          </Box>
         ) : null}
       </Box>
     </label>

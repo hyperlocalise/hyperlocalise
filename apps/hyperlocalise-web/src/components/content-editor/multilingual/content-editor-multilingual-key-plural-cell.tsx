@@ -12,15 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useQueries } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { useContentEditorSegmentTargetQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-target";
@@ -37,7 +40,8 @@ import {
   type CellHighlight,
   type CellStatus,
 } from "./content-editor-multilingual-cell-status";
-import type { MultilingualDrafts } from "./content-editor-multilingual-drafts";
+import type { MultilingualDrafts } from "./store/content-editor-multilingual-drafts-store";
+import { saveMultilingualDraft } from "./store/save-multilingual-draft";
 import type {
   ContentEditorMultilingualConfig,
   ContentEditorMultilingualOpenCell,
@@ -168,7 +172,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     const editable =
       config.canEdit !== false &&
       Boolean(config.onSaveTranslation) &&
-      forms.some((form) => !form.isLocked && !(form.outsideTask && locale === form.targetLocale));
+      forms.some((form) => !((form.isLocked || form.outsideTask) && locale === form.targetLocale));
     const openTranslation = config.onOpenTranslation ?? onOpenTranslation;
     const label = intl.formatMessage(messages.open, {
       key: forms[0]?.pluralBase ?? forms[0]?.key ?? "",
@@ -217,17 +221,23 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     const failed = queries.filter((query) => query.isError && query.data === undefined);
     if (failed.length > 0) {
       return (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="row-start-2 mx-2 self-center justify-self-start"
-          title={intl.formatMessage(messages.failed)}
-          onClick={() => {
-            for (const query of failed) void query.refetch();
-          }}
-        >
-          {intl.formatMessage(messages.retry)}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="sm"
+                className="row-start-2 mx-2 self-center justify-self-start"
+                onClick={() => {
+                  for (const query of failed) void query.refetch();
+                }}
+              />
+            }
+          >
+            {intl.formatMessage(messages.retry)}
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(messages.failed)}</TooltipContent>
+        </Tooltip>
       );
     }
     const cells = forms.map((form) => drafts.cells.get(cellKeyOf(form)));
@@ -240,7 +250,9 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
       forms.forEach((form, index) => {
         const draft = cells[index];
         if (draft?.dirty) {
-          void draft.save((text) => config.onSaveTranslation!(form, locale, text));
+          void saveMultilingualDraft(draft, (text) =>
+            config.onSaveTranslation!(form, locale, text),
+          );
         }
       });
     };
@@ -291,9 +303,9 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
             }}
           />
           {errors.length > 0 ? (
-            <p role="alert" className="py-1 text-xs text-destructive">
+            <Box tagName="p" role="alert" paddingY="0.5u" textSize="xsmall" textTone="critical">
               {errors[0]}
-            </p>
+            </Box>
           ) : null}
           {cells.some((draft) => draft?.saving) ? (
             <Text role="status" size="xsmall" tone="subtle">
@@ -347,7 +359,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
             )}
           />
         ) : null}
-        <ul className="space-y-0.5 py-2">
+        <Box tagName="ul" display="flex" flexDirection="column" spacing="0.25u" paddingY="1u">
           {forms.map((form, index) => {
             const text = textOf(index);
             return (
@@ -359,22 +371,32 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
                 width="auto"
                 minWidth="0"
               >
-                <span className="w-10 shrink-0 font-mono text-2xs text-muted-foreground">
-                  {form.pluralCategory}
-                </span>
-                <span
+                <Column
+                  tagName="span"
+                  width="2.5rem"
+                  alignY="baseline"
+                  textSize="xxsmall"
+                  textTone="subtle"
+                >
+                  <Text tagName="span" font="mono" size="inherit">
+                    {form.pluralCategory}
+                  </Text>
+                </Column>
+                <Text
+                  tagName="span"
                   dir="auto"
-                  className={cn(
-                    "line-clamp-1 min-w-0 break-words",
-                    !text && "text-muted-foreground",
-                  )}
+                  display="block"
+                  size="inherit"
+                  minWidth="0"
+                  lineClamp={1}
+                  tone={text ? undefined : "subtle"}
                 >
                   {text || intl.formatMessage(messages.missing)}
-                </span>
+                </Text>
               </Row>
             );
           })}
-        </ul>
+        </Box>
       </button>
     );
   },

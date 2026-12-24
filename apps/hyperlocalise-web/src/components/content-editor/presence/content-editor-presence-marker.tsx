@@ -93,7 +93,9 @@ export const ContentEditorPresenceMarker = observer(function ContentEditorPresen
             {nameOf(first)}
           </Text>
           {people.length > 1 ? (
-            <span>{intl.formatMessage(messages.more, { count: people.length - 1 })}</span>
+            <Text tagName="span" size="inherit">
+              {intl.formatMessage(messages.more, { count: people.length - 1 })}
+            </Text>
           ) : null}
         </span>
         <VisuallyHidden>

@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type FormEvent, useId, useLayoutEffect, useState } from "react";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
+import { IconTile } from "@/components/ui/icon-tile";
+import { type FormEvent, useEffect, useId, useLayoutEffect, useState } from "react";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -52,22 +54,27 @@ import {
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { LinkedDomainPublic } from "@/lib/linked-domains/types";
 import { cn } from "@/lib/primitives/cn";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import {
-  DomainsPageStore,
-  type AddDomainDialogStep,
+  AddDomainController,
+  supportedMarketRecommendations,
+  type AddDomainPorts,
+} from "../store/add-domain-controller";
+import {
+  AddDomainStore,
   type AddDomainMarketRecommendation,
-} from "../store/domains-page-store";
-import { useOptionalDomainsPageStore } from "../store/domains-store-context";
+  type AddDomainStep,
+} from "../store/add-domain-store";
 
 import { addDomainDialogMessages as messages } from "./add-domain-dialog.messages";
 
 type Project = { id: string; name: string };
-type Step = AddDomainDialogStep;
+type Step = AddDomainStep;
 type MarketRecommendation = AddDomainMarketRecommendation;
 type MarketTier = "strong" | "emerging" | "discovery";
 function getMarketTier(market: MarketRecommendation): MarketTier {
@@ -78,26 +85,7 @@ function getMarketTier(market: MarketRecommendation): MarketTier {
   return "discovery";
 }
 
-function emptyMarketRecommendation(marketId: string): MarketRecommendation {
-  return {
-    marketId,
-    organicCount: 0,
-    organicEtv: 0,
-    top10Count: 0,
-    hasOrganicVisibility: false,
-  };
-}
-
-const supportedMarketRecommendations = DOMAIN_RESEARCH_MARKETS.map((market) =>
-  emptyMarketRecommendation(market.id),
-);
 const MAX_MARKET_SELECTIONS = 16;
-
-function useAddDomainDialogStore(organizationSlug: string) {
-  const pageStore = useOptionalDomainsPageStore();
-  const [localStore] = useState(() => new DomainsPageStore(organizationSlug));
-  return pageStore ?? localStore;
-}
 
 export const AddDomainDialog = observer(function AddDomainDialog({
   open,
@@ -133,38 +121,55 @@ export const AddDomainDialog = observer(function AddDomainDialog({
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const domainId = useId();
-  const store = useAddDomainDialogStore(organizationSlug);
-  const step = store.addDomainStep;
-  const domain = store.addDomainKey;
-  const claimDomainSlug = store.addDomainClaimSlug;
-  const linkedDomain = store.addDomainLinked;
-  const projectMode = store.addDomainProjectMode;
-  const projectId = store.addDomainProjectId;
-  const method = store.addDomainMethod;
-  const recommendations = store.addDomainRecommendations;
-  const selectedMarketIds = store.addDomainSelectedMarketIds;
-  const pending = store.addDomainPending;
-  const error = store.addDomainError;
-  const allowsEmptyMarkets = Boolean(claimDomainSlug || linkedDomain?.localisationAuditId);
+  const { domains } = goSvcClient;
+  const ports: AddDomainPorts = {
+    api: {
+      createLinkedDomain: (input) => domains.createLinkedDomain(organizationSlug, input),
+      recommendMarkets: (id, input) =>
+        domains.recommendLinkedDomainMarkets(organizationSlug, id, input),
+      verifyLinkedDomain: (id, input) => domains.verifyLinkedDomain(organizationSlug, id, input),
+      updateMarkets: (id, input) => domains.updateLinkedDomainMarkets(organizationSlug, id, input),
+    },
+    isVerifiedAlready: (key) =>
+      existingDomains.some((item) => item.domainKey === key && item.status === "verified"),
+    onVerified: (verified) => {
+      onVerified?.(verified);
+      onOpenChange(false);
+    },
+    onComplete: (completed) => {
+      onComplete?.(completed);
+      onOpenChange(false);
+    },
+  };
+  const [store] = useState(() => new AddDomainStore());
+  const [controller] = useState(() => new AddDomainController(store, ports));
+  useEffect(() => {
+    controller.configure(ports);
+  });
+
+  const { step, domain, linkedDomain, projectMode, projectId, method, recommendations } = store;
+  const { selectedMarketIds, needsMarket, isPending: pending } = store;
+  const error = store.error
+    ? (store.error.reason ?? intl.formatMessage(messages[store.error.code]))
+    : null;
 
   useLayoutEffect(() => {
     if (!open) return;
-    store.hydrateAddDomainDialog({
+    store.start({
       step: initialStep,
-      domain: initialLinkedDomain?.domainKey ?? "",
-      claimDomainSlug: initialDomainSlug ?? null,
-      linkedDomain: initialLinkedDomain ?? null,
+      claimDomainSlug: initialDomainSlug,
+      linkedDomain: initialLinkedDomain,
       recommendations:
         initialRecommendations.length || mode !== "edit"
           ? initialRecommendations
-          : supportedMarketRecommendations,
+          : supportedMarketRecommendations(),
       selectedMarketIds:
         initialSelectedMarketIds.length || !initialLinkedDomain
           ? initialSelectedMarketIds
           : initialLinkedDomain.marketIds,
     });
     if (mode !== "edit" && initialDomainSlug) {
-      void startClaimRequest({ domainSlug: initialDomainSlug });
+      void controller.claim();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once, when the dialog opens
   }, [open]);
@@ -173,139 +178,9 @@ export const AddDomainDialog = observer(function AddDomainDialog({
     if (!pending) onOpenChange(false);
   }
 
-  async function startClaimRequest(input: { domain?: string; domainSlug?: string }) {
-    const normalized = input.domain
-      ?.trim()
-      .toLowerCase()
-      .replace(/^https?:\/\//, "")
-      .replace(/\/$/, "");
-    if (
-      !input.domainSlug &&
-      (!normalized ||
-        !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(normalized))
-    ) {
-      store.setAddDomainError(intl.formatMessage(messages.invalidDomain));
-      return;
-    }
-    if (
-      normalized &&
-      existingDomains.some((item) => item.domainKey === normalized && item.status === "verified")
-    ) {
-      store.setAddDomainError(intl.formatMessage(messages.duplicateDomain));
-      return;
-    }
-    store.setAddDomainPending(true);
-    store.setAddDomainError(null);
-    try {
-      const body = await goSvcClient.domains.createLinkedDomain(organizationSlug, {
-        ...(input.domainSlug ? { domainSlug: input.domainSlug } : { domain: normalized }),
-        marketIds: [],
-      });
-      store.setAddDomainKey(body.linkedDomain.domainKey);
-      store.setAddDomainLinked(body.linkedDomain);
-      if (body.linkedDomain.status === "verified") {
-        onVerified?.(body.linkedDomain);
-        onOpenChange(false);
-        return;
-      }
-      store.setAddDomainStep("connect");
-    } catch (reason) {
-      store.setAddDomainError(
-        reason instanceof Error ? reason.message : intl.formatMessage(messages.startError),
-      );
-    } finally {
-      store.setAddDomainPending(false);
-    }
-  }
-
-  async function startClaim(event: FormEvent) {
+  function startClaim(event: FormEvent) {
     event.preventDefault();
-    await startClaimRequest(claimDomainSlug ? { domainSlug: claimDomainSlug } : { domain });
-  }
-
-  async function loadRecommendations() {
-    if (!linkedDomain) return;
-    store.setAddDomainPending(true);
-    store.setAddDomainError(null);
-    try {
-      const body = await goSvcClient.domains.recommendLinkedDomainMarkets(
-        organizationSlug,
-        linkedDomain.id,
-        { method },
-      );
-      store.setAddDomainStep("markets");
-      const candidates = body.marketRecommendations.candidates ?? [];
-      const candidatesById = new Map(candidates.map((market) => [market.marketId, market]));
-      const supportedMarkets = DOMAIN_RESEARCH_MARKETS.map(
-        (market): MarketRecommendation =>
-          candidatesById.get(market.id) ?? emptyMarketRecommendation(market.id),
-      );
-      store.setAddDomainRecommendations(supportedMarkets);
-      store.setAddDomainSelectedMarketIds(
-        (body.marketRecommendations.recommended ?? []).map((market) => market.marketId),
-      );
-    } catch (reason) {
-      store.setAddDomainRecommendations(
-        store.addDomainRecommendations.length > 0
-          ? store.addDomainRecommendations
-          : supportedMarketRecommendations,
-      );
-      store.setAddDomainStep("markets");
-      store.setAddDomainError(
-        reason instanceof Error
-          ? reason.message
-          : intl.formatMessage(messages.recommendationsError),
-      );
-    } finally {
-      store.setAddDomainPending(false);
-    }
-  }
-
-  async function saveMarkets() {
-    if (!linkedDomain) return;
-    if (selectedMarketIds.length === 0 && !allowsEmptyMarkets) {
-      store.setAddDomainError(intl.formatMessage(messages.marketSelectionRequired));
-      return;
-    }
-    store.setAddDomainPending(true);
-    store.setAddDomainError(null);
-    try {
-      if (mode === "edit") {
-        const body = await goSvcClient.domains.updateLinkedDomainMarkets(
-          organizationSlug,
-          linkedDomain.id,
-          { marketIds: selectedMarketIds },
-        );
-        onComplete?.(body.linkedDomain);
-        onOpenChange(false);
-        return;
-      }
-
-      let selectedProjectId: string | undefined;
-      let createProject: boolean | undefined;
-      if (projectMode === "existing") {
-        if (!projectId) throw new Error(intl.formatMessage(messages.selectProjectError));
-        selectedProjectId = projectId;
-      } else if (projectMode === "create") {
-        createProject = true;
-      } else {
-        createProject = false;
-      }
-
-      const body = await goSvcClient.domains.verifyLinkedDomain(organizationSlug, linkedDomain.id, {
-        method,
-        ...(selectedProjectId ? { projectId: selectedProjectId } : { createProject }),
-        marketIds: selectedMarketIds,
-      });
-      onComplete?.(body.linkedDomain);
-      onOpenChange(false);
-    } catch (reason) {
-      store.setAddDomainError(
-        reason instanceof Error ? reason.message : intl.formatMessage(messages.saveMarketsError),
-      );
-    } finally {
-      store.setAddDomainPending(false);
-    }
+    void controller.claim();
   }
 
   const record = linkedDomain?.challenges.dnsTxt;
@@ -349,18 +224,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       !active && !complete && "border-border text-muted-foreground",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "flex size-7 shrink-0 items-center justify-center rounded-full border text-2xs font-semibold",
-                        complete && "border-primary bg-primary-solid text-primary-foreground",
-                        active && "border-primary bg-primary-muted text-primary",
-                        !active &&
-                          !complete &&
-                          "border-border bg-muted-faint text-muted-foreground",
-                      )}
+                    <IconTile
+                      tone={complete || active ? "primary" : "subtle"}
+                      appearance={complete ? "solid" : "muted"}
+                      size="sm"
+                      shape="circle"
                     >
                       {complete ? <CheckCircleIcon /> : index + 1}
-                    </span>
+                    </IconTile>
                     <Text tagName="span" lineClamp={1} size="inherit">
                       {intl.formatMessage(labels[index]!)}
                     </Text>
@@ -392,8 +263,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   id={domainId}
                   value={domain}
                   onChange={(event) => {
-                    store.setAddDomainKey(event.target.value);
-                    store.setAddDomainError(null);
+                    store.setDomain(event.target.value);
                   }}
                   placeholder={intl.formatMessage(messages.domainPlaceholder)}
                   autoComplete="url"
@@ -420,21 +290,21 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           {step === "connect" && linkedDomain && record ? (
             <>
               <Row spacing="2u" alignX="spaceBetween" alignY="center" width="auto">
-                <div>
-                  <h3 className="font-semibold">
+                <Box>
+                  <Title tagName="h3" size="xxsmall">
                     {intl.formatMessage(messages.verifyDomain, { domain: linkedDomain.domainKey })}
-                  </h3>
+                  </Title>
                   <Text size="small" tone="subtle">
                     {intl.formatMessage(messages.verifyDescription)}
                   </Text>
-                </div>
+                </Box>
                 <Badge variant="secondary">{intl.formatMessage(messages.pending)}</Badge>
               </Row>
-              <FieldSet className="grid gap-3">
+              <FieldSet density="compact">
                 <FieldLegend variant="label">
                   {intl.formatMessage(messages.verificationMethod)}
                 </FieldLegend>
-                <div className="grid gap-2 sm:grid-cols-3">
+                <Grid columns={{ small: 3, base: 1 }} spacing="1u">
                   {(
                     [
                       ["dns_txt", messages.dnsTxt, messages.dnsTxtDescription, true],
@@ -450,13 +320,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       align="start"
                       className="h-auto min-h-16 whitespace-normal py-2"
                       onClick={() => {
-                        store.setAddDomainMethod(value);
-                        store.setAddDomainError(null);
+                        store.setMethod(value);
                       }}
                     >
-                      <span className="grid gap-0.5">
+                      <Box tagName="span" display="grid" spacing="0.25u">
                         <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                          <span>{intl.formatMessage(label)}</span>
+                          <Text tagName="span" size="inherit">
+                            {intl.formatMessage(label)}
+                          </Text>
                           {recommended ? (
                             <Badge variant="secondary" size="sm">
                               {intl.formatMessage(messages.recommended)}
@@ -466,55 +337,50 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                         <span className="text-xs font-normal opacity-75">
                           {intl.formatMessage(description)}
                         </span>
-                      </span>
+                      </Box>
                     </Button>
                   ))}
-                </div>
+                </Grid>
               </FieldSet>
               {method === "dns_txt" ? (
-                <dl className="grid gap-4 rounded-xl border border-border bg-muted-faint p-4 text-sm">
-                  <div className="grid gap-1 sm:grid-cols-[5rem_1fr]">
-                    <dt className="text-muted-foreground">{intl.formatMessage(messages.host)}</dt>
-                    <dd className="font-mono">{record.host}</dd>
-                  </div>
-                  <div className="grid gap-1 sm:grid-cols-[5rem_1fr]">
-                    <dt className="text-muted-foreground">{intl.formatMessage(messages.type)}</dt>
-                    <dd className="font-mono">TXT</dd>
-                  </div>
-                  <div className="grid gap-1 sm:grid-cols-[5rem_1fr] sm:items-center">
-                    <dt className="text-muted-foreground">{intl.formatMessage(messages.value)}</dt>
-                    <dd className="flex min-w-0 items-center gap-2">
-                      <code className="truncate font-mono">{record.value}</code>
+                <DescriptionList labelWidth="narrow" frame="muted">
+                  <DescriptionItem label={intl.formatMessage(messages.host)} mono>
+                    {record.host}
+                  </DescriptionItem>
+                  <DescriptionItem label={intl.formatMessage(messages.type)} mono>
+                    TXT
+                  </DescriptionItem>
+                  <DescriptionItem label={intl.formatMessage(messages.value)}>
+                    <Row spacing="1u" alignY="center">
+                      <Text tagName="span" font="mono" size="xsmall" lineClamp={1}>
+                        {record.value}
+                      </Text>
                       <CopyButton
                         value={linkedDomain.challenges.dnsTxt.value}
                         label={intl.formatMessage(messages.copyTxt)}
                         variant="outline"
                       />
-                    </dd>
-                  </div>
-                </dl>
+                    </Row>
+                  </DescriptionItem>
+                </DescriptionList>
               ) : method === "html_file" ? (
-                <dl className="grid gap-4 rounded-xl border border-border bg-muted-faint p-4 text-sm">
-                  <div className="grid gap-1 sm:grid-cols-[5rem_1fr]">
-                    <dt className="text-muted-foreground">{intl.formatMessage(messages.path)}</dt>
-                    <dd className="font-mono">{linkedDomain.challenges.htmlFile.path}</dd>
-                  </div>
-                  <div className="grid gap-1 sm:grid-cols-[5rem_1fr] sm:items-center">
-                    <dt className="text-muted-foreground">
-                      {intl.formatMessage(messages.contents)}
-                    </dt>
-                    <dd className="flex min-w-0 items-center gap-2">
-                      <code className="truncate font-mono">
+                <DescriptionList labelWidth="narrow" frame="muted">
+                  <DescriptionItem label={intl.formatMessage(messages.path)} mono>
+                    {linkedDomain.challenges.htmlFile.path}
+                  </DescriptionItem>
+                  <DescriptionItem label={intl.formatMessage(messages.contents)}>
+                    <Row spacing="1u" alignY="center">
+                      <Text tagName="span" font="mono" size="xsmall" lineClamp={1}>
                         {linkedDomain.challenges.htmlFile.body}
-                      </code>
+                      </Text>
                       <CopyButton
                         value={linkedDomain.challenges.htmlFile.body}
                         label={intl.formatMessage(messages.copyFile)}
                         variant="outline"
                       />
-                    </dd>
-                  </div>
-                </dl>
+                    </Row>
+                  </DescriptionItem>
+                </DescriptionList>
               ) : (
                 <Box
                   display="grid"
@@ -525,7 +391,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   padding="2u"
                   textSize="small"
                 >
-                  <p>{intl.formatMessage(messages.metaInstruction)}</p>
+                  <Text size="inherit">{intl.formatMessage(messages.metaInstruction)}</Text>
                   <Box
                     display="flex"
                     minWidth="0"
@@ -554,11 +420,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     : intl.formatMessage(messages.homepageReachable)}
               </Text>
               <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => store.setAddDomainStep("details")}
-                >
+                <Button type="button" variant="outline" onClick={() => store.goTo("details")}>
                   <ArrowLeftIcon data-icon="inline-start" />
                   {intl.formatMessage(messages.back)}
                 </Button>
@@ -566,7 +428,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   type="button"
                   pending={pending}
                   pendingLabel={intl.formatMessage(messages.findingMarkets)}
-                  onClick={() => void loadRecommendations()}
+                  onClick={() => void controller.recommendMarkets()}
                 >
                   {intl.formatMessage(messages.continue)}
                   <ArrowRightIcon data-icon="inline-end" />
@@ -581,15 +443,17 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   {intl.formatMessage(messages.editLocalesHelp, { domain })}
                 </Text>
               ) : (
-                <div>
-                  <h3 className="font-semibold">{intl.formatMessage(messages.marketsTitle)}</h3>
+                <Box>
+                  <Title tagName="h3" size="xxsmall">
+                    {intl.formatMessage(messages.marketsTitle)}
+                  </Title>
                   <Text size="small" tone="subtle">
                     {intl.formatMessage(messages.marketsDescription, { domain })}
                   </Text>
                   <Text size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.dataForSeo)}
                   </Text>
-                </div>
+                </Box>
               )}
               {pending && !recommendations.length ? (
                 <Text role="status" size="small" tone="subtle">
@@ -626,19 +490,25 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                               !selected && selectedMarketIds.length >= MAX_MARKET_SELECTIONS
                             }
                             onCheckedChange={(checked) =>
-                              store.toggleAddDomainMarket(market.marketId, checked === true)
+                              store.toggleMarket(market.marketId, checked === true)
                             }
                           />
-                          <span className="grid gap-1 text-sm">
-                            <span className="flex items-center justify-between gap-3 font-medium">
-                              <span>
+                          <Box tagName="span" display="grid" spacing="0.5u" textSize="small">
+                            <Row
+                              tagName="span"
+                              spacing="1.5u"
+                              alignX="spaceBetween"
+                              alignY="center"
+                              textWeight="medium"
+                            >
+                              <Text tagName="span" size="inherit">
                                 {DOMAIN_RESEARCH_MARKETS.find((item) => item.id === market.marketId)
                                   ?.label ?? market.marketId.replaceAll("-", " ")}
-                              </span>
+                              </Text>
                               <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
                                 {tierLabel}
                               </Text>
-                            </span>
+                            </Row>
                             <Text tagName="span" tone="subtle" size="inherit">
                               {intl.formatMessage(messages.rankingKeywords, {
                                 count: market.organicCount,
@@ -650,7 +520,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                               {" · "}
                               {intl.formatMessage(messages.topTen, { count: market.top10Count })}
                             </Text>
-                          </span>
+                          </Box>
                         </label>
                       );
                     })(),
@@ -666,7 +536,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   {intl.formatMessage(messages.marketSelectionLimit)}
                 </Text>
               ) : null}
-              {selectedMarketIds.length === 0 && !allowsEmptyMarkets ? (
+              {needsMarket ? (
                 <Text role="alert" size="small" tone="critical">
                   {intl.formatMessage(messages.marketSelectionRequired)}
                 </Text>
@@ -681,8 +551,8 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       type="button"
                       pending={pending}
                       pendingLabel={intl.formatMessage(messages.finishing)}
-                      disabled={selectedMarketIds.length === 0 && !allowsEmptyMarkets}
-                      onClick={() => void saveMarkets()}
+                      disabled={needsMarket}
+                      onClick={() => void controller.saveMarkets()}
                     >
                       <CheckIcon data-icon="inline-start" />
                       {intl.formatMessage(messages.saveSelectedMarkets)}
@@ -690,18 +560,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   </>
                 ) : (
                   <>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => store.setAddDomainStep("connect")}
-                    >
+                    <Button type="button" variant="outline" onClick={() => store.goTo("connect")}>
                       <ArrowLeftIcon data-icon="inline-start" />
                       {intl.formatMessage(messages.back)}
                     </Button>
                     <Button
                       type="button"
-                      disabled={pending || (selectedMarketIds.length === 0 && !allowsEmptyMarkets)}
-                      onClick={() => store.setAddDomainStep("project")}
+                      disabled={pending || needsMarket}
+                      onClick={() => store.goTo("project")}
                     >
                       {intl.formatMessage(messages.continueToProject)}
                       <ArrowRightIcon data-icon="inline-end" />
@@ -713,13 +579,15 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           ) : null}
           {step === "project" && mode !== "edit" ? (
             <>
-              <div>
-                <h3 className="font-semibold">{intl.formatMessage(messages.projectTitle)}</h3>
+              <Box>
+                <Title tagName="h3" size="xxsmall">
+                  {intl.formatMessage(messages.projectTitle)}
+                </Title>
                 <Text size="small" tone="subtle">
                   {intl.formatMessage(messages.projectDescription, { domain })}
                 </Text>
-              </div>
-              <FieldSet className="grid gap-3">
+              </Box>
+              <FieldSet density="compact">
                 <FieldLegend variant="label">
                   {intl.formatMessage(messages.projectAttachment)}
                 </FieldLegend>
@@ -734,16 +602,17 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     align="start"
                     className="h-auto min-h-16 flex-1 whitespace-normal py-3 sm:min-w-44"
                     onClick={() => {
-                      store.setAddDomainProjectMode("create");
-                      store.setAddDomainError(null);
+                      store.setProjectMode("create");
                     }}
                   >
-                    <span className="grid gap-0.5">
-                      <span>{intl.formatMessage(messages.createProject)}</span>
+                    <Box tagName="span" display="grid" spacing="0.25u">
+                      <Text tagName="span" size="inherit">
+                        {intl.formatMessage(messages.createProject)}
+                      </Text>
                       <span className="text-xs font-normal opacity-75">
                         {intl.formatMessage(messages.namedAfterDomain)}
                       </span>
-                    </span>
+                    </Box>
                   </Button>
                   <Button
                     type="button"
@@ -753,12 +622,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     align="start"
                     className="h-auto min-h-16 flex-1 whitespace-normal py-3 sm:min-w-44"
                     onClick={() => {
-                      store.setAddDomainProjectMode("existing");
-                      store.setAddDomainError(null);
+                      store.setProjectMode("existing");
                     }}
                   >
-                    <span className="grid gap-0.5">
-                      <span>{intl.formatMessage(messages.existingProject)}</span>
+                    <Box tagName="span" display="grid" spacing="0.25u">
+                      <Text tagName="span" size="inherit">
+                        {intl.formatMessage(messages.existingProject)}
+                      </Text>
                       <span className="text-xs font-normal opacity-75">
                         {projectsLoading
                           ? intl.formatMessage(messages.loadingProjects)
@@ -768,7 +638,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                               })
                             : intl.formatMessage(messages.noProjects)}
                       </span>
-                    </span>
+                    </Box>
                   </Button>
                   <Button
                     type="button"
@@ -777,16 +647,17 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     align="start"
                     className="h-auto min-h-16 flex-1 whitespace-normal py-3 sm:min-w-44"
                     onClick={() => {
-                      store.setAddDomainProjectMode("unassigned");
-                      store.setAddDomainError(null);
+                      store.setProjectMode("unassigned");
                     }}
                   >
-                    <span className="grid gap-0.5">
-                      <span>{intl.formatMessage(messages.leaveUnassigned)}</span>
+                    <Box tagName="span" display="grid" spacing="0.25u">
+                      <Text tagName="span" size="inherit">
+                        {intl.formatMessage(messages.leaveUnassigned)}
+                      </Text>
                       <span className="text-xs font-normal opacity-75">
                         {intl.formatMessage(messages.assignLater)}
                       </span>
-                    </span>
+                    </Box>
                   </Button>
                 </Row>
                 {projectMode === "existing" ? (
@@ -799,8 +670,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                       value={projectId}
                       onChange={(event) => {
-                        store.setAddDomainProjectId(event.target.value);
-                        store.setAddDomainError(null);
+                        store.setProjectId(event.target.value);
                       }}
                     >
                       <option value="">{intl.formatMessage(messages.selectExisting)}</option>
@@ -815,11 +685,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 ) : null}
               </FieldSet>
               <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => store.setAddDomainStep("markets")}
-                >
+                <Button type="button" variant="outline" onClick={() => store.goTo("markets")}>
                   <ArrowLeftIcon data-icon="inline-start" />
                   {intl.formatMessage(messages.back)}
                 </Button>
@@ -827,8 +693,8 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   type="button"
                   pending={pending}
                   pendingLabel={intl.formatMessage(messages.finishing)}
-                  disabled={selectedMarketIds.length === 0 && !allowsEmptyMarkets}
-                  onClick={() => void saveMarkets()}
+                  disabled={needsMarket}
+                  onClick={() => void controller.link()}
                 >
                   <CheckIcon data-icon="inline-start" />
                   {intl.formatMessage(messages.addSelectedMarkets)}

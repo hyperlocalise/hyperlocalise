@@ -20,6 +20,7 @@ import {
   OauthConsentSelectField,
 } from "@/components/oauth-consent/oauth-consent-card";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 
 import { canvaOauthConsentMessages } from "./canva-oauth-consent.messages";
@@ -93,9 +94,9 @@ export function CanvaOauthConsentContent({
           </Row>
         </form>
       ) : hasRequest ? (
-        <p className="mt-5 text-center text-sm text-muted-foreground">
+        <Box tagName="p" textAlign="center" textSize="small" textTone="subtle" paddingTop="2.5u">
           <FormattedMessage {...canvaOauthConsentMessages.noWorkspaces} />
-        </p>
+        </Box>
       ) : null}
     </OauthConsentCard>
   );

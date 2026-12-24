@@ -87,7 +87,7 @@ export function DownloadIrisLabel({ showBadge = true }: { showBadge?: boolean })
     <>
       <FormattedMessage {...downloadIrisButtonMessages.downloadIris} />
       {showBadge ? (
-        <Badge className="h-4.5 bg-primary-foreground/20 px-1.5 text-[0.65rem] tracking-wide text-primary-foreground uppercase">
+        <Badge variant="secondary" size="sm" capitalization="uppercase">
           <FormattedMessage {...downloadIrisButtonMessages.freeBadge} />
         </Badge>
       ) : null}

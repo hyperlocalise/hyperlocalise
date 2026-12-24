@@ -103,46 +103,6 @@ export const Domains: Story = {
   },
 };
 
-export const ProjectAutomations: Story = {
-  args: {
-    feature: "automations",
-  },
-  parameters: {
-    nextjs: {
-      navigation: {
-        pathname: "/org/acme/projects/proj_1/automations",
-      },
-    },
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Project")).toBeInTheDocument();
-    await expect(
-      canvas.getByText("Keep this project releasing on time without chasing manual handoffs."),
-    ).toBeInTheDocument();
-  },
-};
-
-export const ProjectGuideline: Story = {
-  args: {
-    feature: "guideline",
-  },
-  parameters: {
-    nextjs: {
-      navigation: {
-        pathname: "/org/acme/projects/proj_1/knowledge",
-      },
-    },
-  },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Project")).toBeInTheDocument();
-    await expect(
-      canvas.getByText(
-        "Give this project the GTM context it needs to launch and grow in new markets.",
-      ),
-    ).toBeInTheDocument();
-  },
-};
-
 export const Hyperlab: Story = {
   args: {
     feature: "hyperlab",

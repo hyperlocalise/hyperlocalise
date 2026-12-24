@@ -25,6 +25,8 @@ import { ContentEditorPresenceField } from "@/components/content-editor/presence
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -35,11 +37,13 @@ import {
   insertPluralFormToken,
 } from "./content-editor-plural-forms-parts";
 import {
-  FORM_FRAME_CLASS_NAME,
-  FORM_KEY_CLASS_NAME,
-  FORM_LINE_CLASS_NAME,
   PLURAL_FORM_FIELD_ATTRIBUTE,
-  SOURCE_LINE_ATTRIBUTE,
+  PluralFormCard,
+  PluralFormKey,
+  PluralFormLine,
+  PluralFormLines,
+  PluralFormStatusIcon,
+  PluralFormText,
   TARGET_LINE_ATTRIBUTE,
   useLevelPluralLines,
 } from "./content-editor-plural-forms-condensed";
@@ -104,20 +108,14 @@ export function ContentEditorKeyPluralSourceForms({
   const listRef = useRef<HTMLOListElement>(null);
   useLevelPluralLines(listRef);
   return (
-    <ol ref={listRef} className={className} data-slot="plural-source-forms">
+    <PluralFormLines ref={listRef} className={className} data-slot="plural-source-forms">
       {forms.map((form) => (
-        <li
-          key={form.id}
-          className={FORM_LINE_CLASS_NAME}
-          {...{ [SOURCE_LINE_ATTRIBUTE]: form.pluralCategory }}
-        >
-          <span className={FORM_KEY_CLASS_NAME}>{form.pluralCategory}</span>
-          <span className="min-w-0 flex-1 leading-(--editor-line-height) [overflow-wrap:anywhere]">
-            {form.sourceText}
-          </span>
-        </li>
+        <PluralFormLine key={form.id} side="source" formKey={form.pluralCategory ?? ""}>
+          <PluralFormKey>{form.pluralCategory}</PluralFormKey>
+          <PluralFormText>{form.sourceText}</PluralFormText>
+        </PluralFormLine>
       ))}
-    </ol>
+    </PluralFormLines>
   );
 }
 
@@ -178,21 +176,15 @@ export const ContentEditorKeyPluralTargetForms = observer(
     }
 
     return (
-      <div className="space-y-1" data-slot="plural-forms">
-        <ol ref={listRef} className={framed ? FORM_FRAME_CLASS_NAME : undefined}>
+      <Rows spacing="0.5u" data-slot="plural-forms">
+        <PluralFormLines ref={listRef} framed={framed}>
           {forms.map((form) => {
             const category = form.pluralCategory ?? "";
             const hasError = (findings[form.id]?.length ?? 0) > 0;
             const example = examples.get(category) ?? "";
             return (
-              <li
-                key={form.id}
-                className={FORM_LINE_CLASS_NAME}
-                {...{ [TARGET_LINE_ATTRIBUTE]: category }}
-              >
-                <span className={FORM_KEY_CLASS_NAME} aria-hidden>
-                  {category}
-                </span>
+              <PluralFormLine key={form.id} side="target" formKey={category}>
+                <PluralFormKey aria-hidden>{category}</PluralFormKey>
                 {editable ? (
                   <ContentEditorPresenceField
                     segmentIds={[form.id]}
@@ -218,48 +210,39 @@ export const ContentEditorKeyPluralTargetForms = observer(
                       }}
                       onChange={(event) => onFormChange(form.id, event.target.value)}
                       className={cn(
-                        "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-offset-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
+                        "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
                         hasError && "outline-destructive",
                       )}
                     />
                   </ContentEditorPresenceField>
                 ) : (
-                  <span
-                    dir="auto"
-                    className={cn(
-                      "min-w-0 flex-1 leading-(--editor-line-height) [overflow-wrap:anywhere]",
-                      form.targetText.trim().length === 0 && "text-muted-foreground",
-                    )}
-                  >
+                  <PluralFormText dir="auto" subtle={form.targetText.trim().length === 0}>
                     {form.targetText.trim().length > 0 ? form.targetText : "—"}
-                  </span>
+                  </PluralFormText>
                 )}
                 {editable && form.outsideTask && !form.isLocked ? (
-                  <ContentEditorOutsideTaskBadge className="h-5 shrink-0 self-center px-1.5 text-2xs" />
+                  <ContentEditorOutsideTaskBadge size="sm" />
                 ) : null}
-                <span
-                  className="flex h-(--editor-line-height) w-3.5 shrink-0 items-center"
-                  aria-hidden
-                >
-                  {hasError ? <WarningCircleIcon className="size-3.5 text-destructive" /> : null}
-                </span>
-              </li>
+                <PluralFormStatusIcon status={hasError ? "error" : "ok"} />
+              </PluralFormLine>
             );
           })}
-        </ol>
+        </PluralFormLines>
         {editable ? (
           <>
             {findingLines.size > 0 ? (
-              <ul id={findingsId} className="space-y-0.5 text-xs text-destructive">
-                {[...findingLines].map(([label, categories]) => (
-                  <Text tagName="li" key={label} breakBehavior="anywhere" size="inherit">
-                    {intl.formatMessage(messages.formFinding, {
-                      form: categories.join(", "),
-                      finding: label,
-                    })}
-                  </Text>
-                ))}
-              </ul>
+              <Box textTone="critical">
+                <List id={findingsId} size="xsmall" spacing="0.25u">
+                  {[...findingLines].map(([label, categories]) => (
+                    <Text tagName="li" key={label} breakBehavior="anywhere" size="inherit">
+                      {intl.formatMessage(messages.formFinding, {
+                        form: categories.join(", "),
+                        finding: label,
+                      })}
+                    </Text>
+                  ))}
+                </List>
+              </Box>
             ) : null}
             <Row
               spacing="1u"
@@ -279,7 +262,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
             </Row>
           </>
         ) : null}
-      </div>
+      </Rows>
     );
   },
 );
@@ -312,11 +295,11 @@ export const ContentEditorKeyPluralStackedForms = observer(
     const findings = keyPluralFormFindings(forms);
     const filled = forms.filter((form) => form.targetText.trim().length > 0).length;
     return (
-      <div className="space-y-3" data-slot="plural-forms">
+      <Rows spacing="1.5u" data-slot="plural-forms">
         <Text size="xsmall" tone="subtle" numeric="tabular">
           {intl.formatMessage(messages.formsFilled, { filled, total: forms.length })}
         </Text>
-        <ol className="space-y-3">
+        <List ordered spacing="1.5u">
           {forms.map((form) => (
             <KeyPluralStackedForm
               key={form.id}
@@ -331,8 +314,8 @@ export const ContentEditorKeyPluralStackedForms = observer(
               onChange={(value) => onFormChange(form.id, value)}
             />
           ))}
-        </ol>
-      </div>
+        </List>
+      </Rows>
     );
   },
 );
@@ -370,14 +353,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
   }, [disabled, isFocused]);
 
   return (
-    <li
-      className={cn(
-        "min-w-0 space-y-2 rounded-2xl border bg-background p-3 shadow-resting",
-        hasError ? "border-destructive-border" : "border-border",
-        "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
-        disabled && "opacity-60",
-      )}
-    >
+    <PluralFormCard hasError={hasError} disabled={disabled}>
       <Row spacing="1.5u" alignX="spaceBetween" alignY="baseline" width="auto">
         <label htmlFor={fieldId} className="inline-flex items-baseline gap-1.5">
           <Text tagName="span" font="mono" size="xsmall" weight="medium" tone="content">
@@ -391,9 +367,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
             </Text>
           ) : null}
         </label>
-        {form.outsideTask && !form.isLocked ? (
-          <ContentEditorOutsideTaskBadge className="h-5 shrink-0 px-1.5 text-2xs" />
-        ) : null}
+        {form.outsideTask && !form.isLocked ? <ContentEditorOutsideTaskBadge size="sm" /> : null}
       </Row>
       <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
         {form.sourceText}
@@ -427,7 +401,15 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
         width="auto"
       >
         {hasError ? (
-          <ul id={findingsId} className="flex flex-wrap gap-x-3 gap-y-1">
+          <Row
+            tagName="ul"
+            id={findingsId}
+            spacing="1.5u"
+            spacingY="0.5u"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             {findings.map((finding) => (
               <Box
                 tagName="li"
@@ -446,9 +428,9 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
                 {formatKeyPluralFinding(intl, finding)}
               </Box>
             ))}
-          </ul>
+          </Row>
         ) : null}
-        <div className="ms-auto min-w-0">
+        <Box pushToEnd minWidth="0">
           <ContentEditorPluralFormTokens
             sourceText={form.sourceText}
             tokens={keyPluralFormTokens(form.sourceText)}
@@ -459,8 +441,8 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
               insertPluralFormToken(fieldRef.current, form.targetText, token, onChange);
             }}
           />
-        </div>
+        </Box>
       </Row>
-    </li>
+    </PluralFormCard>
   );
 });

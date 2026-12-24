@@ -101,7 +101,7 @@ function ProjectPicker({
   return (
     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       <Select value={selected} onValueChange={(value) => setSelected(value ?? "")}>
-        <SelectTrigger className="w-56">
+        <SelectTrigger aria-label={intl.formatMessage(messages.selectProject)} width="md">
           {selectedName ? (
             <Text tagName="span" lineClamp={1} size="inherit">
               {selectedName}
@@ -325,14 +325,14 @@ export function GuidelineDocumentAssignments({
           ))}
         </Box>
         {canUpdate && !isGlobal ? (
-          <div>
+          <Box>
             <ProjectPicker
               organizationSlug={organizationSlug}
               assignedIds={assignedIds}
               onAssign={(projectId) => attachDocument.mutate(projectId)}
               pending={attachDocument.isPending}
             />
-          </div>
+          </Box>
         ) : null}
       </Box>
     </Rows>

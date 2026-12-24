@@ -185,9 +185,9 @@ export function VendorShellClient({
                     render={<Link href={homePath} />}
                   >
                     <ListChecksIcon className="size-4" />
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage {...vendorShellMessages.myJobs} />
-                    </span>
+                    </Text>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 {isVendorManager ? (
@@ -198,9 +198,9 @@ export function VendorShellClient({
                       render={<Link href={teamPath} />}
                     >
                       <UsersThreeIcon className="size-4" />
-                      <span>
+                      <Text tagName="span" size="inherit">
                         <FormattedMessage {...vendorShellMessages.myTeam} />
-                      </span>
+                      </Text>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ) : null}
@@ -214,10 +214,7 @@ export function VendorShellClient({
               <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                 <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
                   <SidebarTrigger className="-ms-1" />
-                  <Separator
-                    orientation="vertical"
-                    className="me-2 data-vertical:h-4 data-vertical:self-auto"
-                  />
+                  <Separator orientation="vertical" length="short" />
                   <Link href={homePath} className="truncate text-sm font-medium">
                     <FormattedMessage {...vendorShellMessages.myJobs} />
                   </Link>
@@ -286,9 +283,17 @@ export function VendorShellClient({
               </div>
             </div>
 
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
+            <Box
+              display="flex"
+              minHeight="0"
+              flexSize="grow"
+              flexDirection="column"
+              overflow="scrollY"
+              paddingX={{ base: "2u", small: "3u", large: "4u" }}
+              paddingY="2u"
+            >
               {isAllowedPage ? children : null}
-            </div>
+            </Box>
           </SidebarInset>
         </SidebarProvider>
         <LocaleDialog open={languageDialogOpen} onOpenChange={setLanguageDialogOpen} />

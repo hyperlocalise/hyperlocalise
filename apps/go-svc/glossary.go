@@ -260,6 +260,9 @@ type glossaryRecord struct {
 	UpdatedByName   *string `json:"updatedByName"`
 	CreatedAt       string  `json:"createdAt"`
 	UpdatedAt       string  `json:"updatedAt"`
+	// readLocales are the only languages the reader may see terms in, the source language
+	// included, or nil for every language. Set it with limitTo.
+	readLocales []string
 }
 
 // glossaryUserNameSQL is a users row's (alias u) display name.
@@ -325,6 +328,12 @@ func glossaryLanguages(g glossaryRecord) []glossaryLanguage {
 // Team glossaries stay hidden from their creator unless that user is on the
 // glossary team or can see an attached project. Authorship alone is not access.
 func glossaryAccessPredicate(alias string, org, user, manager int) string {
+	return glossaryAccessPredicateFor(alias, org, user, manager, linkedProjectAccessSQL(org, user))
+}
+
+// glossaryAccessPredicateFor is glossaryAccessPredicate with projectSQL deciding which linked
+// projects p open the glossary.
+func glossaryAccessPredicateFor(alias string, org, user, manager int, projectSQL string) string {
 	o, u, m := itoa(org), itoa(user), itoa(manager)
 	return alias + `.organization_id=$` + o + ` and ($` + m +
 		` or ` + alias + `.control_level='org'` +
@@ -332,9 +341,7 @@ func glossaryAccessPredicate(alias string, org, user, manager int) string {
 		` and t.organization_id=$` + o + ` and t.id=` + alias + `.team_id)` +
 		` or exists(select 1 from project_glossaries pg join projects p on p.id=pg.project_id where pg.glossary_id=` + alias + `.id and pg.organization_id=$` + o +
 		` and p.organization_id=$` + o +
-		` and exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$` + u +
-		` and t.organization_id=$` + o + ` and (t.id=p.team_id or (p.team_id is null and t.slug='default')))` +
-		` or ` + projectGrantAccessSQL("p.id", "$"+u, "$"+o) + `))`
+		` and ` + projectSQL + `))`
 }
 
 func itoa(n int) string {
@@ -353,7 +360,17 @@ func ownedGlossary(ctx context.Context, db dictionaryDB, actor glossaryActor, id
 	if errors.Is(err, pgx.ErrNoRows) {
 		return g, missingGlossary()
 	}
-	return g, err
+	if err != nil {
+		return g, err
+	}
+	limits, err := glossaryReadLocales(ctx, db, actor, []string{g.ID})
+	if err != nil {
+		return g, err
+	}
+	if locales, limited := limits[g.ID]; limited {
+		g.limitTo(locales)
+	}
+	return g, nil
 }
 
 func requireNativeGlossary(g glossaryRecord) error {

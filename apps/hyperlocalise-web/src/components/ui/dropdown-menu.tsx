@@ -82,7 +82,11 @@ const ITEM_CLASS_NAME =
 
 const ITEM_ALIGN_CLASS_NAMES = { center: "items-center", start: "items-start" } as const;
 
-/** Opens from a trigger. `presentation="auto"` shows a sheet on small touch screens. */
+/**
+ * A list of actions, or of a few settings, that opens from a button. To choose a value in a form, use
+ * `Select`. To search a long list, use `Command` in a `Popover`. `presentation="auto"` shows a sheet
+ * on small touch screens.
+ */
 function DropdownMenu(props: SDK.MenuProps) {
   return <SDK.Menu {...props} />;
 }

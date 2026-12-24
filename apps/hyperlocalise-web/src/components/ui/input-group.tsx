@@ -21,6 +21,10 @@ import { CONTROL_ICONS, CONTROL_SIZES, type FieldControlSize } from "@/component
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
+/**
+ * One border around a text field and what belongs to it, such as an icon, a unit or a button. For a
+ * search box use `SearchField`, and for a secret use `PasswordInput`.
+ */
 function InputGroup({
   className,
   size = "default",
@@ -144,30 +148,16 @@ function InputGroupText({ className, ...props }: React.ComponentProps<"span">) {
   );
 }
 
-function InputGroupInput({ className, ...props }: React.ComponentProps<typeof Input>) {
-  return (
-    <Input
-      data-slot="input-group-control"
-      className={cn(
-        "h-full flex-1 rounded-none border-0 bg-transparent shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent",
-        className,
-      )}
-      {...props}
-    />
-  );
+/** The group draws the border and the focus ring, and its `size` sets the height. */
+function InputGroupInput(
+  props: Omit<React.ComponentProps<typeof Input>, "size" | "variant" | "width">,
+) {
+  return <Input data-slot="input-group-control" {...props} variant="bare" />;
 }
 
-function InputGroupTextarea({ className, ...props }: React.ComponentProps<typeof Textarea>) {
-  return (
-    <Textarea
-      data-slot="input-group-control"
-      className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-2 shadow-none ring-0 focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent",
-        className,
-      )}
-      {...props}
-    />
-  );
+/** The group draws the border and the focus ring. */
+function InputGroupTextarea(props: Omit<React.ComponentProps<typeof Textarea>, "variant">) {
+  return <Textarea data-slot="input-group-control" {...props} variant="bare" />;
 }
 
 export {

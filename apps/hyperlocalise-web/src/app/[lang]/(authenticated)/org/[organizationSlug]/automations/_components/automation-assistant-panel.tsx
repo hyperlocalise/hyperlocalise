@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { ArrowCounterClockwiseIcon, XIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { UIMessage } from "ai";
@@ -19,14 +20,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { FormattedMessage, useIntl } from "react-intl";
 import type { Components } from "@pierre/words/react";
 
-import { MessageResponse } from "@/components/ai-elements/message";
+import { MessageResponse } from "@/packages/chatting-with-ai/message-response";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Rows } from "@/components/ui/layout/rows";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { AgentPulse } from "@/components/ai-elements/agent-pulse";
+import { AgentPulse } from "@/packages/chatting-with-ai/agent-pulse";
 import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyMuted } from "@/components/ui/typography";
 import {
@@ -147,6 +148,7 @@ function useFieldReferencePills(referenceLabel: ((reference: string) => string |
 }
 
 function Reply({ parts, pending }: { parts: UIMessage["parts"]; pending: boolean }) {
+  const intl = useIntl();
   const assistant = useAutomationAssistant();
   const onWorkflow = assistant?.mode === "visual_workflow";
   const pills = useFieldReferencePills(assistant?.referenceLabel ?? null);
@@ -178,9 +180,7 @@ function Reply({ parts, pending }: { parts: UIMessage["parts"]; pending: boolean
       {showWorking ? (
         <TypographyMuted size="xsmall" role="status" className="flex items-center gap-1.5">
           <AgentPulse />
-          <span className="agent-shimmer">
-            <FormattedMessage {...messages.working} />
-          </span>
+          <Shimmer as="span">{intl.formatMessage(messages.working)}</Shimmer>
         </TypographyMuted>
       ) : null}
       {madeNoCall ? (
@@ -515,11 +515,17 @@ export function AutomationAssistantSidePanel({ minRowWidth }: { minRowWidth: num
 export function AutomationAssistantLayout({ children }: { children: ReactNode }) {
   return (
     <Box display="flex" minHeight="0" flexSize="grow">
-      <div className="min-w-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
+      <Box
+        minWidth="0"
+        flexSize="grow"
+        overflow="scrollY"
+        paddingX={{ base: "2u", small: "3u", large: "4u" }}
+        paddingY="2u"
+      >
         <Box display="flex" maxWidth="wide" flexDirection="column" spacing="2u">
           {children}
         </Box>
-      </div>
+      </Box>
       <AutomationAssistantSidePanel minRowWidth={FORM_SIDE_BY_SIDE_MIN_WIDTH_PX} />
     </Box>
   );

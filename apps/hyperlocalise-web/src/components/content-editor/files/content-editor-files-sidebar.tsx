@@ -33,6 +33,7 @@ import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   CAT_PANEL_COLLAPSED_SIZE,
   useContentEditorCollapsiblePanel,
@@ -134,7 +135,14 @@ export function ContentEditorFilesSidebar({
       <VisuallyHidden tagName="h2">
         <FormattedMessage {...contentEditorFilesSidebarMessages.filesTitle} />
       </VisuallyHidden>
-      <div className="space-y-2 border-b border-border px-3 py-2.5">
+      <Box
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="1.25u"
+        display="flex"
+        flexDirection="column"
+        spacing="1u"
+      >
         {showRepositorySelect && repositoryFullNames ? (
           <ContentEditorRepositorySelect
             repositoryFullNames={repositoryFullNames}
@@ -152,33 +160,41 @@ export function ContentEditorFilesSidebar({
             placeholder={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
           />
           {onHiddenFilesHiddenChange ? (
-            <Button
-              type="button"
-              variant="quiet"
-              size="icon-sm"
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="quiet"
+                    size="icon-sm"
 
-              aria-pressed={hiddenFilesHidden}
-              aria-label={intl.formatMessage(
-                hiddenFilesHidden
-                  ? contentEditorFilesSidebarMessages.showHiddenFiles
-                  : contentEditorFilesSidebarMessages.hideHiddenFiles,
-              )}
-              title={intl.formatMessage(
-                hiddenFilesHidden
-                  ? contentEditorFilesSidebarMessages.showHiddenFiles
-                  : contentEditorFilesSidebarMessages.hideHiddenFiles,
-              )}
-              onClick={() => onHiddenFilesHiddenChange(!hiddenFilesHidden)}
-            >
-              {hiddenFilesHidden ? (
-                <EyeSlashIcon className="size-4" aria-hidden />
-              ) : (
-                <EyeIcon className="size-4" aria-hidden />
-              )}
-            </Button>
+                    aria-pressed={hiddenFilesHidden}
+                    aria-label={intl.formatMessage(
+                      hiddenFilesHidden
+                        ? contentEditorFilesSidebarMessages.showHiddenFiles
+                        : contentEditorFilesSidebarMessages.hideHiddenFiles,
+                    )}
+                    onClick={() => onHiddenFilesHiddenChange(!hiddenFilesHidden)}
+                  />
+                }
+              >
+                {hiddenFilesHidden ? (
+                  <EyeSlashIcon className="size-4" aria-hidden />
+                ) : (
+                  <EyeIcon className="size-4" aria-hidden />
+                )}
+              </TooltipTrigger>
+              <TooltipContent>
+                {intl.formatMessage(
+                  hiddenFilesHidden
+                    ? contentEditorFilesSidebarMessages.showHiddenFiles
+                    : contentEditorFilesSidebarMessages.hideHiddenFiles,
+                )}
+              </TooltipContent>
+            </Tooltip>
           ) : null}
         </Row>
-      </div>
+      </Box>
 
       <Box
         display="flex"
@@ -193,7 +209,7 @@ export function ContentEditorFilesSidebar({
             type="button"
             aria-pressed={allFilesSelected}
             className={cn(
-              "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring",
+              "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
               allFilesSelected
                 ? "bg-muted font-medium text-foreground"
                 : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",

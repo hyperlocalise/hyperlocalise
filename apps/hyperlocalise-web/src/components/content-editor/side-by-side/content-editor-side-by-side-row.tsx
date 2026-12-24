@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import {
   CheckIcon,
@@ -506,39 +507,55 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // Text sources render in a card whose footer holds the key, path, tags and copy/clear.
   const treatAsImageButton =
     showTreatAsImageAction && !showMediaSourceEditor ? (
-      <Button
-        type="button"
-        variant={treatAsImage ? "secondary" : "outline"}
-        size="xs"
-        disabled={!canEditTarget || isImageBusy}
-        onClick={() => onTreatAsImage?.(!treatAsImage)}
-        title={intl.formatMessage(contentEditorEditorPanelMessages.treatAsImageTitle)}
-      >
-        <ImageIcon className="size-3" aria-hidden />
-        <FormattedMessage
-          {...(treatAsImage
-            ? contentEditorEditorPanelMessages.treatAsText
-            : contentEditorEditorPanelMessages.treatAsImage)}
-        />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant={treatAsImage ? "secondary" : "outline"}
+              size="xs"
+              disabled={!canEditTarget || isImageBusy}
+              onClick={() => onTreatAsImage?.(!treatAsImage)}
+            />
+          }
+        >
+          <ImageIcon className="size-3" aria-hidden />
+          <FormattedMessage
+            {...(treatAsImage
+              ? contentEditorEditorPanelMessages.treatAsText
+              : contentEditorEditorPanelMessages.treatAsImage)}
+          />
+        </TooltipTrigger>
+        <TooltipContent>
+          {intl.formatMessage(contentEditorEditorPanelMessages.treatAsImageTitle)}
+        </TooltipContent>
+      </Tooltip>
     ) : null;
   const treatAsVideoButton =
     showTreatAsVideoAction && !showMediaSourceEditor ? (
-      <Button
-        type="button"
-        variant={treatAsVideo ? "secondary" : "outline"}
-        size="xs"
-        disabled={!canEditTarget || isImageBusy}
-        onClick={() => onTreatAsVideo?.(!treatAsVideo)}
-        title={intl.formatMessage(contentEditorEditorPanelMessages.treatAsVideoTitle)}
-      >
-        <VideoIcon className="size-3" aria-hidden />
-        <FormattedMessage
-          {...(treatAsVideo
-            ? contentEditorEditorPanelMessages.treatAsText
-            : contentEditorEditorPanelMessages.treatAsVideo)}
-        />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant={treatAsVideo ? "secondary" : "outline"}
+              size="xs"
+              disabled={!canEditTarget || isImageBusy}
+              onClick={() => onTreatAsVideo?.(!treatAsVideo)}
+            />
+          }
+        >
+          <VideoIcon className="size-3" aria-hidden />
+          <FormattedMessage
+            {...(treatAsVideo
+              ? contentEditorEditorPanelMessages.treatAsText
+              : contentEditorEditorPanelMessages.treatAsVideo)}
+          />
+        </TooltipTrigger>
+        <TooltipContent>
+          {intl.formatMessage(contentEditorEditorPanelMessages.treatAsVideoTitle)}
+        </TooltipContent>
+      </Tooltip>
     ) : null;
   const copyClearButtons = showCopyClearActions ? (
     <>
@@ -592,7 +609,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         tags={segmentTags}
         // A cell too narrow for a readable chip drops them; the type and counts are in the side panels.
         className="hidden min-w-0 flex-nowrap overflow-hidden @[16rem]/source-footer:flex"
-        badgeClassName="h-5 min-w-0 shrink px-1.5 text-2xs"
+        size="sm"
       />
     ) : null;
 
@@ -710,11 +727,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         className={cn("flex flex-wrap items-center", isCompact ? "gap-1" : "gap-1.5")}
       >
         {primaryActions}
-        <div className="ms-auto flex items-center gap-0.5">
+        <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {trigger}
           {toolbarLockToggle}
           {secondaryActions}
-        </div>
+        </Row>
       </div>
     );
   };
@@ -918,7 +935,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               : contentEditorOutsideTaskMessages.banner)}
           />
         </Text>
-        <div className="ms-auto flex items-center gap-0.5">
+        <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {segment.isLocked && showLockToggle && onToggleLocked ? (
             <ContentEditorSegmentLockToggle
               isLocked
@@ -928,7 +945,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             />
           ) : null}
           {secondaryActions}
-        </div>
+        </Row>
       </Row>
     </Rows>
   );
@@ -994,10 +1011,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         >
           {tmMatchPercent === undefined ? null : (
             // Fits the compact line box, so the one-line row keeps its height.
-            <ContentEditorTmMatchPercent
-              matchPercent={tmMatchPercent}
-              className="inline-flex h-4 items-center px-1.5 py-0 text-2xs leading-none"
-            />
+            <ContentEditorTmMatchPercent matchPercent={tmMatchPercent} size="xs" />
           )}
         </div>
       ) : null}
@@ -1061,27 +1075,30 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </button>
           ) : isCompact ? (
             <>
-              <Row spacing="0.75u" alignY="start" title={segment.key}>
-                <Text
-                  size="small"
-                  dir={pluralSourceForms ? undefined : "auto"}
-                  wrapStyle="pretty"
-                  className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
-                  data-slot={SEGMENT_TEXT_SLOT}
-                >
-                  {pluralSourceForms ?? (
-                    <ContentEditorMessagePreview
-                      message={segment.sourceText}
-                      placeholderPatterns={segment.placeholderPatterns}
-                      companionMessage={segment.targetText}
-                      highlightTokens={glossarySourceTerms}
-                      highlightStatus="glossary"
-                      highlightWholeTerm
-                    />
-                  )}
-                </Text>
-                {occurrenceBadge}
-              </Row>
+              <Tooltip>
+                <TooltipTrigger render={<Row spacing="0.75u" alignY="start" />}>
+                  <Text
+                    size="small"
+                    dir={pluralSourceForms ? undefined : "auto"}
+                    wrapStyle="pretty"
+                    className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
+                    data-slot={SEGMENT_TEXT_SLOT}
+                  >
+                    {pluralSourceForms ?? (
+                      <ContentEditorMessagePreview
+                        message={segment.sourceText}
+                        placeholderPatterns={segment.placeholderPatterns}
+                        companionMessage={segment.targetText}
+                        highlightTokens={glossarySourceTerms}
+                        highlightStatus="glossary"
+                        highlightWholeTerm
+                      />
+                    )}
+                  </Text>
+                  {occurrenceBadge}
+                </TooltipTrigger>
+                <TooltipContent>{segment.key}</TooltipContent>
+              </Tooltip>
               {/* Always shown, so a row is as tall before and after it is opened. */}
               <ContentEditorSegmentKeyMeta
                 segmentKey={segment.key}
@@ -1157,8 +1174,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           />
         )}
         {/* In a narrow cell the editor keeps a readable width and its controls drop below it. */}
-        <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
-          <div className="min-w-24 flex-1">
+        <Row
+          spacing="1u"
+          spacingY="0.5u"
+          alignY="start"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
+          <Column minWidth="6rem" alignY="start">
             {pluralForms ? (
               isFocused && canEdit ? (
                 <Rows spacing="1u">
@@ -1517,10 +1541,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 )}
               </button>
             )}
-          </div>
+          </Column>
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
           {showCollapsedQaStatus && !pluralFooterActions ? collapsedQaStatus : null}
-        </div>
+        </Row>
         {rowToolbar}
         {isDirty ? (
           <span

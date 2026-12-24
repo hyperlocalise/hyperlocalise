@@ -24,6 +24,7 @@ import {
   FieldDescription,
   FieldContent,
 } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
@@ -82,17 +83,20 @@ export function ContentEditorVideoInspector({
     <Tabs
       value={tab}
       onValueChange={(value) => onTabChange(String(value))}
-      className="min-h-0 flex-1 gap-0"
+      spacing="0"
+      height="fill"
     >
-      <TabsList variant="line" className="mx-4 my-3 w-auto">
-        <TabsTrigger value="sound">{intl.formatMessage(messages.sound)}</TabsTrigger>
-        <TabsTrigger value="text">
-          {intl.formatMessage(messages.text)}
-          {draft.elements.length ? ` · ${draft.elements.length}` : ""}
-        </TabsTrigger>
-      </TabsList>
+      <Box paddingX="2u" paddingY="1.5u">
+        <TabsList variant="line">
+          <TabsTrigger value="sound">{intl.formatMessage(messages.sound)}</TabsTrigger>
+          <TabsTrigger value="text">
+            {intl.formatMessage(messages.text)}
+            {draft.elements.length ? ` · ${draft.elements.length}` : ""}
+          </TabsTrigger>
+        </TabsList>
+      </Box>
       <Separator />
-      <TabsContent value="sound" className="overflow-y-auto p-5">
+      <TabsContent value="sound" padding="2.5u" overflow="auto">
         <FieldGroup>
           <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
             {intl.formatMessage(messages.soundHint)}
@@ -139,7 +143,7 @@ export function ContentEditorVideoInspector({
           </Field>
         </FieldGroup>
       </TabsContent>
-      <TabsContent value="text" className="flex flex-col gap-4 overflow-y-auto p-5">
+      <TabsContent value="text" spacing="2u" padding="2.5u" overflow="auto">
         <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
           {intl.formatMessage(messages.textHint)}
         </Text>
@@ -157,6 +161,7 @@ export function ContentEditorVideoInspector({
         </Text>
         {draft.elements.length ? (
           <div
+            role="group"
             className="flex max-h-44 flex-col gap-1 overflow-y-auto"
             aria-label={intl.formatMessage(messages.text)}
           >

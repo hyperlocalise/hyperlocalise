@@ -93,7 +93,7 @@ describe("ActivityLogList", () => {
     expect(screen.getByText("sourcePath").closest("div")).toHaveTextContent("locales/en.json");
   });
 
-  it("shows when it happened in the chosen language, time zone and clock", () => {
+  it("shows when it happened in the chosen language, time zone and clock", async () => {
     render(
       <IntlProvider
         locale="es-ES-u-hc-h23"
@@ -109,7 +109,8 @@ describe("ActivityLogList", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByText("hace 1 hora")).toHaveAttribute("title", "3 sept 2026, 22:00");
+    await userEvent.hover(screen.getByText("hace 1 hora"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("3 sept 2026, 22:00");
   });
 
   it("filters user-kind actors by user id", async () => {

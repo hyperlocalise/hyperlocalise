@@ -151,6 +151,46 @@ describe("ImportTranslationsDialog", () => {
     expect(form?.get("status")).toBe("needs_review");
   });
 
+  it("suggests each file's language from its folder, and keeps files with the same name apart", async () => {
+    const inFolder = (path: string) => {
+      const file = new File(["<resources/>"], "strings.xml", { type: "text/xml", lastModified: 1 });
+      Object.defineProperty(file, "webkitRelativePath", { value: path });
+      return file;
+    };
+    render(
+      dialogTree(createQueryClient(), {
+        sourcePaths: ["app/res/values/strings.xml"],
+        initialSourcePath: null,
+        targetLocales: ["fr", "de"],
+      }),
+    );
+    expect(screen.getByRole("button", { name: "Choose folder" })).toBeTruthy();
+    await chooseFiles([
+      inFolder("res/values-fr/strings.xml"),
+      inFolder("res/values-de/strings.xml"),
+    ]);
+    expect(await screen.findByText("res/values-fr/strings.xml")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Import 2 files" }));
+
+    expect(postedForms().map((form) => [form.get("sourcePath"), form.get("locale")])).toEqual([
+      ["app/res/values/strings.xml", "fr"],
+      ["app/res/values/strings.xml", "de"],
+    ]);
+  });
+
+  it("does not take a folder's source file for the project's only language", async () => {
+    const file = new File(["<resources/>"], "strings.xml", { type: "text/xml" });
+    Object.defineProperty(file, "webkitRelativePath", { value: "res/values/strings.xml" });
+    render(
+      dialogTree(createQueryClient(), {
+        sourcePaths: ["app/res/values/strings.xml"],
+        initialSourcePath: null,
+      }),
+    );
+    await chooseFiles([file]);
+    expect(await screen.findByText("Choose a locale")).toBeTruthy();
+  });
+
   it("omits branch when the files page is on the default line", async () => {
     render(dialogTree(createQueryClient()));
     await chooseFiles([jsonFile()]);

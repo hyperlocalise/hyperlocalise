@@ -30,6 +30,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyP } from "@/components/ui/typography";
 
@@ -264,7 +266,7 @@ function VisitorResult({ result, locale }: { result: HyperlabVisitorResult; loca
           />
         )}
       </AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
+      <AlertDescription spacing="1u">
         {result.outcome === "matched" ? null : (
           <FormattedMessage
             {...(result.outcome === "outside_audience"
@@ -273,15 +275,15 @@ function VisitorResult({ result, locale }: { result: HyperlabVisitorResult; loca
           />
         )}
         {result.delivery === "running" ? null : (
-          <span>
+          <Text tagName="span" size="inherit">
             <FormattedMessage {...DELIVERY_MESSAGES[result.delivery]} />
-          </span>
+          </Text>
         )}
         {result.pack ? <PackResult pack={result.pack} locale={locale} /> : null}
         {result.flags.length > 0 ? (
-          <ul className="flex flex-col gap-1">
+          <List spacing="0.5u">
             {result.flags.map((flag) => (
-              <li key={flag.key}>
+              <Box tagName="li" key={flag.key}>
                 <code className="text-xs break-all">
                   {flag.key}: {JSON.stringify(flag.value)}
                 </code>
@@ -293,9 +295,9 @@ function VisitorResult({ result, locale }: { result: HyperlabVisitorResult; loca
                     />
                   </TypographyP>
                 ) : null}
-              </li>
+              </Box>
             ))}
-          </ul>
+          </List>
         ) : null}
       </AlertDescription>
     </Alert>
@@ -318,7 +320,7 @@ function PackResult({
   };
   return (
     <>
-      <span>
+      <Text tagName="span" size="inherit">
         <FormattedMessage
           {...statusMessages[pack.status]}
           values={{
@@ -327,7 +329,7 @@ function PackResult({
             locale: pack.locale ?? locale,
           }}
         />
-      </span>
+      </Text>
       {pack.status === "served" && pack.baseUrl ? (
         <Text tagName="span" breakBehavior="all" size="inherit">
           <FormattedMessage {...messages.packLocation} values={{ url: pack.baseUrl }} />

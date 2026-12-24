@@ -26,12 +26,12 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { EmptyScene } from "@/components/ui/empty-scene";
 
 import {
-  WorkspaceEmptyState,
-  WorkspaceEmptyStateLine,
-  WorkspaceEmptyStateMark,
-  WorkspaceEmptyStateRows,
-  WorkspaceEmptyStateSheet,
-} from "../../_components/workspace-empty-state";
+  FirstRun,
+  FirstRunLine,
+  FirstRunMark,
+  FirstRunRows,
+  FirstRunSheet,
+} from "@/components/ui/first-run";
 import { projectsEmptyStateMessages as messages } from "./projects-empty-state.messages";
 
 const PROJECT_SKETCH = [
@@ -44,22 +44,22 @@ const PROJECT_SKETCH = [
 /** Decorative sketch: the unicorn turns each source file into its translation. */
 function ProjectPreview() {
   return (
-    <WorkspaceEmptyStateSheet>
-      <WorkspaceEmptyStateRows
+    <FirstRunSheet>
+      <FirstRunRows
         rows={PROJECT_SKETCH}
         renderRow={({ source, target }, delay) => (
           <>
             <FolderSimpleIcon weight="fill" className="size-3 shrink-0 text-muted-foreground" />
-            <WorkspaceEmptyStateLine width={source} />
+            <FirstRunLine width={source} />
             <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
-            <WorkspaceEmptyStateLine width={target} delay={delay} />
-            <WorkspaceEmptyStateMark delay={delay}>
+            <FirstRunLine width={target} delay={delay} />
+            <FirstRunMark delay={delay}>
               <CheckIcon weight="bold" className="size-3 text-foreground" />
-            </WorkspaceEmptyStateMark>
+            </FirstRunMark>
           </>
         )}
       />
-    </WorkspaceEmptyStateSheet>
+    </FirstRunSheet>
   );
 }
 
@@ -71,7 +71,7 @@ export function ProjectsEmptyState({
   connectAction: ReactNode;
 }) {
   return (
-    <WorkspaceEmptyState
+    <FirstRun
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
       preview={<ProjectPreview />}

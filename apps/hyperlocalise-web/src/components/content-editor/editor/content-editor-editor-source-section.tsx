@@ -16,6 +16,7 @@ import { FormattedMessage } from "react-intl";
 
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 
 import { ContentEditorMessagePreview } from "./content-editor-target-editor";
@@ -39,12 +40,12 @@ export function ContentEditorEditorSourceSection({
     <Rows tagName="section" spacing="1.5u">
       <Rows spacing="0.5u">
         <ContentEditorSegmentKeyMeta segmentKey={segmentKey} sourcePath={sourcePath} />
-        <h3 className="text-xs font-medium text-muted-foreground">
+        <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.sourceHeading}
             values={{ locale: sourceLocale }}
           />
-        </h3>
+        </Title>
       </Rows>
       <p className="text-pretty text-base leading-relaxed text-foreground lg:text-lg">
         <ContentEditorMessagePreview

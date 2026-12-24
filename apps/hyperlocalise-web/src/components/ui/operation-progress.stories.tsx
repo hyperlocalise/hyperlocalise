@@ -12,20 +12,25 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useEffect, useState } from "react";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Button } from "./button";
-import { OperationProgress } from "./operation-progress";
+import { Box } from "./layout/box";
+import { Row } from "./layout/row";
+import { OperationProgress, OperationSlowHint } from "./operation-progress";
 
 const meta = {
   title: "UI/OperationProgress",
   component: OperationProgress,
-  args: { label: "Deleting screenshots" },
+  subcomponents: { OperationSlowHint },
+  tags: ["autodocs"],
+  args: { label: "Deleting screenshots", layout: "block" },
+  argTypes: { label: { control: "text" }, slowHint: { control: "text" } },
   decorators: [
     (Story) => (
-      <div className="max-w-xl p-6">
+      <Box maxWidth="form">
         <Story />
-      </div>
+      </Box>
     ),
   ],
 } satisfies Meta<typeof OperationProgress>;
@@ -34,24 +39,26 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** Each item or batch reports back, so the count and the bar are real. */
-export const RealCount: Story = {
+export const Default: Story = {
   args: { completed: 12, total: 50, onStop: () => undefined },
   play: async ({ canvas }) => {
     await expect(
       await canvas.findByRole("progressbar", { name: "Deleting screenshots" }),
     ).toHaveAttribute("aria-valuenow", "24");
-    await expect(canvas.getByText("12 of 50")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("12 of 50")).toBeVisible());
     await expect(canvas.getByRole("button", { name: "Stop" })).toBeEnabled();
   },
 };
 
+/** `failed` counts what went wrong while the rest goes on. */
 export const SomeFailed: Story = {
   args: { completed: 41, total: 50, failed: 2, onStop: () => undefined },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("2 failed")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("2 failed")).toBeVisible());
   },
 };
 
+/** `isStopping` after someone presses Stop, until the last item ends. */
 export const Stopping: Story = {
   args: { completed: 30, total: 50, onStop: () => undefined, isStopping: true },
   play: async ({ canvas }) => {
@@ -80,17 +87,20 @@ export const SlowOperation: Story = {
   },
 };
 
+/** `layout="inline"` fits the row of a toolbar. */
 export const InToolbar: Story = {
   args: { layout: "inline", label: "Ignoring findings", completed: 300, total: 840, failed: 100 },
   render: (args) => (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-3 py-2">
-      <OperationProgress {...args} />
-      <div className="ms-auto">
-        <Button size="sm" variant="outline" disabled>
-          Ignore selected
-        </Button>
-      </div>
-    </div>
+    <Box border="standard" borderRadius="medium" background="surface" padding="1u">
+      <Row spacing="1u" wrap="wrap" alignY="center">
+        <OperationProgress {...args} />
+        <Row spacing="1u" width="auto" pushToEnd>
+          <Button size="sm" variant="outline" disabled>
+            Ignore selected
+          </Button>
+        </Row>
+      </Row>
+    </Box>
   ),
 };
 
@@ -103,6 +113,7 @@ function RunningProgress() {
   return <OperationProgress label="Deleting screenshots" completed={completed} total={50} />;
 }
 
+/** How it looks as it counts. */
 export const Running: Story = {
   render: () => <RunningProgress />,
 };

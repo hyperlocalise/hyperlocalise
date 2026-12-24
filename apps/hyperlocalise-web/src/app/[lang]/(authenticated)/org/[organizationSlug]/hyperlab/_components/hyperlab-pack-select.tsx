@@ -73,7 +73,7 @@ export function HyperlabPackSelect({
           onValueChange={(next) => onChange(!next || next === NO_PACK ? "" : next)}
           disabled={disabled}
         >
-          <SelectTrigger id={id} width="full" className="max-w-sm">
+          <SelectTrigger id={id} width="xl">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

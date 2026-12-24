@@ -15,13 +15,13 @@
 import * as React from "react";
 import { matchesShortcut } from "@ui-sdk/core/shortcuts";
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
+import * as SeparatorSDK from "@ui-sdk/react/separator";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton, type SkeletonLength } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -177,6 +177,10 @@ function SidebarProvider({
   );
 }
 
+/**
+ * The navigation at the side of the app. On a phone it is a sheet. It goes in a `SidebarProvider`,
+ * which remembers whether it is open. For a panel that belongs to one page, use `Columns`.
+ */
 function Sidebar({
   side = "start",
   variant = "sidebar",
@@ -326,24 +330,30 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
   );
 
   return (
-    <button
-      data-sidebar="rail"
-      data-slot="sidebar-rail"
-      aria-label={label}
-      tabIndex={-1}
-      onClick={() => toggleSidebar()}
-      title={label}
-      className={cn(
-        "absolute inset-y-0 z-20 hidden w-4 transition-colors duration-feedback ease-out-quint group-data-[side=start]:-end-4 group-data-[side=end]:start-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex -translate-x-1/2 rtl:translate-x-1/2",
-        "in-data-[side=start]:cursor-w-resize rtl:in-data-[side=start]:cursor-e-resize in-data-[side=end]:cursor-e-resize rtl:in-data-[side=end]:cursor-w-resize",
-        "[[data-side=start][data-state=collapsed]_&]:cursor-e-resize rtl:[[data-side=start][data-state=collapsed]_&]:cursor-w-resize [[data-side=end][data-state=collapsed]_&]:cursor-w-resize rtl:[[data-side=end][data-state=collapsed]_&]:cursor-e-resize",
-        "group-data-[collapsible=offcanvas]:translate-x-0 rtl:group-data-[collapsible=offcanvas]:-translate-x-0 group-data-[collapsible=offcanvas]:after:start-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
-        "[[data-side=start][data-collapsible=offcanvas]_&]:-end-2",
-        "[[data-side=end][data-collapsible=offcanvas]_&]:-start-2",
-        className,
-      )}
-      {...props}
-    />
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            data-sidebar="rail"
+            data-slot="sidebar-rail"
+            aria-label={label}
+            tabIndex={-1}
+            onClick={() => toggleSidebar()}
+            className={cn(
+              "absolute inset-y-0 z-20 hidden w-4 transition-colors duration-feedback ease-out-quint group-data-[side=start]:-end-4 group-data-[side=end]:start-0 after:absolute after:inset-y-0 after:start-1/2 after:w-[2px] hover:after:bg-sidebar-border sm:flex -translate-x-1/2 rtl:translate-x-1/2",
+              "in-data-[side=start]:cursor-w-resize rtl:in-data-[side=start]:cursor-e-resize in-data-[side=end]:cursor-e-resize rtl:in-data-[side=end]:cursor-w-resize",
+              "[[data-side=start][data-state=collapsed]_&]:cursor-e-resize rtl:[[data-side=start][data-state=collapsed]_&]:cursor-w-resize [[data-side=end][data-state=collapsed]_&]:cursor-w-resize rtl:[[data-side=end][data-state=collapsed]_&]:cursor-e-resize",
+              "group-data-[collapsible=offcanvas]:translate-x-0 rtl:group-data-[collapsible=offcanvas]:-translate-x-0 group-data-[collapsible=offcanvas]:after:start-full hover:group-data-[collapsible=offcanvas]:bg-sidebar",
+              "[[data-side=start][data-collapsible=offcanvas]_&]:-end-2",
+              "[[data-side=end][data-collapsible=offcanvas]_&]:-start-2",
+              className,
+            )}
+            {...props}
+          />
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -355,17 +365,6 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
         "relative flex w-full flex-1 flex-col bg-background md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ms-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-resting md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ms-2",
         className,
       )}
-      {...props}
-    />
-  );
-}
-
-function SidebarInput({ className, ...props }: React.ComponentProps<typeof Input>) {
-  return (
-    <Input
-      data-slot="sidebar-input"
-      data-sidebar="input"
-      className={cn("h-8 w-full bg-background shadow-none", className)}
       {...props}
     />
   );
@@ -393,13 +392,15 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function SidebarSeparator({ className, ...props }: React.ComponentProps<typeof Separator>) {
+function SidebarSeparator(
+  props: WithoutStyling<Omit<React.ComponentProps<typeof SeparatorSDK.Separator>, "children">>,
+) {
   return (
-    <Separator
+    <SeparatorSDK.Separator
+      {...withoutLayoutOverrides(props)}
       data-slot="sidebar-separator"
       data-sidebar="separator"
-      className={cn("mx-2 w-auto bg-sidebar-border", className)}
-      {...props}
+      className="mx-2 shrink-0 bg-sidebar-border data-horizontal:h-px data-vertical:w-px data-vertical:self-stretch"
     />
   );
 }
@@ -546,6 +547,7 @@ function SidebarMenuButton({
       "data-sidebar": "menu-button",
       "data-size": size,
       "data-active": isActive ? "" : undefined,
+      "aria-current": isActive ? "page" : undefined,
       className: cn(sidebarMenuButtonVariants({ variant, size }), className),
       ...props,
     },
@@ -677,6 +679,7 @@ function SidebarMenuSubButton({
       "data-sidebar": "menu-sub-button",
       "data-size": size,
       "data-active": isActive ? "" : undefined,
+      "aria-current": isActive ? "page" : undefined,
       className: cn(
         "flex h-7 min-w-0 -translate-x-px rtl:translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground ring-sidebar-ring outline-hidden group-data-[collapsible=icon]:hidden hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 active:bg-sidebar-accent active:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 data-[size=md]:text-sm data-[size=sm]:text-xs data-active:bg-sidebar-accent data-active:text-sidebar-accent-foreground [&>span:last-child]:truncate [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground",
         className,
@@ -696,7 +699,6 @@ export {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarInput,
   SidebarInset,
   SidebarMenu,
   SidebarMenuAction,

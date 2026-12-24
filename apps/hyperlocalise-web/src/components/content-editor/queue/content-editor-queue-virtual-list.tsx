@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { ContentEditorPresenceRowAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
@@ -204,32 +205,39 @@ export function ContentEditorQueueVirtualList({
                                 />
                               ) : null}
                               {segment.isHidden ? (
-                                <ContentEditorHiddenStringBadge className="h-5 px-1.5 text-2xs" />
+                                <ContentEditorHiddenStringBadge size="sm" />
                               ) : null}
                               {segment.isLocked ? (
-                                <ContentEditorLockedStringBadge className="h-5 px-1.5 text-2xs" />
+                                <ContentEditorLockedStringBadge size="sm" />
                               ) : segment.outsideTask ? (
-                                <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-2xs" />
+                                <ContentEditorOutsideTaskBadge size="sm" />
                               ) : null}
                             </Box>
                           ) : null
                         }
                       />
                     </Box>
-                    <div className="mt-1 flex shrink-0 flex-col items-center gap-1">
+                    <Box
+                      display="flex"
+                      flexSize="fixed"
+                      flexDirection="column"
+                      alignY="center"
+                      spacing="0.5u"
+                      paddingTop="0.5u"
+                    >
                       <ContentEditorPresenceRowAvatars
                         segmentId={segment.id}
                         targetLocale={segment.targetLocale}
                       />
                       {isDirty ? (
-                        <span
-                          className="size-2 rounded-full bg-category-3-solid"
-                          aria-label={intl.formatMessage(
+                        <StatusDot
+                          tone="category-3"
+                          label={intl.formatMessage(
                             contentEditorQueuePanelMessages.unsavedChangesAria,
                           )}
                         />
                       ) : null}
-                    </div>
+                    </Box>
                   </button>
                 </div>
               </ContentEditorSectionErrorBoundary>

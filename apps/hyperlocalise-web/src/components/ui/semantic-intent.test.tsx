@@ -121,7 +121,6 @@ describe("semantic intent styling", () => {
         render={<a href="#details" ref={ref} />}
         onClick={onClick}
         aria-invalid="true"
-        className="ms-2"
       >
         Details
       </Badge>,
@@ -130,7 +129,7 @@ describe("semantic intent styling", () => {
     expect(link).toHaveAttribute("href", "#details");
     expect(link).toHaveAttribute("aria-invalid", "true");
     expect(link).toHaveAttribute("data-slot", "badge");
-    expect(link).toHaveClass("focus-visible:ring-[3px]", "aria-invalid:border-destructive", "ms-2");
+    expect(link).toHaveClass("focus-visible:ring-[3px]", "aria-invalid:border-destructive");
     expect(ref.current).toBe(link);
     fireEvent.click(link);
     expect(onClick).toHaveBeenCalledOnce();

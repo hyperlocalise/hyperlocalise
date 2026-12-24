@@ -28,6 +28,8 @@ import { cn } from "@/lib/primitives/cn";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -76,13 +78,13 @@ export function ContentEditorEditorAiRecommendation({
         </Text>
       </Row>
 
-      <div className="mt-2.5">
+      <Box paddingTop="1.25u">
         {error ? (
           <Text size="small" lineHeight="relaxed" tone="critical">
             {error}
           </Text>
         ) : hasSuggestion ? (
-          <div className="space-y-2">
+          <Rows spacing="1u">
             <Text size="small" lineHeight="relaxed" tone="content">
               {intelligence.aiSuggestion}
             </Text>
@@ -105,46 +107,56 @@ export function ContentEditorEditorAiRecommendation({
                 />
               </Text>
             ) : null}
-          </div>
+          </Rows>
         ) : (
           <Text size="small" lineHeight="relaxed" tone="subtle">
             <FormattedMessage {...contentEditorEditorPanelMessages.aiSuggestionEmpty} />
           </Text>
         )}
-      </div>
+      </Box>
 
       {showActions ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-faint pt-3">
-          {!hasSuggestion ? null : useActions !== undefined ? (
-            useActions
-          ) : (
-            <Button variant="outline" size="xs" onClick={onUseAiSuggestion} disabled={isLoading}>
-              <CheckIcon className="size-3" aria-hidden />
-              <FormattedMessage {...contentEditorEditorPanelMessages.use} />
-            </Button>
-          )}
-          {upgradeHref ? (
-            <UpgradePlanButton
-              organizationSlug={upgradeHref.organizationSlug}
-              variant="outline"
-              size="xs"
-            />
-          ) : canGenerate ? (
-            <Button
-              variant={hasSuggestion ? "ghost" : "outline"}
-              size="xs"
-              onClick={onGenerateAiRecommendation}
-              pending={isLoading}
-            >
-              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
-              {hasSuggestion ? (
-                <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
-              ) : (
-                <FormattedMessage {...contentEditorEditorPanelMessages.getRecommendation} />
-              )}
-            </Button>
-          ) : null}
-        </div>
+        <Box paddingTop="1.5u">
+          <Box
+            display="flex"
+            flexWrap="wrap"
+            alignY="center"
+            spacing="1u"
+            border="top"
+            borderTone="faint"
+            paddingTop="1.5u"
+          >
+            {!hasSuggestion ? null : useActions !== undefined ? (
+              useActions
+            ) : (
+              <Button variant="outline" size="xs" onClick={onUseAiSuggestion} disabled={isLoading}>
+                <CheckIcon className="size-3" aria-hidden />
+                <FormattedMessage {...contentEditorEditorPanelMessages.use} />
+              </Button>
+            )}
+            {upgradeHref ? (
+              <UpgradePlanButton
+                organizationSlug={upgradeHref.organizationSlug}
+                variant="outline"
+                size="xs"
+              />
+            ) : canGenerate ? (
+              <Button
+                variant={hasSuggestion ? "ghost" : "outline"}
+                size="xs"
+                onClick={onGenerateAiRecommendation}
+                pending={isLoading}
+              >
+                <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
+                {hasSuggestion ? (
+                  <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
+                ) : (
+                  <FormattedMessage {...contentEditorEditorPanelMessages.getRecommendation} />
+                )}
+              </Button>
+            ) : null}
+          </Box>
+        </Box>
       ) : null}
     </aside>
   );

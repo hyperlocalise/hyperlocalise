@@ -2,6 +2,12 @@
 
 Rules for building and changing UI in Hyperlocalise. Each rule records why it exists and when it was decided.
 
+## References
+
+- **A product or picture given as a reference guides layout and behaviour, not every detail. Our own fields, components, colours, icons and unicorn stay. Mock-ups use labels, fields and actions that exist, and mark anything new as new.**
+  Why: the app should still feel like ours, and a mock-up of things that exist can be built as drawn.
+  <!-- 2026-12-23: "try to reflect and stay close to the design/feature we have", then about Linear "don't need to match 100%", approved with "write all" -->
+
 ## Spacing & layout
 
 - **In grid surfaces (Side by side, Grid + context, Review, All languages), an editor for a message with parts (plural forms, `select` cases) never replaces the row with stacked cards. It shows one line per part: the source part in the source cell and its field in the target cell, with each pair lined up. Stacked cards, with the source above each field, are only for the Edit string panel.**
@@ -33,7 +39,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`project-screenshots-page-content-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content-view.tsx).
   <!-- 2026-12-23: "we would like to use Unicorn for AI related, just like iris, can you look at some of the lint that Iris has" -->
 
-- **The whole unicorn appears on an empty screen at five moments: the first visit to a feature (`WorkspaceEmptyState`), a page with nothing yet, all done, a new chat, and page not found (all four with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. Leave it out when search or a filter finds nothing, in small panels, pickers and dialogs, when loading fails, and when people have no access.**
+- **The whole unicorn appears on an empty screen at five moments: the first visit to a feature ([`FirstRun`](apps/hyperlocalise-web/src/components/ui/first-run.tsx)), a page with nothing yet, all done, a new chat, and page not found (all four with [`EmptyScene`](apps/hyperlocalise-web/src/components/ui/empty-scene.tsx)). It arrives once and then stands still, with no rainbow. Leave it out when search or a filter finds nothing, in small panels, pickers and dialogs, when loading fails, and when people have no access.**
   Why: people see these screens rarely, so the mascot stays a treat. Standing still keeps it apart from the unicorn's face, which means AI, and from movement and the rainbow, which mean an agent is working.
   Example: [`my-jobs-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.tsx).
   <!-- 2026-12-23: "let's review all the empty screen design pattern, I would love to incorporate our unicorn mascot in someway", then chose "All five moments in the mock-up" -->
@@ -43,6 +49,30 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   <!-- 2026-12-23: "maybe in the overview and finish line is great, but add language flavor", then "probably just say good morning/afternoon/evening in different locale" -->
 
 ## Interaction
+
+- **A field changes where it is shown, and each field appears once on a page. A side panel is never a read-only summary with the same fields repeated below it. People who may not change a field see the same row as plain text.**
+  Why: people act where they look, and two copies of one field leave them to work out which one counts.
+  Example: [`issue-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.tsx) and [`job-properties-group.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-properties-group.tsx).
+  <!-- 2026-12-23: "users should be able to update Status, People / Agent Links, don't need to repeat in Properties", approved with "write all" -->
+
+- **Built-in fields in a side panel show an icon and the value, with no name beside them, in a [`PropertyMenu`](apps/hyperlocalise-web/src/components/ui/property-menu.tsx) or `PropertyPill`. The pill fills in on hover, an empty field says what to do ("Assign", "Set priority"), and a list of values has search and number keys. Custom fields keep their names, and so do built-in ones whose value does not explain itself.**
+  Why: short rows are quicker to scan, and the icon already says which field it is.
+  <!-- 2026-12-23: three screenshots of Linear's issue sidebar with "here is what i expect", approved with "write all" -->
+
+- **Secondary actions in a panel are quiet text in the row they belong to, such as "Open in editor" beside the string. No large buttons in a panel, and no arrow without words.**
+  Why: loud controls compete with the content, and an arrow on its own does not say what it does.
+  Example: [`issue-panel-link.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-panel-link.tsx).
+  <!-- 2026-12-23: "it isn't as elegant as the video, i mean the panel, and the open in content editor button and arrow, so meaningless", approved with "write all" -->
+
+- **A failure is explained once, on a red tint with a red icon and title, and the reason and the way to fix it in dark text. A warning looks the same in amber.**
+  Why: translators work through many strings and must not miss a problem, and dark text keeps the reason and the fix easy to read.
+  Example: [`job-failure-notice.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.tsx) and [`content-editor-format-checks.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-format-checks.tsx).
+  <!-- 2026-12-24: "The error is too muted", which replaces the neutral card approved on 2026-12-23 -->
+
+- **In the content editor, show everything a translator needs to decide without a click: QA results, glossary terms and definitions, TM matches, context. What they read is dark text, and what they press for every string ("Use", "Fix") looks like a button.**
+  Why: translators have these panels open all day, and a hidden or faint detail costs them time on every string.
+  Example: [`content-editor-glossary-guidance.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-glossary-guidance.tsx).
+  <!-- 2026-12-24: "Our user is localisation translator, please remember that, can’t show too simple or too muted for their work" and "we want to show as much as possible at glance" -->
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
   Why: keeps view switching, saved views, filtering, and display options consistent across workspace screens.
@@ -83,7 +113,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`job-activity-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.tsx).
   <!-- 2026-12-23: "can we have the loading a bit more fun - rainbow like and reflect unicorn spirit", then "i like the custom loader and progress bar, can you add that to our design system components" -->
 
-- **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each property under it has a small grey icon before its name, so people can find one without reading them all; the same field has the same icon on every page. An agent that finished gets a grey check; green is for a result that is saved, passed a check or was approved.**
+- **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each field has a small grey icon, so people can find one without reading them all; the same field has the same icon on every page. [Interaction](#interaction) says when a field also shows its name. An agent that finished gets a grey check; green is for a result that is saved, passed a check or was approved.**
   Why: people come back to see what needs them, and a settled row that stays one line lets the open one stand out.
   Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-agent-context.tsx) for one agent action inside a slim tool panel.
   <!-- 2026-12-23: "we want to have a design pattern for multiplayer and agents collaboration", then "the design accent, color cue and spacing" and "i like the mock" -->

@@ -73,17 +73,17 @@ Use those three levels only. Don't make text lighter with `opacity-*` or `text-f
 
 ### Interaction and lines
 
-| Token                                | Use for                                                             | Light                      | Dark                       |
-| ------------------------------------ | ------------------------------------------------------------------- | -------------------------- | -------------------------- |
-| `accent` / `accent-foreground`       | Selected or open fill, and the highlighted item in a menu           | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
-| `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls            | gray-100 / gray-1000       | gray-100 / gray-1000       |
-| `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
-| `border-faint`                       | Quieter dividers and cards inside an area that already has a border | `border` at 60%            | `border` at 60%            |
-| `input`                              | Form field borders (`border-input`)                                 | gray-alpha-500             | gray-alpha-500             |
-| `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
-| `accent-muted`                       | Hover on list rows, menu-like items and ghost buttons               | gray-alpha-100             | gray-alpha-100             |
-| `secondary-hover`                    | Hover on a `secondary` fill                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
-| `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
+| Token                                | Use for                                                                                                                             | Light                      | Dark                       |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------- |
+| `accent` / `accent-foreground`       | Selected or open fill, and the highlighted item in a menu                                                                           | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
+| `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls                                                                            | gray-100 / gray-1000       | gray-100 / gray-1000       |
+| `border`                             | Dividers, card and table borders                                                                                                    | gray-alpha-400             | gray-alpha-400             |
+| `border-faint`                       | Quieter dividers and cards inside an area that already has a border                                                                 | `border` at 60%            | `border` at 60%            |
+| `input`                              | Form field borders (`border-input`)                                                                                                 | gray-alpha-500             | gray-alpha-500             |
+| `ring`                               | Focus ring, and only the focus ring. On feature screens add `ring-inset`, or a negative outline offset when children cover the edge | blue-900                   | blue-900                   |
+| `accent-muted`                       | Hover on list rows, menu-like items and ghost buttons                                                                               | gray-alpha-100             | gray-alpha-100             |
+| `secondary-hover`                    | Hover on a `secondary` fill                                                                                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
+| `skeleton`                           | Loading placeholders                                                                                                                | gray-200                   | gray-300                   |
 
 Every neutral hover is `hover:bg-accent-muted`. Don't write `hover:bg-muted/40` or `hover:bg-accent/50`: there is one hover
 shade, and it stays weaker than the `accent` of a selected row.
@@ -144,7 +144,8 @@ Choosing between tokens:
 
 `Badge` and `Alert` share the typed `SemanticIntent` vocabulary in
 `src/components/ui/semantic-intent.ts`: `primary`, `info`, `destructive`, `success`,
-`warning`, and `neutral`. Both support `appearance="solid" | "muted"`.
+`warning`, and `neutral`. Both support `appearance="solid" | "muted"`. Badge also has
+`appearance="outline"`: colored border and text without a fill.
 
 ```tsx
 <Badge intent="success">Approved</Badge>
@@ -163,7 +164,8 @@ Choosing between tokens:
   legacy variant is also supplied.
 - Solid uses `bg-X-solid text-X-foreground` with a matching solid border. Muted uses
   `bg-X-muted text-X border-X-border`. Alert titles, descriptions, icons, and links
-  inherit the intent's text color. Layout overrides still go in `className`.
+  inherit the intent's text color. Alert's layout overrides still go in `className`. Badge
+  takes no `className` or `style`: use its props, and put margins on the parent.
 - With neither new prop, existing `variant` calls and defaults retain their appearance.
   This includes Badge's solid `success` and muted `warning`/`destructive`, and Alert's
   card surface for both `default` and `destructive`. Nonsemantic Badge variants such as
@@ -238,7 +240,8 @@ Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (
 
 Use `Title` with `tagName` for the document outline and `typographyRole` for the visual scale.
 The product roles `page-title`, `section-title`, and `card-title` use the same size across
-viewport widths. Use `card-title` for card and dialog typography. The marketing `display`
+viewport widths. Use `card-title` for card and dialog typography, and
+`label-title` for the quiet heading over a small group inside a panel. The marketing `display`
 role grows at the `md` breakpoint and balances wrapping by default.
 
 ```tsx

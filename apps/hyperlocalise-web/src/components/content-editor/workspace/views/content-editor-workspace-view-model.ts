@@ -266,7 +266,9 @@ export function selectReloadConcordance(store: Workspace, segmentId: string) {
     return () => {
       const segment = selectDetailsSegment(store);
       if (segment) {
-        void store.panelLocale.load(segment, inputs.dependencies.services, { force: true });
+        void store.panelLocaleController.load(segment, inputs.dependencies.services, {
+          force: true,
+        });
       }
     };
   }
@@ -282,7 +284,7 @@ function writePanelLocaleText(store: Workspace, segment: ContentEditorSegment, t
     return;
   }
   const original = store.getSegmentView(segment.id) ?? segment;
-  void store.panelLocale.writeText(text, (value) =>
+  void store.panelLocaleController.saveText(text, (value) =>
     save(original, focus.locale, value, store.panelLocale.entry?.formatChecks),
   );
 }

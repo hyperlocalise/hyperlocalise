@@ -81,14 +81,18 @@ export const WithLinkedIssues: Story = {
   },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await expect(body.getByText("Queries")).toBeInTheDocument();
+    await expect(await body.findByText("Queries")).toBeInTheDocument();
     await waitFor(() =>
       expect(body.getByText("Context needed: home.cta.save")).toBeInTheDocument(),
     );
-    await expect(body.getByText("Source wording feels ambiguous")).toBeInTheDocument();
-    await expect(body.getByRole("button", { name: "Create query" })).toBeInTheDocument();
-    await expect(body.getByRole("button", { name: "Link existing query" })).toBeInTheDocument();
-    await expect(body.getAllByRole("button", { name: "Unlink" })).toHaveLength(2);
+    await expect(await body.findByText("Source wording feels ambiguous")).toBeInTheDocument();
+    await expect(await body.findByRole("button", { name: "Create query" })).toBeInTheDocument();
+    await expect(
+      await body.findByRole("button", { name: "Link existing query" }),
+    ).toBeInTheDocument();
+    await waitFor(async () =>
+      expect(await body.findAllByRole("button", { name: "Unlink" })).toHaveLength(2),
+    );
   },
 };
 
@@ -103,8 +107,10 @@ export const Empty: Story = {
     await waitFor(() =>
       expect(body.getByText("No queries linked to this string yet.")).toBeInTheDocument(),
     );
-    await expect(body.getByRole("button", { name: "Create query" })).toBeInTheDocument();
-    await expect(body.getByRole("button", { name: "Link existing query" })).toBeInTheDocument();
+    await expect(await body.findByRole("button", { name: "Create query" })).toBeInTheDocument();
+    await expect(
+      await body.findByRole("button", { name: "Link existing query" }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -140,7 +146,7 @@ export const Loading: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await expect(body.getByText("Queries")).toBeInTheDocument();
     await expect(body.getByRole("button", { name: "Create query" })).toBeInTheDocument();
-    await expect(body.getByRole("status")).toBeInTheDocument();
+    await expect(body.getByRole("status", { name: "Loading" })).toBeInTheDocument();
   },
 };
 
@@ -170,8 +176,10 @@ export const CreateFromString: Story = {
       expect(body.getByText("No queries linked to this string yet.")).toBeInTheDocument(),
     );
 
-    await userEvent.click(body.getByRole("button", { name: "Create query" }));
+    await userEvent.click(await body.findByRole("button", { name: "Create query" }));
     await waitFor(() => expect(body.getByLabelText("Title")).toBeInTheDocument());
-    await expect(body.getByDisplayValue(/Context needed: home.cta.save/i)).toBeInTheDocument();
+    await expect(
+      await body.findByDisplayValue(/Context needed: home.cta.save/i),
+    ).toBeInTheDocument();
   },
 };

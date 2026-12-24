@@ -25,6 +25,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { WorkflowRunDetails } from "./workflow-run-details";
 
 import type { VisualWorkflowsApi } from "../visual-workflows-api";
@@ -119,7 +120,7 @@ export function VisualWorkflowExecutionsPanel({
                 <FormattedMessage {...messages.executionsEmpty} />
               </Box>
             ) : (
-              <ul className="divide-y divide-border">
+              <Rows tagName="ul" role="list" spacing="0" dividers>
                 {runs.map((run) => (
                   <Box tagName="li" key={run.id}>
                     <Button
@@ -149,7 +150,7 @@ export function VisualWorkflowExecutionsPanel({
                     </Button>
                   </Box>
                 ))}
-              </ul>
+              </Rows>
             )}
           </Box>
         </ScrollArea>
@@ -223,15 +224,19 @@ export function VisualWorkflowExecutionsPanel({
                           <td className="px-3 py-2 font-mono text-xs">
                             {nodeRun.nodeId}
                             {selectedRunQuery.data.realNodeIds?.includes(nodeRun.nodeId) ? (
-                              <span
-                                className="ms-1.5 inline-flex text-warning"
-                                title={intl.formatMessage(messages.executionRanForReal)}
-                              >
-                                <BroadcastIcon weight="bold" className="size-3" />
-                                <VisuallyHidden>
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={<span className="ms-1.5 inline-flex text-warning" />}
+                                >
+                                  <BroadcastIcon weight="bold" className="size-3" />
+                                  <VisuallyHidden>
+                                    {intl.formatMessage(messages.executionRanForReal)}
+                                  </VisuallyHidden>
+                                </TooltipTrigger>
+                                <TooltipContent>
                                   {intl.formatMessage(messages.executionRanForReal)}
-                                </VisuallyHidden>
-                              </span>
+                                </TooltipContent>
+                              </Tooltip>
                             ) : null}
                           </td>
                           <td className="px-3 py-2">

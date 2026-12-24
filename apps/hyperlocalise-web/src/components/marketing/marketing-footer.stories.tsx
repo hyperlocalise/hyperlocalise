@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { MarketingFooter } from "./marketing-footer";
 import { footerColumns } from "./marketing-page-content";
@@ -37,7 +37,9 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("navigation", { name: "Site map" })).toBeVisible();
-    await expect(canvas.getByRole("link", { name: "All comparisons New" })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("navigation", { name: "Site map" })).toBeVisible());
+    await waitFor(() =>
+      expect(canvas.getByRole("link", { name: "All comparisons New" })).toBeVisible(),
+    );
   },
 };

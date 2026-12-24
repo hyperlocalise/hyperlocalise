@@ -161,6 +161,10 @@ export function linkKindLabel(intl: IntlShape, value: string) {
   }
 }
 
+export function isClosedIssueStatus(status: string) {
+  return status === "resolved" || status === "wont_fix";
+}
+
 export function buildIssueCatHref(
   organizationSlug: string,
   projectId: string,

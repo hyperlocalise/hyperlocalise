@@ -27,7 +27,11 @@ import {
   useTopLayerContainer,
 } from "@/components/ui/popout-document";
 
-/** Renders like `Dialog`, and takes the same `container`. */
+/**
+ * A question that must be answered before going on: a press outside doesn't close it. For a plain
+ * "are you sure", use `ConfirmDialog`, which also shows progress and errors. Renders like `Dialog`,
+ * and takes the same `container`.
+ */
 function AlertDialog({ container, ...props }: SDK.AlertDialogProps) {
   const defaultContainer = useTopLayerContainer();
   return <SDK.AlertDialog container={container ?? defaultContainer} {...props} />;

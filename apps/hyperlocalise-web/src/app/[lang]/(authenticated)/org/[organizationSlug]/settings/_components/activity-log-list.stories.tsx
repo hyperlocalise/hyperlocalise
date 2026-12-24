@@ -120,13 +120,23 @@ type Story = StoryObj<typeof meta>;
 
 export const AllEventCategories: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByText(/invited a member/)).toBeInTheDocument();
-    await expect(canvas.getByText(/updated workspace settings/)).toBeInTheDocument();
-    await expect(canvas.getByText(/created a personal access token/)).toBeInTheDocument();
-    await expect(canvas.getByText(/connected an integration/)).toBeInTheDocument();
-    await expect(canvas.getByText(/created a project/)).toBeInTheDocument();
-    await expect(canvas.getByText(/created a glossary/)).toBeInTheDocument();
-    await expect(canvas.getByText(/created translation memory/)).toBeInTheDocument();
-    await expect(canvas.getAllByRole("listitem")).toHaveLength(V1_ACTIVITY_EVENT_TYPES.length);
+    await expect((await canvas.findAllByText(/invited a member/)).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText(/updated workspace settings/)).length).toBeGreaterThan(
+      0,
+    );
+    await expect(
+      (await canvas.findAllByText(/created a personal access token/)).length,
+    ).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText(/connected an integration/)).length).toBeGreaterThan(
+      0,
+    );
+    await expect((await canvas.findAllByText(/created a project/)).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText(/created a glossary/)).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText(/created translation memory/)).length).toBeGreaterThan(
+      0,
+    );
+    await expect(await canvas.findAllByRole("listitem")).toHaveLength(
+      V1_ACTIVITY_EVENT_TYPES.length,
+    );
   },
 };

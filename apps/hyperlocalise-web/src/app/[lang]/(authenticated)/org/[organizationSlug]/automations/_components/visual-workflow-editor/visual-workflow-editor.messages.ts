@@ -1294,6 +1294,11 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "H541+RZh2a",
     description: "Accessible label for the plus control that opens the node picker",
   },
+  stepPanel: {
+    defaultMessage: "Workflow steps",
+    id: "NUsQy/82EP",
+    description: "Accessible name of the side panel where people pick and set up workflow steps",
+  },
   addNodeFromHandle: {
     defaultMessage: "Add node from {handle}",
     id: "8UCB2eKoiL",
@@ -2187,6 +2192,12 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "ei4R+ePmou",
     description:
       "Screen reader name of the trash button beside one row of the key-value editor. {number} is the position of the row.",
+  },
+  keyValueFieldName: {
+    defaultMessage: "{list}: {field} {row, number}",
+    id: "WJqvvSuNyt",
+    description:
+      "Name for screen readers of one field in a list of key and value pairs, such as Headers: Key 2",
   },
   keyValueKey: {
     defaultMessage: "Key",

@@ -16,11 +16,15 @@ import { expect } from "storybook/test";
 import { Button } from "./button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./empty";
 import { EmptyScene, type EmptySceneName } from "./empty-scene";
+import { Grid } from "./layout/grid";
+import { Rows } from "./layout/rows";
+import { Text } from "./typography";
 
 const meta = {
   title: "UI/EmptyScene",
   component: EmptyScene,
-  args: { scene: "pictures" },
+  tags: ["autodocs"],
+  args: { scene: "pictures", size: "default" },
 } satisfies Meta<typeof EmptyScene>;
 
 export default meta;
@@ -38,22 +42,24 @@ const SCENES: { scene: EmptySceneName; use: string }[] = [
   { scene: "lost", use: "Page not found" },
 ];
 
+/** One scene alone. It is decorative, so screen readers skip it. */
+export const Default: Story = {};
+
+/** It goes first in the `EmptyHeader`, above the title. */
 export const InAnEmptyPage: Story = {
   render: () => (
-    <div className="max-w-4xl p-6">
-      <Empty frame="dashed">
-        <EmptyHeader>
-          <EmptyScene scene="pictures" />
-          <EmptyTitle>No screenshots yet</EmptyTitle>
-          <EmptyDescription>
-            Upload screenshots so translators see each string in place.
-          </EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          <Button>Upload screenshots</Button>
-        </EmptyContent>
-      </Empty>
-    </div>
+    <Empty frame="dashed">
+      <EmptyHeader>
+        <EmptyScene scene="pictures" />
+        <EmptyTitle>No screenshots yet</EmptyTitle>
+        <EmptyDescription>
+          Upload screenshots so translators see each string in place.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button>Upload screenshots</Button>
+      </EmptyContent>
+    </Empty>
   ),
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector("[data-slot=empty-scene]")).toHaveAttribute(
@@ -63,17 +69,21 @@ export const InAnEmptyPage: Story = {
   },
 };
 
+/** Each scene has its own places, so a page looks the same every time. */
 export const Scenes: Story = {
   render: () => (
-    <div className="grid max-w-5xl gap-6 p-6 sm:grid-cols-2 md:grid-cols-3">
+    <Grid columns={{ base: 1, small: 2, medium: 3 }} spacing="3u">
       {SCENES.map(({ scene, use }) => (
-        <div key={scene} className="flex flex-col items-center gap-2 text-center text-sm">
+        <Rows key={scene} spacing="1u" alignX="center">
           <EmptyScene scene={scene} />
-          <span>{use}</span>
-        </div>
+          <Text size="small" alignment="center">
+            {use}
+          </Text>
+        </Rows>
       ))}
-    </div>
+    </Grid>
   ),
 };
 
+/** `size="small"` for narrow panels. */
 export const Small: Story = { args: { scene: "hello", size: "small" } };

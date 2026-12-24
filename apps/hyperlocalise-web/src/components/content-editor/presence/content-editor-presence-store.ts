@@ -29,10 +29,16 @@ export class ContentEditorPresenceStore {
   private readonly files = observable.map<string, FilePeers>([], { deep: false });
 
   constructor() {
-    makeAutoObservable<this, "files">(this, { files: false, peopleOn: false, peopleIn: false });
+    makeAutoObservable<this, "files">(this, {
+      files: false,
+      peopleOn: false,
+      peopleIn: false,
+      peopleInFile: false,
+      stringsWithPeople: false,
+    });
   }
 
-  /** `fileKey` names one file in one language. */
+  /** `fileKey` names one file in one language: see {@link presenceFileKey}. */
   setPeers(fileKey: string, targetLocale: string, peers: readonly ScopePeer[]) {
     if (peers.length > 0) this.files.set(fileKey, { targetLocale, peers });
     else this.files.delete(fileKey);
@@ -65,6 +71,17 @@ export class ContentEditorPresenceStore {
     );
   }
 
+  /** Everyone in one file in this language, on any of its strings, those who are typing first. */
+  peopleInFile(fileId: string, targetLocale: string): ContentEditorPresencePerson[] {
+    return uniquePeople(this.files.get(presenceFileKey(fileId, targetLocale))?.peers ?? []);
+  }
+
+  /** The strings of one file that someone is on, in an order that stays put. */
+  stringsWithPeople(fileId: string, targetLocale: string): string[] {
+    const peers = this.files.get(presenceFileKey(fileId, targetLocale))?.peers ?? [];
+    return [...new Set(peers.flatMap(({ keyId }) => (keyId ? [keyId] : [])))].sort(compare);
+  }
+
   /** Everyone in the open files in this language. */
   peopleIn(targetLocale: string): ContentEditorPresencePerson[] {
     return uniquePeople(
@@ -75,6 +92,10 @@ export class ContentEditorPresenceStore {
     );
   }
 }
+
+/** Names one file in one language. */
+export const presenceFileKey = (fileId: string, targetLocale: string) =>
+  `${fileId}\0${targetLocale}`;
 
 const stringKey = (segmentId: string, targetLocale: string) => `${segmentId}\0${targetLocale}`;
 

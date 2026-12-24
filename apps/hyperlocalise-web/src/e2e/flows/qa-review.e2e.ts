@@ -40,7 +40,7 @@ import { chooseOption } from "../helpers/job-template-fixture";
 import { readPlaywrightDownload } from "../helpers/project-files";
 import {
   changeQaSettings,
-  expandFindingRow,
+  openFinding,
   openProjectQa,
   PROBLEM_KEYS,
   provisionQaProject,
@@ -271,7 +271,7 @@ describe("QA review", () => {
           .click();
       };
 
-      const numbers = await expandFindingRow(page, PROBLEM_KEYS.numbers);
+      const numbers = await openFinding(page, PROBLEM_KEYS.numbers);
       await numbers
         .getByRole("button", { name: uiText(qaMqmMessages.moreActions), exact: true })
         .click();
@@ -292,9 +292,12 @@ describe("QA review", () => {
         .click();
       await waitForScore(run.id, { score: 80, penaltyPoints: 3 });
 
-      const spelling = await expandFindingRow(page, PROBLEM_KEYS.spelling);
+      const spelling = await openFinding(page, PROBLEM_KEYS.spelling);
       await spelling
-        .getByRole("button", { name: uiText(qaMqmMessages.markError), exact: true })
+        .getByRole("button", { name: uiText(qaMqmMessages.moreActions), exact: true })
+        .click();
+      await page
+        .getByRole("menuitem", { name: uiText(qaMqmMessages.markError), exact: true })
         .click();
       // Selects "votre", as a person does with the mouse.
       await spelling.locator("p[tabindex='0']").evaluate((element) => {

@@ -44,7 +44,6 @@ import {
 } from "@/components/ui/view-toolbar";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { OtaHistoryChange, OtaReleaseComparison } from "@/lib/ota/release-history";
-import { cn } from "@/lib/primitives/cn";
 
 import { ReleaseName } from "./distribution-history";
 import { isReleasesAccessDenied, type DistributionsScope } from "./distributions-api";
@@ -152,9 +151,9 @@ function ComparisonBody({
         width="auto"
       >
         <Box display="grid" spacing="0.5u">
-          <h2 className="text-lg">
+          <Title tagName="h2" size="small" weight="regular">
             <ReleaseName release={release} />
-          </h2>
+          </Title>
           <TypographyP size="small" tone="subtle">
             <FormattedMessage
               {...messages.publishedByLine}
@@ -320,7 +319,7 @@ function ComparisonChanges({
   return (
     <Rows spacing="1.5u">
       <Box>
-        <ViewToolbar className="bg-transparent px-0">
+        <ViewToolbar variant="page">
           <ToggleGroup<ChangeFilter>
             size="sm"
             value={[filters.change]}
@@ -375,7 +374,7 @@ function ComparisonChanges({
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
-          className="px-0"
+          variant="page"
           filters={activeFilters}
           onRemove={(field) => updateFilters({ [field]: null })}
           onClearAll={() => updateFilters({ locale: null, exportPath: null })}
@@ -474,13 +473,15 @@ function PublishedValue({ value, side }: { value: string | null; side: "before" 
     );
   }
   return (
-    <span
-      className={cn(
-        "flex gap-2 rounded-md px-2 py-1",
-        side === "before"
-          ? "bg-destructive-muted text-destructive"
-          : "bg-success-muted text-success",
-      )}
+    <Box
+      tagName="span"
+      display="flex"
+      spacing="1u"
+      borderRadius="standard"
+      background={side === "before" ? "critical" : "positive"}
+      paddingX="1u"
+      paddingY="0.5u"
+      textTone={side === "before" ? "critical" : "positive"}
     >
       <Text tagName="span" size="inherit" aria-hidden>
         {side === "before" ? "−" : "+"}
@@ -489,9 +490,9 @@ function PublishedValue({ value, side }: { value: string | null; side: "before" 
         <FormattedMessage {...(side === "before" ? messages.valueRemoved : messages.valueAdded)} />
       </VisuallyHidden>
       {value === "" ? (
-        <span className="italic">
+        <Text tagName="span" size="inherit" fontStyle="italic">
           <FormattedMessage {...messages.emptyText} />
-        </span>
+        </Text>
       ) : (
         // dir="auto" keeps right-to-left copy readable; pre-wrap shows the copy's own spaces.
         <Text
@@ -505,6 +506,6 @@ function PublishedValue({ value, side }: { value: string | null; side: "before" 
           {value}
         </Text>
       )}
-    </span>
+    </Box>
   );
 }

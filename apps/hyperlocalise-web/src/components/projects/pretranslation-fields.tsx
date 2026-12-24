@@ -77,7 +77,7 @@ export function PretranslationFields({
             if (next && next !== threshold) onChange({ memoryThreshold: Number(next) });
           }}
         >
-          <SelectTrigger id={`${idPrefix}-threshold`} width="full" className="shrink-0 sm:w-44">
+          <SelectTrigger id={`${idPrefix}-threshold`} width="sm">
             <SelectValue>
               {thresholdOptions.find((option) => option.value === threshold)?.label ??
                 `${value.memoryThreshold}%`}
@@ -168,7 +168,17 @@ function Row({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+    <Box
+      display="flex"
+      alignX="spaceBetween"
+      alignY="start"
+      spacing="2u"
+      collapseBelow="small"
+      borderRadius="standard"
+      border="standard"
+      background="canvas"
+      padding="2u"
+    >
       <Box minWidth="0">
         <label htmlFor={id} className="text-sm font-medium">
           {label}
@@ -178,6 +188,6 @@ function Row({
         </TypographyP>
       </Box>
       {children}
-    </div>
+    </Box>
   );
 }

@@ -15,6 +15,7 @@
 import { FormattedMessage } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { Row } from "@/components/ui/layout/row";
 
 import type { TermDraft } from "../store/glossary-concept-detail-store";
 import { glossarySettingsTabMessages as messages } from "./glossary-settings-tab.messages";
@@ -34,7 +35,14 @@ export function GlossaryTermMatchingFields({
   onChange: (patch: Partial<TermMatching>) => void;
 }) {
   return (
-    <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+    <Row
+      spacing="3u"
+      spacingY="1u"
+      wrap="wrap"
+      constrainChildren={false}
+      textSize="small"
+      width="auto"
+    >
       <label className="flex items-center gap-2">
         <Checkbox
           checked={value.includeWordForms ?? defaults.includeWordForms}
@@ -51,6 +59,6 @@ export function GlossaryTermMatchingFields({
         />
         <FormattedMessage {...messages.caseSensitive} />
       </label>
-    </div>
+    </Row>
   );
 }

@@ -62,6 +62,10 @@ function useChart() {
   return context;
 }
 
+/**
+ * Holds a Recharts chart and gives it our colors, axes and tooltip. For the course of one figure
+ * without axes, use `Sparkline`.
+ */
 function ChartContainer({
   id,
   className,

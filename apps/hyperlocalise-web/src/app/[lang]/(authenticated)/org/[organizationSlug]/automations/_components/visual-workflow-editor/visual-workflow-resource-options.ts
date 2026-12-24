@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useModelSettings } from "@/components/model-picker/model-picker";
+import { useModelSettings } from "@/components/model-picker/use-model-settings";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 

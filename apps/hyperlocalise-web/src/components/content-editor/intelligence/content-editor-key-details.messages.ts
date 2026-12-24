@@ -59,8 +59,8 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     description: "Button that adds the typed tags to the string",
   },
   invalidTag: {
-    defaultMessage: "A tag is up to 64 letters, digits, _ or -, with no spaces.",
-    id: "RV2r5y4a1g",
+    defaultMessage: "Use up to 64 letters, digits, _ or -.",
+    id: "X1XCUAJR1h",
     description: "Error when a typed tag breaks the tag rule",
   },
   tagsFailed: {
@@ -119,5 +119,60 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     defaultMessage: "Remove link",
     id: "T8HLBLj6ph",
     description: "Button that clears the string's design link",
+  },
+  locationLabel: {
+    defaultMessage: "Location",
+    id: "V8e3oUfMyb",
+    description: "Label of the row that says which screen or page a string appears on",
+  },
+  componentLabel: {
+    defaultMessage: "Component",
+    id: "4tI5nbgQZu",
+    description: "Label of the row that names the code component a string appears in",
+  },
+  fileLabel: {
+    defaultMessage: "File",
+    id: "+rWV8tBWeo",
+    description: "Label of the row that holds the path of the code file a string appears in",
+  },
+  copyFilePath: {
+    defaultMessage: "Copy path",
+    id: "i9AXt26Xuu",
+    description: "Copies the full path of the code file a string appears in",
+  },
+  undo: {
+    defaultMessage: "Undo",
+    id: "yha2vdzc5o",
+    description: "Toast action that puts back a string detail that was just removed",
+  },
+  undoFailed: {
+    defaultMessage: "Could not put it back.",
+    id: "aLkHf7EPUJ",
+    description: "Error when undoing the removal of a string detail failed",
+  },
+  tagRemoved: {
+    defaultMessage: "Tag removed.",
+    id: "LxYgrzvB+f",
+    description: "Toast after removing a tag from a string",
+  },
+  designUrlRemoved: {
+    defaultMessage: "Design link removed.",
+    id: "2Ox1qtpxdn",
+    description: "Toast after removing a string's design link",
+  },
+  contextRemoved: {
+    defaultMessage: "Context removed.",
+    id: "7YaYNoaIOB",
+    description: "Toast after removing the note that tells translators where a string is used",
+  },
+  removeLimit: {
+    defaultMessage: "Remove limit",
+    id: "9X1i4ss+Uf",
+    description: "Button that removes the string's character limit",
+  },
+  limitRemoved: {
+    defaultMessage: "Limit removed.",
+    id: "ckV00vEXPT",
+    description: "Toast after removing a string's character limit",
   },
 });

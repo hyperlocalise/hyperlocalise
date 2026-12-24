@@ -22,12 +22,12 @@ import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segme
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorFileViewMessages as m } from "./content-editor-file-view.messages";
 import {
@@ -155,26 +155,41 @@ export function ContentEditorOfficeSegmentFieldsPane({
           </Button>
         ) : null}
         {failedCount > 0 && !isSaving ? (
-          <p role="alert" className="w-full text-xs text-destructive">
+          <Box tagName="p" role="alert" width="full" textSize="xsmall" textTone="critical">
             <FormattedMessage {...m.officeSaveDraftsFailed} values={{ count: failedCount }} />
-          </p>
+          </Box>
         ) : null}
       </Box>
       <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="1.5u">
         <List ordered spacing="2u">
           {groupOfficeSegments(segments).map((run, runIndex) => (
             <Rows tagName="li" key={`${run.group.id}:${runIndex}`} spacing="1u">
-              <h3 className="text-xs font-medium text-muted-foreground">
+              <Title tagName="h3" typographyRole="label-title" tone="subtle">
                 {groupHeading(intl, run.group)}
-              </h3>
-              <ol className="flex flex-col gap-3 border-s border-border ps-3">
+              </Title>
+              <Box
+                tagName="ol"
+                display="flex"
+                flexDirection="column"
+                spacing="1.5u"
+                border="start"
+                paddingStart="1.5u"
+              >
                 {run.segments.map((segment) => {
                   const readOnly = !canEdit || isContentEditorSegmentReadOnly(segment) || isSaving;
                   const label = fieldLabel(intl, segment.key);
                   const sourceText = officeFieldText(segment.sourceText);
                   return (
                     <Rows tagName="li" key={segment.id} spacing="0.5u">
-                      <span className="flex items-center gap-1.5 text-2xs font-medium text-muted-foreground tabular-nums">
+                      <Row
+                        tagName="span"
+                        spacing="0.75u"
+                        alignY="center"
+                        textSize="xxsmall"
+                        textWeight="medium"
+                        textTone="subtle"
+                        textNumeric="tabular"
+                      >
                         {label}
                         {/* Grouped, this field saves to every identical paragraph. */}
                         {contentEditorRepeatCount(segment) > 0 ? (
@@ -186,12 +201,12 @@ export function ContentEditorOfficeSegmentFieldsPane({
                           />
                         ) : null}
                         {canEdit && segment.outsideTask && !segment.isLocked ? (
-                          <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-2xs" />
+                          <ContentEditorOutsideTaskBadge size="sm" />
                         ) : null}
-                      </span>
-                      <p className="text-xs whitespace-pre-wrap text-muted-foreground">
+                      </Row>
+                      <Text size="xsmall" preserveWhitespace tone="subtle">
                         {sourceText}
-                      </p>
+                      </Text>
                       <ContentEditorPresenceField
                         segmentIds={[segment.id]}
                         targetLocale={segment.targetLocale}
@@ -204,7 +219,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
                           placeholder={sourceText}
                           value={officeFieldText(segment.targetText)}
                           readOnly={readOnly}
-                          className={cn("min-h-9 rounded-md py-2", readOnly && "bg-transparent")}
+                          minHeight="line"
                           onChange={(event) =>
                             onChange(
                               segment.id,
@@ -216,7 +231,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
                     </Rows>
                   );
                 })}
-              </ol>
+              </Box>
             </Rows>
           ))}
         </List>

@@ -57,7 +57,8 @@ import { OverviewDeveloperResources } from "../../_components/overview/overview-
 import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
 import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import { PROJECT_OVERVIEW_CALM_MESH_SRC } from "../../projects/[projectId]/_components/project-overview-mesh-stage";
@@ -214,7 +215,7 @@ function StatusPill({ status }: { status: string }) {
     <Badge
       intent={STATUS_INTENTS[status] ?? "neutral"}
       appearance="muted"
-      className="border-transparent capitalize"
+      capitalization="capitalize"
     >
       {formatStatusLabel(status, intl)}
     </Badge>
@@ -275,7 +276,7 @@ function OverviewFeed({
 
   if (isLoading) {
     return (
-      <Rows spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
+      <Rows role="status" spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
         <Skeleton height={14} width="full" />
         <Skeleton height={14} width="full" />
         <Skeleton height={14} width="full" />
@@ -790,7 +791,7 @@ export function DashboardPageView({
     ) : null;
 
   return (
-    <WorkspacePageShell data-testid="page-dashboard">
+    <PageShell data-testid="page-dashboard">
       <PageHeader
         titleVisibility="visible"
         icon={SquaresFourIcon}
@@ -859,10 +860,12 @@ export function DashboardPageView({
               renderLink={renderLink}
             />
           </Rows>
-          <section className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
-            <OverviewConnectAgentCard compact className="min-w-0 flex-1" />
+          <Row tagName="section" spacing="2u" collapseBelow="large">
+            <Box flexSize="fill">
+              <OverviewConnectAgentCard compact />
+            </Box>
             {slackConnectCard}
-          </section>
+          </Row>
           <OverviewDeveloperResources />
         </>
       ) : null}
@@ -941,19 +944,19 @@ export function DashboardPageView({
       {isSetup ? null : (
         <>
           {qaAttentionCard}
-          <section className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
             {isPersonal ? waitingSection : activitySection}
             {projectsSection}
-          </section>
+          </Row>
           {!isPersonal && (queriesSection || automationsSection) ? (
-            <section className="flex flex-col gap-4 lg:flex-row lg:items-start">
+            <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
               {queriesSection}
               {automationsSection}
-            </section>
+            </Row>
           ) : null}
         </>
       )}
-    </WorkspacePageShell>
+    </PageShell>
   );
 }
 
@@ -986,9 +989,12 @@ function OverviewListRow({
     <Item className="flex-nowrap gap-2 rounded-none border-0 px-3 py-3">
       {avatar ? <ItemMedia>{avatar}</ItemMedia> : null}
       <ItemContent className="min-w-0">
-        <ItemTitle className="line-clamp-2 w-full wrap-anywhere" title={title}>
-          {title}
-        </ItemTitle>
+        <Tooltip whenTruncated>
+          <TooltipTrigger render={<ItemTitle className="line-clamp-2 w-full wrap-anywhere" />}>
+            {title}
+          </TooltipTrigger>
+          <TooltipContent>{title}</TooltipContent>
+        </Tooltip>
         {description ? (
           <ItemDescription className="wrap-anywhere text-xs">{description}</ItemDescription>
         ) : null}
@@ -999,18 +1005,26 @@ function OverviewListRow({
       <Rows spacing="0.5u" alignX="end">
         {badge}
         {date && !Number.isNaN(date.getTime()) ? (
-          <time
-            dateTime={timestamp ?? undefined}
-            title={intl.formatDate(date, { dateStyle: "medium", timeStyle: "short" })}
-            className="max-w-28 text-end text-xs leading-tight text-muted-foreground"
-          >
-            {intl.formatDate(date, {
-              month: "short",
-              day: "numeric",
-              hour: "numeric",
-              minute: "2-digit",
-            })}
-          </time>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <time
+                  dateTime={timestamp ?? undefined}
+                  className="max-w-28 text-end text-xs leading-tight text-muted-foreground"
+                />
+              }
+            >
+              {intl.formatDate(date, {
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </TooltipTrigger>
+            <TooltipContent>
+              {intl.formatDate(date, { dateStyle: "medium", timeStyle: "short" })}
+            </TooltipContent>
+          </Tooltip>
         ) : null}
       </Rows>
       {href ? (
@@ -1131,7 +1145,7 @@ function OverviewProjectRow({
         />
       }
       badge={
-        <Badge intent={badge.intent} appearance="muted" className="border-transparent">
+        <Badge intent={badge.intent} appearance="muted">
           {badge.label}
         </Badge>
       }
@@ -1174,12 +1188,16 @@ function OverviewBoardRow({
           size="sm"
           className={issue.priority === "P1" ? "bg-warning-solid text-2xs" : "text-2xs"}
         />
-        <span
-          className="w-24 shrink-0 truncate font-mono text-xs leading-4 text-muted-foreground tabular-nums"
-          title={issue.identifier}
-        >
-          {issue.identifier}
-        </span>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <span className="w-24 shrink-0 truncate font-mono text-xs leading-4 text-muted-foreground tabular-nums" />
+            }
+          >
+            {issue.identifier}
+          </TooltipTrigger>
+          <TooltipContent>{issue.identifier}</TooltipContent>
+        </Tooltip>
         <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
           <Text lineClamp={1} size="small" weight="medium" tone="content">
             {issue.title}

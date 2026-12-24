@@ -111,20 +111,30 @@ export function ContentEditorPluralFormFindings({
     return null;
   }
   return (
-    <ul id={id} className="flex flex-wrap gap-x-3 gap-y-1">
+    <Row
+      tagName="ul"
+      id={id}
+      spacing="1.5u"
+      spacingY="0.5u"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+    >
       {findings.map((finding) => (
-        <li
+        <Row
+          tagName="li"
           key={finding.kind === "missing-token" ? `${finding.kind}-${finding.token}` : finding.kind}
-          className={cn(
-            "inline-flex items-center gap-1 text-xs",
-            finding.severity === "error" ? "text-destructive" : "text-warning",
-          )}
+          spacing="0.5u"
+          alignY="center"
+          width="auto"
+          textSize="xsmall"
+          textTone={finding.severity === "error" ? "critical" : "warn"}
         >
           <WarningCircleIcon className="size-3.5 shrink-0" aria-hidden />
           {formatPluralFormFinding(intl, finding)}
-        </li>
+        </Row>
       ))}
-    </ul>
+    </Row>
   );
 }
 

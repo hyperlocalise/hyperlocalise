@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Textarea } from "@/components/ui/textarea";
 import { isApiResponseErrorCode } from "@/lib/api-error";
@@ -124,7 +125,7 @@ export function LogTimeDialog({
         <Box display="grid" spacing="2u">
           {fixedJobId ? null : (
             <TaskPicker
-              className="w-full"
+              width="full"
               placeholder={intl.formatMessage(messages.chooseTask)}
               organizationSlug={organizationSlug}
               projectId={projectId}
@@ -135,16 +136,16 @@ export function LogTimeDialog({
               }}
             />
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <Grid columns={{ small: 2, base: 1 }} spacing="2u">
             <ReportSelect
-              className="w-full"
+              width="full"
               label={intl.formatMessage(messages.stepColumn)}
               value={step}
               options={REPORT_STEPS.map((value) => ({ value, label: stepLabel(intl, value) }))}
               onChange={(value) => setStep(value as ReportStep)}
             />
             <ReportSelect
-              className="w-full"
+              width="full"
               label={intl.formatMessage(messages.languageColumn)}
               placeholder={intl.formatMessage(messages.chooseLanguage)}
               value={targetLocale ?? ""}
@@ -152,8 +153,8 @@ export function LogTimeDialog({
               options={languages.map((locale) => ({ value: locale, label: locale }))}
               onChange={setTargetLocale}
             />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-3">
+          </Grid>
+          <Grid columns={{ small: 3, base: 1 }} spacing="2u">
             <Field>
               <FieldLabel htmlFor={ids.date}>{intl.formatMessage(messages.date)}</FieldLabel>
               <DateInput
@@ -189,7 +190,7 @@ export function LogTimeDialog({
                 onChange={(event) => setMinutes(event.target.value)}
               />
             </Field>
-          </div>
+          </Grid>
           <Field>
             <FieldLabel htmlFor={ids.note}>{intl.formatMessage(messages.note)}</FieldLabel>
             <Textarea

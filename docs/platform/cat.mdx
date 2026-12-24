@@ -18,7 +18,7 @@ If the project supports it, **Content Editor** in the project sidebar opens an a
 
 ### Hide files from the files panel
 
-On a native project, administrators and localization managers can hide a file nobody works on. In the editor's files panel, point at the file, select **⋯**, then **Hide file**. The file is hidden for everyone on the project; its strings stay as they are, so it still counts in progress and can still be downloaded from **Files**. A file whose strings are all hidden counts as hidden too, and so does a file a connected TMS hides.
+On a native project, administrators and localization managers can hide a file nobody works on. In the editor's files panel, point at the file, select **⋯**, then **Hide file**. The file is hidden for everyone on the project; its strings stay as they are, so it still counts in progress and can still be downloaded from **Files**. Its strings are left out of the all-files queue, and of merged rows and **Find and replace** there. A task on those strings still shows them. A file whose strings are all hidden counts as hidden too, and so does a file a connected TMS hides.
 
 Once a file is hidden, the **View** menu offers **Show hidden files**. Turn it off to leave hidden files out of the panel; the file you have open always stays listed. To bring a file back, turn **Show hidden files** on, then select **⋯** and **Unhide file**.
 
@@ -56,6 +56,16 @@ Translators can prepare drafts; approval requires a reviewer, localization manag
 On native projects, the context panel also shows a string's **Tags** and its design link (**Open design**), such as a Figma frame where the string appears. Admins, localization managers, and developers can add and remove tags and add, change, or remove the link there. To tag many strings at once, tick them, open the selection menu, and choose **Edit tags…**. A tag is up to 64 letters, digits, `_` or `-`.
 
 When a string's source text changes, from a new file upload, a repository sync, an integration import or the API, its approved translations stay approved unless the project's **When source text changes** setting is **Needs review**. Then they go back to **Needs review** with their text kept, so a reviewer can update it to the new source and approve it again. See [Update source content safely](/platform/guides/update-source-content#recheck-approved-wording).
+
+### When someone else saved first
+
+If someone saves a file after you open it in **File view**, your next save does not replace theirs. Your edits stay on screen, unsaved, and a notice asks which version you want:
+
+- **Keep mine** saves your version over theirs.
+- **Take theirs** opens their version and drops your unsaved edits.
+- **Download theirs** gives you their file to compare first.
+
+Markdown and HTML documents are saved paragraph by paragraph. If you and someone else edit different paragraphs, both edits are kept. The notice appears only when you both changed the same one.
 
 ### Edit source text
 
@@ -95,6 +105,8 @@ Provider-specific filters such as **QA issues** and **Machine translations** app
 
 To put strings into a task for people, tick them, open the selection menu, and choose **Add to a task…**. The task takes only the ticked strings. The editor loads 50 strings at a time, so for a bigger task scroll to load more, then choose **Select all**. See [Tasks made of strings](/platform/translation/jobs#tasks-made-of-strings). To tick or untick a run of strings, click one tick box, then hold Shift and click another: every string between them is ticked or unticked to match the box you Shift-clicked.
 
+On a native project, administrators and localization managers also find **Hide selected**, **Unhide selected**, **Lock selected** and **Unlock selected** in the selection menu. The message afterwards counts the strings that changed and leaves out the ones that already were hidden or locked. Hiding applies to every language, and hidden strings don't count in progress. Locking applies to the editor's language only: in the all-languages table the menu names it, as in **Lock in French**, and the string can still be edited in the other languages. A ticked string that a search or filter takes off the list is unticked, so an action never changes a string you can't see.
+
 To translate the ticked strings with AI, choose **Add to a task…** in the selection menu on a native project, set **Task type** to **AI translation** on the **New task** tab, pick the languages (the editor's language is ticked first), and choose **Translate**. The strings are translated in the background and their translations update as each one finishes. By default only missing translations are filled, along with Needs review translations that just repeat the source; tick **Also replace translations that are not approved yet** to redo all unapproved ones. Approved translations, locked strings, and hidden strings are never changed, and every result is **Needs review**. An answer that only repeats the source is not saved; it is sent back once like the problems below (one-word strings such as brand names, strings made only of placeholders, and languages that share the source's language, such as English (UK) from English (US), may stay the same). An answer that is empty, over the string's max length, misses a glossary term, or breaks a placeholder or the file's format is sent back to the AI once with what was wrong. If the second answer still breaks a placeholder or the format or is unusable, that language is left untranslated and listed as failed on the job; one that only misses a glossary term is saved for review. The work runs as a job you can follow from the toast's **Open job** or the project's **Jobs** page, and it is charged like a file translation job.
 
 ### Machine or human
@@ -128,7 +140,7 @@ Use **Download** on the queue toolbar (download icon next to **Filter queue**) t
 
 Each row includes the segment key, source text, target text (empty when untranslated), locales, and source file path when the queue spans multiple files.
 
-Exports include up to **5,000** matching segments. If more segments match your filters, the download contains the first 5,000 in queue order; narrow filters or search to export a smaller slice.
+Exports include up to **5,000** matching segments. If more segments match your filters, the download contains the first 5,000 in queue order and a message says so; narrow filters or search to export a smaller slice.
 
 If nothing matches the current filters, download fails with a message that no segments match.
 

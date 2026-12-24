@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -212,7 +213,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
   return (
     <Rows spacing="2u">
       <Box>
-        <ViewToolbar className="bg-transparent px-0">
+        <ViewToolbar variant="page">
           <ToggleGroup<ReleaseActivityFilters["category"]>
             size="sm"
             value={[filters.category]}
@@ -264,7 +265,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
           </ViewToolbarControls>
         </ViewToolbar>
         <ViewToolbarActiveFilters
-          className="px-0"
+          variant="page"
           filters={activeFilters}
           onRemove={(field) => updateFilters({ [field]: EMPTY_FILTERS[field] })}
           onClearAll={() => updateFilters({ ...EMPTY_FILTERS, category: filters.category })}
@@ -288,7 +289,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
                 constrainChildren={false}
                 width="auto"
               >
-                <Title tagName="h3" size="xxsmall" weight="medium">
+                <Title tagName="h2" size="xxsmall" weight="medium">
                   <DayHeading day={group.day} timeZone={timeZone} />
                 </Title>
                 {index === 0 ? (
@@ -297,16 +298,18 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
                   </TypographyP>
                 ) : null}
               </Row>
-              <ol className="divide-y divide-border rounded-xl ring-1 ring-border">
-                {group.entries.map((entry) => (
-                  <ActivityRow
-                    key={`${entry.category}:${entry.id}`}
-                    entry={entry}
-                    scope={scope}
-                    timeZone={timeZone}
-                  />
-                ))}
-              </ol>
+              <Box border="standard" borderRadius="panel" overflow="hidden">
+                <Rows tagName="ol" role="list" spacing="0" dividers>
+                  {group.entries.map((entry) => (
+                    <ActivityRow
+                      key={`${entry.category}:${entry.id}`}
+                      entry={entry}
+                      scope={scope}
+                      timeZone={timeZone}
+                    />
+                  ))}
+                </Rows>
+              </Box>
             </Box>
           ))}
           {query.isFetchNextPageError ? (
@@ -472,10 +475,10 @@ function ActivityRow({
         href={href}
         className="flex items-center gap-3 px-4 py-3 text-sm outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        <IconTile shape="circle">
           <IconComponent aria-hidden className="size-4" />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-center">
+        </IconTile>
+        <Row tagName="span" spacing="2u" spacingY="0.5u" alignY="center" collapseBelow="small">
           <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
             <Text tagName="span" breakBehavior="word" size="inherit">
               {title}
@@ -492,7 +495,7 @@ function ActivityRow({
           <time dateTime={entry.at} className="text-xs text-muted-foreground tabular-nums">
             {intl.formatTime(entry.at, { timeStyle: "short", timeZone })}
           </time>
-        </span>
+        </Row>
         <CaretRightIcon aria-hidden className="size-4 shrink-0 rtl:rotate-180" />
       </Link>
     </Box>

@@ -2,7 +2,11 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "qavalidate",
-    srcs = ["validate.go"],
+    srcs = [
+        "spelling.go",
+        "spelling-command.go",
+        "validate.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/qavalidate",
     visibility = ["//:__subpackages__"],
     deps = [
@@ -10,6 +14,7 @@ go_library(
         "//internal/i18n/segmentvalidate",
         "//internal/i18n/spellcheck",
         "@org_golang_x_sync//errgroup",
+        "@org_golang_x_text//unicode/norm",
     ],
 )
 

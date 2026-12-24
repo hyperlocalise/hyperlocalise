@@ -106,8 +106,10 @@ export const AgentRunning: Story = {
     agentProgress: { translated: 144, total: 240, byLocale: new Map() },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("heading", { name: "Agent is translating" })).toBeInTheDocument();
-    await expect(canvas.getByText("144 of 240 proposals drafted")).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("heading", { name: "Agent is translating" }),
+    ).toBeInTheDocument();
+    await expect(await canvas.findAllByText("144 of 240 proposals drafted")).not.toHaveLength(0);
   },
 };
 

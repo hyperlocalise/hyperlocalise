@@ -63,7 +63,7 @@ export const ProjectStep = observer(function ProjectStep() {
             </Alert>
           ) : null}
           <Field>
-            <FieldContent className="gap-2">
+            <FieldContent>
               <FieldLabel htmlFor={nameId}>
                 <FormattedMessage {...messages.projectNameLabel} />
               </FieldLabel>

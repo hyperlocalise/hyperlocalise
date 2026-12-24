@@ -38,7 +38,43 @@ function TooltipProvider({
   return <TooltipDelayContext value={delay}>{children}</TooltipDelayContext>;
 }
 
-function Tooltip({ onOpenChange, onOpenChangeComplete, ...props }: SDK.TooltipProps) {
+const CUT_ANCESTOR_LEVELS = 3;
+
+/** Whether an ellipsis or a line clamp hides part of this element's text. */
+function cutsText(element: Element) {
+  const { textOverflow, webkitLineClamp } = getComputedStyle(element);
+  if (textOverflow !== "ellipsis" && !Number.parseInt(webkitLineClamp, 10)) return false;
+  return element.scrollWidth > element.clientWidth || element.scrollHeight > element.clientHeight;
+}
+
+/** Whether text is cut in the hovered or focused trigger, or in what holds it, such as a table cell. */
+function isTruncated(target: EventTarget | null | undefined) {
+  if (!(target instanceof Element)) return false;
+  if ([target, ...target.querySelectorAll("*")].some(cutsText)) return true;
+  let ancestor = target.parentElement;
+  for (let level = 0; ancestor && level < CUT_ANCESTOR_LEVELS; level++) {
+    if (cutsText(ancestor)) return true;
+    ancestor = ancestor.parentElement;
+  }
+  return false;
+}
+
+type TooltipProps = SDK.TooltipProps & {
+  /** Opens only while the trigger's text is cut off. For a tooltip that repeats that text in full. */
+  whenTruncated?: boolean;
+};
+
+/**
+ * A few words about a control, shown when it is pointed at or focused. Touch screens don't show it,
+ * so the control must make sense without it. For more than a sentence, use `HoverCard`, and for
+ * something to press, `Popover`.
+ */
+function Tooltip({
+  onOpenChange,
+  onOpenChangeComplete,
+  whenTruncated = false,
+  ...props
+}: TooltipProps) {
   const delay = React.useContext(TooltipDelayContext);
   const [mounted, setMounted] = React.useState(props.defaultOpen ?? false);
 
@@ -47,6 +83,7 @@ function Tooltip({ onOpenChange, onOpenChangeComplete, ...props }: SDK.TooltipPr
       <SDK.Tooltip
         delay={delay}
         onOpenChange={(open, details) => {
+          if (open && whenTruncated && !isTruncated(details.event?.target)) details.cancel();
           onOpenChange?.(open, details);
           if (open && !details.canceled) setMounted(true);
         }}
@@ -83,6 +120,8 @@ type TooltipContentProps = Omit<
  */
 function TooltipContent({ keepMounted = false, ...props }: TooltipContentProps) {
   const mounted = React.useContext(TooltipMountedContext);
+  // Text that is only sometimes there would otherwise leave an empty bubble.
+  if (props.children == null || props.children === "") return null;
   // A tooltip that starts open has no body to render into on the server.
   return (keepMounted || mounted) && typeof document !== "undefined" ? (
     <TooltipPopup {...props} />

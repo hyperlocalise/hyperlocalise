@@ -37,7 +37,7 @@ import { Table } from "@/components/ui/table";
 
 import { PageHeader } from "@/components/ui/page-header";
 import { SearchField } from "@/components/ui/search-field";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
 import { fetchTmsLiveProjects, tmsLiveProjectsQueryKey } from "../../_hooks/use-tms-live-projects";
 import { DeleteProjectDialog } from "./delete-project-dialog";
@@ -457,7 +457,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     ) : null;
 
   return (
-    <WorkspacePageShell className="min-w-0" data-testid="page-projects">
+    <PageShell minWidth="0" data-testid="page-projects">
       <PageHeader
         title={intl.formatMessage(projectsPageContentMessages.pageTitle)}
         actions={canEditProjects && !isFirstVisit ? createProjectAction : null}
@@ -535,16 +535,14 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
               value={pageStore.sourceFilter}
               onValueChange={(value) => pageStore.setSourceFilter(value as ProjectSourceFilter)}
             >
-              <TabsList className="max-w-full gap-1 rounded-lg p-1">
-                <TabsTrigger className="rounded-md px-3 aria-selected:border-border" value="all">
+              <TabsList>
+                <TabsTrigger value="all">
                   <FormattedMessage {...projectsPageContentMessages.filterAll} />
                 </TabsTrigger>
-                <TabsTrigger className="rounded-md px-3 aria-selected:border-border" value="native">
+                <TabsTrigger value="native">
                   <FormattedMessage {...projectsPageContentMessages.filterHyperlocalise} />
                 </TabsTrigger>
-                <TabsTrigger className="rounded-md px-3 aria-selected:border-border" value="tms">
-                  {tmsProviderName}
-                </TabsTrigger>
+                <TabsTrigger value="tms">{tmsProviderName}</TabsTrigger>
               </TabsList>
             </Tabs>
           ) : null}
@@ -642,6 +640,6 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         }}
         onDelete={deleteProjectMutation.mutate}
       />
-    </WorkspacePageShell>
+    </PageShell>
   );
 });

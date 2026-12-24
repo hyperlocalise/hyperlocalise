@@ -10,10 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Text } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
 import type { ReactNode } from "react";
 import type { IntlShape } from "react-intl";
 
-import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
   readJobFailureDetails,
@@ -124,12 +125,18 @@ export function JobSourceLabel({ job, compact = false }: { job: ApiJob; compact?
   const { name } = getTmsProviderBranding(job.externalProviderKind);
 
   return (
-    <span className="inline-flex min-w-0 max-w-full items-center gap-2">
+    <Row tagName="span" spacing="1u" alignY="center" width="content">
       <TmsProviderBrandMark providerKind={job.externalProviderKind} compact={compact} />
-      <span className={cn("truncate font-medium text-foreground", compact ? "text-xs" : "text-sm")}>
+      <Text
+        tagName="span"
+        lineClamp={1}
+        weight="medium"
+        tone="content"
+        size={compact ? "xsmall" : "small"}
+      >
         {name}
-      </span>
-    </span>
+      </Text>
+    </Row>
   );
 }
 

@@ -64,6 +64,16 @@ func Serialize(format Format, rows []Row) (Result, error) {
 	}
 }
 
+// SerializeForPerson encodes rows as Serialize does, for a file that a person opens: a CSV is safe
+// to open in a spreadsheet.
+func SerializeForPerson(format Format, rows []Row) (Result, error) {
+	result, err := Serialize(format, rows)
+	if err == nil && format == FormatCSV {
+		result.Body = SerializeSpreadsheetCSV(rows)
+	}
+	return result, err
+}
+
 // Parse reads a bilingual CAT export back into rows.
 func Parse(format Format, body []byte) ([]Row, error) {
 	body = stripBOM(body)

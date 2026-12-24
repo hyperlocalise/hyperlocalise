@@ -17,9 +17,9 @@ import { useIntl } from "react-intl";
 
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { IntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { EmailIntegrationRow } from "./email-integration-row";
 import { GitHubIntegrationRow } from "./github-integration-row";
 import { integrationsPageContentMessages } from "./integrations-page-content.messages";

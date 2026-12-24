@@ -14,6 +14,7 @@
 
 import { useIntl } from "react-intl";
 
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -135,13 +136,17 @@ export function CostsTab({ input }: { input: SectionInput }) {
             )}
             <Rows spacing="0.5u" textSize="small" textTone="subtle">
               {data.totals.aiUsd === null ? (
-                <p>{intl.formatMessage(messages.aiByLanguage)}</p>
+                <Text size="inherit">{intl.formatMessage(messages.aiByLanguage)}</Text>
               ) : null}
               {data.unpriced > 0 ? (
-                <p>{intl.formatMessage(messages.unpriced, { count: data.unpriced })}</p>
+                <Text size="inherit">
+                  {intl.formatMessage(messages.unpriced, { count: data.unpriced })}
+                </Text>
               ) : null}
               {data.pendingAi > 0 ? (
-                <p>{intl.formatMessage(messages.pendingAi, { count: data.pendingAi })}</p>
+                <Text size="inherit">
+                  {intl.formatMessage(messages.pendingAi, { count: data.pendingAi })}
+                </Text>
               ) : null}
             </Rows>
           </>

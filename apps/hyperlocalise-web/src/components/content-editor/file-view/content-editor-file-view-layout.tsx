@@ -21,17 +21,27 @@ import { contentEditorFileViewMessages } from "./content-editor-file-view.messag
 
 export function FileViewHeader({ children }: { children: ReactNode }) {
   return (
-    <header className="flex min-h-12 shrink-0 items-center border-b border-border-faint bg-background py-2">
+    <Box
+      tagName="header"
+      display="flex"
+      flexSize="fixed"
+      minHeight="header"
+      alignY="center"
+      border="bottom"
+      borderTone="faint"
+      background="canvas"
+      paddingY="1u"
+    >
       <Box display="flex" alignItems="center" height="full" paddingX="2u" width="full">
         {children}
       </Box>
-    </header>
+    </Box>
   );
 }
 
 export function FileViewLocalePill({ children }: { children: ReactNode }) {
   return (
-    <span className="hidden shrink-0 sm:inline-flex">
+    <Box tagName="span" flexSize="fixed" hideBelow="small" display="inline-flex">
       <Box
         display="inline-flex"
         borderRadius="full"
@@ -43,7 +53,7 @@ export function FileViewLocalePill({ children }: { children: ReactNode }) {
           {children}
         </Text>
       </Box>
-    </span>
+    </Box>
   );
 }
 
@@ -57,7 +67,15 @@ export function FileViewWorkspace({ children }: { children: ReactNode }) {
       overflow="hidden"
       background="faint"
     >
-      <div className="flex min-h-0 flex-1 flex-col p-4 lg:p-6">{children}</div>
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        padding={{ base: "2u", large: "3u" }}
+      >
+        {children}
+      </Box>
     </Box>
   );
 }
@@ -152,11 +170,19 @@ export function FileViewPage({ toolbar, children }: { toolbar?: ReactNode; child
 
 export function FileViewPaneState({ children }: { children: ReactNode }) {
   return (
-    <div className="flex h-full min-h-[16rem] flex-1 items-center justify-center p-8">
+    <Box
+      display="flex"
+      height="full"
+      minHeight="frame"
+      flexSize="grow"
+      alignX="center"
+      alignY="center"
+      padding="4u"
+    >
       <Text size="small" tone="subtle" alignment="center">
         {children}
       </Text>
-    </div>
+    </Box>
   );
 }
 

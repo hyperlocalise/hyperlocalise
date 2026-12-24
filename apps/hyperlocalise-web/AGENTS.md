@@ -21,7 +21,25 @@ Every component in `src/components/ui` has a story that covers its variants, siz
 invalid states. After changing one, run its story in Chromium in light, dark and right-to-left, with
 accessibility checks: `vp test run --config vite.ui-stories.config.ts src/components/ui/<name>`.
 `vp run test:ui-stories` runs them all. It doesn't run in CI, so run it before you open a pull request.
+`vp run test:stories` runs every story in the app once, in light mode (about 10 minutes).
+
+Design system stories are also the documentation, for people and for agents. Follow
+[`button.stories.tsx`](src/components/ui/button.stories.tsx): `tags: ["autodocs"]` on the meta, a
+`Default` story whose `args` drive every control, then one story per idea with a sentence above it
+on when to use it. Describe the component in a comment above the component itself. For a component
+with parts, list them in `subcomponents` (see
+[`dialog.stories.tsx`](src/components/ui/dialog.stories.tsx)). Popups start closed and open in
+`play`, which doesn't run on the documentation page. Give a story that only checks behavior `tags:
+["!autodocs"]`, which leaves it off that page. To show a story at phone width, set `globals: {
+viewport: { value: "mobile1", isRotated: false } }`; Storybook ignores
+`parameters.viewport.defaultViewport`.
+After changing a feature, run its own: add `--project light <path>` to the first command.
 Install the browser once with `vp run e2e:install`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
+A pull request that changes UI has screenshots in its description, taken from stories or sample data
+because the repository is public. To add them without keeping them on `main`: commit the images, remove
+them in the next commit, push both together, and link them by commit
+(`https://github.com/<owner>/<repo>/blob/<sha>/<path>.png?raw=true`).
 
 # Client state
 
@@ -129,12 +147,12 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 
 ### Production-mode stack in Docker
 
-[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, AI, Autumn, Crowdin, GitLab, Linear, Resend, Slack, Vercel Sandbox, Vercel Blob and turbopuffer. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
+[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, AI, Autumn, Crowdin, GitLab, Lara, Linear, Resend, Slack, Vercel Sandbox, Vercel Blob and turbopuffer. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
 
 From the repository root:
 
 ```bash
-docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock gitlab-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api workers
+docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock gitlab-mock hubspot-mock lara-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api workers
 docker compose -f docker-compose.e2e.yml build web
 docker compose -f docker-compose.e2e.yml up --detach --wait
 ```
@@ -159,6 +177,8 @@ Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provisio
 
 - **Do not add barrel files** (`index.ts` / `index.tsx`) that re-export a folder’s public API. Import the concrete module instead, for example `@/components/theme-toggle/theme-toggle` rather than `@/components/theme-toggle`.
 - **Prefer direct file paths** for components, hooks, messages, and utilities so bundlers and static analysis see explicit dependencies.
+- **Shared code never imports from `src/app`.** Pages use `src/components`, `src/hooks` and `src/lib`, not the other way round. When a page's component is needed somewhere else, move it to `src/components` first. `hyperlocalise/no-page-imports` fails `vp check` on new cases; older ones are listed in [`page-imports.json`](oxlint-plugin/page-imports.json), and that list only gets shorter.
+- **Feature packages live in `src/packages`.** Each one is a feature that several areas use. Name a feature after what people do, starting with an "-ing" verb (`editing-markdown`, `mentioning`), and a component with a noun (`MarkdownEditor`, `MentionList`). Files at the top of a package are its public API and its subfolders are private. Never add a `components`, `shared`, `common`, `utils`, `helpers` or `misc` folder. A package gets its data and actions from the app: no fetching, navigation or app-wide stores. It imports only its own files, other packages, the design system (`components/ui`, `unicorn-icon`), `src/lib/primitives` and npm packages. `hyperlocalise/package-boundaries` checks the names and imports, and a test checks that every public component has a story. Older imports of private files are listed in [`package-imports.json`](oxlint-plugin/package-imports.json), and that list only gets shorter. See [`editing-markdown`](src/packages/editing-markdown/README.md).
 - **Colocate related files in folders** when a feature has multiple modules (component, messages, tests), but export from the implementation file, not an `index.ts` shim.
 
 # Internationalization (react-intl)
@@ -191,6 +211,8 @@ Error: Failed to collect configuration for /[lang]/blog
 ## Message catalogs (`lang/*.json`)
 
 Text that people see belongs in a messages file. `hyperlocalise/no-hard-coded-text` fails `vp check` when it is written straight into JSX or into props such as `placeholder` and `aria-label`. For text that is the same in every language, add the word to the rule's `allow` list in `vite.config.ts`, or disable the rule on that line and say why. Marketing, legal pages and emails are left out on purpose.
+
+Don't use em dashes in text that people or agents read. Use a full stop, comma, colon or parentheses. `hyperlocalise/no-em-dash-copy` checks this.
 
 A message with a number in front of a noun needs a plural: `{count, plural, one {# file} other {# files}}`, with `count` passed as a number. `hyperlocalise/require-plural` checks this.
 

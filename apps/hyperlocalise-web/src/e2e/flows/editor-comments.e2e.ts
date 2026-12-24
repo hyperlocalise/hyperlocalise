@@ -24,7 +24,7 @@ import { contentEditorCommentThreadsMessages as threadMessages } from "@/compone
 import { contentEditorLinkedIssuesDialogMessages as linkedMessages } from "@/components/content-editor/issues/content-editor-linked-issues-dialog.messages";
 import { useContentEditorMutationsMessages } from "@/components/content-editor/project-file/use-content-editor-mutations.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { markdownEditorMessages } from "@/components/markdown-editor/markdown-editor.messages";
+import { mentioningMessages } from "@/packages/editing-markdown/mentioning/mentioning.messages";
 import { db, schema } from "@/lib/database/client";
 
 import { e2eUrl, organizationPath } from "../constants";
@@ -567,7 +567,7 @@ describe("comments, mentions and linked issues on a string", () => {
 
       await page.keyboard.type(`@${OUTSIDER.firstName}`);
       await page
-        .getByText(uiText(markdownEditorMessages.mentionEmpty), { exact: true })
+        .getByText(uiText(mentioningMessages.mentionEmpty), { exact: true })
         .waitFor({ timeout: UI_TIMEOUT });
       expect(await option(OUTSIDER).count()).toBe(0);
       await page.keyboard.type(` ${OUTSIDER.lastName} can you check?`);

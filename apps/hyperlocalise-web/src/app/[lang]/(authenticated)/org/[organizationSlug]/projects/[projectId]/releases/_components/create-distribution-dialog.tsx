@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -242,7 +243,7 @@ export function CreateDistributionDialog({
               {step === "content" ? (
                 <>
                   <Grid columns={{ base: 1, small: 3 }} spacing="2u">
-                    <Field className="gap-1.5" invalid={missing.includes("name")}>
+                    <Field density="compact" invalid={missing.includes("name")}>
                       <FieldLabel htmlFor="new-distribution-name">
                         <FormattedMessage {...tabMessages.nameLabel} />
                       </FieldLabel>
@@ -259,7 +260,7 @@ export function CreateDistributionDialog({
                         </FieldError>
                       ) : null}
                     </Field>
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...tabMessages.branchLabel} />
                       </FieldLabel>
@@ -286,7 +287,7 @@ export function CreateDistributionDialog({
                         </SelectContent>
                       </Select>
                     </Field>
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...tabMessages.formatLabel} />
                       </FieldLabel>
@@ -718,7 +719,7 @@ function SelectionList({
         </TypographyP>
       ) : (
         <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
-          <div className="divide-y">
+          <Rows spacing="0" dividers>
             {visible.length > 0 ? (
               <label className="flex items-center gap-2 px-3 py-2 text-sm font-medium">
                 <Checkbox checked={isAllSelected} onCheckedChange={toggleAll} />
@@ -735,12 +736,17 @@ function SelectionList({
                   checked={selectedValues.has(option.value)}
                   onCheckedChange={() => toggle(option.value)}
                 />
-                <span className={option.isConflict ? "break-all text-destructive" : "break-all"}>
+                <Text
+                  tagName="span"
+                  size="inherit"
+                  breakBehavior="all"
+                  tone={option.isConflict ? "critical" : "inherit"}
+                >
                   {option.label}
-                </span>
+                </Text>
               </label>
             ))}
-          </div>
+          </Rows>
         </ScrollArea>
       )}
       {error ? <FieldError>{error}</FieldError> : null}

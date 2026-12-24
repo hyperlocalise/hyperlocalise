@@ -55,15 +55,39 @@ export function isAgentReplyRunning({ agentReply }: IssueComment) {
   return agentReply?.status === "queued" || agentReply?.status === "running";
 }
 
+export type IssueCurrentAgentReply = IssueCommentAgentReply & {
+  /** The comment that asked for it. */
+  askedInCommentId: string;
+};
+
 /**
  * The agent's reply to show for the query as a whole: one it is working on, or else the one asked
  * for last. A reply that was deleted no longer counts.
  */
-export function currentAgentReply(comments: readonly IssueComment[]) {
+export function currentAgentReply(
+  comments: readonly IssueComment[],
+): IssueCurrentAgentReply | null {
   const asked = comments
     .filter(({ agentReply }) => agentReply && !isDeletedReply(agentReply))
     .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return (asked.find(isAgentReplyRunning) ?? asked[0])?.agentReply ?? null;
+  const comment = asked.find(isAgentReplyRunning) ?? asked[0];
+  return comment?.agentReply ? { ...comment.agentReply, askedInCommentId: comment.id } : null;
+}
+
+/** When the query got the status it has. Null while the loaded activity does not reach that far. */
+export function currentStatusSince(
+  issue: { status: string; createdAt: string } | undefined,
+  pages: readonly IssueFeedPage[],
+) {
+  if (!issue || pages.length === 0) return null;
+  const changes = pages.flatMap(({ items }) =>
+    items.flatMap((item) =>
+      item.kind === "activity" && item.activity.type === "status_changed" ? [item.activity] : [],
+    ),
+  );
+  const latest = changes.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if (latest) return latest.nextStatus === issue.status ? latest.createdAt : null;
+  return pages.at(-1)?.nextCursor ? null : issue.createdAt;
 }
 
 function isDeletedReply({ status, replyCommentId }: IssueCommentAgentReply) {

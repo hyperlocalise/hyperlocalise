@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { GoogleDriveFolderManagement } from "./google-drive-folder-management";
 import { createGoogleDriveMswHandlers } from "./google-drive-msw-handlers";
@@ -30,14 +30,16 @@ type Story = StoryObj<typeof meta>;
 export const WithFolders: Story = {
   parameters: { msw: { handlers: createGoogleDriveMswHandlers() } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("My Drive/Docs")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("My Drive/Docs")).toBeVisible());
   },
 };
 
 export const NothingConnected: Story = {
   parameters: { msw: { handlers: createGoogleDriveMswHandlers({ folders: [] }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/Nothing connected yet/)).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText(/Nothing connected yet/)).toBeVisible(),
+    );
   },
 };
 
@@ -53,8 +55,10 @@ export const Loading: Story = {
 export const LoadFailed: Story = {
   parameters: { msw: { handlers: createGoogleDriveMswHandlers({ state: "error" }) } },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByText("Could not load Google Drive folders.", {}, { timeout: 15_000 }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByText("Could not load Google Drive folders.", {}, { timeout: 15_000 }),
+      ).toBeVisible(),
+    );
   },
 };

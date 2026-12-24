@@ -18,30 +18,20 @@ export const jobAgentStatusPanelMessages = defineMessages({
     id: "RqbuDgRYW6",
     description: "Accessible name of the panel beside an agent translation job",
   },
-  status: {
-    defaultMessage: "Status",
-    id: "lKWAgSiUVu",
-    description: "Heading of the job status panel group with the state of the job",
-  },
-  people: {
-    defaultMessage: "People and agents",
-    id: "DkDHbqrGYz",
-    description: "Heading of the job status panel group with who works on the job",
-  },
   translation: {
     defaultMessage: "Translation",
     id: "BgbL3nrJKA",
     description: "Heading of the job status panel group with how far the translation is",
   },
-  agents: {
-    defaultMessage: "Agents",
-    id: "j1yFO9HDK5",
-    description: "Job status panel row for the agents that work on the job",
-  },
   waitingToStart: {
     defaultMessage: "Waiting to start",
     id: "9VpaoERBeO",
     description: "Job status panel: the agent has not started its run yet",
+  },
+  related: {
+    defaultMessage: "Related",
+    id: "pmKY1r2vUC",
+    description: "Heading of the job side panel group with the work that depends on this job",
   },
   nextStep: {
     defaultMessage: "Next step",
@@ -75,8 +65,8 @@ export const jobAgentStatusPanelMessages = defineMessages({
   },
   moreLocales: {
     defaultMessage: "{count, plural, one {# more locale} other {# more locales}}",
-    id: "gmSu2zXs9a",
-    description: "Job status panel: how many failed locales are not listed",
+    id: "LSi8OcxHw7",
+    description: "Job status panel: button that lists the target locales not shown yet",
   },
   glossary: {
     defaultMessage: "Glossary",

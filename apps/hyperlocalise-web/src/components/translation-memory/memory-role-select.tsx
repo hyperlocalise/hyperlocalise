@@ -14,9 +14,7 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -98,12 +96,12 @@ export function MemoryRoleSelect({
         <SelectTrigger
           id={id}
           size="sm"
-          className="min-w-32"
+          width="xs"
           aria-label={intl.formatMessage(messages.roleLabel)}
         >
           <SelectValue>{intl.formatMessage(current.label)}</SelectValue>
         </SelectTrigger>
-        <SelectContent align="end" alignItemWithTrigger={false} className="min-w-64">
+        <SelectContent align="end" alignItemWithTrigger={false} width="content">
           {ROLES.map((item) => (
             <SelectItem
               key={item.role}
@@ -114,15 +112,9 @@ export function MemoryRoleSelect({
                 ((item.role === "master" && masterDisabled) ||
                   (item.role === "working" && workingDisabled))
               }
+              description={intl.formatMessage(item.description)}
             >
-              <Rows tagName="span" spacing="0.25u">
-                <Text tagName="span" size="small" tone="content">
-                  <FormattedMessage {...item.label} />
-                </Text>
-                <Text tagName="span" size="xsmall" tone="subtle">
-                  <FormattedMessage {...item.description} />
-                </Text>
-              </Rows>
+              {intl.formatMessage(item.label)}
             </SelectItem>
           ))}
         </SelectContent>

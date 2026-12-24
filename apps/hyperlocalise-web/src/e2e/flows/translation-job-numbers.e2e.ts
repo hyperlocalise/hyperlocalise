@@ -33,7 +33,7 @@ import { reportsPageMessages } from "@/components/reports/reports-page.messages"
 import { taskReportMessages } from "@/components/reports/task-report.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
-import type { CompletionSource, ReportUnit } from "@/lib/reporting/report-units";
+import type { ReportUnit } from "@/lib/reporting/report-units";
 import type { MatchBucket } from "@/lib/reporting/word-analysis";
 
 import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
@@ -42,24 +42,35 @@ import {
   addGlossaryTerm,
   addProjectMemory,
   addSourceFile,
+  changeString,
   FILE_JOB_WORK,
   type JobWorkspace,
   PIPELINE_RUN,
   type ProjectSourceFile,
   readFileJob,
+  readKeyIds,
   signInToNewWorkspace,
   startFileJob,
+  translateByHand,
   waitForFileJob,
   waitForRun,
 } from "../helpers/file-job-fixture";
-import { activityRow, expectToast, jobButton, openJobPage } from "../helpers/job-page-fixture";
-import { publicApiJson, publicApiRequest } from "../helpers/public-api";
+import {
+  expectLanguageCounts,
+  expectToast,
+  jobButton,
+  openJobPage,
+} from "../helpers/job-page-fixture";
+import { publicApiJson } from "../helpers/public-api";
 import {
   captureWork,
   expectFigure,
+  type JobWork,
   openReport,
+  readJobWork,
   type ReportAnswer,
   skipSavesSoFar,
+  type WorkSource,
 } from "../helpers/reporting-fixture";
 import { uiText } from "../helpers/ui-text";
 import {
@@ -82,15 +93,6 @@ const PREPARE = "file-translation-prepare";
 const CHUNK = "file-translation-chunk";
 const FINISH = "file-translation-finish";
 
-/** Where finished text came from. Unknown would be a bug: a job always knows. */
-type Source = CompletionSource | "unknown";
-
-/**
- * A job's work in Reports: each of its strings by language and key, and where the finished text came
- * from. Null for a string it has not finished.
- */
-type Work = Record<string, Record<string, Source | null>>;
-
 type JobReportAnswer = {
   taskReport: {
     words: {
@@ -108,55 +110,10 @@ type JobReportAnswer = {
 /** What the AI mock answers for a text. */
 const fromAi = (text: string, locale = FRENCH) => `[${locale}] ${text}`;
 
-async function readKeyIds(projectId: string): Promise<Record<string, string>> {
-  const keys = await db
-    .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
-    .from(schema.projectTranslationKeys)
-    .where(eq(schema.projectTranslationKeys.projectId, projectId));
-  return Object.fromEntries(keys.map(({ key, id }) => [key, id]));
-}
-
 /** The text saved in the project for one language, by key. */
 async function readTexts(projectId: string, locale = FRENCH) {
   const translations = await readTranslations(projectId, locale);
   return Object.fromEntries(Object.entries(translations).map(([key, { text }]) => [key, text]));
-}
-
-/** Changes one of the file's strings through public-api. */
-async function changeString(
-  file: ProjectSourceFile,
-  key: string,
-  change: { method: "PUT" | "PATCH" | "DELETE"; path?: string; body?: object },
-) {
-  const keyId = (await readKeyIds(file.projectId))[key]!;
-  const response = await publicApiRequest(
-    file.secret,
-    `/v1/projects/${file.projectId}/strings/${keyId}${change.path ?? ""}`,
-    {
-      method: change.method,
-      ...(change.body
-        ? {
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(change.body),
-          }
-        : {}),
-    },
-  );
-  expect(response.ok, `${change.method} ${key}: ${await response.text()}`).toBe(true);
-}
-
-/** Saves a person's translation of a string. */
-async function translateByHand(
-  file: ProjectSourceFile,
-  key: string,
-  text: string,
-  { locale = FRENCH, status = "needs_review" }: { locale?: string; status?: string } = {},
-) {
-  await changeString(file, key, {
-    method: "PUT",
-    path: `/translations/${locale}`,
-    body: { text, status },
-  });
 }
 
 async function changeProject(
@@ -164,35 +121,6 @@ async function changeProject(
   settings: Partial<typeof schema.projects.$inferInsert>,
 ) {
   await db.update(schema.projects).set(settings).where(eq(schema.projects.id, file.projectId));
-}
-
-/** Reads the strings Reports holds as this job's work from the records the job wrote. */
-async function readWork(jobId: string): Promise<Work> {
-  const rows = await db
-    .select({
-      locale: schema.reportingAnalyses.targetLocale,
-      key: schema.reportingAnalyses.segmentId,
-      completionId: schema.reportingActivity.id,
-      source: schema.reportingActivity.source,
-    })
-    .from(schema.reportingAnalyses)
-    .leftJoin(
-      schema.reportingActivity,
-      and(
-        eq(schema.reportingActivity.analysisId, schema.reportingAnalyses.id),
-        eq(schema.reportingActivity.kind, "completion"),
-      ),
-    )
-    .where(
-      and(eq(schema.reportingAnalyses.jobId, jobId), eq(schema.reportingAnalyses.isCurrent, true)),
-    );
-  const work: Work = {};
-  for (const { locale, key, completionId, source } of rows) {
-    // A second completion of a string would show up here as a second row.
-    expect(work[locale]?.[key], `${locale} ${key} is recorded once`).toBeUndefined();
-    (work[locale] ??= {})[key] = completionId ? (source ?? "unknown") : null;
-  }
-  return work;
 }
 
 /** Reads one of the workspace's activity figures from public-api, for a job or a project. */
@@ -221,15 +149,15 @@ async function readJobReport(file: ProjectSourceFile, jobId: string, unit: Repor
   );
 }
 
-const countBy = (sources: (Source | null)[], source: Source) =>
+const countBy = (sources: (WorkSource | null)[], source: WorkSource) =>
   sources.filter((value) => value === source).length;
 
 /**
  * Checks a finished job's work in what it recorded, and in the numbers people see for it: its own
  * report and the workspace's.
  */
-async function expectWork(file: ProjectSourceFile, jobId: string, work: Work) {
-  expect(await readWork(jobId)).toEqual(work);
+async function expectWork(file: ProjectSourceFile, jobId: string, work: JobWork) {
+  expect(await readJobWork(jobId)).toEqual(work);
 
   await skipSavesSoFar(file.organizationId);
   await captureWork();
@@ -266,26 +194,6 @@ async function expectWork(file: ProjectSourceFile, jobId: string, work: Work) {
       unknown: 0,
     },
   });
-}
-
-/** Checks what the open job page says about one language. */
-async function expectLanguage(
-  page: Page,
-  locale: string,
-  counts: { translated: number; total: number; held?: number },
-) {
-  const row = activityRow(page, locale).filter({
-    hasText: uiText(jobActivityViewMessages.localeProgress, {
-      translated: counts.translated,
-      total: counts.total,
-    }),
-  });
-  await row.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-  const text = await row.first().innerText();
-  const leftForPeople = uiText(jobActivityViewMessages.localeHeld, { count: counts.held ?? "" });
-  expect(text.includes(leftForPeople.trim()), `${locale} strings left for people: ${text}`).toBe(
-    counts.held !== undefined,
-  );
 }
 
 async function openReportTab(page: Page) {
@@ -356,7 +264,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
         });
 
         await openJobPage(page, file.project, jobId);
-        await expectLanguage(page, FRENCH, { translated: 6, total: 6 });
+        await expectLanguageCounts(page, FRENCH, { translated: 6, total: 6 });
         await page
           .getByText(uiText(jobActivityViewMessages.localeReused, { count: 3 }), { exact: true })
           .first()
@@ -387,7 +295,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
         const file = await addSourceFile(workspace, {
           strings: { welcome: "Welcome back", signOut: "Sign out" },
         });
-        const work: Work = { [FRENCH]: { welcome: "ai", signOut: "ai" } };
+        const work: JobWork = { [FRENCH]: { welcome: "ai", signOut: "ai" } };
         const first = await runJob(file);
         await expectWork(file, first.jobId, work);
 
@@ -400,7 +308,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
           finished: 2,
         });
         await openJobPage(page, file.project, second.jobId);
-        await expectLanguage(page, FRENCH, { translated: 2, total: 2 });
+        await expectLanguageCounts(page, FRENCH, { translated: 2, total: 2 });
         await openReportTab(page);
         await page
           .getByText(uiText(taskReportMessages.noWords), { exact: true })
@@ -432,8 +340,8 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
           [GERMAN]: { remembered: null, left: null, leftToo: null },
         });
         await openJobPage(page, file.project, jobId);
-        await expectLanguage(page, FRENCH, { translated: 1, total: 3, held: 2 });
-        await expectLanguage(page, GERMAN, { translated: 0, total: 3, held: 3 });
+        await expectLanguageCounts(page, FRENCH, { translated: 1, total: 3, held: 2 });
+        await expectLanguageCounts(page, GERMAN, { translated: 0, total: 3, held: 3 });
       },
       TIMEOUT,
     );
@@ -465,7 +373,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
           other: fromAi("Sign out"),
         });
         await openJobPage(page, file.project, jobId);
-        await expectLanguage(page, FRENCH, { translated: 2, total: 4, held: 2 });
+        await expectLanguageCounts(page, FRENCH, { translated: 2, total: 4, held: 2 });
       },
       TIMEOUT,
     );
@@ -498,8 +406,8 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
           finished: 3,
         });
         await openJobPage(page, file.project, jobId);
-        await expectLanguage(page, FRENCH, { translated: 2, total: 2 });
-        await expectLanguage(page, GERMAN, { translated: 1, total: 2 });
+        await expectLanguageCounts(page, FRENCH, { translated: 2, total: 2 });
+        await expectLanguageCounts(page, GERMAN, { translated: 1, total: 2 });
       },
       TIMEOUT,
     );
@@ -530,7 +438,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
           fine: fromAi("Sign out"),
         });
         await openJobPage(page, file.project, jobId);
-        await expectLanguage(page, FRENCH, { translated: 2, total: 2 });
+        await expectLanguageCounts(page, FRENCH, { translated: 2, total: 2 });
       },
       TIMEOUT,
     );
@@ -659,7 +567,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
         });
         await expectSucceeded(jobId);
         await waitForIdleWorker(FINISH);
-        const work: Work = { [FRENCH]: { rewritten: "ai", approved: "ai" } };
+        const work: JobWork = { [FRENCH]: { rewritten: "ai", approved: "ai" } };
         await expectWork(file, jobId, work);
 
         await translateByHand(file, "rewritten", "Enregistrez tout");
@@ -723,8 +631,8 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
           expect(payload).not.toHaveProperty("heldCount");
         }
         await openJobPage(page, file.project, jobId);
-        await expectLanguage(page, FRENCH, { translated: 100, total: 100 });
-        await expectLanguage(page, GERMAN, { translated: 100, total: 100 });
+        await expectLanguageCounts(page, FRENCH, { translated: 100, total: 100 });
+        await expectLanguageCounts(page, GERMAN, { translated: 100, total: 100 });
       },
       TIMEOUT,
     );

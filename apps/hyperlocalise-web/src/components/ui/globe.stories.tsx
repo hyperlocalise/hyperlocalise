@@ -11,25 +11,27 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Globe } from "./globe";
 
 const meta = {
   title: "UI/Globe",
   component: Globe,
+  tags: ["autodocs"],
 } satisfies Meta<typeof Globe>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
+/** It fills the width of its parent. */
+export const Default: Story = {
   render: () => (
-    <div className="size-96 p-6">
+    <div className="size-96">
       <Globe />
     </div>
   ),
   play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector("canvas")).toBeVisible();
+    await waitFor(() => expect(canvasElement.querySelector("canvas")).toBeVisible());
   },
 };

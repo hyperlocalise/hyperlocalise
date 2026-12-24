@@ -16,7 +16,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
+import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { FormattedMessage, type IntlShape, type MessageDescriptor, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -742,7 +742,7 @@ export function ProjectContentSyncPanel({
             </Box>
           ) : (
             <>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-provider">
                   <FormattedMessage {...messages.providerLabel} />
                 </FieldLabel>
@@ -756,7 +756,7 @@ export function ProjectContentSyncPanel({
                     }
                   }}
                 >
-                  <SelectTrigger id="project-sync-provider" width="full" className="md:w-[360px]">
+                  <SelectTrigger id="project-sync-provider" width="xl">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -808,7 +808,7 @@ export function ProjectContentSyncPanel({
                 ) : null}
               </Field>
               {showGitLabConnectionPicker ? (
-                <Field className="gap-1.5">
+                <Field density="compact">
                   <FieldLabel htmlFor="project-sync-gitlab-connection">
                     <FormattedMessage {...messages.gitlabConnectionLabel} />
                   </FieldLabel>
@@ -824,8 +824,7 @@ export function ProjectContentSyncPanel({
                   >
                     <SelectTrigger
                       id="project-sync-gitlab-connection"
-                      width="full"
-                      className="md:w-[360px]"
+                      width="xl"
                       aria-invalid={gitlabConnectionRemoved || undefined}
                     >
                       <SelectValue />
@@ -853,7 +852,7 @@ export function ProjectContentSyncPanel({
                   )}
                 </Field>
               ) : null}
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-repository">
                   <FormattedMessage {...messages.repositoryLabel} />
                 </FieldLabel>
@@ -869,8 +868,7 @@ export function ProjectContentSyncPanel({
                 >
                   <SelectTrigger
                     id="project-sync-repository"
-                    width="full"
-                    className="md:w-[360px]"
+                    width="xl"
                     aria-invalid={repositoryNotEnabled || undefined}
                   >
                     <SelectValue placeholder={intl.formatMessage(messages.repositoryPlaceholder)} />
@@ -920,7 +918,7 @@ export function ProjectContentSyncPanel({
                   </FieldError>
                 ) : null}
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-provider-folder">
                   <FormattedMessage {...messages.providerFolderLabel} />
                 </FieldLabel>
@@ -942,7 +940,7 @@ export function ProjectContentSyncPanel({
                   <FormattedMessage {...messages.providerFolderHelp} />
                 </FieldDescription>
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-branch">
                   <FormattedMessage {...messages.branchLabel} />
                 </FieldLabel>
@@ -960,7 +958,7 @@ export function ProjectContentSyncPanel({
                   <FormattedMessage {...messages.branchHelp} />
                 </FieldDescription>
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-path-template">
                   <FormattedMessage {...messages.pathTemplateLabel} />
                 </FieldLabel>
@@ -985,7 +983,7 @@ export function ProjectContentSyncPanel({
                   <FormattedMessage {...messages.pathTemplateHelp} values={MESSAGE_VALUES} />
                 </FieldDescription>
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-project-folder">
                   <FormattedMessage {...messages.projectFolderLabel} />
                 </FieldLabel>
@@ -1006,59 +1004,35 @@ export function ProjectContentSyncPanel({
                   <FormattedMessage {...messages.projectFolderHelp} />
                 </FieldDescription>
               </Field>
-              <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                <Box minWidth="0">
-                  <label htmlFor="project-sync-import-existing" className="text-sm font-medium">
-                    <FormattedMessage {...messages.importExistingLabel} />
-                  </label>
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.importExistingHelp} />
-                  </TypographyP>
-                </Box>
-                <Switch
-                  id="project-sync-import-existing"
-                  checked={values.importExistingTranslations}
-                  disabled={fieldsDisabled}
-                  onCheckedChange={(checked) => update({ importExistingTranslations: checked })}
-                />
-              </div>
+              <SwitchCard
+                id="project-sync-import-existing"
+                label={<FormattedMessage {...messages.importExistingLabel} />}
+                description={<FormattedMessage {...messages.importExistingHelp} />}
+                checked={values.importExistingTranslations}
+                disabled={fieldsDisabled}
+                onCheckedChange={(checked) => update({ importExistingTranslations: checked })}
+              />
               {values.importExistingTranslations ? (
-                <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                  <Box minWidth="0">
-                    <label htmlFor="project-sync-approve-existing" className="text-sm font-medium">
-                      <FormattedMessage {...messages.approveExistingLabel} />
-                    </label>
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...messages.approveExistingHelp} />
-                    </TypographyP>
-                  </Box>
-                  <Switch
-                    id="project-sync-approve-existing"
-                    checked={values.approveExistingTranslations}
-                    disabled={fieldsDisabled}
-                    onCheckedChange={(checked) => update({ approveExistingTranslations: checked })}
-                  />
-                </div>
+                <SwitchCard
+                  id="project-sync-approve-existing"
+                  label={<FormattedMessage {...messages.approveExistingLabel} />}
+                  description={<FormattedMessage {...messages.approveExistingHelp} />}
+                  checked={values.approveExistingTranslations}
+                  disabled={fieldsDisabled}
+                  onCheckedChange={(checked) => update({ approveExistingTranslations: checked })}
+                />
               ) : null}
               {isBitbucket ? (
-                <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                  <Box minWidth="0">
-                    <label htmlFor="project-sync-on-push" className="text-sm font-medium">
-                      <FormattedMessage {...messages.syncOnPushLabel} />
-                    </label>
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...messages.syncOnPushHelp} />
-                    </TypographyP>
-                  </Box>
-                  <Switch
-                    id="project-sync-on-push"
-                    checked={values.syncOnPush}
-                    disabled={fieldsDisabled}
-                    onCheckedChange={(checked) => update({ syncOnPush: checked })}
-                  />
-                </div>
+                <SwitchCard
+                  id="project-sync-on-push"
+                  label={<FormattedMessage {...messages.syncOnPushLabel} />}
+                  description={<FormattedMessage {...messages.syncOnPushHelp} />}
+                  checked={values.syncOnPush}
+                  disabled={fieldsDisabled}
+                  onCheckedChange={(checked) => update({ syncOnPush: checked })}
+                />
               ) : null}
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor="project-sync-schedule">
                   <FormattedMessage {...messages.scheduleLabel} />
                 </FieldLabel>
@@ -1076,7 +1050,7 @@ export function ProjectContentSyncPanel({
                     }
                   }}
                 >
-                  <SelectTrigger id="project-sync-schedule" width="full" className="md:w-[360px]">
+                  <SelectTrigger id="project-sync-schedule" width="xl">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1421,4 +1395,35 @@ function RunError({
     return <FormattedMessage {...known} values={MESSAGE_VALUES} />;
   }
   return run.errorMessage ?? <FormattedMessage {...messages.runUnexpected} />;
+}
+
+/** A setting that turns on or off, with its explanation. As wide as the select below it. */
+function SwitchCard({
+  id,
+  label,
+  description,
+  checked,
+  disabled,
+  onCheckedChange,
+}: {
+  id: string;
+  label: ReactNode;
+  description: ReactNode;
+  checked: boolean;
+  disabled: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
+      <Box minWidth="0">
+        <label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </label>
+        <TypographyP size="small" tone="subtle">
+          {description}
+        </TypographyP>
+      </Box>
+      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
+    </div>
+  );
 }

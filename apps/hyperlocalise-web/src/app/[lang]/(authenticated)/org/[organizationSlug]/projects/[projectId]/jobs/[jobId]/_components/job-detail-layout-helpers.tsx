@@ -31,14 +31,12 @@ import {
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/primitives/cn";
 import { isAgentAssignedJob, readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider-live";
 
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
-import { toneClass } from "../../../../../_components/workspace-resource-shared";
 import {
   formatLocaleList,
   formatReadinessProgress,
@@ -84,12 +82,12 @@ export type JobDetailTaskLayoutInput = {
 function statusTone(status: JobDetailRecord["status"]) {
   switch (status) {
     case "succeeded":
-      return "safe";
+      return "success";
     case "failed":
-      return "risk";
+      return "destructive";
     case "queued":
     case "waiting_for_review":
-      return "watch";
+      return "warning";
     default:
       return "info";
   }
@@ -244,10 +242,7 @@ export function jobDetailTaskProperties(
       icon: CheckCircleIcon,
       label: intl.formatMessage(messages.labelStatus),
       value: (
-        <Badge
-          variant="outline"
-          className={cn("rounded-full", toneClass(statusTone(input.status)))}
-        >
+        <Badge intent={statusTone(input.status)} appearance="muted">
           {intl.formatMessage(getJobDisplayStatusMessage(input))}
         </Badge>
       ),
@@ -272,6 +267,7 @@ export function jobDetailTaskProperties(
     },
     { icon: TagIcon, label: intl.formatMessage(messages.labelTaskType), value: taskType },
     {
+      id: "target-locales",
       icon: TranslateIcon,
       label: intl.formatMessage(messages.labelTargetLocales),
       value: targetLocales,

@@ -21,6 +21,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -266,7 +267,7 @@ export function ManageRatesSheet({
                   />
                 ) : null}
                 {canManage && creating ? (
-                  <Field className="w-full sm:w-56">
+                  <Field width="md">
                     <FieldLabel htmlFor={nameId}>
                       {intl.formatMessage(messages.cardName)}
                     </FieldLabel>
@@ -309,23 +310,26 @@ export function ManageRatesSheet({
                       {PAID_BANDS.map((bucket) => (
                         <TableCell key={bucket} numeric>
                           {canManage ? (
-                            <Input
-                              aria-label={intl.formatMessage(messages.percentLabel, {
-                                band: bandLabel(intl, bucket),
-                              })}
-                              type="number"
-                              min={0}
-                              max={100}
-                              className="ms-auto w-16 text-end"
-                              value={percentages[bucket] ?? 100}
-                              onChange={(event) => {
-                                const value = Math.min(
-                                  100,
-                                  Math.max(0, Math.round(Number(event.target.value) || 0)),
-                                );
-                                setPercentages((current) => ({ ...current, [bucket]: value }));
-                              }}
-                            />
+                            <Box display="flex" alignX="end">
+                              <Input
+                                aria-label={intl.formatMessage(messages.percentLabel, {
+                                  band: bandLabel(intl, bucket),
+                                })}
+                                type="number"
+                                min={0}
+                                max={100}
+                                width="4xs"
+                                align="end"
+                                value={percentages[bucket] ?? 100}
+                                onChange={(event) => {
+                                  const value = Math.min(
+                                    100,
+                                    Math.max(0, Math.round(Number(event.target.value) || 0)),
+                                  );
+                                  setPercentages((current) => ({ ...current, [bucket]: value }));
+                                }}
+                              />
+                            </Box>
                           ) : (
                             intl.formatNumber((percentages[bucket] ?? 100) / 100, {
                               style: "percent",
@@ -357,16 +361,28 @@ export function ManageRatesSheet({
                     {intl.formatMessage(messages.noLines)}
                   </Text>
                 ) : (
-                  <Table density="compact" rowHover>
+                  <Table density="compact" rowHover minWidth="xlarge">
                     <TableHeader>
                       <TableRow>
-                        <TableHead>{intl.formatMessage(messages.sourceColumn)}</TableHead>
-                        <TableHead>{intl.formatMessage(messages.targetColumn)}</TableHead>
-                        <TableHead>{intl.formatMessage(messages.stepColumn)}</TableHead>
+                        <TableHead width="compact">
+                          {intl.formatMessage(messages.sourceColumn)}
+                        </TableHead>
+                        <TableHead width="compact">
+                          {intl.formatMessage(messages.targetColumn)}
+                        </TableHead>
+                        <TableHead width="compact">
+                          {intl.formatMessage(messages.stepColumn)}
+                        </TableHead>
                         <TableHead>{intl.formatMessage(messages.basisColumn)}</TableHead>
                         <TableHead>{intl.formatMessage(messages.pricingColumn)}</TableHead>
                         <TableHead numeric>{intl.formatMessage(messages.rateColumn)}</TableHead>
-                        {canManage ? <TableHead /> : null}
+                        {canManage ? (
+                          <TableHead>
+                            <Text tagName="span" className="sr-only">
+                              {intl.formatMessage(messages.actionsColumn)}
+                            </Text>
+                          </TableHead>
+                        ) : null}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -400,7 +416,7 @@ export function ManageRatesSheet({
                   </Table>
                 )}
                 {canManage ? (
-                  <div>
+                  <Box>
                     <Button
                       variant="outline"
                       size="sm"
@@ -421,7 +437,7 @@ export function ManageRatesSheet({
                     >
                       {intl.formatMessage(messages.addLine)}
                     </Button>
-                  </div>
+                  </Box>
                 ) : null}
               </Rows>
               {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
@@ -466,12 +482,11 @@ function EditableLine({
   onRemove: () => void;
 }) {
   const intl = useIntl();
-  const narrow = "w-full min-w-28";
   return (
     <TableRow>
       <TableCell>
         <ReportSelect
-          className={narrow}
+          width="full"
           hideLabel
           label={intl.formatMessage(messages.sourceColumn)}
           value={line.sourceLocale}
@@ -481,7 +496,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className={narrow}
+          width="full"
           hideLabel
           label={intl.formatMessage(messages.targetColumn)}
           value={line.targetLocale}
@@ -491,7 +506,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className={narrow}
+          width="full"
           hideLabel
           label={intl.formatMessage(messages.stepColumn)}
           value={line.step}
@@ -501,7 +516,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className="w-full min-w-40"
+          width="xs"
           hideLabel
           label={intl.formatMessage(messages.basisColumn)}
           value={line.basis}
@@ -514,7 +529,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className="w-full min-w-40"
+          width="xs"
           hideLabel
           label={intl.formatMessage(messages.pricingColumn)}
           value={line.pricing}
@@ -526,13 +541,16 @@ function EditableLine({
         />
       </TableCell>
       <TableCell align="end">
-        <Input
-          aria-label={intl.formatMessage(messages.rateColumn)}
-          inputMode="decimal"
-          className="ms-auto w-24 text-end"
-          value={line.rate}
-          onChange={(event) => onChange({ rate: event.target.value })}
-        />
+        <Box display="flex" alignX="end">
+          <Input
+            aria-label={intl.formatMessage(messages.rateColumn)}
+            inputMode="decimal"
+            width="3xs"
+            align="end"
+            value={line.rate}
+            onChange={(event) => onChange({ rate: event.target.value })}
+          />
+        </Box>
       </TableCell>
       <TableCell>
         <Button

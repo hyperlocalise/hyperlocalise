@@ -49,6 +49,7 @@ import {
   buildProjectLinkedGlossaryWhere,
   canAccessGlossary,
   canAccessProject,
+  glossaryReadsLocaleWhere,
   ownedProjectWhere,
   resolveCallerProjectAccessLevel,
 } from "@/api/auth/team-access";
@@ -93,7 +94,11 @@ import { resolveApiAuthContextFromSession } from "@/api/auth/workos-session";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { canonicalMcpResource, isCanonicalMcpResource } from "@/api/auth/mcp-resource";
-import { isRegisteredRedirectUri, resolveMcpClientMetadata } from "@/api/auth/mcp-client-metadata";
+import {
+  isHttpLoopbackUrl,
+  isRegisteredRedirectUri,
+  resolveMcpClientMetadata,
+} from "@/api/auth/mcp-client-metadata";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { isErr } from "@/lib/primitives/result/results";
 import {
@@ -169,7 +174,12 @@ import { isAutumnBooleanFeatureEnabled } from "@/lib/billing/autumn-boolean-feat
 import { getOwnedGlossary, isGlossaryManageAllowed } from "@/lib/glossary/glossary-access";
 import { getGlossaryProduct } from "@/lib/glossary/glossary-provider";
 import { GlossaryValidationError } from "@/lib/glossary/glossary";
-import { toolCanAccessMemory, toolCanAccessProject } from "@/lib/tools/tool-access";
+import {
+  toolCanReadGlossaryLocale,
+  toolCanAccessMemory,
+  toolCanReadMemoryLocale,
+  toolCanAccessProject,
+} from "@/lib/tools/tool-access";
 import { mcpCreateGlossaryConceptInputSchema } from "./mcp-create-glossary-concept.schema";
 import { mcpQueryTranslationMemoryInputSchema } from "./mcp-query-translation-memory.schema";
 import { mcpGetKnowledgeMemoryInputSchema } from "@/api/routes/mcp/mcp-get-knowledge-memory.schema";
@@ -227,11 +237,7 @@ const registerClientSchema = z.object({
 function isAllowedRedirectUri(redirectUri: string): boolean {
   const url = new URL(redirectUri);
 
-  if (url.protocol === "https:") {
-    return true;
-  }
-
-  return url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1");
+  return url.protocol === "https:" || isHttpLoopbackUrl(url);
 }
 
 async function findMcpClient(clientId: string, redirectUri: string) {
@@ -972,8 +978,14 @@ function mcpToolContext(apiAuth: ApiAuthContext): ToolContext {
     localUserId: apiAuth.user.localUserId,
     membershipRole: apiAuth.membership.role,
     projectId: null,
+    includeProjectGrants: true,
     db,
   };
+}
+
+/** For a project the person can open: whether this language of it is closed to them. */
+async function cannotReadProjectLocale(ctx: ToolContext, projectId: string, locale: string) {
+  return !(await toolCanAccessProject({ ...ctx, projectGrantLocale: locale }, projectId));
 }
 
 function mcpIdempotentJobId(organizationId: string, projectId: string, idempotencyKey: string) {
@@ -1155,7 +1167,7 @@ async function createMcpServerForRequest(
           updatedAt: schema.projects.updatedAt,
         })
         .from(schema.projects)
-        .where(await buildAccessibleProjectsWhere(apiAuth))
+        .where(await buildAccessibleProjectsWhere(apiAuth, { includeGrants: true }))
         .orderBy(desc(schema.projects.createdAt))
         .limit(limit);
 
@@ -1186,7 +1198,7 @@ async function createMcpServerForRequest(
           updatedAt: schema.projects.updatedAt,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       return {
@@ -1211,7 +1223,7 @@ async function createMcpServerForRequest(
           sourceLocale: schema.projects.sourceLocale,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -1298,7 +1310,7 @@ async function createMcpServerForRequest(
           targetLocales: schema.projects.targetLocales,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -1363,18 +1375,24 @@ async function createMcpServerForRequest(
           targetLocales: schema.projects.targetLocales,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
       }
 
+      // Count only the languages the caller may read, as list_translations does.
+      const access = await resolveCallerProjectAccessLevel(apiAuth, project.id);
+      const readableLocales = project.targetLocales.filter((locale) =>
+        accessAllowsLocale(access, "read", locale),
+      );
+
       const status = await loadMcpProjectStatus({
         organizationId: apiAuth.organization.localOrganizationId,
         projectId: project.id,
         sourceLocale: project.sourceLocale,
-        targetLocales: project.targetLocales,
+        targetLocales: readableLocales,
         sourcePath,
       });
 
@@ -1448,7 +1466,7 @@ async function createMcpServerForRequest(
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -1517,7 +1535,7 @@ async function createMcpServerForRequest(
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -1590,7 +1608,7 @@ async function createMcpServerForRequest(
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -1647,7 +1665,7 @@ async function createMcpServerForRequest(
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -1748,7 +1766,7 @@ async function createMcpServerForRequest(
       const [project] = await db
         .select({ id: schema.projects.id })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -1923,7 +1941,7 @@ async function createMcpServerForRequest(
           status: schema.glossaries.status,
         })
         .from(schema.glossaries)
-        .where(await buildProjectLinkedGlossaryWhere(apiAuth))
+        .where(await buildProjectLinkedGlossaryWhere(apiAuth, { includeGrants: true }))
         .orderBy(desc(schema.glossaries.createdAt))
         .limit(limit);
 
@@ -2019,7 +2037,7 @@ async function createMcpServerForRequest(
       }),
     },
     async ({ glossaryId, limit }) => {
-      const glossary = await canAccessGlossary(apiAuth, glossaryId);
+      const glossary = await canAccessGlossary(apiAuth, glossaryId, { includeGrants: true });
 
       if (!glossary) {
         return {
@@ -2039,6 +2057,7 @@ async function createMcpServerForRequest(
           forbidden: schema.glossaryTerms.forbidden,
         })
         .from(schema.glossaryTerms)
+        .innerJoin(schema.glossaries, eq(schema.glossaries.id, schema.glossaryTerms.glossaryId))
         .where(
           and(
             eq(schema.glossaryTerms.glossaryId, glossaryId),
@@ -2050,6 +2069,10 @@ async function createMcpServerForRequest(
               isNull(schema.glossaryTerms.proposalSource),
             ),
             isNull(schema.glossaryTerms.archivedAt),
+            or(
+              eq(schema.glossaryTerms.locale, schema.glossaries.sourceLocale),
+              glossaryReadsLocaleWhere(apiAuth, schema.glossaryTerms.locale),
+            ),
           ),
         )
         .orderBy(schema.glossaryTerms.term)
@@ -2082,19 +2105,23 @@ async function createMcpServerForRequest(
       inputSchema: mcpQueryGlossaryInputSchema,
     },
     async ({ sourceText, sourceLocale, targetLocale, projectId, glossaryId, limit }) => {
+      const ctx = mcpToolContext(apiAuth);
       if (glossaryId) {
         if (!isQueryableNativeGlossaryId(glossaryId)) {
           return mcpToolError("glossary_not_found", "Glossary not found or inaccessible");
         }
 
-        const glossary = await canAccessGlossary(apiAuth, glossaryId);
+        const glossary = await canAccessGlossary(apiAuth, glossaryId, { includeGrants: true });
 
         if (!glossary) {
           return mcpToolError("glossary_not_found", "Glossary not found or inaccessible");
         }
+        if (!(await toolCanReadGlossaryLocale(ctx, glossaryId, targetLocale))) {
+          return mcpLocaleReadForbidden();
+        }
       }
 
-      const result = await queryGlossaryTerms(mcpToolContext(apiAuth), {
+      const result = await queryGlossaryTerms(ctx, {
         sourceText,
         sourceLocale,
         targetLocale,
@@ -2102,6 +2129,14 @@ async function createMcpServerForRequest(
         glossaryId,
         limit,
       });
+      if (
+        projectId &&
+        result.terms.length === 0 &&
+        (await toolCanAccessProject(ctx, projectId)) &&
+        (await cannotReadProjectLocale(ctx, projectId, targetLocale))
+      ) {
+        return mcpLocaleReadForbidden();
+      }
 
       return {
         content: [
@@ -2274,7 +2309,7 @@ async function createMcpServerForRequest(
           targetLocales: schema.projects.targetLocales,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, input.projectId))
+        .where(await ownedProjectWhere(apiAuth, input.projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -2460,7 +2495,7 @@ async function createMcpServerForRequest(
           targetLocales: schema.projects.targetLocales,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, target.projectId))
+        .where(await ownedProjectWhere(apiAuth, target.projectId, { includeGrants: true }))
         .limit(1);
 
       if (
@@ -2538,7 +2573,7 @@ async function createMcpServerForRequest(
           targetLocales: schema.projects.targetLocales,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, target.projectId))
+        .where(await ownedProjectWhere(apiAuth, target.projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project || !project.targetLocales.includes(targetLocale)) {
@@ -2698,9 +2733,24 @@ async function createMcpServerForRequest(
       // Always enforce project access after materialization. Org-only lookups on
       // provider targets skipped team ACL and live TMS membership for already-
       // materialized `ext:` rows (ensureOrganizationProjectRecord early-returns).
-      const accessibleProject = await canAccessProject(apiAuth, resolvedProjectId);
+      const teamProject = await canAccessProject(apiAuth, resolvedProjectId);
+      const accessibleProject =
+        teamProject ??
+        (await canAccessProject(apiAuth, resolvedProjectId, { includeGrants: true }));
       if (!accessibleProject) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+      // Someone who has only a share needs one that lets them manage the project.
+      if (
+        !teamProject &&
+        !accessAllowsProjectManagement(
+          await resolveCallerProjectAccessLevel(apiAuth, accessibleProject.id),
+        )
+      ) {
+        return mcpToolError(
+          "forbidden",
+          "Your access to this project does not include uploading source files",
+        );
       }
 
       const [project] = await db
@@ -2797,7 +2847,7 @@ async function createMcpServerForRequest(
           id: schema.projects.id,
         })
         .from(schema.projects)
-        .where(await ownedProjectWhere(apiAuth, projectId))
+        .where(await ownedProjectWhere(apiAuth, projectId, { includeGrants: true }))
         .limit(1);
 
       if (!project) {
@@ -2919,6 +2969,9 @@ async function createMcpServerForRequest(
         ) {
           return mcpToolError("memory_not_found", "Translation memory not found or inaccessible");
         }
+        if (!(await toolCanReadMemoryLocale(ctx, memoryId, targetLocale))) {
+          return mcpLocaleReadForbidden();
+        }
       }
 
       if (projectId && memoryId) {
@@ -2947,6 +3000,13 @@ async function createMcpServerForRequest(
         memoryId,
         limit,
       });
+      if (
+        projectId &&
+        result.matches.length === 0 &&
+        (await cannotReadProjectLocale(ctx, projectId, targetLocale))
+      ) {
+        return mcpLocaleReadForbidden();
+      }
 
       return {
         content: [
@@ -3043,8 +3103,17 @@ async function createMcpServerForRequest(
         );
       }
 
-      if (projectId && !(await toolCanAccessProject(mcpToolContext(apiAuth), projectId))) {
+      const ctx = mcpToolContext(apiAuth);
+      if (projectId && !(await toolCanAccessProject(ctx, projectId))) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+      // The findings cite guidelines of the language.
+      if (
+        projectId &&
+        targetLocale &&
+        (await cannotReadProjectLocale(ctx, projectId, targetLocale))
+      ) {
+        return mcpLocaleReadForbidden();
       }
 
       try {

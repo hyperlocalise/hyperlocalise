@@ -73,6 +73,7 @@ join glossaries g on g.id = t.glossary_id
 where `+glossaryAccessPredicate("g", 1, 2, 3)+`
   and g.source = 'native' and g.status <> 'archived'
   and t.archived_at is null and coalesce(t.forbidden, false) = false and `+glossaryUsableTermSQL("t")+`
+  and `+glossaryTermReadPredicate("g", "t", 1, 2, 3)+`
   and coalesce(t.pronunciation, '') <> ''
   and ($4 = '' or lower(replace(t.locale, '_', '-')) = lower($4) or split_part(lower(replace(t.locale, '_', '-')), '-', 1) = lower($5))
   and char_length(t.term) >= 2
@@ -114,6 +115,7 @@ join glossaries g on g.id = t.glossary_id
 where `+glossaryAccessPredicate("g", 1, 2, 3)+`
   and g.source = 'native' and g.status <> 'archived'
   and t.archived_at is null and coalesce(t.forbidden, false) = false and `+glossaryUsableTermSQL("t")+`
+  and `+glossaryTermReadPredicate("g", "t", 1, 2, 3)+`
   and char_length(t.term) between 2 and 50
   and case when $4 = '' then lower(replace(t.locale, '_', '-')) = lower(replace(g.source_locale, '_', '-'))
            else lower(replace(t.locale, '_', '-')) = lower($4) or split_part(lower(replace(t.locale, '_', '-')), '-', 1) = lower($5) end

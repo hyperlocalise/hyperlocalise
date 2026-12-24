@@ -22,6 +22,7 @@ import {
 } from "@/components/content-editor/file-view/content-editor-office-convert";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
 export function ContentEditorOfficeFilePreview({
@@ -41,7 +42,9 @@ export function ContentEditorOfficeFilePreview({
       return (
         <div className={cn("space-y-3 p-4 text-sm leading-relaxed", className)}>
           {paragraphs.map((paragraph) => (
-            <p key={paragraph}>{paragraph}</p>
+            <Text size="inherit" key={paragraph}>
+              {paragraph}
+            </Text>
           ))}
         </div>
       );
@@ -90,13 +93,15 @@ export function ContentEditorOfficeFilePreview({
               background="surface"
               padding="2u"
             >
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <Text size="xsmall" weight="medium" tone="subtle" capitalization="label">
                 <FormattedMessage
                   {...contentEditorFileViewMessages.slideNumber}
                   values={{ number: index + 1 }}
                 />
-              </p>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed">{slideText}</p>
+              </Text>
+              <Text preserveWhitespace size="small" lineHeight="relaxed">
+                {slideText}
+              </Text>
             </Box>
           ))}
         </div>

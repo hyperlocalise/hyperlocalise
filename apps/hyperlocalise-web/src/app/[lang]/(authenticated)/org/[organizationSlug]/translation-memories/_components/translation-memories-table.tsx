@@ -16,10 +16,12 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
-import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
-import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
+import type { GroupedTableColumn } from "@/components/ui/grouped-table";
+import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import type { MemoryListRow } from "./memory-list";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
 
@@ -43,12 +45,7 @@ function MemoryNameCell({
   );
 
   return (
-    <WorkspaceResourceIdentity
-      id={memory.id}
-      kind="memory"
-      name={name}
-      description={memory.description}
-    />
+    <ResourceIdentity id={memory.id} kind="memory" name={name} description={memory.description} />
   );
 }
 
@@ -78,18 +75,29 @@ function MemoryProjectsCell({
 }) {
   if (memory.projectLinkId) {
     return (
-      <OrgNavLink
-        href={`/org/${organizationSlug}/projects/${memory.projectLinkId}`}
-        prefetch
-        className="underline-offset-2 hover:text-foreground hover:underline"
-        title={label}
-      >
-        {label}
-      </OrgNavLink>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <OrgNavLink
+              href={`/org/${organizationSlug}/projects/${memory.projectLinkId}`}
+              prefetch
+              className="underline-offset-2 hover:text-foreground hover:underline"
+            />
+          }
+        >
+          {label}
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
     );
   }
 
-  return <span title={label}>{label}</span>;
+  return (
+    <Tooltip whenTruncated>
+      <TooltipTrigger render={<Text tagName="span" size="inherit" />}>{label}</TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 export type TranslationMemoriesTableQuery = {
@@ -102,7 +110,7 @@ export type TranslationMemoriesTableQuery = {
 
 export function useTranslationMemoriesTableColumns(
   organizationSlug: string,
-): WorkspaceGroupedTableColumn<MemoryListRow>[] {
+): GroupedTableColumn<MemoryListRow>[] {
   const intl = useIntl();
 
   return [
@@ -125,7 +133,12 @@ export function useTranslationMemoriesTableColumns(
       width: "wide",
       cell: (memory) =>
         memory.localeSummary ? (
-          <span title={memory.localeSummary}>{memory.localeSummary}</span>
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
+              {memory.localeSummary}
+            </TooltipTrigger>
+            <TooltipContent>{memory.localeSummary}</TooltipContent>
+          </Tooltip>
         ) : null,
     },
     {

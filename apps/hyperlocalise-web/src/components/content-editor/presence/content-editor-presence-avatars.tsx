@@ -10,11 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
 import { AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -54,6 +57,26 @@ function PresenceAvatarGroup({
   );
 }
 
+function LabelledAvatars({
+  people,
+  limit,
+  label,
+}: {
+  people: readonly ContentEditorPresencePerson[];
+  limit: number;
+  label: string;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
+        <PresenceAvatarGroup people={people} limit={limit} />
+        <VisuallyHidden>{label}</VisuallyHidden>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 /** Everyone else in the open file and language, in the editor's header. */
 export const ContentEditorPresenceHeaderAvatars = observer(
   function ContentEditorPresenceHeaderAvatars() {
@@ -80,13 +103,13 @@ export const ContentEditorPresenceHeaderAvatars = observer(
           <PresenceAvatarGroup people={people} limit={HEADER_AVATARS} />
         </TooltipTrigger>
         <TooltipContent side="bottom">
-          <ul>
+          <List spacing="0">
             {people.map((person) => (
-              <li key={person.userId} dir="auto">
+              <Box tagName="li" key={person.userId} dir="auto">
                 {nameOf(person)}
-              </li>
+              </Box>
             ))}
-          </ul>
+          </List>
         </TooltipContent>
       </Tooltip>
     );
@@ -111,10 +134,28 @@ export const ContentEditorPresenceRowAvatars = observer(function ContentEditorPr
     names: namesOf(people),
     count: people.length,
   });
-  return (
-    <span title={label}>
-      <PresenceAvatarGroup people={people} limit={ROW_AVATARS} />
-      <VisuallyHidden>{label}</VisuallyHidden>
-    </span>
-  );
+  return <LabelledAvatars people={people} limit={ROW_AVATARS} label={label} />;
 });
+
+/** Everyone else in a document that is edited as a whole, wherever in it they are. */
+export const ContentEditorPresenceDocumentAvatars = observer(
+  function ContentEditorPresenceDocumentAvatars({
+    fileId,
+    targetLocale,
+  }: {
+    fileId: string;
+    targetLocale: string;
+  }) {
+    // Reads the store through a method: the React Compiler would cache its answer.
+    "use no memo";
+    const intl = useIntl();
+    const { namesOf } = usePresenceNames();
+    const people = useContentEditorLiveSync()?.presence.peopleInFile(fileId, targetLocale) ?? [];
+    if (people.length === 0) return null;
+    const label = intl.formatMessage(messages.onDocument, {
+      names: namesOf(people),
+      count: people.length,
+    });
+    return <LabelledAvatars people={people} limit={HEADER_AVATARS} label={label} />;
+  },
+);

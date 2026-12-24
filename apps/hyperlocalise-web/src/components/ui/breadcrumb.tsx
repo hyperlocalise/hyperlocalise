@@ -20,6 +20,7 @@ import { cn } from "@/lib/primitives/cn";
 import { ArrowRightIcon, DotsThreeCircleIcon } from "@phosphor-icons/react";
 import { breadcrumbMessages } from "@/components/ui/breadcrumb.messages";
 
+/** Where a page sits, with links to the pages above it. The app shell already shows one. */
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
   const intl = useIntl();
 

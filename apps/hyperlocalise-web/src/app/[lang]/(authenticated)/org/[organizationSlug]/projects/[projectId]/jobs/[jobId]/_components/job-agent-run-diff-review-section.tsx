@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useEffect, useMemo, useState } from "react";
 import { XIcon, CheckCircleIcon, CheckIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -38,12 +39,11 @@ import type {
   AgentRunProposalReviewState,
   AgentRunProposalWarningKind,
 } from "@/lib/providers/agent-runs/agent-run-proposals";
-import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { List, ListItem } from "@/components/ui/list";
 import { SearchField } from "@/components/ui/search-field";
 
-import { toneClass, type Tone } from "../../../../../_components/workspace-resource-shared";
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 
 import { GlossaryMatchBadges, GlossaryMatchesDetail } from "./job-agent-run-glossary";
 import {
@@ -65,14 +65,14 @@ import {
 } from "./job-agent-run-diff-review-model";
 import { jobAgentRunDiffReviewSectionMessages as messages } from "./job-agent-run-diff-review-section.messages";
 
-function reviewStateTone(state: AgentRunProposalReviewState): Tone {
+function reviewStateTone(state: AgentRunProposalReviewState): SemanticIntent {
   switch (state) {
     case "accepted":
-      return "safe";
+      return "success";
     case "rejected":
-      return "risk";
+      return "destructive";
     default:
-      return "watch";
+      return "warning";
   }
 }
 
@@ -94,7 +94,7 @@ function WarningBadges({ item }: { item: AgentRunProposalItem }) {
   return (
     <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
       {kinds.map((kind) => (
-        <Badge key={kind} variant="outline" className={cn("rounded-full", toneClass("watch"))}>
+        <Badge key={kind} intent="warning" appearance="muted">
           {getWarningLabel(kind, intl)}
         </Badge>
       ))}
@@ -137,15 +137,13 @@ function ProposalDiffRow({
               <Text font="mono" size="small" weight="medium" tone="content">
                 {item.key}
               </Text>
-              <Badge variant="outline" className="uppercase">
+              <Badge variant="outline" capitalization="uppercase">
                 {item.locale}
               </Badge>
               <Badge
-                variant="outline"
-                className={cn(
-                  "rounded-full capitalize",
-                  toneClass(reviewStateTone(item.reviewState)),
-                )}
+                intent={reviewStateTone(item.reviewState)}
+                appearance="muted"
+                capitalization="capitalize"
               >
                 {item.reviewState}
               </Badge>
@@ -408,19 +406,19 @@ export function JobAgentRunDiffReviewSection({
           <FormattedMessage {...messages.agentProposalReviewHeading} />
         </TypographyH2>
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-          <Badge variant="outline" className={cn("rounded-full", toneClass("watch"))}>
+          <Badge intent="warning" appearance="muted">
             <FormattedMessage
               {...messages.pendingCount}
               values={{ count: reviewSummary.pending }}
             />
           </Badge>
-          <Badge variant="outline" className={cn("rounded-full", toneClass("safe"))}>
+          <Badge intent="success" appearance="muted">
             <FormattedMessage
               {...messages.acceptedCount}
               values={{ count: reviewSummary.accepted }}
             />
           </Badge>
-          <Badge variant="outline" className={cn("rounded-full", toneClass("risk"))}>
+          <Badge intent="destructive" appearance="muted">
             <FormattedMessage
               {...messages.rejectedCount}
               values={{ count: reviewSummary.rejected }}
@@ -439,7 +437,7 @@ export function JobAgentRunDiffReviewSection({
             value={selectedRun?.id || null}
             onValueChange={(value) => setSelectedRunId(value)}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label={intl.formatMessage(messages.selectAgentRunPlaceholder)}>
               <SelectValue placeholder={intl.formatMessage(messages.selectAgentRunPlaceholder)} />
             </SelectTrigger>
             <SelectContent>
@@ -460,16 +458,16 @@ export function JobAgentRunDiffReviewSection({
       ) : null}
 
       <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="2u">
-        <div className="min-w-[12rem] flex-1">
+        <Column minWidth="12rem" alignY="start">
           <SearchField
             value={search}
             onValueChange={setSearch}
             label={intl.formatMessage(messages.searchPlaceholder)}
             placeholder={intl.formatMessage(messages.searchPlaceholder)}
           />
-        </div>
+        </Column>
         <Select value={localeFilter} onValueChange={(value) => setLocaleFilter(value ?? "all")}>
-          <SelectTrigger className="w-[8rem]">
+          <SelectTrigger aria-label={intl.formatMessage(messages.localePlaceholder)} width="xs">
             <SelectValue placeholder={intl.formatMessage(messages.localePlaceholder)} />
           </SelectTrigger>
           <SelectContent>
@@ -487,7 +485,10 @@ export function JobAgentRunDiffReviewSection({
           value={reviewFilter}
           onValueChange={(value) => value && setReviewFilter(value as ProposalReviewFilter)}
         >
-          <SelectTrigger className="w-[10rem]">
+          <SelectTrigger
+            aria-label={intl.formatMessage(messages.reviewStatePlaceholder)}
+            width="xs"
+          >
             <SelectValue placeholder={intl.formatMessage(messages.reviewStatePlaceholder)} />
           </SelectTrigger>
           <SelectContent>
@@ -514,7 +515,10 @@ export function JobAgentRunDiffReviewSection({
             value && setWarningFilter(value as AgentRunProposalWarningKind | "all")
           }
         >
-          <SelectTrigger className="w-[11rem]">
+          <SelectTrigger
+            aria-label={intl.formatMessage(messages.warningTypePlaceholder)}
+            width="xs"
+          >
             <SelectValue placeholder={intl.formatMessage(messages.warningTypePlaceholder)} />
           </SelectTrigger>
           <SelectContent>

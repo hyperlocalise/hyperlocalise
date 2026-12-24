@@ -26,6 +26,9 @@ const mocks = vi.hoisted(() => ({
   findKeyTranslationMemoryFuzzyMatches: vi.fn(),
   completeKeyTranslationJob: vi.fn(),
   chargeFailedKeyTranslationRun: vi.fn(),
+  countKeyJobCharacters: vi.fn(),
+  holdLaraCredit: vi.fn(),
+  releaseLaraCreditStep: vi.fn(),
 }));
 
 vi.mock("./steps/translation-job", () => ({
@@ -33,7 +36,10 @@ vi.mock("./steps/translation-job", () => ({
   ensureAiFeaturesAllowedStep: mocks.ensureAiFeaturesAllowedStep,
   failTranslationJobStep: mocks.failTranslationJobStep,
   recordJobEventsStep: mocks.recordJobEventsStep,
+  releaseLaraCreditStep: mocks.releaseLaraCreditStep,
 }));
+
+vi.mock("@/lib/billing/lara-credit-hold", () => ({ holdLaraCredit: mocks.holdLaraCredit }));
 
 vi.mock("@/lib/translation/key-translation-job", () => ({
   planKeyTranslationJob: mocks.planKeyTranslationJob,
@@ -42,6 +48,7 @@ vi.mock("@/lib/translation/key-translation-job", () => ({
   findKeyTranslationMemoryFuzzyMatches: mocks.findKeyTranslationMemoryFuzzyMatches,
   completeKeyTranslationJob: mocks.completeKeyTranslationJob,
   chargeFailedKeyTranslationRun: mocks.chargeFailedKeyTranslationRun,
+  countKeyJobCharacters: mocks.countKeyJobCharacters,
 }));
 
 import {
@@ -129,6 +136,7 @@ describe("keyTranslationJobWorkflow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.ensureAiFeaturesAllowedStep.mockResolvedValue({ ok: true });
+    mocks.holdLaraCredit.mockResolvedValue({ ok: true, value: null });
     mocks.claimTranslationJobStep.mockResolvedValue({
       kind: "claimed",
       job: {
@@ -223,6 +231,63 @@ describe("keyTranslationJobWorkflow", () => {
         reason: "cancelled",
       }),
     );
+  });
+
+  it("holds credit for the job's strings, and releases it after the usage is recorded", async () => {
+    mocks.holdLaraCredit.mockResolvedValue({ ok: true, value: "hold_1" });
+    mocks.translateKeyBatch.mockResolvedValue({ translated: {}, failed: {}, tokenUsage: null });
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+
+    await keyTranslationJobWorkflow(event);
+
+    expect(mocks.holdLaraCredit).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org_1",
+      workKey: "job:job_1:run:run_1",
+      model: null,
+      characters: expect.any(Function),
+    });
+    expect(mocks.releaseLaraCreditStep).toHaveBeenCalledExactlyOnceWith({
+      organizationId: "org_1",
+      holdId: "hold_1",
+    });
+    expect(mocks.releaseLaraCreditStep.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mocks.completeKeyTranslationJob.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it("releases the held credit after a crash has charged what was used", async () => {
+    mocks.holdLaraCredit.mockResolvedValue({ ok: true, value: "hold_1" });
+    mocks.translateKeyBatch
+      .mockResolvedValueOnce({ translated: { "fr-FR": 10 }, failed: {}, tokenUsage })
+      .mockRejectedValue(new Error("boom"));
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+
+    await keyTranslationJobWorkflow(event).catch(() => undefined);
+
+    const recorded = [
+      ...mocks.completeKeyTranslationJob.mock.invocationCallOrder,
+      ...mocks.chargeFailedKeyTranslationRun.mock.invocationCallOrder,
+    ];
+    expect(recorded).not.toEqual([]);
+    expect(mocks.releaseLaraCreditStep).toHaveBeenCalledOnce();
+    expect(mocks.releaseLaraCreditStep.mock.invocationCallOrder[0]).toBeGreaterThan(
+      Math.max(...recorded),
+    );
+  });
+
+  it("fails the job before translating when the credit does not cover it", async () => {
+    mocks.holdLaraCredit.mockResolvedValue({
+      ok: false,
+      error: { code: "ai_credit_too_low", message: "Not enough credit" },
+    });
+
+    await keyTranslationJobWorkflow(event).catch(() => undefined);
+
+    expect(mocks.translateKeyBatch).not.toHaveBeenCalled();
+    expect(mocks.failTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ code: "ai_credit_too_low", message: "Not enough credit" }),
+    );
+    expect(mocks.releaseLaraCreditStep).not.toHaveBeenCalled();
   });
 
   it("charges nothing extra when a stopped run made no model call", async () => {

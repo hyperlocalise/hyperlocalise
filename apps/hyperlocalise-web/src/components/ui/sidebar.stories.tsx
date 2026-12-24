@@ -15,6 +15,7 @@ import { expect, waitFor } from "storybook/test";
 
 import { inboxUnreadBadgeClassName } from "@/components/app-shell/inbox-unread-badge";
 
+import { Input } from "./input";
 import {
   Sidebar,
   SidebarContent,
@@ -23,7 +24,6 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarInput,
   SidebarInset,
   SidebarMenu,
   SidebarMenuBadge,
@@ -41,17 +41,24 @@ import {
 const meta = {
   title: "UI/Sidebar",
   component: Sidebar,
+  subcomponents: { SidebarMenuButton, SidebarMenuSubButton, SidebarTrigger },
+  tags: ["autodocs"],
+  // The panel is fixed to the screen, so on the documentation page it needs a frame of its own.
+  parameters: { docs: { story: { inline: false, height: "480px" } } },
+  args: { side: "start", variant: "sidebar", collapsible: "icon" },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof Sidebar>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
+/** The page goes in `SidebarInset`. `SidebarTrigger` folds the sidebar to icons, or hides it. */
+export const Default: Story = {
+  render: (args) => (
     <SidebarProvider className="min-h-[28rem] rounded-2xl border">
-      <Sidebar collapsible="icon">
+      <Sidebar {...args}>
         <SidebarHeader>
-          <SidebarInput placeholder="Search projects" />
+          <Input aria-label="Search projects" size="sm" placeholder="Search projects" />
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>
@@ -103,7 +110,8 @@ export const Overview: Story = {
 
 /** The panel, its reserved space and its border all move to the right edge. */
 export const RightToLeft: Story = {
-  ...Overview,
+  tags: ["!autodocs"],
+  render: Default.render,
   globals: { direction: "rtl" },
   play: async ({ canvasElement }) => {
     const box = (slot: string) =>

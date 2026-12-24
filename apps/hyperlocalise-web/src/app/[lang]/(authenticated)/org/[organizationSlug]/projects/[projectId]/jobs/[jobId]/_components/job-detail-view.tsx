@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { createContext, createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { CaretDownIcon, type Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -130,7 +131,7 @@ function PropertiesCard({
         </TypographyH4>
       ) : (
         <StatusPanelTitle>
-          <FormattedMessage {...messages.propertiesHeading} />
+          <FormattedMessage {...messages.detailsHeading} />
         </StatusPanelTitle>
       )}
       {hasSecondary ? (
@@ -145,23 +146,26 @@ function PropertiesCard({
               ))}
             </CollapsibleContent>
           </dl>
-          <CollapsibleTrigger
-            className="mt-3 inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-muted-foreground outline-hidden transition-colors hover:text-foreground focus-visible:text-foreground"
-            aria-label={intl.formatMessage(
-              showMore
-                ? messages.hideSecondaryPropertiesAriaLabel
-                : messages.showSecondaryPropertiesAriaLabel,
-            )}
-          >
-            {showMore ? (
-              <FormattedMessage {...messages.showLess} />
-            ) : (
-              <FormattedMessage {...messages.showMore} />
-            )}
-            <CaretDownIcon
-              className={cn("size-4 transition-transform", showMore && "rotate-180")}
-            />
-          </CollapsibleTrigger>
+          <Box paddingTop="1u">
+            {" "}
+            <CollapsibleTrigger
+              variant="text"
+              aria-label={intl.formatMessage(
+                showMore
+                  ? messages.hideSecondaryPropertiesAriaLabel
+                  : messages.showSecondaryPropertiesAriaLabel,
+              )}
+            >
+              {showMore ? (
+                <FormattedMessage {...messages.showLess} />
+              ) : (
+                <FormattedMessage {...messages.showMore} />
+              )}
+              <CaretDownIcon
+                className={cn("size-4 transition-transform", showMore && "rotate-180")}
+              />
+            </CollapsibleTrigger>
+          </Box>
         </Collapsible>
       ) : (
         <dl className={framed ? "mt-3" : "mt-1.5"}>
@@ -228,7 +232,16 @@ export function JobDetailView({
   }
 
   return (
-    <main data-testid="page-job-detail" className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+    <Box
+      data-testid="page-job-detail"
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="2.5u"
+    >
       <Row spacing="2u" alignY="start" alignX="spaceBetween" collapseBelow="small">
         <Box minWidth="0">
           {renderBackLink?.({
@@ -241,11 +254,13 @@ export function JobDetailView({
             title
           )}
           {metrics.length > 0 ? (
-            <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-2">
-              {metrics.map((metric) => (
-                <MetricItem key={metric.label} {...metric} />
-              ))}
-            </div>
+            <Box paddingTop="1u">
+              <Row spacing="3u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                {metrics.map((metric) => (
+                  <MetricItem key={metric.label} {...metric} />
+                ))}
+              </Row>
+            </Box>
           ) : null}
         </Box>
         {headerActions ? (
@@ -258,13 +273,14 @@ export function JobDetailView({
       {error ? renderError({ error }) : null}
 
       {!error ? (
-        <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <Grid columns={{ base: 1, extraLarge: ["fill", "20rem"] }} spacing="2.5u">
           <JobInspectorHost.Provider value={inspectorHost}>
             <Rows spacing="2.5u" minWidth="0">
               {renderMain?.()}
             </Rows>
           </JobInspectorHost.Provider>
-          <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
+          {/* The padding is room for the panel's controls, which reach 8px past its text. */}
+          <aside className="-mx-2 flex min-w-0 flex-col gap-4 px-2 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
             {statusPanel ? (
               <StatusPanelColumn detailsRef={host}>
                 {statusPanel}
@@ -281,8 +297,8 @@ export function JobDetailView({
               </>
             )}
           </aside>
-        </div>
+        </Grid>
       ) : null}
-    </main>
+    </Box>
   );
 }

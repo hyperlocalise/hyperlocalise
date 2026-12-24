@@ -15,8 +15,10 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function ContentEditorSegmentKeyMeta({
   segmentKey,
@@ -42,30 +44,43 @@ export function ContentEditorSegmentKeyMeta({
       <div className={cn("flex min-w-0 items-center font-mono text-2xs", className)}>
         {/* The key wins the space; the path gives it up first. Keys that share a long prefix
             differ at the end, so the cut goes in the middle. */}
-        <span
-          className={cn("flex min-w-0 overflow-hidden text-foreground", keyClassName)}
-          title={segmentKey}
-        >
-          {/* The head gives way first but keeps its ellipsis, so a cut key always looks cut. */}
-          <span className={cn("truncate", keyTail ? "min-w-4 shrink-[1000]" : "min-w-0")}>
-            {keyHead}
-          </span>
-          {keyTail ? (
-            <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-              {keyTail}
-            </Text>
-          ) : null}
-        </span>
-        {sourcePath ? (
-          <span
-            className={cn("min-w-0 shrink-[1000] truncate text-muted-foreground", pathClassName)}
-            title={sourcePath}
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <span className={cn("flex min-w-0 overflow-hidden text-foreground", keyClassName)} />
+            }
           >
-            <span className="px-1.5 text-subtle-foreground" aria-hidden>
-              ·
+            {/* The head gives way first but keeps its ellipsis, so a cut key always looks cut. */}
+            <span className={cn("truncate", keyTail ? "min-w-4 shrink-[1000]" : "min-w-0")}>
+              {keyHead}
             </span>
-            {sourcePath}
-          </span>
+            {keyTail ? (
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                {keyTail}
+              </Text>
+            ) : null}
+          </TooltipTrigger>
+          <TooltipContent>{segmentKey}</TooltipContent>
+        </Tooltip>
+        {sourcePath ? (
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={
+                <span
+                  className={cn(
+                    "min-w-0 shrink-[1000] truncate text-muted-foreground",
+                    pathClassName,
+                  )}
+                />
+              }
+            >
+              <Box tagName="span" paddingX="0.75u" textTone="subtlest" aria-hidden>
+                ·
+              </Box>
+              {sourcePath}
+            </TooltipTrigger>
+            <TooltipContent>{sourcePath}</TooltipContent>
+          </Tooltip>
         ) : null}
       </div>
     );
@@ -74,27 +89,39 @@ export function ContentEditorSegmentKeyMeta({
   return (
     <div className={cn("flex min-w-0 flex-col gap-0.5", className)}>
       <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto" minWidth="0">
-        <p
-          className={cn(
-            "min-w-0 flex-1 truncate font-mono text-2xs leading-5 text-muted-foreground",
-            keyClassName,
-          )}
-          title={segmentKey}
-        >
-          {segmentKey}
-        </p>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <p
+                className={cn(
+                  "min-w-0 flex-1 truncate font-mono text-2xs leading-5 text-muted-foreground",
+                  keyClassName,
+                )}
+              />
+            }
+          >
+            {segmentKey}
+          </TooltipTrigger>
+          <TooltipContent>{segmentKey}</TooltipContent>
+        </Tooltip>
         {trailing}
       </Row>
       {sourcePath ? (
-        <p
-          className={cn(
-            "min-w-0 truncate font-mono text-2xs leading-4 text-subtle-foreground",
-            pathClassName,
-          )}
-          title={sourcePath}
-        >
-          {sourcePath}
-        </p>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <p
+                className={cn(
+                  "min-w-0 truncate font-mono text-2xs leading-4 text-subtle-foreground",
+                  pathClassName,
+                )}
+              />
+            }
+          >
+            {sourcePath}
+          </TooltipTrigger>
+          <TooltipContent>{sourcePath}</TooltipContent>
+        </Tooltip>
       ) : null}
     </div>
   );

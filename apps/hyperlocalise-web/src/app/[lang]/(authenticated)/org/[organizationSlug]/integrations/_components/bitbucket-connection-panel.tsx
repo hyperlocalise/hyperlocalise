@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
 import { BITBUCKET_PIPES_SLUG } from "@/lib/bitbucket/constants";
@@ -27,7 +28,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { bitbucketConnectionPanelMessages as messages } from "./bitbucket-connection-panel.messages";
 import { IntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 
 const SIGN_IN_WINDOW_NAME = "hyperlocalise-bitbucket-sign-in";
 const SIGN_IN_WINDOW_WIDTH = 520;
@@ -241,7 +242,7 @@ export function BitbucketConnectionPanel({
           <FormattedMessage {...messages.sharedHint} />
         </TypographyP>
         {userCanManage ? (
-          <div>
+          <Box>
             <Button
               type="button"
               variant="outline"
@@ -252,7 +253,7 @@ export function BitbucketConnectionPanel({
             >
               <FormattedMessage {...messages.disconnect} />
             </Button>
-          </div>
+          </Box>
         ) : null}
       </Rows>
     </IntegrationRow>

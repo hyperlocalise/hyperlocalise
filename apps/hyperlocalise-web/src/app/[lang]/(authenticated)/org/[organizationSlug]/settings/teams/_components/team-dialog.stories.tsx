@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, screen } from "storybook/test";
 
 import { createEmptyTeamForm, createTeamFormFromSummary } from "./team-form";
 import { createTeamSummary } from "./teams.fixture";
@@ -41,9 +41,9 @@ export const Create: Story = {
     description: "Teams group workspace members and scope which projects they can access.",
     initialValues: createEmptyTeamForm(),
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("dialog", { name: "Create team" })).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Name")).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByRole("dialog", { name: "Create team" })).toBeInTheDocument();
+    await expect(await screen.findByLabelText("Name")).toBeInTheDocument();
   },
 };
 

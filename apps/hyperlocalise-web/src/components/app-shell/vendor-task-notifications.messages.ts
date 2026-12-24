@@ -58,6 +58,12 @@ export const vendorTaskNotificationsMessages = defineMessages({
     description:
       "Vendor task update: a task given to the vendor's team is open and nobody has claimed it",
   },
+  sentBack: {
+    defaultMessage: "String sent back to you",
+    id: "VOX+7ThAt+",
+    description:
+      "Vendor task update: a reviewer sent one of the task's strings back to them to fix; the string's name is shown above",
+  },
   dueSoon: {
     defaultMessage: "Due soon",
     id: "7UXH75Ri8Y",

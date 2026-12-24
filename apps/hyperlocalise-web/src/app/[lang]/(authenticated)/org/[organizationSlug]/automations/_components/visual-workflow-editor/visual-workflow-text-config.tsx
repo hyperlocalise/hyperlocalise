@@ -200,7 +200,7 @@ export function TextTemplateConfig({
             border="standard"
             padding="1u"
           >
-            <div className="grid grid-cols-[1fr_7rem] gap-2">
+            <Grid columns={["fill", "7rem"]} spacing="1u">
               <Input
                 aria-label={intl.formatMessage(messages.textPlaceholderName, { index: index + 1 })}
                 value={placeholder.name}
@@ -241,7 +241,7 @@ export function TextTemplateConfig({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Grid>
             <MissingBehaviorFields
               id={`vw-placeholder-${placeholder.id}`}
               index={index + 1}
@@ -406,7 +406,7 @@ export function ConcatenateConfig({
               />
             ) : (
               <>
-                <div className="grid grid-cols-[1fr_7rem] gap-2">
+                <Grid columns={["fill", "7rem"]} spacing="1u">
                   <Input
                     aria-label={intl.formatMessage(messages.concatenateInputName, {
                       index: index + 1,
@@ -440,7 +440,7 @@ export function ConcatenateConfig({
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Grid>
                 <MissingBehaviorFields
                   id={`vw-concatenate-${segment.id}`}
                   index={index + 1}

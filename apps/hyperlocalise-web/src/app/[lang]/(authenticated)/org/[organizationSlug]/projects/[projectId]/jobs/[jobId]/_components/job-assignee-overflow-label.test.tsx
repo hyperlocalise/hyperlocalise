@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -38,11 +39,12 @@ describe("JobAssigneeOverflowLabel", () => {
     expect(screen.queryByText("+1")).not.toBeInTheDocument();
   });
 
-  it("keeps the first name and a remainder count for long assignee lists", () => {
+  it("keeps the first name and a remainder count for long assignee lists", async () => {
     renderLabel(["Ada", "Beau", "Cora", "Drew", "Eden"]);
     expect(screen.getByText("Ada")).toBeInTheDocument();
     expect(screen.getByText("+4")).toBeInTheDocument();
     expect(screen.queryByText("Eden")).not.toBeInTheDocument();
-    expect(screen.getByTitle("Ada, Beau, Cora, Drew, Eden")).toBeInTheDocument();
+    await userEvent.hover(screen.getByText("Ada"));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Ada, Beau, Cora, Drew, Eden");
   });
 });

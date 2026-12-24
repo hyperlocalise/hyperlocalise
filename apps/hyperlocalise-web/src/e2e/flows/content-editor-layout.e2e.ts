@@ -32,7 +32,7 @@ import { contentEditorWorkspaceCompassMessages } from "@/components/content-edit
 import { CONTENT_EDITOR_WORKSPACE_ID } from "@/components/content-editor/workspace/content-editor-workspace-dom";
 import type { ContentEditorLayoutPresetId } from "@/components/content-editor/workspace/views/content-editor-layout-presets";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
-import { onboardingMessages } from "@/components/onboarding/onboarding.messages";
+import { onboardingMessages } from "@/packages/onboarding/onboarding.messages";
 import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
@@ -613,10 +613,7 @@ describe("content editor layout", () => {
         const labels = CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset];
         await page
           .getByRole("button", {
-            name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
-              name: uiText(labels.name),
-              hint: uiText(labels.hint),
-            }),
+            name: `${uiText(labels.name)} ${uiText(labels.hint)}`,
           })
           .click();
         // The tour follows the choice.
@@ -1412,10 +1409,7 @@ describe("content editor layout", () => {
         const gridContext = CONTENT_EDITOR_LAYOUT_PRESET_LABELS["grid-context"];
         await page
           .getByRole("button", {
-            name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
-              name: uiText(gridContext.name),
-              hint: uiText(gridContext.hint),
-            }),
+            name: `${uiText(gridContext.name)} ${uiText(gridContext.hint)}`,
           })
           .click({ timeout: EDITOR_TIMEOUT_MS });
         await page

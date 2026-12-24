@@ -63,6 +63,7 @@ import {
   publishVisualWorkflow,
 } from "./visual-workflows";
 import type { VisualWorkflowRecord } from "./visual-workflow-types";
+import { insertWorkFile, insertWorkKey } from "./runtime/work-scope.fixture";
 
 const fixture = createAuthTestFixture();
 
@@ -1166,6 +1167,63 @@ describe("job changed visual workflow dispatch", () => {
     expect(proofreadSnapshots.get(plainTaskId!)?.taskStep).toBe("proofread");
     expect(proofreadSnapshots.get(mirroredTaskId!)).not.toHaveProperty("taskStep");
     expect(proofreadSnapshots.get(agentTaskId!)).not.toHaveProperty("taskStep");
+  });
+
+  it("gives the files of a finished task on several files, so a next step can cover them", async () => {
+    const scope = await seedOrgScope();
+    const workflow = await createActiveWorkflow({
+      organizationId: scope.organizationId,
+      authorUserId: scope.userId,
+      name: "Review done",
+      definition: jobChangedDefinition("Review done", ["succeeded"]),
+    });
+    const project = { id: scope.projectId, organizationId: scope.organizationId };
+    const home = await insertWorkFile(project, "locales/home.json");
+    const checkout = await insertWorkFile(project, "locales/checkout.json");
+    const other = await insertWorkFile(project, "locales/other.json");
+    const taskKeyIds = [
+      await insertWorkKey(project, home, "home.title"),
+      await insertWorkKey(project, home, "home.body"),
+      await insertWorkKey(project, checkout, "checkout.pay"),
+    ];
+    await insertWorkKey(project, other, "other.title");
+    // home.json was uploaded again since: a next step works on what the project has now.
+    const newerHome = await insertWorkFile(project, "locales/home.json", { versionOf: home });
+    const taskId = `job_${crypto.randomUUID()}`;
+    await insertJobs(db, {
+      values: {
+        id: taskId,
+        organizationId: scope.organizationId,
+        projectId: scope.projectId,
+        assigneeType: "user",
+        kind: "proofread",
+        status: "waiting_for_review",
+        inputPayload: { targetLocales: ["fr-FR"], metadata: { workflowTaskStep: "edit" } },
+      },
+    });
+    await db.insert(schema.translationJobDetails).values({ jobId: taskId, type: "keys" });
+    await db
+      .insert(schema.translationJobKeys)
+      .values(taskKeyIds.map((translationKeyId) => ({ jobId: taskId, translationKeyId })));
+    await updateJobs(db, { set: { status: "succeeded" }, where: eq(schema.jobs.id, taskId) });
+
+    const { queue } = trackingQueue();
+    await dispatchJobChangeEvents({ organizationId: scope.organizationId, queue });
+    const [run] = await listVisualWorkflowRuns({
+      organizationId: scope.organizationId,
+      visualWorkflowId: workflow.id,
+      limit: 10,
+    });
+    expect(run?.inputSnapshot).toMatchObject({
+      jobId: taskId,
+      targetLocales: ["fr-FR"],
+      sourceFileId: checkout.sourceFileId,
+      files: [
+        { sourceFileId: checkout.sourceFileId, path: "locales/checkout.json" },
+        { sourceFileId: newerHome.sourceFileId, path: "locales/home.json" },
+      ],
+    });
+    expect(JSON.stringify(run?.inputSnapshot)).not.toContain(other.sourceFileId);
   });
 
   it("leaves out what a job does not have", async () => {

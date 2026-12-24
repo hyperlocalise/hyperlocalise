@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { ArrowRightIcon, FileIcon, FolderIcon, FolderOpenIcon } from "@phosphor-icons/react";
@@ -25,6 +26,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { createJobDialogMessages } from "./create-job-dialog.messages";
@@ -248,12 +250,18 @@ function FileTreeNode({
         {node.name}
       </Text>
       {meta?.inOpenJob ? (
-        <span
-          className="shrink-0 rounded-sm bg-warning-muted px-1.5 py-0.5 text-2xs leading-none text-warning"
-          title={intl.formatMessage(createJobDialogMessages.fileInOpenJobTitle)}
-        >
-          {intl.formatMessage(createJobDialogMessages.fileInOpenJob)}
-        </span>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <span className="shrink-0 rounded-sm bg-warning-muted px-1.5 py-0.5 text-2xs leading-none text-warning" />
+            }
+          >
+            {intl.formatMessage(createJobDialogMessages.fileInOpenJob)}
+          </TooltipTrigger>
+          <TooltipContent>
+            {intl.formatMessage(createJobDialogMessages.fileInOpenJobTitle)}
+          </TooltipContent>
+        </Tooltip>
       ) : null}
       {meta?.strings != null ? (
         <Text tagName="span" flexSize="fixed" size="xxsmall" tone="subtle" numeric="tabular">
@@ -336,11 +344,11 @@ export function CreateJobFileTree({
             {filesLabel}
           </Text>
           {selectedIds.length > 0 ? (
-            <p className="rounded-full bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary tabular-nums">
+            <Badge intent="primary" appearance="muted" numeric="tabular">
               {intl.formatMessage(createJobDialogMessages.filesSelectedCount, {
                 count: selectedIds.length,
               })}
-            </p>
+            </Badge>
           ) : null}
         </Row>
         {files.length > 0 ? (
@@ -381,9 +389,9 @@ export function CreateJobFileTree({
           <FormattedMessage {...createJobDialogMessages.loading} />
         </Box>
       ) : files.length === 0 ? (
-        <p className="px-0.5 py-3 text-xs text-muted-foreground">
+        <Box tagName="p" paddingX="0.25u" paddingY="1.5u" textSize="xsmall" textTone="subtle">
           <FormattedMessage {...createJobDialogMessages.noFilesAvailable} />
-        </p>
+        </Box>
       ) : (
         <>
           <SearchField
@@ -400,9 +408,9 @@ export function CreateJobFileTree({
             size="sm"
           />
           {filteredTree.length === 0 ? (
-            <p className="px-0.5 py-3 text-xs text-muted-foreground">
+            <Box tagName="p" paddingX="0.25u" paddingY="1.5u" textSize="xsmall" textTone="subtle">
               <FormattedMessage {...createJobDialogMessages.filesSearchEmpty} />
-            </p>
+            </Box>
           ) : (
             <ScrollArea maxHeight="medium">
               <Rows spacing="0" role="group" aria-label={filesLabel}>

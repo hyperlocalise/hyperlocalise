@@ -12,6 +12,10 @@
 // - a source text that contains MOCK_AI_KEEP comes back unchanged, as a product name would
 // - an automation's agent calls each tool the app asks for, with only the input that tool needs. The
 //   issue it creates is titled "Filed by <automation name>"
+// - the workflow assistant makes the changes it is given as JSON after MOCK_AI_EDIT_WORKFLOW, the
+//   operations of its tool: MOCK_AI_EDIT_WORKFLOW [{ "op": "rename_workflow", "name": "Nightly" }]
+// - an automation that looks up what strings are for in a repository is told "What it is: the string
+//   checkout.pay" for each, and nothing for a string with MOCK_AI_NO_CONTEXT in its text
 // - the public chat of an automation answers "hello" with "<automation name> replies to: hello". When
 //   the automation has knowledge files it looks "hello" up in them first, and the answer ends with
 //   the files that had something: "(from returns.md)"
@@ -37,8 +41,9 @@
 // Controls, over plain HTTP on 4060:
 //
 // - GET /requests?contains=<text>: the requests with this text in their body, oldest first, as
-//   { service, key, model, status }. `service` is "gateway" or the provider's host name. Without
-//   `contains`, `?key=<key>` returns the requests sent with this key.
+//   { service, key, model, status }. `service` is "gateway" or the provider's host name. With
+//   several `contains`, the requests that have every one. Without any, `?key=<key>` returns the
+//   requests sent with this key.
 // - POST /rejected-keys { "key": "..." }: the providers refuse this key from now on, with 401
 import { copyFileSync, readFileSync } from "node:fs";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
@@ -428,6 +433,36 @@ function publicChatReply(automationName, prompt, request) {
   };
 }
 
+/** The workflow assistant's changes to the canvas: `EDIT_VISUAL_WORKFLOW_TOOL_NAME` in the web app. */
+function workflowEditCall(prompt, request) {
+  const operations = /MOCK_AI_EDIT_WORKFLOW (\[[\s\S]*\])/.exec(prompt)?.[1];
+  const name = "edit_visual_workflow";
+  const offered = request.tools?.some((tool) => (tool.function ?? tool).name === name);
+  if (!operations || !offered) {
+    return null;
+  }
+  if (request.messages.at(-1).role === "tool") {
+    return { content: "The workflow is changed." };
+  }
+  return { toolCalls: [{ name, arguments: `{"operations":${operations}}` }] };
+}
+
+/**
+ * What strings are for, in the format of `buildBatchFindContextRequest` in the web app. It asks in
+ * the instructions, and its prompt is the same for every subagent.
+ */
+function stringContexts(instructions) {
+  const [, batch] = instructions.split("\nFind context request (batch):\n");
+  const strings = [...(batch ?? "").matchAll(/^\[(\d+)\] (\{.*\})$/gm)];
+  const blocks = strings.map(([, id, string]) => {
+    const { key, sourceText } = JSON.parse(string);
+    return sourceText.includes("MOCK_AI_NO_CONTEXT")
+      ? `<string-context id="${id}" status="not_found">Nothing uses it.</string-context>`
+      : `<string-context id="${id}">**What it is:** the string ${key}</string-context>`;
+  });
+  return blocks.length > 0 ? { content: blocks.join("\n") } : undefined;
+}
+
 function reply(request) {
   const prompt = textOf(request.messages.findLast((message) => message.role === "user"));
 
@@ -446,6 +481,10 @@ function reply(request) {
   const chatName = /^You are (.+), a public web-chat agent\.$/m.exec(textOf(system))?.[1];
   if (chatName) {
     return publicChatReply(chatName, prompt, request);
+  }
+  const contexts = stringContexts(textOf(system));
+  if (contexts) {
+    return contexts;
   }
   if (fileString) {
     const translation = translate(fileString[1], source);
@@ -495,6 +534,10 @@ function reply(request) {
   const automationName = /^Execute automation "(.+)" using the planned tools/.exec(prompt)?.[1];
   if (automationName) {
     return automationToolCall(automationName, request);
+  }
+  const workflowEdit = workflowEditCall(prompt, request);
+  if (workflowEdit) {
+    return workflowEdit;
   }
   // The assistant, which always has tools.
   if (request.tools?.length) {
@@ -648,14 +691,17 @@ async function handleProvider(req, res) {
 async function handleControl(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && url.pathname === "/requests") {
-    const text = url.searchParams.get("contains");
+    const texts = url.searchParams.getAll("contains").filter(Boolean);
     const key = url.searchParams.get("key");
-    if (!text && !key) {
+    if (texts.length === 0 && !key) {
       sendJson(res, 400, { error: "contains or key is required" });
       return;
     }
     const requests = recorded
-      .filter((entry) => (!text || entry.body.includes(text)) && (!key || entry.key === key))
+      .filter(
+        (entry) =>
+          texts.every((text) => entry.body.includes(text)) && (!key || entry.key === key),
+      )
       .map(({ body: _body, ...entry }) => entry);
     sendJson(res, 200, { requests });
     return;

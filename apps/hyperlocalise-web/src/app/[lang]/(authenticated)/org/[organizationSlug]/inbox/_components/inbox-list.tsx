@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
+import { IconTile } from "@/components/ui/icon-tile";
+import { StatusDot } from "@/components/ui/status-dot";
 import { createElement, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChatCircleIcon, FunnelIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -49,7 +52,10 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import {
   getConversationListItemVisual,
   getNotificationListItemVisual,
+  INBOX_BADGE_INTENTS,
+  INBOX_ICON_TILE_TONES,
   INBOX_TONE_CLASS_NAMES,
+  type InboxTone,
   type InboxListItemVisual,
 } from "./inbox-list-item-visuals";
 import {
@@ -324,12 +330,14 @@ function InboxListFiltersToolbar({
                   variant="outline"
                   size="xs"
                   className={cn("gap-1 font-normal", typeActive && "border-success-border")}
-                  aria-label={intl.formatMessage(inboxListMessages.filterTypeAria)}
+                  aria-label={`${intl.formatMessage(inboxListMessages.filterTypeAria)}: ${inboxTypeFilterLabel(filters.type, intl)}`}
                 />
               }
             >
               <FunnelIcon className="size-3" />
-              <span className="max-w-24 truncate">{inboxTypeFilterLabel(filters.type, intl)}</span>
+              <Text tagName="span" maxWidth="6rem" lineClamp={1} size="inherit">
+                {inboxTypeFilterLabel(filters.type, intl)}
+              </Text>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" width="xs">
               <DropdownMenuRadioGroup
@@ -374,13 +382,13 @@ function InboxListFiltersToolbar({
                   variant="outline"
                   size="xs"
                   className={cn("gap-1 font-normal", priorityActive && "border-success-border")}
-                  aria-label={intl.formatMessage(inboxListMessages.filterPriorityAria)}
+                  aria-label={`${intl.formatMessage(inboxListMessages.filterPriorityAria)}: ${inboxPriorityFilterLabel(filters.priority, intl)}`}
                 />
               }
             >
-              <span className="max-w-20 truncate">
+              <Text tagName="span" maxWidth="5rem" lineClamp={1} size="inherit">
                 {inboxPriorityFilterLabel(filters.priority, intl)}
-              </span>
+              </Text>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" width="2xs">
               <DropdownMenuRadioGroup
@@ -826,16 +834,9 @@ function listItemClassName(isSelected: boolean, isUnread = false) {
 /** A tinted circle with the type icon, for notifications no person caused (deadlines, QA, automations). */
 function InboxListItemToneAvatar({ visual }: { visual: InboxListItemVisual }) {
   return (
-    <span
-      role="img"
-      aria-label={visual.typeIconLabel}
-      className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full",
-        INBOX_TONE_CLASS_NAMES[visual.tone].tile,
-      )}
-    >
+    <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} shape="circle" label={visual.typeIconLabel}>
       {createElement(visual.typeIcon, { size: 16, weight: "bold", className: "shrink-0" })}
-    </span>
+    </IconTile>
   );
 }
 
@@ -850,6 +851,7 @@ function InboxListItemAvatar({
     <Box position="relative" flexSize="fixed">
       <Avatar>{children}</Avatar>
       <span
+        role="img"
         className={cn(
           "absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full ring-2 ring-background",
           visual.tone === "neutral"
@@ -901,36 +903,31 @@ function InboxListItemContent({
           <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
             {timestamp}
             {isUnread ? (
-              <span
-                role="img"
-                aria-label={intl.formatMessage(inboxListMessages.unreadLabel)}
-                className="size-1.5 rounded-full bg-primary-solid"
+              <StatusDot
+                tone="primary"
+                size="small"
+                label={intl.formatMessage(inboxListMessages.unreadLabel)}
               />
             ) : null}
           </span>
         ) : null}
       </Row>
-      <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+      <Box display="flex" minWidth="0" alignY="center" spacing="0.75u" paddingTop="0.25u">
         {chips}
         <TypographyMuted className={cn("min-w-0", subtitleClassName)} lineClamp={1}>
           {subtitle}
         </TypographyMuted>
-      </div>
+      </Box>
       {footer}
     </Box>
   );
 }
 
-function InboxListChip({ className, children }: { className?: string; children: ReactNode }) {
+function InboxListChip({ tone = "neutral", children }: { tone?: InboxTone; children: ReactNode }) {
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-1.5 py-px text-2xs leading-4 font-medium whitespace-nowrap",
-        className ?? INBOX_TONE_CLASS_NAMES.neutral.chip,
-      )}
-    >
+    <Badge intent={INBOX_BADGE_INTENTS[tone]} appearance="muted" size="xs">
       {children}
-    </span>
+    </Badge>
   );
 }
 
@@ -965,10 +962,7 @@ function ConversationListSkeleton() {
   return (
     <Rows spacing="1u">
       {Array.from({ length: 5 }).map((_, index) => (
-        <div
-          key={index}
-          className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5"
-        >
+        <Box key={index} display="flex" spacing="1.5u" paddingX="1u" paddingY="1.25u">
           <Skeleton shape="round" size={8} fixed />
           <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
@@ -977,7 +971,7 @@ function ConversationListSkeleton() {
             </Row>
             <Skeleton height={3} width="full" />
           </Box>
-        </div>
+        </Box>
       ))}
     </Rows>
   );
@@ -1107,22 +1101,18 @@ const NotificationListItem = memo(function NotificationListItem({
                 <InboxLocaleChip key={locale} locale={locale} />
               ))}
               {locales.length > 2 ? <InboxListChip>+{locales.length - 2}</InboxListChip> : null}
-              {due ? (
-                <InboxListChip className={INBOX_TONE_CLASS_NAMES[due.tone].chip}>
-                  {due.label}
-                </InboxListChip>
-              ) : null}
+              {due ? <InboxListChip tone={due.tone}>{due.label}</InboxListChip> : null}
             </>
           ) : null
         }
         footer={
           earlier.length > 0 ? (
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.25u">
               <FormattedMessage
                 {...inboxListMessages.earlierUpdates}
                 values={{ count: earlier.length }}
               />
-            </p>
+            </Box>
           ) : null
         }
         timestamp={<RelativeTime value={notification.createdAt} format="compact" />}

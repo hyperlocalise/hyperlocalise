@@ -23,7 +23,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
-import markdownStyles from "@/app/[lang]/(marketing)/blog/[slug]/markdown.module.css";
+import markdownStyles from "./blog-post-markdown.module.css";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import type { PostSummary } from "@/lib/blog/blog-post";

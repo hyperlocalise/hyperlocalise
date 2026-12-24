@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowUpRightIcon, CaretUpIcon } from "@phosphor-icons/react";
@@ -25,7 +26,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP, Title } from "@/components/ui/typography";
 import {
   buildAvailablePlansHref,
   buildPlanUsageHref,
@@ -45,6 +46,7 @@ function PlanUsageSummarySkeleton() {
 
   return (
     <Box
+      role="status"
       display="flex"
       flexDirection="column"
       spacing="1.5u"
@@ -174,23 +176,16 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button
-            variant="secondary"
-            size="compact"
-            className="gap-2.25 px-2"
-            aria-label={intl.formatMessage(planUsageSummaryMessages.openAiCreditAriaLabel, {
-              usage: triggerValue ?? intl.formatMessage(planUsageSummaryMessages.loadingPlan),
-            })}
-          >
+          <Button variant="secondary" size="compact" className="gap-2.25 px-2">
             <Text tagName="span" weight="semibold" tone="content" size="inherit">
               <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
             </Text>
             {isLoading ? (
               <Skeleton height={1} width={14} />
             ) : meter && !hasError ? (
-              <span className="w-14 shrink-0">
+              <Column tagName="span" width="3.5rem" alignY="center">
                 <AiCreditMeterBar meter={meter} size="small" />
-              </span>
+              </Column>
             ) : null}
             {triggerValue ? (
               <span
@@ -206,7 +201,7 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
           </Button>
         }
       />
-      <PopoverContent side="top" align="start" sideOffset={8} spacing="1.5u" className="w-93">
+      <PopoverContent side="top" align="start" sideOffset={8} spacing="1.5u" width="xl">
         <AiCreditQuickView
           organizationSlug={organizationSlug}
           isLoading={isLoading}
@@ -240,7 +235,7 @@ function AiCreditQuickView({
   return (
     <>
       <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-        <PopoverTitle className="text-sm font-semibold">
+        <PopoverTitle>
           <FormattedMessage {...planUsageSummaryMessages.creditThisCycle} />
         </PopoverTitle>
         {planName ? (
@@ -264,7 +259,7 @@ function AiCreditQuickView({
       {!isLoading && !hasError && meter ? (
         <>
           <Rows spacing="0.75u">
-            <p className="text-base leading-6 font-semibold text-foreground tabular-nums">
+            <Title tagName="p" size="xsmall" tone="content" numeric="tabular">
               {meter.unlimited ? (
                 <FormattedMessage
                   {...planUsageSummaryMessages.creditUsedUnlimited}
@@ -279,12 +274,12 @@ function AiCreditQuickView({
                   }}
                 />
               )}
-            </p>
+            </Title>
             <AiCreditMeterBar meter={meter} size="medium" />
           </Rows>
           <div className="flex justify-between gap-3 text-xs leading-none">
             {meter.unlimited ? (
-              <span />
+              <Text tagName="span" size="inherit" />
             ) : (
               <span
                 className={cn(

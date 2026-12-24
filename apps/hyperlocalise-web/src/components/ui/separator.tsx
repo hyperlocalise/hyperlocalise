@@ -15,30 +15,30 @@
 import type * as React from "react";
 import * as SDK from "@ui-sdk/react/separator";
 
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 
-type SlotProps<T extends React.ElementType> = Omit<
-  React.ComponentProps<T>,
-  "children" | "className"
-> & {
-  children?: React.ReactNode;
-  className?: string;
-};
-
+/**
+ * A thin line between parts. Between all the items of a stack use `dividers` on `Rows`, and at the
+ * edge of a panel a `border` on `Box`.
+ */
 function Separator({
-  className,
   orientation = "horizontal",
+  length = "full",
   ...props
-}: SlotProps<typeof SDK.Separator>) {
+}: WithoutStyling<Omit<React.ComponentProps<typeof SDK.Separator>, "children">> & {
+  /** `short` is for a vertical line between groups of buttons in a toolbar or header. */
+  length?: "full" | "short";
+}) {
   return (
     <SDK.Separator
       data-slot="separator"
+      {...withoutLayoutOverrides(props)}
       orientation={orientation}
       className={cn(
         "shrink-0 bg-border data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch",
-        className,
+        length === "short" && "data-vertical:mx-1 data-vertical:h-4 data-vertical:self-center",
       )}
-      {...props}
     />
   );
 }

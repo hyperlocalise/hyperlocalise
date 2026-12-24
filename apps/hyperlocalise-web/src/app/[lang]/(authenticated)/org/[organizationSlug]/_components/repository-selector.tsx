@@ -17,7 +17,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { siBitbucket, siGithub, siGitlab } from "simple-icons";
 
-import { PromptInputButton } from "@/components/ai-elements/prompt-input";
+import { PromptInputButton } from "@/packages/chatting-with-ai/prompt-input";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -29,11 +29,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import { SimpleBrandIcon } from "../integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import type { ChatRepository, ChatRepositoryProvider } from "./chat-repository";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { repositorySelectorMessages as messages } from "./repository-selector.messages";
 
 type RepositorySelectorTriggerStyle = "button" | "prompt-input";
@@ -165,6 +167,7 @@ export function RepositorySelector({
       <RepositorySelectorTrigger
         triggerStyle={triggerStyle}
         className={disabledTriggerClassName}
+        aria-label={intl.formatMessage(messages.repoSelectorAria)}
         disabled
       >
         <ProviderIcon provider={triggerProvider} className="size-4" />
@@ -221,19 +224,30 @@ export function RepositorySelector({
           <RepositorySelectorTrigger
             triggerStyle={triggerStyle}
             className={interactiveTriggerClassName}
-            aria-label={intl.formatMessage(messages.repoSelectorAria)}
           >
+            <VisuallyHidden>
+              <FormattedMessage {...messages.repoSelectorAria} />:{" "}
+            </VisuallyHidden>
             <ProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
-            <span className="max-w-44 truncate">
+            <Text tagName="span" maxWidth="11rem" lineClamp={1} size="inherit">
               {selectedRepository?.fullName || intl.formatMessage(messages.repoPlaceholder)}
-            </span>
+            </Text>
             {extraSelectedCount > 0 ? (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">
+              <Box
+                tagName="span"
+                flexSize="fixed"
+                borderRadius="full"
+                background="muted"
+                paddingX="0.75u"
+                textSize="xsmall"
+                textNumeric="tabular"
+                textTone="content"
+              >
                 <FormattedMessage
                   {...messages.moreRepositories}
                   values={{ count: extraSelectedCount }}
                 />
-              </span>
+              </Box>
             ) : null}
             <CaretDownIcon className="size-3.5 shrink-0" />
           </RepositorySelectorTrigger>

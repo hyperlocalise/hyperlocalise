@@ -10,43 +10,60 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ReactNode } from "react";
-import { ArrowUpRightIcon, LinkSimpleIcon, TranslateIcon } from "@phosphor-icons/react";
-import Link from "next/link";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { useState, type ReactNode } from "react";
+import {
+  FileIcon,
+  FlagIcon,
+  LayoutIcon,
+  TranslateIcon,
+  UserIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Rows } from "@/components/ui/layout/rows";
+import { PropertyMenu } from "@/components/ui/property-menu";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
+import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
+import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import {
   StatusPanel,
   StatusPanelControl,
   StatusPanelGroup,
-  StatusPanelItem,
   StatusPanelRow,
   type StatusPanelStatus,
 } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { cn } from "@/lib/primitives/cn";
-import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
 import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
+import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
+import { issueSheetTemplateLabel } from "@/lib/projects/issue-sheet/issue-sheet-templates";
 
 import { issueAgentReplyMessages } from "./issue-agent-reply-status.messages";
-import { IssueAssigneePicker } from "./issue-assignee-picker";
-import { useIssueDetailLinkScope } from "./issue-detail-link-scope";
+import { IssueAssigneeMenu } from "./issue-assignee-menu";
 import { issueDetailPanelMessages } from "./issue-detail-panel.messages";
 import {
-  buildIssueDetailHref,
-  isExternalHttpUrl,
+  isHttpOrHttpsUrl,
+  issuePriorityValues,
   issueStatusLabel,
   issueStatusValues,
+  issueTypeLabel,
+  issueTypeValues,
 } from "./issue-detail-utils";
-import { issuePropertyControlClassName } from "./issue-property-control";
+import { IssueExternalLinkRow } from "./issue-external-link-row";
+import { buildIssueLocaleOptions } from "./issue-locale-picker";
+import { IssuePanelLink } from "./issue-panel-link";
+import { IssuePriorityIcon } from "./issue-priority-icon";
+import { IssueSourcePathPicker } from "./issue-source-path-picker";
 import { IssueStatusIcon } from "./issue-status-icon";
 import { issueStatusPanelMessages as messages } from "./issue-status-panel.messages";
+import { IssueTypeDot } from "./issue-type-picker";
 import type { AssignableIssueMember } from "./use-assignable-issue-members";
 import type { IssueCommentAgentReply } from "./use-issue-comments";
-import type { IssueRelationship } from "./use-issue-relationships-query";
+import type { IssueCurrentAgentReply } from "./use-issue-feed";
 
 const AGENT_REPLY_ROW = {
   queued: { status: "working" },
@@ -58,277 +75,466 @@ const AGENT_REPLY_ROW = {
   { status: StatusPanelStatus; label?: MessageDescriptor }
 >;
 
-function AgentRow({ status: replyStatus }: { status: IssueCommentAgentReply["status"] }) {
+const SHORTCUTS = { status: "s", priority: "p", assignee: "a" } as const;
+
+type OpenMenu = "status" | "priority" | "assignee" | "type" | "locale";
+
+/** The agent someone asked for context, until they need nothing more from it. */
+function AgentRow({
+  reply,
+  asking,
+  onAsk,
+}: {
+  reply: IssueCurrentAgentReply;
+  asking: boolean;
+  onAsk?: () => void;
+}) {
   const intl = useIntl();
-  const row = AGENT_REPLY_ROW[replyStatus];
+  const row = AGENT_REPLY_ROW[reply.status];
   return (
     <StatusPanelRow
       status={row.status}
       // While it works, the text beside it says so.
       statusLabel={"label" in row ? intl.formatMessage(row.label) : undefined}
-      label={<FormattedMessage {...messages.agent} />}
+      label={AGENT_DISPLAY_NAME}
       detail={
         row.status === "working" ? (
           <FormattedMessage {...issueAgentReplyMessages.findingContext} />
-        ) : null
-      }
-    >
-      <StatusPanelItem media={<UnicornIcon />}>{AGENT_DISPLAY_NAME}</StatusPanelItem>
-    </StatusPanelRow>
-  );
-}
-
-function isClosed(status: string) {
-  return status === "resolved" || status === "wont_fix";
-}
-
-function StatusControl({
-  status,
-  disabled,
-  onChange,
-}: {
-  status: string;
-  disabled: boolean;
-  onChange: (status: string) => void;
-}) {
-  const intl = useIntl();
-  const items = issueStatusValues.map((value) => ({ value, label: issueStatusLabel(intl, value) }));
-  return (
-    <Select
-      value={status}
-      items={items}
-      onValueChange={(value) => {
-        if (value) onChange(value);
-      }}
-      disabled={disabled}
-    >
-      <SelectTrigger
-        aria-label={intl.formatMessage(issueDetailPanelMessages.fieldStatus)}
-        className={issuePropertyControlClassName}
-      >
-        <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
-          <IssueStatusIcon status={status} className="size-3.5" />
-          <Text tagName="span" lineClamp={1} size="inherit">
-            {issueStatusLabel(intl, status)}
-          </Text>
-        </Row>
-      </SelectTrigger>
-      <SelectContent className="min-w-44">
-        {items.map((item) => (
-          <SelectItem
-            key={item.value}
-            value={item.value}
-            label={item.label}
-            className="rounded-lg px-2 py-1.5 focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!"
-          >
-            <Row tagName="span" spacing="1u" alignY="center" width="auto">
-              <IssueStatusIcon status={item.value} className="size-3.5" />
-              {item.label}
-            </Row>
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
-function PanelLink({
-  href,
-  newTab,
-  children,
-}: {
-  href: string;
-  newTab: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className="inline-flex items-center gap-1 hover:text-foreground hover:underline"
-    >
-      {children}
-      {newTab ? <ArrowUpRightIcon aria-hidden className="size-3 rtl:-scale-x-100" /> : null}
-    </a>
-  );
-}
-
-function RelationshipsRow({
-  organizationSlug,
-  relationships,
-}: {
-  organizationSlug: string;
-  relationships: readonly IssueRelationship[];
-}) {
-  const intl = useIntl();
-  const scope = useIssueDetailLinkScope();
-  if (relationships.length === 0) return null;
-
-  // Only an open query that blocks this one needs someone, so only those are listed.
-  const blockers = relationships.filter(
-    ({ presentedKind, otherIssue }) =>
-      presentedKind === "blocked_by" && !isClosed(otherIssue.status),
-  );
-  const blocked = blockers.length > 0;
-  return (
-    <StatusPanelRow
-      status={blocked ? "waiting" : "finished"}
-      statusLabel={intl.formatMessage(blocked ? messages.statusWaiting : messages.statusReady)}
-      label={<FormattedMessage {...messages.relationships} />}
-      detail={
-        blocked ? (
-          <FormattedMessage {...messages.blockedBy} values={{ count: blockers.length }} />
+        ) : row.status === "failed" && onAsk ? (
+          <Button type="button" variant="quiet" size="xs" pending={asking} onClick={onAsk}>
+            <FormattedMessage {...issueAgentReplyMessages.tryAgain} />
+          </Button>
         ) : (
-          intl.formatNumber(relationships.length)
+          <FormattedMessage {...("label" in row ? row.label : messages.agentFailed)} />
         )
       }
-    >
-      {blocked
-        ? blockers.map(({ id, otherIssue }) => (
-            <StatusPanelItem key={id} media={<IssueStatusIcon status={otherIssue.status} />}>
-              <Link
-                href={buildIssueDetailHref({
-                  organizationSlug,
-                  projectId: otherIssue.projectId,
-                  issueId: otherIssue.issueId,
-                  scope,
-                })}
-                className="hover:underline"
-              >
-                {otherIssue.title}
-              </Link>
-            </StatusPanelItem>
-          ))
-        : null}
-    </StatusPanelRow>
+    />
   );
 }
 
+function TimeInStatus({ status, since }: { status: string; since: string | null }) {
+  const intl = useIntl();
+  const [now] = useState(() => Date.now());
+  return (
+    <Rows spacing="1u">
+      {since ? (
+        <>
+          <Text tagName="span" size="xsmall" weight="medium">
+            <FormattedMessage {...messages.timeInStatus} />
+          </Text>
+          <Row spacing="3u" alignX="spaceBetween" alignY="center">
+            <Row tagName="span" spacing="1u" alignY="center" width="auto">
+              <IssueStatusIcon status={status} className="size-3.5" />
+              <Text tagName="span" size="xsmall">
+                {issueStatusLabel(intl, status)}
+              </Text>
+            </Row>
+            <Text tagName="span" size="xsmall" tone="subtle">
+              {formatTimeSince(intl, since, now)}
+            </Text>
+          </Row>
+        </>
+      ) : null}
+      <ShortcutLine label={intl.formatMessage(messages.changeStatus)} keys={SHORTCUTS.status} />
+    </Rows>
+  );
+}
+
+function ShortcutLine({ label, keys }: { label: string; keys: string }) {
+  return (
+    <Row spacing="3u" alignX="spaceBetween" alignY="center">
+      <Text tagName="span" size="xsmall">
+        {label}
+      </Text>
+      <Shortcut keys={keys} />
+    </Row>
+  );
+}
+
+/** "3 min", "5 hr" or "2 days": the largest whole unit. */
+export function formatTimeSince(intl: IntlShape, since: string, now: number) {
+  const minutes = Math.max(0, Math.floor((now - Date.parse(since)) / 60_000));
+  const [value, unit] =
+    minutes < 60
+      ? [minutes, "minute"]
+      : minutes < 24 * 60
+        ? [Math.floor(minutes / 60), "hour"]
+        : [Math.floor(minutes / (24 * 60)), "day"];
+  return intl.formatNumber(value, { style: "unit", unit, unitDisplay: "short" });
+}
+
+export type IssueStatusPanelChanges = Partial<
+  Pick<
+    GoSvcIssueSheetIssue,
+    | "status"
+    | "assigneeUserId"
+    | "issueType"
+    | "targetLocale"
+    | "sourcePath"
+    | "segmentId"
+    | "translationKeyId"
+    | "linkKind"
+    | "linkLabel"
+    | "linkUrl"
+  >
+>;
+
 /**
- * Where a query stands: its status, who has it, and what it is linked to. The rest of its fields
- * are properties, under this panel.
+ * A query's fields, each as an icon and a value that opens a list to change it, then what the
+ * query is linked to. Fields a workspace made itself have names, so they go under this panel.
  */
 export function IssueStatusPanel({
   organizationSlug,
+  projectId,
   issue,
   contentEditorHref,
-  externalLink,
-  relationships,
+  relationshipRows,
+  statusSince = null,
+  priority,
+  projectLocales = [],
   agentReply,
+  askingAgent = false,
+  onAskAgent,
   members,
   membersLoading,
   canEdit,
   disabled,
+  shortcutsEnabled = true,
   onChange,
+  onPriorityChange,
 }: {
   organizationSlug: string;
+  projectId: string;
   issue: GoSvcIssueSheetIssue;
   /** Where the string opens in the Content Editor, once the query has a file and a locale. */
   contentEditorHref: string | null;
-  externalLink: { href: string; label: string } | null;
-  relationships: readonly IssueRelationship[];
+  /** The queries it is linked to: `IssueRelationshipRows`. */
+  relationshipRows?: ReactNode;
+  /** When it got its status. Null while that is not known. */
+  statusSince?: string | null;
+  /** Left out where the project hides priorities. */
+  priority?: string;
+  projectLocales?: string[];
   /** The agent's reply in the comments, when someone asked for one. */
-  agentReply: IssueCommentAgentReply | null;
+  agentReply: IssueCurrentAgentReply | null;
+  askingAgent?: boolean;
+  /** Asks the agent for context, or once more. Left out for someone who may not. */
+  onAskAgent?: () => void;
   members: AssignableIssueMember[];
   membersLoading: boolean;
   canEdit: boolean;
   disabled: boolean;
-  onChange: (changes: { status: string } | { assigneeUserId: string | null }) => void;
+  /** Off while the panel is out of sight. */
+  shortcutsEnabled?: boolean;
+  onChange: (changes: IssueStatusPanelChanges) => void;
+  onPriorityChange?: (priority: string) => void;
 }) {
   const intl = useIntl();
-  const closed = isClosed(issue.status);
+  const [openMenu, setOpenMenu] = useState<OpenMenu | null>(null);
+  const menu = (id: OpenMenu) => ({
+    open: openMenu === id,
+    onOpenChange: (open: boolean) => setOpenMenu(open ? id : null),
+    disabled,
+  });
+  const shortcut = (id: keyof typeof SHORTCUTS, label: string) => ({
+    id: `query-${id}`,
+    label,
+    keys: SHORTCUTS[id],
+    run: (event: KeyboardEvent) => {
+      // The letter would land in the search field that opens.
+      event.preventDefault();
+      setOpenMenu(id);
+    },
+  });
+  const changeStatus = intl.formatMessage(messages.changeStatus);
+  const changePriority = intl.formatMessage(messages.changePriority);
+  const changeAssignee = intl.formatMessage(messages.changeAssignee);
+  useShortcutGroup(
+    canEdit && !disabled && shortcutsEnabled
+      ? {
+          id: "page",
+          label: intl.formatMessage(shortcutsMessages.thisPage),
+          priority: SHORTCUT_PRIORITY.page,
+          shortcuts: [
+            shortcut("status", changeStatus),
+            ...(priority === undefined ? [] : [shortcut("priority", changePriority)]),
+            shortcut("assignee", changeAssignee),
+          ],
+        }
+      : null,
+  );
+
+  const agentWorking = agentReply?.status === "queued" || agentReply?.status === "running";
+  const localeLabel = issue.targetLocale ? formatLocaleOptionLabel(intl, issue.targetLocale) : null;
+  const localeIcon = <TranslateIcon aria-hidden className="text-subtle-foreground" />;
+  const stringLinked = Boolean(issue.key || issue.translationKeyId || issue.segmentId);
+  const externalLink =
+    issue.linkUrl && issue.linkUrl !== contentEditorHref && isHttpOrHttpsUrl(issue.linkUrl)
+      ? { url: issue.linkUrl, label: issue.linkLabel }
+      : null;
   // The editor opens a file in one locale, so a query about a whole file can go there too.
-  const stringLabel =
-    issue.key ??
-    (issue.translationKeyId || issue.segmentId
-      ? intl.formatMessage(messages.stringLinked)
-      : contentEditorHref
-        ? issue.sourcePath?.split("/").at(-1)
-        : null);
-  const unassigned = !issue.assigneeUserId && !issue.assignee;
+  const editorLink = contentEditorHref ? (
+    <IssuePanelLink href={contentEditorHref} newTab>
+      <FormattedMessage {...messages.openInEditor} />
+    </IssuePanelLink>
+  ) : null;
+  const linkRow = (
+    <IssueExternalLinkRow
+      link={externalLink}
+      canEdit={canEdit}
+      disabled={disabled}
+      onChange={(link) =>
+        onChange({
+          linkUrl: link?.url ?? null,
+          linkLabel: link?.label ?? null,
+          // Other kinds say what the query itself was made from.
+          ...(link && !issue.linkKind ? { linkKind: "url" } : {}),
+          ...(!link && issue.linkKind === "url" ? { linkKind: null } : {}),
+        })
+      }
+    />
+  );
 
   return (
     <StatusPanel aria-label={intl.formatMessage(messages.panel)}>
-      <StatusPanelGroup title={intl.formatMessage(issueDetailPanelMessages.fieldStatus)}>
+      <StatusPanelGroup title={intl.formatMessage(issueDetailPanelMessages.properties)}>
         {canEdit ? (
-          <StatusPanelControl>
-            <StatusControl
-              status={issue.status}
-              disabled={disabled}
-              onChange={(status) => onChange({ status })}
-            />
-          </StatusPanelControl>
-        ) : (
-          <StatusPanelRow
-            icon={<IssueStatusIcon status={issue.status} />}
-            label={issueStatusLabel(intl, issue.status)}
-          />
-        )}
-      </StatusPanelGroup>
-
-      <StatusPanelGroup title={intl.formatMessage(messages.people)}>
-        <StatusPanelRow
-          status={closed ? "finished" : "waiting"}
-          statusLabel={intl.formatMessage(
-            closed
-              ? messages.assigneeDone
-              : unassigned
-                ? messages.assigneeNone
-                : messages.assigneeWaiting,
-          )}
-          label={<FormattedMessage {...issueDetailPanelMessages.fieldAssignee} />}
-        >
-          {canEdit ? (
+          <>
             <StatusPanelControl>
-              <IssueAssigneePicker
-                value={issue.assigneeUserId}
+              <PropertyMenu
+                {...menu("status")}
+                name={intl.formatMessage(issueDetailPanelMessages.fieldStatus)}
+                value={issueStatusLabel(intl, issue.status)}
+                icon={<IssueStatusIcon status={issue.status} className="size-3.5" />}
+                searchPlaceholder={intl.formatMessage(messages.searchStatus)}
+                shortcut={SHORTCUTS.status}
+                hint={<TimeInStatus status={issue.status} since={statusSince} />}
+                groups={[
+                  {
+                    id: "statuses",
+                    options: issueStatusValues.map((value) => ({
+                      value,
+                      label: issueStatusLabel(intl, value),
+                      icon: <IssueStatusIcon status={value} className="size-3.5" />,
+                      checked: value === issue.status,
+                      onSelect: () => {
+                        if (value !== issue.status) onChange({ status: value });
+                      },
+                    })),
+                  },
+                ]}
+              />
+            </StatusPanelControl>
+            {priority === undefined ? null : (
+              <StatusPanelControl>
+                <PropertyMenu
+                  {...menu("priority")}
+                  name={intl.formatMessage(issueDetailPanelMessages.fieldPriority)}
+                  value={priority || intl.formatMessage(messages.setPriority)}
+                  empty={!priority}
+                  icon={
+                    priority ? (
+                      <IssuePriorityIcon priority={priority} size="sm" className="size-4" />
+                    ) : (
+                      <FlagIcon aria-hidden />
+                    )
+                  }
+                  searchPlaceholder={intl.formatMessage(messages.searchPriority)}
+                  shortcut={SHORTCUTS.priority}
+                  hint={<ShortcutLine label={changePriority} keys={SHORTCUTS.priority} />}
+                  groups={[
+                    {
+                      id: "priorities",
+                      options: issuePriorityValues.map((value) => ({
+                        value,
+                        label: value,
+                        icon: <IssuePriorityIcon priority={value} size="sm" />,
+                        checked: value === priority,
+                        onSelect: () => {
+                          if (value !== priority) onPriorityChange?.(value);
+                        },
+                      })),
+                    },
+                  ]}
+                />
+              </StatusPanelControl>
+            )}
+            <StatusPanelControl>
+              <IssueAssigneeMenu
+                {...menu("assignee")}
+                value={issue.assigneeUserId ?? (issue.assignee ? "" : null)}
                 currentLabel={issue.assignee}
                 members={members}
                 isLoading={membersLoading}
-                disabled={disabled}
-                size="ghost"
-                // The picker's own negative margins would shift it past the icons above it.
-                triggerClassName={cn(issuePropertyControlClassName, "ms-0 my-0")}
-                onChange={(assigneeUserId) => onChange({ assigneeUserId })}
+                shortcut={SHORTCUTS.assignee}
+                hint={<ShortcutLine label={changeAssignee} keys={SHORTCUTS.assignee} />}
+                onAskAgent={agentWorking || askingAgent ? undefined : onAskAgent}
+                onChange={(assigneeUserId) => {
+                  if (assigneeUserId !== issue.assigneeUserId) onChange({ assigneeUserId });
+                }}
               />
             </StatusPanelControl>
-          ) : (
-            <StatusPanelItem>
-              {issue.assignee ?? intl.formatMessage(issueDetailPanelMessages.assigneeUnassigned)}
-            </StatusPanelItem>
-          )}
-        </StatusPanelRow>
-        {agentReply ? <AgentRow status={agentReply.status} /> : null}
-      </StatusPanelGroup>
-
-      <StatusPanelGroup title={intl.formatMessage(messages.links)}>
-        {stringLabel ? (
-          <StatusPanelRow
-            icon={<TranslateIcon aria-hidden className="text-subtle-foreground" />}
-            label={stringLabel}
-            detail={
-              contentEditorHref ? (
-                <PanelLink href={contentEditorHref} newTab>
-                  <FormattedMessage {...messages.openInEditor} />
-                </PanelLink>
-              ) : null
-            }
-          />
+          </>
         ) : (
-          <StatusPanelRow status="waiting" label={<FormattedMessage {...messages.notLinked} />} />
+          <>
+            <StatusPanelRow
+              icon={<IssueStatusIcon status={issue.status} />}
+              label={issueStatusLabel(intl, issue.status)}
+            />
+            {priority ? (
+              <StatusPanelRow
+                icon={<IssuePriorityIcon priority={priority} size="sm" className="size-4" />}
+                label={priority}
+              />
+            ) : null}
+            <StatusPanelRow
+              icon={<UserIcon aria-hidden className="text-subtle-foreground" />}
+              label={
+                issue.assignee ?? intl.formatMessage(issueDetailPanelMessages.assigneeUnassigned)
+              }
+            />
+          </>
         )}
-        {externalLink ? (
+        {agentReply ? (
+          <AgentRow reply={agentReply} asking={askingAgent} onAsk={onAskAgent} />
+        ) : null}
+        {canEdit ? (
+          <>
+            <StatusPanelControl>
+              <PropertyMenu
+                {...menu("type")}
+                name={intl.formatMessage(issueDetailPanelMessages.fieldType)}
+                value={issueTypeLabel(intl, issue.issueType)}
+                icon={<IssueTypeDot type={issue.issueType} />}
+                searchPlaceholder={intl.formatMessage(messages.searchType)}
+                groups={[
+                  {
+                    id: "types",
+                    options: issueTypeValues.map((value) => ({
+                      value,
+                      label: issueTypeLabel(intl, value),
+                      icon: <IssueTypeDot type={value} />,
+                      checked: value === issue.issueType,
+                      onSelect: () => {
+                        if (value !== issue.issueType) onChange({ issueType: value });
+                      },
+                    })),
+                  },
+                ]}
+              />
+            </StatusPanelControl>
+            <StatusPanelControl>
+              <PropertyMenu
+                {...menu("locale")}
+                name={intl.formatMessage(issueDetailPanelMessages.fieldLocale)}
+                value={localeLabel ?? intl.formatMessage(messages.addLocale)}
+                empty={!localeLabel}
+                icon={localeIcon}
+                searchPlaceholder={intl.formatMessage(messages.searchLocale)}
+                firstNumber={0}
+                groups={[
+                  {
+                    id: "locales",
+                    options: [
+                      {
+                        value: "__no_locale__",
+                        label: intl.formatMessage(messages.noLocale),
+                        checked: !issue.targetLocale,
+                        onSelect: () => {
+                          if (issue.targetLocale) onChange({ targetLocale: null });
+                        },
+                      },
+                      ...buildIssueLocaleOptions(projectLocales, issue.targetLocale).map(
+                        (value) => ({
+                          value,
+                          label: formatLocaleOptionLabel(intl, value),
+                          checked: value === issue.targetLocale,
+                          onSelect: () => {
+                            if (value !== issue.targetLocale) onChange({ targetLocale: value });
+                          },
+                        }),
+                      ),
+                    ],
+                  },
+                ]}
+              />
+            </StatusPanelControl>
+          </>
+        ) : (
+          <>
+            <StatusPanelRow
+              icon={<IssueTypeDot type={issue.issueType} />}
+              label={issueTypeLabel(intl, issue.issueType)}
+            />
+            {localeLabel ? <StatusPanelRow icon={localeIcon} label={localeLabel} /> : null}
+          </>
+        )}
+        {issue.templateKey ? (
           <StatusPanelRow
-            icon={<LinkSimpleIcon aria-hidden className="text-subtle-foreground" />}
+            icon={<LayoutIcon aria-hidden className="text-subtle-foreground" />}
             label={
-              <PanelLink href={externalLink.href} newTab={isExternalHttpUrl(externalLink.href)}>
-                {externalLink.label}
-              </PanelLink>
+              <FormattedMessage
+                {...messages.fromTemplate}
+                values={{ template: issueSheetTemplateLabel(intl, issue.templateKey) }}
+              />
             }
           />
         ) : null}
-        <RelationshipsRow organizationSlug={organizationSlug} relationships={relationships} />
       </StatusPanelGroup>
+
+      <StatusPanelGroup title={intl.formatMessage(messages.links)}>
+        {stringLinked ? (
+          <StatusPanelRow
+            icon={<TranslateIcon aria-hidden className="text-subtle-foreground" />}
+            label={issue.key ?? <FormattedMessage {...messages.stringLinked} />}
+            detail={editorLink}
+            action={
+              canEdit && (issue.translationKeyId || issue.segmentId) ? (
+                <Button
+                  type="button"
+                  variant="quiet"
+                  size="icon-xs"
+                  disabled={disabled}
+                  aria-label={intl.formatMessage(issueDetailPanelMessages.unlinkString)}
+                  onClick={() => onChange({ translationKeyId: null, segmentId: null })}
+                >
+                  <XIcon />
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : null}
+        {canEdit ? (
+          <StatusPanelControl detail={stringLinked ? null : editorLink}>
+            <IssueSourcePathPicker
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              value={issue.sourcePath}
+              emptyValue={intl.formatMessage(messages.addFile)}
+              disabled={disabled}
+              onChange={(sourcePath) => {
+                if (sourcePath === issue.sourcePath) return;
+                // The string is one of the old file's.
+                onChange({ sourcePath, segmentId: null, translationKeyId: null });
+              }}
+            />
+          </StatusPanelControl>
+        ) : issue.sourcePath ? (
+          <StatusPanelRow
+            icon={<FileIcon aria-hidden className="text-subtle-foreground" />}
+            label={issue.sourcePath.split("/").at(-1)}
+            detail={stringLinked ? null : editorLink}
+          />
+        ) : stringLinked ? null : (
+          <StatusPanelRow status="waiting" label={<FormattedMessage {...messages.notLinked} />} />
+        )}
+        {linkRow}
+      </StatusPanelGroup>
+      {relationshipRows ? (
+        <StatusPanelGroup title={intl.formatMessage(messages.related)}>
+          {relationshipRows}
+        </StatusPanelGroup>
+      ) : null}
     </StatusPanel>
   );
 }

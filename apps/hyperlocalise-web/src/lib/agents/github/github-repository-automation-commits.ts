@@ -25,6 +25,9 @@ export type AutomationCommitRef = {
 
 const ZERO_SHA = "0000000000000000000000000000000000000000";
 
+/** Git's name for a tree without files, which every repository knows. */
+export const EMPTY_TREE_SHA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
 export const GITHUB_REPOSITORY_AUTOMATION_COMMIT_LOG_LIMIT = 50;
 
 export function isZeroCommitSha(sha: string | null | undefined): boolean {
@@ -111,12 +114,32 @@ export function buildCommitScopedDiffArgs(input: {
   return args;
 }
 
+/**
+ * Lists the files that a merge itself changed: those that differ from every parent, such as one
+ * with a resolved conflict. The rest came unchanged from a commit that was there before.
+ */
+export function buildMergeCommitPathsArgs(input: { commitSha: string; paths: string[] }): string[] {
+  return [
+    "diff-tree",
+    "-c",
+    "-r",
+    "--no-commit-id",
+    "--name-only",
+    input.commitSha,
+    "--",
+    ...input.paths,
+  ];
+}
+
+/** Lists what a commit changed. Every file of a commit without a parent counts as added. */
 export function buildCommitScopedNameStatusDiffArgs(input: {
   parentSha: string | null;
   commitSha: string;
   paths: string[];
 }): string[] {
-  const range = input.parentSha ? `${input.parentSha}..${input.commitSha}` : input.commitSha;
+  // Git lists a merge commit's parents with spaces between them. The first is the branch it went into.
+  const from = input.parentSha?.split(" ")[0] || EMPTY_TREE_SHA;
+  const range = `${from}..${input.commitSha}`;
   const args = ["diff", "--name-status", range, "--"];
 
   for (const path of input.paths) {

@@ -64,8 +64,9 @@ import type {
 } from "@/lib/translation/domain";
 import {
   ContentEditorRecommendationEngine,
-  loadOrganizationTranslationModel,
+  loadContentEditorSuggestionModel,
 } from "@/lib/translation/generation";
+import { recommendWithLara } from "@/lib/translation/lara-content-editor-recommendation";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { extractAiSdkTokenUsage, trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
@@ -544,9 +545,14 @@ export async function generateContentEditorAiRecommendation(
     return err(aiFeatures.error);
   }
 
-  const modelResult = await loadOrganizationTranslationModel(input.projectId);
+  const modelResult = await loadContentEditorSuggestionModel(input.projectId, {
+    acceptsMachineTranslation: input.acceptsMachineTranslation,
+  });
   if (!modelResult.ok) {
     return err({ code: modelResult.code, message: modelResult.message });
+  }
+  if (modelResult.engine === "lara") {
+    return recommendWithLara(input, modelResult);
   }
 
   const hasPreloadedConcordance =

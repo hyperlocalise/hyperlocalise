@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import {
   normalizeDifferentReviewer,
   type DifferentReviewer,
@@ -22,7 +23,7 @@ import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { WorkflowCredentialField } from "./workflow-credential-field";
-import { WorkflowDataPanel } from "./workflow-data-panel";
+import { WorkflowJsonValue, WorkflowDataPanel } from "./workflow-data-panel";
 import { DecideNodeFields } from "./decide-node-fields";
 import { PortMark, WorkflowBoundField, type BoundPort } from "./workflow-bound-field";
 import { WorkflowTestDataPanel } from "./workflow-test-data-panel";
@@ -458,7 +459,8 @@ export function VisualWorkflowConfigPanel({
     <Tabs
       value={shownTab}
       onValueChange={(value) => setTab(value as StepSettingsTab)}
-      className="h-full min-h-0 gap-0"
+      spacing="0"
+      height="fill"
     >
       {/* Back and Delete step are icons, so the tabs fit beside them in the panel's one header row. */}
       <Box
@@ -490,15 +492,14 @@ export function VisualWorkflowConfigPanel({
         {onChangeContract ? (
           <TabsList
             aria-label={intl.formatMessage(messages.stepSettingsTabs)}
-            className="min-w-0 flex-1 group-data-horizontal/tabs:h-8"
+            width="fill"
+            size="small"
           >
             {STEP_SETTINGS_TABS.filter((entry) => entry.value !== "test" || hasTestTab).map(
               (entry) => (
                 // A tab is as wide as its name and gives way only when the row runs out of room.
-                <TabsTrigger key={entry.value} value={entry.value} className="min-w-0 flex-auto">
-                  <Text tagName="span" lineClamp={1} size="inherit">
-                    <FormattedMessage {...entry.message} />
-                  </Text>
+                <TabsTrigger key={entry.value} value={entry.value} truncate>
+                  <FormattedMessage {...entry.message} />
                 </TabsTrigger>
               ),
             )}
@@ -533,12 +534,12 @@ export function VisualWorkflowConfigPanel({
         paddingX="2u"
         paddingY="1.5u"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+        <IconTile tone="content">
           {createElement(catalogItemByType(node.data.catalogType).icon, {
             className: "size-4 text-foreground",
             "aria-hidden": true,
           })}
-        </span>
+        </IconTile>
         <Rows spacing="0" minWidth="0">
           <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
             <FormattedMessage {...visualWorkflowNodeTitleMessage(node.data.catalogType)} />
@@ -551,7 +552,7 @@ export function VisualWorkflowConfigPanel({
       {onChangeContract ? (
         <>
           {hasTestTab && onChangeTestData ? (
-            <TabsContent value="test" className="min-h-0 overflow-y-auto p-4">
+            <TabsContent value="test" padding="2u" overflow="auto">
               <WorkflowTestDataPanel
                 node={node}
                 value={testData}
@@ -565,7 +566,7 @@ export function VisualWorkflowConfigPanel({
               />
             </TabsContent>
           ) : null}
-          <TabsContent value="outputs" className="min-h-0 overflow-y-auto p-4">
+          <TabsContent value="outputs" padding="2u" overflow="auto">
             <WorkflowDataPanel
               section="outputs"
               node={node}
@@ -576,10 +577,7 @@ export function VisualWorkflowConfigPanel({
           </TabsContent>
         </>
       ) : null}
-      <TabsContent
-        value="configuration"
-        className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4"
-      >
+      <TabsContent value="configuration" spacing="2u" padding="2u" overflow="auto">
         {/* Without the tabs nothing else names this part. */}
         {onChangeContract ? null : (
           <Title tagName="h2" size="xxsmall" weight="medium">
@@ -765,6 +763,7 @@ export function VisualWorkflowConfigPanel({
               {config.cases.map((caseEntry, index) => (
                 <Row key={caseEntry.id} spacing="1u" alignY="center" width="auto">
                   <Input
+                    aria-label={intl.formatMessage(messages.switchCaseValue, { index: index + 1 })}
                     value={caseEntry.value}
                     onChange={(event) => {
                       const cases = config.cases.map((entry, caseIndex) =>
@@ -2487,7 +2486,7 @@ export function VisualWorkflowConfigPanel({
                   })
                 }
               />
-              <Label htmlFor="vw-retry-ack-dup" className="text-sm font-normal">
+              <Label htmlFor="vw-retry-ack-dup" weight="regular">
                 {intl.formatMessage(messages.retryAcknowledgeDuplicateRisk)}
               </Label>
             </Row>
@@ -2730,7 +2729,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.notify_email" ? (
           <>
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.emailProvider} />
               </Label>
               <Select
@@ -2742,7 +2741,7 @@ export function VisualWorkflowConfigPanel({
                   onChangeConfig({ ...config, provider: value });
                 }}
               >
-                <SelectTrigger width="full">
+                <SelectTrigger aria-label={intl.formatMessage(messages.emailProvider)} width="full">
                   <SelectValue>
                     {config.provider === "sendgrid"
                       ? intl.formatMessage(messages.emailProviderSendgrid)
@@ -3442,7 +3441,7 @@ export function VisualWorkflowConfigPanel({
                   onChangeConfig({ ...config, allowAnyProject: checked === true })
                 }
               />
-              <Label htmlFor="vw-translation-as-source-any-project" className="text-sm font-normal">
+              <Label htmlFor="vw-translation-as-source-any-project" weight="regular">
                 {intl.formatMessage(messages.translationAsSourceAnyProject)}
               </Label>
             </Row>
@@ -3523,7 +3522,7 @@ export function VisualWorkflowConfigPanel({
                   onChangeConfig({ ...config, refresh: checked === true })
                 }
               />
-              <Label htmlFor="vw-find-string-context-refresh" className="text-sm font-normal">
+              <Label htmlFor="vw-find-string-context-refresh" weight="regular">
                 {intl.formatMessage(messages.findStringContextRefresh)}
               </Label>
             </Row>
@@ -4184,57 +4183,54 @@ export function VisualWorkflowConfigPanel({
           />
         ) : null}
         {"onError" in config ? (
-          <Collapsible
-            open={failOpen}
-            onOpenChange={setFailOpen}
-            className="border-t border-border pt-2"
-          >
-            <CollapsibleTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  width="full"
-                  align="between"
-                  className="px-1"
+          <Box border="top" paddingTop="1u">
+            {" "}
+            <Collapsible open={failOpen} onOpenChange={setFailOpen}>
+              <CollapsibleTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    width="full"
+                    align="between"
+                    className="px-1"
+                  />
+                }
+              >
+                <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+                  <CaretRightIcon className={cn("size-3.5", failOpen && "rotate-90")} />
+                  <FormattedMessage {...messages.ifStepFails} />
+                </Row>
+                <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
+                  {intl.formatMessage(errorBehaviorMessage(config.onError ?? "stop"))}
+                </Text>
+              </CollapsibleTrigger>
+              <CollapsibleContent paddingTop="1.5u" spacing="2u">
+                <ErrorBehaviorField
+                  value={config.onError ?? "stop"}
+                  onChange={(onError) => onChangeConfig({ ...config, onError })}
                 />
-              }
-            >
-              <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
-                <CaretRightIcon className={cn("size-3.5", failOpen && "rotate-90")} />
-                <FormattedMessage {...messages.ifStepFails} />
-              </Row>
-              <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
-                {intl.formatMessage(errorBehaviorMessage(config.onError ?? "stop"))}
-              </Text>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="grid gap-4 pt-3">
-              <ErrorBehaviorField
-                value={config.onError ?? "stop"}
-                onChange={(onError) => onChangeConfig({ ...config, onError })}
-              />
-              {config.kind === "action.http" ? (
-                <CheckboxField
-                  id="vw-http-fail-on-error"
-                  label={intl.formatMessage(messages.httpFailOnError)}
-                  checked={config.failOnHttpError ?? true}
-                  onCheckedChange={(checked) =>
-                    onChangeConfig({ ...config, failOnHttpError: checked === true })
-                  }
-                />
-              ) : null}
-            </CollapsibleContent>
-          </Collapsible>
+                {config.kind === "action.http" ? (
+                  <CheckboxField
+                    id="vw-http-fail-on-error"
+                    label={intl.formatMessage(messages.httpFailOnError)}
+                    checked={config.failOnHttpError ?? true}
+                    onCheckedChange={(checked) =>
+                      onChangeConfig({ ...config, failOnHttpError: checked === true })
+                    }
+                  />
+                ) : null}
+              </CollapsibleContent>
+            </Collapsible>
+          </Box>
         ) : null}
         {node.data.lastOutput || node.data.lastError ? (
           <Box display="grid" spacing="0.75u" border="top" paddingTop="2u">
             <Label>
               <FormattedMessage {...messages.nodeOutputTitle} />
             </Label>
-            <pre className="max-h-48 overflow-auto rounded-md bg-muted p-2 text-xs">
-              {JSON.stringify(node.data.lastOutput ?? node.data.lastError, null, 2)}
-            </pre>
+            <WorkflowJsonValue value={node.data.lastOutput ?? node.data.lastError} />
           </Box>
         ) : null}
       </TabsContent>
@@ -4470,6 +4466,8 @@ function KeyValueEditor({
   const intl = useIntl();
   const resolvedKeyLabel = keyLabel ?? intl.formatMessage(messages.keyValueKey);
   const resolvedValueLabel = valueLabel ?? intl.formatMessage(messages.keyValueValue);
+  const fieldName = (field: string, index: number) =>
+    intl.formatMessage(messages.keyValueFieldName, { list: label, field, row: index + 1 });
 
   return (
     <Box display="grid" spacing="1u">
@@ -4477,6 +4475,7 @@ function KeyValueEditor({
       {pairs.map((pair, index) => (
         <Box key={`kv-${index}`} display="grid" spacing="0.75u">
           <Input
+            aria-label={fieldName(resolvedKeyLabel, index)}
             value={pair.key}
             placeholder={resolvedKeyLabel}
             onChange={(event) => {
@@ -4489,6 +4488,7 @@ function KeyValueEditor({
           />
           <Row spacing="1u" alignY="center" width="auto">
             <Input
+              aria-label={fieldName(resolvedValueLabel, index)}
               value={pair.value}
               placeholder={resolvedValueLabel}
               onChange={(event) => {
@@ -4863,9 +4863,9 @@ function PickAssigneeFields({
             if (choice) onChangeConfig({ ...config, strategy: choice.value });
           }}
         >
-          <TabsList aria-labelledby="vw-pick-assignee-strategy-label" className="w-full">
+          <TabsList aria-labelledby="vw-pick-assignee-strategy-label" width="fill">
             {STRATEGY_CHOICES.map((choice) => (
-              <TabsTrigger key={choice.value} value={choice.value} className="flex-1">
+              <TabsTrigger key={choice.value} value={choice.value}>
                 <FormattedMessage {...choice.label} />
               </TabsTrigger>
             ))}
@@ -4878,107 +4878,110 @@ function PickAssigneeFields({
         ) : null}
       </Box>
 
-      <Collapsible defaultOpen={workDetailsInvalid}>
-        <CollapsibleTrigger
-          className={cn(
-            "group flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-muted-faint px-3 py-2 text-left",
-            workDetailsInvalid ? "border-destructive/60" : null,
-          )}
-        >
-          <Rows tagName="span" spacing="0" minWidth="0">
-            <Text tagName="span" size="small" weight="medium">
-              <FormattedMessage {...messages.pickAssigneeWorkDetails} />
+      <Box
+        border="standard"
+        borderTone={workDetailsInvalid ? "critical" : "standard"}
+        borderRadius="medium"
+        overflow="hidden"
+      >
+        {" "}
+        <Collapsible defaultOpen={workDetailsInvalid}>
+          <CollapsibleTrigger variant="panel">
+            <Rows tagName="span" spacing="0" minWidth="0">
+              <Text tagName="span" size="small" weight="medium">
+                <FormattedMessage {...messages.pickAssigneeWorkDetails} />
+              </Text>
+              <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
+                {workDetails.length > 0
+                  ? workDetails.join(" · ")
+                  : intl.formatMessage(messages.pickAssigneeWorkDetailsEmpty)}
+              </Text>
+            </Rows>
+            <CaretRightIcon
+              aria-hidden
+              className="ms-auto size-4 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-90"
+            />
+          </CollapsibleTrigger>
+          <CollapsibleContent inset paddingTop="0.5u" spacing="2u">
+            <Text size="xsmall" tone="subtle">
+              <FormattedMessage {...messages.pickAssigneeWorkDetailsHint} />
             </Text>
-            <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
-              {workDetails.length > 0
-                ? workDetails.join(" · ")
-                : intl.formatMessage(messages.pickAssigneeWorkDetailsEmpty)}
-            </Text>
-          </Rows>
-          <CaretRightIcon
-            aria-hidden
-            className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]:rotate-90"
-          />
-        </CollapsibleTrigger>
-        <CollapsibleContent className="grid gap-4 pt-3">
-          <Text size="xsmall" tone="subtle">
-            <FormattedMessage {...messages.pickAssigneeWorkDetailsHint} />
-          </Text>
-          <TextField
-            id="vw-pick-assignee-locale"
-            label={intl.formatMessage(messages.pickAssigneeLocale)}
-            description={intl.formatMessage(messages.pickAssigneeLocaleHint)}
-            value={config.locale}
-            {...localeInput}
-            onChange={(value) => onChangeConfig({ ...config, locale: value })}
-            placeholder="fr-FR"
-          />
-          {jobTypeAsText ? (
             <TextField
-              id="vw-pick-assignee-job-type"
-              label={intl.formatMessage(messages.pickAssigneeJobType)}
-              value={config.jobType}
-              {...jobTypeInput}
-              onChange={(value) => onChangeConfig({ ...config, jobType: value })}
+              id="vw-pick-assignee-locale"
+              label={intl.formatMessage(messages.pickAssigneeLocale)}
+              description={intl.formatMessage(messages.pickAssigneeLocaleHint)}
+              value={config.locale}
+              {...localeInput}
+              onChange={(value) => onChangeConfig({ ...config, locale: value })}
+              placeholder="fr-FR"
             />
-          ) : (
-            <SelectField
-              id="vw-pick-assignee-job-type"
-              label={intl.formatMessage(messages.pickAssigneeJobType)}
-              description={intl.formatMessage(messages.pickAssigneeJobTypeSelectHint)}
-              value={normalizeTaskStep(config.jobType) ?? ANY_JOB_TYPE_VALUE}
-              invalid={jobTypeInput.invalid}
-              items={[
-                {
-                  value: ANY_JOB_TYPE_VALUE,
-                  label: intl.formatMessage(messages.pickAssigneeJobTypeNotSet),
-                },
-                ...TASK_STEPS.map((step) => ({
-                  value: step.value,
-                  label: intl.formatMessage(step.message),
-                })),
-              ]}
-              onValueChange={(value) =>
-                onChangeConfig({
-                  ...config,
-                  jobType: !value || value === ANY_JOB_TYPE_VALUE ? "" : value,
-                })
-              }
-            />
-          )}
-          {usesSize || config.size.trim() || sizeInput.port?.source ? (
+            {jobTypeAsText ? (
+              <TextField
+                id="vw-pick-assignee-job-type"
+                label={intl.formatMessage(messages.pickAssigneeJobType)}
+                value={config.jobType}
+                {...jobTypeInput}
+                onChange={(value) => onChangeConfig({ ...config, jobType: value })}
+              />
+            ) : (
+              <SelectField
+                id="vw-pick-assignee-job-type"
+                label={intl.formatMessage(messages.pickAssigneeJobType)}
+                description={intl.formatMessage(messages.pickAssigneeJobTypeSelectHint)}
+                value={normalizeTaskStep(config.jobType) ?? ANY_JOB_TYPE_VALUE}
+                invalid={jobTypeInput.invalid}
+                items={[
+                  {
+                    value: ANY_JOB_TYPE_VALUE,
+                    label: intl.formatMessage(messages.pickAssigneeJobTypeNotSet),
+                  },
+                  ...TASK_STEPS.map((step) => ({
+                    value: step.value,
+                    label: intl.formatMessage(step.message),
+                  })),
+                ]}
+                onValueChange={(value) =>
+                  onChangeConfig({
+                    ...config,
+                    jobType: !value || value === ANY_JOB_TYPE_VALUE ? "" : value,
+                  })
+                }
+              />
+            )}
+            {usesSize || config.size.trim() || sizeInput.port?.source ? (
+              <TextField
+                id="vw-pick-assignee-size"
+                label={intl.formatMessage(messages.pickAssigneeSize)}
+                description={intl.formatMessage(messages.pickAssigneeSizeHint)}
+                value={config.size}
+                {...sizeInput}
+                onChange={(value) => onChangeConfig({ ...config, size: value })}
+                placeholder="1200"
+              />
+            ) : null}
+            {usesDueWithin || config.dueAt.trim() || dueAtInput.port?.source ? (
+              <TextField
+                id="vw-pick-assignee-due-at"
+                label={intl.formatMessage(messages.pickAssigneeDueAt)}
+                description={intl.formatMessage(messages.pickAssigneeDueAtHint)}
+                value={config.dueAt}
+                {...dueAtInput}
+                onChange={(value) => onChangeConfig({ ...config, dueAt: value })}
+                placeholder="2026-05-01T17:00:00Z"
+              />
+            ) : null}
             <TextField
-              id="vw-pick-assignee-size"
-              label={intl.formatMessage(messages.pickAssigneeSize)}
-              description={intl.formatMessage(messages.pickAssigneeSizeHint)}
-              value={config.size}
-              {...sizeInput}
-              onChange={(value) => onChangeConfig({ ...config, size: value })}
-              placeholder="1200"
+              id="vw-pick-assignee-exclude"
+              label={intl.formatMessage(messages.pickAssigneeExclude)}
+              description={intl.formatMessage(messages.pickAssigneeExcludeHint)}
+              value={config.excludeAssigneeIds ?? ""}
+              {...excludeInput}
+              onChange={(value) => onChangeConfig({ ...config, excludeAssigneeIds: value })}
+              placeholder="{{ nodes.pick_assignee.assigneeId }}"
             />
-          ) : null}
-          {usesDueWithin || config.dueAt.trim() || dueAtInput.port?.source ? (
-            <TextField
-              id="vw-pick-assignee-due-at"
-              label={intl.formatMessage(messages.pickAssigneeDueAt)}
-              description={intl.formatMessage(messages.pickAssigneeDueAtHint)}
-              value={config.dueAt}
-              {...dueAtInput}
-              onChange={(value) => onChangeConfig({ ...config, dueAt: value })}
-              placeholder="2026-05-01T17:00:00Z"
-            />
-          ) : null}
-          <TextField
-            id="vw-pick-assignee-exclude"
-            label={intl.formatMessage(messages.pickAssigneeExclude)}
-            description={intl.formatMessage(messages.pickAssigneeExcludeHint)}
-            value={config.excludeAssigneeIds ?? ""}
-            {...excludeInput}
-            onChange={(value) => onChangeConfig({ ...config, excludeAssigneeIds: value })}
-            placeholder="{{ nodes.pick_assignee.assigneeId }}"
-          />
-        </CollapsibleContent>
-      </Collapsible>
+          </CollapsibleContent>
+        </Collapsible>
+      </Box>
     </>
   );
 }
@@ -5208,7 +5211,7 @@ function AssignmentRuleRow({
       <Row spacing="1u" alignY="start" width="auto">
         <button
           type="button"
-          className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="-m-1 flex min-w-0 flex-1 flex-col gap-1.5 rounded-md p-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           aria-expanded={open}
           aria-label={intl.formatMessage(messages.pickAssigneeEditRule, { number })}
           onClick={() => onOpenChange(!open)}
@@ -5904,6 +5907,7 @@ function MemberPickerField({
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
+            aria-label={placeholder ?? intl.formatMessage(messages.pickAssigneeSearchPeople)}
             placeholder={
               selected.length === 0
                 ? (placeholder ?? intl.formatMessage(messages.pickAssigneeSearchPeople))

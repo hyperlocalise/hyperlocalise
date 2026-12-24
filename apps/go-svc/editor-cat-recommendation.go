@@ -1,21 +1,33 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/autumn"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
+	"github.com/hyperlocalise/hyperlocalise/internal/webworkflow"
 )
+
+// editorCatRecommendationTimeout leaves room for Lara Think, which the web app gives 80 seconds
+// (REASONING_TIMEOUT_MS in lara-client.ts).
+const editorCatRecommendationTimeout = 100 * time.Second
 
 // Native AI translation recommendation for one CAT string, the go-svc twin of
 // the web route POST .../files/detail/cat/recommendation. It grounds the same
 // cat-suggest prompt in the project's own concordance (glossary + memory) and
 // bills the call as content_editor_ai_suggestion, the source Reports already
 // attributes to translation.
+//
+// A workspace that translates with Lara gets Lara's suggestion from the web app instead, which
+// also checks its credit and bills it.
 //
 // v1 scope: workspace knowledge memory is not assembled here (the prompt
 // treats absent knowledge as "follow it when present"). Provider projects stay
@@ -52,7 +64,8 @@ type editorCatRecommendationBody struct {
 
 type editorCatRecommendationResult struct {
 	AISuggestion string `json:"aiSuggestion"`
-	AIReasoning  string `json:"aiReasoning"`
+	// Empty from Lara, which gives no reason. Installed Iris copies expect the field.
+	AIReasoning string `json:"aiReasoning"`
 }
 
 // editorCatRecommendationDisplayLocale falls back to English like the web
@@ -212,6 +225,64 @@ func editorCatRecommendationUser(body editorCatRecommendationBody, displayLocale
 	return strings.Join(parts, "\n\n")
 }
 
+// translatesWithLara reports whether the workspace chose Lara, or Lara Think, for translation.
+func (api *editorCatAPI) translatesWithLara(ctx context.Context, organizationID string) (bool, error) {
+	var onLara bool
+	err := api.Pool.QueryRow(ctx, `select exists (
+        select 1 from organization_model_preferences
+         where organization_id = $1
+           and preferences -> 'translation' ->> 'source' = 'managed'
+           and preferences -> 'translation' ->> 'provider' = 'lara')`, organizationID).Scan(&onLara)
+	return onLara, err
+}
+
+// recommendWithWebApp asks the web app for the suggestion its own editor would show. The caller
+// has checked that the actor may edit the project's translations.
+func recommendWithWebApp(ctx context.Context, actor editorCatActor, project editorCatProject, body editorCatRecommendationBody) (any, int, error) {
+	payload := map[string]any{
+		"organizationId": actor.OrganizationID,
+		"userId":         actor.UserID,
+		"projectId":      project.ID,
+		"sourcePath":     body.SourcePath,
+		"targetLocale":   body.TargetLocale,
+		"sourceLocale":   body.SourceLocale,
+		"displayLocale":  editorCatRecommendationDisplayLocale(body.DisplayLocale),
+		"key":            body.Key,
+		"sourceText":     body.SourceText,
+		"context":        body.Context,
+		"agentContext":   body.AgentContext,
+	}
+	if body.TargetText != nil {
+		payload["targetText"] = *body.TargetText
+	}
+	if body.MaxLength != nil {
+		payload["maxLength"] = *body.MaxLength
+	}
+	result, _, err := webworkflow.Call(ctx, projectWorkflowPath, "editor_suggestion", payload)
+	var failure *webworkflow.Error
+	if errors.As(err, &failure) {
+		if strings.HasPrefix(failure.Code, "ai_") {
+			return nil, 0, editorCatFailure(failure.Status, failure.Code, failure.Message)
+		}
+		slog.WarnContext(ctx, "editor_cat_web_recommendation_failed",
+			"organization_id", actor.OrganizationID, "project_id", project.ID,
+			"status", failure.Status, "code", failure.Code)
+	} else if err != nil {
+		return nil, 0, err
+	}
+	recommendation, _ := result.(map[string]any)
+	suggestion, _ := recommendation["aiSuggestion"].(string)
+	if suggestion == "" {
+		return nil, 0, editorCatFailure(http.StatusServiceUnavailable, "ai_recommendation_failed",
+			"Couldn't get a suggestion. Try again in a few minutes.")
+	}
+	reasoning, _ := recommendation["aiReasoning"].(string)
+	return map[string]any{"recommendation": editorCatRecommendationResult{
+		AISuggestion: suggestion,
+		AIReasoning:  reasoning,
+	}}, http.StatusOK, nil
+}
+
 func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -238,6 +309,22 @@ func (api *editorCatAPI) recommendTranslation(r *http.Request, actor editorCatAc
 	if !actor.CanEdit() {
 		return nil, 0, editorCatFailure(403, "forbidden", "Insufficient permissions")
 	}
+	onLara, err := api.translatesWithLara(r.Context(), actor.OrganizationID)
+	if err != nil {
+		return nil, 0, err
+	}
+	if onLara {
+		return recommendWithWebApp(r.Context(), actor, project, editorCatRecommendationBody{
+			SourcePath: sourcePath, TargetLocale: targetLocale, SourceLocale: sourceLocale, Key: key,
+			SourceText: body.SourceText, DisplayLocale: body.DisplayLocale, TargetText: body.TargetText,
+			Context: body.Context, AgentContext: body.AgentContext, MaxLength: body.MaxLength,
+		})
+	}
+	// Only Lara Think needs the route's longer limit.
+	ctx, cancel := context.WithTimeout(r.Context(), editorCatRequestTimeout)
+	defer cancel()
+	r = r.WithContext(ctx)
+
 	if api.ai == nil || api.ai.text == nil {
 		return nil, 0, editorCatFailure(503, "provider_unavailable", "Translation is not configured (set AI_GATEWAY_API_KEY or OPENAI_API_KEY)")
 	}

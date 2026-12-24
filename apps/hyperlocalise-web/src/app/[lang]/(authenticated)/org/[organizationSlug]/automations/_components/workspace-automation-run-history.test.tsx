@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { WorkspaceAutomationRunRecord } from "@/lib/agents/workspace-automation-types";
 
-vi.mock("@/components/markdown-editor/markdown-editor", () => ({
+vi.mock("@/packages/editing-markdown/markdown-content", () => ({
   MarkdownContent: ({ value, ariaLabel }: { value: string; ariaLabel?: string }) => (
     <div role="article" aria-label={ariaLabel}>
       {value}

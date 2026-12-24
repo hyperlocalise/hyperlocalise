@@ -16,7 +16,7 @@ import { DictionariesPageStore } from "./dictionaries-page-store";
 
 describe("DictionariesPageStore", () => {
   it("tracks search and create-dialog chrome", () => {
-    const store = new DictionariesPageStore("acme");
+    const store = new DictionariesPageStore();
 
     store.setSearchQuery("brand");
     expect(store.searchQuery).toBe("brand");
@@ -34,7 +34,7 @@ describe("DictionariesPageStore", () => {
   });
 
   it("resets the create dialog after a successful submit", () => {
-    const store = new DictionariesPageStore("acme");
+    const store = new DictionariesPageStore();
     store.setCreateDialogOpen(true);
     store.setCreateForm({ name: "Product terms", description: "" });
     store.setCreateErrors({ submit: "Insufficient permissions" });
@@ -43,28 +43,5 @@ describe("DictionariesPageStore", () => {
     expect(store.createDialogOpen).toBe(false);
     expect(store.createForm).toEqual({ name: "", description: "" });
     expect(store.createErrors).toEqual({});
-  });
-
-  it("tracks the dictionary delete confirmation dialog", () => {
-    const store = new DictionariesPageStore("acme");
-
-    store.setDeleteDictionaryDialogOpen(true);
-    expect(store.deleteDictionaryDialogOpen).toBe(true);
-
-    store.setDeleteDictionaryDialogOpen(false);
-    expect(store.deleteDictionaryDialogOpen).toBe(false);
-  });
-
-  it("tracks dictionary detail locale and word drafts", () => {
-    const store = new DictionariesPageStore("acme");
-
-    store.setDetailLocale("vi-VN");
-    store.setDetailWord("Hyperlocalise");
-    expect(store.detailLocale).toBe("vi-VN");
-    expect(store.detailWord).toBe("Hyperlocalise");
-
-    store.clearDetailWord();
-    expect(store.detailWord).toBe("");
-    expect(store.detailLocale).toBe("vi-VN");
   });
 });

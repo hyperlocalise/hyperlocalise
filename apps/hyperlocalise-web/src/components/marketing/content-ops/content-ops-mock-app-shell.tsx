@@ -46,6 +46,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Separator } from "@/components/ui/separator";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -97,19 +98,25 @@ function MockNavButton({ item, active }: { item: MockNavItem; active: boolean })
   const label = intl.formatMessage(contentOpsMockStageMessages[item.labelKey]);
 
   return (
-    <div
-      className={cn(
-        "flex size-8 items-center justify-center overflow-hidden rounded-lg p-2 text-sm transition-colors",
-        active
-          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-          : "text-sidebar-foreground/75",
-      )}
-      aria-current={active ? "page" : undefined}
-      title={label}
-    >
-      {createElement(item.icon, { className: "size-4 shrink-0" })}
-      <VisuallyHidden>{label}</VisuallyHidden>
-    </div>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <div
+            className={cn(
+              "flex size-8 items-center justify-center overflow-hidden rounded-lg p-2 text-sm transition-colors",
+              active
+                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                : "text-sidebar-foreground/75",
+            )}
+            aria-current={active ? "page" : undefined}
+          />
+        }
+      >
+        {createElement(item.icon, { className: "size-4 shrink-0" })}
+        <VisuallyHidden>{label}</VisuallyHidden>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -507,7 +514,9 @@ export function ContentOpsMockAppShell({
               <span className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground sm:hidden">
                 <ListIcon className="size-4" />
               </span>
-              <Separator orientation="vertical" className="hidden h-4 sm:block" />
+              <Box hideBelow="small">
+                <Separator orientation="vertical" length="short" />
+              </Box>
               <Text lineClamp={1} size="small" tone="subtle">
                 {breadcrumb}
               </Text>

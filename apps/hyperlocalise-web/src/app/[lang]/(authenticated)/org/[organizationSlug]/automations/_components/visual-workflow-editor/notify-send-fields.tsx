@@ -176,7 +176,7 @@ export function NotifySendFields({
             id={`${idPrefix}-send-minutes`}
             type="number"
             inputMode="numeric"
-            className="w-24"
+            width="3xs"
             min={NOTIFY_GATHER_MIN_MINUTES}
             max={NOTIFY_GATHER_MAX_MINUTES}
             step={1}
@@ -212,7 +212,7 @@ export function NotifySendFields({
               }
             }}
           >
-            <SelectTrigger id={`${idPrefix}-send-hour`} className="w-40">
+            <SelectTrigger id={`${idPrefix}-send-hour`} width="xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

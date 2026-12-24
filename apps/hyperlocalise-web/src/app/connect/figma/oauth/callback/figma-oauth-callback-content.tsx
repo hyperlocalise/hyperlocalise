@@ -12,11 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OauthConsentCard } from "@/components/oauth-consent/oauth-consent-card";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -39,20 +41,13 @@ function StatusBadge({ state }: { state: FigmaOauthCallbackState }) {
   }
   const ok = state.kind === "connected";
   return (
-    <span
-      aria-hidden
-      className={
-        ok
-          ? "flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground"
-          : "flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
-      }
-    >
+    <IconTile tone={ok ? "primary" : "subtle"} appearance="solid" size="xs" shape="circle">
       {ok ? (
         <CheckIcon weight="bold" className="size-3.5" />
       ) : (
         <XIcon weight="bold" className="size-3.5" />
       )}
-    </span>
+    </IconTile>
   );
 }
 
@@ -86,14 +81,14 @@ export function FigmaOauthCallbackContent({ state }: { state: FigmaOauthCallback
         </p>
       ) : null}
       {state.kind !== "pending" ? (
-        <div className="mt-5 flex justify-center">
+        <Box display="flex" alignX="center" paddingTop="2.5u">
           <Button
             variant={state.kind === "connected" ? "default" : "outline"}
             onClick={() => window.close()}
           >
             <FormattedMessage {...messages.closeTab} />
           </Button>
-        </div>
+        </Box>
       ) : null}
     </OauthConsentCard>
   );

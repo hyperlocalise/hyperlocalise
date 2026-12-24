@@ -60,7 +60,7 @@ export function InviteRow({
           aria-hidden
           className={cn("size-6 shrink-0 rounded-full", identityTintClass(invite.email))}
         />
-        <Text tagName="span" size="small" lineClamp={1} minWidth="0" className="grow">
+        <Text tagName="span" size="small" lineClamp={1} minWidth="0">
           {invite.email}
         </Text>
         <Text tagName="span" size="small" tone="subtle" flexSize="fixed">
@@ -118,7 +118,7 @@ export const TeamStep = observer(function TeamStep() {
           }}
         >
           <Field>
-            <FieldContent className="gap-2">
+            <FieldContent>
               <FieldLabel htmlFor={emailId}>
                 <FormattedMessage {...messages.inviteEmailLabel} />
               </FieldLabel>
@@ -127,7 +127,6 @@ export const TeamStep = observer(function TeamStep() {
                   id={emailId}
                   type="email"
                   autoComplete="off"
-                  className="grow"
                   value={store.inviteEmail}
                   placeholder={intl.formatMessage(messages.inviteEmailPlaceholder)}
                   onChange={(event) => store.setInviteEmail(event.target.value)}
@@ -135,7 +134,7 @@ export const TeamStep = observer(function TeamStep() {
                   disabled={busy}
                   autoFocus
                 />
-                <Field className="w-40 shrink-0">
+                <Field width="xs">
                   <Select
                     value={store.inviteRole}
                     onValueChange={(value) =>

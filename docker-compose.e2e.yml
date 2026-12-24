@@ -1,13 +1,13 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, harmonia, the WorkOS
-# emulator, AI, Autumn, Vercel Blob, Crowdin, GitLab, HubSpot, Linear, Resend, Slack and turbopuffer
-# mocks, a webhook receiver, a gateway for services with a fixed HTTPS address, Postgres behind
-# PgBouncer, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
+# emulator, AI, Autumn, Vercel Blob, Crowdin, GitHub, GitLab, HubSpot, Lara, Linear, Resend, Slack and
+# turbopuffer mocks, a webhook receiver, a gateway for services with a fixed HTTPS address, Postgres
+# behind PgBouncer, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock gitlab-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock gitlab-mock hubspot-mock lara-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -70,6 +70,21 @@ x-slack-env: &slack-env
   SLACK_CONNECT_BOT_TOKEN: xoxb-e2e-slack-connect
   SLACK_CONNECT_HOST_USER_IDS: U0SUPPORT
 
+# Our Lara account, for web and lara-mock, which must agree on it. It is not real, and it wins over a real
+# key in .env.e2e.
+x-lara-env: &lara-env
+  LARA_ACCESS_KEY_ID: e2e-lara-key
+  LARA_ACCESS_KEY_SECRET: e2e-lara-secret
+
+# The GitHub App, for web and github-mock, which must agree on it. None of it is real, and it wins over
+# real keys in .env.e2e. The private key was made for this file and opens nothing: it is a PEM file in
+# base64.
+x-github-env: &github-env
+  GITHUB_APP_ID: "990001"
+  GITHUB_APP_SLUG: hyperlocalise-e2e
+  GITHUB_APP_WEBHOOK_SECRET: e2e-github-webhook-secret
+  GITHUB_APP_PRIVATE_KEY: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVBaHNzY1lnSTF2VWROVHh4dFhJd3pKZlF6TzJNNUxhcEttUEpjSHZZcTBFSjVHa3QyCkhlREpYV09JYnBaMW9uaGtzbUw1NGM3c0puc05VQXMyT1k1ZXlSRGdvOE56eU9IWnhZWk9kL2x1anVvMEpJdDQKdFgrZ3pBVFJFK014RWxlSmUzZ1pNSjREZnlvQTEvS3VxZGxtVG5Lc3BsUzA1REZYMmkyVmZodGRVekZnZUdNWgo1RmZUNSt0UFdKVVV3MEIxdkVhSStVR0JRN1J3cHlKcFBVMDhwazg1N2NqK1NFbmo0RHgwYnVDa3J5VU0ydGJxCk5JQ2xaU2d0bk1nUE1RTUdibWU4MmhaNjhqQXpxc09BVEVMZjc3aDJKRHVkck5XSm1FbFpiL21qSHNRYkZRcysKNWFwRXlZV05MQktjeWFHemxLRGJJanlPRS83Vk0xVTIzZ1dTZ3dJREFRQUJBb0lCQUF3SFByNk1ONGx2Q3RPbApiWTlJMlIwMXVhQ2xRUkRDVmFzQ1UvenVnOWZ3alFHVmZFdlYyclZ1SFZwbytNUldNTXI3S250RnpaTHdzdXpTCm8wNU5pWHFYWU1ScElnRlFkSW5Wbm9qMTBwZ0hiZGdsemdPSkNSR3lDNG84bEhOd1hMUW9GendwTS95dG5kNE4KdzA4a2FxYUdwL1VMeXp5VnVEeWZ2UjYvN3NmVS9mL3NDaUlTWEtWTjBRMXlzalBuZjNKcVAya0xyWXdSRzM3ZAp3cjJ6QXhRbTRibGxxZURKekJYVHVrd09LZ0N1UThkeDhKV21SNWREZVoydm4yTHlqWHlBUlpCM2lYenZVTDRLCjNyRWgvWUdZM1dyRnRBZzEyZ0Mrdnp5enNBU1dZcDh6VzNkS0orUXlJS0tZeFdDdmNaMHh3cnJKbVNRUERmYlkKTVdrYVg4RUNnWUVBdlQzVitaOENJaUZRamZPRGRTREhUSThydlFVc0prMm1mMXpHUHQ2ZFRpTkhRb3RtTi9JRApjVUZ6WFZURy9SM3ZCNXNaOHl0L1oyQjB5Um90Z3FVM3U4UGNscStqNk5oNnhhMlgwMWRMYW5HbTREbTZjaldmCkdzTkJlWFNlS3EwV0YyVXBWNVRsc1AybFN5TVNUWVVCbnBnTFVLY3RpYkYzdlNpd0NZTDI2R0VDZ1lFQXRsZ2gKMHc2ZkpHOVhwczIxZFpGVHNUcmw3TmRkSERlN0ZxWURDbi9wODI4Q3M0eG1teWZxUVpNYklwU05KVStYTWs0bQo4eDBNOUZjVzducXdDZmdWMUMwTGZmWkJiRTE4RUlxdTR4cjhPb2Q3UFFBV3RmckpDbTZSQUt1V0twZkRXN2VzCjFtOGpMcy9BNmcrcDBtREE3enZ4cDJIMk0wZ3hnWFJENzFMUjFXTUNnWUVBbzNoYThqcHMrVmFWNDBsTGNVNVQKV3NzQ0dWSHloVlBtVTNhc3VYcExvRWZSTXFhQU1pdVkxYWlZSXpNc2dWSHVQVCs1OXRqSVFXQ05BWHJmZlUrRApDV3R6amFkRGk4d1VvZFlHcE1Wdm5BOTQrNUJpZ20zWGRxTGNXREpvdnF5dHZKL2lTb21Rc0ljcTFmRUJ5bnp1Cm5UVHg4VVc0akkwRXhoM3prd1BTallFQ2dZQjdJQ1d1MjFld2haSjlLcmhWNjh6RWhzM00wRnVwK3lQVWxrTEYKYXp3eFNZdGNhL2k0MmduL1AzTDZOYTdkTzlJUGdPQWlGMEt4RnNHQVJNM3IzVjM0Q0hhVEZwNTBvQm1mSGRZYgp1aFFJL1lURTJ2TjY3QjJtY3FScy9IQUkwTE4wa2lFZUpxdHVKNURQTzhaakxUdjZEdE1OUUVPN3V3cmFyQVJYCmJPZ05td0tCZ0RlK28vQ0h4d1VpWkl3SHpyL1VTYUFnR1JwTnN0OE9NQWFGNTJqMCtUOXZmMUQ1QS9wWE9WbEMKODZpUnpqeERscThDZXN4UW5yeTIydW9jTTNjRWZjK3BhNVNkR1RNcDFkaTMrcldPaU8vMFBTZWd2ajFsUFNENQpXaW91dGQ0dGdKWEVabFg5TitxYXVDYTJSd2RoQlUwOC9UL090Wk0zYnFSYUh3V3RQMHF5Ci0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+
 # How the Go services trust mock-gateway. Go still reads the system bundle file, then every file in
 # this folder. git, which go-svc runs, trusts only the gateway.
 x-gateway-ca-env: &gateway-ca-env
@@ -111,9 +126,13 @@ x-app: &app
       condition: service_healthy
     crowdin-mock:
       condition: service_healthy
+    github-mock:
+      condition: service_healthy
     gitlab-mock:
       condition: service_healthy
     hubspot-mock:
+      condition: service_healthy
+    lara-mock:
       condition: service_healthy
     linear-mock:
       condition: service_healthy
@@ -334,6 +353,23 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Lara Translate, behind mock-gateway at https://api.laratranslate.com, for web and the
+  # `hl` in its sandboxes. docker/lara-mock-e2e/server.mjs says how it answers. Tests read the texts it
+  # received, and how they were sent, on the published control port.
+  lara-mock:
+    build:
+      context: .
+      dockerfile: docker/lara-mock-e2e/Dockerfile
+    init: true
+    environment: *lara-env
+    ports:
+      - "127.0.0.1:4160:4160"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4160/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for Linear, behind mock-gateway at https://api.linear.app. docker/linear-mock-e2e/server.mjs
   # keeps each connection's teams and issues in memory, by its token. Tests load the teams, make
   # Linear fail, and read the issues it received on the published control port.
@@ -361,6 +397,27 @@ services:
       - "127.0.0.1:4080:4080"
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4080/emails"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Stands in for GitHub, behind mock-gateway at https://api.github.com and https://github.com: Vercel's
+  # emulator for the API, and Git repositories to clone and push to. docker/github-mock-e2e/server.mjs
+  # says what it adds. It sends signed webhooks to web.
+  github-mock:
+    build:
+      context: .
+      dockerfile: docker/github-mock-e2e/Dockerfile
+    init: true
+    environment:
+      <<: *github-env
+      GITHUB_WEBHOOK_URL: http://web:3000/api/webhooks/github
+      # The browser goes there.
+      GITHUB_SETUP_URL: http://localhost:3000/auth/github/callback
+    ports:
+      - "127.0.0.1:4140:4140"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4140/health"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -445,7 +502,10 @@ services:
           - api.hubapi.com
           - e2e.turbopuffer.com
           - api.linear.app
+          - api.laratranslate.com
           - slack.com
+          - api.github.com
+          - github.com
           - storage.customer-bucket.test
           - hooks.webhook-receiver.test
           - api.contentful.com
@@ -638,7 +698,7 @@ services:
       dockerfile: Dockerfile.e2e
     env_file: *e2e-env-file
     environment:
-      <<: [*stack-env, *slack-env]
+      <<: [*stack-env, *slack-env, *github-env, *lara-env]
       NODE_ENV: production
       PORT: "3000"
       DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=web
@@ -653,6 +713,7 @@ services:
       RESEND_API_KEY: e2e-mock
       RESEND_BASE_URL: http://resend-mock:4080
       SLACK_OAUTH_STATE_SECRET: e2e-slack-oauth-state-secret
+      GITHUB_OAUTH_STATE_SECRET: e2e-github-oauth-state-secret
       # Where the Slack bot keeps its installations. Without it they are in memory, once for the bot
       # and once for the code that posts to channels, which then finds none.
       CHAT_STATE_DATABASE_URL: *database-url
@@ -663,7 +724,9 @@ services:
       # Trusts mock-gateway and ai-mock, on top of Node's own CAs. The command below writes the file.
       NODE_EXTRA_CA_CERTS: /tmp/mock-cas.pem
       # The same for `hl`, which src/e2e/sandbox runs here.
-      SSL_CERT_DIR: /ai-mock-ca
+      SSL_CERT_DIR: /ai-mock-ca:/mock-gateway-ca
+      # The same for `git`, which src/e2e/sandbox runs here too. It trusts only the gateway.
+      GIT_SSL_CAINFO: /mock-gateway-ca/ca.pem
     volumes:
       - mock-gateway-ca:/mock-gateway-ca:ro
       - ai-mock-ca:/ai-mock-ca:ro

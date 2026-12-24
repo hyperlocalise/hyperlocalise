@@ -18,7 +18,6 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
-import { jobsKanbanBoardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-kanban-board.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { jobDetailAssigneeFieldMessages as assigneeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { jobDetailTaskViewMessages as taskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
@@ -54,7 +53,7 @@ import {
 } from "../helpers/crowdin-jobs-fixture";
 import { openPanel } from "../helpers/editor-actions";
 import { expectToast } from "../helpers/job-page-fixture";
-import { uiPattern, uiText } from "../helpers/ui-text";
+import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 180_000;
 /** A failed Crowdin read shows after the page's own retries, about seven seconds. */
@@ -93,7 +92,7 @@ function jobRow(page: Page, title: string, status: string) {
   return page
     .locator("div")
     .filter({ has: page.getByText(title, { exact: true }) })
-    .filter({ has: page.getByTitle(status, { exact: true }) })
+    .filter({ has: page.getByText(status, { exact: true }) })
     .last();
 }
 
@@ -185,11 +184,12 @@ describe("TMS jobs", () => {
       await openTab(page, "tms");
       const running = jobRow(page, translate.title, uiText(jobsPageViewMessages.statusRunning));
       await shows(running);
-      expect(await running.getByTitle(workspace.members.ana.username).count()).toBe(1);
       expect(
-        await running.getByTitle(uiPattern(jobsKanbanBoardMessages.dueMeta)).count(),
-        "due date",
+        await running
+          .getByRole("img", { name: workspace.members.ana.username, exact: true })
+          .count(),
       ).toBe(1);
+      expect(await running.locator('[data-slot="due-chip"]').count(), "due date").toBe(1);
 
       const reviewing = jobRow(
         page,
@@ -197,11 +197,12 @@ describe("TMS jobs", () => {
         uiText(jobsPageViewMessages.statusWaitingForReview),
       );
       await shows(reviewing);
-      expect(await reviewing.getByTitle(workspace.members.ben.username).count()).toBe(1);
       expect(
-        await reviewing.getByTitle(uiPattern(jobsKanbanBoardMessages.dueMeta)).count(),
-        "no due date",
-      ).toBe(0);
+        await reviewing
+          .getByRole("img", { name: workspace.members.ben.username, exact: true })
+          .count(),
+      ).toBe(1);
+      expect(await reviewing.locator('[data-slot="due-chip"]').count(), "no due date").toBe(0);
       expect(await page.getByText(workspace.nativeJobTitle, { exact: true }).count()).toBe(0);
 
       await openTab(page, "native");

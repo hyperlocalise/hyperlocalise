@@ -82,6 +82,7 @@ function fadeGlobeColors(from: GlobeColors, to: GlobeColors): GlobeColors {
   };
 }
 
+/** A turning globe with a marker on some large cities. Artwork for the marketing site only. */
 export function Globe({ className }: { className?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { resolvedTheme } = useTheme();

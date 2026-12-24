@@ -35,7 +35,7 @@ import { cn } from "@/lib/primitives/cn";
 import type { VisualWorkflowTemplateId } from "@/lib/visual-workflows/templates/visual-workflow-templates";
 
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
 import {
@@ -78,7 +78,7 @@ export type AutomationWorkflowAccess = "available" | "upgrade" | "restricted" | 
 const BUILD_CARD_CLASS =
   "flex h-full flex-col gap-3 rounded-xl border border-border bg-card px-5 py-5 text-start";
 const BUILD_CARD_INTERACTIVE_CLASS =
-  "transition-colors outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring";
+  "transition-colors outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 function BuildCardBody({
   type,
@@ -103,7 +103,9 @@ function BuildCardBody({
         <AutomationIconTile tone="builtIn" className="size-9 rounded-lg">
           <TypeIcon className="size-5" />
         </AutomationIconTile>
-        <span className="font-sans text-base font-medium text-foreground">{title}</span>
+        <Title tagName="span" size="xsmall" weight="medium" tone="content">
+          {title}
+        </Title>
         {badge}
       </Row>
       <Text size="small" wrapStyle="pretty" tone="content">
@@ -249,15 +251,22 @@ export function AutomationsCreatePageView({
     : categoryTemplates.slice(0, COLLAPSED_TEMPLATE_COUNT);
 
   return (
-    <WorkspacePageShell data-testid="page-automations-create">
+    <PageShell data-testid="page-automations-create">
       <PageHeader title={intl.formatMessage(messages.pageTitle)} />
 
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
+      <Box
+        display="flex"
+        centered
+        width="full"
+        maxWidth="detail"
+        flexDirection="column"
+        spacing="5u"
+      >
         {assistant ? (
           <Rows tagName="section" aria-labelledby="describe-automation-title" spacing="2u">
             <Rows spacing="0.5u">
               <Title
-                tagName="h3"
+                tagName="h2"
                 id="describe-automation-title"
                 typographyRole="card-title"
                 weight="medium"
@@ -283,7 +292,7 @@ export function AutomationsCreatePageView({
 
         <Rows tagName="section" aria-labelledby="build-automation-title" spacing="2u">
           <Title
-            tagName="h3"
+            tagName="h2"
             id="build-automation-title"
             typographyRole="card-title"
             weight="medium"
@@ -326,7 +335,7 @@ export function AutomationsCreatePageView({
           <Rows tagName="section" aria-labelledby="automation-templates-title" spacing="2u">
             <Rows spacing="0.5u">
               <Title
-                tagName="h3"
+                tagName="h2"
                 id="automation-templates-title"
                 typographyRole="card-title"
                 weight="medium"
@@ -349,7 +358,7 @@ export function AutomationsCreatePageView({
                 setTemplateTab(value as TemplateTab);
                 setShowAllTemplates(false);
               }}
-              className="gap-5"
+              spacing="2.5u"
             >
               {tabCount > 1 ? (
                 <TabsList>
@@ -402,7 +411,7 @@ export function AutomationsCreatePageView({
             ) : null}
           </Rows>
         ) : null}
-      </div>
-    </WorkspacePageShell>
+      </Box>
+    </PageShell>
   );
 }

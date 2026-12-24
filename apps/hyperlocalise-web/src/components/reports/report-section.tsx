@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Alert } from "@/components/ui/alert";
 import { DownloadSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage } from "react-intl";
@@ -98,18 +99,17 @@ export function ReportLoadFailed({
   retry: () => unknown;
 }) {
   return (
-    <div
-      role="alert"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2 text-sm"
-    >
-      <WarningCircleIcon aria-hidden className="size-3.5 shrink-0 text-destructive" />
-      <Text minWidth="0" flexSize="grow" tone="content" size="inherit">
-        <FormattedMessage {...failureMessage(error, kept)} />
-      </Text>
-      <Button size="sm" variant="ghost" onClick={() => void retry()}>
-        <FormattedMessage {...messages.retry} />
-      </Button>
-    </div>
+    <Alert announce="urgent" intent="destructive" size="compact">
+      <WarningCircleIcon aria-hidden />
+      <Row spacing="1u" alignY="start">
+        <Text minWidth="0" flexSize="grow" tone="content" size="inherit">
+          <FormattedMessage {...failureMessage(error, kept)} />
+        </Text>
+        <Button size="xs" variant="ghost" onClick={() => void retry()}>
+          <FormattedMessage {...messages.retry} />
+        </Button>
+      </Row>
+    </Alert>
   );
 }
 
@@ -201,9 +201,9 @@ export function ReportPager({
       textTone="subtle"
       width="auto"
     >
-      <span>
+      <Text tagName="span" size="inherit">
         <FormattedMessage {...messages.showingRows} values={{ from: first, to: last, total }} />
-      </span>
+      </Text>
       <Row spacing="1u" width="auto">
         <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <FormattedMessage {...messages.previousPage} />

@@ -64,6 +64,7 @@ export function NativeJobDueDateField({
 
   return (
     <JobDueDateInput
+      appearance="pill"
       dueAt={dueAt}
       disabled={disabled || saveDueAt.isPending}
       onSave={(nextDueAt) => saveDueAt.mutate(nextDueAt)}

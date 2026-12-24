@@ -314,7 +314,22 @@ type SavedSegment = {
   revisionId?: string;
 };
 
-/** One record per saved occurrence, language and step; the latest event wins. */
+/** Names a person's (or an agent's) work on one string, language and step. */
+const segmentKey = (segment: SavedSegment) =>
+  [
+    segment.projectId,
+    segment.translationKeyId,
+    segment.targetLocale,
+    segment.step,
+    segment.actorUserId ?? "",
+    segment.automated,
+  ].join(":");
+
+/**
+ * One record per saved occurrence, language, step and person; the person's latest event wins. Two
+ * people who saved the same string in one run each keep their record, as they do in two runs: each
+ * may have done it on a task of their own.
+ */
 function savedSegments(events: SaveEvent[]): SavedSegment[] {
   const latest = new Map<string, SavedSegment>();
   for (const event of events) {
@@ -348,7 +363,7 @@ function savedSegments(events: SaveEvent[]): SavedSegment[] {
         ? { revisionId: event.payload.revisionId }
         : {}),
     } as const;
-    latest.set(`${projectId}:${event.targetId}:${targetLocale}:${step}`, segment);
+    latest.set(segmentKey(segment), segment);
   }
   return [...latest.values()];
 }
@@ -498,8 +513,6 @@ async function recordScoredSaves(
   );
   // What each person was given and whether they kept it, from the editor's own history at the
   // time of their save: the translation now may have been overwritten since.
-  const segmentKey = (segment: SavedSegment) =>
-    `${segment.projectId}:${segment.translationKeyId}:${segment.targetLocale}:${segment.step}`;
   // The saves that will be recorded: a person's, of a string in its project with text saved.
   const personSaves = segments.flatMap((segment) => {
     const key = keyById.get(segment.translationKeyId);
@@ -558,6 +571,7 @@ async function recordScoredSaves(
         step: segment.step,
         savedAt: segment.occurredAt,
         byPerson: !segment.automated,
+        actorUserId: segment.actorUserId,
       },
       tasksFor,
     );

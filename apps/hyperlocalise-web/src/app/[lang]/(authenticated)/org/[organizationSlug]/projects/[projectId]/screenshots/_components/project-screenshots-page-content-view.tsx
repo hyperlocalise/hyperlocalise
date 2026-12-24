@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
 import { FileDropArea } from "@/components/ui/file-drop-area";
-import { useState, type ReactNode } from "react";
+import { type ComponentProps, useState, type ReactNode } from "react";
 import {
   CheckCircleIcon,
   DotsThreeIcon,
@@ -96,6 +97,7 @@ import {
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ProjectPageShell } from "../../_components/project-page-shell";
 import {
@@ -107,16 +109,14 @@ import { projectScreenshotsPageContentMessages as messages } from "./project-scr
 
 const ACCEPTED_IMAGE_TYPES = "image/png,image/jpeg,image/webp";
 const SKELETON_CARDS = 6;
-const SCREENSHOT_GRID = "grid gap-x-4 gap-y-5 sm:grid-cols-2 xl:grid-cols-3";
 // Shared by the cards and their placeholders, so the grid keeps its height when it loads.
 // Every row has a fixed height and never wraps.
 const CARD_CLASS = "relative flex flex-col overflow-hidden rounded-xl border bg-card";
-const CARD_PREVIEW_CLASS = "relative aspect-[16/10] bg-muted";
-const CARD_DETAILS_CLASS = "flex flex-col gap-1.5 p-3";
-const CARD_NAME_ROW_CLASS = "flex h-8 min-w-0 items-center justify-between gap-2";
-const CARD_STRINGS_ROW_CLASS = "flex h-6 min-w-0 items-center gap-2";
-const CARD_ORIGIN_ROW_CLASS =
-  "flex h-5 min-w-0 items-center gap-x-1.5 text-xs text-muted-foreground";
+const CARD_ROW_CLASSES = {
+  name: "h-8 justify-between gap-2",
+  strings: "h-6 gap-2",
+  origin: "h-5 gap-x-1.5 text-xs text-muted-foreground",
+} as const;
 
 export type ProjectScreenshotsQueryState = {
   search: string;
@@ -434,9 +434,9 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               ) : null}
               {selectedIds.size > 0 ? (
                 <>
-                  <span className="font-medium text-primary">
+                  <Text tagName="span" size="inherit" weight="medium" tone="info">
                     <FormattedMessage {...messages.selected} values={{ count: selectedIds.size }} />
-                  </span>
+                  </Text>
                   <Button
                     size="sm"
                     variant="ghost"
@@ -514,11 +514,16 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           {isError ? (
             <LoadError title={<FormattedMessage {...messages.loadFailed} />} onRetry={onRetry} />
           ) : isLoading ? (
-            <div className={SCREENSHOT_GRID} aria-busy="true">
+            <Grid
+              columns={{ base: 1, small: 2, extraLarge: 3 }}
+              spacingX="2u"
+              spacingY="2.5u"
+              aria-busy="true"
+            >
               {Array.from({ length: SKELETON_CARDS }, (_, index) => (
                 <ScreenshotCardSkeleton key={index} />
               ))}
-            </div>
+            </Grid>
           ) : screenshots.length === 0 ? (
             <Empty frame="dashed">
               <EmptyHeader>
@@ -544,7 +549,13 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               </EmptyContent>
             </Empty>
           ) : (
-            <ul className={SCREENSHOT_GRID}>
+            <Grid
+              tagName="ul"
+              role="list"
+              columns={{ base: 1, small: 2, extraLarge: 3 }}
+              spacingX="2u"
+              spacingY="2.5u"
+            >
               {screenshots.map((screenshot) => (
                 <ScreenshotCard
                   key={screenshot.id}
@@ -562,7 +573,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                   onDelete={() => setDeleteTarget([screenshot])}
                 />
               ))}
-            </ul>
+            </Grid>
           )}
 
           {total > pageSize ? (
@@ -748,36 +759,47 @@ function ViewOnlyButton() {
 
 function SelectionRowSkeleton() {
   return (
-    <div
-      data-slot="screenshots-selection-skeleton"
+    <Box
+      data-testid="screenshots-selection-skeleton"
       aria-hidden="true"
-      className="flex min-h-8 items-center gap-2"
+      display="flex"
+      minHeight="control"
+      alignY="center"
+      spacing="1u"
     >
       <Skeleton shape="tile" size={4} />
       <Skeleton shape="tile" height={3.5} width={28} />
       <Skeleton shape="tile" height={3.5} width={24} align="end" />
-    </div>
+    </Box>
   );
+}
+
+function CardPreview({ children }: { children: ReactNode }) {
+  return <div className="relative aspect-[16/10] bg-muted">{children}</div>;
+}
+
+function CardRow({ kind, children }: { kind: keyof typeof CARD_ROW_CLASSES; children: ReactNode }) {
+  return <div className={cn("flex min-w-0 items-center", CARD_ROW_CLASSES[kind])}>{children}</div>;
 }
 
 function ScreenshotCardSkeleton() {
   return (
     <div data-slot="screenshot-card-skeleton" aria-hidden="true" className={CARD_CLASS}>
-      <div className={CARD_PREVIEW_CLASS}>
+      <CardPreview>
         <Skeleton shape="square" width="full" height="full" />
-      </div>
-      <div className={CARD_DETAILS_CLASS}>
-        <div className={CARD_NAME_ROW_CLASS}>
+      </CardPreview>
+      <Box display="flex" flexDirection="column" spacing="0.75u" padding="1.5u">
+        <CardRow kind="name">
           <Skeleton shape="tile" height={4} width="2/5" />
           <Skeleton shape="tile" size={5} />
-        </div>
-        <div className={CARD_STRINGS_ROW_CLASS}>
+        </CardRow>
+        <CardRow kind="strings">
           <Skeleton shape="tile" height={3.5} width="1/4" />
-        </div>
-        <div className={CARD_ORIGIN_ROW_CLASS}>
+        </CardRow>
+        <CardRow kind="origin">
           <Skeleton shape="tile" height={3} width="3/5" />
-        </div>
-      </div>
+        </CardRow>
+      </Box>
     </div>
   );
 }
@@ -854,14 +876,14 @@ function UploadDialog({
             </Rows>
           </label>
           {matchAfterUpload ? (
-            <div className="ms-6 flex flex-wrap items-center gap-2">
+            <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingStart="3u">
               <Text tagName="span" minWidth="0" breakBehavior="all" tone="subtle" size="inherit">
                 <MatchScopeSummary scope={matchAfterUploadScope} />
               </Text>
               <Button size="xs" variant="outline" onClick={onEditScope}>
                 <FormattedMessage {...messages.changeScope} />
               </Button>
-            </div>
+            </Box>
           ) : null}
         </Box>
       </DialogContent>
@@ -896,9 +918,9 @@ function UploadQueue({
         paddingY="1.5u"
       >
         <Row spacing="1u" alignX="spaceBetween">
-          <h2 className="font-semibold">
+          <Title tagName="h2" size="xsmall">
             <FormattedMessage {...messages.uploadQueueTitle} />
-          </h2>
+          </Title>
           {!isBusy ? (
             <Button size="xs" variant="ghost" onClick={onClearUploads}>
               <FormattedMessage {...messages.clearUploads} />
@@ -926,9 +948,12 @@ function UploadQueue({
           <ListItem key={row.id}>
             <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1.5u" paddingX="2u">
               <Box minWidth="0">
-                <Text lineClamp={1} weight="medium" size="inherit" title={row.name}>
-                  {row.name}
-                </Text>
+                <Tooltip whenTruncated>
+                  <TooltipTrigger render={<Text lineClamp={1} weight="medium" size="inherit" />}>
+                    {row.name}
+                  </TooltipTrigger>
+                  <TooltipContent>{row.name}</TooltipContent>
+                </Tooltip>
                 {row.status === "failed" ? (
                   <Text size="xsmall" tone="critical">
                     {uploadStatusLabel(row, intl)}
@@ -1041,16 +1066,17 @@ function Toolbar({
           value={query.sourcePath ?? ""}
           items={fileItems}
           onChange={(sourcePath) => onQueryChange({ sourcePath: sourcePath || null })}
-          className="max-w-64"
+          width="md"
         />
       ) : null}
-      <LabeledSelect
-        label={intl.formatMessage(messages.sortLabel)}
-        value={query.sort}
-        items={sortItems}
-        onChange={(sort) => onQueryChange({ sort })}
-        className="ms-auto"
-      />
+      <Box pushToEnd>
+        <LabeledSelect
+          label={intl.formatMessage(messages.sortLabel)}
+          value={query.sort}
+          items={sortItems}
+          onChange={(sort) => onQueryChange({ sort })}
+        />
+      </Box>
     </Row>
   );
 }
@@ -1060,13 +1086,13 @@ function LabeledSelect<T extends string>({
   value,
   items,
   onChange,
-  className,
+  width,
 }: {
   label: string;
   value: T;
   items: Array<{ value: T; label: string }>;
   onChange: (value: T) => void;
-  className?: string;
+  width?: ComponentProps<typeof SelectTrigger>["width"];
 }) {
   return (
     <Select
@@ -1077,11 +1103,7 @@ function LabeledSelect<T extends string>({
         if (match) onChange(match.value);
       }}
     >
-      <SelectTrigger
-        size="sm"
-        aria-label={label}
-        className={cn("w-auto max-w-full min-w-24", className)}
-      >
+      <SelectTrigger size="sm" aria-label={label} width={width}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -1134,7 +1156,7 @@ function ScreenshotCard({
       data-testid="project-screenshot"
       className={cn("group", CARD_CLASS, isSelected && "border-primary ring-1 ring-primary")}
     >
-      <div className={CARD_PREVIEW_CLASS}>
+      <CardPreview>
         {/* Out of flow: a tall image would otherwise stretch the preview past 16:10. */}
         {/* Signed object-storage URLs; next/image would proxy and cache them past expiry. */}
         <button
@@ -1162,12 +1184,15 @@ function ScreenshotCard({
             aria-label={intl.formatMessage(messages.selectScreenshot, { name })}
           />
         </div>
-      </div>
-      <div className={CARD_DETAILS_CLASS}>
-        <div className={CARD_NAME_ROW_CLASS}>
-          <Text lineClamp={1} size="small" weight="semibold" title={name}>
-            {name}
-          </Text>
+      </CardPreview>
+      <Box display="flex" flexDirection="column" spacing="0.75u" padding="1.5u">
+        <CardRow kind="name">
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<Text lineClamp={1} size="small" weight="semibold" />}>
+              {name}
+            </TooltipTrigger>
+            <TooltipContent>{name}</TooltipContent>
+          </Tooltip>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -1218,8 +1243,8 @@ function ScreenshotCard({
               ) : null}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-        <div className={CARD_STRINGS_ROW_CLASS}>
+        </CardRow>
+        <CardRow kind="strings">
           {boundTotal === 0 ? (
             <Badge variant="outline">
               <FormattedMessage {...messages.noStrings} />
@@ -1242,44 +1267,58 @@ function ScreenshotCard({
             </Badge>
           ) : null}
           {matchStatus ? (
-            <Row
-              tagName="p"
-              spacing="0.75u"
-              pushToEnd
-              alignY="center"
-              textSize="xsmall"
-              textWeight="medium"
-              textTone="info"
-              width="auto"
-              minWidth="0"
-              role="status"
-              title={matchStatusLabel}
-            >
-              <Spinner size="xs" />
-              <Text tagName="span" lineClamp={1} size="inherit">
-                {matchStatusLabel}
-              </Text>
-            </Row>
+            <Tooltip whenTruncated>
+              <TooltipTrigger
+                render={
+                  <Row
+                    tagName="p"
+                    spacing="0.75u"
+                    pushToEnd
+                    alignY="center"
+                    textSize="xsmall"
+                    textWeight="medium"
+                    textTone="info"
+                    width="auto"
+                    minWidth="0"
+                    role="status"
+                  />
+                }
+              >
+                <Spinner size="xs" />
+                <Text tagName="span" lineClamp={1} size="inherit">
+                  {matchStatusLabel}
+                </Text>
+              </TooltipTrigger>
+              <TooltipContent>{matchStatusLabel}</TooltipContent>
+            </Tooltip>
           ) : null}
-        </div>
-        <div className={CARD_ORIGIN_ROW_CLASS}>
+        </CardRow>
+        <CardRow kind="origin">
           <Box tagName="span" flexSize="fixed">
             {sourceLabel(screenshot.source, intl)}
           </Box>
           <Text tagName="span" size="inherit" aria-hidden="true">
             ·
           </Text>
-          <Text tagName="span" lineClamp={1} size="inherit" title={added}>
-            {added}
-          </Text>
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<Text tagName="span" lineClamp={1} size="inherit" />}>
+              {added}
+            </TooltipTrigger>
+            <TooltipContent>{added}</TooltipContent>
+          </Tooltip>
           {screenshot.branchName ? (
-            <Badge variant="outline" title={screenshot.branchName}>
-              <GitBranchIcon data-icon="inline-start" />
-              <span className="max-w-24 truncate">{screenshot.branchName}</span>
-            </Badge>
+            <Tooltip whenTruncated>
+              <TooltipTrigger render={<Badge variant="outline" />}>
+                <GitBranchIcon data-icon="inline-start" />
+                <Text tagName="span" maxWidth="6rem" lineClamp={1} size="inherit">
+                  {screenshot.branchName}
+                </Text>
+              </TooltipTrigger>
+              <TooltipContent>{screenshot.branchName}</TooltipContent>
+            </Tooltip>
           ) : null}
-        </div>
-      </div>
+        </CardRow>
+      </Box>
     </li>
   );
 }

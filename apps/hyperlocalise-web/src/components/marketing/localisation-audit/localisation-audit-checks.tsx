@@ -42,6 +42,7 @@ import { cn } from "@/lib/primitives/cn";
 import type { LocalisationAuditResultCopy } from "./localisation-audit-page-content";
 import {
   auditToneBadgeClass,
+  auditToneIntent,
   auditToneTextClass,
   CRITERION_STATUS_TONE,
 } from "./localisation-audit-tone";
@@ -168,8 +169,9 @@ export function FindingList({
           >
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Badge
-                variant="outline"
-                className={cn("capitalize", auditToneBadgeClass(severityTone(finding.severity)))}
+                intent={auditToneIntent(severityTone(finding.severity))}
+                appearance="muted"
+                capitalization="capitalize"
               >
                 {finding.severity}
               </Badge>
@@ -356,43 +358,41 @@ function CheckGroup({
     </ul>
   );
 
-  if (!collapsible) {
-    return (
-      <div className="mt-8 first:mt-0">
-        <h3 className="font-medium">{heading}</h3>
-        {description ? (
-          <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
-            {description}
-          </TypographyP>
-        ) : null}
-        {list}
-      </div>
-    );
-  }
+  const descriptionText = description ? (
+    <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
+      {description}
+    </TypographyP>
+  ) : null;
 
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="mt-8 first:mt-0">
-      <Row
-        spacing="1.5u"
-        alignX="spaceBetween"
-        alignY="center"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <h3 className="font-medium">{heading}</h3>
-        <CollapsibleTrigger className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-          {open ? collapseLabel : expandLabel}
-          <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
-        </CollapsibleTrigger>
-      </Row>
-      {description ? (
-        <TypographyP size="small" className="mt-1 max-w-2xl" tone="subtle">
-          {description}
-        </TypographyP>
-      ) : null}
-      <CollapsibleContent>{list}</CollapsibleContent>
-    </Collapsible>
+    <div className="mt-8 first:mt-0">
+      {collapsible ? (
+        <Collapsible open={open} onOpenChange={setOpen}>
+          <Row
+            spacing="1.5u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
+            <h3 className="font-medium">{heading}</h3>
+            <CollapsibleTrigger variant="text">
+              {open ? collapseLabel : expandLabel}
+              <CaretDownIcon className={cn("size-4 transition-transform", open && "rotate-180")} />
+            </CollapsibleTrigger>
+          </Row>
+          {descriptionText}
+          <CollapsibleContent>{list}</CollapsibleContent>
+        </Collapsible>
+      ) : (
+        <>
+          <h3 className="font-medium">{heading}</h3>
+          {descriptionText}
+          {list}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -501,9 +501,7 @@ export function LocalisationAuditChecks({
               className="gap-1.5 font-normal aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
             >
               {value === "all" ? copy.checksFilterAll : labels[value]}
-              <span className={cn("tabular-nums", active ? "opacity-70" : "opacity-60")}>
-                {count}
-              </span>
+              <span className="tabular-nums">{count}</span>
             </Button>
           );
         })}

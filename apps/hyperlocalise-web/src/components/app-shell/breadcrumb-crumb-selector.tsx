@@ -29,6 +29,7 @@ import {
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { breadcrumbCrumbSelectorMessages as messages } from "./breadcrumb-crumb-selector.messages";
@@ -55,26 +56,38 @@ type BreadcrumbCrumbSelectorProps = {
 function CrumbLabel({ href, isLast, label }: { href?: string; isLast: boolean; label: string }) {
   if (href && !isLast) {
     return (
-      <BreadcrumbLink
-        render={<OrgNavLink href={href} />}
-        className="block truncate text-sm font-medium text-muted-foreground hover:text-foreground"
-        title={label}
-      >
-        {label}
-      </BreadcrumbLink>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <BreadcrumbLink
+              render={<OrgNavLink href={href} />}
+              className="block truncate text-sm font-medium text-muted-foreground hover:text-foreground"
+            />
+          }
+        >
+          {label}
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
     );
   }
 
   return (
-    <span
-      className={cn(
-        "block truncate font-semibold text-foreground",
-        isLast ? "text-base" : "text-sm",
-      )}
-      title={label}
-    >
-      {label}
-    </span>
+    <Tooltip whenTruncated>
+      <TooltipTrigger
+        render={
+          <span
+            className={cn(
+              "block truncate font-semibold text-foreground",
+              isLast ? "text-base" : "text-sm",
+            )}
+          />
+        }
+      >
+        {label}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 

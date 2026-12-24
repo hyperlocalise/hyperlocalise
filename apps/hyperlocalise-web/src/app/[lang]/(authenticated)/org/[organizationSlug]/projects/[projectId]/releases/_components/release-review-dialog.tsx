@@ -48,7 +48,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP, Title } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-file-content-editor-routing";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -505,7 +505,7 @@ function PublishStatus({ phase, destination }: { phase: PublishPhase; destinatio
           <AlertTitle>
             <FormattedMessage {...messages.failedTitle} />
           </AlertTitle>
-          <AlertDescription className="flex flex-col gap-1">
+          <AlertDescription spacing="0.5u">
             <Text size="inherit">{phase.message}</Text>
             {phase.liveRelease ? (
               <Text size="inherit">
@@ -711,9 +711,16 @@ function ReviewBody({
   return (
     <>
       {/* Totals stay unfiltered: the release publishes everything, whatever the filters show. */}
-      <ul
+      <Row
+        tagName="ul"
+        role="list"
         aria-label={intl.formatMessage(messages.summaryLabel)}
-        className="flex flex-wrap items-center gap-2 text-sm"
+        spacing="1u"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+        textSize="small"
       >
         <Text tagName="li" weight="medium" size="inherit">
           <FormattedMessage
@@ -769,7 +776,7 @@ function ReviewBody({
             </Badge>
           </Box>
         ) : null}
-      </ul>
+      </Row>
 
       {review.blockers.length > 0 ? (
         <Alert announce="static" intent="neutral">
@@ -795,7 +802,7 @@ function ReviewBody({
               values={{ locales: listFormat(emptied) }}
             />
           </AlertTitle>
-          <AlertDescription className="flex flex-col items-start gap-2">
+          <AlertDescription spacing="1u">
             <FormattedMessage {...messages.emptiedDescription} />
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
@@ -823,7 +830,7 @@ function ReviewBody({
           <AlertTitle>
             <FormattedMessage {...messages.experimentsTitle} />
           </AlertTitle>
-          <AlertDescription className="flex flex-col gap-1">
+          <AlertDescription spacing="0.5u">
             <FormattedMessage
               {...messages.experimentsDescription}
               values={{
@@ -946,9 +953,11 @@ function ReviewBody({
             aria-label={group.sourcePath ?? group.exportPath}
           >
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-              <h3 className="font-mono text-xs font-medium break-all">
-                {group.sourcePath ?? group.exportPath}
-              </h3>
+              <Title tagName="h3" size="xxsmall" weight="medium" breakBehavior="all">
+                <Text tagName="span" font="mono" size="xsmall">
+                  {group.sourcePath ?? group.exportPath}
+                </Text>
+              </Title>
               {group.sourcePath === null ? (
                 <Badge variant="outline">
                   <FormattedMessage {...messages.fileRemoved} />
@@ -1037,17 +1046,29 @@ function ValueCell({ label, value }: { label: MessageDescriptor; value: string |
         <FormattedMessage {...label} />
       </Text>
       {value === null ? (
-        <span className="text-xs text-muted-foreground italic">
+        <Text tagName="span" size="xsmall" fontStyle="italic" tone="subtle">
           <FormattedMessage {...messages.emptyValue} />
-        </span>
+        </Text>
       ) : (
         // dir="auto" keeps right-to-left copy readable; pre-wrap shows the copy's own spaces.
-        <span
-          dir="auto"
-          className="rounded-md bg-muted-faint px-2 py-1 text-sm break-words whitespace-pre-wrap"
+        <Box
+          tagName="span"
+          borderRadius="standard"
+          background="faint"
+          paddingX="1u"
+          paddingY="0.5u"
         >
-          {value}
-        </span>
+          <Text
+            tagName="span"
+            display="block"
+            dir="auto"
+            size="small"
+            breakBehavior="word"
+            preserveWhitespace
+          >
+            {value}
+          </Text>
+        </Box>
       )}
     </Rows>
   );

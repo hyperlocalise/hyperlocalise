@@ -288,12 +288,12 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
         </Title>
       ) : null}
-      <div className={cn("grid gap-3", showTitle && "mt-3")}>
+      <Box display="grid" spacing="1.5u" paddingTop={showTitle ? "1.5u" : "0"}>
         <Text size="small" tone="subtle">
           {sharedWithTeamNote}
         </Text>
         <Box display="grid" minWidth="0" spacing="0.75u">
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor={primaryTermId}>
               <FormattedMessage
                 {...contentEditorIntelligencePanelMessages.addToGlossaryPrimaryLabel}
@@ -314,7 +314,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
         </Box>
         {translatable ? (
           <Box display="grid" minWidth="0" spacing="0.75u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={targetTermId}>
                 <FormattedMessage
                   {...contentEditorIntelligencePanelMessages.addToGlossaryTargetLabel}
@@ -334,7 +334,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             />
           </Box>
         ) : null}
-        <Field className="gap-1.5">
+        <Field density="compact">
           <FieldLabel htmlFor={definitionId}>
             <FormattedMessage
               {...contentEditorIntelligencePanelMessages.addToGlossaryDefinitionLabel}
@@ -346,7 +346,6 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             onChange={(event) => store.setGlossaryDefinition(event.target.value)}
             disabled={isBusy}
             rows={2}
-            className="min-h-12"
           />
         </Field>
         <label className="flex min-w-0 items-center gap-2 text-sm text-foreground">
@@ -386,13 +385,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
               </Text>
               <CaretDownIcon className="size-3" />
             </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              side="top"
-              padding="0"
-              spacing="0"
-              className="w-max min-w-[12rem] max-w-[min(22rem,calc(100vw-2rem))]"
-            >
+            <PopoverContent align="start" side="top" padding="0" spacing="0">
               <Command>
                 <CommandInput
                   placeholder={intl.formatMessage(
@@ -458,7 +451,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryAction} />
           </Button>
         </Row>
-      </div>
+      </Box>
       <Dialog
         open={isCreateDialogOpen}
         onOpenChange={(open) => store.setGlossaryCreateDialogOpen(open)}
@@ -472,7 +465,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             </DialogTitle>
           </DialogHeader>
           <FieldGroup>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={newGlossaryNameId}>
                 <FormattedMessage
                   {...contentEditorIntelligencePanelMessages.addToGlossaryCreateNameLabel}

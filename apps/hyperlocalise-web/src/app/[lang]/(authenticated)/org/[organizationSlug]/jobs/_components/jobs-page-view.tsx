@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
@@ -52,7 +53,7 @@ import { jobsPageViewMessages } from "./jobs-page-view.messages";
 import { MyJobsView } from "./my-jobs-view";
 
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import {
   ProjectPageShell,
   ProjectSectionHeader,
@@ -304,7 +305,7 @@ function JobsResourceSection({
 }) {
   const intl = useIntl();
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       {viewMode === "kanban" ? (
         <JobsSectionHeader title={title} description={description} />
       ) : (
@@ -327,9 +328,16 @@ function JobsResourceSection({
       )}
       {toolbar}
       {error ? (
-        <div className="rounded-xl border bg-card px-4 py-10 text-center">
+        <Box
+          borderRadius="panel"
+          border="standard"
+          background="surface"
+          paddingX="2u"
+          paddingY="5u"
+          textAlign="center"
+        >
           {renderError({ error, organizationSlug })}
-        </div>
+        </Box>
       ) : !isLoading && jobs.length === 0 && !isFiltered ? (
         <JobsEmpty source={source} />
       ) : (
@@ -346,7 +354,7 @@ function JobsResourceSection({
           viewMode={viewMode}
         />
       )}
-    </div>
+    </Rows>
   );
 }
 
@@ -607,7 +615,7 @@ export const JobsPageView = observer(function JobsPageView({
     />
   );
   const jobsSection = (
-    <section className="space-y-8">
+    <Rows tagName="section" spacing="4u">
       <JobsListToolbar
         searchDraft={search}
         onSearchDraftChange={setSearch}
@@ -658,7 +666,7 @@ export const JobsPageView = observer(function JobsPageView({
         <Tabs
           value={source}
           onValueChange={(value) => setSource(value === "tms" ? "tms" : "native")}
-          className="gap-4"
+          spacing="2u"
         >
           <TabsList variant="line" aria-label={intl.formatMessage(listMessages.source)}>
             <TabsTrigger value="native">
@@ -676,7 +684,7 @@ export const JobsPageView = observer(function JobsPageView({
       ) : (
         tmsSection
       )}
-    </section>
+    </Rows>
   );
 
   if (projectId) {
@@ -692,7 +700,7 @@ export const JobsPageView = observer(function JobsPageView({
   }
 
   return (
-    <WorkspacePageShell data-testid={isPersonalWork ? "page-my-jobs" : "page-jobs"}>
+    <PageShell data-testid={isPersonalWork ? "page-my-jobs" : "page-jobs"}>
       <PageHeader
         title={
           isPersonalWork
@@ -702,6 +710,6 @@ export const JobsPageView = observer(function JobsPageView({
         actions={headerActions}
       />
       {jobsSection}
-    </WorkspacePageShell>
+    </PageShell>
   );
 });

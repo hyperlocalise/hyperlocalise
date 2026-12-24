@@ -15,20 +15,21 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/primitives/cn";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { contentEditorSourceChangedMessages } from "@/components/content-editor/shared/content-editor.messages";
 
 /** Marks a translation whose source text changed after it was written or approved. */
-export function ContentEditorSourceChangedBadge({ className }: { className?: string }) {
+export function ContentEditorSourceChangedBadge() {
   const intl = useIntl();
   return (
-    <Badge
-      variant="outline"
-      title={intl.formatMessage(contentEditorSourceChangedMessages.tooltip)}
-      className={cn("border-warning-border font-normal text-warning", className)}
-    >
-      <FormattedMessage {...contentEditorSourceChangedMessages.badge} />
-    </Badge>
+    <Tooltip>
+      <TooltipTrigger render={<Badge intent="warning" appearance="outline" weight="regular" />}>
+        <FormattedMessage {...contentEditorSourceChangedMessages.badge} />
+      </TooltipTrigger>
+      <TooltipContent>
+        {intl.formatMessage(contentEditorSourceChangedMessages.tooltip)}
+      </TooltipContent>
+    </Tooltip>
   );
 }

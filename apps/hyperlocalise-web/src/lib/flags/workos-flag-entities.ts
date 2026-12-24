@@ -49,6 +49,11 @@ export const WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG = "workspace-file-translat
  */
 export const WORKSPACE_USAGE_BILLING_FLAG = "workspace-usage-billing";
 /**
+ * QA scans run their rule checks in the qa-validate Lambda instead of a sandbox with a released
+ * `hl`. Off until both find the same on real projects (HL-2065).
+ */
+export const WORKSPACE_QA_VALIDATE_LAMBDA_FLAG = "workspace-qa-validate-lambda";
+/**
  * The content editor follows translations, strings, comments and locks through Harmonia instead of
  * reading them again. Off until the gateway runs in production.
  */

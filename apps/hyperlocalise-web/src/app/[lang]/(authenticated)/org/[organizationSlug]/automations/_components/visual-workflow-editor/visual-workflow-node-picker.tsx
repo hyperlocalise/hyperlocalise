@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -101,9 +102,16 @@ export function VisualWorkflowNodePicker({
           ) : (
             grouped.map((group) => (
               <Box tagName="section" key={group.category} display="grid" spacing="0.75u">
-                <h3 className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {intl.formatMessage(categoryMessage(group.category))}
-                </h3>
+                <Box paddingX="0.5u">
+                  <Title
+                    tagName="h3"
+                    typographyRole="label-title"
+                    tone="subtle"
+                    capitalization="label"
+                  >
+                    {intl.formatMessage(categoryMessage(group.category))}
+                  </Title>
+                </Box>
                 {group.items.map((item) => (
                   <PickerRow
                     key={item.type}
@@ -149,9 +157,9 @@ function PickerRow({
           : null,
       )}
     >
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+      <IconTile tone="content" align="text">
         {createElement(item.icon, { className: "size-4" })}
-      </span>
+      </IconTile>
       <Box tagName="span" minWidth="0">
         <Text tagName="span" display="block" size="small" weight="medium" tone="content">
           {intl.formatMessage(titleFor(item.type))}

@@ -171,20 +171,14 @@ function PartPopover({
           <button
             type="button"
             aria-label={accessibleName}
-            className="rounded-md bg-primary-muted px-1.5 py-0.5 text-start font-medium text-primary underline decoration-primary/40 decoration-dotted underline-offset-4 outline-none hover:bg-primary-muted-hover focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-primary-muted-hover"
+            className="rounded-md bg-primary-muted px-1.5 py-0.5 text-start font-medium text-primary underline decoration-primary/40 decoration-dotted underline-offset-4 outline-none hover:bg-primary-muted-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-expanded:bg-primary-muted-hover"
           />
         }
       >
         {label}
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        width="lg"
-        padding="1.5u"
-        spacing="1.5u"
-        className="max-h-[70vh] overflow-y-auto"
-      >
-        <PopoverTitle className="text-xs font-medium text-muted-foreground">
+      <PopoverContent align="start" width="lg" padding="1.5u" spacing="1.5u" overflow="auto">
+        <PopoverTitle>
           <FormattedMessage {...title} />
         </PopoverTitle>
         {children}
@@ -392,7 +386,7 @@ function FileChecklist({
                       )
                     }
                   />
-                  <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
+                  <Label htmlFor={id} lineClamp={1} font="mono" size="xsmall" weight="regular">
                     {file.path}
                   </Label>
                 </Row>
@@ -427,7 +421,7 @@ function FileChecklist({
                         }
                       }}
                     />
-                    <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
+                    <Label htmlFor={id} lineClamp={1} font="mono" size="xsmall" weight="regular">
                       {sourceFileId}
                     </Label>
                   </Row>
@@ -523,14 +517,16 @@ function LocaleChecklist({
                       )
                     }
                   />
-                  <Label htmlFor={id} className="min-w-0 font-normal">
-                    <Text tagName="span" lineClamp={1} size="inherit">
-                      {localeName(intl, code)}
-                    </Text>
-                    <Text tagName="span" font="mono" size="xxsmall" tone="subtle">
-                      {code}
-                    </Text>
-                  </Label>
+                  <Box minWidth="0">
+                    <Label htmlFor={id} weight="regular">
+                      <Text tagName="span" lineClamp={1} size="inherit">
+                        {localeName(intl, code)}
+                      </Text>
+                      <Text tagName="span" font="mono" size="xxsmall" tone="subtle">
+                        {code}
+                      </Text>
+                    </Label>
+                  </Box>
                 </Row>
               );
             })}
@@ -910,7 +906,7 @@ function StringsChoices({
             checked={strings.changedInBatch === true}
             onCheckedChange={(value) => set({ changedInBatch: value === true })}
           />
-          <Label htmlFor="vw-what-strings-changed" className="font-normal">
+          <Label htmlFor="vw-what-strings-changed" weight="regular">
             <FormattedMessage {...messages.stringsChangedOption} />
           </Label>
         </Row>

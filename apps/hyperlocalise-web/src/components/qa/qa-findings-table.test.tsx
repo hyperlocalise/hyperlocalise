@@ -22,9 +22,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { QaFindingRow } from "./qa-findings-table";
 
-const { explain, annotate, devTools, reviewMany } = vi.hoisted(() => ({
+const { explain, annotate, devTools, review, reviewMany } = vi.hoisted(() => ({
   explain: vi.fn(),
   annotate: vi.fn(),
+  review: vi.fn(),
   reviewMany: vi.fn(),
   devTools: { listLinearTeams: vi.fn(), createLinearQaFindingIssues: vi.fn() },
 }));
@@ -50,7 +51,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         findings: {
           explain,
           annotate,
-          review: vi.fn(),
+          review,
           reviewMany,
         },
         project: { promoteFindings: vi.fn() },
@@ -69,7 +70,7 @@ describe("QaText", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByTitle("Non-breaking space")).toHaveTextContent("·");
+    expect(screen.getByLabelText("Non-breaking space")).toHaveTextContent("·");
   });
 
   it("highlights non-breaking spaces without turning on space marks", () => {
@@ -79,7 +80,7 @@ describe("QaText", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByTitle("Non-breaking space").textContent).toBe("\u00a0");
+    expect(screen.getByLabelText("Non-breaking space").textContent).toBe("\u00a0");
     expect(screen.queryByText("·")).not.toBeInTheDocument();
   });
 
@@ -134,56 +135,100 @@ function renderTable(findings: QaFindingRow[], canPromote = false, canSendToLine
           canSendToLinear={canSendToLinear}
           promoteScope="project"
           projectId="project-1"
+          showsOpenOnly
         />
       </IntlProvider>
     </QueryClientProvider>,
   );
 }
 
+/** Opens the details of the string's finding. */
+async function openRow(user: ReturnType<typeof userEvent.setup>, key: string) {
+  await user.click(screen.getByRole("button", { name: new RegExp(` ${key}$`) }));
+}
+
 describe("QaFindingsTable grouping", () => {
   const token = (id: string) =>
     `${String.fromCharCode(0x1e)}HLMDPH_${id}${String.fromCharCode(0x1f)}`;
 
-  it("lists one row per string in the order the server sent, without grouping", () => {
+  it("lists errors before warnings with one row per finding", () => {
     renderTable(
       [
-        finding({ id: "w1", key: "a", checkType: "spelling", message: "Typo" }),
         finding({ id: "e1", key: "b", checkType: "format", severity: "error", message: "Bad tag" }),
         finding({ id: "e2", key: "c", checkType: "format", severity: "error", message: "Bad tag" }),
+        finding({ id: "w1", key: "b", checkType: "spelling", message: "Typo" }),
       ],
       true,
     );
 
-    expect(screen.queryAllByRole("region")).toHaveLength(0);
-    const rows = within(screen.getByRole("list", { name: "QA findings" })).getAllByRole("listitem");
-    expect(rows.map((row) => within(row).getByRole("checkbox").getAttribute("aria-label"))).toEqual(
-      ["Select findings for a", "Select findings for b", "Select findings for c"],
-    );
-    expect(screen.getAllByText("Bad tag")).toHaveLength(2);
-    expect(screen.getByText("3 findings")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Ignore all/ })).not.toBeInTheDocument();
-  });
-
-  it("leads a string's row with its error and counts the rest", () => {
-    renderTable([
-      finding({ id: "w1", key: "a", checkType: "spelling", message: "Typo" }),
-      finding({ id: "e1", key: "a", checkType: "format", severity: "error", message: "Bad tag" }),
+    const checkboxes = (group: string) =>
+      within(screen.getByRole("list", { name: group }))
+        .getAllByRole("checkbox")
+        .map((box) => box.getAttribute("aria-label"));
+    expect(checkboxes("Errors")).toEqual([
+      "Select b, fr-FR, Format, tags & ICU",
+      "Select c, fr-FR, Format, tags & ICU",
     ]);
-
-    const row = within(screen.getByRole("list", { name: "QA findings" })).getByRole("listitem");
-    expect(within(row).getByText("Bad tag")).toBeInTheDocument();
-    expect(within(row).getByText("+1 more")).toBeInTheDocument();
-    expect(within(row).queryByText("Typo")).not.toBeInTheDocument();
+    expect(checkboxes("Warnings")).toEqual(["Select b, fr-FR, Spelling"]);
+    expect(screen.getAllByText("Bad tag")).toHaveLength(2);
+    expect(screen.getByText("Typo")).toBeInTheDocument();
   });
 
-  it("shows the key on the row and opens it for findings and actions", async () => {
-    const user = userEvent.setup();
+  it("shows the texts and a link to the fix without opening a row", () => {
     renderTable([finding({ checkType: "spelling", key: "only.key" })]);
 
-    expect(screen.getByText("only.key")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Fix in editor" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show or hide details for only.key" }));
-    expect(screen.getByRole("link", { name: "Fix in editor" })).toBeInTheDocument();
+    const row = screen.getByRole("listitem");
+    for (const text of ["only.key", "Hello", "Bonjour"]) {
+      expect(within(row).getByText(text)).toBeInTheDocument();
+    }
+    expect(within(row).getByRole("link", { name: "Fix in editor" })).toBeInTheDocument();
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  });
+
+  it("moves through the findings with J and K, and Esc closes the details", async () => {
+    const user = userEvent.setup();
+    renderTable(["a", "b"].map((key) => finding({ id: key, key, checkType: "spelling" })));
+
+    await user.click(screen.getByRole("button", { name: "Warning Spelling a" }));
+    const details = () => screen.getByRole("complementary", { name: "Finding details" });
+    expect(within(details()).getByText("1 of 2")).toBeInTheDocument();
+    await user.keyboard("j");
+    expect(within(details()).getByText("2 of 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Warning Spelling b" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
+    await user.keyboard("k");
+    expect(within(details()).getByText("1 of 2")).toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Warning Spelling a" })).toHaveFocus();
+  });
+
+  it("opens the next finding after one is ignored, and offers to undo it", async () => {
+    const user = userEvent.setup();
+    const showSuccess = vi.spyOn(toast, "success");
+    review.mockReset().mockResolvedValue({});
+    renderTable(
+      ["a", "b"].map((key) => finding({ id: key, key, checkType: "spelling" })),
+      true,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Warning Spelling a" }));
+    await user.click(screen.getByRole("button", { name: "Ignore" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Not a real issue" }));
+
+    expect(await screen.findByText("2 of 2")).toBeInTheDocument();
+    expect(review).toHaveBeenCalledWith(
+      "acme",
+      "a",
+      expect.objectContaining({ status: "ignored" }),
+    );
+    const undo = showSuccess.mock.calls.at(-1)![1]?.action as { onClick: (event: never) => void };
+    act(() => undo.onClick(undefined as never));
+    await waitFor(() =>
+      expect(review).toHaveBeenLastCalledWith("acme", "a", { status: "open", reason: "" }),
+    );
   });
 
   it("marks an error on words selected in the translation, with a compact form", async () => {
@@ -210,14 +255,14 @@ describe("QaFindingsTable grouping", () => {
       true,
     );
 
-    expect(screen.getByText("−1")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show or hide details for scored.key" }));
-    await user.click(screen.getByRole("button", { name: "Mark an error" }));
+    await openRow(user, "scored.key");
+    await user.click(screen.getByRole("button", { name: "More actions for this finding" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Mark an error" }));
     const form = screen.getByRole("form", { name: "Mark an error in this translation" });
     expect(within(form).queryByText("Bonjour le monde")).not.toBeInTheDocument();
     expect(within(form).getByText("Whole segment")).toBeInTheDocument();
 
-    const text = screen.getByText("Bonjour le monde");
+    const text = within(screen.getByRole("complementary")).getByText("Bonjour le monde");
     const range = document.createRange();
     range.setStart(text.firstChild!, 8);
     range.setEnd(text.firstChild!, 10);
@@ -235,7 +280,7 @@ describe("QaFindingsTable grouping", () => {
     );
   });
 
-  it("shows a segment's file name and key, and code instead of placeholder tokens", () => {
+  it("shows code instead of placeholder tokens", () => {
     renderTable([
       finding({
         checkType: "format",
@@ -246,9 +291,8 @@ describe("QaFindingsTable grouping", () => {
       }),
     ]);
 
-    expect(screen.getByText("website-audit.md")).toBeInTheDocument();
     expect(
-      screen.getByText(/^Declare it, for example `<html lang="fr-FR">`\. →/),
+      screen.getByText(/^Declare it, for example `<html lang="fr-FR">`\./),
     ).toBeInTheDocument();
     expect(screen.queryByText(/HLMDPH/)).not.toBeInTheDocument();
   });
@@ -265,7 +309,7 @@ describe("QaFindingsTable guideline explain", () => {
       }),
     ]);
 
-    await user.click(screen.getByRole("button", { name: /^Show or hide details for / }));
+    await openRow(user, "greeting");
 
     expect(screen.getByText("From the guideline")).toBeInTheDocument();
     expect(screen.getByText("Address the reader as vous.")).toBeInTheDocument();
@@ -312,9 +356,11 @@ describe("QaFindingsTable guideline explain", () => {
       </QueryClientProvider>,
     );
 
-    for (const toggle of screen.getAllByRole("button", { name: /^Show or hide details for / })) {
-      await user.click(toggle);
+    for (const key of ["already", "spelling"]) {
+      await openRow(user, key);
+      expect(screen.queryByRole("button", { name: "Explain" })).not.toBeInTheDocument();
     }
+    await openRow(user, "greeting");
     const button = screen.getByRole("button", { name: "Explain" });
     await user.click(button);
     expect(explain).toHaveBeenCalledTimes(1);
@@ -392,18 +438,16 @@ describe("QaFindingsTable whitespace findings", () => {
     renderTable([nbspFinding], true);
 
     expect(screen.getByText(/New scans no longer flag this/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show or hide details for credit" }));
-    expect(screen.getByRole("button", { name: "Hide spaces" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await openRow(user, "credit");
+    await user.click(screen.getByRole("button", { name: "More actions for this finding" }));
+    expect(await screen.findByRole("menuitem", { name: "Hide spaces" })).toBeInTheDocument();
   });
 
   it("explains why errors cannot be marked on an unscored scan", async () => {
     const user = userEvent.setup();
     renderTable([nbspFinding], true);
 
-    await user.click(screen.getByRole("button", { name: "Show or hide details for credit" }));
+    await openRow(user, "credit");
     expect(screen.getByText(/Turn on Score scans in QA settings/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Mark an error" })).not.toBeInTheDocument();
   });
@@ -441,7 +485,7 @@ describe("QaFindingsTable Send to Linear", () => {
     await user.click(await screen.findByText("Engineering"));
 
     const row = (key: string) =>
-      screen.getByRole("checkbox", { name: `Select findings for ${key}`, hidden: true });
+      screen.getByRole("checkbox", { name: `Select ${key}, fr-FR, Spelling`, hidden: true });
     await waitFor(() => expect(row("a")).not.toBeChecked());
     expect(row("b")).toBeChecked();
   });

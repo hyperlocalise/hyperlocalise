@@ -55,6 +55,8 @@ Lara is billed per source character, for each target language, as `mt.lara.chara
 - Count the text exactly as it was sent to Lara, with spaces, tags and placeholders. Never count the translation.
 - Never count a string that Lara Think could not reason about. Lara then sends a standard translation with a warning, and we fail the string.
 - Count a string once for each language whose translation was kept. Translation memory matches, failed strings and repeated requests are free.
+- One Lara Think job can cost far more than the cent the usual check asks for. Before a string, file, connected-tool or Contentful job sends text to Lara Think, call `holdLaraCredit` ([`src/lib/billing/lara-credit-hold.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/billing/lara-credit-hold.ts)) with the characters it still has to send, and `releaseLaraCredit` once its usage is recorded or it stopped. The hold is never a charge. A hold that is not released ends by itself after 12 hours.
+- The hold needs the customer rate of each Lara Think effort, such as `LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS`. Without it, these jobs are refused.
 - No older charge covers Lara, so its usage is always recorded.
 
 ## Ask before expensive work

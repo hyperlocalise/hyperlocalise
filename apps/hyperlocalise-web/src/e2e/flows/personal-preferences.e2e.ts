@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { eq } from "drizzle-orm";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { dashboardPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/dashboard-page-view.messages";
@@ -119,6 +119,14 @@ function plainSpaces(text: string | null) {
   return text?.replace(/\s+/g, " ").trim();
 }
 
+/** What the tooltip of a time says. */
+async function tooltipOf(page: Page, time: Locator) {
+  // Moving away first opens the tooltip again when this is polled.
+  await page.mouse.move(0, 0);
+  await time.hover();
+  return plainSpaces(await page.getByRole("tooltip").last().textContent());
+}
+
 describe("personal preferences", () => {
   useE2eBrowser();
 
@@ -198,7 +206,7 @@ describe("personal preferences", () => {
         await expect
           .poll(
             async () => ({
-              created: plainSpaces(await createdAt.first().getAttribute("title")),
+              created: await tooltipOf(page, createdAt.first()),
               due: plainSpaces(await dueDate.textContent()),
             }),
             { timeout: UI_TIMEOUT_MS },
@@ -287,7 +295,7 @@ describe("personal preferences", () => {
           .getByRole("listitem")
           .filter({ hasText: entryName });
         await expect
-          .poll(async () => plainSpaces(await entry.locator("time").getAttribute("title")), {
+          .poll(async () => tooltipOf(page, entry.locator("time")), {
             timeout: UI_TIMEOUT_MS,
           })
           .toBe(expected.entry);

@@ -26,12 +26,12 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { toneClass } from "../../../../../_components/workspace-resource-shared";
 import { jobAgentRunTranslationMemoryMessages as messages } from "./job-agent-run-translation-memory.messages";
 
 function matchSourceTone(matchSource: AgentRunTranslationMemoryMatchUsage["matchSource"]) {
-  return matchSource === "synced_database" ? "safe" : "info";
+  return matchSource === "synced_database" ? "success" : "info";
 }
 
 export function TranslationMemoryMatchBadges({
@@ -50,12 +50,23 @@ export function TranslationMemoryMatchBadges({
   return (
     <div className={cn("flex flex-wrap gap-1.5", className)}>
       {matches.map((match, index) => (
-        <Badge
-          key={`${match.memoryId}:${match.targetLocale}:${index}`}
-          variant="outline"
-          className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
-          title={
-            match.matchScore !== null
+        <Tooltip key={`${match.memoryId}:${match.targetLocale}:${index}`}>
+          <TooltipTrigger
+            render={<Badge intent={matchSourceTone(match.matchSource)} appearance="muted" />}
+          >
+            {match.matchScore !== null
+              ? intl.formatMessage(messages.tmBadgeLabelWithScore, {
+                  source: formatTranslationMemoryMatchSourceLabel(match),
+                  memoryName: match.memoryName,
+                  matchScore: match.matchScore,
+                })
+              : intl.formatMessage(messages.tmBadgeLabel, {
+                  source: formatTranslationMemoryMatchSourceLabel(match),
+                  memoryName: match.memoryName,
+                })}
+          </TooltipTrigger>
+          <TooltipContent>
+            {match.matchScore !== null
               ? intl.formatMessage(messages.tmMatchTitleWithScore, {
                   memoryName: match.memoryName,
                   sourceText: match.sourceText,
@@ -66,20 +77,9 @@ export function TranslationMemoryMatchBadges({
                   memoryName: match.memoryName,
                   sourceText: match.sourceText,
                   targetText: match.targetText,
-                })
-          }
-        >
-          {match.matchScore !== null
-            ? intl.formatMessage(messages.tmBadgeLabelWithScore, {
-                source: formatTranslationMemoryMatchSourceLabel(match),
-                memoryName: match.memoryName,
-                matchScore: match.matchScore,
-              })
-            : intl.formatMessage(messages.tmBadgeLabel, {
-                source: formatTranslationMemoryMatchSourceLabel(match),
-                memoryName: match.memoryName,
-              })}
-        </Badge>
+                })}
+          </TooltipContent>
+        </Tooltip>
       ))}
     </div>
   );
@@ -117,10 +117,7 @@ export function TranslationMemoryMatchesDetail({
                 <Text tagName="span" weight="medium" tone="content" size="inherit">
                   {match.memoryName}
                 </Text>
-                <Badge
-                  variant="outline"
-                  className={cn("rounded-full", toneClass(matchSourceTone(match.matchSource)))}
-                >
+                <Badge intent={matchSourceTone(match.matchSource)} appearance="muted">
                   {formatTranslationMemoryResourceLabel(match)}
                 </Badge>
                 {match.matchScore !== null ? (

@@ -40,6 +40,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/file-translation-pipeline.e2e.ts",
   "src/e2e/flows/cron.e2e.ts",
   "src/e2e/flows/job-template.e2e.ts",
+  // Runs the global job-change-events and reminder jobs, and checks which steps have opened.
+  "src/e2e/flows/job-template-chains.e2e.ts",
   "src/e2e/flows/translator-task-scope.e2e.ts",
   // Runs job-change-events, which opens the next step of every project's tasks.
   "src/e2e/flows/release-end-to-end.e2e.ts",
@@ -51,6 +53,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/public-jobs.e2e.ts",
   // Both run the global job-change-events and reminder jobs, and count the notices they send.
   "src/e2e/flows/team-tasks.e2e.ts",
+  // Runs the global job-change-events job, and counts who it gives tasks to and tells.
+  "src/e2e/flows/task-auto-assignment.e2e.ts",
   "src/e2e/flows/job-notifications.e2e.ts",
   // Runs the same two jobs. The reminder job also sends everyone's email digest.
   "src/e2e/flows/notification-settings.e2e.ts",
@@ -60,12 +64,21 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/recovery-sweeps.e2e.ts",
   // Runs the global jobs that go on with waiting workflow runs and announce job changes.
   "src/e2e/flows/visual-workflow-events.e2e.ts",
+  // Runs the same jobs, which also start the runs of every workspace's syncs.
+  "src/e2e/flows/visual-workflow-reviews.e2e.ts",
+  // Run the same jobs: runs that wait for a translation job, and runs on a schedule.
+  "src/e2e/flows/visual-workflow-jobs.e2e.ts",
+  "src/e2e/flows/visual-workflow-starts.e2e.ts",
   // Runs the global job-change-events job, which sends every workspace's webhooks.
   "src/e2e/flows/webhooks.e2e.ts",
   // Runs the global reporting-capture job, which records every workspace's work for Reports.
   "src/e2e/flows/report-numbers.e2e.ts",
   // Runs the same job.
   "src/e2e/flows/report-raw-data.e2e.ts",
+  // Runs the same job.
+  "src/e2e/flows/report-filters-quotes.e2e.ts",
+  // Runs the same job, and job-change-events to open the task that waits for another.
+  "src/e2e/flows/agency-project.e2e.ts",
   // Runs the same job, and pauses the file translation workers.
   "src/e2e/flows/translation-job-numbers.e2e.ts",
 ];

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -86,11 +87,11 @@ export function IssueDetailPageContent({
 
   if (isMissing) {
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 py-16">
+      <Box tagName="main" centered width="full" maxWidth="article" paddingY="8u">
         <TypographyP alignment="center" tone="subtle">
           <FormattedMessage {...messages.notFound} />
         </TypographyP>
-      </main>
+      </Box>
     );
   }
 

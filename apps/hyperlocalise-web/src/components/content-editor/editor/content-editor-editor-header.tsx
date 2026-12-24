@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { ArrowLeftIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -32,6 +33,7 @@ import { contentEditorEditorPanelMessages } from "@/components/content-editor/sh
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { getCatShortcutLabel } from "./content-editor-keyboard-shortcuts";
 import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
@@ -70,7 +72,17 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
   const intl = useIntl();
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 lg:px-5">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      flexWrap="wrap"
+      alignX="spaceBetween"
+      alignY="center"
+      spacing="1.5u"
+      border="bottom"
+      paddingX={{ base: "2u", large: "2.5u" }}
+      paddingY="1.5u"
+    >
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         <Text tagName="span" font="mono" size="xsmall" tone="subtle" numeric="tabular">
           <FormattedMessage
@@ -88,10 +100,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
         {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
         {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
         {isTargetDirty ? (
-          <Badge
-            variant="outline"
-            className="border-category-3-border bg-category-3-muted text-category-3"
-          >
+          <Badge variant="unsaved">
             <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
           </Badge>
         ) : null}
@@ -116,35 +125,53 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
             label: segment.key,
           }}
         />
-        <Button
-          variant="ghost"
-          size="icon-sm"
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
 
-          onClick={onPrevious}
-          disabled={isNavigationBlocked || !hasPreviousSegment}
-          aria-label={intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentAria)}
-          title={intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentTitle, {
-            shortcut: getCatShortcutLabel(isMac, "previous"),
-          })}
-        >
-          <ArrowLeftIcon className="size-4" />
-          <ContentEditorShortcutHint shortcut="previous" placement="below" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
+                onClick={onPrevious}
+                disabled={isNavigationBlocked || !hasPreviousSegment}
+                aria-label={intl.formatMessage(
+                  contentEditorEditorPanelMessages.previousSegmentAria,
+                )}
+              />
+            }
+          >
+            <ArrowLeftIcon className="size-4" />
+            <ContentEditorShortcutHint shortcut="previous" placement="below" />
+          </TooltipTrigger>
+          <TooltipContent>
+            {intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentTitle, {
+              shortcut: getCatShortcutLabel(isMac, "previous"),
+            })}
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
 
-          onClick={onNext}
-          disabled={isNavigationBlocked || !hasNextSegment}
-          aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}
-          title={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentTitle, {
-            shortcut: getCatShortcutLabel(isMac, "next"),
-          })}
-        >
-          <ArrowRightIcon className="size-4" />
-          <ContentEditorShortcutHint shortcut="next" placement="below" />
-        </Button>
+                onClick={onNext}
+                disabled={isNavigationBlocked || !hasNextSegment}
+                aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}
+              />
+            }
+          >
+            <ArrowRightIcon className="size-4" />
+            <ContentEditorShortcutHint shortcut="next" placement="below" />
+          </TooltipTrigger>
+          <TooltipContent>
+            {intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentTitle, {
+              shortcut: getCatShortcutLabel(isMac, "next"),
+            })}
+          </TooltipContent>
+        </Tooltip>
       </Row>
-    </div>
+    </Box>
   );
 });

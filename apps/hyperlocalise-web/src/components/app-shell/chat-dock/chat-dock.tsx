@@ -26,9 +26,9 @@ import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-c
 import { apiClient } from "@/lib/api-client-instance";
 import { toast } from "sonner";
 import {
-  disposeChatStreamManager,
-  getChatStreamManager,
-} from "@/components/app-shell/chat-dock/chat-stream-manager";
+  disposeChatStreamController,
+  getChatStreamController,
+} from "@/components/app-shell/chat-dock/chat-stream-controllers";
 
 import { chatDockMessages } from "./chat-dock.messages";
 import { ChatDockPanel } from "./chat-dock-panel";
@@ -84,12 +84,12 @@ export const ChatDockBridge = observer(function ChatDockBridge({
 
     const previousSlug = chatDock.organizationSlug;
     if (previousSlug && previousSlug !== organizationSlug) {
-      disposeChatStreamManager(previousSlug);
+      disposeChatStreamController(previousSlug);
     }
 
     chatDock.setOrganizationSlug(organizationSlug);
-    const streamManager = getChatStreamManager(organizationSlug, chatDock);
-    streamManager.setOnStreamFinished(async (conversationId, info) => {
+    const streamController = getChatStreamController(organizationSlug, chatDock);
+    streamController.setOnStreamFinished(async (conversationId, info) => {
       // invalidateQueries marks cache stale even when observers are unmounted; refetchQueries
       // (type: 'active') would silently skip and leave pre-stream messages until staleTime.
       await queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) });
@@ -112,11 +112,11 @@ export const ChatDockBridge = observer(function ChatDockBridge({
           files: next.files,
           ...next.options,
         });
-        streamManager.rememberPageContext(sent?.id, next.pageContext);
+        streamController.rememberPageContext(sent?.id, next.pageContext);
         await queryClient.invalidateQueries({ queryKey: messagesQueryKey(conversationId) });
         if (sent) {
           // Not awaited: this handler runs inside the previous stream's cleanup.
-          void streamManager.start({
+          void streamController.start({
             conversationId,
             responseToMessageId: sent.id,
             text: sent.text,
@@ -130,7 +130,7 @@ export const ChatDockBridge = observer(function ChatDockBridge({
     });
 
     return () => {
-      streamManager.setOnStreamFinished(null);
+      streamController.setOnStreamFinished(null);
     };
   }, [chatDock, organizationSlug, queryClient]);
 

@@ -127,11 +127,13 @@ function BranchSwitcher({
       }}
     >
       <PopoverTrigger
-        className="inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-open:bg-muted data-open:text-foreground"
+        render={<Button type="button" variant="quiet" size="sm" />}
         aria-label={intl.formatMessage(messages.switchBranchLabel, { branch: currentBranch })}
       >
         <GitBranchIcon className="size-3.5" />
-        <span className="max-w-40 truncate">{currentBranch}</span>
+        <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
+          {currentBranch}
+        </Text>
         <CaretDownIcon className="size-3" />
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} padding="1u" spacing="0">
@@ -376,7 +378,7 @@ export function ProjectOverviewHeader({
                 render={
                   <span
                     tabIndex={0}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-muted px-3 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-muted px-3 text-sm font-medium text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   />
                 }
               >

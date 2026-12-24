@@ -166,7 +166,7 @@ export function ProjectDialog({
           <ScrollArea overscroll="contain" height="fill">
             <Box display="grid" spacing="2u" paddingX="3u" paddingY="2u">
               {showTemplatePicker ? (
-                <Field className="gap-1.5">
+                <Field density="compact">
                   <FieldLabel htmlFor={templateId}>
                     <FormattedMessage {...projectDialogMessages.templateLabel} />
                   </FieldLabel>
@@ -198,7 +198,7 @@ export function ProjectDialog({
                   ) : null}
                 </Field>
               ) : null}
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={nameId}>
                   <FormattedMessage {...projectDialogMessages.nameLabel} />
                 </FieldLabel>
@@ -212,7 +212,6 @@ export function ProjectDialog({
                   aria-describedby={nameCountId}
                   disabled={isSaving}
                   placeholder={intl.formatMessage(projectDialogMessages.namePlaceholder)}
-                  className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
                 />
                 <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                   <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
@@ -276,8 +275,8 @@ export function ProjectDialog({
                     </Button>
                   }
                 />
-                <CollapsibleContent className="pt-2">
-                  <Field className="gap-1.5">
+                <CollapsibleContent paddingTop="1u">
+                  <Field density="compact">
                     <FieldLabel htmlFor={descriptionId}>
                       <FormattedMessage {...projectDialogMessages.descriptionLabel} />
                     </FieldLabel>
@@ -291,7 +290,7 @@ export function ProjectDialog({
                       aria-describedby={descriptionCountId}
                       disabled={isSaving}
                       placeholder={intl.formatMessage(projectDialogMessages.descriptionPlaceholder)}
-                      className="min-h-20 border-border bg-muted text-foreground placeholder:text-muted-foreground"
+                      minHeight="medium"
                     />
                     <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                       <FieldError

@@ -15,10 +15,11 @@
 import { CheckIcon } from "@phosphor-icons/react";
 import type { MessageDescriptor } from "react-intl";
 import { FormattedMessage } from "react-intl";
+import { List } from "@/components/ui/list";
 
 export function FeatureTeaserBenefits({ benefits }: { benefits: readonly MessageDescriptor[] }) {
   return (
-    <ul className="space-y-2">
+    <List spacing="1u">
       {benefits.map((benefit) => (
         <li
           key={benefit.id}
@@ -28,6 +29,6 @@ export function FeatureTeaserBenefits({ benefits }: { benefits: readonly Message
           <FormattedMessage {...benefit} />
         </li>
       ))}
-    </ul>
+    </List>
   );
 }

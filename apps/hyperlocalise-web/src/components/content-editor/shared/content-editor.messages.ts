@@ -762,6 +762,11 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "+qqz/QE1GR",
     description: "Button label to save a native segment max length",
   },
+  maxLengthHint: {
+    defaultMessage: "Enter to save, Esc to cancel.",
+    id: "iP/dpEyskF",
+    description: "Keyboard hint under the inline field for a string's character limit",
+  },
   maxLengthClear: {
     defaultMessage: "Clear",
     id: "DbdjwrPI01",
@@ -1175,16 +1180,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     defaultMessage: "Copy failed",
     id: "Ya0t4KyDVG",
     description: "Button label when copying a glossary target term fails",
-  },
-  glossaryConceptExpand: {
-    defaultMessage: "Show glossary concept details",
-    id: "mK6wLZvKdg",
-    description: "Accessible label for expanding glossary concept details",
-  },
-  glossaryConceptCollapse: {
-    defaultMessage: "Hide glossary concept details",
-    id: "5//srj2rVM",
-    description: "Accessible label for collapsing glossary concept details",
   },
   glossaryPreferred: {
     defaultMessage: "Preferred",
@@ -1745,19 +1740,9 @@ export const contentEditorUnicodePanelMessages = defineMessages({
     description: "Empty state when unicode character search has no matches",
   },
   insertAria: {
-    defaultMessage: "Insert {name} ({code})",
-    id: "8W1Ri/FiXa",
+    defaultMessage: "Insert {name}, {code}",
+    id: "bHNXIi2X6c",
     description: "Accessible label for a unicode character button in the CAT table",
-  },
-  expandAria: {
-    defaultMessage: "Show unicode characters",
-    id: "quty5keh4e",
-    description: "Accessible label to expand the collapsed CAT unicode table",
-  },
-  collapseAria: {
-    defaultMessage: "Hide unicode characters",
-    id: "P1e3b+MNYt",
-    description: "Accessible label to collapse the CAT unicode table",
   },
 });
 
@@ -1955,13 +1940,13 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     description: "Placeholder when a side-by-side video row has no localized video yet",
   },
   formatCheckFail: {
-    defaultMessage: "Format & QA failed ({count, plural, one {# issue} other {# issues}})",
-    id: "xQCn9y4Cu3",
+    defaultMessage: "Format & QA failed: {count, plural, one {# issue} other {# issues}}",
+    id: "UuLGfkwp2R",
     description: "Accessible label for side-by-side format check failure icon",
   },
   formatCheckWarn: {
-    defaultMessage: "Format & QA warning ({count, plural, one {# issue} other {# issues}})",
-    id: "vp6YtfmYlV",
+    defaultMessage: "Format & QA warning: {count, plural, one {# issue} other {# issues}}",
+    id: "cdDl4Pymz/",
     description: "Accessible label for side-by-side format check warning icon",
   },
   formatCheckLoading: {

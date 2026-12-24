@@ -99,7 +99,10 @@ export function createPublicApiRoutes(options: PublicApiRouteOptions) {
       createPublicTranslationRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
     )
     .route("/projects", createPublicTranslationSourceRoutes())
-    .route("/projects", createPublicImageRoutes());
+    .route(
+      "/projects",
+      createPublicImageRoutes({ fileStorageAdapter: options.fileStorageAdapter }),
+    );
 }
 
 export function createOrgInboxRoutes(options: OrgScopedRouteOptions) {

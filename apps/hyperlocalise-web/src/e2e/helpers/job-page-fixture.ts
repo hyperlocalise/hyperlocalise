@@ -222,6 +222,26 @@ export async function expectActivity(page: Page, text: string) {
   expect(await row.first().locator("time").count()).toBe(1);
 }
 
+/** Checks what the open job page says about one language. */
+export async function expectLanguageCounts(
+  page: Page,
+  locale: string,
+  counts: { translated: number; total: number; held?: number },
+) {
+  const row = activityRow(page, locale).filter({
+    hasText: uiText(jobActivityViewMessages.localeProgress, {
+      translated: counts.translated,
+      total: counts.total,
+    }),
+  });
+  await row.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const text = await row.first().innerText();
+  const leftForPeople = uiText(jobActivityViewMessages.localeHeld, { count: counts.held ?? "" });
+  expect(text.includes(leftForPeople.trim()), `${locale} strings left for people: ${text}`).toBe(
+    counts.held !== undefined,
+  );
+}
+
 /** The name the app shows for a person: their full name, else their email address. */
 export async function displayNameOf(userId: string) {
   const [user] = await db
@@ -235,6 +255,16 @@ export async function displayNameOf(userId: string) {
     .limit(1);
   const name = [user?.firstName, user?.lastName].filter(Boolean).join(" ").trim();
   return name || user!.email;
+}
+
+/** The same name, for someone a test knows only by their email address. */
+export async function displayNameOfEmail(email: string) {
+  const [user] = await db
+    .select({ id: schema.users.id })
+    .from(schema.users)
+    .where(eq(schema.users.email, email))
+    .limit(1);
+  return displayNameOf(user!.id);
 }
 
 export async function readJob(jobId: string) {

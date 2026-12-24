@@ -39,6 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
@@ -179,24 +180,32 @@ export function ContentEditorFileTreePicker({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            variant="outline"
-            size="sm"
-            width="full"
-            align="start"
-            className="h-8 max-w-44 font-mono text-xs"
-            title={triggerTitle}
-            aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.sourceFileAriaLabel)}
-          />
-        }
-      >
-        <FilePickerIcon className="size-4 text-muted-foreground" />
-        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-          {triggerLabel}
-        </Text>
-      </DialogTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DialogTrigger
+              render={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  width="full"
+                  align="start"
+                  className="h-8 max-w-44 font-mono text-xs"
+                  aria-label={intl.formatMessage(
+                    contentEditorHeaderPickersMessages.sourceFileAriaLabel,
+                  )}
+                />
+              }
+            />
+          }
+        >
+          <FilePickerIcon className="size-4 text-muted-foreground" />
+          <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+            {triggerLabel}
+          </Text>
+        </TooltipTrigger>
+        <TooltipContent>{triggerTitle}</TooltipContent>
+      </Tooltip>
       <DialogContent size="3xl" padding="0" spacing="0" scroll="body" height="tall">
         <DialogHeader inset="standard">
           <DialogTitle>
@@ -323,7 +332,9 @@ export function ContentEditorLocaleSelect({
       <SelectTrigger
         size="sm"
         leading={<LocaleOptionFlag flag={selectedOption?.flag ?? null} />}
-        className="max-w-36 shrink-0 font-mono text-xs lg:w-32"
+        width="2xs"
+        font="mono"
+        textSize="xsmall"
         aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)}
       >
         <Text tagName="span" flexSize="grow" lineClamp={1} alignment="start" size="inherit">
@@ -443,7 +454,8 @@ export function ContentEditorRepositorySelect({
       <SelectTrigger
         size="sm"
         width="full"
-        className="font-mono text-xs"
+        font="mono"
+        textSize="xsmall"
         aria-label={intl.formatMessage(
           contentEditorHeaderPickersMessages.githubRepositoryAriaLabel,
         )}

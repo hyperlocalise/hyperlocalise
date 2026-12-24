@@ -127,6 +127,60 @@ func TestParseDOCXHandlesWordEditsAndTrackedChanges(t *testing.T) {
 	}}, rows)
 }
 
+func TestParseDOCXReadsTargetCellsAsWordShowsThem(t *testing.T) {
+	const deletedBreak = `<w:pPr><w:rPr><w:del w:id="1" w:author="R"/></w:rPr></w:pPr>`
+	tests := map[string]struct{ cell, want string }{
+		"special hyphens": {
+			`<w:p><w:r><w:t>co</w:t><w:noBreakHyphen/><w:t>op so</w:t><w:softHyphen/><w:t>ft</w:t></w:r></w:p>`,
+			"co\u2011op so\u00ADft",
+		},
+		"tab stops are not tabs": {
+			`<w:p><w:pPr><w:tabs><w:tab w:val="left" w:pos="720"/></w:tabs></w:pPr><w:r><w:t>Un</w:t><w:tab/><w:t>Deux</w:t></w:r></w:p>`,
+			"Un\tDeux",
+		},
+		"deleted last line": {
+			`<w:p>` + deletedBreak + `<w:r><w:t>Un</w:t></w:r></w:p><w:p><w:del><w:r><w:delText>Deux</w:delText></w:r></w:del></w:p>`,
+			"Un",
+		},
+		"deleted first line": {
+			`<w:p>` + deletedBreak + `<w:del><w:r><w:delText>Un</w:delText></w:r></w:del></w:p><w:p><w:r><w:t>Deux</w:t></w:r></w:p>`,
+			"Deux",
+		},
+		"joined lines": {
+			`<w:p>` + deletedBreak + `<w:r><w:t>Un </w:t></w:r></w:p><w:p><w:r><w:t>Deux</w:t></w:r></w:p><w:p><w:r><w:t>Trois</w:t></w:r></w:p>`,
+			"Un Deux\nTrois",
+		},
+		"deleted break with nothing after": {
+			`<w:p>` + deletedBreak + `<w:r><w:t>Un</w:t></w:r></w:p>`,
+			"Un",
+		},
+		"moved text": {
+			`<w:p><w:moveFrom><w:r><w:t>Un. </w:t></w:r></w:moveFrom><w:r><w:t>Deux. </w:t></w:r><w:moveTo><w:r><w:t>Un.</w:t></w:r></w:moveTo></w:p>`,
+			"Deux. Un.",
+		},
+	}
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			cell := func(content string) string { return `<w:tc>` + content + `</w:tc>` }
+			text := func(value string) string { return cell(`<w:p><w:r><w:t>` + value + `</w:t></w:r></w:p>`) }
+			body := buildTestDOCXZip(t, `<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:tbl><w:tr>`+
+				text("key")+text("target_text")+text("source_path")+`</w:tr><w:tr>`+
+				text("k")+cell(tt.cell)+text("en.json")+`</w:tr></w:tbl></w:body></w:document>`)
+			rows, err := ParseDOCX(body)
+			require.NoError(t, err)
+			require.Equal(t, []Row{{Key: "k", TargetText: tt.want, SourcePath: "en.json"}}, rows)
+		})
+	}
+}
+
+func TestDOCXRoundTripWritesWindowsLineBreaksOnce(t *testing.T) {
+	body, err := SerializeDOCX([]Row{{Key: "k", TargetText: "Un\r\nDeux"}})
+	require.NoError(t, err)
+	rows, err := ParseDOCX(body)
+	require.NoError(t, err)
+	require.Equal(t, "Un\nDeux", rows[0].TargetText)
+}
+
 func TestParseDOCXErrors(t *testing.T) {
 	t.Run("rejects invalid zip", func(t *testing.T) {
 		_, err := ParseDOCX([]byte("not a docx"))

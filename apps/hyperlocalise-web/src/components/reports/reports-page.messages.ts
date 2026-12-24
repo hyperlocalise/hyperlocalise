@@ -288,6 +288,31 @@ export const reportsPageMessages = defineMessages({
     defaultMessage: "Search tasks",
     description: "Placeholder of the task search box",
   },
+  tasksLoading: {
+    id: "Ovk4GDZ87p",
+    defaultMessage: "Loading tasks…",
+    description: "Shown in the task search's list until the search has answered",
+  },
+  tasksLoadFailed: {
+    id: "ZWJreBXSj3",
+    defaultMessage: "Tasks could not be loaded.",
+    description: "Error under the task search box when searching or looking up chosen tasks fails",
+  },
+  chosenTaskLoadFailed: {
+    id: "XoKxgFHRSN",
+    defaultMessage: "The chosen task could not be loaded.",
+    description: "Error under the Reports filters when the task filter's task cannot be looked up",
+  },
+  taskNameLoading: {
+    id: "XWuxDmw7pi",
+    defaultMessage: "Loading…",
+    description: "Stands for a chosen task's name while it is looked up",
+  },
+  taskNameUnknown: {
+    id: "0xdXJCm2KN",
+    defaultMessage: "Unknown task",
+    description: "Stands for a chosen task's name when it was not found or could not be loaded",
+  },
   noTasks: {
     id: "UWEiDJaeSZ",
     defaultMessage: "No tasks with Reports data match.",

@@ -46,6 +46,7 @@ import {
   formatLocaleOptionLabel,
 } from "@/lib/i18n/locale-display-names.messages";
 import { List, ListItem } from "@/components/ui/list";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   fetchTranslationAsSourceSends,
@@ -330,15 +331,13 @@ export function UseTranslationAsSourceDialog({
               }}
             >
               <SelectTrigger id={selectId} width="full">
-                <SelectValue className="min-w-0">
-                  <Text
-                    tagName="span"
-                    lineClamp={1}
-                    size="inherit"
-                    title={destinationLabel(intl, destination)}
-                  >
-                    {destinationLabel(intl, destination)}
-                  </Text>
+                <SelectValue>
+                  <Tooltip whenTruncated>
+                    <TooltipTrigger render={<Text tagName="span" lineClamp={1} size="inherit" />}>
+                      {destinationLabel(intl, destination)}
+                    </TooltipTrigger>
+                    <TooltipContent>{destinationLabel(intl, destination)}</TooltipContent>
+                  </Tooltip>
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -417,10 +416,15 @@ export function UseTranslationAsSourceDialog({
                   >
                     <List spacing="0.5u" size="small" maxHeight="small">
                       {sendError.details.missingStrings.map((missing) => (
-                        <ListItem key={missing.key} title={missing.sourceText}>
-                          <Text tagName="div" lineClamp={1} size="inherit">
-                            {missing.sourceText}
-                          </Text>
+                        <ListItem key={missing.key}>
+                          <Tooltip whenTruncated>
+                            <TooltipTrigger
+                              render={<Text tagName="div" lineClamp={1} size="inherit" />}
+                            >
+                              {missing.sourceText}
+                            </TooltipTrigger>
+                            <TooltipContent>{missing.sourceText}</TooltipContent>
+                          </Tooltip>
                         </ListItem>
                       ))}
                       {sendError.details.missingCount > sendError.details.missingStrings.length ? (

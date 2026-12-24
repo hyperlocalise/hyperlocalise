@@ -90,6 +90,13 @@ type bilingualImportCounts struct {
 	MaxLengthExceededKeys []string `json:"maxLengthExceededKeys,omitempty"`
 }
 
+var lfLineBreaks = strings.NewReplacer("\r\n", "\n", "\r", "\n")
+
+// withLFLineBreaks returns text as the bilingual file readers do, with every line break as LF.
+func withLFLineBreaks(text string) string {
+	return lfLineBreaks.Replace(text)
+}
+
 // maxReportedTagMismatchKeys matches the web app's bilingual import result.
 const maxReportedTagMismatchKeys = 20
 
@@ -313,6 +320,10 @@ func (s *postgresStore) importBilingualRows(ctx context.Context, actor principal
 				continue
 			}
 			snapshot, existed := before[key.id]
+			if existed && withLFLineBreaks(snapshot.text) == withLFLineBreaks(text) {
+				// The file format rewrote the line breaks, not the reviewer: keep the stored ones.
+				text = snapshot.text
+			}
 			willWrite := !existed || snapshot.text != text || (approveAll && snapshot.status != "approved")
 			if _, failed := mustFix[i]; failed && willWrite {
 				counts.Skipped++

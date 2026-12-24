@@ -26,14 +26,24 @@ import {
 const meta = {
   title: "UI/Message Scroller",
   component: MessageScroller,
+  subcomponents: {
+    MessageScrollerProvider,
+    MessageScrollerViewport,
+    MessageScrollerContent,
+    MessageScrollerItem,
+    MessageScrollerButton,
+  },
+  tags: ["autodocs"],
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof MessageScroller>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
+/** Give it a height. The button appears when the latest message is out of sight. */
+export const Default: Story = {
   render: () => (
-    <div className="h-80 max-w-lg p-6">
+    <div className="h-80 max-w-lg">
       <MessageScrollerProvider defaultScrollPosition="start">
         <MessageScroller className="rounded-xl border border-border">
           <MessageScrollerViewport>

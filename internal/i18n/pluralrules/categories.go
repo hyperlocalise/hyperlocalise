@@ -33,12 +33,37 @@ var probeIntegers = []int{
 	20, 21, 22, 24, 25, 100, 101, 102, 111, 1000, 10000, 100000, 1000000, 2000000,
 }
 
+// millionsManyLanguages select "many" for whole millions, as French does in "1 000 000 de
+// fichiers". CLDR added the rule in version 38; golang.org/x/text has older data. The category is
+// left out of Categories because files in these languages usually have only "one" and "other", and
+// Missing must not ask for it.
+var millionsManyLanguages = map[string]struct{}{
+	"ca": {}, "es": {}, "fr": {}, "it": {}, "lld": {}, "pt": {}, "scn": {}, "vec": {},
+}
+
+// Selects reports whether locale selects category for any number. Unlike Categories, it includes
+// the "many" of millionsManyLanguages. An unparsable locale selects nothing.
+func Selects(locale, pluralType, category string) bool {
+	if _, ok := Categories(locale, pluralType)[category]; ok {
+		return true
+	}
+	if category != CategoryMany || pluralType == "selectordinal" {
+		return false
+	}
+	tag, err := language.Parse(locale)
+	if err != nil {
+		return false
+	}
+	base, _ := tag.Base()
+	_, ok := millionsManyLanguages[base.String()]
+	return ok
+}
+
 // Unreachable returns CLDR plural categories in options that locale never selects.
 // Exact matches such as "=0" and the required "other" case are ignored.
 // An empty or unparsable locale produces no findings.
 func Unreachable(locale, pluralType string, options []string) []string {
-	allowed := Categories(locale, pluralType)
-	if allowed == nil {
+	if Categories(locale, pluralType) == nil {
 		return nil
 	}
 	var out []string
@@ -47,7 +72,7 @@ func Unreachable(locale, pluralType string, options []string) []string {
 		if _, ok := cldrCategories[option]; !ok {
 			continue
 		}
-		if _, ok := allowed[option]; ok {
+		if Selects(locale, pluralType, option) {
 			continue
 		}
 		if _, ok := seen[option]; ok {
@@ -59,7 +84,8 @@ func Unreachable(locale, pluralType string, options []string) []string {
 	return out
 }
 
-// Categories returns the CLDR category set for locale, not including "other".
+// Categories returns the CLDR category set for locale, not including "other". These are the forms a
+// translation needs: see Selects for the optional "many" of French and similar languages.
 func Categories(locale, pluralType string) map[string]struct{} {
 	tag, err := language.Parse(locale)
 	if err != nil {

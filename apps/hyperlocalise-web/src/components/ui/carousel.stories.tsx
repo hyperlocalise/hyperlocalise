@@ -24,15 +24,25 @@ import {
 const meta = {
   title: "UI/Carousel",
   component: Carousel,
+  subcomponents: { CarouselContent, CarouselItem, CarouselPrevious, CarouselNext },
+  tags: ["autodocs"],
+  args: { orientation: "horizontal", scrollOnWheel: false },
+  argTypes: {
+    orientation: { control: false },
+    opts: { control: false },
+    plugins: { control: false },
+    children: { control: false },
+  },
 } satisfies Meta<typeof Carousel>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="max-w-md p-12">
-      <Carousel>
+/** The buttons sit outside the slides, so leave room for them at the sides. */
+export const Default: Story = {
+  render: (args) => (
+    <div className="max-w-md px-12">
+      <Carousel {...args}>
         <CarouselContent>
           {["Source strings", "Machine translation", "Reviewer approval"].map((item) => (
             <CarouselItem key={item}>
@@ -53,7 +63,8 @@ export const Overview: Story = {
 };
 
 export const RightToLeft: Story = {
-  ...Overview,
+  tags: ["!autodocs"],
+  render: Default.render,
   globals: { direction: "rtl" },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const viewport = canvasElement.querySelector('[data-slot="carousel-content"]')!;

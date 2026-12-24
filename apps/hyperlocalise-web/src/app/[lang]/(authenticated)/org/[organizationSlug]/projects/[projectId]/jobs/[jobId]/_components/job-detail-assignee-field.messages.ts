@@ -52,11 +52,6 @@ export const jobDetailAssigneeFieldMessages = defineMessages({
     description:
       "Owner shown to a vendor team manager when the task's owner has left the team or can no longer be handed tasks",
   },
-  agent: {
-    defaultMessage: "Agent",
-    id: "Qgi/HinJwQ",
-    description: "Assignee label for a native job assigned to the translation agent",
-  },
   triggerAria: {
     defaultMessage: "Assignees",
     id: "xVxao1E4rb",

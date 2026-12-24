@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { IntegrationLogo } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import type { ContentEditorPageNavigationGuardRef } from "@/components/content-editor/workspace/content-editor-page-navigation-guard";
 import { isLoopsSourcePath } from "@/lib/loops/source-path";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";

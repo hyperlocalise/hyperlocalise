@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -66,17 +67,19 @@ export const ContentEditorDensityPrompt = observer(function ContentEditorDensity
           density="comfortable"
           caption={intl.formatMessage(messages.promptBefore)}
         />
-        <span className="pb-4 text-xs text-muted-foreground">→</span>
+        <Box tagName="span" paddingBottom="2u" textSize="xsmall" textTone="subtle">
+          →
+        </Box>
         <DensityThumbnail density="compact" caption={intl.formatMessage(messages.promptAfter)} />
       </Box>
-      <div className="min-w-48 flex-1">
+      <Column minWidth="12rem" alignY="center">
         <Text size="small" weight="medium" tone="content">
           {title}
         </Text>
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.promptBody} />
         </Text>
-      </div>
+      </Column>
       <Box display="flex" flexSize="fixed" alignY="center" spacing="0.75u">
         <Button type="button" variant="ghost" size="sm" onClick={markSeen}>
           <FormattedMessage {...messages.promptKeep} />

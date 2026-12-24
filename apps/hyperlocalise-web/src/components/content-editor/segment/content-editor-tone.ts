@@ -85,19 +85,6 @@ export function formatCheckTone(status: ContentEditorFormatCheckStatus): Content
   }
 }
 
-export function formatCheckRowBackgroundClass(status: ContentEditorFormatCheckStatus) {
-  switch (formatCheckTone(status)) {
-    case "safe":
-      return "bg-success-muted";
-    case "watch":
-      return "bg-warning-muted";
-    case "risk":
-      return "bg-destructive-muted";
-    default:
-      return "bg-muted";
-  }
-}
-
 export function formatCheckStatusClass(status: ContentEditorFormatCheckStatus) {
   switch (formatCheckTone(status)) {
     case "safe":
@@ -108,21 +95,6 @@ export function formatCheckStatusClass(status: ContentEditorFormatCheckStatus) {
       return "text-destructive";
     default:
       return "text-info";
-  }
-}
-
-export function formatCheckStatusBadgeVariant(
-  status: ContentEditorFormatCheckStatus,
-): "success" | "warning" | "destructive" | "outline" {
-  switch (formatCheckTone(status)) {
-    case "safe":
-      return "success";
-    case "watch":
-      return "warning";
-    case "risk":
-      return "destructive";
-    default:
-      return "outline";
   }
 }
 

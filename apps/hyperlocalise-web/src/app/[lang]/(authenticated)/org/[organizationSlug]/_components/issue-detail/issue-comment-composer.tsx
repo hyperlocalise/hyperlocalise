@@ -17,11 +17,12 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react";
 
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import {
   extractMentionIdsFromMarkdown,
-  MarkdownEditor,
   type ParsedMarkdownMention,
-} from "@/components/markdown-editor/markdown-editor";
+} from "@/packages/editing-markdown/mention-links";
+import { organizationImages } from "@/lib/files/organization-images";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
@@ -31,7 +32,7 @@ import { issueCommentMessages as messages } from "./issue-comment.messages";
 import { useIssueDetailGuardedNavigate } from "./issue-detail-navigation-guard";
 import { useIssueDetailLinkScope } from "./issue-detail-link-scope";
 import { buildIssueDetailHref } from "./issue-detail-utils";
-import { useIssueMentionConfig } from "./use-issue-mention-config";
+import { useIssueMentionSearch } from "./use-issue-mention-search";
 
 type IssueCommentComposerProps = {
   organizationSlug: string;
@@ -105,7 +106,7 @@ export function IssueCommentComposer({
     [detailScope, navigateGuarded, organizationSlug],
   );
 
-  const mentionConfig = useIssueMentionConfig({ organizationSlug, projectId, issueId });
+  const searchMentions = useIssueMentionSearch({ organizationSlug, projectId, issueId });
 
   const handleSubmit = useCallback(async () => {
     const trimmed = value.trim();
@@ -149,11 +150,9 @@ export function IssueCommentComposer({
             value={value}
             onChange={setValue}
             disabled={disabled || isSubmitting}
-            chrome="minimal"
-            compact
-            mentionConfig={mentionConfig}
-            onMentionNavigate={handleMentionNavigate}
-            imageUpload={{ organizationSlug, projectId }}
+            variant="compact"
+            mentions={{ search: searchMentions, onOpen: handleMentionNavigate }}
+            images={organizationImages({ organizationSlug, projectId })}
             placeholder={placeholder}
             className="min-h-6 border-0 bg-transparent p-0 shadow-none"
           />
@@ -202,10 +201,9 @@ export function IssueCommentComposer({
           value={value}
           onChange={setValue}
           disabled={disabled || isSubmitting}
-          chrome="minimal"
-          mentionConfig={mentionConfig}
-          onMentionNavigate={handleMentionNavigate}
-          imageUpload={{ organizationSlug, projectId }}
+          variant="minimal"
+          mentions={{ search: searchMentions, onOpen: handleMentionNavigate }}
+          images={organizationImages({ organizationSlug, projectId })}
           placeholder={placeholder}
           className="min-h-14 border-0 bg-transparent p-0 shadow-none"
         />

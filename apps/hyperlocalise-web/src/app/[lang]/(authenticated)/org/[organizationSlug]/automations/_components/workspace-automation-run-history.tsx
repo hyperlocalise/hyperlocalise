@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import { useState, type ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -30,8 +31,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-
-import { toneClass } from "../../_components/workspace-resource-shared";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 import {
@@ -147,7 +147,7 @@ function RunSummaryValue({
       return (
         <Row tagName="span" spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
           {value.map((entry, index) => (
-            <Badge key={index} variant="outline" className="font-normal">
+            <Badge key={index} variant="outline" weight="regular">
               <RunSummaryScalar value={entry} />
             </Badge>
           ))}
@@ -236,7 +236,12 @@ function RawJsonBlock({ value }: { value: unknown }) {
 
   return (
     <Box position="relative">
-      <pre className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground">
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={intl.formatMessage(workspaceAutomationFormMessages.runSummaryJson)}
+        className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground"
+      >
         {json}
       </pre>
       <div className="absolute end-2 top-2">
@@ -273,10 +278,10 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
       ) : (
         <>
           {hasError ? (
-            <div className="rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2">
+            <Alert announce="static" intent="destructive" size="compact">
               {/* Error text can hold literal * and _, so it is never read as markdown. */}
               <RunSummaryValue value={run.error} plainText />
-            </div>
+            </Alert>
           ) : null}
           {report ? (
             <MarkdownContent
@@ -323,19 +328,23 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
       />
       <Badge
         variant={RUN_STATUS_BADGE_VARIANTS[run.status] ?? "outline"}
-        className={cn("w-fit", run.status === "running" && toneClass("info"))}
+        intent={run.status === "running" ? "info" : undefined}
+        appearance={run.status === "running" ? "muted" : undefined}
       >
         {formatRunStatus(intl, run.status)}
       </Badge>
       <Text tagName="span" size="inherit">
         {formatTriggerSource(intl, run.triggerSource)}
       </Text>
-      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit" title={headline ?? undefined}>
-        {headline ??
-          (expandable
-            ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
-            : EMPTY_CELL)}
-      </Text>
+      <Tooltip whenTruncated disabled={!headline}>
+        <TooltipTrigger render={<Text tagName="span" lineClamp={1} tone="subtle" size="inherit" />}>
+          {headline ??
+            (expandable
+              ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
+              : EMPTY_CELL)}
+        </TooltipTrigger>
+        <TooltipContent>{headline}</TooltipContent>
+      </Tooltip>
       <Text tagName="span" tone="subtle" size="inherit">
         {run.completedAt
           ? intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })
@@ -369,11 +378,11 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
 export function RunHistoryTable({ runs }: { runs: WorkspaceAutomationRunRecord[] }) {
   if (runs.length === 0) {
     return (
-      <div className="overflow-hidden rounded-xl border border-border bg-muted px-4 py-10">
+      <Box borderRadius="panel" border="standard" background="muted" paddingX="2u" paddingY="5u">
         <Text size="small" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.noRunsYet} />
         </Text>
-      </div>
+      </Box>
     );
   }
 

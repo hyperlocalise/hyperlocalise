@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { IssueListEmpty } from "../../_components/issue-list-empty";
 import { IssueGroupedList } from "../../_components/issue-grouped-list";
 import { PageHeaderTitle } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { issuesPageViewMessages } from "./issues-page-view.messages";
 
 export const ISSUES_PAGE_SIZE = 50;
@@ -96,7 +96,7 @@ export function IssuesPageView({
   const intl = useIntl();
 
   return (
-    <WorkspacePageShell data-testid="page-issues">
+    <PageShell data-testid="page-issues">
       <PageHeaderTitle visibility="shell">
         {intl.formatMessage(issuesPageViewMessages.pageTitle)}
       </PageHeaderTitle>
@@ -128,6 +128,6 @@ export function IssuesPageView({
         empty={<IssueListEmpty isFiltered={isFiltered} />}
         error={<FormattedMessage {...issuesPageViewMessages.loadError} />}
       />
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

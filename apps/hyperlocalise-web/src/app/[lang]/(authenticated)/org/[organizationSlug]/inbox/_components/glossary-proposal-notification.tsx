@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { ArrowRightIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { createElement } from "react";
@@ -19,14 +20,13 @@ import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
-import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { RelativeTime } from "@/components/ui/relative-time";
 
-import { getNotificationListItemVisual, INBOX_TONE_CLASS_NAMES } from "./inbox-list-item-visuals";
+import { getNotificationListItemVisual, INBOX_ICON_TILE_TONES } from "./inbox-list-item-visuals";
 import type { InboxIssueNotification } from "./inbox-notifications-api";
 import { inboxNotificationsMessages as messages } from "./inbox-notifications.messages";
 
@@ -98,14 +98,9 @@ export function InboxGlossaryProposalPanel({
     >
       <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
         <Row spacing="1.5u" alignY="start">
-          <span
-            className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-lg",
-              INBOX_TONE_CLASS_NAMES[visual.tone].tile,
-            )}
-          >
+          <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="lg">
             {createElement(visual.typeIcon, { size: 16 })}
-          </span>
+          </IconTile>
           <Rows spacing="0.25u" minWidth="0">
             <Title
               tagName="h2"
@@ -129,9 +124,9 @@ export function InboxGlossaryProposalPanel({
         </Text>
         {reasons.length > 0 ? (
           <Rows spacing="0.5u">
-            <h3 className="text-xs font-medium text-muted-foreground">
+            <Title tagName="h3" typographyRole="label-title" tone="subtle">
               {intl.formatMessage(messages.glossaryPanelReason)}
-            </h3>
+            </Title>
             {reasons.map((reason) => (
               <Text key={reason} lineHeight="loose" size="small" wrapStyle="pretty" tone="content">
                 {reason}

@@ -29,8 +29,8 @@ import {
 import {
   allowedTranslationImportProtections,
   TranslationImportProtectionOptions,
-} from "@/components/translation-import/translation-import-protection-options";
-import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
+} from "@/packages/importing-translations/translation-import-protection-options";
+import { TranslationImportStatusToggle } from "@/packages/importing-translations/translation-import-status-toggle";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import { catBilingualImportAccept } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import {
@@ -39,6 +39,7 @@ import {
   type TranslationImportProtections,
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
@@ -87,7 +88,7 @@ export function ContentEditorImportDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-2">
+        <Rows spacing="1u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.fileLabel} />
           </Text>
@@ -96,6 +97,8 @@ export function ContentEditorImportDialog({
             type="file"
             accept={catBilingualImportAccept}
             className="sr-only"
+            tabIndex={-1}
+            aria-hidden
             onChange={(event) => {
               setSelectedFile(event.target.files?.[0] ?? null);
               event.currentTarget.value = "";
@@ -115,7 +118,7 @@ export function ContentEditorImportDialog({
               {selectedFile ? selectedFile.name : <FormattedMessage {...messages.noFileSelected} />}
             </Text>
           </Row>
-        </div>
+        </Rows>
 
         <TranslationImportStatusToggle
           value={status}

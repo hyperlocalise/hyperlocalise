@@ -78,12 +78,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4150, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock gitlab-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock gitlab-mock hubspot-mock lara-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -133,7 +133,9 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4110` | Linear mock's test controls. `/connections/<token>/issues` lists the issues a connection created. |
 | `http://localhost:4120` | Slack mock. `/_e2e/workspaces/T0HYPERLOCALISE/channels` lists the Slack Connect channels and who was invited. |
 | `http://localhost:4130` | Webhook receiver's test controls. `/inboxes/<inbox>/requests` lists the webhooks an inbox received. |
+| `http://localhost:4140` | GitHub mock. `/_e2e/repositories/<owner>/<name>` lists a repository's branches and pull requests, and `/files?ref=<branch>` after it the files. |
 | `http://localhost:4150` | GitLab mock's test controls. `/projects/<path>` lists a project's branches and merge requests, and `/projects/<path>/files?ref=<branch>` its files. Write the path as one part, such as `acme%2Fweb`. |
+| `http://localhost:4160` | Lara mock's test controls. `/requests?contains=<text>` lists the translate requests that held a text. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
 | `localhost:56432` | PgBouncer. See [Connection pooler](#connection-pooler). |
@@ -181,9 +183,11 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Crowdin API v2 | Our mock, `docker/crowdin-mock-e2e/server.mjs`, at `https://api.crowdin-mock.test/api/v2` | Only the calls behind live Crowdin projects and glossaries. A project has members, branches, directories, files, strings, translations, approvals, comments, progress and tasks (TMS jobs). The app can add, change and remove translations, remove approvals, hide strings, add comments, and change a task's title, description, due date and assignees, and the next read shows it. Glossaries, concepts and terms are read-only, and a glossary can be exported as TBX. There are no project file downloads, uploads or concordance searches, strings can't be filtered by task, and the lists of labels, screenshots and task comments are always empty. A string filter outside the few CroQL conditions the mock knows gets 400. Each connection's data is kept by its token, so tests do not see each other's. A test loads it, makes Crowdin answer empty, fail, or fail only its glossary exports, and reads the projects it holds and the requests it received, with what each write sent, on `http://localhost:4050`. The [mock gateway](#mock-gateway) puts HTTPS in front of it, there and at `https://api.crowdin.com`. Any other call gets 404. |
 | GitLab.com | Our mock, `docker/gitlab-mock-e2e/server.mjs`, at `https://gitlab.com` through the [mock gateway](#mock-gateway) | See [GitLab](#gitlab). |
 | HubSpot API | Our mock, `docker/hubspot-mock-e2e/server.mjs` | Reached at `https://api.hubapi.com` through the [mock gateway](#mock-gateway). Every account holds the same content: one marketing email, no blog posts and no forms. It accepts any token, and nothing can be changed. Any other call gets 404. |
+| Lara Translate | Our mock, `docker/lara-mock-e2e/server.mjs`, at `https://api.laratranslate.com` through the [mock gateway](#mock-gateway) | Only signing in, the list of languages and translating text. It is written from Lara's documentation and SDKs, and has not been compared with the real API. `Sign out` in French comes back as `[Lara fr-FR] Sign out`. It has no memories, glossaries or styles, and refuses a language that is not on its short list. A text can make it fail, turn a request away, or lose placeholders: see the notes in `server.mjs`. Tests read the requests it received through `helpers/lara-fixture.ts`. |
 | Linear | Our mock, `docker/linear-mock-e2e/server.mjs`, at `https://api.linear.app` through the [mock gateway](#mock-gateway) | Only the two operations the app sends: listing teams and creating an issue. It does not run GraphQL, so it does not notice a misspelled field in a query. Any other operation gets 400. Teams and issues are kept by the connection's token, and an unknown token gets 401, so a test connects Linear with `connectLinear` in `helpers/linear-fixture.ts`. A test can make access expire, Linear go down, or some issues fail by their title, and reads the issues received on `http://localhost:4110`. |
 | Resend | [Vercel's emulator](https://github.com/vercel-labs/emulate) | It keeps emails in memory and sends none. It accepts any key. The app receives no Resend webhooks, so the email agent gets no messages. Tests read what was sent with `helpers/emails.ts`. |
 | Slack | [Vercel's emulator](https://github.com/vercel-labs/emulate) with additions in `docker/slack-mock-e2e/server.mjs`, at `https://slack.com` through the [mock gateway](#mock-gateway) | See [Slack](#slack). |
+| GitHub | [Vercel's emulator](https://github.com/vercel-labs/emulate) with additions in `docker/github-mock-e2e/server.mjs`, and real Git repositories from `docker/git-server-e2e`, at `https://api.github.com` and `https://github.com` through the [mock gateway](#mock-gateway) | See [GitHub](#github). |
 | Vercel Cron | None. A test starts a job itself with `runCron`. | Nothing runs on a schedule. See [Scheduled jobs](#scheduled-jobs). |
 | Vercel Blob | [Payload's emulator](https://github.com/payloadcms/vercel-blob-emulator) with signed links added in `docker/blob-mock-e2e/server.mjs` | New files go to S3. Only a request that asks for `vercel_blob` uses it. |
 | turbopuffer | Our mock, `docker/turbopuffer-mock-e2e/server.mjs` | Reached at `https://e2e.turbopuffer.com` through the [mock gateway](#mock-gateway). The guideline index is in memory. There are no vectors. As with real embeddings, the vector search returns every passage of the project's current guidelines, ranked by how many of the text's words each holds. The text search returns only passages that share a word with the text. Like the real service, it refuses a text or vector search on an attribute whose schema lacks `full_text_search` or `embed`. It knows only the write, delete, filter and query options the guideline index sends, and answers anything else with 400. A guideline whose text contains `MOCK_TURBOPUFFER_FAIL` fails to index. |
@@ -205,6 +209,8 @@ The AI mock works out each reply from the request:
 | A string in a file that contains `MOCK_AI_DROP_TAGS_ONCE` | The translation without its inline tags, until `hl` asks again because its checks failed |
 | A run of an automation | A call of each tool the automation plans, in order, with only the input the tool needs. **Create issue** files one issue, `Filed by <automation name>`. `MOCK_AI_FAIL` in the automation's name makes the run fail. |
 | Message "hello" in the public chat of an automation | `<automation name> replies to: hello`. With knowledge files, the mock looks the message up in them first, and names the files that had something at the end: `(from returns.md)`. The page itself does not work here yet: its bot check has no mock. |
+| A message to the workflow assistant that contains `MOCK_AI_EDIT_WORKFLOW` and a JSON list | The changes in the list, in the format of the assistant's tool, are made to the workflow |
+| **Find string context** in a workflow | `What it is: the string checkout.pay` for the string with that key. Nothing is found for a string that contains `MOCK_AI_NO_CONTEXT`. |
 | A guideline check, in the editor or a QA scan | A guideline whose text contains `MOCK_AI_FORBID_Vexqil` is broken by every checked string that contains `Vexqil`, in the same case. The word may have letters and digits only. Any other guideline is never broken. `MOCK_AI_FAIL` in a checked string fails the check. |
 | **Explain** on a broken guideline | `The guideline forbids "Vexqil".`, with the word marked in the string |
 | A quality estimate in a QA scan | 97 out of 100. A translation that contains `MOCK_AI_MQM_minor` gets 75, `MOCK_AI_MQM_major` 55 and `MOCK_AI_MQM_critical` 25, with one mistranslation marked on that word. `MOCK_AI_FAIL` in a translation fails the estimate of every translation asked about with it. |
@@ -230,8 +236,10 @@ Most clients call a fixed HTTPS address, such as `https://api.contentful.com`. I
 | `ai-gateway-mock.test` | AI mock, for go-svc. Its OpenAI client sends a key over HTTPS only. |
 | `api.hubapi.com` | HubSpot mock |
 | `e2e.turbopuffer.com` | turbopuffer mock |
+| `api.laratranslate.com` | Lara mock |
 | `api.linear.app` | Linear mock |
 | `slack.com` | Slack mock |
+| `api.github.com`, `github.com` | GitHub mock |
 | `gitlab.com` | GitLab mock, for its API and for Git |
 | `storage.customer-bucket.test` | Floci, as a customer's own S3 storage. The bucket name goes in the path. |
 | `hooks.webhook-receiver.test` | Webhook receiver |
@@ -239,7 +247,7 @@ Most clients call a fixed HTTPS address, such as `https://api.contentful.com`. I
 
 - **Unknown calls.** A call to a host without a mock never leaves the stack. The gateway answers 400 and logs `no mock for GET https://...`. Read it with `docker logs hyperlocalise-e2e-mock-gateway-1`, or in a test with `gatewayRequests` in `helpers/mock-gateway.ts`.
 - **Addresses.** The app refuses a name that leads to a private address, so the stack's network uses `192.88.99.0/24`, a public range that is retired. The app's checks accept every container in it.
-- **Certificates.** The image build makes a CA. `web`, go-svc (with the `git` it runs), public-api and the worker Lambdas trust it. `hl` in the sandbox does not.
+- **Certificates.** The image build makes a CA. `web`, go-svc (with the `git` it runs), `hl` in the sandbox, public-api and the worker Lambdas trust it.
 
 Limits:
 
@@ -329,6 +337,22 @@ Limits:
 - A Slack Connect invitation is only recorded. No email is sent, and nobody can accept it.
 - There are no assistant threads (`assistant.threads.*`), slash commands or rate limits. A method the mock does not know gets `unknown_method` and a log line.
 
+### GitHub
+
+The web app is a GitHub App that is always set up in the stack, with a key made for it. Each test makes its own GitHub organization with `createGithubRepository` in `helpers/github-fixture.ts`. `connectGithub` then installs the app there from the Integrations page.
+
+The repositories are real Git repositories. The sandbox clones and pushes with the container's own `git`, and `pushToGithub` commits as a colleague. The mock then sends the app a signed `push` event, as GitHub does, and gives the test what the app answered.
+
+- **Tokens are checked.** Each belongs to an installation, and reads or pushes only the repositories that installation covers.
+- **A run needs a push that changes something.** Commit any file to start one. After an approval in the editor, for example, change `README.md`.
+- **Installing.** The browser runs on your machine, where `github.com` is the real site. `connectGithub` sends that one page to the mock and picks the organization. By hand, change `https://github.com` in the address to `http://localhost:4140`, and add `&account=<organization>`. The page has no button: it installs the app and goes back.
+
+Limits:
+
+- Files and branches change only through Git. The API's own calls for that get 501, so a project's **content sync** with GitHub, which uses them, does not work here.
+- The app hears of `installation`, `pull_request` and `push` only. Comments and reviews send no event.
+- Nothing runs on a pull request, and there are no rate limits.
+
 ### Webhooks
 
 The webhook receiver stands in for a customer's server. It records each request with its headers and raw body, so a test can check the signature as a customer would. A test opens its own inbox with `openWebhookInbox` in `helpers/webhook-fixture.ts`, and adds an endpoint for the inbox's address.
@@ -362,7 +386,7 @@ Here the pipeline differs from production in two ways:
 
 ### Live updates in the editor
 
-[`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file.
+[`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file. `content-editor-live-documents.e2e.ts` covers who is in a document that opens as a whole: Markdown, HTML, AsciiDoc, Word, Excel and PowerPoint. It also covers two people saving the same document.
 
 ### Test Iris offline
 
@@ -401,6 +425,8 @@ After a sign-out, press `q` and run the command again to sign in.
 
 Published distributions go to the `hyperlocalise-e2e-ota` bucket in Floci, and the web app serves them at `http://localhost:3000/api/ota/<hash>/manifest.json`. A test can also publish to a customer's bucket: `createBucket` makes one in Floci, and `seedDestination` saves the destination without checking it. Experiments, audiences and shared flags need the `workspace-hyperlab` flag. A website reads flags from `http://localhost:8081/ofrep/v1/evaluate/flags` with a Hyperlab key. That address keeps each visitor's answer for a minute, so a test that changes something asks for a new visitor, or for one flag at `/ofrep/v1/evaluate/flags/<key>`, which is always worked out again.
 
+`startOtaApp` in `helpers/ota-app.ts` reads a release as an app does, with the JavaScript SDK. The SDK looks for a new release by itself only every 15 minutes, so the test moves the app's clock with `wait`, or calls `ota.refresh()` to look at once.
+
 To connect a bucket through the app, which accepts only public HTTPS addresses, use the endpoint `https://storage.customer-bucket.test` and the public base URL `https://storage.customer-bucket.test/<bucket>`. The [mock gateway](#mock-gateway) passes both on to Floci. Your machine reads the same files at `http://localhost:4566/<bucket>`. Floci accepts only access keys that exist: `createAccessKeys` in `helpers/own-bucket-fixture.ts` makes them for an IAM user, and a wrong or deleted key is refused as in AWS. It does not evaluate policies, so every key can use every bucket.
 
 These cases have no test:
@@ -410,7 +436,8 @@ These cases have no test:
 - **Keys with too few permissions.** Floci does not evaluate policies.
 - **A right-to-left app language.** The app has none. The layout test sets `dir="rtl"` on the page itself, and checks Arabic translations in the normal layout.
 - **What a screen reader says.** Tests check roles, names and focus, not speech.
-- **An SDK that reads a release.** Tests read the public files over HTTP. No SDK runs in the stack.
+- **An Android or iOS app that reads a release.** Only the JavaScript SDK runs in a test.
+- **The published SDK package.** `flows/ota-sdk.e2e.ts` runs the source in `apps/ota-js`, because `@hyperlocalise/ota` is not on npm yet.
 
 ### Scheduled jobs
 
@@ -461,7 +488,9 @@ hyperlocalise:
   public_api_base_url: http://localhost:8081
 ```
 
-`hl sync push` uploads to `public_api_base_url`. Other sync requests go to `api_base_url`. Releases before 1.16.0 do not know `public_api_base_url`, so the helper leaves it out and they upload to the web app's older `/api/v1` routes. The CLI sees only `PATH`, `HOME`, `NODE_ENV` and the API key, so it reads no `.env` file of yours.
+`hl sync push` uploads to `public_api_base_url`. Other sync requests go to `api_base_url`. Releases before 1.16.0 do not know `public_api_base_url`, so the helper leaves it out and they upload to the web app's older `/api/v1` routes. `cli-released.e2e.ts` pushes and pulls with two releases. Releases before 1.18.0 read every string file except HTML as flat JSON, so give them flat JSON, HTML or Markdown to pull. Nested JSON, YAML and other formats fail. The CLI sees only `PATH`, `HOME`, `NODE_ENV` and the API key, so it reads no `.env` file of yours.
+
+`cli-sync-options.e2e.ts` covers the options of `sync push`, `sync pull` and `sync build`: branches, local translations, dry runs, missing files, untranslated strings and zip builds. Use `runHlReport` for a command that must work: it returns the JSON report. `readAll` returns every file in the folder, so a test also notices a file the CLI should not have written.
 
 ## Settings
 
@@ -472,7 +501,7 @@ The stack and the tests read two files in `apps/hyperlocalise-web`. Neither read
 | `e2e/e2e.env` | Fake and local values, committed. Never put a real key here. |
 | `.env.e2e` | Your optional real keys, ignored by git. Copy it from `.env.e2e.example`. |
 
-A flow with a real key reaches the real service only when `E2E_ALLOWED_HOSTS` holds its host. See [Outside hosts](#outside-hosts). The stack always uses its mocks for AI, Autumn, Resend, Slack, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
+A flow with a real key reaches the real service only when `E2E_ALLOWED_HOSTS` holds its host. See [Outside hosts](#outside-hosts). The stack always uses its mocks for AI, Autumn, GitHub, Resend, Slack, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
 
 Do not set `DATABASE_URL` when you test the Docker stack. The tests would use that database and the app another.
 
@@ -525,7 +554,7 @@ Do not type the app's labels in a test. A reworded label would break it.
 | Text the test created, such as a project name | The text itself |
 
 - `uiText(message, values)` returns the text the app shows, and fills in values such as `{count}`. Use `uiPattern(message)` when the test does not know a value.
-- Put a page's test ID on its outer element in the loaded state only, not on its loading or error state. `WorkspacePageShell`, `ProjectPageShell` and `SettingsPageBody` take `data-testid`.
+- Put a page's test ID on its outer element in the loaded state only, not on its loading or error state. `PageShell`, `ProjectPageShell` and `SettingsPageBody` take `data-testid`.
 - Only the e2e image keeps `data-testid`. `next.config.ts` removes it from every other build and from the dev server, so app code must not read it.
 - Do not use a message's `id`. It is a hash of the text, so it changes with the label.
 - Do not put a test ID on a button or field. The test would pass even if the control had no accessible name.
@@ -541,25 +570,30 @@ Start from these helpers:
 | `helpers/query-fixture.ts` | Add queries to a project, open one, change its status, type, priority or assignee, link it to another, filter the Queries page, and read what was saved and who was told. |
 | `helpers/content-editor-fixture.ts` | Add a file with draft, approved or locked strings, open it in the editor on `main` or a version branch (past its layout question and tour, or as a first visit with them open), save a translation, approve one or all of them, merge identical strings, open its files panel and choose an action from a file's menu there, and read what was saved. |
 | `helpers/project-files.ts` | Open a project's Files page on `main` or a version branch, pick a branch there, upload one file or several, have the agent translate it (and wait for the job), download its translations, choose an action from its menu, and read where the files are and whether one is hidden. |
-| `helpers/bilingual-files.ts` | Download the open editor's rows as XLIFF, change its targets with or without their inline tags, and import it again. |
+| `helpers/bilingual-files.ts` | Download the open editor's rows in any format, change the targets of an XLIFF with or without their inline tags, and import it again. |
+| `helpers/offline-review-files.ts` | Read and change the targets of a downloaded CSV, Word or TMX file, and save it as Excel or Word does, also with tracked changes. |
 | `helpers/html-email-fixture.ts` | A made-up marketing email in HTML, with layout tables, tokens and meta tags. |
 | `helpers/file-round-trip.ts` | Upload a file of one format, check its strings, approve translations and check the files that come back. It lists which flow covers each format. |
 | `helpers/project-branches.ts` | Open a project's Branches page, make a version branch, merge it with a choice for conflicts, or delete it. |
 | `helpers/project-overview.ts` | Open a project's overview on `main` or a version branch, read a language's row, and work out from the database the progress it must show. |
 | `helpers/project-locales.ts` | Add or remove a target language in a project's settings. |
 | `helpers/releases-fixture.ts` | Add a project that is ready to publish, create and publish a distribution, open its Releases page or a release review, save a customer's bucket, add an experiment, and read what apps get. |
+| `helpers/ota-app.ts` | Start an app that reads a release with the JavaScript SDK, move its clock, take it offline, open it again on the same device, and read its requests, the releases it heard about and its errors. |
 | `helpers/own-bucket-fixture.ts` | Make, replace or delete a customer's access keys, connect their bucket on the Storage & delivery page, and read the saved destination and the files in the bucket. |
 | `helpers/hyperlab-fixture.ts` | Create or turn off a Hyperlab key on the settings page, and ask the evaluation API for one flag or every flag of a visitor, as a website does. |
 | `helpers/file-settings.ts` | Open and save a file's import filters, segmentation or placeholder format, read what was saved and the file's strings, and check that the API refuses a change. |
 | `helpers/file-job-fixture.ts` | Run an AI job on an uploaded file, wait for it, download the file it made, and attach a translation memory for it to reuse. |
 | `helpers/image-file.ts` | Make a PNG with a text that the AI mock can translate, and read the text in one it made. |
 | `helpers/ai-provider-fixture.ts` | Connect, manage or disconnect an OpenAI key on the AI engine page, choose the model for translations, make the provider refuse a key, and read which service received an AI request and with which key. |
+| `helpers/lara-fixture.ts` | Choose Lara in a job dialog, read its estimate, and read the requests Lara received and the characters a job recorded for billing. `flows/lara.e2e.ts` translates files only once the pinned CLI can run Lara. Until then it checks that they are refused. |
 | `helpers/linear-fixture.ts` | Connect a person's Linear account, load its teams, make Linear fail or the connection expire, and read the issues it received. |
 | `helpers/gitlab-fixture.ts` | Make a GitLab project with files and a token for it, connect it on the Integrations page, set up and run a project's sync in the browser or through the API, act as a colleague or a reviewer, make GitLab fail, and read its branches, files, merge requests and the calls that changed something. |
 | `helpers/slack-fixture.ts` | Make a Slack workspace, connect it on the Integrations page, add the bot to a channel, post as a person, and read a thread or the Slack Connect channel. |
+| `helpers/github-fixture.ts` | Make a GitHub repository, connect it on the Integrations page and set up its sync or its localization check, push or merge as a colleague, wait for the run it starts, and read the repository's files and pull requests. |
 | `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway, and check that an outside host was blocked. |
 | `helpers/dictionary-fixture.ts` | Add a spellcheck dictionary, add a word or assign a project on its page, read what the dictionaries of a workspace hold, and check which words the editor or a QA scan flags. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
+| `helpers/create-job-dialog.ts` | Fill in the Create job dialog: languages, which strings, task type, people and due date, and read its file rows and what it says it will create. |
 | `helpers/person-task-fixture.ts` | Give people or a team post-edit and proofread tasks, each waiting for the one before it, run the jobs that tell and remind people, and check who was told and that the Inbox opens the task. |
 | `helpers/qa-findings-fixture.ts` | Add a project with one glossary, number and spelling problem, run its QA scan, filter, open and ignore findings on its QA page, change its QA settings, leave a scan stuck, and read a scan's findings. A scan checks strings with `hl validate`, as in production. When that fails, go-svc checks them instead and the scan still succeeds, so `runScan` fails the test, unless it is told to expect `"fallback"`. A scan that fails stops the wait at once, with its error. |
 | `helpers/guideline-fixture.ts` | Add a workspace with two projects and a guideline, upload the guideline or a new version of it, assign it, read what the index holds, and check whether a translation used it. |
@@ -573,10 +607,11 @@ Start from these helpers:
 | `helpers/automation-fixture.ts` | Add an automation that runs when a source file is uploaded, open an automation, turn it on or off, choose from the menus of its form, open a run in its history, read or wait for its runs, and wait until an upload has started everything it starts. |
 | `helpers/pipes-fixture.ts` | Find a provider's row on the Integrations page, allow access in a sign-in window, connect HubSpot, read a person's HubSpot token, and add an automation that imports the HubSpot mock's email. |
 | `helpers/visual-workflow-fixture.ts` | Describe, add, change and publish a visual workflow, send its webhook, open it in the editor, and read or wait for its runs and what each step did. |
+| `helpers/workflow-editor.ts` | Build a visual workflow on the canvas: start one from a template, add, connect and set up steps, save it, and read what keeps it from being published. |
 | `helpers/billing.ts` | Put a workspace on another plan. |
 | `helpers/workspace-settings.ts` | Change a workspace's name or slug on General or through go-svc, and read what the database and WorkOS hold. |
 | `helpers/public-api.ts` | Create an API key in the UI, choose its scopes, edit or revoke it, and call public-api. |
-| `helpers/mcp-client.ts` | Sign an MCP client in through the browser, refresh its tokens, call a tool, and list the projects it can open. |
+| `helpers/mcp-client.ts` | Sign an MCP client in through the browser, with its callback on an IPv4 or IPv6 local address, refresh its tokens, call a tool, and list the projects it can open. |
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
 | `helpers/webhook-fixture.ts` | Open an inbox in the webhook receiver, add a webhook endpoint that sends there, make a job change, send what is due, check a signature, and read a delivery. |
@@ -605,6 +640,7 @@ Start from these helpers:
 - **A new HubSpot call:** add it to `docker/hubspot-mock-e2e/server.mjs`, then rebuild `hubspot-mock`. Until then the mock answers 404 and logs the call.
 - **A new Linear operation:** add it to `docker/linear-mock-e2e/server.mjs`, then rebuild `linear-mock`. Until then the mock answers 400 and logs the operation.
 - **A new Slack method:** the emulator already has most. Add one it lacks to `docker/slack-mock-e2e/server.mjs`, then rebuild `slack-mock`.
+- **A new GitHub call:** the emulator already has most. Add one it lacks to `docker/github-mock-e2e/server.mjs`, then rebuild `github-mock`.
 - **A new turbopuffer option:** add it to `docker/turbopuffer-mock-e2e/server.mjs`, then rebuild `turbopuffer-mock`. Until then the mock answers 400 and logs the option.
 - **A new kind of answer from a webhook receiver:** add it to `docker/webhook-receiver-e2e/server.mjs`, then rebuild `webhook-receiver`.
 - **A sandbox command:** add a hook in `apps/hyperlocalise-web/src/e2e/sandbox/vercel-sandbox.ts`.

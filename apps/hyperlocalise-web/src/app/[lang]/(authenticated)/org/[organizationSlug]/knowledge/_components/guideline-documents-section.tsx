@@ -26,6 +26,8 @@ import { LocaleNameList } from "@/components/locale-name/locale-name";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader, workspaceListViewMessages } from "@/components/workspace-list-header";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { Switch } from "@/components/ui/switch";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -36,11 +38,8 @@ import {
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import {
-  WorkspaceGroupedTable,
-  type WorkspaceGroupedTableColumn,
-} from "../../_components/workspace-grouped-table";
-import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
+import { GroupedTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
+import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
 import {
@@ -76,7 +75,7 @@ function GuidelineLinkedProjects({
   return (
     <>
       {linkedProjects.map((project, index) => (
-        <span key={project.projectId}>
+        <Text tagName="span" size="inherit" key={project.projectId}>
           {index > 0 ? ", " : null}
           <Link
             href={buildProjectPath(organizationSlug, project.projectId)}
@@ -84,7 +83,7 @@ function GuidelineLinkedProjects({
           >
             {project.projectName}
           </Link>
-        </span>
+        </Text>
       ))}
     </>
   );
@@ -380,7 +379,7 @@ export function GuidelineDocumentsSection({
       ),
   );
   const title = intl.formatMessage(messages.title);
-  const columns: WorkspaceGroupedTableColumn<GuidelineDocument>[] = [
+  const columns: GroupedTableColumn<GuidelineDocument>[] = [
     {
       id: "name",
       label: intl.formatMessage(messages.nameColumn),
@@ -391,7 +390,7 @@ export function GuidelineDocumentsSection({
           ? buildProjectPath(organizationSlug, projectId, path)
           : buildOrganizationPath(organizationSlug, path);
         return (
-          <WorkspaceResourceIdentity
+          <ResourceIdentity
             id={document.id}
             kind="guideline"
             name={<Link href={href}>{document.title}</Link>}
@@ -416,7 +415,7 @@ export function GuidelineDocumentsSection({
                 ) : null}
               </p>
             ) : null}
-          </WorkspaceResourceIdentity>
+          </ResourceIdentity>
         );
       },
     },
@@ -481,7 +480,7 @@ export function GuidelineDocumentsSection({
   }
 
   return (
-    <section className="space-y-6">
+    <Rows tagName="section" spacing="3u">
       <WorkspaceListHeader
         title={title}
         views={[
@@ -513,7 +512,7 @@ export function GuidelineDocumentsSection({
       {showFirstRun ? (
         <GuidelinesEmptyState uploadHref={showFirstRun} />
       ) : (
-        <WorkspaceGroupedTable
+        <GroupedTable
           ariaLabel={title}
           columns={columns}
           getRowId={(document) => document.id}
@@ -587,6 +586,6 @@ export function GuidelineDocumentsSection({
           placement="footer"
         />
       ) : null}
-    </section>
+    </Rows>
   );
 }

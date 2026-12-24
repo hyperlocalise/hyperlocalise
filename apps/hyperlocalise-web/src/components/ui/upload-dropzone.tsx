@@ -91,6 +91,7 @@ function Roll({ value }: { value: number }) {
   const s = String(Math.round(value));
   return (
     <span
+      role="img"
       className="upl-roll"
       aria-label={intl.formatNumber(value / 100, { style: "percent", maximumFractionDigits: 0 })}
     >
@@ -131,6 +132,10 @@ export type UploadDropzoneProps = {
   className?: string;
 };
 
+/**
+ * Takes one screenshot in the content editor, and animates the upload. Everywhere else, use
+ * `FileDropArea`.
+ */
 export function UploadDropzone({
   speed = 50,
   bounce = 40,

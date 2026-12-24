@@ -30,6 +30,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { Box } from "@/components/ui/layout/box";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
@@ -126,7 +128,7 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
             <FormattedMessage {...messages.previewKnowledgeSection} />
           </Title>
           {view.glossaryName || view.memoryName ? (
-            <ul className="flex flex-col">
+            <List spacing="0">
               {view.glossaryName ? (
                 <Text
                   tagName="li"
@@ -143,7 +145,7 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
                   {view.memoryName}
                 </Text>
               ) : null}
-            </ul>
+            </List>
           ) : (
             <Text
               tagName="div"
@@ -162,7 +164,7 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
           <Title tagName="p" typographyRole="page-title">
             <FormattedMessage {...messages.previewMembersSection} />
           </Title>
-          <ul className="flex flex-col">
+          <List spacing="0">
             <PreviewMember
               name={view.you}
               role={getRoleLabel("admin", intl)}
@@ -176,7 +178,7 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
                 note={<FormattedMessage {...messages.previewPending} />}
               />
             ))}
-          </ul>
+          </List>
         </>
       );
   }
@@ -248,7 +250,7 @@ export function WorkspaceSetupPreview({
             {section}
           </Text>
         </Row>
-        <span className="grow" />
+        <Box tagName="span" flexSize="grow" />
         <Text
           tagName="span"
           size="xsmall"

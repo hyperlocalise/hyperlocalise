@@ -109,7 +109,7 @@ export const PublicFullReport: Story = {
     await expect(canvas.getByText("French")).toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "Related scores" })).toBeInTheDocument();
     await expect(
-      canvas.getByRole("link", { name: "Northstar, score 91 out of 100" }),
+      canvas.getByRole("link", { name: /^Northstar .*Score 91 out of 100$/ }),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "See all public scores" })).toBeInTheDocument();
     await expect(canvas.getByRole("heading", { name: "Audit your site" })).toBeInTheDocument();

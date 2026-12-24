@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
 import { createRoot } from "react-dom/client";
 
 import type { PptxSlideText } from "@/components/content-editor/file-view/content-editor-pptx-text";
 import { Row } from "@/components/ui/layout/row";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/primitives/cn";
 
 export type ContentEditorPptxTextFormHandle = {
   /** Text that differs from the file, by unit id. */
@@ -41,13 +42,40 @@ export function PptxTextForm({
   onFocusSlide?: (partName: string) => void;
 }) {
   return (
-    <ol className="flex h-full flex-col gap-4 overflow-y-auto p-3">
+    <Box
+      tagName="ol"
+      display="flex"
+      height="full"
+      flexDirection="column"
+      spacing="2u"
+      overflow="scrollY"
+      padding="1.5u"
+    >
       {slides.map((slide, index) => (
         <Row tagName="li" key={slide.partName} spacing="1.5u" width="auto">
-          <span className="w-6 shrink-0 pt-2 text-end text-xs font-medium text-muted-foreground tabular-nums">
-            {index + 1}
-          </span>
-          <div className="flex min-h-9 min-w-0 flex-1 flex-col gap-2 border-s border-border ps-3">
+          <Column
+            tagName="span"
+            width="1.5rem"
+            textAlign="end"
+            textSize="xsmall"
+            textWeight="medium"
+            textTone="subtle"
+            textNumeric="tabular"
+          >
+            <Box tagName="span" display="block" paddingTop="1u">
+              {index + 1}
+            </Box>
+          </Column>
+          <Box
+            display="flex"
+            minWidth="0"
+            minHeight="control"
+            flexSize="grow"
+            flexDirection="column"
+            spacing="1u"
+            border="start"
+            paddingStart="1.5u"
+          >
             {slide.units.map((unit) => (
               // The text as stored in the file names the field and shows again once it is cleared.
               // A read-only field keeps the size of an editable one and its text can be selected.
@@ -57,16 +85,16 @@ export function PptxTextForm({
                 placeholder={unit.text}
                 defaultValue={unit.text}
                 readOnly={readOnly}
-                className={cn("min-h-9 rounded-md py-2", readOnly && "bg-transparent")}
+                minHeight="line"
                 onChange={(event) => onChange(unit.id, event.target.value)}
                 onFocus={() => onFocusSlide?.(slide.partName)}
                 {...{ [PPTX_UNIT_ID_ATTRIBUTE]: unit.id }}
               />
             ))}
-          </div>
+          </Box>
         </Row>
       ))}
-    </ol>
+    </Box>
   );
 }
 

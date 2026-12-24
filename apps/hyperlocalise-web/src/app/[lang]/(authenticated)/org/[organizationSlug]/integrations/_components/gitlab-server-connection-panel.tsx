@@ -13,16 +13,18 @@
  * Version 2.0 or later.
  */
 import { useId, useState } from "react";
-import { EyeIcon, EyeSlashIcon, FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react";
+import { FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { siGitlab } from "simple-icons";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { PasswordInput } from "@/components/ui/password-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -39,7 +41,7 @@ import { readApiError } from "@/lib/api-error";
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
 import { GitLabEgressAddresses } from "./gitlab-egress-addresses";
 import { CollapsibleIntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { gitlabConnectionsQueryKey, useGitLabConnections } from "./use-gitlab-server-connection";
 
 const api = createApiClient();
@@ -192,7 +194,6 @@ export function GitLabServerConnectionPanel({
   const [hostChoice, setHostChoice] = useState<GitLabHost | null>(null);
   const [serverUrl, setServerUrl] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState("");
-  const [showToken, setShowToken] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState<string | null>(null);
   const userCanManage = !disabled;
   const listKey = gitlabConnectionsQueryKey(organizationSlug);
@@ -225,7 +226,6 @@ export function GitLabServerConnectionPanel({
     setHostChoice(null);
     setServerUrl(null);
     setAccessToken("");
-    setShowToken(false);
   };
 
   const changeExpanded = (open: boolean) => {
@@ -331,7 +331,6 @@ export function GitLabServerConnectionPanel({
     setHostChoice(null);
     setServerUrl(null);
     setAccessToken("");
-    setShowToken(false);
     setConfirmingRemove(null);
   };
 
@@ -394,11 +393,17 @@ export function GitLabServerConnectionPanel({
             <FormattedMessage {...messages.intro} />
           </Text>
         ) : (
-          <ul className="grid gap-2">
+          <List spacing="1u">
             {connections.map((connection) => (
-              <li
+              <Box
+                tagName="li"
                 key={connection.id}
-                className="grid gap-1 rounded-md border border-border bg-background p-3"
+                display="grid"
+                spacing="0.5u"
+                borderRadius="standard"
+                border="standard"
+                background="canvas"
+                padding="1.5u"
                 aria-label={connection.name}
               >
                 <Row
@@ -522,9 +527,9 @@ export function GitLabServerConnectionPanel({
                     )}
                   </Row>
                 ) : null}
-              </li>
+              </Box>
             ))}
-          </ul>
+          </List>
         )}
         {canEdit && editing === null ? (
           <Box display="grid" spacing="1u">
@@ -627,30 +632,15 @@ export function GitLabServerConnectionPanel({
               <FieldLabel htmlFor={tokenFieldId}>
                 <FormattedMessage {...messages.tokenLabel} />
               </FieldLabel>
-              <Box position="relative">
-                <Input
-                  id={tokenFieldId}
-                  type={showToken ? "text" : "password"}
-                  autoComplete="off"
-                  value={accessToken}
-                  disabled={busy}
-                  onChange={(event) => setAccessToken(event.target.value)}
-                  className="pe-9"
-                />
-                <Button
-                  type="button"
-                  variant="quiet"
-                  size="icon-xs"
-                  onClick={() => setShowToken((current) => !current)}
-                  disabled={busy}
-                  className="absolute inset-y-0 end-1.5 my-auto"
-                  aria-label={intl.formatMessage(
-                    showToken ? messages.hideToken : messages.showToken,
-                  )}
-                >
-                  {showToken ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
-                </Button>
-              </Box>
+              <PasswordInput
+                id={tokenFieldId}
+                autoComplete="off"
+                value={accessToken}
+                disabled={busy}
+                onChange={(event) => setAccessToken(event.target.value)}
+                showLabel={intl.formatMessage(messages.showToken)}
+                hideLabel={intl.formatMessage(messages.hideToken)}
+              />
               {host ? (
                 <Text size="xsmall" tone="subtle">
                   <FormattedMessage

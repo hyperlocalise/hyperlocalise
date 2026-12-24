@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
+import { IconTile } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import { createElement, type ReactNode } from "react";
 import { ArrowRightIcon, ChatTextIcon } from "@phosphor-icons/react/ssr";
@@ -19,7 +21,6 @@ import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
-import { cn } from "@/lib/primitives/cn";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
@@ -35,7 +36,12 @@ import { inboxNotificationsMessages as messages } from "./inbox-notifications.me
 import { getInboxJobDue } from "./inbox-job-due";
 import { InboxLocaleChip } from "./inbox-locale-chip";
 import { stripTitleLocaleSuffix } from "./inbox-list-grouping";
-import { getNotificationListItemVisual, INBOX_TONE_CLASS_NAMES } from "./inbox-list-item-visuals";
+import {
+  getNotificationListItemVisual,
+  INBOX_BADGE_INTENTS,
+  INBOX_ICON_TILE_TONES,
+  INBOX_TONE_CLASS_NAMES,
+} from "./inbox-list-item-visuals";
 
 function PanelHeader({
   notification,
@@ -48,14 +54,9 @@ function PanelHeader({
   const visual = getNotificationListItemVisual(notification.type, intl);
   return (
     <Row spacing="1.5u" alignY="start" width="auto">
-      <span
-        className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-lg",
-          INBOX_TONE_CLASS_NAMES[visual.tone].tile,
-        )}
-      >
+      <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="lg">
         {icon}
-      </span>
+      </IconTile>
       <Rows spacing="0.25u" minWidth="0">
         <Title
           tagName="h2"
@@ -132,7 +133,6 @@ export function InboxJobNotificationPanel({
 }) {
   const intl = useIntl();
   const visual = getNotificationListItemVisual(notification.type, intl);
-  const tone = INBOX_TONE_CLASS_NAMES[visual.tone];
   const locales = notification.payload.targetLocales ?? [];
   const title = stripTitleLocaleSuffix(notification.payload.issueTitle, locales);
   const due = getInboxJobDue(notification.payload.dueAt, intl);
@@ -178,14 +178,9 @@ export function InboxJobNotificationPanel({
     >
       <Box display="flex" maxWidth="form" flexDirection="column" spacing="2.5u">
         <Row spacing="1.5u" alignY="start">
-          <span
-            className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-lg",
-              tone.tile,
-            )}
-          >
+          <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="xl">
             {createElement(visual.typeIcon, { size: 20, weight: "bold" })}
-          </span>
+          </IconTile>
           <Rows spacing="0.75u" minWidth="0">
             <Title
               tagName="h2"
@@ -203,17 +198,12 @@ export function InboxJobNotificationPanel({
               constrainChildren={false}
               textSize="xsmall"
             >
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium",
-                  tone.chip,
-                )}
-              >
+              <Badge intent={INBOX_BADGE_INTENTS[visual.tone]} appearance="muted">
                 {createElement(visual.typeIcon, { size: 12, weight: "bold" })}
                 {statusLabel}
-              </span>
+              </Badge>
               {locales.map((locale) => (
-                <InboxLocaleChip key={locale} locale={locale} className="px-2 py-0.5 text-xs" />
+                <InboxLocaleChip key={locale} locale={locale} size="default" />
               ))}
               <Text tagName="span" tone="subtle" size="inherit">
                 <RelativeTime value={notification.createdAt} format="compact" />
@@ -254,9 +244,9 @@ export function InboxJobNotificationPanel({
 
         {related.length > 1 ? (
           <div className="flex max-w-sm flex-col gap-1">
-            <h3 className="text-xs font-medium text-muted-foreground">
+            <Title tagName="h3" typographyRole="label-title" tone="subtle">
               {intl.formatMessage(messages.jobHistory)}
-            </h3>
+            </Title>
             <List ordered spacing="0">
               {related.map((entry) => {
                 const entryVisual = getNotificationListItemVisual(entry.type, intl);
@@ -272,14 +262,14 @@ export function InboxJobNotificationPanel({
                       className:
                         INBOX_TONE_CLASS_NAMES[entryVisual.tone].text || "text-muted-foreground",
                     })}
-                    <span
-                      className={cn(
-                        "truncate",
-                        isCurrent ? "text-foreground" : "text-muted-foreground",
-                      )}
+                    <Text
+                      tagName="span"
+                      size="inherit"
+                      lineClamp={1}
+                      tone={isCurrent ? "content" : "subtle"}
                     >
                       {entryVisual.typeIconLabel}
-                    </span>
+                    </Text>
                     <Text tagName="span" tone="subtle" size="inherit">
                       <RelativeTime value={entry.createdAt} format="compact" />
                     </Text>
@@ -333,11 +323,13 @@ export function InboxStringCommentNotificationPanel({
       <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
         <PanelHeader notification={notification} icon={<ChatTextIcon className="size-4" />} />
         <div className="flex flex-col gap-2 text-sm leading-6 text-pretty text-foreground">
-          <p>{summary}</p>
+          <Text size="inherit">{summary}</Text>
           {commentExcerpt ? (
-            <blockquote className="rounded-md bg-muted px-3 py-2 text-foreground">
-              {commentExcerpt}
-            </blockquote>
+            <Box borderRadius="standard" background="muted" paddingX="1.5u" paddingY="1u">
+              <Text tagName="blockquote" size="inherit" tone="content">
+                {commentExcerpt}
+              </Text>
+            </Box>
           ) : null}
           {targetLocale ? (
             <Text size="xsmall" tone="subtle">

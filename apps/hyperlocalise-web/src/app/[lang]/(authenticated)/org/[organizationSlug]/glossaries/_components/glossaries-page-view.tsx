@@ -46,8 +46,9 @@ import { Text } from "@/components/ui/typography";
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
-import { WorkspaceGroupedTable } from "../../_components/workspace-grouped-table";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { GroupedTable } from "@/components/ui/grouped-table";
+import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
+import { PageShell } from "@/components/ui/page-shell";
 import type { GlossarySort } from "@/lib/go-svc/go-svc-client.types";
 
 import type {
@@ -261,7 +262,7 @@ export function GlossariesPageView({
     onLoadMore: unified.nextList === 0 ? onNativeLoadMore : onExternalLoadMore,
   };
   return (
-    <WorkspacePageShell className="gap-6" data-testid="page-glossaries">
+    <PageShell spacing="3u" data-testid="page-glossaries">
       <WorkspaceListHeader
         title={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
         actions={
@@ -324,7 +325,7 @@ export function GlossariesPageView({
       ) : null}
 
       {showTable ? (
-        <WorkspaceGroupedTable
+        <GroupedTable
           ariaLabel={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
           columns={columns}
           getRowId={(glossary) => glossary.id}
@@ -335,7 +336,7 @@ export function GlossariesPageView({
                   {
                     id: "hyperlocalise",
                     title: nativeSectionTitle,
-                    providerKind: "native",
+                    icon: <TmsProviderGroupIcon providerKind="native" />,
                     count: nativeTotal,
                     items: nativeGlossaries,
                     query: nativeQuery,
@@ -363,7 +364,7 @@ export function GlossariesPageView({
                     isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
                     noResults: groupNoResults,
                     title: group.title,
-                    providerKind: group.id,
+                    icon: <TmsProviderGroupIcon providerKind={group.id} />,
                     count: liveProjectSelectionRequired ? 0 : group.items.length,
                     items: group.items,
                     query: liveProjectSelectionRequired
@@ -425,7 +426,7 @@ export function GlossariesPageView({
             </DialogDescription>
           </DialogHeader>
           <Box display="grid" spacing="2u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...glossariesPageViewMessages.nameLabel} />
               </FieldLabel>
@@ -457,7 +458,7 @@ export function GlossariesPageView({
               }
               disabled={isCreating}
             />
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...glossariesPageViewMessages.projectLabel} />
               </FieldLabel>
@@ -539,7 +540,7 @@ export function GlossariesPageView({
                 <FormattedMessage {...glossariesPageViewMessages.projectOptional} />
               </Text>
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...glossariesPageViewMessages.descriptionLabel} />
               </FieldLabel>
@@ -568,6 +569,6 @@ export function GlossariesPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

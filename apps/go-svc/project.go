@@ -435,21 +435,28 @@ type contentEditorBehavior struct {
 	approvedTranslationsOnSourceChange string
 	sourceTextEditable                 bool
 	pretranslation                     nativeproject.Pretranslation
+	// grantOnly is true for someone who manages the project only through a grant. The editor
+	// routes hold them to their grants, so the editor offers them no project-wide text changes.
+	grantOnly bool
 }
 
 func loadContentEditorBehavior(ctx context.Context, db interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, projectID string, actor projectActor,
 ) (contentEditorBehavior, error) {
+	accessSQL := formatQaProjectTeamAccessSQL(3, 4, 2)
+	if actor.canMutateProjects() {
+		accessSQL = formatProjectManageAccessSQL(3, 4, 2)
+	}
 	var behavior contentEditorBehavior
 	err := db.QueryRow(ctx, `
 		select p.automatically_group_identical_strings, p.cat_grouping_revision,
 			p.approved_translations_on_source_change, p.source_text_editable,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-			p.pretranslation_strict_terminology
+			p.pretranslation_strict_terminology, not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
 		from projects p
-		where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(3, 4, 2),
+		where `+nativeProjectOwnedWhere+accessSQL,
 		projectID,
 		actor.organizationID,
 		actor.canReadAllTeams(),
@@ -457,7 +464,8 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 	).Scan(&behavior.automaticallyGroupIdenticalStrings, &behavior.groupingRevision, &behavior.approvedTranslationsOnSourceChange,
 		&behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
-		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology)
+		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology,
+		&behavior.grantOnly)
 	return behavior, err
 }
 
@@ -471,11 +479,11 @@ func (b contentEditorBehavior) response(actor projectActor) map[string]any {
 			"pretranslation":                     b.pretranslation,
 			"canManage":                          actor.canManageContentEditorBehavior(),
 			// The content editor's source text control; the same roles the editor route allows.
-			"canEditSourceText": b.sourceTextEditable && actor.canMutateProjects(),
+			"canEditSourceText": !b.grantOnly && b.sourceTextEditable && actor.canMutateProjects(),
 			// Editing tags and the design link in the content editor; the editor route allows the same roles.
-			"canEditKeyDetails": actor.canMutateProjects(),
+			"canEditKeyDetails": !b.grantOnly && actor.canMutateProjects(),
 			// Find and replace across strings; the replace routes allow the same roles.
-			"canFindReplace": roleCanFindReplace(actor.role),
+			"canFindReplace": !b.grantOnly && roleCanFindReplace(actor.role),
 		},
 	}
 }
@@ -613,6 +621,25 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 			where j.organization_id = $2 and j.project_id = $1
 			order by d.source_file_version_id, j.created_at desc, j.id desc
 		),
+		-- Files with work still open: a job on any of the file's versions, or on some of its strings.
+		-- latest_jobs sees neither a job on an older upload nor one on strings.
+		open_jobs as (
+			select j.id
+			from jobs j
+			where j.organization_id = $2 and j.project_id = $1
+				and j.status in ('queued', 'running', 'waiting_for_review')
+		),
+		open_job_files as (
+			select v.repository_source_file_id
+			from open_jobs j
+			join translation_job_details d on d.job_id = j.id
+			join repository_source_file_versions v on v.id = d.source_file_version_id
+			union
+			select k.repository_source_file_id
+			from open_jobs j
+			join translation_job_keys jk on jk.job_id = j.id
+			join project_translation_keys k on k.id = jk.translation_key_id
+		),
 		hidden_files as (
 			select k.repository_source_file_id
 			from project_translation_keys k
@@ -653,7 +680,11 @@ func (api *projectAPI) files(ctx context.Context, actor projectActor, projectID 
 							'status', j.status,
 							'createdAt', j.created_at,
 							'type', j.type
-						) end
+						) end,
+						'inOpenJob', exists(
+							select 1 from open_job_files o
+							where o.repository_source_file_id = s.repository_source_file_id
+						)
 					) || case
 						when jsonb_array_length(p.target_locales) = 0 then '{}'::jsonb
 						else jsonb_build_object(

@@ -288,6 +288,24 @@ func TestOrgJobClaimAndRelease(t *testing.T) {
 		require.Nil(t, jobOwner(t, f.scope, task))
 	})
 
+	t.Run("refuses the step before a review they already claimed, until they give the review back", func(t *testing.T) {
+		captureJobActions(t, nil)
+		f := newClaimFixture(t)
+		review := f.mustTask(t, taskSeed{})
+		giveTaskTo(t, f.scope, review, "claim", userEntry(f.scope.UserID), userEntry(f.other))
+		_, err := f.scope.Pool.Exec(t.Context(), `
+            update jobs set status = 'queued', after_job_id = $2, exclude_after_job_owner = true where id = $1`, review, f.task)
+		require.NoError(t, err)
+
+		require.Equal(t, http.StatusOK, f.post(review, "claim").Code)
+		requireJobError(t, f.post(f.task, "claim"), http.StatusForbidden, "not_in_task_audience")
+		require.Nil(t, jobOwner(t, f.scope, f.task))
+
+		require.Equal(t, http.StatusOK, f.post(review, "release").Code)
+		require.Equal(t, http.StatusOK, f.post(f.task, "claim").Code)
+		requireJobError(t, f.post(review, "claim"), http.StatusForbidden, "not_in_task_audience")
+	})
+
 	t.Run("refuses a task in a language their project access leaves out", func(t *testing.T) {
 		f := newClaimFixture(t)
 		_, err := f.scope.Pool.Exec(t.Context(), `
@@ -530,6 +548,64 @@ func TestOrgJobsBulk(t *testing.T) {
 			require.NoError(t, scope.Pool.QueryRow(t.Context(), `select due_at from jobs where id = $1`, id).Scan(&dueAt))
 			require.Nil(t, dueAt)
 		}
+	})
+
+	t.Run("gives a task for one person to nobody left out of it, nor to whoever did an earlier step", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		other := f.mustOtherMember(t)
+		edit := f.mustTask(t, taskSeed{owner: &other})
+		proofread, unrelated := f.mustTask(t, taskSeed{}), f.mustTask(t, taskSeed{})
+		_, err := f.scope.Pool.Exec(t.Context(), `
+            update jobs set owner_user_id = null, assignee_type = null, after_job_id = $2, exclude_after_job_owner = true
+            where id = $1`, proofread, edit)
+		require.NoError(t, err)
+		give := func(userID string) []result {
+			t.Helper()
+			var workosUserID string
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select workos_user_id from users where id = $1`, userID).Scan(&workosUserID))
+			return decode(t, bulk(f.jobs, f.scope, map[string]any{
+				"action": "update", "jobIds": []string{proofread, unrelated},
+				"changes": map[string]any{"ownerWorkosUserId": workosUserID},
+			}))
+		}
+		listed := func() []string {
+			t.Helper()
+			rec := projectRequest(f.jobs, f.scope, f.scope.OrgPath("/jobs/"+proofread+"/assignable-owners"))
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body struct {
+				Members []struct {
+					UserID string `json:"userId"`
+				} `json:"members"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			ids := []string{}
+			for _, member := range body.Members {
+				ids = append(ids, member.UserID)
+			}
+			return ids
+		}
+		third := f.mustOtherMember(t)
+		refused := []result{
+			{ID: proofread, Outcome: "failed", Error: "assignee_same_as_previous_review"},
+			{ID: unrelated, Outcome: "updated"},
+		}
+		require.Equal(t, refused, give(other))
+		require.Nil(t, jobOwner(t, f.scope, proofread))
+
+		me := f.scope.UserID
+		// The seed stores a stand-in role; only a role that works on jobs may be given one.
+		_, err = f.scope.Pool.Exec(t.Context(), `update organization_memberships set role = 'admin' where user_id = $1`, me)
+		require.NoError(t, err)
+		_, err = f.scope.Pool.Exec(t.Context(), `update jobs set excluded_user_ids = array[$2::uuid] where id = $1`, proofread, me)
+		require.NoError(t, err)
+		require.Equal(t, refused, give(me))
+		require.Nil(t, jobOwner(t, f.scope, proofread))
+
+		// The people the task's page offers leave them out too, but keep whoever has it now.
+		require.Equal(t, []string{third}, listed())
+		_, err = f.scope.Pool.Exec(t.Context(), `update jobs set owner_user_id = $2, assignee_type = 'user' where id = $1`, proofread, other)
+		require.NoError(t, err)
+		require.ElementsMatch(t, []string{third, other}, listed())
 	})
 
 	t.Run("deletes what it can and says what it could not", func(t *testing.T) {

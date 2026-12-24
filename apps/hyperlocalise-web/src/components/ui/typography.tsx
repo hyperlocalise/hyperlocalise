@@ -116,6 +116,10 @@ export type TextProps = Omit<SharedTypographyProps, "lineHeight"> & {
   display?: "block";
   /** `mono` is for code, keys, IDs and file paths. */
   font?: TypographyFont;
+  /** The widest a line gets before it is cut off, such as `"10rem"`. Set `lineClamp={1}` with it. */
+  maxWidth?: `${number}rem`;
+  /** `italic` marks words that stand in for missing content, such as "No translation yet". */
+  fontStyle?: "italic";
   size?: TextTypographySize;
   tagName?: TextTagName;
   weight?: TypographyWeight;
@@ -161,6 +165,8 @@ const titleRoleClasses = {
   "page-title": "scroll-m-20 font-sans text-2xl font-semibold",
   "section-title": "scroll-m-20 font-sans text-lg font-semibold",
   "card-title": "scroll-m-20 font-sans text-base font-semibold",
+  /** A quiet heading over a small group inside a panel. */
+  "label-title": "scroll-m-20 font-sans text-xs font-medium",
   display: "font-heading scroll-m-20 text-3xl tracking-[-0.04em] font-semibold md:text-6xl",
 } as const;
 
@@ -358,6 +364,10 @@ function HeadingContent({ children, floatingBlob }: Pick<TitleProps, "children" 
   );
 }
 
+/**
+ * All text that isn't a title: paragraphs, details and names in a row. Set `tagName="span"` inside
+ * another line of text. For a heading, use `Title`.
+ */
 function Text({
   alignment,
   breakBehavior,
@@ -365,9 +375,11 @@ function Text({
   className,
   display,
   font,
+  fontStyle,
   flexSize,
   lineClamp,
   lineHeight,
+  maxWidth,
   minWidth,
   numeric,
   preserveWhitespace,
@@ -389,6 +401,7 @@ function Text({
         textSizeClasses[size],
         display === "block" ? "block" : undefined,
         font ? fontClasses[font] : undefined,
+        fontStyle === "italic" ? "italic" : undefined,
         weight ? weightClasses[weight] : undefined,
         typographyUtilityClasses({
           alignment,
@@ -406,12 +419,16 @@ function Text({
         lineHeight === "loose" ? looseLineHeightClasses[size] : undefined,
         className,
       )}
-      style={lineClampStyle(lineClamp, style)}
+      style={lineClampStyle(lineClamp, maxWidth ? { ...style, maxWidth } : style)}
       {...props}
     />
   );
 }
 
+/**
+ * A heading. `typographyRole` sets how it looks and `tagName` its level, so the outline of the page
+ * stays right. For the title of a page, `PageHeader` brings its own.
+ */
 function Title({
   alignment,
   breakBehavior,

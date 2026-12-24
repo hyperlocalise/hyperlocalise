@@ -188,8 +188,11 @@ function StoryCommands() {
 const meta = {
   title: "UI/Command Menu",
   component: CommandMenu,
+  subcomponents: { CommandMenuTrigger },
+  tags: ["autodocs"],
   parameters: { layout: "fullscreen" },
   args: { onNavigate },
+  argTypes: { shortcut: { control: "text" } },
   beforeEach: () => {
     localStorage.clear();
     onNavigate.mockClear();
@@ -216,17 +219,19 @@ const openWithKeyboard = async () => {
 
 const highlighted = () => screen.getByRole("option", { selected: true });
 
-export const Overview: Story = {
+/** Press the button, or the shortcut. Nothing is typed yet, so the commands of this page come first. */
+export const Default: Story = {
   play: async () => {
     const input = await openWithKeyboard();
     await expect(input).toHaveFocus();
     await expect(highlighted()).toHaveTextContent("Upload files");
-    await expect(screen.getByText("Run")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("Run")).toBeVisible());
     await expect(screen.queryByText("Marketing website")).not.toBeInTheDocument();
   },
 };
 
 export const RunsAndRemembers: Story = {
+  tags: ["!autodocs"],
   play: async () => {
     await openWithKeyboard();
     await userEvent.keyboard("terms");
@@ -242,6 +247,7 @@ export const RunsAndRemembers: Story = {
 };
 
 export const NestedPage: Story = {
+  tags: ["!autodocs"],
   play: async () => {
     const input = await openWithKeyboard();
     await userEvent.keyboard("change th{Enter}");
@@ -268,6 +274,7 @@ export const NestedPage: Story = {
 };
 
 export const ServerSearch: Story = {
+  tags: ["!autodocs"],
   play: async () => {
     await openWithKeyboard();
     await userEvent.keyboard("welcome");
@@ -278,6 +285,7 @@ export const ServerSearch: Story = {
 };
 
 export const NoResults: Story = {
+  tags: ["!autodocs"],
   play: async () => {
     await openWithKeyboard();
     await userEvent.keyboard("zzzz");
@@ -286,11 +294,12 @@ export const NoResults: Story = {
 };
 
 export const FailedSearch: Story = {
+  tags: ["!autodocs"],
   play: async () => {
     const input = await openWithKeyboard();
     await userEvent.keyboard("offline");
     const retry = await screen.findByRole("button", { name: "Try again" });
-    await expect(screen.getByText("Some results couldn’t load.")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("Some results couldn’t load.")).toBeVisible());
     await userEvent.click(retry);
     await waitFor(() => expect(retry).not.toBeInTheDocument());
     await expect(input).toHaveFocus();
@@ -298,6 +307,7 @@ export const FailedSearch: Story = {
 };
 
 export const FailedCommand: Story = {
+  tags: ["!autodocs"],
   play: async () => {
     await openWithKeyboard();
     await userEvent.keyboard("sync{Enter}");
@@ -307,17 +317,25 @@ export const FailedCommand: Story = {
 
 /** The command's dialog takes focus, and the shortcut leaves the menu closed behind it. */
 export const OpensADialog: Story = {
-  play: async () => {
+  tags: ["!autodocs"],
+  play: async ({ canvas }) => {
     await openWithKeyboard();
     await userEvent.keyboard("rename{Enter}");
     const dialog = await screen.findByRole("dialog", { name: "Rename project" });
     await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement));
+    // The page behind the dialog is covered a moment after focus moves.
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("button", { name: "Search", hidden: true }).closest("[inert]"),
+      ).not.toBeNull(),
+    );
     await userEvent.keyboard("{Control>}k{/Control}");
     await expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
   },
 };
 
 export const OpensFromButton: Story = {
+  tags: ["!autodocs"],
   args: { shortcut: null },
   play: async ({ canvas }) => {
     await userEvent.keyboard("{Control>}k{/Control}");

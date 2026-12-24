@@ -172,14 +172,14 @@ export function CdnDestinationFormSheet(props: FormProps) {
         onChange={(endpoint) => update({ endpoint })}
       />
       <label className="flex items-start justify-between gap-4 text-sm">
-        <span className="grid gap-0.5">
+        <Box tagName="span" display="grid" spacing="0.25u">
           <Text tagName="span" weight="medium" size="inherit">
             <FormattedMessage {...messages.pathStyleLabel} />
           </Text>
           <Text tagName="span" tone="subtle" size="inherit">
             <FormattedMessage {...messages.pathStyleHelp} />
           </Text>
-        </span>
+        </Box>
         <Switch
           checked={draft.usePathStyle}
           disabled={isSubmitting}
@@ -225,7 +225,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
             onSubmit={(event) => void handleSubmit(event)}
           >
             {destination ? null : (
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel>
                   <FormattedMessage {...messages.providerLabel} />
                 </FieldLabel>
@@ -324,12 +324,12 @@ export function CdnDestinationFormSheet(props: FormProps) {
                   textSize="small"
                   width="auto"
                 >
-                  <span>
+                  <Text tagName="span" size="inherit">
                     <FormattedMessage
                       {...messages.savedCredentials}
                       values={{ suffix: destination.maskedSecretSuffix }}
                     />
-                  </span>
+                  </Text>
                   <Button
                     type="button"
                     size="sm"

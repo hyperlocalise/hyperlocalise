@@ -17,7 +17,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { MarkdownEditor } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -299,7 +300,7 @@ export function GuidelineTextDocumentDialog({
         </DialogHeader>
         <ScrollArea overscroll="contain" height="fill">
           <Box display="grid" spacing="2u" paddingX="1u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="guideline-text-title">
                 <FormattedMessage {...messages.titleLabel} />
               </FieldLabel>
@@ -322,7 +323,7 @@ export function GuidelineTextDocumentDialog({
               />
             ) : null}
             {contentEditable ? (
-              <Field className="min-h-0 gap-1.5">
+              <Field density="compact">
                 <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                   <FieldLabel htmlFor="guideline-text-content">
                     <FormattedMessage {...messages.contentLabel} />
@@ -351,8 +352,7 @@ export function GuidelineTextDocumentDialog({
                     disabled={pending}
                     placeholder={intl.formatMessage(messages.contentPlaceholder)}
                     ariaLabel={intl.formatMessage(messages.contentLabel)}
-                    chrome="default"
-                    imageUpload={{ organizationSlug, projectId }}
+                    images={organizationImages({ organizationSlug, projectId })}
                     className="min-h-48"
                   />
                 )}

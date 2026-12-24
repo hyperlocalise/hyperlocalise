@@ -126,6 +126,7 @@ async function templateJobs(templateId: string) {
       status: schema.jobs.status,
       afterJobId: schema.jobs.afterJobId,
       ownerUserId: schema.jobs.ownerUserId,
+      createdByUserId: schema.jobs.createdByUserId,
       excludeAfterJobOwner: schema.jobs.excludeAfterJobOwner,
       excludeAllEarlierOwners: schema.jobs.excludeAllEarlierOwners,
       inputPayload: schema.jobs.inputPayload,
@@ -168,6 +169,8 @@ describe("applyJobTemplate", () => {
     const edit = byId.get(chain.jobs[0].id)!;
     const proofread = byId.get(chain.jobs[1].id)!;
     expect(edit.ownerUserId).toBe(editor.user.id);
+    // Whoever applied it is told what happens to its tasks.
+    expect(jobs.map((job) => job.createdByUserId)).toEqual(jobs.map(() => user.id));
     expect(proofread).toMatchObject({
       ownerUserId: proofreader.user.id,
       afterJobId: edit.id,

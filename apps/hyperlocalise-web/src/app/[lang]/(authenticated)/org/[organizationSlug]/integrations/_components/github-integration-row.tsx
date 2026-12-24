@@ -26,7 +26,7 @@ import {
 } from "./github-integration-row.messages";
 import { IntegrationRow } from "./integration-row";
 import { RepositoryAutomationSettingsAction } from "./repository-automation-settings-action";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -38,6 +38,7 @@ import { createApiClient } from "@/lib/api-client";
 import { cn } from "@/lib/primitives/cn";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const api = createApiClient();
 
@@ -427,19 +428,27 @@ export function GitHubIntegrationRow({
                 <FormattedMessage {...githubIntegrationRowMessages.manageAccessOnGitHub} />
               </Button>
             ) : null}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => syncRepositories.mutate()}
-              pending={syncRepositories.isPending}
-              pendingLabel={
-                <FormattedMessage {...githubIntegrationRowMessages.refreshingRepoList} />
-              }
-              title={intl.formatMessage(githubIntegrationRowMessages.refreshRepoListTitle)}
-            >
-              <ArrowClockwiseIcon className="size-4" data-icon="inline-start" />
-              <FormattedMessage {...githubIntegrationRowMessages.refreshRepoList} />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => syncRepositories.mutate()}
+                    pending={syncRepositories.isPending}
+                    pendingLabel={
+                      <FormattedMessage {...githubIntegrationRowMessages.refreshingRepoList} />
+                    }
+                  />
+                }
+              >
+                <ArrowClockwiseIcon className="size-4" data-icon="inline-start" />
+                <FormattedMessage {...githubIntegrationRowMessages.refreshRepoList} />
+              </TooltipTrigger>
+              <TooltipContent>
+                {intl.formatMessage(githubIntegrationRowMessages.refreshRepoListTitle)}
+              </TooltipContent>
+            </Tooltip>
             <Button
               variant="outline"
               size="sm"
@@ -556,18 +565,12 @@ export function GitHubIntegrationRow({
                             {repository.fullName}
                           </Text>
                           {repository.private ? (
-                            <Badge
-                              variant="outline"
-                              className="border-border bg-secondary text-secondary-foreground"
-                            >
+                            <Badge variant="secondary">
                               <FormattedMessage {...githubIntegrationRowMessages.privateBadge} />
                             </Badge>
                           ) : null}
                           {repository.archived ? (
-                            <Badge
-                              variant="outline"
-                              className="border-border bg-accent text-accent-foreground"
-                            >
+                            <Badge variant="secondary">
                               <FormattedMessage {...githubIntegrationRowMessages.archivedBadge} />
                             </Badge>
                           ) : null}

@@ -28,6 +28,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import {
   listBlockTemplate,
@@ -108,9 +109,18 @@ function FieldOption({ field }: { field: UpstreamField }) {
       <Text tagName="span" size="xsmall" tone="subtle">
         {field.type}
       </Text>
-      <span className="ms-auto max-w-28 truncate text-xs text-muted-foreground">
-        {sampleText(field.sample)}
-      </span>
+      <Box tagName="span" pushToEnd minWidth="0">
+        <Text
+          tagName="span"
+          display="block"
+          maxWidth="7rem"
+          lineClamp={1}
+          size="xsmall"
+          tone="subtle"
+        >
+          {sampleText(field.sample)}
+        </Text>
+      </Box>
     </>
   );
 }
@@ -241,7 +251,7 @@ export function WorkflowBoundField({
   };
 
   return (
-    <Box display="grid" spacing="0.75u" data-slot="bound-field">
+    <Box display="grid" spacing="0.75u">
       <Row spacing="0.75u" alignY="center" width="auto">
         <PortMark type={port.type} filled={port.source !== undefined} />
         <Label
@@ -326,20 +336,26 @@ export function WorkflowBoundField({
                 if (!open) setSearch("");
               }}
             >
-              <PopoverTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="quiet"
-                    size="icon-xs"
-                    className="absolute end-1.5 top-1.5"
-                    aria-label={intl.formatMessage(messages.insertField, { label })}
-                    title={intl.formatMessage(messages.insertFieldTitle)}
-                  />
-                }
-              >
-                <BracketsCurlyIcon />
-              </PopoverTrigger>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="quiet"
+                          size="icon-xs"
+                          className="absolute end-1.5 top-1.5"
+                          aria-label={intl.formatMessage(messages.insertField, { label })}
+                        />
+                      }
+                    />
+                  }
+                >
+                  <BracketsCurlyIcon />
+                </TooltipTrigger>
+                <TooltipContent>{intl.formatMessage(messages.insertFieldTitle)}</TooltipContent>
+              </Tooltip>
               <PopoverContent align="end" width="lg" padding="0" sideOffset={4}>
                 <Command filter={false} query={search} onQueryChange={setSearch}>
                   <CommandInput placeholder={intl.formatMessage(messages.insertFieldSearch)} />

@@ -20,11 +20,13 @@ import { buildHyperlabKeysPath } from "@/components/app-shell/navigation-config"
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { env } from "@/lib/env";
 
 import { hyperlabMessages as messages } from "./hyperlab.messages";
@@ -154,7 +156,7 @@ OpenFeature.setProvider(
         <Columns spacing="2u" collapseBelow="large">
           {cards.map((card) => (
             <Column key={card.href} width="1/2">
-              <Card className="h-full">
+              <Card height="fill">
                 <CardHeader>
                   <CardTitle>
                     <FormattedMessage {...card.title} />
@@ -163,17 +165,19 @@ OpenFeature.setProvider(
                     <FormattedMessage {...card.body} />
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="flex items-center justify-between gap-3">
-                  {"query" in card ? (
-                    <TypographyP size="small" tone="subtle">
-                      {countLabel(intl, card.query)}
-                    </TypographyP>
-                  ) : (
-                    <span />
-                  )}
-                  <Button variant="outline" size="sm" render={<Link href={card.href} />}>
-                    <FormattedMessage {...messages.openHomeCard} />
-                  </Button>
+                <CardContent>
+                  <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+                    {"query" in card ? (
+                      <TypographyP size="small" tone="subtle">
+                        {countLabel(intl, card.query)}
+                      </TypographyP>
+                    ) : (
+                      <Text tagName="span" size="inherit" />
+                    )}
+                    <Button variant="outline" size="sm" render={<Link href={card.href} />}>
+                      <FormattedMessage {...messages.openHomeCard} />
+                    </Button>
+                  </Row>
                 </CardContent>
               </Card>
             </Column>
@@ -186,20 +190,20 @@ OpenFeature.setProvider(
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <ol className="flex flex-col gap-3 text-sm text-muted-foreground">
-              <li>
+            <List ordered size="small" tone="subtle" spacing="1.5u">
+              <Box tagName="li">
                 1. <FormattedMessage {...messages.howItWorksStep1} />
-              </li>
-              <li>
+              </Box>
+              <Box tagName="li">
                 2. <FormattedMessage {...messages.howItWorksStep2} />
-              </li>
-              <li>
+              </Box>
+              <Box tagName="li">
                 3. <FormattedMessage {...messages.howItWorksStep3} />
-              </li>
-              <li>
+              </Box>
+              <Box tagName="li">
                 4. <FormattedMessage {...messages.howItWorksStep4} />
-              </li>
-            </ol>
+              </Box>
+            </List>
           </CardContent>
         </Card>
         <Collapsible>
@@ -209,7 +213,7 @@ OpenFeature.setProvider(
             <FormattedMessage {...messages.developerDetailsTitle} />
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <div className="mt-3">
+            <Box paddingTop="1.5u">
               <Columns spacing="2u" collapseBelow="large">
                 <Column width="1/2">
                   <Rows spacing="1.5u">
@@ -249,7 +253,7 @@ OpenFeature.setProvider(
                   </Rows>
                 </Column>
               </Columns>
-            </div>
+            </Box>
           </CollapsibleContent>
         </Collapsible>
       </Rows>

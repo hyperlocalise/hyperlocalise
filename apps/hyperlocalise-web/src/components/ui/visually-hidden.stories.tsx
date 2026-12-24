@@ -18,16 +18,20 @@ import { VisuallyHidden } from "./visually-hidden";
 const meta = {
   title: "UI/Visually hidden",
   component: VisuallyHidden,
+  tags: ["autodocs"],
+  args: { children: "Remove locale", tagName: "span" },
+  argTypes: { children: { control: "text" } },
 } satisfies Meta<typeof VisuallyHidden>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const NamesASymbol: Story = {
-  render: () => (
+/** Names a button that shows only a symbol. */
+export const Default: Story = {
+  render: (args) => (
     <button type="button">
       <span aria-hidden="true">×</span>
-      <VisuallyHidden>Remove locale</VisuallyHidden>
+      <VisuallyHidden {...args} />
     </button>
   ),
   play: async ({ canvas }) => {

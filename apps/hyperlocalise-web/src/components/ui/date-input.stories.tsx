@@ -17,15 +17,27 @@ import { Button } from "./button";
 import { Calendar } from "./calendar";
 import { DateInput, DatePickerButton, DateRangeInput } from "./date-input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field";
-import { TimeInput } from "./time-input";
 
 const meta = {
   title: "UI/Date Input",
   component: DateInput,
-  args: { value: "2026-10-16", onValueChange: () => undefined },
+  tags: ["autodocs"],
+  args: {
+    value: "2026-10-16",
+    onValueChange: () => undefined,
+    clearable: true,
+    disabled: false,
+  },
+  argTypes: {
+    size: { control: "inline-radio", options: ["compact", "sm", "default", "lg"] },
+    value: { control: false },
+    min: { control: "text" },
+    max: { control: "text" },
+    today: { control: "text" },
+  },
   decorators: [
     (Story) => (
-      <div className="min-h-96 max-w-sm">
+      <div className="max-w-sm">
         <Story />
       </div>
     ),
@@ -40,6 +52,7 @@ function Demo(props: Partial<ComponentProps<typeof DateInput>>) {
   return <DateInput {...props} value={value} onValueChange={setValue} />;
 }
 
+/** A day people type or pick. It follows the order of day, month and year in their language. */
 export const Default: Story = {
   render: (args) => (
     <Field>
@@ -60,6 +73,7 @@ export const MinAndMax: Story = {
   ),
 };
 
+/** Empty, small, disabled, and with an error from the form around it. */
 export const States: Story = {
   render: () => (
     <div className="flex flex-col gap-4">
@@ -97,6 +111,7 @@ function RangeDemo(props: Partial<ComponentProps<typeof DateRangeInput>>) {
   );
 }
 
+/** Two dates that belong together. The end can't come before the start. */
 export const Range: Story = {
   render: () => (
     <div className="flex flex-col gap-6">
@@ -137,16 +152,5 @@ function CalendarDemo() {
   );
 }
 
+/** The calendar on its own, for a page where the dates stay in view. */
 export const CalendarRange: Story = { render: () => <CalendarDemo /> };
-
-function TimeDemo() {
-  const [value, setValue] = useState("14:30");
-  return (
-    <Field>
-      <FieldLabel>Start time</FieldLabel>
-      <TimeInput value={value} onValueChange={setValue} />
-    </Field>
-  );
-}
-
-export const Time: Story = { render: () => <TimeDemo /> };

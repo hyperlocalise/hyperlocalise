@@ -12,22 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
+import type { Icon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
 
 import { ProjectSectionTitle } from "../../_components/project-page-shell";
-import type { Icon } from "../../../../_components/workspace-resource-shared";
 import { createElement } from "react";
 
 export const projectSettingsSectionTones = {
-  dew: "bg-category-1-muted text-category-1",
-  grove: "bg-category-6-muted text-category-6",
-  spruce: "bg-category-4-muted text-category-4",
-  beam: "bg-category-5-muted text-category-5",
+  dew: "category-1",
+  grove: "category-6",
+  spruce: "category-4",
+  beam: "category-5",
 } as const;
 
 export type ProjectSettingsSectionTone = keyof typeof projectSettingsSectionTones;
@@ -55,17 +55,9 @@ export function ProjectSettingsSectionHeading({
       width="auto"
     >
       <Row spacing="1.5u" alignY="start" width="auto" minWidth="0">
-        <span
-          data-slot="project-settings-section-icon"
-          data-tone={tone}
-          className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-md",
-            projectSettingsSectionTones[tone],
-          )}
-          aria-hidden
-        >
+        <IconTile tone={projectSettingsSectionTones[tone]}>
           {createElement(icon, { className: "size-4" })}
-        </span>
+        </IconTile>
         <Rows spacing="0.5u" minWidth="0">
           <ProjectSectionTitle>{title}</ProjectSectionTitle>
           {description ? (

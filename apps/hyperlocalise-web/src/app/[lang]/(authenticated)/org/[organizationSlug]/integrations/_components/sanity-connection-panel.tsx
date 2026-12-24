@@ -13,18 +13,18 @@
  * Version 2.0 or later.
  */
 import { useEffect, useId, useMemo, useState } from "react";
-import { ArrowUpRightIcon, EyeIcon, EyeSlashIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+import { ArrowUpRightIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
-import { List } from "@/components/ui/list";
+import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -53,10 +53,10 @@ import {
 } from "@/lib/sanity/auth-mode";
 import { SANITY_PIPES_SLUG } from "@/lib/sanity/constants";
 
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { CollapsibleIntegrationRow, IntegrationRowFrame } from "./integration-row";
 import { integrationRowMessages } from "./integration-row.messages";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";
 import { sanityConnectionPanelMessages } from "./sanity-connection-panel.messages";
 import { usePipesProviderAvailability, usePipesStatus } from "./pipes-connection-panel";
@@ -78,7 +78,6 @@ export function SanityConnectionPanel({
   const [expanded, setExpanded] = useState(false);
   const [authMode, setAuthMode] = useState<SanityAuthMode>(SANITY_AUTH_MODE_OAUTH);
   const [apiToken, setApiToken] = useState("");
-  const [showApiToken, setShowApiToken] = useState(false);
   const availabilityQuery = usePipesProviderAvailability(organizationSlug, SANITY_PIPES_SLUG);
   const pipesAvailability = availabilityQuery.data;
   const pipesConnectable = pipesAvailability
@@ -200,7 +199,6 @@ export function SanityConnectionPanel({
     },
     onSuccess: async () => {
       setApiToken("");
-      setShowApiToken(false);
       await Promise.all([
         queryClient.invalidateQueries({
           queryKey: ["pipes", organizationSlug, SANITY_PIPES_SLUG],
@@ -233,7 +231,6 @@ export function SanityConnectionPanel({
         queryKey: ["pipes", organizationSlug, SANITY_PIPES_SLUG],
       });
       setApiToken("");
-      setShowApiToken(false);
       setAuthMode(SANITY_AUTH_MODE_OAUTH);
       setExpanded(false);
       toast.success(intl.formatMessage(sanityConnectionPanelMessages.disconnectedToast));
@@ -331,30 +328,48 @@ export function SanityConnectionPanel({
           }}
         >
           {isOAuthConnected ? (
-            <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
+            <Box
+              borderRadius="medium"
+              border="standard"
+              background="faint"
+              padding="2u"
+              textSize="small"
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+            >
               <Text weight="medium" tone="content" size="inherit">
                 <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectedTitle} />
               </Text>
-              <p className="leading-6 text-muted-foreground">
+              <Text size="small" tone="subtle" lineHeight="loose">
                 <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectedDescription} />
-              </p>
-            </div>
+              </Text>
+            </Box>
           ) : null}
 
           {isApiTokenConnected ? (
-            <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
+            <Box
+              borderRadius="medium"
+              border="standard"
+              background="faint"
+              padding="2u"
+              textSize="small"
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+            >
               <Text weight="medium" tone="content" size="inherit">
                 <FormattedMessage {...sanityConnectionPanelMessages.apiTokenConnectedTitle} />
               </Text>
-              <p className="leading-6 text-muted-foreground">
+              <Text size="small" tone="subtle" lineHeight="loose">
                 {intl.formatMessage(sanityConnectionPanelMessages.tokenSuffix, {
                   suffix: apiKeyLast4 ?? "",
                 })}
-              </p>
-              <p className="leading-6 text-muted-foreground">
+              </Text>
+              <Text size="small" tone="subtle" lineHeight="loose">
                 <FormattedMessage {...sanityConnectionPanelMessages.apiTokenConnectedDescription} />
-              </p>
-            </div>
+              </Text>
+            </Box>
           ) : null}
 
           {showConnectedDetails ? (
@@ -370,7 +385,7 @@ export function SanityConnectionPanel({
                   </Text>
                   <List size="small" tone="content" spacing="0.25u">
                     {projects.map((project) => (
-                      <li key={project.id}>{project.displayName}</li>
+                      <ListItem key={project.id}>{project.displayName}</ListItem>
                     ))}
                   </List>
                 </Rows>
@@ -394,7 +409,7 @@ export function SanityConnectionPanel({
               ) : null}
 
               {showAuthMethodSelect ? (
-                <Field className="gap-2">
+                <Field density="compact">
                   <FieldLabel htmlFor={authMethodFieldId}>
                     {intl.formatMessage(sanityConnectionPanelMessages.authenticationMethodLabel)}
                   </FieldLabel>
@@ -462,41 +477,24 @@ export function SanityConnectionPanel({
                       <FormattedMessage {...sanityConnectionPanelMessages.apiTokenConnectIntro} />
                     </Text>
                   ) : null}
-                  <Field className="gap-2">
+                  <Field density="compact">
                     <FieldLabel htmlFor={apiTokenFieldId}>
                       {intl.formatMessage(sanityConnectionPanelMessages.apiTokenLabel)}
                     </FieldLabel>
-                    <Box position="relative">
-                      <Input
-                        id={apiTokenFieldId}
-                        data-testid="sanity-api-token-input"
-                        type={showApiToken ? "text" : "password"}
-                        autoComplete="off"
-                        value={apiToken}
-                        disabled={!userCanManage || saveApiToken.isPending}
-                        onChange={(event) => setApiToken(event.target.value)}
-                        className="pe-9"
-                      />
-                      <Button
-                        type="button"
-                        variant="quiet"
-                        size="icon-xs"
-                        onClick={() => setShowApiToken((current) => !current)}
-                        disabled={!userCanManage || saveApiToken.isPending}
-                        className="absolute inset-y-0 end-2 my-auto"
-                        aria-label={intl.formatMessage(
-                          showApiToken
-                            ? sanityConnectionPanelMessages.hideApiTokenAriaLabel
-                            : sanityConnectionPanelMessages.showApiTokenAriaLabel,
-                        )}
-                      >
-                        {showApiToken ? (
-                          <EyeSlashIcon className="size-4" />
-                        ) : (
-                          <EyeIcon className="size-4" />
-                        )}
-                      </Button>
-                    </Box>
+                    <PasswordInput
+                      id={apiTokenFieldId}
+                      data-testid="sanity-api-token-input"
+                      autoComplete="off"
+                      value={apiToken}
+                      disabled={!userCanManage || saveApiToken.isPending}
+                      onChange={(event) => setApiToken(event.target.value)}
+                      showLabel={intl.formatMessage(
+                        sanityConnectionPanelMessages.showApiTokenAriaLabel,
+                      )}
+                      hideLabel={intl.formatMessage(
+                        sanityConnectionPanelMessages.hideApiTokenAriaLabel,
+                      )}
+                    />
                     <FieldDescription>
                       <FormattedMessage
                         {...(isApiTokenConnected
@@ -523,7 +521,7 @@ export function SanityConnectionPanel({
                 <FormattedMessage {...sanityConnectionPanelMessages.disconnect} />
               </Button>
             ) : (
-              <div />
+              <Box />
             )}
             <div className="flex flex-wrap gap-2 sm:ms-auto">
               {showConnectedDetails ? (

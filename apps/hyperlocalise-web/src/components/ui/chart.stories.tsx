@@ -14,12 +14,22 @@ import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "./chart";
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "./chart";
+import { Box } from "./layout/box";
+import { Rows } from "./layout/rows";
+import { Title } from "./typography";
 
 const chartData = [
-  { locale: "FR", strings: 186 },
-  { locale: "DE", strings: 144 },
-  { locale: "JA", strings: 122 },
+  { locale: "FR", strings: 186, reviewed: 120 },
+  { locale: "DE", strings: 144, reviewed: 98 },
+  { locale: "JA", strings: 122, reviewed: 41 },
 ];
 
 const chartConfig = {
@@ -32,26 +42,62 @@ const chartConfig = {
 const meta = {
   title: "UI/Chart",
   component: ChartContainer,
+  subcomponents: { ChartTooltipContent, ChartLegendContent },
+  tags: ["autodocs"],
+  argTypes: {
+    children: { control: false },
+    config: { control: false },
+    initialDimension: { control: false },
+  },
 } satisfies Meta<typeof ChartContainer>;
 
 export default meta;
 type Story = StoryObj;
 
-export const Overview: Story = {
+/** `config` gives each series a name and a color, which the chart reads as `--color-strings`. */
+export const Default: Story = {
   render: () => (
-    <div className="max-w-xl">
-      <h3 className="mb-3 text-sm font-medium">Strings by locale</h3>
-      <ChartContainer className="h-64" config={chartConfig}>
+    <Box maxWidth="form">
+      <Rows spacing="1.5u">
+        <Title tagName="h3" typographyRole="card-title">
+          Strings by locale
+        </Title>
+        <ChartContainer className="h-64" config={chartConfig}>
+          <BarChart accessibilityLayer data={chartData}>
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="locale" tickLine={false} axisLine={false} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <Bar dataKey="strings" fill="var(--color-strings)" radius={8} />
+          </BarChart>
+        </ChartContainer>
+      </Rows>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Strings by locale")).toBeInTheDocument();
+  },
+};
+
+/** Add a legend when there is more than one series. */
+export const WithLegend: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <ChartContainer
+        className="h-64"
+        config={{ ...chartConfig, reviewed: { label: "Reviewed", color: "var(--success-solid)" } }}
+      >
         <BarChart accessibilityLayer data={chartData}>
           <CartesianGrid vertical={false} />
           <XAxis dataKey="locale" tickLine={false} axisLine={false} />
           <ChartTooltip content={<ChartTooltipContent />} />
-          <Bar dataKey="strings" fill="var(--color-strings)" radius={8} />
+          <ChartLegend content={<ChartLegendContent />} />
+          <Bar dataKey="strings" fill="var(--color-strings)" radius={4} />
+          <Bar dataKey="reviewed" fill="var(--color-reviewed)" radius={4} />
         </BarChart>
       </ChartContainer>
-    </div>
+    </Box>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Strings by locale")).toBeInTheDocument();
+    await expect(await canvas.findByText("Reviewed")).toBeInTheDocument();
   },
 };

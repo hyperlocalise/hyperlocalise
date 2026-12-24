@@ -145,12 +145,13 @@ const UPLOAD_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
 /**
  * Uploads a source file to a native project, as JSON unless `filename` says otherwise. Office
  * files and images are bytes; the rest can be text. It goes to `main` unless `branch` names a
- * version branch.
+ * version branch. Uploads with the same `batchId` count as one sync, as `hl sync push` sends them.
  */
 export async function uploadSourceFile(
   apiKey: string,
@@ -159,12 +160,16 @@ export async function uploadSourceFile(
   content: string | Uint8Array<ArrayBuffer>,
   filename = "messages.json",
   branch?: string,
+  batchId?: string,
 ) {
   const form = new FormData();
   form.set("projectId", projectId);
   form.set("sourcePath", sourcePath);
   if (branch) {
     form.set("branch", branch);
+  }
+  if (batchId) {
+    form.set("workflowRunId", batchId);
   }
   const extension = filename.slice(filename.lastIndexOf(".")).toLowerCase();
   const type = UPLOAD_TYPES[extension] ?? "text/plain";

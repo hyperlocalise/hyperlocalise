@@ -12,7 +12,7 @@
  */
 import { siBitbucket, siGithub, siGitlab } from "simple-icons";
 
-import { SimpleBrandIcon } from "../integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import type { ChatRepositoryProvider } from "./chat-repository";
 
 const PROVIDER_ICONS = {

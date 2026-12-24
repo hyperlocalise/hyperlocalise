@@ -21,6 +21,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -306,27 +307,29 @@ export function ReleasesExperimentsTab({
         ),
       }}
       controls={
-        <Select
-          value={scope}
-          items={scopes}
-          onValueChange={(next) => setScope(next === "project" ? "project" : "workspace")}
-        >
-          <SelectTrigger
-            className="w-60 sm:me-auto"
-            aria-label={intl.formatMessage(messages.experimentScopeLabel)}
+        <Box flexSize="grow">
+          <Select
+            value={scope}
+            items={scopes}
+            onValueChange={(next) => setScope(next === "project" ? "project" : "workspace")}
           >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {scopes.map((item) => (
-                <SelectItem key={item.value} value={item.value} label={item.label}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+            <SelectTrigger
+              width="md"
+              aria-label={intl.formatMessage(messages.experimentScopeLabel)}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {scopes.map((item) => (
+                  <SelectItem key={item.value} value={item.value} label={item.label}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </Box>
       }
       matches={(experiment, query) => experiment.name.toLocaleLowerCase().includes(query)}
       headers={[
@@ -339,19 +342,21 @@ export function ReleasesExperimentsTab({
       renderRow={(experiment) => (
         <HyperlabTableRow key={experiment.id}>
           <HyperlabTableCell>
-            <NameLink
-              href={buildHyperlabPath(
-                organizationSlug,
-                `experiments/${encodeURIComponent(experiment.id)}`,
-              )}
-            >
-              {experiment.name}
-            </NameLink>
-            {experimentUsesProject(experiment, projectId) ? (
-              <Badge variant="outline" className="ms-2">
-                <FormattedMessage {...messages.usesThisProject} />
-              </Badge>
-            ) : null}
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+              <NameLink
+                href={buildHyperlabPath(
+                  organizationSlug,
+                  `experiments/${encodeURIComponent(experiment.id)}`,
+                )}
+              >
+                {experiment.name}
+              </NameLink>
+              {experimentUsesProject(experiment, projectId) ? (
+                <Badge variant="outline">
+                  <FormattedMessage {...messages.usesThisProject} />
+                </Badge>
+              ) : null}
+            </Row>
             {experiment.projectIds.length > 1 ? (
               <TypographyP size="xsmall" tone="subtle">
                 <FormattedMessage

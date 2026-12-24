@@ -105,8 +105,14 @@ export async function downloadJobOutput(secret: string, outcome: JobOutcome, loc
   return { filename: output!.filename, content, text: new TextDecoder().decode(content) };
 }
 
-/** Attaches a translation memory with these approved entries, translation by source text. */
-export async function addProjectMemory(file: JobSourceFile, entries: Record<string, string>) {
+/**
+ * Attaches a translation memory with these approved entries, translation by source text. They are
+ * in the first target language.
+ */
+export async function addProjectMemory(
+  file: Pick<JobSourceFile, "organizationId" | "projectId" | "sourceLocale" | "targetLocales">,
+  entries: Record<string, string>,
+) {
   const [memory] = await db
     .insert(schema.memories)
     .values({
@@ -149,7 +155,7 @@ export async function addSourceFile(
   input: {
     strings: Record<string, string>;
     /** The file as uploaded. The strings as JSON by default. */
-    content?: string;
+    content?: string | Uint8Array<ArrayBuffer>;
     filename?: string;
     fileFormat?: string;
     sourceLocale?: string;
@@ -193,6 +199,55 @@ export async function addSourceFile(
     sourceLocale,
     targetLocales,
   };
+}
+
+/** The IDs of a project's strings, by key. */
+export async function readKeyIds(projectId: string): Promise<Record<string, string>> {
+  const keys = await db
+    .select({ id: schema.projectTranslationKeys.id, key: schema.projectTranslationKeys.key })
+    .from(schema.projectTranslationKeys)
+    .where(eq(schema.projectTranslationKeys.projectId, projectId));
+  return Object.fromEntries(keys.map(({ key, id }) => [key, id]));
+}
+
+/** Changes one of the file's strings through public-api. */
+export async function changeString(
+  file: ProjectSourceFile,
+  key: string,
+  change: { method: "PUT" | "PATCH" | "DELETE"; path?: string; body?: object },
+) {
+  const keyId = (await readKeyIds(file.projectId))[key]!;
+  const response = await publicApiRequest(
+    file.secret,
+    `/v1/projects/${file.projectId}/strings/${keyId}${change.path ?? ""}`,
+    {
+      method: change.method,
+      ...(change.body
+        ? {
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(change.body),
+          }
+        : {}),
+    },
+  );
+  expect(response.ok, `${change.method} ${key}: ${await response.text()}`).toBe(true);
+}
+
+/** Saves a person's translation of a string, in the first target language by default. */
+export async function translateByHand(
+  file: ProjectSourceFile,
+  key: string,
+  text: string,
+  {
+    locale = file.targetLocales[0]!,
+    status = "needs_review",
+  }: { locale?: string; status?: string } = {},
+) {
+  await changeString(file, key, {
+    method: "PUT",
+    path: `/translations/${locale}`,
+    body: { text, status },
+  });
 }
 
 /** A job's run on the queued pipeline. */

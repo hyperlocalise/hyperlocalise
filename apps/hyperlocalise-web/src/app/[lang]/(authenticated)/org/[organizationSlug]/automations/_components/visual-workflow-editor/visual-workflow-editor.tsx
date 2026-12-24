@@ -119,6 +119,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { VisualWorkflowConfigPanel, type StepSettingsTab } from "./visual-workflow-config-panel";
 import { visualWorkflowNodeTitleMessage } from "./visual-workflow-node-picker";
@@ -1474,20 +1475,26 @@ export function VisualWorkflowEditor({
               testSettings={
                 organizationSlug ? (
                   <Popover>
-                    <PopoverTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          className="bg-background shadow-resting"
-                          aria-label={intl.formatMessage(messages.testSettings)}
-                          title={intl.formatMessage(messages.testSettings)}
-                        />
-                      }
-                    >
-                      <SlidersHorizontalIcon />
-                    </PopoverTrigger>
+                    <Tooltip>
+                      <TooltipTrigger
+                        render={
+                          <PopoverTrigger
+                            render={
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                className="bg-background shadow-resting"
+                                aria-label={intl.formatMessage(messages.testSettings)}
+                              />
+                            }
+                          />
+                        }
+                      >
+                        <SlidersHorizontalIcon />
+                      </TooltipTrigger>
+                      <TooltipContent>{intl.formatMessage(messages.testSettings)}</TooltipContent>
+                    </Tooltip>
                     <PopoverContent align="center" side="top" width="lg">
                       <PopoverHeader>
                         <PopoverTitle>{intl.formatMessage(messages.testSettings)}</PopoverTitle>
@@ -1495,7 +1502,7 @@ export function VisualWorkflowEditor({
                           {intl.formatMessage(messages.testSettingsHint)}
                         </PopoverDescription>
                       </PopoverHeader>
-                      <div className="mt-3 grid gap-2">
+                      <Box display="grid" spacing="1u" paddingTop="1.5u">
                         <Text size="small">
                           {intl.formatMessage(messages.testSettingsRealCount, {
                             count: realNodeIds.size,
@@ -1527,7 +1534,7 @@ export function VisualWorkflowEditor({
                         <Text size="xsmall" tone="subtle">
                           {intl.formatMessage(messages.testSettingsAllRealNote)}
                         </Text>
-                      </div>
+                      </Box>
                     </PopoverContent>
                   </Popover>
                 ) : null

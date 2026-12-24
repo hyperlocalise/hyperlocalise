@@ -13,6 +13,7 @@
 import { resolveHyperlocaliseAgentLanguageModel } from "@/lib/providers/organization-language-model";
 import { and, asc, eq, gt, inArray, lt, ne, sql } from "drizzle-orm";
 
+import { env } from "@/lib/env";
 import { trackAiCallTokenUsage } from "@/lib/billing/agent-runtime-usage";
 import { db, schema, type DatabaseTransaction } from "@/lib/database/client";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
@@ -51,7 +52,10 @@ import {
 } from "./qa-policy";
 import { notifyQaScanFailed } from "./qa-scan-notifications";
 import { loadQeVisualContext, type QeLoadVisualContext } from "./quality-visual-context";
-import { resolveWorkspaceQeVisualContextFlag } from "@/lib/flags/workspace-flags";
+import {
+  resolveWorkspaceQaValidateLambdaFlag,
+  resolveWorkspaceQeVisualContextFlag,
+} from "@/lib/flags/workspace-flags";
 import { qaSeverityForMqm } from "./mqm";
 import { countSourceWords } from "./qa-scoring";
 import { effectiveEstimationThreshold } from "./quality-domains";
@@ -73,6 +77,8 @@ import {
   type ScanGuidelineBatch,
   type ScanGuidelineSegment,
 } from "./scan-guideline-check";
+import type { QaPageSegment, QaSegmentResult } from "./qa-validate-report";
+import { validateQaPageInLambda } from "./validate-page-in-lambda";
 import {
   QaCliUnavailableError,
   qaScanSandboxName,
@@ -469,35 +475,47 @@ function withUncheckedKeysAndWords(
   };
 }
 
-type SegmentCheckResult = Awaited<ReturnType<typeof validateQaPageInSandbox>>[number];
+/** The qa-validate Lambda's name when the workspace's scans use it, or null for the sandbox. */
+async function qaValidateLambdaFor(organizationId: string): Promise<string | null> {
+  const functionName = env.QA_VALIDATE_LAMBDA_FUNCTION;
+  if (!functionName) return null;
+  return (await resolveWorkspaceQaValidateLambdaFlag({ organizationId })) ? functionName : null;
+}
 
 /**
- * Runs a page's rule checks. The first attempt uses the sandbox QA CLI, which checks the whole
- * page at once. If the sandbox fails, or this is a retried step, the page is checked one segment
- * at a time through go-svc, so a segment that breaks the checker costs only that segment. Those
- * come back as null: the page publishes without them, up to `MAX_UNCHECKED_SEGMENT_SHARE`.
+ * Runs a page's rule checks. The first attempt uses the qa-validate Lambda or the sandbox QA CLI,
+ * which check the whole page at once. If that fails, or this is a retried step, the page is checked
+ * one segment at a time through go-svc, so a segment that breaks the checker costs only that
+ * segment. Those come back as null: the page publishes without them, up to
+ * `MAX_UNCHECKED_SEGMENT_SHARE`.
  * `fallback` says that go-svc did the checks.
  */
 async function checkPageSegments(input: {
-  segments: Parameters<typeof validateQaPageInSandbox>[0]["segments"];
+  segments: QaPageSegment[];
   inProcessSegments: Parameters<typeof validateScanSegment>[0][];
   policy: Parameters<typeof validateQaPageInSandbox>[0]["policy"];
   glossaryTerms: Parameters<typeof validateQaPageInSandbox>[0]["glossaryTerms"];
   acceptedWordsByLocale: Map<string, AcceptedSpellcheckWords>;
   attempt: number;
-  logContext: { runId: string; projectId: string; page?: number };
-}): Promise<{ results: Array<SegmentCheckResult | null>; fallback: boolean }> {
+  logContext: { organizationId: string; runId: string; projectId: string; page?: number };
+}): Promise<{ results: Array<QaSegmentResult | null>; fallback: boolean }> {
   const log = logger.child(input.logContext);
   if (input.attempt <= 1) {
+    const page = {
+      policy: input.policy,
+      glossaryTerms: input.glossaryTerms,
+      acceptedWordsByLocale: Object.fromEntries(input.acceptedWordsByLocale),
+      segments: input.segments,
+      logContext: input.logContext,
+    };
     try {
-      const results = await validateQaPageInSandbox({
-        policy: input.policy,
-        glossaryTerms: input.glossaryTerms,
-        acceptedWordsByLocale: Object.fromEntries(input.acceptedWordsByLocale),
-        segments: input.segments,
-        sandboxName: qaScanSandboxName(input.logContext.runId),
-        logContext: input.logContext,
-      });
+      const functionName = await qaValidateLambdaFor(input.logContext.organizationId);
+      const results = functionName
+        ? await validateQaPageInLambda({ ...page, functionName })
+        : await validateQaPageInSandbox({
+            ...page,
+            sandboxName: qaScanSandboxName(input.logContext.runId),
+          });
       return { results, fallback: false };
     } catch (error) {
       if (error instanceof QaCliUnavailableError) {
@@ -505,7 +523,7 @@ async function checkPageSegments(input: {
       } else {
         log.warn(
           { err: serializeErrorForLog(error), segmentCount: input.segments.length },
-          "translation qa scan page sandbox validate failed; checking one segment at a time",
+          "translation qa scan page validate failed; checking one segment at a time",
         );
       }
     }
@@ -514,10 +532,10 @@ async function checkPageSegments(input: {
   }
 
   const startedAt = Date.now();
-  const results: Array<SegmentCheckResult | null> = await mapWithConcurrency(
+  const results: Array<QaSegmentResult | null> = await mapWithConcurrency(
     input.inProcessSegments.map((segment, index) => ({ segment, index })),
     IN_PROCESS_CHECK_CONCURRENCY,
-    async ({ segment, index }): Promise<SegmentCheckResult | null> => {
+    async ({ segment, index }): Promise<QaSegmentResult | null> => {
       try {
         const { checks, skippedChecks } = await validateScanSegment(
           segment,
@@ -763,7 +781,12 @@ async function scanTranslationQaPageOnce(input: {
       glossaryTerms,
       acceptedWordsByLocale,
       attempt: input.attempt ?? 1,
-      logContext: { runId: input.runId, projectId: input.projectId, page: input.page },
+      logContext: {
+        organizationId: input.organizationId,
+        runId: input.runId,
+        projectId: input.projectId,
+        page: input.page,
+      },
     });
 
     const pendingFindings: Array<typeof schema.translationQaFindings.$inferInsert> = [];

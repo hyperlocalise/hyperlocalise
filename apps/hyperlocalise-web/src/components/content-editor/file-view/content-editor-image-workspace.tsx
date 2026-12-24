@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -32,11 +33,11 @@ import { useImageGenerationReveal } from "@/components/ui/use-image-generation-r
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { ContentEditorImageEditActions } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-actions";
+import { prepareImageEdit } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-canvas";
 import {
   imageEditRequest,
-  prepareImageEdit,
   type ImageEditDrawing,
-} from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-canvas";
+} from "@/components/content-editor/multilingual/store/content-editor-image-edit-drawing";
 import { ContentEditorImageEditOverlay } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-overlay";
 import { ContentEditorImageEditStore } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-store";
 import { imageEditMessages } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit.messages";
@@ -387,7 +388,14 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     onRevealChange: setReveal,
   };
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both p-3 sm:p-6">
+    <Box
+      minHeight="0"
+      flexSize="grow"
+      overflow="scrollY"
+      scrollbarGutter="both"
+      background="faint"
+      padding={{ base: "1.5u", small: "3u" }}
+    >
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-4">
         <Row
           spacing="1.5u"
@@ -431,7 +439,9 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 onChange={(event) => setZoom(Number(event.target.value))}
                 className="w-24 accent-primary"
               />
-              <span className="w-9 tabular-nums">{zoom}%</span>
+              <Column tagName="span" width="2.25rem" alignY="center" textNumeric="tabular">
+                {zoom}%
+              </Column>
             </label>
             <Button size="xs" variant="ghost" onClick={() => setZoom(100)}>
               {intl.formatMessage(messages.fit)}
@@ -459,7 +469,11 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   className="min-w-0 border border-border-faint bg-card shadow-resting"
                   aria-label={intl.formatMessage(messages.sourceAlt)}
                 >
-                  <h2 className="border-b px-4 py-3 text-sm font-medium">{originalLabel}</h2>
+                  <Box border="bottom" paddingX="2u" paddingY="1.5u">
+                    <Title tagName="h2" size="xxsmall" weight="medium">
+                      {originalLabel}
+                    </Title>
+                  </Box>
                   <ImageCanvas
                     key={props.sourceSrc}
                     {...canvasProps}
@@ -477,7 +491,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   displaySource && !showGenerationCard ? messages.sourceAlt : messages.targetAlt,
                 )}
               >
-                <div>
+                <Box>
                   <Box
                     display="flex"
                     flexWrap="wrap"
@@ -540,10 +554,10 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                       />
                     </Box>
                   ) : null}
-                </div>
-                <div>
+                </Box>
+                <Box>
                   {showGenerationCard ? (
-                    <div className="bg-muted-faint p-4 sm:p-6">
+                    <Box background="faint" padding={{ base: "2u", small: "3u" }}>
                       <ImageGenerationLoadingCard
                         width={sourceSize?.width}
                         height={sourceSize?.height}
@@ -552,7 +566,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                         revealAlt={intl.formatMessage(messages.targetAlt)}
                         onRevealComplete={generationReveal.onRevealComplete}
                       />
-                    </div>
+                    </Box>
                   ) : props.isLoading ? (
                     <div className="flex min-h-72 items-center justify-center">
                       <Spinner />
@@ -574,14 +588,21 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                       }
                     />
                   ) : (
-                    <p className="p-6 text-sm text-muted-foreground">
+                    <Box tagName="p" padding="3u" textSize="small" textTone="subtle">
                       {intl.formatMessage(messages.emptyTarget)}
-                    </p>
+                    </Box>
                   )}
                   {wipe && !showGenerationCard ? (
-                    <p className="border-t px-4 py-2 text-xs text-muted-foreground">
+                    <Box
+                      tagName="p"
+                      border="top"
+                      paddingX="2u"
+                      paddingY="1u"
+                      textSize="xsmall"
+                      textTone="subtle"
+                    >
                       {intl.formatMessage(messages.dividerHint)}
-                    </p>
+                    </Box>
                   ) : null}
                   {failedInstructions !== null && !showGenerationCard ? (
                     <Box
@@ -613,25 +634,39 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     </Box>
                   ) : null}
                   {editFailed && !showGenerationCard ? (
-                    <p role="alert" className="border-t p-4 text-sm text-destructive">
+                    <Box
+                      tagName="p"
+                      role="alert"
+                      border="top"
+                      padding="2u"
+                      textSize="small"
+                      textTone="critical"
+                    >
                       {intl.formatMessage(
                         editFailed.refused
                           ? aiCreditExhaustedMessages.exhausted
                           : imageEditMessages.editError,
                       )}
-                    </p>
+                    </Box>
                   ) : null}
                   {previewOutdated ? (
-                    <p role="status" className="border-t p-4 text-sm text-muted-foreground">
+                    <Box
+                      tagName="p"
+                      role="status"
+                      border="top"
+                      padding="2u"
+                      textSize="small"
+                      textTone="subtle"
+                    >
                       {intl.formatMessage(messages.previewOutdated)}
-                    </p>
+                    </Box>
                   ) : null}
                   {!props.targetSrc && !showGenerationCard ? (
-                    <p className="border-t p-4 text-sm text-muted-foreground">
+                    <Box tagName="p" border="top" padding="2u" textSize="small" textTone="subtle">
                       {intl.formatMessage(messages.noTarget)}
-                    </p>
+                    </Box>
                   ) : null}
-                </div>
+                </Box>
               </motion.section>
             </AnimatePresence>
           </div>
@@ -655,9 +690,9 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               <Title tagName="h2" size="xxsmall" weight="medium">
                 {intl.formatMessage(messages.layers)}
                 {layers ? (
-                  <span className="ms-2 text-muted-foreground tabular-nums">
+                  <Box tagName="span" paddingStart="1u" textTone="subtle" textNumeric="tabular">
                     {layers.regions.length}
-                  </span>
+                  </Box>
                 ) : null}
               </Title>
               {layers ? (
@@ -728,7 +763,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           maxLength={4000}
                           disabled={!props.canEdit || busy}
                           onChange={(event) => editRegion({ text: event.target.value })}
-                          className="min-h-20"
+                          minHeight="medium"
                         />
                       </label>
                       <label className="flex flex-col gap-2 text-xs font-medium">
@@ -739,7 +774,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           disabled={!props.canEdit || busy}
                           placeholder={intl.formatMessage(messages.replacementHint)}
                           onChange={(event) => editTranslation("text", event.target.value)}
-                          className="min-h-20"
+                          minHeight="medium"
                         />
                       </label>
                       <label className="flex flex-col gap-2 text-xs font-medium">
@@ -750,7 +785,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           disabled={!props.canEdit || busy}
                           placeholder={intl.formatMessage(messages.instructionsHint)}
                           onChange={(event) => editTranslation("instructions", event.target.value)}
-                          className="min-h-20"
+                          minHeight="medium"
                         />
                       </label>
                     </>
@@ -822,6 +857,6 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
           if (drawing) void runEdit(drawing, true);
         }}
       />
-    </div>
+    </Box>
   );
 });

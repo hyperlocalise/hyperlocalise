@@ -214,9 +214,9 @@ const glossaryOpenProposalSQL = `t.archived_at is null and c.archived_at is null
 and not (t.locale=g.source_locale and c.review_status='proposed' and exists(
     select 1 from glossary_terms o where o.concept_id=t.concept_id and o.archived_at is null and o.review_status='proposed' and o.locale<>g.source_locale))`
 
-func (api *glossaryAPI) countGlossaryProposals(ctx context.Context, glossaryID string) (int, error) {
+func (api *glossaryAPI) countGlossaryProposals(ctx context.Context, g glossaryRecord) (int, error) {
 	var count int
-	err := api.pool.QueryRow(ctx, `select count(*) from glossary_terms t join glossary_concepts c on c.id=t.concept_id join glossaries g on g.id=t.glossary_id where t.glossary_id=$1 and `+glossaryOpenProposalSQL, glossaryID).Scan(&count)
+	err := api.pool.QueryRow(ctx, `select count(*) from glossary_terms t join glossary_concepts c on c.id=t.concept_id join glossaries g on g.id=t.glossary_id where t.glossary_id=$1 and ($2::text[] is null or t.locale=any($2)) and `+glossaryOpenProposalSQL, g.ID, g.readLocales).Scan(&count)
 	return count, err
 }
 
@@ -232,6 +232,9 @@ func (api *glossaryAPI) listGlossaryProposals(r *http.Request, _ glossaryActor, 
 	add := func(clause string, value any) {
 		args = append(args, value)
 		where += ` and ` + strings.ReplaceAll(clause, "?", "$"+strconv.Itoa(len(args)))
+	}
+	if g.readLocales != nil {
+		add(`t.locale=any(?::text[])`, g.readLocales)
 	}
 	query := r.URL.Query()
 	if locale := strings.ReplaceAll(trimGlossaryInput(query.Get("locale")), "_", "-"); locale != "" {
@@ -401,7 +404,7 @@ func (api *glossaryAPI) reviewGlossaryProposals(r *http.Request, actor glossaryA
 			skipped = append(skipped, id)
 		}
 	}
-	remaining, err := api.countGlossaryProposals(ctx, g.ID)
+	remaining, err := api.countGlossaryProposals(ctx, g)
 	if err != nil {
 		return nil, 0, err
 	}

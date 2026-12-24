@@ -12,13 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
+import { List } from "@/components/ui/list";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import { CaretDownIcon, FolderSimpleIcon, PlusCircleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { ProjectIconTile } from "@/components/project-icon/project-icon-tile";
+import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -34,7 +36,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
-import { resolveProjectIcon } from "@/lib/projects/project-icon";
+import { resolveProjectIcon } from "@/packages/choosing-project-icons/project-icon";
 
 import { dictionaryProjectsPanelMessages as messages } from "./dictionary-projects-panel.messages";
 
@@ -99,23 +101,25 @@ export function DictionaryProjectsPanel({
       </Box>
 
       {loading ? (
-        <div className="grid divide-y divide-border rounded-lg border border-border">
-          {[0, 1].map((index) => (
-            <Box
-              key={index}
-              display="flex"
-              alignY="center"
-              spacing="1u"
-              paddingX="1.5u"
-              paddingY="1.25u"
-            >
-              <Skeleton shape="tile" size={5} />
-              <Skeleton height={3.5} width={28} />
-            </Box>
-          ))}
-        </div>
+        <Box borderRadius="medium" border="standard">
+          <Rows spacing="0" dividers>
+            {[0, 1].map((index) => (
+              <Box
+                key={index}
+                display="flex"
+                alignY="center"
+                spacing="1u"
+                paddingX="1.5u"
+                paddingY="1.25u"
+              >
+                <Skeleton shape="tile" size={5} />
+                <Skeleton height={3.5} width={28} />
+              </Box>
+            ))}
+          </Rows>
+        </Box>
       ) : projects.length > 0 ? (
-        <ul className="grid divide-y divide-border rounded-lg border border-border">
+        <List variant="divided" frame="outline">
           {projects.map((project) => (
             <Box
               tagName="li"
@@ -129,7 +133,7 @@ export function DictionaryProjectsPanel({
               textSize="small"
             >
               <ProjectIconTile icon={resolveProjectIcon(project.icon, project.id)} size="xs" />
-              <span className="grid min-w-0 flex-1">
+              <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
                 <OrgNavLink
                   href={`/org/${organizationSlug}/projects/${project.id}`}
                   className="font-medium wrap-break-word text-foreground hover:underline"
@@ -144,7 +148,7 @@ export function DictionaryProjectsPanel({
                     />
                   </Text>
                 ) : null}
-              </span>
+              </Box>
               {canManage ? (
                 <Button
                   type="button"
@@ -160,7 +164,7 @@ export function DictionaryProjectsPanel({
               ) : null}
             </Box>
           ))}
-        </ul>
+        </List>
       ) : (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.empty} />
@@ -242,7 +246,15 @@ function AssignProjectPicker({
       </PopoverTrigger>
       <PopoverContent align="start" padding="0" sideOffset={6}>
         {assignable.length === 0 ? (
-          <div className="grid justify-items-center gap-1 px-4 py-6 text-center">
+          <Box
+            display="flex"
+            flexDirection="column"
+            alignY="center"
+            spacing="0.5u"
+            paddingX="2u"
+            paddingY="3u"
+            textAlign="center"
+          >
             <FolderSimpleIcon aria-hidden className="mb-1 size-5 text-muted-foreground" />
             <Text size="small" weight="semibold">
               <FormattedMessage {...messages.noOtherProjects} />
@@ -258,7 +270,7 @@ function AssignProjectPicker({
             >
               <FormattedMessage {...messages.createProject} />
             </OrgNavLink>
-          </div>
+          </Box>
         ) : (
           <Command>
             <CommandInput placeholder={intl.formatMessage(messages.search)} />

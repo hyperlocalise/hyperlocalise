@@ -21,6 +21,7 @@ import {
   pluralFormStatus,
   type PluralForm,
 } from "@/components/content-editor/message-format/content-editor-plural-forms";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -31,6 +32,7 @@ import {
   formatPluralFormExample,
   insertPluralFormToken,
 } from "./content-editor-plural-forms-parts";
+import { PluralFormCard } from "./content-editor-plural-forms-condensed";
 import type { ContentEditorPluralFormsState } from "./content-editor-plural-forms-state";
 
 /**
@@ -71,14 +73,7 @@ function StackedForm({
   const status = pluralFormStatus(findings);
 
   return (
-    <li
-      className={cn(
-        "min-w-0 space-y-2 rounded-2xl border bg-background p-3 shadow-resting",
-        status === "error" ? "border-destructive-border" : "border-border",
-        "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
-        disabled && "opacity-60",
-      )}
-    >
+    <PluralFormCard hasError={status === "error"} disabled={disabled}>
       <Row spacing="1.5u" alignX="spaceBetween" alignY="baseline" width="auto">
         <label htmlFor={fieldId} className="inline-flex items-baseline gap-1.5">
           <Text tagName="span" font="mono" size="xsmall" weight="medium" tone="content">
@@ -99,9 +94,10 @@ function StackedForm({
       <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
         {form.sourceText}
         {form.sourceFromOther ? (
-          <span className="ms-1.5 text-2xs text-subtle-foreground">
+          <Text tagName="span" size="xxsmall" tone="subtlest">
+            {" "}
             ({intl.formatMessage(messages.sourceFromOther, { form: form.key })})
-          </span>
+          </Text>
         ) : null}
       </Text>
       <textarea
@@ -130,7 +126,7 @@ function StackedForm({
         width="auto"
       >
         <ContentEditorPluralFormFindings id={findingsId} findings={findings} />
-        <div className="ms-auto min-w-0">
+        <Box pushToEnd minWidth="0">
           <ContentEditorPluralFormTokens
             sourceText={form.sourceText}
             value={value}
@@ -141,8 +137,8 @@ function StackedForm({
               )
             }
           />
-        </div>
+        </Box>
       </Row>
-    </li>
+    </PluralFormCard>
   );
 }

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
@@ -19,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import {
   countAdvancedQueueFilterFields,
@@ -126,18 +128,24 @@ function ActiveFilterList({ lines }: { lines: string[] }) {
   const intl = useIntl();
   if (lines.length === 0) return null;
   return (
-    <ul
-      className="flex max-w-full flex-wrap justify-center gap-1.5"
+    <Row
+      tagName="ul"
+      spacing="0.75u"
+      alignX="center"
+      wrap="wrap"
+      constrainChildren={false}
       aria-label={intl.formatMessage(messages.activeFiltersAria)}
     >
       {lines.map((line) => (
-        <li key={line} className="max-w-full">
-          <Badge variant="secondary" className="max-w-full truncate">
-            {line}
+        <Box tagName="li" key={line} minWidth="0">
+          <Badge variant="secondary" maxWidth="full">
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {line}
+            </Text>
           </Badge>
-        </li>
+        </Box>
       ))}
-    </ul>
+    </Row>
   );
 }
 

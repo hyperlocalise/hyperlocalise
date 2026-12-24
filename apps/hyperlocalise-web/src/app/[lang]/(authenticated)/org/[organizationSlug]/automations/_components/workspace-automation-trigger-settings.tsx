@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import type React from "react";
 import { useState, type ComponentType, type ReactNode } from "react";
@@ -52,7 +53,7 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { FieldError } from "@/components/ui/field";
 import {
@@ -137,7 +138,7 @@ const pillClassName = "h-8 max-w-xs rounded-lg";
 /** A select styled like the other inline controls, caret included. */
 function PillSelectTrigger({ children, ...props }: React.ComponentProps<typeof SelectTrigger>) {
   return (
-    <SelectTrigger size="sm" showIcon={false} className={pillClassName} {...props}>
+    <SelectTrigger size="sm" showIcon={false} {...props}>
       {children}
       <CaretDownIcon className="size-3.5 shrink-0 opacity-60" />
     </SelectTrigger>
@@ -240,7 +241,7 @@ function BranchPatternSelector({
           <Button
             type="button"
             variant="outline"
-            aria-label={intl.formatMessage(workspaceAutomationFormMessages.branchPatternsMenu)}
+            aria-label={`${intl.formatMessage(workspaceAutomationFormMessages.branchPatternsMenu)}: ${formatBranchPatternLabel(intl, branches)}`}
             className={cn(
               pillClassName,
               "justify-between gap-2 border-input bg-input/30 px-3 text-sm font-normal text-foreground hover:bg-input/50",
@@ -289,7 +290,6 @@ function BranchPatternSelector({
               disabled={disabled}
               placeholder="main"
               size="sm"
-              className="min-w-0 flex-1 rounded-lg"
               onChange={(event) => {
                 setBranchInput(event.target.value);
                 setInputError(undefined);
@@ -377,9 +377,9 @@ function GithubTriggerFields({ context, disabled, errors, form, onChange }: Trig
           ))}
         </SelectContent>
       </Select>
-      <FieldError className="text-xs">{errors.pushBranches}</FieldError>
-      <FieldError className="text-xs">{errors.githubRepository}</FieldError>
-      <FieldError className="text-xs">{errors.githubEvents}</FieldError>
+      <FieldError size="xsmall">{errors.pushBranches}</FieldError>
+      <FieldError size="xsmall">{errors.githubRepository}</FieldError>
+      <FieldError size="xsmall">{errors.githubEvents}</FieldError>
     </>
   );
 }
@@ -462,7 +462,7 @@ function ScheduledTriggerFields({ disabled, errors, form, onChange }: TriggerFie
                 {formatHour(form.scheduledHourUtc)}
               </Text>
             </PillSelectTrigger>
-            <SelectContent className="max-h-72">
+            <SelectContent maxHeight="medium">
               {Array.from({ length: 24 }, (_, hour) => (
                 <SelectItem key={hour} value={String(hour)}>
                   {formatHour(hour)}
@@ -482,7 +482,7 @@ function ScheduledTriggerFields({ disabled, errors, form, onChange }: TriggerFie
           />
         </>
       ) : null}
-      <FieldError className="text-xs">{errors.scheduledTimezone}</FieldError>
+      <FieldError size="xsmall">{errors.scheduledTimezone}</FieldError>
     </>
   );
 }
@@ -650,9 +650,9 @@ function WebChatTriggerDetails({ automationId, organizationSlug }: TriggerFields
       <Prose>
         <FormattedMessage {...workspaceAutomationTriggerMessages.chatUrl} />
       </Prose>
-      <div className="min-w-0 flex-1 basis-64">
+      <Column minWidth="16rem">
         <WebChatUrlCopyField automationId={automationId} organizationSlug={organizationSlug} />
-      </div>
+      </Column>
       <Button
         type="button"
         variant="outline"
@@ -979,9 +979,11 @@ export function TriggerSettings({
 
   return (
     <Rows tagName="section" spacing="1u">
-      <h2 className="px-2 text-xs font-medium text-muted-foreground">
-        <FormattedMessage {...workspaceAutomationFormMessages.triggerSection} />
-      </h2>
+      <Box paddingX="1u">
+        <Title tagName="h2" typographyRole="label-title" tone="subtle">
+          <FormattedMessage {...workspaceAutomationFormMessages.triggerSection} />
+        </Title>
+      </Box>
       <Box
         display="flex"
         flexDirection="column"
@@ -1007,7 +1009,7 @@ export function TriggerSettings({
         </Row>
         {selected.Details ? <selected.Details {...fieldsProps} /> : null}
       </Box>
-      <FieldError className="text-xs">{errors.trigger}</FieldError>
+      <FieldError size="xsmall">{errors.trigger}</FieldError>
     </Rows>
   );
 }

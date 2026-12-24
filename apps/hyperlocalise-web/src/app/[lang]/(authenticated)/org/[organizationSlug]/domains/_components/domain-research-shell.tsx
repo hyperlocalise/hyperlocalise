@@ -13,9 +13,9 @@
  * Version 2.0 or later.
  */
 import { PageHeader } from "@/components/ui/page-header";
-import { type ReactNode, useId, useLayoutEffect, useState } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
 import { DomainResearchContext } from "./domain-research-context";
@@ -35,19 +35,14 @@ import { getResearchMarket, type DomainResearchNavId } from "@/lib/domains/resea
 import type { LinkedDomainPublic } from "@/lib/linked-domains/types";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
-import { linkedDomainsQueryKey } from "../store/domains-page-query-bridge";
-import {
-  DomainResearchShellStoreProvider,
-  useDomainResearchShellStore,
-} from "../store/domains-store-context";
-import { DomainResearchQueryBridge } from "../store/domain-research-query-bridge";
-import { DomainResearchShellUrlSync } from "../store/domain-research-shell-url-sync";
+import { PageShell } from "@/components/ui/page-shell";
+import { linkedDomainsQueryKey } from "./use-linked-domains";
 
 import { AddDomainDialog } from "./add-domain-dialog";
 import { DomainResearchEmpty, DomainResearchMissingDomain } from "./domain-research-empty";
 import { DomainStatusBadge } from "./domain-status-badge";
-import { liveDomainResearchQueryKey } from "./use-live-domain-research";
+import { domainResearchHref, resolveDomainResearch } from "./resolve-domain-research";
+import { liveDomainResearchQueryKey, useLiveDomainResearch } from "./use-live-domain-research";
 import { domainResearchSharedMessages as sharedMessages } from "./domain-research-shared.messages";
 import { domainResearchShellMessages as messages } from "./domain-research-shell.messages";
 
@@ -66,105 +61,97 @@ export function DomainResearchShell({
   canEditLocales?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <DomainResearchShellStoreProvider
-      organizationSlug={organizationSlug}
-      linkedDomainId={linkedDomainId}
-      surface={surface}
-    >
-      <DomainResearchQueryBridge />
-      <DomainResearchShellUrlSync />
-      <DomainResearchShellView canEditLocales={canEditLocales}>{children}</DomainResearchShellView>
-    </DomainResearchShellStoreProvider>
-  );
-}
-
-const DomainResearchShellView = observer(function DomainResearchShellView({
-  canEditLocales,
-  children,
-}: {
-  canEditLocales: boolean;
-  children: ReactNode;
-}) {
   const router = useOrgRouter();
   const queryClient = useQueryClient();
-  const store = useDomainResearchShellStore();
   const localeSelectId = useId();
   const [editLocalesOpen, setEditLocalesOpen] = useState(false);
-  const fallbackKeywordId = store.activeCatalog?.keywords[0]?.id ?? null;
+  const search = useSearchParams().toString();
+  const requestedLocaleId = new URLSearchParams(search).get("locale");
+  const research = useLiveDomainResearch(organizationSlug, linkedDomainId);
+  const fullCatalog = research.data?.catalog ?? null;
+  const linkedDomain = research.data?.linkedDomain;
+  const { domain, locale, catalog, isVerified } = useMemo(
+    () => resolveDomainResearch({ catalog: fullCatalog, linkedDomain, requestedLocaleId }),
+    [fullCatalog, linkedDomain, requestedLocaleId],
+  );
+  const localeId = locale?.id ?? null;
+  const context = useMemo(
+    () => (domain ? { domain, localeId, catalog } : null),
+    [catalog, domain, localeId],
+  );
 
-  useLayoutEffect(() => {
-    if (!store.localeId) {
-      return;
+  function hrefFor(nextLocaleId: string | null) {
+    return domainResearchHref({
+      organizationSlug,
+      linkedDomainId,
+      surface,
+      search,
+      localeId: nextLocaleId,
+    });
+  }
+
+  // A locale the domain doesn't have, or none, becomes the one that is shown.
+  const canonicalHref = domain && requestedLocaleId !== localeId ? hrefFor(localeId) : null;
+  useEffect(() => {
+    if (canonicalHref) {
+      router.replace(canonicalHref, { scroll: false });
     }
-    store.ui.syncSurface(store.localeId);
-    store.keywords.syncMarket(store.localeId, fallbackKeywordId);
-  }, [fallbackKeywordId, store, store.localeId]);
+  }, [canonicalHref, router]);
 
-  const domain = store.domain;
-  const locale = store.locale;
-  const showNoLocalesState =
-    !store.isPending &&
-    domain !== null &&
-    domain.locales.length === 0 &&
-    !store.showSearchConsoleSurface &&
-    !store.showAuditSurface;
-
-  if (store.loadStatus === "loading") {
+  if (research.isPending) {
     return (
-      <WorkspacePageShell>
+      <PageShell>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.loading} />
         </TypographyP>
-      </WorkspacePageShell>
+      </PageShell>
     );
   }
 
-  if (store.loadStatus === "error") {
+  // A failed refresh keeps the loaded research on screen; only a failed first load has none.
+  if (research.isError && !research.data) {
     return (
-      <WorkspacePageShell>
+      <PageShell>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.loadError} />
         </TypographyP>
-      </WorkspacePageShell>
+      </PageShell>
     );
   }
 
-  if (!domain) {
+  if (!domain || !context) {
     return (
-      <WorkspacePageShell>
-        <DomainResearchMissingDomain organizationSlug={store.organizationSlug} />
-      </WorkspacePageShell>
+      <PageShell>
+        <DomainResearchMissingDomain organizationSlug={organizationSlug} />
+      </PageShell>
     );
   }
 
   function changeLocale(nextLocaleId: string) {
-    router.replace(store.hrefForLocale(nextLocaleId), { scroll: false });
+    router.replace(hrefFor(nextLocaleId), { scroll: false });
   }
 
   function handleLocalesSaved(updated: LinkedDomainPublic) {
-    const org = store.organizationSlug;
-    const id = store.linkedDomainId;
-    queryClient.setQueryData(liveDomainResearchQueryKey(org, id), (current) =>
+    const researchKey = liveDomainResearchQueryKey(organizationSlug, linkedDomainId);
+    queryClient.setQueryData(researchKey, (current) =>
       current ? { ...current, linkedDomain: updated } : current,
     );
-    void queryClient.invalidateQueries({ queryKey: liveDomainResearchQueryKey(org, id) });
-    void queryClient.invalidateQueries({ queryKey: linkedDomainsQueryKey(org) });
+    void queryClient.invalidateQueries({ queryKey: researchKey });
+    void queryClient.invalidateQueries({ queryKey: linkedDomainsQueryKey(organizationSlug) });
 
     const savedIds = updated.marketIds.filter((marketId) => getResearchMarket(marketId));
-    const requested = store.requestedLocaleId;
-    if (requested && !savedIds.includes(requested)) {
-      router.replace(savedIds[0] ? store.hrefForLocale(savedIds[0]) : store.hrefWithoutLocale(), {
-        scroll: false,
-      });
+    if (requestedLocaleId && !savedIds.includes(requestedLocaleId)) {
+      router.replace(hrefFor(savedIds[0] ?? null), { scroll: false });
     }
   }
 
-  const canOpenEditLocales =
-    canEditLocales && store.linkedDomain?.status === "verified" && Boolean(store.linkedDomain);
+  const canOpenEditLocales = canEditLocales && linkedDomain?.status === "verified";
+  // Search Console and the deep audit work without research for the locale.
+  const needsResearch = surface !== "search-console" && surface !== "audit";
+  const showNoLocalesState = isVerified && domain.locales.length === 0 && needsResearch;
 
   return (
-    <WorkspacePageShell className="gap-5">
+    <PageShell spacing="2.5u">
       <div className={styles.header}>
         <PageHeader
           titleVisibility="visible"
@@ -173,9 +160,10 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
         />
       </div>
 
-      {store.showLocaleSelector && locale ? (
+      {/* The deep audit covers every locale it finds, so the picker does not apply. */}
+      {surface !== "audit" && locale ? (
         <Row spacing="1.5u" alignY="end" wrap="wrap" constrainChildren={false} width="auto">
-          <Field className="w-full sm:w-72">
+          <Field width="lg">
             <FieldLabel htmlFor={localeSelectId}>
               <FormattedMessage {...messages.localeLabel} />
             </FieldLabel>
@@ -228,21 +216,19 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
         />
       ) : null}
 
-      {store.isPending ? (
+      {!isVerified ? (
         <DomainResearchEmpty
           title={<FormattedMessage {...sharedMessages.pendingTitle} />}
           description={<FormattedMessage {...sharedMessages.pendingDescription} />}
         />
-      ) : store.showSearchConsoleSurface || store.showAuditSurface ? (
-        children
-      ) : store.showResearchContent && store.activeCatalog && locale ? (
-        <DomainResearchContext
-          value={store.activeCatalog}
-          key={`${store.linkedDomainId}-${locale.id}`}
-        >
+      ) : !needsResearch ? (
+        <DomainResearchContext value={context}>{children}</DomainResearchContext>
+      ) : catalog && locale ? (
+        // The key makes every view start fresh in another locale.
+        <DomainResearchContext value={context} key={`${linkedDomainId}-${locale.id}`}>
           {children}
         </DomainResearchContext>
-      ) : store.showLocaleEmpty && locale ? (
+      ) : locale ? (
         <DomainResearchEmpty
           title={<FormattedMessage {...messages.localeEmptyTitle} />}
           description={
@@ -254,18 +240,18 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
         />
       ) : null}
 
-      {canOpenEditLocales && store.linkedDomain ? (
+      {canOpenEditLocales && linkedDomain ? (
         <AddDomainDialog
           open={editLocalesOpen}
           onOpenChange={setEditLocalesOpen}
-          organizationSlug={store.organizationSlug}
+          organizationSlug={organizationSlug}
           mode="edit"
           initialStep="markets"
-          initialLinkedDomain={store.linkedDomain}
-          initialSelectedMarketIds={store.linkedDomain.marketIds}
+          initialLinkedDomain={linkedDomain}
+          initialSelectedMarketIds={linkedDomain.marketIds}
           onComplete={handleLocalesSaved}
         />
       ) : null}
-    </WorkspacePageShell>
+    </PageShell>
   );
-});
+}

@@ -20,6 +20,7 @@ import type {
 } from "@/lib/projects/pretranslation-policy";
 import type { AiFeaturesError } from "@/lib/billing/ai-features";
 import type { LaraCharacters } from "@/lib/billing/lara-characters";
+import type { LaraCreditHoldError } from "@/lib/billing/lara-credit-hold";
 import type { DatabaseClient } from "@/lib/database/client";
 import type {
   SandboxTranslationContext,
@@ -29,6 +30,7 @@ import type { GlossaryValidationFailure } from "@/lib/glossary/validate-glossary
 import type { CliTokenUsage } from "@/lib/translation/cli-token-usage";
 import type { ClaimedTranslationJob } from "@/lib/translation/jobs";
 import type { RecordJobEventsInput } from "@/lib/job-events/job-events-writer";
+import type { TranslationModelChoice } from "@/lib/translation/translation-model-choice";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
 
 const EXECUTE_TRANSLATION_JOB_MAX_RETRIES = 3;
@@ -59,6 +61,37 @@ export async function ensureAiFeaturesAllowedStep(input: {
     return { ok: false, error: result.error };
   }
   return { ok: true };
+}
+
+/** The credit held for a job, or null when it needs none. See `holdLaraCredit`. */
+export type HoldLaraCreditStepResult =
+  | { ok: true; holdId: string | null }
+  | { ok: false; error: LaraCreditHoldError };
+
+/** Holds what a job's strings cost with Lara Think. `characters` is counted once per language. */
+export async function holdLaraCreditStep(input: {
+  organizationId: string;
+  jobId: string;
+  workflowRunId: string;
+  model: TranslationModelChoice | null;
+  characters: number;
+}): Promise<HoldLaraCreditStepResult> {
+  "use step";
+  const { holdLaraCredit } = await import("@/lib/billing/lara-credit-hold");
+  const held = await holdLaraCredit({
+    organizationId: input.organizationId,
+    workKey: `job:${input.jobId}:run:${input.workflowRunId}`,
+    model: input.model,
+    characters: () => input.characters,
+  });
+  return held.ok ? { ok: true, holdId: held.value } : { ok: false, error: held.error };
+}
+
+/** Gives back what `holdLaraCredit` held, once the job's usage is recorded or the job stopped. */
+export async function releaseLaraCreditStep(input: { organizationId: string; holdId: string }) {
+  "use step";
+  const { releaseLaraCredit } = await import("@/lib/billing/lara-credit-hold");
+  await releaseLaraCredit(input);
 }
 
 export async function executeClaimedTranslationJobStep(job: ClaimedTranslationJob) {
@@ -695,6 +728,8 @@ export async function persistFileProjectTranslationsStep(input: {
   lockKeys?: string[];
   /** Keys holding the translation memory's text, saved with the `memory` origin. */
   memoryKeys?: string[];
+  /** The job's key for each stored key spelled otherwise in the file. */
+  fileKeyByStoredKey?: Record<string, string>;
 }) {
   "use step";
   const { persistFileJobTranslations } =

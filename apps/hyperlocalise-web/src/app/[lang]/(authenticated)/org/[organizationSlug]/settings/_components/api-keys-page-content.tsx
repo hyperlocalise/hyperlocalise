@@ -12,6 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -104,7 +110,9 @@ function PermissionSelector({
             key={row.label}
             className="grid grid-cols-[1fr_4rem_4rem] items-center border-t border-border px-3 py-2.5 text-sm"
           >
-            <span>{intl.formatMessage(apiKeysPageContentMessages[row.label])}</span>
+            <Text tagName="span" size="inherit">
+              {intl.formatMessage(apiKeysPageContentMessages[row.label])}
+            </Text>
             {[row.read, row.write].map((scope, index) =>
               scope ? (
                 <input
@@ -300,7 +308,7 @@ export function ApiKeySettingsPageContent({
         />
         <Row spacing="2u" align="spaceBetween" alignY="center">
           {hyperlab ? (
-            <ViewToolbar className="min-w-0 bg-transparent px-0">
+            <ViewToolbar variant="page">
               <ViewToolbarViews
                 views={[
                   {
@@ -378,7 +386,10 @@ export function ApiKeySettingsPageContent({
           />
         ) : null}
         {view !== "hyperlab" ? (
-          <section aria-label={intl.formatMessage(apiKeysPageContentMessages.sectionAriaLabel)}>
+          <Box
+            tagName="section"
+            aria-label={intl.formatMessage(apiKeysPageContentMessages.sectionAriaLabel)}
+          >
             {apiKeysQuery.isLoading || (view === "all" && hyperlabKeysQuery.isLoading) ? (
               <Text size="small" tone="subtle">
                 <FormattedMessage {...apiKeysPageContentMessages.loading} />
@@ -431,12 +442,12 @@ export function ApiKeySettingsPageContent({
                   onRevoke={(token) => setRevokingKeyId(token.id)}
                   revokePending={revokeKey.isPending}
                 />
-                <p className="mt-2 text-sm leading-5 text-muted-foreground">
+                <Box tagName="p" paddingTop="1u" textSize="small" textTone="subtle">
                   <FormattedMessage {...apiKeysPageContentMessages.tableNote} />
-                </p>
+                </Box>
               </>
             )}
-          </section>
+          </Box>
         ) : null}
       </Rows>
 
@@ -482,32 +493,33 @@ export function ApiKeySettingsPageContent({
 
           {createdKey ? (
             <Box display="grid" spacing="2u">
-              <Box position="relative">
-                <Input readOnly value={createdKey} font="mono" className="pe-24" />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="absolute top-1/2 end-2 -translate-y-1/2"
-                  onClick={() => handleCopyKey(createdKey)}
-                >
-                  {copied ? (
-                    <>
-                      <CheckIcon className="size-4" />
-                      <FormattedMessage {...apiKeysPageContentMessages.copied} />
-                    </>
-                  ) : (
-                    <>
-                      <CopyIcon className="size-4" />
-                      <FormattedMessage {...apiKeysPageContentMessages.copy} />
-                    </>
-                  )}
-                </Button>
-              </Box>
+              <InputGroup>
+                <InputGroupInput
+                  readOnly
+                  aria-label={intl.formatMessage(apiKeysPageContentMessages.createdKeyName)}
+                  value={createdKey}
+                  font="mono"
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton size="compact" onClick={() => handleCopyKey(createdKey)}>
+                    {copied ? (
+                      <>
+                        <CheckIcon className="size-4" />
+                        <FormattedMessage {...apiKeysPageContentMessages.copied} />
+                      </>
+                    ) : (
+                      <>
+                        <CopyIcon className="size-4" />
+                        <FormattedMessage {...apiKeysPageContentMessages.copy} />
+                      </>
+                    )}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
             </Box>
           ) : (
             <form onSubmit={handleCreateSubmit} className="grid gap-4">
-              <Field className="gap-2">
+              <Field density="compact">
                 <FieldLabel htmlFor="key-name">
                   <FormattedMessage {...apiKeysPageContentMessages.keyNameLabel} />
                 </FieldLabel>

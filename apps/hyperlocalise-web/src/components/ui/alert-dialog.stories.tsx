@@ -10,8 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArchiveIcon } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, screen, waitFor } from "storybook/test";
+import type { ComponentProps } from "react";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "./button";
 import {
@@ -27,63 +29,99 @@ import {
   AlertDialogTrigger,
 } from "./alert-dialog";
 
+type AlertDialogArgs = ComponentProps<typeof AlertDialog> &
+  Pick<ComponentProps<typeof AlertDialogContent>, "size">;
+
 const meta = {
   title: "UI/Alert Dialog",
   component: AlertDialog,
-} satisfies Meta<typeof AlertDialog>;
+  subcomponents: { AlertDialogContent, AlertDialogAction, AlertDialogCancel },
+  tags: ["autodocs"],
+  args: { size: "default" },
+  argTypes: {
+    size: {
+      table: { category: "AlertDialogContent" },
+      control: "inline-radio",
+      options: ["sm", "default", "xl"],
+    },
+    open: { control: false },
+    defaultOpen: { control: false },
+    container: { control: false },
+    children: { control: false },
+  },
+} satisfies Meta<AlertDialogArgs>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<AlertDialogArgs>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="flex gap-4 p-6">
-      <AlertDialog defaultOpen>
-        <AlertDialogTrigger render={<Button variant="destructive" />}>
-          Delete locale
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete French translations?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This removes pending translations for this locale. Published files are not affected.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive">Delete locale</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-      <AlertDialog defaultOpen>
-        <AlertDialogTrigger render={<Button variant="outline" />}>
-          Archive project
-        </AlertDialogTrigger>
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogMedia>!</AlertDialogMedia>
-            <AlertDialogTitle>Archive mobile checkout?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Archived projects can be restored by an admin.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction>Archive</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+async function open(name: string) {
+  await userEvent.click(screen.getByRole("button", { name }));
+  const dialog = await screen.findByRole("alertdialog");
+  await waitFor(() => expect(dialog).toBeVisible());
+  return dialog;
+}
+
+/** Say what happens and what doesn't. The action repeats the verb of the title. */
+export const Default: Story = {
+  render: ({ size, ...dialog }) => (
+    <AlertDialog {...dialog}>
+      <AlertDialogTrigger render={<Button variant="destructive" />}>
+        Delete locale
+      </AlertDialogTrigger>
+      <AlertDialogContent size={size}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete French translations?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This removes pending translations for this locale. Published files are not affected.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant="destructive">Delete translations</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   ),
   play: async () => {
-    const text = await screen.findByText("Delete French translations?");
-    await waitFor(() => expect(text).toBeVisible());
+    const dialog = await open("Delete locale");
+    await expect(dialog).toHaveAccessibleName("Delete French translations?");
+    // A press outside doesn't answer the question, and the safe answer has focus.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus());
   },
 };
 
+/** `size="sm"` with an icon, for a short question. */
+export const WithMedia: Story = {
+  render: () => (
+    <AlertDialog>
+      <AlertDialogTrigger render={<Button variant="outline" />}>Archive project</AlertDialogTrigger>
+      <AlertDialogContent size="sm">
+        <AlertDialogHeader>
+          <AlertDialogMedia>
+            <ArchiveIcon aria-hidden />
+          </AlertDialogMedia>
+          <AlertDialogTitle>Archive mobile checkout?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Archived projects can be restored by an admin.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction>Archive</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  ),
+  play: async () => {
+    await open("Archive project");
+  },
+};
+
+/** `size="xl"` for a question that shows what will change, such as a list or a comparison. */
 export const Wide: Story = {
   render: () => (
-    <AlertDialog defaultOpen>
+    <AlertDialog>
+      <AlertDialogTrigger render={<Button variant="outline" />}>Change rules</AlertDialogTrigger>
       <AlertDialogContent size="xl">
         <AlertDialogHeader>
           <AlertDialogTitle>Change the audience rules?</AlertDialogTitle>
@@ -93,12 +131,12 @@ export const Wide: Story = {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction>Change rules</AlertDialogAction>
+          <AlertDialogAction>Change audience rules</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   ),
   play: async () => {
-    await expect(await screen.findByRole("alertdialog")).toHaveClass("sm:max-w-xl");
+    await expect(await open("Change rules")).toHaveClass("sm:max-w-xl");
   },
 };

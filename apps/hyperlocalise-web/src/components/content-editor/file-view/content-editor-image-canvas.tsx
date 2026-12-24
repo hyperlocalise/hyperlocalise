@@ -15,6 +15,7 @@
 import { useState, type ReactNode } from "react";
 import { Slider, SliderControl, SliderThumb } from "@ui-sdk/react/slider";
 import { useIntl } from "react-intl";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 import type { ImageTextRegion } from "@/lib/projects/files/image-text-layers";
@@ -59,14 +60,14 @@ export function ImageCanvas({
   return (
     <div className="min-h-72 overflow-auto bg-muted-faint scrollbar-gutter-both p-4 sm:p-6">
       {failed ? (
-        <p role="alert" className="p-6 text-sm text-destructive">
+        <Box tagName="p" role="alert" padding="3u" textSize="small" textTone="critical">
           {intl.formatMessage(messages.imageError)}
-        </p>
+        </Box>
       ) : null}
       {!loaded && !sourceFailed ? (
-        <div className="flex min-h-56 items-center justify-center">
+        <Box display="flex" minHeight="frame" alignX="center" alignY="center">
           <Spinner />
-        </div>
+        </Box>
       ) : null}
       <div
         className={cn("relative mx-auto", (!loaded || sourceFailed) && "hidden")}
@@ -114,7 +115,7 @@ export function ImageCanvas({
               <SliderControl className="relative h-full w-full">
                 <SliderThumb
                   aria-label={intl.formatMessage(messages.wipePosition)}
-                  className="pointer-events-auto flex h-full w-10 cursor-ew-resize touch-none items-center justify-center outline-none focus-within:ring-2 focus-within:ring-ring"
+                  className="pointer-events-auto flex h-full w-10 cursor-ew-resize touch-none items-center justify-center outline-none focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
                 >
                   <span
                     aria-hidden
@@ -144,7 +145,7 @@ export function ImageCanvas({
                 aria-pressed={selectedId === region.id}
                 onClick={() => onSelect(region.id)}
                 className={cn(
-                  "pointer-events-auto absolute border border-primary/60 bg-primary-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  "pointer-events-auto absolute border border-primary/60 bg-primary-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                   selectedId === region.id && "border-2 border-primary bg-primary-muted",
                 )}
                 style={{
@@ -164,9 +165,9 @@ export function ImageCanvas({
         {overlay}
       </div>
       {mismatched ? (
-        <p className="pt-3 text-xs text-muted-foreground">
+        <Box tagName="p" paddingTop="1.5u" textSize="xsmall" textTone="subtle">
           {intl.formatMessage(messages.differentSizes)}
-        </p>
+        </Box>
       ) : null}
     </div>
   );

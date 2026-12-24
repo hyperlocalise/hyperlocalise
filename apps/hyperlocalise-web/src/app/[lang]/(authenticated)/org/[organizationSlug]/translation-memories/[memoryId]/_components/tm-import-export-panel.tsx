@@ -53,13 +53,14 @@ import {
   type MemoryExportMetadataField,
   type MemoryInterchangeFormat,
 } from "@/lib/memory/interchange-formats";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { tmImportAttemptsQueryKey } from "./tm-import-history";
-import { buildTmEntryLocaleOptions } from "./tm-entry-list-state";
+import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmImportExportPanelMessages as messages } from "./tm-import-export-panel.messages";
 
@@ -187,17 +188,17 @@ function ExportEstimate({
 }) {
   if (query.data !== undefined) {
     return (
-      <span>
+      <Text tagName="span" size="inherit">
         <FormattedMessage {...message} values={{ ...values, count: query.data }} />
-      </span>
+      </Text>
     );
   }
   return (
-    <span>
+    <Text tagName="span" size="inherit">
       <FormattedMessage
         {...(query.isError ? messages.exportEstimateFailed : messages.exportEstimateLoading)}
       />
-    </span>
+    </Text>
   );
 }
 
@@ -508,7 +509,7 @@ export function TmImportExportPanel({
               { value: "all", label: intl.formatMessage(messages.exportReviewStatusAll) },
             ]}
           />
-          <div className="grid gap-3 md:grid-cols-2">
+          <Grid columns={{ medium: 2, base: 1 }} spacing="1.5u">
             <TmEntryLocaleField
               label={intl.formatMessage(messages.sourceLocaleLabel)}
               value={exportSourceLocale}
@@ -527,12 +528,12 @@ export function TmImportExportPanel({
               })}
               onValueChange={setExportTargetLocale}
             />
-          </div>
+          </Grid>
           <fieldset className="grid gap-2" disabled={exportMemory.isPending}>
             <legend className="mb-2 text-sm font-medium text-foreground">
               <FormattedMessage {...messages.exportMetadataLabel} />
             </legend>
-            <div className="flex flex-wrap gap-x-4 gap-y-2">
+            <Row spacing="2u" spacingY="1u" wrap="wrap" constrainChildren={false} width="auto">
               {MEMORY_EXPORT_METADATA_FIELDS.map((field) => (
                 <Row key={field} spacing="1u" alignY="center" width="auto">
                   <Checkbox
@@ -548,12 +549,12 @@ export function TmImportExportPanel({
                       })
                     }
                   />
-                  <Label htmlFor={`tm-export-metadata-${field}`} className="text-sm font-normal">
+                  <Label htmlFor={`tm-export-metadata-${field}`} weight="regular">
                     <FormattedMessage {...exportMetadataMessages[field]} />
                   </Label>
                 </Row>
               ))}
-            </div>
+            </Row>
             {!exportMetadata.has("keys") || !exportMetadata.has("context") ? (
               <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.exportMetadataIdentityNote} />

@@ -251,12 +251,12 @@ export function ContentEditorSegmentSplitDialog({
             aria-label={intl.formatMessage(messages.splitPointsLabel)}
             aria-activedescendant={`segment-split-piece-${choice + 1}`}
             onKeyDown={onKeyDown}
-            className="max-h-72 overflow-y-auto rounded-md border border-border p-3 text-sm leading-7 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="max-h-72 overflow-y-auto rounded-md border border-border p-3 text-sm leading-7 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {pieces.map((piece, index) => {
               const second = index > choice;
               return (
-                <span key={`${index}-${points[index - 1] ?? 0}`}>
+                <Text tagName="span" size="inherit" key={`${index}-${points[index - 1] ?? 0}`}>
                   {index === choice + 1 ? (
                     <span
                       aria-hidden
@@ -278,7 +278,7 @@ export function ContentEditorSegmentSplitDialog({
                   >
                     {formatInternalMarkupForDisplay(piece)}
                   </span>
-                </span>
+                </Text>
               );
             })}
           </div>

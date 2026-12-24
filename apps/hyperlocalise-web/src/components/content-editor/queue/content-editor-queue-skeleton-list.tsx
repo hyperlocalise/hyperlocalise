@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
@@ -38,8 +39,8 @@ export function ContentEditorQueueSkeletonList({
         className,
       )}
     >
-      <ul
-        className="space-y-2"
+      <List
+        spacing="1u"
         aria-busy="true"
         aria-label={intl.formatMessage(contentEditorQueuePanelMessages.loadingSegmentsAria)}
       >
@@ -64,7 +65,7 @@ export function ContentEditorQueueSkeletonList({
             </Box>
           </li>
         ))}
-      </ul>
+      </List>
     </div>
   );
 }

@@ -29,13 +29,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Textarea } from "@/components/ui/textarea";
@@ -47,12 +41,10 @@ import {
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
-import { WorkspaceGroupedTable } from "../../_components/workspace-grouped-table";
-import {
-  WorkspaceFilterField,
-  workspaceFilterTriggerClassName,
-  WorkspacePageShell,
-} from "../../_components/workspace-resource-shared";
+import { GroupedTable } from "@/components/ui/grouped-table";
+import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
+import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
+import { PageShell } from "@/components/ui/page-shell";
 import {
   withMemoryImportFile,
   type MemoryCreateForm,
@@ -217,7 +209,7 @@ export function TranslationMemoriesPageView({
     !useLiveProviderMemories;
   const showTable = !showFirstRunExplainer && (!showNoFilterMatches || useLiveProviderMemories);
   return (
-    <WorkspacePageShell className="gap-6" data-testid="page-translation-memories">
+    <PageShell spacing="3u" data-testid="page-translation-memories">
       <WorkspaceListHeader
         title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
         searchAlwaysOpen
@@ -273,17 +265,17 @@ export function TranslationMemoriesPageView({
           hasActiveFilters || (filtersReady && (hasMemories || projects.length > 0)) ? (
             <Box display="grid" spacing="1.5u">
               {!useLiveProviderMemories && projects.length > 0 ? (
-                <WorkspaceFilterField
+                <FilterField
                   label={intl.formatMessage(translationMemoriesPageViewMessages.projectLabel)}
-                  className="w-full sm:w-52"
+                  width="sm"
                 >
                   <Select
                     value={projectFilter}
                     onValueChange={(value) => onProjectFilterChange(value ?? "all")}
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <FilterSelectTrigger>
                       <SelectValue>{selectedProjectName}</SelectValue>
-                    </SelectTrigger>
+                    </FilterSelectTrigger>
                     <SelectContent>
                       <SelectItem value="all" label={allProjectsLabel}>
                         {allProjectsLabel}
@@ -295,24 +287,24 @@ export function TranslationMemoriesPageView({
                       ))}
                     </SelectContent>
                   </Select>
-                </WorkspaceFilterField>
+                </FilterField>
               ) : null}
               {hasExternalMemories && sourceFilter !== "native" ? (
-                <WorkspaceFilterField
+                <FilterField
                   label={intl.formatMessage(translationMemoriesPageViewMessages.providerLabel)}
-                  className="w-full sm:w-40"
+                  width="sm"
                 >
                   <Select
                     value={providerFilter}
                     onValueChange={(value) => onProviderFilterChange(value ?? "all")}
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <FilterSelectTrigger>
                       <SelectValue>
                         {providerFilter === "all"
                           ? allProvidersLabel
                           : providerLabel(providerFilter)}
                       </SelectValue>
-                    </SelectTrigger>
+                    </FilterSelectTrigger>
                     <SelectContent>
                       <SelectItem value="all" label={allProvidersLabel}>
                         {allProvidersLabel}
@@ -324,23 +316,23 @@ export function TranslationMemoriesPageView({
                       ))}
                     </SelectContent>
                   </Select>
-                </WorkspaceFilterField>
+                </FilterField>
               ) : null}
               {hasExternalMemories && sourceFilter !== "native" && !useLiveProviderMemories ? (
-                <WorkspaceFilterField
+                <FilterField
                   label={intl.formatMessage(translationMemoriesPageViewMessages.syncLabel)}
-                  className="w-full sm:w-40"
+                  width="sm"
                 >
                   <Select
                     value={syncFilter}
                     onValueChange={(value) => onSyncFilterChange(value ?? "all")}
                   >
-                    <SelectTrigger className={workspaceFilterTriggerClassName}>
+                    <FilterSelectTrigger>
                       <SelectValue>
                         {syncFilterLabels[syncFilter as keyof typeof syncFilterLabels] ??
                           syncFilter}
                       </SelectValue>
-                    </SelectTrigger>
+                    </FilterSelectTrigger>
                     <SelectContent>
                       <SelectItem value="all" label={syncFilterLabels.all}>
                         {syncFilterLabels.all}
@@ -359,7 +351,7 @@ export function TranslationMemoriesPageView({
                       </SelectItem>
                     </SelectContent>
                   </Select>
-                </WorkspaceFilterField>
+                </FilterField>
               ) : null}
               {hasActiveFilters ? (
                 <Button type="button" variant="ghost" size="sm" onClick={onClearFilters}>
@@ -393,7 +385,7 @@ export function TranslationMemoriesPageView({
       ) : null}
 
       {showTable ? (
-        <WorkspaceGroupedTable
+        <GroupedTable
           ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
           columns={columns}
           getRowId={(memory) => memory.id}
@@ -403,7 +395,7 @@ export function TranslationMemoriesPageView({
                   {
                     id: "hyperlocalise",
                     title: nativeSectionTitle,
-                    providerKind: "native",
+                    icon: <TmsProviderGroupIcon providerKind="native" />,
                     count: nativeTotal,
                     items: nativeMemories,
                     query: nativeQuery,
@@ -443,7 +435,7 @@ export function TranslationMemoriesPageView({
               ? providerGroups.map((group, index) => ({
                   id: group.id,
                   title: group.title,
-                  providerKind: group.id,
+                  icon: <TmsProviderGroupIcon providerKind={group.id} />,
                   isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
                   noResults: groupNoResults,
                   count: liveProjectSelectionRequired ? 0 : group.items.length,
@@ -506,7 +498,7 @@ export function TranslationMemoriesPageView({
             </DialogDescription>
           </DialogHeader>
           <Box display="grid" spacing="2u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...translationMemoriesPageViewMessages.nameLabel} />
               </FieldLabel>
@@ -524,7 +516,7 @@ export function TranslationMemoriesPageView({
                 errors={createErrors.name ? [{ message: createErrors.name }] : undefined}
               />
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...translationMemoriesPageViewMessages.descriptionLabel} />
               </FieldLabel>
@@ -539,7 +531,7 @@ export function TranslationMemoriesPageView({
                 )}
               />
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="create-translation-memory-file">
                 <FormattedMessage {...translationMemoriesPageViewMessages.importFileLabel} />
               </FieldLabel>
@@ -590,6 +582,6 @@ export function TranslationMemoriesPageView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

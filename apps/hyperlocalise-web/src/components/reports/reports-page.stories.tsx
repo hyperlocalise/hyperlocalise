@@ -42,7 +42,7 @@ type Story = StoryObj<typeof meta>;
 export const Activity: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("48,210")).toBeInTheDocument();
-    await expect(canvas.getAllByRole("tab")).toHaveLength(7);
+    await waitFor(async () => expect(await canvas.findAllByRole("tab")).toHaveLength(4));
   },
 };
 
@@ -113,7 +113,7 @@ export const WordCountsByWeek: Story = {
   play: async ({ canvas }) => {
     const chart = await canvas.findByRole("region", { name: "Volume over time" });
     await expect(await within(chart).findByText("Help centre")).toBeInTheDocument();
-    await expect(canvas.getByRole("table", { name: "Word counts" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("table", { name: "Word counts" })).toBeInTheDocument();
   },
 };
 
@@ -145,6 +145,29 @@ export const CostEstimate: Story = {
   },
 };
 
+/** go-svc is too busy to search tasks: the box says so instead of showing an empty list. */
+export const TaskSearchFailed: Story = {
+  parameters: {
+    ...CostEstimate.parameters,
+    msw: { handlers: createReportsMswHandlers({ tasksBusy: true }) },
+  },
+  play: async ({ canvas }) => {
+    // Searching and looking up the chosen tasks are two requests: wait for both to fail.
+    await expect(
+      await canvas.findAllByRole("button", { name: "Remove Unknown task" }),
+    ).toHaveLength(2);
+    await expect(await canvas.findByText("Tasks could not be loaded.")).toBeInTheDocument();
+    // The button can be reached from the box, and gives focus back to it.
+    const box = canvas.getByRole("combobox", { name: "Tasks" });
+    await userEvent.click(box);
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(box).toHaveFocus();
+    await expect(await canvas.findByText("Tasks could not be loaded.")).toBeInTheDocument();
+  },
+};
+
 export const ManageRates: Story = {
   parameters: CostEstimate.parameters,
   play: async ({ canvas, canvasElement }) => {
@@ -169,8 +192,9 @@ export const Budgets: Story = {
 export const Member: Story = {
   parameters: { msw: { handlers: reportsMemberMswHandlers } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("tab", { name: "Time" })).toBeInTheDocument();
-    await expect(canvas.getAllByRole("tab")).toHaveLength(1);
+    await expect(await canvas.findByRole("radio", { name: "Time" })).toBeInTheDocument();
+    // Members get one report, so there is nothing to switch between.
+    await expect(canvas.queryAllByRole("tab")).toHaveLength(0);
   },
 };
 

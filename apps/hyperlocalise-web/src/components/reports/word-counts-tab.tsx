@@ -327,7 +327,7 @@ function BandSummary({ data }: { data: WordCountsData }) {
                 {name}
               </Text>
               {/* No track behind the bar: the lightest tiers and New would fade into it. */}
-              <span aria-hidden>
+              <Text tagName="span" size="inherit" aria-hidden>
                 <span
                   className="block h-2 rounded-full"
                   style={{
@@ -335,7 +335,7 @@ function BandSummary({ data }: { data: WordCountsData }) {
                     background: TIER_COLORS[BAND_TIER_OF[bucket]],
                   }}
                 />
-              </span>
+              </Text>
               <Text tagName="span" alignment="end" numeric="tabular" size="inherit" aria-hidden>
                 {formatCount(intl, count)} · {formatShare(intl, share)}
               </Text>

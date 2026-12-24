@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -33,10 +34,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { SearchField } from "@/components/ui/search-field";
 
-import {
-  WorkspaceFilterField,
-  WorkspaceFilterSelectTrigger,
-} from "../../_components/workspace-resource-shared";
+import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
 import { getJobsStatusFilterMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import {
   getActiveJobsFilterChips,
@@ -121,12 +119,12 @@ export function JobsListToolbar({
               )}
             </PopoverTrigger>
             <PopoverContent align="end" padding="1.5u" spacing="1.5u">
-              <PopoverHeader className="px-1">
-                <PopoverTitle className="text-sm font-medium">
+              <PopoverHeader>
+                <PopoverTitle>
                   <FormattedMessage {...messages.filterPopoverTitle} />
                 </PopoverTitle>
               </PopoverHeader>
-              <WorkspaceFilterField
+              <FilterField
                 label={intl.formatMessage(messages.statusLabel)}
                 renderControl={(controlProps) => (
                   <Select
@@ -135,11 +133,11 @@ export function JobsListToolbar({
                       onStatusFilterChange((value ?? "all") as JobsListStatusFilter)
                     }
                   >
-                    <WorkspaceFilterSelectTrigger {...controlProps}>
+                    <FilterSelectTrigger {...controlProps}>
                       <SelectValue>
                         {intl.formatMessage(getJobsStatusFilterMessage(statusFilter))}
                       </SelectValue>
-                    </WorkspaceFilterSelectTrigger>
+                    </FilterSelectTrigger>
                     <SelectContent>
                       {JOBS_LIST_STATUS_FILTERS.map((status) => {
                         const label = intl.formatMessage(getJobsStatusFilterMessage(status));
@@ -160,7 +158,7 @@ export function JobsListToolbar({
                     checked={availableOnly === true}
                     onCheckedChange={(checked) => onAvailableOnlyChange(checked === true)}
                   />
-                  <Label htmlFor="jobs-filter-available" className="text-sm font-normal">
+                  <Label htmlFor="jobs-filter-available" weight="regular">
                     <FormattedMessage {...messages.availableToMe} />
                   </Label>
                 </Box>
@@ -177,8 +175,10 @@ export function JobsListToolbar({
           {chips.map((chip) => {
             const label = formatJobsFilterChipLabel(intl, chip);
             return (
-              <Badge key={chip.key} variant="secondary" className="pe-1">
-                <span>{label}</span>
+              <Badge key={chip.key} variant="secondary">
+                <Text tagName="span" size="inherit">
+                  {label}
+                </Text>
                 <Button
                   type="button"
                   variant="ghost"

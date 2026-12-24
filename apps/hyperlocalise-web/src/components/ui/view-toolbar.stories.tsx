@@ -12,6 +12,7 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { expect } from "storybook/test";
 import {
   CircleDashedIcon,
   ColumnsIcon,
@@ -29,6 +30,8 @@ import {
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -40,17 +43,26 @@ import {
   type ViewToolbarViewItem,
 } from "@/components/ui/view-toolbar";
 
-const meta: Meta<typeof ViewToolbar> = {
+const meta = {
   title: "UI/ViewToolbar",
   component: ViewToolbar,
+  subcomponents: {
+    ViewToolbarViews,
+    ViewToolbarControls,
+    ViewToolbarFilterMenu,
+    ViewToolbarDisplayMenu,
+    ViewToolbarActiveFilters,
+  },
+  tags: ["autodocs"],
+  argTypes: { children: { control: false } },
   parameters: {
     layout: "fullscreen",
   },
-};
+} satisfies Meta<typeof ViewToolbar>;
 
 export default meta;
 
-type Story = StoryObj<typeof ViewToolbar>;
+type Story = StoryObj<typeof meta>;
 
 function ContentEditorStoryDemo() {
   const [views, setViews] = useState<ViewToolbarViewItem[]>([
@@ -301,16 +313,13 @@ function ContentEditorStoryDemo() {
   );
 }
 
-export const ContentEditor: Story = {
-  render: () => <ContentEditorStoryDemo />,
-};
-
-export const WorkspaceList: Story = {
+/** Views at the start and controls at the end. Most lists need no more. */
+export const Default: Story = {
   render: () => {
     const [selectedView, setSelectedView] = useState("all");
     const [layout, setLayout] = useState<"list" | "board">("list");
     return (
-      <div className="min-h-64 bg-background">
+      <div className="bg-background">
         <ViewToolbar>
           <ViewToolbarViews
             views={[
@@ -346,7 +355,63 @@ export const WorkspaceList: Story = {
   },
 };
 
+/** With filters, saved views and more ways to show the segments. */
+export const ContentEditor: Story = {
+  render: () => <ContentEditorStoryDemo />,
+};
+
+/** `variant="page"` lines the controls up with the content of a padded page. */
+export const OnAPage: Story = {
+  render: () => (
+    <Box padding="3u">
+      <ViewToolbar variant="page">
+        <ViewToolbarViews
+          views={[
+            { id: "all", label: "All releases", kind: "system" },
+            { id: "live", label: "Live", kind: "system" },
+          ]}
+          selectedViewId="all"
+          onSelectView={() => {}}
+        />
+        <ViewToolbarControls>
+          <ViewToolbarFilterMenu
+            categories={[
+              {
+                id: "locale",
+                label: "Language",
+                options: [{ value: "ja-JP", label: "Japanese" }],
+              },
+            ]}
+            selectedValues={{ locale: ["ja-JP"] }}
+            onToggleValue={() => {}}
+            activeCount={1}
+          />
+        </ViewToolbarControls>
+      </ViewToolbar>
+      <ViewToolbarActiveFilters
+        variant="page"
+        filters={[
+          { id: "locale", field: "locale", fieldLabel: "Language", valueLabel: "Japanese" },
+        ]}
+        onRemove={() => {}}
+        onClearAll={() => {}}
+      />
+      <Text>Release 2.4 is live in 12 languages.</Text>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const content = canvas.getByText("Release 2.4 is live in 12 languages.");
+    const start = Math.round(content.getBoundingClientRect().left);
+    const view = canvas.getByRole("button", { name: "All releases" });
+    await expect(Math.round(view.getBoundingClientRect().left)).toBe(start);
+    const bar = canvas.getByRole("banner");
+    await expect(Math.round(bar.getBoundingClientRect().left)).toBe(start);
+    await expect(getComputedStyle(bar).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  },
+};
+
 export const WorstCaseStressTest: Story = {
+  tags: ["!autodocs"],
   render: () => {
     const [selectedView, setSelectedView] = useState("saved-long");
     return (

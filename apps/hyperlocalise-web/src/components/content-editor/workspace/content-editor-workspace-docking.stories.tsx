@@ -51,7 +51,16 @@ const TOLERANCE_PX = 3;
 const meta = {
   title: "CAT/Workspace/Docking",
   component: ContentEditorWorkspaceContainer,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    a11y: {
+      config: {
+        // The panels library puts its close button inside the tab. It stays out of the tab order,
+        // and the keyboard closes a panel with Delete or from the panel's menu.
+        rules: [{ id: "nested-interactive", enabled: false }],
+      },
+    },
+  },
   globals: { viewport: { value: "desktop", isRotated: false } },
   args: {
     initialState: createContentEditorWorkspaceState({
@@ -451,6 +460,12 @@ function forgetTips() {
 export const FirstRunCard: Story = {
   decorators: KeyboardMove.decorators,
   beforeEach: forgetTips,
+  parameters: {
+    a11y: {
+      // The grid behind the open dialog can't take focus until the dialog closes.
+      config: { rules: [{ id: "scrollable-region-focusable", enabled: false }] },
+    },
+  },
 };
 
 /** Picking a starting layout on the first-run card, then the layout tour. */
@@ -460,7 +475,7 @@ export const FirstRun: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const picker = await body.findByRole("dialog", { name: "How do you like to work?" });
-    await userEvent.click(within(picker).getByRole("button", { name: /^Review:/ }));
+    await userEvent.click(within(picker).getByRole("button", { name: /^Review/ }));
 
     await body.findByText("This is where you translate");
     await userEvent.click(body.getByRole("button", { name: "Next" }));

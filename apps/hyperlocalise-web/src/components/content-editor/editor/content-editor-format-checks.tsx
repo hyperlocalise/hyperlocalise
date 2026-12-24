@@ -12,26 +12,24 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useMemo } from "react";
+import { List } from "@/components/ui/list";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { GuidelinePassage } from "@/components/qa/guideline-passage";
 import { useSpellcheckDictionaryContext } from "@/components/content-editor/project-file/spellcheck-dictionary-context";
-import { cn } from "@/lib/primitives/cn";
 
-import {
-  formatCheckRowBackgroundClass,
-  formatCheckStatusBadgeVariant,
-} from "@/components/content-editor/segment/content-editor-tone";
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
 import { guidelineCheckNeedsExplain } from "@/components/content-editor/project-file/content-editor-guideline-checks";
 import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { ContentEditorAddToDictionary } from "./content-editor-add-to-dictionary";
 import { ContentEditorFormatCheckStatusIcon } from "./content-editor-format-check-status-icon";
@@ -52,6 +50,39 @@ function formatCheckStatusLabel(
   }
 }
 
+const STATUS_ORDER: Record<ContentEditorFormatCheck["status"], number> = {
+  fail: 0,
+  warn: 1,
+  pass: 2,
+};
+
+const PROBLEM_LOOK = {
+  fail: { tone: "critical", background: "critical" },
+  warn: { tone: "warn", background: "warn" },
+  pass: { tone: "content", background: "transparent" },
+} as const;
+
+/** What a check found. A problem's name takes its colour; the reason stays dark to read easily. */
+function FormatCheckText({ check }: { check: ContentEditorFormatCheck }) {
+  const intl = useIntl();
+  const isProblem = check.status !== "pass";
+  return (
+    <>
+      <Text
+        size="small"
+        breakBehavior="anywhere"
+        weight={isProblem ? "medium" : undefined}
+        tone={PROBLEM_LOOK[check.status].tone}
+      >
+        <VisuallyHidden>{formatCheckStatusLabel(check.status, intl)}</VisuallyHidden> {check.label}
+      </Text>
+      <Text size="small" breakBehavior="anywhere" tone={isProblem ? "content" : "subtle"}>
+        {check.message}
+      </Text>
+    </>
+  );
+}
+
 export function ContentEditorFormatChecks({
   checks,
   explainingCheckId = null,
@@ -61,8 +92,15 @@ export function ContentEditorFormatChecks({
   explainingCheckId?: string | null;
   onExplain?: (check: ContentEditorFormatCheck) => void;
 }) {
-  const intl = useIntl();
   const dictionary = useSpellcheckDictionaryContext();
+  const problems = useMemo(
+    () =>
+      checks
+        .filter((check) => check.status !== "pass")
+        .toSorted((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]),
+    [checks],
+  );
+  const passed = useMemo(() => checks.filter((check) => check.status === "pass"), [checks]);
 
   if (checks.length === 0) {
     return (
@@ -77,56 +115,66 @@ export function ContentEditorFormatChecks({
   }
 
   return (
-    <Box overflow="hidden" borderRadius="medium" border="standard">
-      <ul className="divide-y divide-border">
-        {checks.map((check) => (
-          <li
-            key={check.id}
-            className={cn(
-              "flex items-start gap-3 px-3 py-3",
-              formatCheckRowBackgroundClass(check.status),
-            )}
-          >
-            <ContentEditorFormatCheckStatusIcon status={check.status} />
-            <Box minWidth="0" flexSize="grow">
-              <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
-                <Text size="small" weight="medium" tone="content">
-                  {check.label}
-                </Text>
-                <Badge variant={formatCheckStatusBadgeVariant(check.status)}>
-                  {formatCheckStatusLabel(check.status, intl)}
-                </Badge>
+    <Rows spacing="1u">
+      {problems.length > 0 ? (
+        <List spacing="1u">
+          {problems.map((check) => (
+            <Box
+              key={check.id}
+              tagName="li"
+              background={PROBLEM_LOOK[check.status].background}
+              borderRadius="medium"
+              padding="1u"
+            >
+              <Row spacing="1u" alignY="start">
+                <ContentEditorFormatCheckStatusIcon status={check.status} className="mt-0.5" />
+                <Box minWidth="0" flexSize="grow">
+                  <FormatCheckText check={check} />
+                  {check.passageText ? (
+                    <GuidelinePassage className="mt-2" text={check.passageText} />
+                  ) : null}
+                  {check.category === "spelling" &&
+                  dictionary.canAddWords &&
+                  check.relatedTokens?.[0] ? (
+                    <ContentEditorAddToDictionary word={check.relatedTokens[0]} />
+                  ) : null}
+                  {onExplain && guidelineCheckNeedsExplain(check) ? (
+                    <Button
+                      type="button"
+                      variant="quiet"
+                      size="xs"
+                      className="-ms-2"
+                      disabled={explainingCheckId === check.id}
+                      onClick={() => onExplain(check)}
+                    >
+                      {explainingCheckId === check.id ? (
+                        <FormattedMessage {...contentEditorGuidelineCheckMessages.explaining} />
+                      ) : (
+                        <FormattedMessage {...contentEditorGuidelineCheckMessages.explain} />
+                      )}
+                    </Button>
+                  ) : null}
+                </Box>
               </Row>
-              <p className="mt-1 text-sm leading-relaxed text-subtle-foreground">{check.message}</p>
-              {check.passageText ? (
-                <GuidelinePassage className="mt-2" text={check.passageText} />
-              ) : null}
-              {check.category === "spelling" &&
-              check.status !== "pass" &&
-              dictionary.canAddWords &&
-              check.relatedTokens?.[0] ? (
-                <ContentEditorAddToDictionary word={check.relatedTokens[0]} />
-              ) : null}
-              {onExplain && guidelineCheckNeedsExplain(check) ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-2"
-                  disabled={explainingCheckId === check.id}
-                  onClick={() => onExplain(check)}
-                >
-                  {explainingCheckId === check.id ? (
-                    <FormattedMessage {...contentEditorGuidelineCheckMessages.explaining} />
-                  ) : (
-                    <FormattedMessage {...contentEditorGuidelineCheckMessages.explain} />
-                  )}
-                </Button>
-              ) : null}
             </Box>
-          </li>
-        ))}
-      </ul>
-    </Box>
+          ))}
+        </List>
+      ) : null}
+      {passed.length > 0 ? (
+        // Lined up with the icons inside the coloured problems above.
+        <Box paddingX={problems.length > 0 ? "1u" : "0"}>
+          <List spacing="0.75u">
+            {passed.map((check) => (
+              <Row key={check.id} tagName="li" spacing="1u" alignY="start">
+                <ContentEditorFormatCheckStatusIcon status="pass" className="mt-0.5" />
+                <Box minWidth="0" flexSize="grow">
+                  <FormatCheckText check={check} />
+                </Box>
+              </Row>
+            ))}
+          </List>
+        </Box>
+      ) : null}
+    </Rows>
   );
 }

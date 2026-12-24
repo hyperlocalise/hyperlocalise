@@ -20,7 +20,6 @@ import { LocaleDialog } from "@/components/locale-toggle/locale-dialog";
 import { buildLocalePickerEntries } from "@/components/locale-toggle/locale-regions";
 import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { SettingsSelectTrigger } from "@/components/settings/settings-select-trigger";
 import { themeToggleMessages } from "@/components/theme-toggle/theme-toggle.messages";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,7 +31,13 @@ import {
   ComboboxList,
 } from "@/components/ui/combobox";
 import { Rows } from "@/components/ui/layout/rows";
-import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectTrigger,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/typography";
 import { useUserPreferences } from "@/components/user-preferences/user-preferences-provider";
@@ -124,9 +129,13 @@ export function PreferencesForm() {
               }
             }}
           >
-            <SettingsSelectTrigger aria-label={intl.formatMessage(messages.themeLabel)}>
+            <SelectTrigger
+              variant="ghost"
+              tone="subtle"
+              aria-label={intl.formatMessage(messages.themeLabel)}
+            >
               <SelectValue />
-            </SettingsSelectTrigger>
+            </SelectTrigger>
             <SelectContent>
               {themes.map(({ value, label }) => (
                 <SelectItem key={value} value={value} label={label}>
@@ -153,9 +162,13 @@ export function PreferencesForm() {
               }
             }}
           >
-            <SettingsSelectTrigger aria-label={intl.formatMessage(messages.densityLabel)}>
+            <SelectTrigger
+              variant="ghost"
+              tone="subtle"
+              aria-label={intl.formatMessage(messages.densityLabel)}
+            >
               <SelectValue />
-            </SettingsSelectTrigger>
+            </SelectTrigger>
             <SelectContent>
               <SelectItem
                 value="comfortable"
@@ -258,9 +271,13 @@ export function PreferencesForm() {
               }
             }}
           >
-            <SettingsSelectTrigger aria-label={intl.formatMessage(messages.clockLabel)}>
+            <SelectTrigger
+              variant="ghost"
+              tone="subtle"
+              aria-label={intl.formatMessage(messages.clockLabel)}
+            >
               <SelectValue />
-            </SettingsSelectTrigger>
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value="h12" label={intl.formatMessage(messages.clock12)}>
                 <FormattedMessage {...messages.clock12} />

@@ -179,6 +179,8 @@ function localizeErrorResponse(
   }
 
   const forbiddenMessages: Record<string, string> = {
+    source_upload_forbidden:
+      "Your role cannot add or change source text in Hyperlocalise. Ask an admin, localization manager or developer to send this document first.",
     translation_import_forbidden: "Your role cannot import translations.",
     locale_forbidden: "This project is shared with you for other languages",
   };

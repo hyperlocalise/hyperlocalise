@@ -25,7 +25,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { MarkdownEditor } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -246,20 +246,22 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
           ) : null
         }
       />
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <DetailRow
-          label={intl.formatMessage(projectSettingsPageContentMessages.externalProjectId)}
-          value={project.externalProjectId}
-        />
-        <DetailRow
-          label={intl.formatMessage(projectSettingsPageContentMessages.providerProjectStatus)}
-          value={intl.formatMessage(
-            project.isActive
-              ? projectSettingsPageContentMessages.providerProjectActive
-              : projectSettingsPageContentMessages.providerProjectInactive,
-          )}
-        />
-      </div>
+      <Box paddingTop="2u">
+        <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
+          <DetailRow
+            label={intl.formatMessage(projectSettingsPageContentMessages.externalProjectId)}
+            value={project.externalProjectId}
+          />
+          <DetailRow
+            label={intl.formatMessage(projectSettingsPageContentMessages.providerProjectStatus)}
+            value={intl.formatMessage(
+              project.isActive
+                ? projectSettingsPageContentMessages.providerProjectActive
+                : projectSettingsPageContentMessages.providerProjectInactive,
+            )}
+          />
+        </Grid>
+      </Box>
       {providerUrl ? (
         <Button
           type="button"
@@ -621,7 +623,7 @@ export function ProjectSettingsPageContent({
                       ) : null
                     }
                   />
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel htmlFor="project-name">
                       <FormattedMessage {...projectSettingsPageContentMessages.nameLabel} />
                     </FieldLabel>
@@ -641,7 +643,7 @@ export function ProjectSettingsPageContent({
                     </Row>
                     <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
                   </Field>
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel htmlFor="project-identifier">
                       <FormattedMessage {...projectSettingsPageContentMessages.identifierLabel} />
                     </FieldLabel>
@@ -650,7 +652,6 @@ export function ProjectSettingsPageContent({
                       value={values.identifier}
                       disabled={isSavingSection("general")}
                       font="mono"
-                      className="uppercase"
                       onChange={(event) =>
                         updateField("identifier", event.target.value.toUpperCase())
                       }
@@ -663,7 +664,7 @@ export function ProjectSettingsPageContent({
                       errors={errors.identifier ? [{ message: errors.identifier }] : undefined}
                     />
                   </Field>
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel htmlFor="project-description">
                       <FormattedMessage {...projectSettingsPageContentMessages.descriptionLabel} />
                     </FieldLabel>
@@ -673,7 +674,7 @@ export function ProjectSettingsPageContent({
                       disabled={isSavingSection("general") || !metadataEditable}
                       onChange={(event) => updateField("description", event.target.value)}
                       aria-invalid={Boolean(errors.description)}
-                      className="min-h-24"
+                      minHeight="medium"
                     />
                     <FieldDescription>
                       <FormattedMessage {...projectSettingsPageContentMessages.descriptionHelp} />
@@ -725,7 +726,7 @@ export function ProjectSettingsPageContent({
                     />
                   }
                 />
-                <Field className="gap-1.5" invalid={Boolean(errors.translationContext)}>
+                <Field density="compact" invalid={Boolean(errors.translationContext)}>
                   <MarkdownEditor
                     id="translation-context"
                     value={values.translationContext}

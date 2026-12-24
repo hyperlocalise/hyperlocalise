@@ -363,6 +363,7 @@ describe("visual workflow templates", () => {
       assigneeWorkosUserId: "user_editor",
       title: "Fix 2 QA errors",
       dueInHours: 24,
+      split: "all",
     });
     expect(executed.map((node) => node.id)).toContain("notify_slack_2");
   });

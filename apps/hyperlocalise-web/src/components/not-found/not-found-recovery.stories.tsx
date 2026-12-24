@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, within, waitFor } from "storybook/test";
 
 import { NotFoundRecovery } from "./not-found-recovery";
 
@@ -40,11 +40,13 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("heading", { level: 1, name: "We couldn't find that page" }),
-    ).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Go home" })).toHaveAttribute("href", "/");
-    await expect(canvas.getByRole("button", { name: "Go to dashboard" })).toHaveAttribute(
+    await waitFor(async () =>
+      expect(
+        await canvas.findByRole("heading", { level: 1, name: "We couldn't find that page" }),
+      ).toBeVisible(),
+    );
+    await expect(await canvas.findByRole("link", { name: "Go home" })).toHaveAttribute("href", "/");
+    await expect(await canvas.findByRole("link", { name: "Go to dashboard" })).toHaveAttribute(
       "href",
       "/dashboard",
     );

@@ -13,6 +13,7 @@
 /** A project's overview page, and the progress the database says it must show. */
 import { and, eq } from "drizzle-orm";
 import type { Page } from "playwright";
+import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
 import { projectOverviewHeaderMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/_components/project-overview-header.messages";
@@ -27,6 +28,7 @@ import { uiText } from "./ui-text";
 
 const MAIN = "main";
 const PAGE_TIMEOUT_MS = 60_000;
+const UI_TIMEOUT_MS = 30_000;
 
 /** The name the app shows for a language. */
 export function languageName(locale: string) {
@@ -53,6 +55,29 @@ export async function openOverview(page: Page, project: NativeProjectFixture, br
     await page.getByRole("listitem").getByRole("button").filter({ hasText: branch }).click();
     await switcher(branch).waitFor({ state: "visible", timeout: PAGE_TIMEOUT_MS });
     await waitForSettledPage(page);
+  }
+}
+
+/** Waits until the overview suggests this as the next step. */
+export async function expectNextStep(page: Page, message: MessageDescriptor) {
+  await page
+    .getByRole("heading", { name: uiText(message), exact: true, level: 2 })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
+/** A button of the page or of a dialog, not of the sidebar, which has a **Review** section. */
+export function overviewButton(page: Page, message: MessageDescriptor) {
+  const scope = page.getByTestId("page-project-overview").or(page.getByRole("dialog"));
+  const options = { name: uiText(message), exact: true };
+  // Some of the page's buttons open another page, so they are links.
+  return scope.getByRole("button", options).or(scope.getByRole("link", options));
+}
+
+/** Checks that the overview, once it has loaded, does not have these buttons. */
+export async function expectNoOverviewButtons(page: Page, ...messages: MessageDescriptor[]) {
+  await waitForSettledPage(page);
+  for (const message of messages) {
+    expect(await overviewButton(page, message).count(), uiText(message)).toBe(0);
   }
 }
 

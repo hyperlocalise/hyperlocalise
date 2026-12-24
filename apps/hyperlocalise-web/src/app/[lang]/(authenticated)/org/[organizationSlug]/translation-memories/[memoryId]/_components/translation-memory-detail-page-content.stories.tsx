@@ -209,19 +209,24 @@ export const Default: Story = {
   parameters: createDetailStoryParameters({ memory: memoryFixture }),
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Product UI" })).toBeInTheDocument();
-    await expect(canvas.getByText("Workspace")).toBeInTheDocument();
-    await expect(canvas.getByText("Checkout")).toBeInTheDocument();
-    await expect(canvas.getByText("Paiement")).toBeInTheDocument();
-    await expect(canvas.getByText("Save changes")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Add entry" })).toBeInTheDocument();
+    await expect(await canvas.findByText("Workspace")).toBeInTheDocument();
+    await expect(await canvas.findByText("Checkout")).toBeInTheDocument();
+    await expect(await canvas.findByText("Paiement")).toBeInTheDocument();
+    await expect(await canvas.findByText("Save changes")).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Add entry" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Import" })).not.toBeInTheDocument();
-    await expect(canvas.getByText("Source · en-US")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "More translation memory actions" }));
-    await expect(canvas.getByRole("menuitem", { name: "Import" })).toBeInTheDocument();
-    await expect(canvas.getByRole("menuitem", { name: "Clean up" })).toBeInTheDocument();
+    await expect(await canvas.findByText("Source · en-US")).toBeInTheDocument();
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "More translation memory actions" }),
+    );
+    await expect(await screen.findByRole("menuitem", { name: "Import" })).toBeInTheDocument();
+    await expect(await screen.findByRole("menuitem", { name: "Clean up" })).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
-    await expect(canvas.getByRole("link", { name: "Marketing Site" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Assign to project" })).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { name: "Used by 2 projects" }));
+    await expect(await screen.findByRole("link", { name: "Marketing Site" })).toBeInTheDocument();
+    await expect(
+      await screen.findByRole("button", { name: "Assign to project" }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -256,9 +261,11 @@ export const Empty: Story = {
   }),
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Product UI" })).toBeInTheDocument();
-    await expect(canvas.getByText("No entries yet.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Import file" })).toBeInTheDocument();
-    await expect(canvas.getByText("No projects assigned yet.")).toBeInTheDocument();
+    await expect(await canvas.findByText("No entries yet.")).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Import file" })).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: "Used by 0 projects" }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -272,14 +279,14 @@ export const ProviderReadOnly: Story = {
   }),
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Phrase TM" })).toBeInTheDocument();
-    await expect(canvas.getByText("Provider")).toBeInTheDocument();
+    await expect(await canvas.findByText("Provider")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Add entry" })).not.toBeInTheDocument();
     await expect(
       canvas.queryByRole("button", { name: "Assign to project" }),
     ).not.toBeInTheDocument();
-    await expect(canvas.getByText("Checkout")).toBeInTheDocument();
+    await expect(await canvas.findByText("Checkout")).toBeInTheDocument();
     await expect(
-      canvas.getByRole("button", { name: "More translation memory actions" }),
+      await canvas.findByRole("button", { name: "More translation memory actions" }),
     ).toBeInTheDocument();
   },
 };
@@ -309,7 +316,8 @@ export const ReadOnlyMember: Story = {
       canvas.queryByRole("button", { name: "Assign to project" }),
     ).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Marketing Site" })).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { name: "Used by 2 projects" }));
+    await expect(await screen.findByRole("link", { name: "Marketing Site" })).toBeInTheDocument();
   },
 };
 

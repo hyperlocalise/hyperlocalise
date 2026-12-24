@@ -26,6 +26,7 @@ export function ContentEditorEditorPanelSkeleton() {
 
   return (
     <Box
+      role="status"
       display="flex"
       height="full"
       minHeight="0"
@@ -34,7 +35,17 @@ export function ContentEditorEditorPanelSkeleton() {
       aria-busy="true"
       aria-label={intl.formatMessage(contentEditorWorkspaceSkeletonMessages.loadingEditor)}
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 lg:px-5">
+      <Box
+        display="flex"
+        flexSize="fixed"
+        flexWrap="wrap"
+        alignX="spaceBetween"
+        alignY="center"
+        spacing="1.5u"
+        border="bottom"
+        paddingX={{ base: "2u", large: "2.5u" }}
+        paddingY="1.5u"
+      >
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Skeleton shape="round" height={4} width={16} />
           <Skeleton shape="tile" height={5} width={20} />
@@ -44,7 +55,7 @@ export function ContentEditorEditorPanelSkeleton() {
           <Skeleton shape="tile" size={8} />
           <Skeleton shape="tile" size={8} />
         </Row>
-      </div>
+      </Box>
 
       <Box minHeight="0" flexSize="grow" overflow="scrollY" scrollbarGutter="both">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-5 sm:px-6 lg:space-y-7 lg:px-8 lg:py-8">
@@ -66,30 +77,32 @@ export function ContentEditorEditorPanelSkeleton() {
 
           <Rows tagName="section" spacing="1.5u">
             <Skeleton shape="round" height={3} width={32} />
-            <div className="space-y-0 divide-y divide-border rounded-xl border border-border bg-muted">
-              {[0, 1, 2].map((item) => (
-                <Box
-                  key={item}
-                  display="flex"
-                  alignY="start"
-                  spacing="1.5u"
-                  paddingX="1.5u"
-                  paddingY="1.5u"
-                >
-                  <Skeleton shape="round" size={4} fixed />
+            <Box borderRadius="panel" border="standard" background="muted">
+              <Rows spacing="0" dividers>
+                {[0, 1, 2].map((item) => (
                   <Box
-                    minWidth="0"
-                    flexSize="grow"
+                    key={item}
                     display="flex"
-                    flexDirection="column"
-                    spacing="1u"
+                    alignY="start"
+                    spacing="1.5u"
+                    paddingX="1.5u"
+                    paddingY="1.5u"
                   >
-                    <Skeleton shape="round" height={4} width={36} />
-                    <Skeleton shape="round" height={3} width="10/12" />
+                    <Skeleton shape="round" size={4} fixed />
+                    <Box
+                      minWidth="0"
+                      flexSize="grow"
+                      display="flex"
+                      flexDirection="column"
+                      spacing="1u"
+                    >
+                      <Skeleton shape="round" height={4} width={36} />
+                      <Skeleton shape="round" height={3} width="10/12" />
+                    </Box>
                   </Box>
-                </Box>
-              ))}
-            </div>
+                ))}
+              </Rows>
+            </Box>
           </Rows>
 
           <Box
@@ -106,10 +119,19 @@ export function ContentEditorEditorPanelSkeleton() {
             </Row>
             <List spacing="1.5u">
               {[0, 1].map((item) => (
-                <li key={item} className="space-y-2 rounded-lg border border-border p-3">
+                <Box
+                  tagName="li"
+                  key={item}
+                  borderRadius="medium"
+                  border="standard"
+                  padding="1.5u"
+                  display="flex"
+                  flexDirection="column"
+                  spacing="1u"
+                >
                   <Skeleton shape="round" height={3} width={24} />
                   <Skeleton shape="round" height={4} width="full" />
-                </li>
+                </Box>
               ))}
             </List>
           </Box>
@@ -124,6 +146,7 @@ export function ContentEditorIntelligencePanelSkeleton() {
 
   return (
     <div
+      role="status"
       className="flex h-full min-h-0 flex-col bg-background lg:border-s lg:border-border"
       aria-busy="true"
       aria-label={intl.formatMessage(contentEditorWorkspaceSkeletonMessages.loadingIntelligence)}
@@ -134,14 +157,22 @@ export function ContentEditorIntelligencePanelSkeleton() {
           <Skeleton shape="round" height={3} width="full" maxWidth={80} />
         </Box>
       </Box>
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
+      <Box
+        minHeight="0"
+        flexSize="grow"
+        overflow="scrollY"
+        padding="2u"
+        display="flex"
+        flexDirection="column"
+        spacing="2.5u"
+      >
         {[0, 1, 2].map((item) => (
           <Rows key={item} spacing="1u">
             <Skeleton shape="round" height={3} width={28} />
             <Skeleton height={16} width="full" />
           </Rows>
         ))}
-      </div>
+      </Box>
     </div>
   );
 }
@@ -164,9 +195,9 @@ export function ContentEditorCompactWorkspaceSkeleton() {
         <Skeleton shape="tile" height="full" />
       </div>
 
-      <div className="mt-3 min-h-0 flex-1 overflow-hidden">
+      <Box minHeight="0" flexSize="grow" overflow="hidden" paddingTop="1.5u">
         <ContentEditorEditorPanelSkeleton />
-      </div>
+      </Box>
     </Box>
   );
 }

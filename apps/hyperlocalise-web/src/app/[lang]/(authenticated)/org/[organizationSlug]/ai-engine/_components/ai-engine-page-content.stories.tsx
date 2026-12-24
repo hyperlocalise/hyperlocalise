@@ -113,7 +113,7 @@ export const Default: Story = {
     await expect(page.queryByRole("button", { name: "Disconnect" })).not.toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await userEvent.click(canvas.getByRole("button", { name: "View models" }));
-    await expect(canvas.getByText("Text to speech")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Text to speech")).toBeVisible());
   },
 };
 export const Disconnected: Story = {
@@ -124,18 +124,22 @@ export const Disconnected: Story = {
     const input = await page.findByLabelText("API key");
     await userEvent.type(input, "invalid");
     await userEvent.click(page.getByRole("button", { name: "Validate and connect" }));
-    await expect(await page.findByText(/Couldn’t validate/)).toBeVisible();
+    await waitFor(async () => expect(await page.findByText(/Couldn’t validate/)).toBeVisible());
     await userEvent.clear(input);
     await userEvent.type(input, "test-only-1234");
     await userEvent.click(page.getByRole("button", { name: "Validate and connect" }));
-    await expect(await page.findByText("OpenAI connected")).toBeVisible();
+    await waitFor(async () => expect(await page.findByText("OpenAI connected")).toBeVisible());
     await userEvent.click(page.getByRole("button", { name: "Choose model" }));
-    await expect(await page.findByPlaceholderText("Search models…")).toBeVisible();
+    await waitFor(async () =>
+      expect(await page.findByPlaceholderText("Search models…")).toBeVisible(),
+    );
     await expect(page.getAllByRole("option", { name: "GPT-6 Luna" })).toHaveLength(2);
     await userEvent.click(page.getAllByRole("option", { name: "GPT-6 Luna" })[1]!);
-    await expect(
-      await canvas.findByRole("combobox", { name: /Translation, GPT-6 Luna, Your key/ }),
-    ).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByRole("combobox", { name: /Translation, GPT-6 Luna, Your key/ }),
+      ).toBeVisible(),
+    );
   },
 };
 export const MultipleProvidersConnected: Story = {
@@ -158,8 +162,12 @@ export const MachineTranslationGroup: Story = {
     await userEvent.keyboard("{Enter}");
     await expect((await page.findAllByRole("option")).length).toBeGreaterThan(0);
     await userEvent.keyboard("lara");
-    await expect(await page.findByRole("option", { name: "Lara" })).toBeVisible();
-    await expect(page.getByText("Machine translation · Workspace credits")).toBeVisible();
+    await waitFor(async () =>
+      expect(await page.findByRole("option", { name: "Lara" })).toBeVisible(),
+    );
+    await waitFor(() =>
+      expect(page.getByText("Machine translation · Workspace credits")).toBeVisible(),
+    );
   },
 };
 export const LaraSelected: Story = {
@@ -169,10 +177,12 @@ export const LaraSelected: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(
-      await canvas.findByRole("combobox", { name: /Translation, Lara, Managed/ }),
-    ).toBeVisible();
-    await expect(canvas.getByText(/billed per source character/)).toBeVisible();
+    await waitFor(async () =>
+      expect(
+        await canvas.findByRole("combobox", { name: /Translation, Lara, Managed/ }),
+      ).toBeVisible(),
+    );
+    await waitFor(() => expect(canvas.getByText(/billed per source character/)).toBeVisible());
   },
 };
 export const Loading: Story = {

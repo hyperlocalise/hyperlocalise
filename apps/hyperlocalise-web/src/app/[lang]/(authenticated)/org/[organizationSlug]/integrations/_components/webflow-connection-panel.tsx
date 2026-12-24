@@ -41,8 +41,8 @@ import { resolveWorkspaceIntegrationSummary } from "@/lib/integrations/workspace
 import { WEBFLOW_PIPES_SLUG } from "@/lib/webflow/constants";
 import type { WebflowDiscoveryResult } from "@/lib/webflow/types";
 
-import { IntegrationLogo } from "./integration-logo";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { webflowConnectionPanelMessages } from "./webflow-connection-panel.messages";
 
@@ -353,8 +353,8 @@ export function WebflowConnectionPanel({
         ) : null}
 
         {collections.length > 0 ? (
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label" className="mb-3">
+          <FieldSet density="compact">
+            <FieldLegend variant="label">
               <FormattedMessage {...webflowConnectionPanelMessages.collectionsLabel} />
             </FieldLegend>
             <ScrollArea overscroll="contain" maxHeight="small" frame="outline">
@@ -374,12 +374,12 @@ export function WebflowConnectionPanel({
                           );
                         }}
                       />
-                      <span>
+                      <Text tagName="span" size="inherit">
                         {collection.displayName}{" "}
                         <Text tagName="span" tone="subtle" size="inherit">
                           ({collection.slug})
                         </Text>
-                      </span>
+                      </Text>
                     </label>
                   );
                 })}

@@ -60,7 +60,8 @@ import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflo
 import { PageHeader } from "@/components/ui/page-header";
 import { SearchField } from "@/components/ui/search-field";
 import { RelativeTime } from "@/components/ui/relative-time";
-import { toneClass, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
 import {
@@ -146,6 +147,7 @@ function AutomationListSkeleton({ showProject }: { showProject: boolean }) {
 
   return (
     <Box
+      role="status"
       aria-busy="true"
       aria-label={intl.formatMessage(automationsPageViewMessages.loadingAutomations)}
     >
@@ -247,16 +249,16 @@ function AutomationProjectCell({
   switch (label.kind) {
     case "project":
       return (
-        <Text
-          tagName="span"
-          display="block"
-          lineClamp={1}
-          size="small"
-          tone="content"
-          title={label.name}
-        >
-          {label.name}
-        </Text>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <Text tagName="span" display="block" lineClamp={1} size="small" tone="content" />
+            }
+          >
+            {label.name}
+          </TooltipTrigger>
+          <TooltipContent>{label.name}</TooltipContent>
+        </Tooltip>
       );
     case "workspace":
       return (
@@ -267,6 +269,7 @@ function AutomationProjectCell({
     case "unknown":
       return (
         <Text
+          role="img"
           tagName="span"
           size="small"
           tone="subtle"
@@ -285,8 +288,9 @@ function AutomationProjectCell({
 function AutomationStatusBadge({ status }: { status: AutomationListStatus }) {
   return (
     <Badge
-      variant={status === "active" ? "outline" : "secondary"}
-      className={status === "active" ? toneClass("safe") : undefined}
+      variant="secondary"
+      intent={status === "active" ? "success" : undefined}
+      appearance={status === "active" ? "muted" : undefined}
     >
       <FormattedMessage {...STATUS_MESSAGES[status]} />
     </Badge>
@@ -329,6 +333,7 @@ function AutomationLastRun({ item, now }: { item: AutomationListItem; now?: numb
   // The workflow list does not carry runs yet; they are on the workflow's canvas.
   return (
     <Text
+      role="img"
       tagName="span"
       size="inherit"
       aria-label={intl.formatMessage(automationsPageViewMessages.lastRunUnavailable)}
@@ -433,7 +438,7 @@ export function AutomationsPageView({
     filters.query !== EMPTY_FILTERS.query;
 
   return (
-    <WorkspacePageShell data-testid="page-automations">
+    <PageShell data-testid="page-automations">
       <PageHeader
         title={intl.formatMessage(automationsPageViewMessages.pageTitle)}
         actions={renderActionLink({
@@ -468,7 +473,7 @@ export function AutomationsPageView({
                 }
               >
                 <SelectTrigger
-                  className="sm:w-36"
+                  width="xs"
                   aria-label={intl.formatMessage(automationsPageViewMessages.filterTypeLabel)}
                 >
                   <SelectValue>
@@ -574,7 +579,7 @@ export function AutomationsPageView({
             {isLoading ? (
               <AutomationListSkeleton showProject={showProject} />
             ) : error ? (
-              <div className="flex flex-col gap-1 px-4 py-10">
+              <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="2u" paddingY="5u">
                 <TypographyP tone="critical" size="small" weight="medium">
                   <FormattedMessage {...automationsPageViewMessages.loadError} />
                 </TypographyP>
@@ -583,9 +588,16 @@ export function AutomationsPageView({
                     ? error.message
                     : intl.formatMessage(automationsPageViewMessages.loadErrorFallback)}
                 </TypographyP>
-              </div>
+              </Box>
             ) : visibleItems.length === 0 ? (
-              <div className="flex flex-col items-start gap-3 px-4 py-10">
+              <Box
+                display="flex"
+                flexDirection="column"
+                alignY="start"
+                spacing="1.5u"
+                paddingX="2u"
+                paddingY="5u"
+              >
                 <TypographyP size="small" tone="subtle">
                   <FormattedMessage {...automationsPageViewMessages.noMatches} />
                 </TypographyP>
@@ -594,7 +606,7 @@ export function AutomationsPageView({
                     <FormattedMessage {...automationsPageViewMessages.clearFilters} />
                   </Button>
                 ) : null}
-              </div>
+              </Box>
             ) : (
               visibleItems.map((item) => (
                 <Fragment key={`${item.type}:${item.id}`}>
@@ -648,6 +660,6 @@ export function AutomationsPageView({
           </Box>
         </Rows>
       )}
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

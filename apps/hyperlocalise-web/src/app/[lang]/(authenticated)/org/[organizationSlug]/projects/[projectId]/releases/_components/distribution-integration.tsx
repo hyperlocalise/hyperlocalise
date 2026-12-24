@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowSquareOutIcon, BookOpenIcon, FileTextIcon } from "@phosphor-icons/react";
@@ -140,7 +141,7 @@ export function DistributionIntegration({
         <AlertTitle>
           <FormattedMessage {...messages.unreleasedTitle} />
         </AlertTitle>
-        <AlertDescription className="flex flex-col items-start gap-3">
+        <AlertDescription spacing="1.5u">
           <FormattedMessage {...messages.unreleasedBody} />
           <Button type="button" size="sm" onClick={onReview}>
             <FormattedMessage {...messages.reviewFirst} />
@@ -219,7 +220,7 @@ function IntegrationSetup({
         )}
       </Box>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <Grid columns={{ base: 1, large: ["2fr", "1fr"] }} spacing="3u">
         <SetupPanels
           scope={scope}
           distribution={distribution}
@@ -233,7 +234,7 @@ function IntegrationSetup({
           locale={locale}
           onLocaleChange={setLocale}
         />
-      </div>
+      </Grid>
     </Rows>
   );
 }
@@ -261,7 +262,7 @@ function SetupPanels({
   const intl = useIntl();
   const isJson = integration.format === "json";
   return (
-    <Tabs defaultValue="javascript" className="min-w-0">
+    <Tabs defaultValue="javascript" spacing="3u">
       <TabsList variant="line" aria-label={intl.formatMessage(messages.panelsLabel)}>
         <TabsTrigger value="javascript">
           <FormattedMessage {...messages.panelJavaScript} />
@@ -274,7 +275,7 @@ function SetupPanels({
         </TabsTrigger>
       </TabsList>
 
-      <TabsContent value="javascript" className="flex flex-col gap-4 pt-4">
+      <TabsContent value="javascript" spacing="2u">
         {OTA_SDK_PUBLISHED ? (
           <>
             <Step title={messages.install}>
@@ -302,7 +303,7 @@ function SetupPanels({
         )}
       </TabsContent>
 
-      <TabsContent value="http" className="flex flex-col gap-4 pt-4">
+      <TabsContent value="http" spacing="2u">
         <Step title={messages.httpRead} hint={messages.httpReadHint}>
           <CodeBlock snippet={curlSnippet(integration, locale)} />
         </Step>
@@ -316,7 +317,7 @@ function SetupPanels({
         )}
       </TabsContent>
 
-      <TabsContent value="hyperlab" className="flex flex-col gap-4 pt-4">
+      <TabsContent value="hyperlab" spacing="2u">
         <Step title={messages.hyperlabAsk} hint={messages.hyperlabAskHint}>
           <CodeBlock snippet={hyperlabRequestSnippet()} />
         </Step>
@@ -419,12 +420,14 @@ function LiveRelease({
 
   return (
     <Rows tagName="aside" spacing="2u" minWidth="0">
-      <h3 className="flex items-center gap-2 text-base font-medium">
-        <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
+      <Row spacing="1u" alignY="center">
+        <Title tagName="h3" size="xsmall" weight="medium">
+          <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
+        </Title>
         <Badge intent="success">
           <FormattedMessage {...messages.live} />
         </Badge>
-      </h3>
+      </Row>
       <Field>
         <FieldLabel htmlFor="integration-locale">
           <FormattedMessage {...messages.previewLocale} />
@@ -611,7 +614,7 @@ function AccessResult({
       <AlertTitle>
         <FormattedMessage {...messages.accessBad} />
       </AlertTitle>
-      <AlertDescription className="flex min-w-0 flex-col items-start gap-3">
+      <AlertDescription spacing="1.5u">
         <List spacing="0.5u">
           {problems.map(({ url, status }) => (
             <ListItem key={url}>

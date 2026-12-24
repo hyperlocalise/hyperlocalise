@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react";
@@ -413,9 +414,16 @@ function ConfiguredBillingSettingsPanel({
             <FormattedMessage {...billingSettingsContentMessages.currentPlanLabel} />
           </Text>
           <Row spacing="1u" alignY="center" width="auto">
-            <p className="min-w-0 truncate text-2xl leading-7.5 font-semibold text-foreground">
+            <Text
+              tagName="p"
+              size="xxlarge"
+              minWidth="0"
+              lineClamp={1}
+              weight="semibold"
+              tone="content"
+            >
               {planName}
-            </p>
+            </Text>
             {activeSubscription && isScheduledForCancel ? (
               <Badge variant="secondary">
                 <FormattedMessage {...billingSettingsContentMessages.statusCanceling} />
@@ -524,9 +532,9 @@ function ConfiguredBillingSettingsPanel({
           }
         />
         {invoices.length === 0 ? (
-          <p className="border-t border-border pt-3 text-sm text-muted-foreground">
+          <Box tagName="p" border="top" paddingTop="1.5u" textSize="small" textTone="subtle">
             <FormattedMessage {...billingSettingsContentMessages.noInvoices} />
-          </p>
+          </Box>
         ) : (
           <Box border="top">
             <List variant="divided" density="compact" size="small">
@@ -625,16 +633,30 @@ function ConfiguredBillingSettingsPanel({
 function InvoiceStatus({ status }: { status: string }) {
   if (status === "paid") {
     return (
-      <span className="w-12 shrink-0 text-end font-medium text-success">
+      <Column
+        tagName="span"
+        width="3rem"
+        alignY="center"
+        textAlign="end"
+        textWeight="medium"
+        textTone="positive"
+      >
         <FormattedMessage {...billingSettingsContentMessages.invoicePaid} />
-      </span>
+      </Column>
     );
   }
   if (status === "open") {
     return (
-      <span className="w-12 shrink-0 text-end font-medium text-warning">
+      <Column
+        tagName="span"
+        width="3rem"
+        alignY="center"
+        textAlign="end"
+        textWeight="medium"
+        textTone="warn"
+      >
         <FormattedMessage {...billingSettingsContentMessages.invoiceOpen} />
-      </span>
+      </Column>
     );
   }
   return (
@@ -685,11 +707,18 @@ function BillingAiCreditCard({
         </Text>
       ) : (
         <>
-          <div className="flex flex-wrap items-end gap-x-2 gap-y-1">
+          <Row
+            spacing="1u"
+            spacingY="0.5u"
+            alignY="end"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             <p className="font-heading text-4xl font-semibold tracking-[-0.04em] text-foreground tabular-nums">
               {formatBillingUsd(intl, meter.usage)}
             </p>
-            <p className="pb-1 text-sm leading-5 text-muted-foreground">
+            <Box tagName="p" paddingBottom="0.5u" textSize="small" textTone="subtle">
               {meter.unlimited ? (
                 <FormattedMessage {...billingSettingsContentMessages.aiCreditUnlimited} />
               ) : (
@@ -698,8 +727,8 @@ function BillingAiCreditCard({
                   values={{ granted: formatBillingUsd(intl, meter.granted) }}
                 />
               )}
-            </p>
-          </div>
+            </Box>
+          </Row>
           {meter.percent !== null ? (
             <Meter
               size="large"
@@ -710,7 +739,7 @@ function BillingAiCreditCard({
           ) : null}
           <Row spacing="1.5u" alignX="spaceBetween" textSize="small" width="auto">
             {meter.unlimited ? (
-              <span />
+              <Text tagName="span" size="inherit" />
             ) : (
               <Text
                 tagName="span"

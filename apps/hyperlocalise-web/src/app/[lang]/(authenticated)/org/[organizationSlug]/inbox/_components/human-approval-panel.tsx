@@ -82,27 +82,31 @@ export function HumanApprovalPanel({
   const approval = approvalQuery.data;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto p-6">
-      <p className="max-w-3xl whitespace-pre-wrap text-sm leading-6">{approval.prompt}</p>
+      <Box maxWidth="article">
+        <Text size="small" lineHeight="loose" preserveWhitespace>
+          {approval.prompt}
+        </Text>
+      </Box>
       <Box display="grid" spacing="0.5u" textSize="xsmall" textTone="subtle">
         {approval.artifactReference ? (
-          <span>
+          <Text tagName="span" size="inherit">
             <FormattedMessage
               {...messages.artifact}
               values={{ value: approval.artifactReference }}
             />
-          </span>
+          </Text>
         ) : null}
         {approval.jobReference ? (
-          <span>
+          <Text tagName="span" size="inherit">
             <FormattedMessage {...messages.job} values={{ value: approval.jobReference }} />
-          </span>
+          </Text>
         ) : null}
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage
             {...messages.deadline}
             values={{ value: formatTimestamp(approval.expiresAt, intl) }}
           />
-        </span>
+        </Text>
       </Box>
       {approval.status === "pending" ? (
         <Row spacing="1u" wrap="wrap" constrainChildren={false}>

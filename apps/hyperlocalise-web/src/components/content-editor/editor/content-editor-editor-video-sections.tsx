@@ -12,14 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { ArrowClockwiseIcon, UploadSimpleIcon, VideoIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
@@ -66,12 +69,12 @@ export const ContentEditorEditorVideoSourceSection = observer(
           {showKey ? (
             <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
           ) : null}
-          <h3 className="text-xs font-medium text-muted-foreground">
+          <Title tagName="h3" typographyRole="label-title" tone="subtle">
             <FormattedMessage
               {...contentEditorEditorPanelMessages.sourceHeading}
               values={{ locale: segment.sourceLocale }}
             />
-          </h3>
+          </Title>
         </Rows>
 
         {isVideoMode(segment) || treatAsVideo ? (
@@ -87,21 +90,29 @@ export const ContentEditorEditorVideoSourceSection = observer(
 
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {showTreatToggle ? (
-            <Button
-              type="button"
-              variant={treatAsVideo ? "secondary" : "outline"}
-              size="xs"
-              disabled={!canEdit || isBusy}
-              onClick={() => onTreatAsVideo?.(!treatAsVideo)}
-              title={intl.formatMessage(contentEditorEditorPanelMessages.treatAsVideoTitle)}
-            >
-              <VideoIcon className="size-3" aria-hidden />
-              <FormattedMessage
-                {...(treatAsVideo
-                  ? contentEditorEditorPanelMessages.treatAsText
-                  : contentEditorEditorPanelMessages.treatAsVideo)}
-              />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant={treatAsVideo ? "secondary" : "outline"}
+                    size="xs"
+                    disabled={!canEdit || isBusy}
+                    onClick={() => onTreatAsVideo?.(!treatAsVideo)}
+                  />
+                }
+              >
+                <VideoIcon className="size-3" aria-hidden />
+                <FormattedMessage
+                  {...(treatAsVideo
+                    ? contentEditorEditorPanelMessages.treatAsText
+                    : contentEditorEditorPanelMessages.treatAsVideo)}
+                />
+              </TooltipTrigger>
+              <TooltipContent>
+                {intl.formatMessage(contentEditorEditorPanelMessages.treatAsVideoTitle)}
+              </TooltipContent>
+            </Tooltip>
           ) : null}
 
           {isVideoMode(segment) && onRegenerate ? (
@@ -148,17 +159,25 @@ export const ContentEditorEditorVideoTargetSection = observer(
 
     return (
       <Rows tagName="section" spacing="1.5u">
-        <h3 className="text-xs font-medium text-muted-foreground">
+        <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
             values={{ locale: segment.targetLocale }}
           />
-        </h3>
+        </Title>
 
         {isLoading ? (
-          <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">
+          <Box
+            display="flex"
+            minHeight="section"
+            alignX="center"
+            alignY="center"
+            border="standard"
+            borderStyle="dashed"
+            textTone="subtle"
+          >
             <Spinner size="lg" />
-          </div>
+          </Box>
         ) : (
           <ContentEditorVideoPreview
             src={previewSrc}

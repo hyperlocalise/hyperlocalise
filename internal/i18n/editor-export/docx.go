@@ -11,6 +11,10 @@ import (
 )
 
 const (
+	// Word and LibreOffice write these characters as elements of their own.
+	noBreakHyphen = '\u2011'
+	softHyphen    = '\u00AD'
+
 	docxContentType         = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 	docxDocumentXMLPath     = "word/document.xml"
 	maxDOCXDocumentXMLBytes = 64 << 20 // 64 MiB uncompressed limit
@@ -86,7 +90,8 @@ func buildDOCXDocumentXML(rows []Row) string {
 
 func writeDOCXCell(b *strings.Builder, value string) {
 	b.WriteString(`<w:tc>`)
-	lines := strings.Split(value, "\n")
+	// A "\r" left in the text would come back from the XML as a second line break.
+	lines := strings.Split(strings.ReplaceAll(value, "\r\n", "\n"), "\n")
 	for _, line := range lines {
 		if line == "" {
 			b.WriteString(`<w:p/>`)
@@ -101,8 +106,8 @@ func writeDOCXCell(b *strings.Builder, value string) {
 
 // ParseDOCX reads a bilingual Word (.docx) export table back into rows.
 // It scans top-level tables for the first table with a "key" column header,
-// preserving multi-line cells, tabs, and tracked insertions while ignoring
-// tracked deletions.
+// preserving multi-line cells, tabs, special hyphens and tracked insertions while
+// ignoring tracked deletions and the old place of moved text.
 func ParseDOCX(body []byte) ([]Row, error) {
 	docXML, err := readDOCXDocumentXML(body)
 	if err != nil {
@@ -188,6 +193,11 @@ func extractDOCXTables(docXML []byte) ([][][]string, error) {
 		inPara     bool
 		inText     bool
 		delDepth   int
+
+		// Inside a paragraph's properties, which hold no text: a tab there is a tab stop, and a
+		// deletion there is of the paragraph's own line break.
+		propertiesDepth int
+		breakDeleted    bool
 	)
 
 	for {
@@ -202,8 +212,18 @@ func extractDOCXTables(docXML []byte) ([][][]string, error) {
 		switch t := tok.(type) {
 		case xml.StartElement:
 			local := xmlLocalName(t.Name)
+			if local == "ppr" {
+				propertiesDepth++
+				continue
+			}
+			if propertiesDepth > 0 {
+				if inPara && (local == "del" || local == "movefrom") {
+					breakDeleted = true
+				}
+				continue
+			}
 			switch local {
-			case "del":
+			case "del", "movefrom":
 				delDepth++
 			case "tbl":
 				tableDepth++
@@ -223,7 +243,11 @@ func extractDOCXTables(docXML []byte) ([][][]string, error) {
 			case "p":
 				if inCell && tableDepth == 1 && delDepth == 0 {
 					inPara = true
-					paraBuf.Reset()
+					// A paragraph whose line break was deleted goes on in this one.
+					if !breakDeleted {
+						paraBuf.Reset()
+					}
+					breakDeleted = false
 				}
 			case "t":
 				if inPara && delDepth == 0 {
@@ -237,6 +261,14 @@ func extractDOCXTables(docXML []byte) ([][][]string, error) {
 				if inPara && delDepth == 0 {
 					paraBuf.WriteByte('\t')
 				}
+			case "nobreakhyphen":
+				if inPara && delDepth == 0 {
+					paraBuf.WriteRune(noBreakHyphen)
+				}
+			case "softhyphen":
+				if inPara && delDepth == 0 {
+					paraBuf.WriteRune(softHyphen)
+				}
 			}
 
 		case xml.CharData:
@@ -246,8 +278,15 @@ func extractDOCXTables(docXML []byte) ([][][]string, error) {
 
 		case xml.EndElement:
 			local := xmlLocalName(t.Name)
+			if local == "ppr" {
+				propertiesDepth--
+				continue
+			}
+			if propertiesDepth > 0 {
+				continue
+			}
 			switch local {
-			case "del":
+			case "del", "movefrom":
 				if delDepth > 0 {
 					delDepth--
 				}
@@ -255,12 +294,19 @@ func extractDOCXTables(docXML []byte) ([][][]string, error) {
 				inText = false
 			case "p":
 				if inPara && tableDepth == 1 && delDepth == 0 {
-					cellLines = append(cellLines, paraBuf.String())
+					if !breakDeleted {
+						cellLines = append(cellLines, paraBuf.String())
+					}
 					inPara = false
 					inText = false
 				}
 			case "tc":
 				if inCell && tableDepth == 1 {
+					if breakDeleted {
+						// No paragraph followed to take the text.
+						cellLines = append(cellLines, paraBuf.String())
+						breakDeleted = false
+					}
 					currentRow = append(currentRow, strings.Join(cellLines, "\n"))
 					inCell = false
 					inPara = false

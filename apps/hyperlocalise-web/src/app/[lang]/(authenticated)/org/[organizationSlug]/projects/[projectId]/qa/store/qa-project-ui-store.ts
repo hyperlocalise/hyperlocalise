@@ -51,6 +51,8 @@ export class QaProjectUiStore {
   selectedRunId: string | null = null;
   settingsOpen = false;
   settingsTab: QaSettingsTab = "checks";
+  /** The check the settings were opened for, from a finding. */
+  settingsCheck: string | null = null;
   draftCadence: QaCadence | null = null;
   draftPolicy: QaCheckPolicy | null = null;
   draftScoring: QaScoringPolicy | null = null;
@@ -114,13 +116,16 @@ export class QaProjectUiStore {
     this.selectedRunId = null;
   }
 
-  openSettings() {
+  openSettings(check: string | null = null) {
     this.settingsOpen = true;
+    this.settingsCheck = check;
+    this.settingsTab = "checks";
   }
 
   /** Closing without saving discards unsaved setting changes. */
   closeSettings() {
     this.settingsOpen = false;
+    this.settingsCheck = null;
     this.settingsTab = "checks";
     this.clearSettingsDraft();
   }

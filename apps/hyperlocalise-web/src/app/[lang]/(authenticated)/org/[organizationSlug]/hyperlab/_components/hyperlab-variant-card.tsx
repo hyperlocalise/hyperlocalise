@@ -414,8 +414,8 @@ const AssignmentRow = observer(function AssignmentRow({
       constrainChildren={false}
       width="auto"
     >
-      <Field className="w-72 max-w-full">
-        <FieldLabel htmlFor={id} className="break-all">
+      <Field width="lg">
+        <FieldLabel htmlFor={id} breakBehavior="all">
           {name}
         </FieldLabel>
         <Input
@@ -590,7 +590,7 @@ function AttachFlagSheet({
         <SheetBody>
           <Rows spacing="2u">
             <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
-              <TabsList className="w-full">
+              <TabsList width="fill">
                 <TabsTrigger value="existing">
                   <FormattedMessage {...messages.existingFlagTab} />
                 </TabsTrigger>

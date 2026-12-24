@@ -14,7 +14,7 @@
  */
 import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
 import { GuidelineDocumentsSection } from "./guideline-documents-section";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 
 export function KnowledgePageContent({
   organizationSlug,
@@ -34,7 +34,7 @@ export function KnowledgePageContent({
   const canUpdate = projectId ? false : canUpdateKnowledgeMemory;
 
   return (
-    <WorkspacePageShell data-testid="page-guidelines">
+    <PageShell data-testid="page-guidelines">
       <GuidelineDocumentsSection
         organizationSlug={organizationSlug}
         projectId={projectId}
@@ -42,6 +42,6 @@ export function KnowledgePageContent({
         canAssignGuideline={Boolean(projectId && canUpdateKnowledgeMemory)}
         createGuidelineHref={canUpdateKnowledgeMemory ? uploadHref : undefined}
       />
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

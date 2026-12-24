@@ -47,7 +47,7 @@ import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { translationMemoryQueryKey } from "@/lib/memory/translation-memory-query";
@@ -69,7 +69,7 @@ import {
   tmEntryScrollStorageKey,
   writeTmEntryScrollOffset,
   type TmEntryListUrlState,
-} from "./tm-entry-list-state";
+} from "../store/tm-entry-list-state";
 import {
   fetchTmEntrySearchPage,
   isAbortError,
@@ -196,10 +196,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   // The same count for the toast, which runs outside the render that started the action.
   const bulkDoneRef = useRef(0);
   const bulkAbortRef = useRef<AbortController | null>(null);
-  const localStore = useMemo(
-    () => new TranslationMemoryDetailStore(organizationSlug, memoryId),
-    [organizationSlug, memoryId],
-  );
+  const [localStore] = useState(() => new TranslationMemoryDetailStore());
   const store = pageStore ?? localStore;
   const selectedEntryIds = store.selectedEntryIds;
   const allMatchingSelected = store.allMatchingSelected;
@@ -541,9 +538,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         width="auto"
       >
         <Box display="grid" spacing="0.25u">
-          <h2 id="tm-entries-heading" className="text-lg font-semibold tracking-tight">
+          <Title id="tm-entries-heading" tagName="h2" typographyRole="section-title">
             <FormattedMessage {...messages.sectionTitle} />
-          </h2>
+          </Title>
           <TypographyP size="small" tone="subtle">
             {entriesQuery.isSuccess ? (
               hasFilters && entryCount != null ? (
@@ -569,8 +566,17 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       />
 
       {canSelectEntries && (selectionCount > 0 || reviewRun) ? (
-        <div
-          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-border bg-primary-muted px-3 py-2"
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          borderTone="primary"
+          background="primary"
+          paddingX="1.5u"
+          paddingY="1u"
           role="region"
           aria-label={intl.formatMessage(messages.selectionBarLabel)}
         >
@@ -640,7 +646,14 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               isStopping={bulkStopping}
             />
           ) : null}
-          <div className="ms-auto flex flex-wrap items-center gap-2">
+          <Row
+            spacing="1u"
+            pushToEnd
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             {canReview ? (
               <>
                 <Button
@@ -679,8 +692,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 />
               </Button>
             ) : null}
-          </div>
-        </div>
+          </Row>
+        </Box>
       ) : null}
 
       <VisuallyHidden tagName="div" role="status" aria-live="polite">
@@ -694,6 +707,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
 
       {entriesQuery.isLoading ? (
         <Box
+          role="group"
           overflow="hidden"
           borderRadius="medium"
           border="standard"
@@ -772,7 +786,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 aria-label={intl.formatMessage(messages.selectAllAria)}
               />
             ) : null}
-            <span>
+            <Text tagName="span" size="inherit">
               {localePair ? (
                 <FormattedMessage
                   {...messages.sourceColumnWithLocale}
@@ -781,8 +795,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               ) : (
                 <FormattedMessage {...messages.sourceColumn} />
               )}
-            </span>
-            <span>
+            </Text>
+            <Text tagName="span" size="inherit">
               {localePair ? (
                 <FormattedMessage
                   {...messages.targetColumnWithLocale}
@@ -791,16 +805,24 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               ) : (
                 <FormattedMessage {...messages.targetColumn} />
               )}
-            </span>
-            <span>
+            </Text>
+            <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.reviewColumn} />
-            </span>
+            </Text>
             <VisuallyHidden>
               <FormattedMessage {...messages.actionsColumn} />
             </VisuallyHidden>
           </div>
           {canSelectEntries ? (
-            <div className="flex items-center gap-2 border-b border-border px-4 py-2 md:hidden">
+            <Box
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              border="bottom"
+              paddingX="2u"
+              paddingY="1u"
+              hideAbove="medium"
+            >
               <Checkbox
                 checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
                 disabled={bulkBusy}
@@ -812,7 +834,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               <TypographyP size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.selectAllAria} />
               </TypographyP>
-            </div>
+            </Box>
           ) : null}
           {entries.map((entry) => {
             const isSelected = entry.id === state.entry;
@@ -820,13 +842,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             return (
               <div
                 key={entry.id}
-                data-entry-id={entry.id}
-                role="button"
-                tabIndex={0}
-                aria-current={isSelected ? "true" : undefined}
-                aria-label={intl.formatMessage(messages.openEntryAria, {
-                  sourceText: entry.sourceText,
-                })}
+                // A bigger target for the pointer. The keyboard opens the entry with its source text.
+                role="presentation"
                 className={cn(
                   "grid cursor-pointer gap-x-4 gap-y-1 border-b border-border px-4 py-3 last:border-b-0 hover:bg-accent-muted md:items-center",
                   canSelectEntries
@@ -835,12 +852,6 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   (isSelected || isChecked) && "bg-primary-muted/60",
                 )}
                 onClick={() => openEntry(entry)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    openEntry(entry);
-                  }
-                }}
               >
                 {canSelectEntries ? (
                   <div
@@ -864,9 +875,20 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   </div>
                 ) : null}
                 <Box minWidth="0">
-                  <TypographyP size="small" weight="medium" breakBehavior="word">
+                  <Button
+                    type="button"
+                    variant="link"
+                    align="start"
+                    className="max-w-full wrap-break-word whitespace-normal text-foreground"
+                    data-entry-id={entry.id}
+                    aria-current={isSelected ? "true" : undefined}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      openEntry(entry);
+                    }}
+                  >
                     {entry.sourceText}
-                  </TypographyP>
+                  </Button>
                   {localePair ? null : (
                     <TypographyP size="xsmall" tone="subtle">
                       <FormattedMessage

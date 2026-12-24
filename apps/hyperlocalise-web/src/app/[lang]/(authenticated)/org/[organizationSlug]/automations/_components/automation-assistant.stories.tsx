@@ -29,7 +29,7 @@ import { cn } from "@/lib/primitives/cn";
 import { useUndoShortcuts } from "@/lib/undo-stack/use-undo-shortcuts";
 import { useUndoStack } from "@/lib/undo-stack/use-undo-stack";
 
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { AUTOMATION_ASSISTANT_PAGE_CLASS } from "./automation-assistant-panel";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import {
@@ -147,7 +147,7 @@ function AssistantPage({
         narrow ? "max-w-[420px] border-e border-border" : undefined,
       )}
     >
-      <WorkspacePageShell ref={rootRef} className={AUTOMATION_ASSISTANT_PAGE_CLASS}>
+      <PageShell ref={rootRef} className={AUTOMATION_ASSISTANT_PAGE_CLASS}>
         <WorkspaceAutomationEditor
           actions={
             <>
@@ -180,7 +180,7 @@ function AssistantPage({
           organizationSlug="acme"
         />
         {undoConfirmDialog}
-      </WorkspacePageShell>
+      </PageShell>
     </div>
   );
 }
@@ -325,9 +325,9 @@ export const FollowUpChanges: Story = {
     await waitForTurnEnd(panel);
     await sendRequest(panel, userEvent, EMAIL_REQUEST);
     await waitForTurnEnd(panel);
-    await expect(canvas.getByText("The assistant updated this setup")).toBeInTheDocument();
-    await userEvent.click(panel.getAllByRole("button", { name: /Updated the setup/ })[0]!);
-    await expect(panel.getByText("Name set to “Competitor news brief”")).toBeInTheDocument();
+    await expect(await canvas.findByText("The assistant updated this setup")).toBeInTheDocument();
+    await userEvent.click((await panel.findAllByRole("button", { name: /Updated the setup/ }))[0]!);
+    await expect(await panel.findByText("Name set to “Competitor news brief”")).toBeInTheDocument();
   },
 };
 

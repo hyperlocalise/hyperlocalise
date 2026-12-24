@@ -34,7 +34,8 @@ import {
 import { toast } from "sonner";
 
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
-import { MarkdownEditor } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import {
   findIssueSheetTemplate,
   issueSheetTemplateLabel,
@@ -76,7 +77,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
-import { cn } from "@/lib/primitives/cn";
 
 import { IssueAssigneePicker } from "../../../../_components/issue-detail/issue-assignee-picker";
 import {
@@ -168,7 +168,7 @@ function MenuTextField({
   return (
     <DropdownMenuPanel>
       <Rows spacing="0.75u">
-        <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">
+        <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
           {label}
         </Label>
         {children}
@@ -745,7 +745,7 @@ export function IssueSheetCreateIssueDialog({
                 required
                 autoFocus
                 maxLength={256}
-                className="h-auto rounded-none border-0 bg-transparent px-0 py-1 text-base font-medium shadow-none focus-visible:ring-0 md:text-lg"
+                variant="title"
               />
 
               <MarkdownEditor
@@ -757,11 +757,11 @@ export function IssueSheetCreateIssueDialog({
                 disabled={createIssue.isPending}
                 placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
                 ariaLabel={intl.formatMessage(messages.descriptionLabel)}
-                chrome="minimal"
-                imageUpload={{
+                variant="minimal"
+                images={organizationImages({
                   organizationSlug,
                   projectId: resolvedProjectId || null,
-                }}
+                })}
                 className="min-h-28 bg-transparent px-0"
               />
 
@@ -779,7 +779,9 @@ export function IssueSheetCreateIssueDialog({
                   <SelectTrigger
                     aria-label={intl.formatMessage(messages.statusLabel)}
                     showIcon={false}
-                    className={propertyTriggerClassName}
+                    variant="ghost"
+                    size="compact"
+                    tone="subtle"
                   >
                     <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                       <IssueStatusIcon status={status} />
@@ -812,7 +814,9 @@ export function IssueSheetCreateIssueDialog({
                     <SelectTrigger
                       aria-label={intl.formatMessage(messages.priorityLabel)}
                       showIcon={false}
-                      className={propertyTriggerClassName}
+                      variant="ghost"
+                      size="compact"
+                      tone="subtle"
                     >
                       <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                         <IssuePriorityIcon priority={priority} size="sm" />
@@ -847,7 +851,9 @@ export function IssueSheetCreateIssueDialog({
                   <SelectTrigger
                     aria-label={intl.formatMessage(messages.setTemplate)}
                     showIcon={false}
-                    className={propertyTriggerClassName}
+                    variant="ghost"
+                    size="compact"
+                    tone="subtle"
                   >
                     <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                       <TagIcon className="size-3.5" />
@@ -894,7 +900,9 @@ export function IssueSheetCreateIssueDialog({
                     <SelectTrigger
                       aria-label={intl.formatMessage(messages.projectLabel)}
                       showIcon={false}
-                      className={cn(propertyTriggerClassName, "max-w-40")}
+                      variant="ghost"
+                      size="compact"
+                      tone="subtle"
                     >
                       <Text tagName="span" lineClamp={1} size="inherit">
                         {selectedProjectName}

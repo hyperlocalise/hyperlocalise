@@ -26,12 +26,40 @@ import {
 const meta = {
   title: "UI/Breadcrumb",
   component: Breadcrumb,
+  subcomponents: {
+    BreadcrumbList,
+    BreadcrumbItem,
+    BreadcrumbLink,
+    BreadcrumbPage,
+    BreadcrumbSeparator,
+    BreadcrumbEllipsis,
+  },
+  tags: ["autodocs"],
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof Breadcrumb>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
+/** The last part is the page people are on, so it is a `BreadcrumbPage` and not a link. */
+export const Default: Story = {
+  render: () => (
+    <Breadcrumb>
+      <BreadcrumbList>
+        <BreadcrumbItem>
+          <BreadcrumbLink href="#">Projects</BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem>
+          <BreadcrumbPage>Mobile checkout</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
+  ),
+};
+
+/** `BreadcrumbEllipsis` stands in for the middle of a long path. */
+export const Shortened: Story = {
   render: () => (
     <Breadcrumb>
       <BreadcrumbList>

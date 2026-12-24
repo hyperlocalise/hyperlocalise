@@ -22,6 +22,7 @@ import {
   buildContentfulPriorLocaleWrites,
   classifyContentfulExistingTranslation,
   contentfulQaFindingsContainError,
+  countUntranslatedCharacters,
   createLocalizedAssetCache,
   ensureLocalizedAssets,
   resolveContentfulExecutionTargetLocales,
@@ -581,5 +582,34 @@ describe("contentful automation executor", () => {
     expect(classify("Hello again", "Bonjour")).toBe("stale");
     expect(classify("Hello again", "Bonjour, édité à la main")).toBe("stale_edited");
     expect(classify("Hello again", "Hallo", "de-DE")).toBe("not_ours");
+  });
+});
+
+describe("countUntranslatedCharacters", () => {
+  it("counts a text field once for each language it has no translation in", () => {
+    const unit = {
+      kind: "text" as const,
+      externalStringId: "entry-1:title",
+      key: "entry-1.title",
+      fieldId: "title",
+      fieldName: "Title",
+      sourceLocale: "en-US",
+      sourceValue: "Hello",
+      sourceText: "Hello",
+      contentfulValueKind: "string" as const,
+    };
+
+    expect(
+      countUntranslatedCharacters(
+        [
+          { ...unit, existingTranslations: [] },
+          {
+            ...unit,
+            existingTranslations: [{ locale: "de-DE", text: "Hallo", value: "Hallo" }],
+          },
+        ],
+        ["fr-FR", "de-DE"],
+      ),
+    ).toBe(15);
   });
 });

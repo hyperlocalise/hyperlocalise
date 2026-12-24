@@ -16,7 +16,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { CaretDownIcon, FoldersIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { PromptInputButton } from "@/components/ai-elements/prompt-input";
+import { PromptInputButton } from "@/packages/chatting-with-ai/prompt-input";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -118,6 +118,7 @@ export function ProjectSelector({
       <ProjectSelectorTrigger
         triggerStyle={triggerStyle}
         className={disabledTriggerClassName}
+        aria-label={intl.formatMessage(messages.projectPlaceholder)}
         disabled
       >
         <FoldersIcon className="size-4" />
@@ -179,7 +180,9 @@ export function ProjectSelector({
             className={interactiveTriggerClassName}
           >
             <FoldersIcon className="size-4 shrink-0" />
-            <span className="max-w-44 truncate">{selectedLabel}</span>
+            <Text tagName="span" maxWidth="11rem" lineClamp={1} size="inherit">
+              {selectedLabel}
+            </Text>
             <CaretDownIcon className="size-3.5 shrink-0" />
           </ProjectSelectorTrigger>
         }

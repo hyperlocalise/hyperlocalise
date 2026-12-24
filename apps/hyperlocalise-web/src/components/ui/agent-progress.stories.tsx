@@ -11,45 +11,68 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
+import { Box } from "./layout/box";
 import { AgentLoader, AgentProgress, AgentProgressFinish } from "./agent-progress";
 
 const meta = {
   title: "UI/AgentProgress",
   component: AgentProgress,
+  subcomponents: { AgentLoader, AgentProgressFinish },
+  tags: ["autodocs"],
+  args: { value: 65, unicorn: true, "aria-label": "German" },
+  argTypes: { value: { control: "number" } },
+  decorators: [
+    (Story) => (
+      <Box maxWidth="form">
+        <Story />
+      </Box>
+    ),
+  ],
 } satisfies Meta<typeof AgentProgress>;
 
 export default meta;
-type Story = StoryObj;
+type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="flex max-w-md flex-col gap-6 p-6">
-      <AgentLoader label="Translating" />
-      <AgentProgress value={null} aria-label="Preparing" />
-      <AgentProgress value={0} aria-label="ko-KR" />
-      <AgentProgress value={65} aria-label="de-DE" />
-      <AgentProgress value={100} aria-label="fr-FR" />
-      <AgentProgress value={35} unicorn={false} aria-label="ja-JP" />
-    </div>
-  ),
+/** Name it with `aria-label`, since the bar has no text of its own. */
+export const Default: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("img", { name: "Translating" })).toBeVisible();
-    await expect(canvas.getByRole("progressbar", { name: "de-DE" })).toHaveAttribute(
+    await expect(canvas.getByRole("progressbar", { name: "German" })).toHaveAttribute(
       "aria-valuenow",
       "65",
     );
+  },
+};
+
+/** `value={null}` while there is nothing to count yet. */
+export const Preparing: Story = {
+  args: { value: null, "aria-label": "Preparing" },
+  play: async ({ canvas }) => {
     await expect(canvas.getByRole("progressbar", { name: "Preparing" })).not.toHaveAttribute(
       "aria-valuenow",
     );
   },
 };
 
-/** What replaces the bar for two seconds when an agent finishes. It stays here so it can be seen. */
+/** In a long list, `unicorn={false}` leaves only the bar. A few unicorns are enough. */
+export const WithoutUnicorn: Story = { args: { unicorn: false } };
+
+/** `AgentLoader` marks an agent that is working, for a line of text or a row. */
+export const Loader: Story = {
+  render: () => <AgentLoader label="Translating" />,
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole("img", { name: "Translating" })).toBeVisible());
+  },
+};
+
+/**
+ * `AgentProgressFinish` replaces the bar for two seconds when an agent finishes. It stays here so it
+ * can be seen.
+ */
 export const Finish: Story = {
   render: () => (
-    <div className="flex w-28 flex-col gap-6 p-6">
+    <div className="flex w-28 flex-col gap-6">
       {[
         ["fr-FR", "Fini !"],
         ["ja-JP", "完成！"],

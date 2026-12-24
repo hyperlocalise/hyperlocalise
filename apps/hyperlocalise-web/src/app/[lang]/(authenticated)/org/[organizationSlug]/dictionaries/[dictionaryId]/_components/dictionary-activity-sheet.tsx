@@ -16,12 +16,13 @@ import { useState, type ReactNode } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Sheet,
   SheetContent,
@@ -313,15 +314,22 @@ export function DictionaryActivitySheet({
             ) : activity.isError ? (
               <LoadError title={activity.error.message} onRetry={() => void activity.refetch()} />
             ) : groups.length === 0 ? (
-              <p className="pt-2 text-sm text-muted-foreground">
+              <Box tagName="p" paddingTop="1u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.empty} />
-              </p>
+              </Box>
             ) : (
               <Box display="grid" spacing="2.5u">
                 {groups.map((group) => (
                   <Box tagName="section" key={group.key} display="grid" spacing="1.5u">
-                    <h3 className="text-xs font-semibold text-muted-foreground">{group.label}</h3>
-                    <ol className="grid gap-4">
+                    <Title
+                      tagName="h3"
+                      typographyRole="label-title"
+                      weight="semibold"
+                      tone="subtle"
+                    >
+                      {group.label}
+                    </Title>
+                    <List ordered spacing="2u">
                       {group.entries.map(({ item, sentence }) => {
                         const actorName = text(item.actor.displayName);
                         const imported = item.eventType === "dictionary_imported";
@@ -341,28 +349,41 @@ export function DictionaryActivitySheet({
                                 {sentence}
                               </Text>
                               {imported ? (
-                                <p className="w-fit rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
-                                  {intl.formatMessage(
-                                    number(item.payload.skippedCount) > 0
-                                      ? messages.importSummarySkipped
-                                      : messages.importSummary,
-                                    {
-                                      b: (chunks: ReactNode[]) => (
-                                        <Text
-                                          tagName="span"
-                                          weight="semibold"
-                                          tone="content"
-                                          size="inherit"
-                                        >
-                                          {chunks}
-                                        </Text>
-                                      ),
-                                      added: intl.formatNumber(number(item.payload.itemCount)),
-                                      skipped: intl.formatNumber(number(item.payload.skippedCount)),
-                                      locale: text(item.payload.locale),
-                                    },
-                                  )}
-                                </p>
+                                <Box display="flex">
+                                  <Box
+                                    tagName="p"
+                                    borderRadius="standard"
+                                    border="standard"
+                                    background="muted"
+                                    paddingX="1.25u"
+                                    paddingY="0.75u"
+                                    textSize="xsmall"
+                                    textTone="subtle"
+                                  >
+                                    {intl.formatMessage(
+                                      number(item.payload.skippedCount) > 0
+                                        ? messages.importSummarySkipped
+                                        : messages.importSummary,
+                                      {
+                                        b: (chunks: ReactNode[]) => (
+                                          <Text
+                                            tagName="span"
+                                            weight="semibold"
+                                            tone="content"
+                                            size="inherit"
+                                          >
+                                            {chunks}
+                                          </Text>
+                                        ),
+                                        added: intl.formatNumber(number(item.payload.itemCount)),
+                                        skipped: intl.formatNumber(
+                                          number(item.payload.skippedCount),
+                                        ),
+                                        locale: text(item.payload.locale),
+                                      },
+                                    )}
+                                  </Box>
+                                </Box>
                               ) : null}
                               <Text size="xsmall" tone="subtle">
                                 {when(item.createdAt)}
@@ -371,7 +392,7 @@ export function DictionaryActivitySheet({
                           </Row>
                         );
                       })}
-                    </ol>
+                    </List>
                   </Box>
                 ))}
                 {activity.hasNextPage ? (

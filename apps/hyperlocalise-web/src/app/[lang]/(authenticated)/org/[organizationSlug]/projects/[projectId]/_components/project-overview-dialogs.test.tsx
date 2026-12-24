@@ -36,7 +36,7 @@ vi.mock("@/lib/api-client-instance", () => ({
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { project: { files: mocks.files } }, loading: false }),
 }));
-vi.mock("@/components/model-picker/model-picker", () => ({ JobModelField: () => null }));
+vi.mock("@/components/model-picker/job-model-field", () => ({ JobModelField: () => null }));
 vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, warning: mocks.toastWarning, error: vi.fn() },
 }));

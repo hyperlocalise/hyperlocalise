@@ -116,7 +116,7 @@ export function WorkspaceSettingsFormView({
                 value={field.value}
                 onChange={(event) => field.setValue(event.target.value)}
                 disabled={isPending}
-                className="min-w-40 flex-1"
+                width="fill"
               />
               <Button type="button" variant="outline" onClick={onCancel} disabled={isPending}>
                 <FormattedMessage

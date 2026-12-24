@@ -34,6 +34,12 @@ import {
   readBoundedResponseBody,
   withPublicHttpFetch,
 } from "@/lib/security/public-http-fetch";
+import {
+  fileVariantStillAt,
+  isFileVariantStale,
+  type FileVariantBase,
+  type StaleFileVariantError,
+} from "./file-variant-base";
 
 export type ProjectImageVariantStatus =
   (typeof schema.projectTranslationStatusEnum.enumValues)[number];
@@ -46,6 +52,7 @@ export type ImageVariantError =
   | { code: "source_bytes_missing" }
   | { code: "approved_locked" }
   | { code: "variant_branch_conflict" }
+  | StaleFileVariantError
   | { code: "fetch_failed"; message: string }
   | { code: "unsupported_image_response" }
   | {
@@ -559,6 +566,7 @@ export async function replaceImageVariantBytes(input: {
   externalTmsFileId?: string | null;
   createdByUserId?: string | null;
   force?: boolean;
+  baseStoredFileId?: FileVariantBase;
   provenance?: (typeof schema.projectImageVariants.$inferSelect)["provenance"];
   sourceJobId?: string | null;
   status?: ProjectImageVariantStatus;
@@ -571,6 +579,16 @@ export async function replaceImageVariantBytes(input: {
   }
   if (existing?.status === "approved" && !input.force) {
     return err({ code: "approved_locked" });
+  }
+  const currentStoredFileId = existing?.storedFileId ?? null;
+  const isStale = await isFileVariantStale({
+    organizationId: input.organizationId,
+    base: input.baseStoredFileId,
+    currentStoredFileId,
+    content: input.content,
+  });
+  if (isStale) {
+    return err({ code: "stale_base", currentStoredFileId });
   }
 
   const stored = await createStoredFile({
@@ -618,11 +636,20 @@ export async function replaceImageVariantBytes(input: {
         eq(schema.projectImageVariants.projectId, input.projectId),
         eq(schema.projectImageVariants.sourcePath, input.sourcePath),
         eq(schema.projectImageVariants.targetLocale, input.targetLocale),
+        fileVariantStillAt(
+          schema.projectImageVariants.storedFileId,
+          input.baseStoredFileId === undefined ? undefined : currentStoredFileId,
+        ),
       ),
     )
     .returning();
 
   if (!updated) {
+    const latest = input.baseStoredFileId === undefined ? null : await getImageVariant(input);
+    if (latest && latest.storedFileId !== currentStoredFileId) {
+      // Someone else's save landed after this one was checked.
+      return err({ code: "stale_base", currentStoredFileId: latest.storedFileId });
+    }
     return err({ code: "variant_not_found" });
   }
 
