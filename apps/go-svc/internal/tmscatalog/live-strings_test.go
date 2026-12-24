@@ -6,8 +6,11 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 )
 
 // recordedRequest is a write the mock TMS received.
@@ -263,6 +266,31 @@ func TestLokaliseStrings(t *testing.T) {
 	routes["PUT /projects/p.1/keys"] = `{"keys":[],"errors":[{"message":"Key is archived","code":400,"key":{"key_id":331223}}]}`
 	_, err = editor.SaveStringTranslation(t.Context(), ref, "Oi")
 	requireInputError(t, err, "lokalise_translation_not_saved")
+}
+
+func TestLokaliseSavesPluralForms(t *testing.T) {
+	t.Parallel()
+	const forms = `{"one":"%d jour","other":"%d jours"}`
+	ref := StringRef{ProjectID: "p", StringID: "7", Locale: "fr", ResourceType: "file"}
+	for name, test := range map[string]struct {
+		plural, text, sent string
+	}{
+		"plural key":     {"true", forms, forms},
+		"plain key":      {"false", forms, strconv.Quote(forms)},
+		"no plural form": {"true", `{"title":"Jour"}`, strconv.Quote(`{"title":"Jour"}`)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			editor, writes := stringsTestEditor(t, "lokalise", stringsRoutes{
+				"GET /projects/p/languages": `{"languages":[{"lang_id":1,"lang_iso":"fr"}]}`,
+				"GET /projects/p/keys":      `{"keys":[{"key_id":7,"is_plural":` + test.plural + `,"translations":[]}]}`,
+				"PUT /projects/p/keys":      `{"keys":[{"key_id":7}],"errors":[]}`,
+			})
+			_, err := editor.SaveStringTranslation(t.Context(), ref, test.text)
+			require.NoError(t, err)
+			requireWrites(t, *writes, recordedRequest{"PUT /projects/p/keys", `{"keys":[{"key_id":7,"translations":[{"language_iso":"fr","translation":` + test.sent + `,"is_unverified":false,"is_reviewed":true}]}]}`})
+		})
+	}
 }
 
 func TestPhraseStrings(t *testing.T) {

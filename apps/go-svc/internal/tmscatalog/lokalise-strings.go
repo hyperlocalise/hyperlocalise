@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -119,10 +120,14 @@ func (l *lokalise) SaveStringTranslation(ctx context.Context, ref StringRef, tex
 	if err != nil {
 		return nil, err
 	}
+	plural, err := l.pluralKeys(ctx, ref.ProjectID, map[int][]string{keyID: {text}})
+	if err != nil {
+		return nil, err
+	}
 	payload := map[string]any{"keys": []map[string]any{{
 		"key_id": keyID,
 		"translations": []map[string]any{{
-			"language_iso": languageISO, "translation": text, "is_unverified": false, "is_reviewed": true,
+			"language_iso": languageISO, "translation": lokaliseTranslationValue(text, plural[keyID]), "is_unverified": false, "is_reviewed": true,
 		}},
 	}}}
 	var body struct {
@@ -145,6 +150,66 @@ func (l *lokalise) SaveStringTranslation(ctx context.Context, ref StringRef, tex
 		return &StringTranslation{Text: text}, nil
 	}
 	return saved.mapped(), nil
+}
+
+// lokalisePluralForms reads text that holds the forms of a plural, such as
+// {"one":"%d item","other":"%d items"}.
+func lokalisePluralForms(text string) (map[string]string, bool) {
+	var forms map[string]string
+	if json.Unmarshal([]byte(text), &forms) != nil || len(forms) == 0 {
+		return nil, false
+	}
+	for form := range forms {
+		switch form {
+		case "zero", "one", "two", "few", "many", "other":
+		default:
+			return nil, false
+		}
+	}
+	return forms, true
+}
+
+// pluralKeys tells which keys are plural in Lokalise. It asks only about keys
+// with a text that reads as plural forms: a key that is not plural can hold
+// the same text as a plain string.
+func (l *lokalise) pluralKeys(ctx context.Context, projectID string, texts map[int][]string) (map[int]bool, error) {
+	ids := []string{}
+	for keyID, keyTexts := range texts {
+		if slices.ContainsFunc(keyTexts, func(text string) bool {
+			_, ok := lokalisePluralForms(text)
+			return ok
+		}) {
+			ids = append(ids, strconv.Itoa(keyID))
+		}
+	}
+	plural := map[int]bool{}
+	if len(ids) == 0 {
+		return plural, nil
+	}
+	slices.Sort(ids)
+	var body struct {
+		Keys []struct {
+			KeyID    int  `json:"key_id"`
+			IsPlural bool `json:"is_plural"`
+		} `json:"keys"`
+	}
+	query := url.Values{"filter_key_ids": {strings.Join(ids, ",")}, "limit": {strconv.Itoa(len(ids))}}
+	if err := l.get(ctx, "/projects/"+url.PathEscape(projectID)+"/keys?"+query.Encode(), &body); err != nil {
+		return nil, err
+	}
+	for _, key := range body.Keys {
+		plural[key.KeyID] = key.IsPlural
+	}
+	return plural, nil
+}
+
+// lokaliseTranslationValue is text as Lokalise takes it: an object of forms for
+// a plural key, a string for any other.
+func lokaliseTranslationValue(text string, plural bool) any {
+	if forms, ok := lokalisePluralForms(text); plural && ok {
+		return forms
+	}
+	return text
 }
 
 func lokaliseCommentsPath(projectID string, keyID int) string {

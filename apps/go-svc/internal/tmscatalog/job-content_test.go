@@ -234,6 +234,23 @@ func TestLokaliseSaveJobTranslations(t *testing.T) {
 	require.True(t, providerStatus(err, http.StatusForbidden))
 }
 
+func TestLokaliseSaveJobPluralForms(t *testing.T) {
+	t.Parallel()
+	store, sent := jobContentTestStore(t, "lokalise", stringsRoutes{
+		"GET /projects/1/keys": `{"keys":[{"key_id":1,"is_plural":true},{"key_id":2,"is_plural":false}]}`,
+		"PUT /projects/1/keys": `{"keys":[{"key_id":1},{"key_id":2}],"errors":[]}`,
+	})
+	failures, err := SaveJobTranslations(t.Context(), store, "1", "9", []JobTranslation{
+		{StringID: "1", Locale: "fr", Text: `{"one":"jour","other":"jours"}`},
+		{StringID: "2", Locale: "fr", Text: `{"other":"jours"}`},
+	})
+	require.NoError(t, err)
+	require.Empty(t, failures)
+	requireWrites(t, *sent, recordedRequest{"PUT /projects/1/keys", `{"keys":[
+		{"key_id":1,"translations":[{"language_iso":"fr","translation":{"one":"jour","other":"jours"},"is_unverified":false,"is_reviewed":true}]},
+		{"key_id":2,"translations":[{"language_iso":"fr","translation":"{\"other\":\"jours\"}","is_unverified":false,"is_reviewed":true}]}]}`})
+}
+
 func TestSmartlingJobContent(t *testing.T) {
 	t.Parallel()
 	const (
