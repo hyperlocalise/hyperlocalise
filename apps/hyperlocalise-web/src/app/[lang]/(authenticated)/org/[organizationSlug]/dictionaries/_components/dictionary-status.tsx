@@ -187,7 +187,8 @@ export function DictionaryStatusBanner({
   onActivate,
 }: {
   status: DictionaryStatus;
-  projectNames: string[];
+  /** Null while the projects are not known. */
+  projectNames: string[] | null;
   wordCount: number;
   canChange: boolean;
   pending?: boolean;
@@ -208,16 +209,18 @@ export function DictionaryStatusBanner({
             : dictionaryStatusMessages.archivedBannerTitle)}
         />
       </AlertTitle>
-      <AlertDescription>
-        {draft
-          ? projectNames.length > 0
-            ? intl.formatMessage(dictionaryStatusMessages.draftBannerProjects, {
-                projects: intl.formatList(projectNames, { type: "conjunction" }),
-                count: wordCount,
-              })
-            : intl.formatMessage(dictionaryStatusMessages.draftBannerNoProjects)
-          : intl.formatMessage(dictionaryStatusMessages.archivedBannerDescription)}
-      </AlertDescription>
+      {draft && projectNames === null ? null : (
+        <AlertDescription>
+          {draft
+            ? projectNames && projectNames.length > 0
+              ? intl.formatMessage(dictionaryStatusMessages.draftBannerProjects, {
+                  projects: intl.formatList(projectNames, { type: "conjunction" }),
+                  count: wordCount,
+                })
+              : intl.formatMessage(dictionaryStatusMessages.draftBannerNoProjects)
+            : intl.formatMessage(dictionaryStatusMessages.archivedBannerDescription)}
+        </AlertDescription>
+      )}
       {canChange ? (
         <AlertAction>
           <Button type="button" size="sm" pending={pending} onClick={onActivate}>

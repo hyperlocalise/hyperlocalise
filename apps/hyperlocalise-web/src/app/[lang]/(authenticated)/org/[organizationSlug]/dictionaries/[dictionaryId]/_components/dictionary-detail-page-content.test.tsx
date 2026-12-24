@@ -796,6 +796,84 @@ describe("DictionaryDetailPageContent", () => {
     });
   });
 
+  it("shows that assigned projects failed to load, offers none, and loads them again", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({
+      words: [{ id: "word-1", locale: "en-US", word: "AuthKit", createdAt: "2026-01-01" }],
+      total: 1,
+    });
+    apiMocks.getProjects.mockRejectedValueOnce(new Error("Internal server error"));
+    renderDetailPage({ canWriteDictionaries: true });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load assigned projects.");
+    expect(screen.queryByText("Not used in any project yet.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Assign project" })).not.toBeInTheDocument();
+    expect(await screen.findByText("AuthKit")).toBeInTheDocument();
+    const wordRequests = apiMocks.getWords.mock.calls.length;
+
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Marketing site")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(apiMocks.getWords).toHaveBeenCalledTimes(wordRequests);
+    await user.click(screen.getByRole("button", { name: "Assign project" }));
+    expect(await screen.findByRole("option", { name: /Help center/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Marketing site/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps the assigned projects when the workspace's projects fail to load", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.listProjects.mockRejectedValueOnce(new Error("Internal server error"));
+    renderDetailPage({ canWriteDictionaries: true });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load the projects you can assign.");
+    expect(await screen.findByText("Marketing site")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Assign project" })).not.toBeInTheDocument();
+
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    await user.click(await screen.findByRole("button", { name: "Assign project" }));
+    expect(await screen.findByRole("option", { name: /Help center/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["No projects yet", "This workspace has no projects yet.", []],
+    [
+      "No other projects",
+      "Every project in this workspace already uses this dictionary.",
+      [{ id: "project-1", name: "Marketing site", targetLocales: [] }],
+    ],
+  ])("says %s when there is nothing to assign", async (title, help, workspaceProjects) => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.listProjects.mockResolvedValue({ projects: workspaceProjects });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Assign project" }));
+
+    expect(await screen.findByText(title)).toBeInTheDocument();
+    expect(screen.getByText(help)).toBeInTheDocument();
+  });
+
+  it("offers no project when the list fails to reload after one was assigned", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    renderDetailPage({ canWriteDictionaries: true });
+    await screen.findByText("Marketing site");
+    apiMocks.getProjects.mockRejectedValue(new Error("Internal server error"));
+
+    await user.click(screen.getByRole("button", { name: "Assign project" }));
+    await user.click(await screen.findByRole("option", { name: /Help center/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load assigned projects.");
+    expect(screen.getByText("Marketing site")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Assign project" })).not.toBeInTheDocument();
+    expect(apiMocks.attachProject).toHaveBeenCalledTimes(1);
+  });
+
   it("deletes the dictionary after confirmation and returns to the list", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
