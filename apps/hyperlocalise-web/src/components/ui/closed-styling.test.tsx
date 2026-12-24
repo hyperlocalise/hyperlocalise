@@ -82,6 +82,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "./empty";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
 import { Input } from "./input";
 import {
   InputGroup,
@@ -289,6 +290,25 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a hover card", () => {
+    render(
+      <HoverCard open>
+        {/* @ts-expect-error A hover card trigger takes no className */}
+        <HoverCardTrigger data-testid="trigger" href="/team" className="p-9">
+          Team
+        </HoverCardTrigger>
+        {/* @ts-expect-error A hover card content takes no className */}
+        <HoverCardContent data-testid="content" className="p-9" style={{ color: "red" }}>
+          Owns the glossary
+        </HoverCardContent>
+      </HoverCard>,
+    );
+
+    expect(screen.getByTestId("trigger")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("content")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("content").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of an accordion", () => {
