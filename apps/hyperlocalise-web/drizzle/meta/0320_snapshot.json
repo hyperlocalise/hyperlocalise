@@ -1,5 +1,5 @@
 {
-  "id": "ac254a73-83be-4329-8294-dc8d1885563b",
+  "id": "82b8855e-b032-4d09-8e00-43afcc6524ee",
   "prevId": "e637e28d-a685-4ad6-b004-3446864a1727",
   "version": "7",
   "dialect": "postgresql",
@@ -4459,12 +4459,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "due_at": {
-          "name": "due_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "qa_scan_last_run_at": {
           "name": "qa_scan_last_run_at",
@@ -33115,6 +33109,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "approval_request_id": {
+          "name": "approval_request_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "type": {
           "name": "type",
           "type": "text",
@@ -33305,6 +33305,21 @@
           "method": "btree",
           "with": {}
         },
+        "idx_issue_notifications_approval_request": {
+          "name": "idx_issue_notifications_approval_request",
+          "columns": [
+            {
+              "expression": "approval_request_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "idx_issue_notifications_email_digest": {
           "name": "idx_issue_notifications_email_digest",
           "columns": [
@@ -33450,6 +33465,19 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
+        },
+        "issue_notifications_approval_request_id_visual_workflow_approval_requests_id_fk": {
+          "name": "issue_notifications_approval_request_id_visual_workflow_approval_requests_id_fk",
+          "tableFrom": "issue_notifications",
+          "tableTo": "visual_workflow_approval_requests",
+          "columnsFrom": [
+            "approval_request_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -33458,11 +33486,11 @@
       "checkConstraints": {
         "issue_notifications_single_subject": {
           "name": "issue_notifications_single_subject",
-          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\") = 1"
+          "value": "num_nonnulls(\"issue_notifications\".\"issue_id\", \"issue_notifications\".\"qa_run_id\", \"issue_notifications\".\"job_id\", \"issue_notifications\".\"translation_comment_id\", \"issue_notifications\".\"glossary_id\", \"issue_notifications\".\"approval_request_id\") = 1"
         },
-        "issue_notifications_project_or_glossary": {
-          "name": "issue_notifications_project_or_glossary",
-          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null"
+        "issue_notifications_project_or_organization_subject": {
+          "name": "issue_notifications_project_or_organization_subject",
+          "value": "\"issue_notifications\".\"project_id\" is not null or \"issue_notifications\".\"glossary_id\" is not null or \"issue_notifications\".\"approval_request_id\" is not null"
         }
       },
       "isRLSEnabled": false

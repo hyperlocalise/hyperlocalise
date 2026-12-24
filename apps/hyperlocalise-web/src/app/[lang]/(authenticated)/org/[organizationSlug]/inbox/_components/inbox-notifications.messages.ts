@@ -526,4 +526,25 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Label in the inbox task notification panel for the person who changed the due date",
   },
+  approvalRequestedType: {
+    defaultMessage: "Approval request",
+    id: "xpUyFZd4ET",
+    description: "Inbox badge label for a workflow that waits for the reader to approve it",
+  },
+  approvalDueSoonType: {
+    defaultMessage: "Approval expires soon",
+    id: "c65P0bDzY0",
+    description: "Inbox badge label for an approval request that expires soon",
+  },
+  approvalWaiting: {
+    defaultMessage: "Waits for your approval until {dueAt}",
+    id: "5DKyTQBPmA",
+    description:
+      "Inbox list preview of an approval request. {dueAt} is the date and time the request expires",
+  },
+  approvalPanelLabel: {
+    defaultMessage: "Approval request",
+    id: "4IVlWiHbF7",
+    description: "Accessible name of the inbox panel that shows an approval request",
+  },
 });

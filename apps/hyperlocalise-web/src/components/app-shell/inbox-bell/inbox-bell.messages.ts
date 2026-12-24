@@ -405,4 +405,39 @@ export const inboxBellMessages = defineMessages({
     description:
       "Inbox update: the due date of the reader's task changed. Both are a date and time, the new one first",
   },
+  approvalWaiting: {
+    defaultMessage: "Waits for your approval, {duration} left",
+    id: "b3Yo4WDQLn",
+    description:
+      "Inbox update: an automated workflow has paused until the reader approves or rejects it. {duration} is the time until the request expires, such as 5 hours",
+  },
+  approved: {
+    defaultMessage: "Approved",
+    id: "ZrdUYGK7me",
+    description:
+      "Inbox update: an approval request the reader was sent has been approved, by them or someone in their team",
+  },
+  rejected: {
+    defaultMessage: "Rejected",
+    id: "T9wLq2sLaQ",
+    description:
+      "Inbox update: an approval request the reader was sent has been rejected, by them or someone in their team",
+  },
+  changesRequested: {
+    defaultMessage: "Changes requested",
+    id: "IybSIxa1oD",
+    description:
+      "Inbox update: an approval request the reader was sent was answered by asking for changes",
+  },
+  approvalExpired: {
+    defaultMessage: "The approval request expired",
+    id: "9kB8NJXpju",
+    description: "Inbox update: nobody answered an approval request before its deadline",
+  },
+  approvalCancelled: {
+    defaultMessage: "The approval request was cancelled",
+    id: "g4sSi1pNRe",
+    description:
+      "Inbox update: a workflow was stopped, so it no longer needs the approval it asked for",
+  },
 });

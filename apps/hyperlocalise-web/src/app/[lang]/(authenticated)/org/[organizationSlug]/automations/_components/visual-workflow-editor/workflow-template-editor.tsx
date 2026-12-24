@@ -47,6 +47,7 @@ import {
   type UpstreamField,
 } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
 import { Box } from "@/components/ui/layout/box";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -376,6 +377,7 @@ export function WorkflowTemplateEditor({
 
   const [menu, setMenu] = useState<FieldMenu | null>(null);
   const [active, setActive] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef(menu);
   menuRef.current = menu;
   const activeRef = useRef(active);
@@ -396,6 +398,8 @@ export function WorkflowTemplateEditor({
     },
     update: (props) => {
       setActive(0);
+      const viewport = listRef.current?.closest("[data-slot=scroll-area-viewport]");
+      if (viewport) viewport.scrollTop = 0;
       setMenu((current) =>
         current ? { ...current, items: props.items, command: props.command } : current,
       );
@@ -407,7 +411,13 @@ export function WorkflowTemplateEditor({
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         if (count > 0) {
           const step = event.key === "ArrowDown" ? 1 : count - 1;
-          setActive((index) => (index + step) % count);
+          const next = (activeRef.current + step) % count;
+          activeRef.current = next;
+          setActive(next);
+          // Focus stays in the editor, so the browser does not follow the highlight for us.
+          listRef.current
+            ?.querySelectorAll('[role="option"]')
+            [next]?.scrollIntoView?.({ block: "nearest" });
         }
         return true;
       }
@@ -551,54 +561,58 @@ export function WorkflowTemplateEditor({
       />
       {menu && fields.length > 0
         ? createPortal(
-            <div
-              role="listbox"
-              id={`${id}-fields`}
-              data-slot="field-menu"
-              className="max-h-72 w-80 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-floating"
-            >
-              {groups.length === 0 ? (
-                <Box tagName="p" paddingX="1u" paddingY="0.5u" textSize="small" textTone="subtle">
-                  {emptyLabel}
-                </Box>
-              ) : (
-                groups.map((group) => (
-                  <Box key={group.nodeId} role="group" aria-label={group.title}>
-                    <Box
-                      tagName="p"
-                      paddingX="1u"
-                      paddingY="0.5u"
-                      textSize="xsmall"
-                      textWeight="medium"
-                      textTone="subtle"
-                    >
-                      {group.title}
-                    </Box>
-                    {group.items.map(({ field, index }) => (
-                      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- Focus stays in the editor, which handles the keys.
-                      <div
-                        key={`${field.nodeId}.${field.path}`}
-                        role="option"
-                        aria-selected={index === active}
-                        className={cn(
-                          "flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm",
-                          index === active && "bg-accent text-accent-foreground",
-                        )}
-                        onMouseEnter={() => {
-                          setActive(index);
-                          onPoint?.(field.nodeId);
-                        }}
-                        onMouseLeave={() => onPoint?.(null)}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => menu.command(field)}
-                      >
-                        {renderField(field)}
-                      </div>
-                    ))}
+            <ScrollArea overscroll="contain" tabStop={false} frame="popover" maxHeight="medium">
+              <Box
+                ref={listRef}
+                padding="0.5u"
+                role="listbox"
+                id={`${id}-fields`}
+                aria-labelledby={labelId}
+              >
+                {groups.length === 0 ? (
+                  <Box tagName="p" paddingX="1u" paddingY="0.5u" textSize="small" textTone="subtle">
+                    {emptyLabel}
                   </Box>
-                ))
-              )}
-            </div>,
+                ) : (
+                  groups.map((group) => (
+                    <Box key={group.nodeId} role="group" aria-label={group.title}>
+                      <Box
+                        tagName="p"
+                        paddingX="1u"
+                        paddingY="0.5u"
+                        textSize="xsmall"
+                        textWeight="medium"
+                        textTone="subtle"
+                      >
+                        {group.title}
+                      </Box>
+                      {group.items.map(({ field, index }) => (
+                        <button
+                          type="button"
+                          key={`${field.nodeId}.${field.path}`}
+                          role="option"
+                          aria-selected={index === active}
+                          className={cn(
+                            "flex w-full cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-start text-sm",
+                            index === active && "bg-accent text-accent-foreground",
+                          )}
+                          // Not onMouseEnter: it also fires when the arrow keys scroll a row under a still pointer.
+                          onMouseMove={() => {
+                            setActive(index);
+                            onPoint?.(field.nodeId);
+                          }}
+                          onMouseLeave={() => onPoint?.(null)}
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => menu.command(field)}
+                        >
+                          {renderField(field)}
+                        </button>
+                      ))}
+                    </Box>
+                  ))
+                )}
+              </Box>
+            </ScrollArea>,
             menu.element,
           )
         : null}

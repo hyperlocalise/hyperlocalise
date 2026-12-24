@@ -34,6 +34,7 @@ import {
 import type { InboxListFilters } from "./inbox-list-filters";
 import { InboxNotificationUnavailablePanel } from "./inbox-notification-unavailable-panel";
 import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
+import { InboxApprovalPanel } from "./inbox-approval-panel";
 import { InboxGlossaryProposalPanel } from "./glossary-proposal-notification";
 import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
 import {
@@ -217,6 +218,11 @@ export function InboxPageView({
                   />
                 ) : selectedNotification.glossaryId ? (
                   <InboxGlossaryProposalPanel
+                    notification={selectedNotification}
+                    organizationSlug={organizationSlug}
+                  />
+                ) : selectedNotification.payload.interactionId ? (
+                  <InboxApprovalPanel
                     notification={selectedNotification}
                     organizationSlug={organizationSlug}
                   />

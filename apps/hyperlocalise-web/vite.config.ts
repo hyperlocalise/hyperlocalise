@@ -207,8 +207,7 @@ export default defineConfig({
       "hyperlocalise/spacing-steps": "error",
       "hyperlocalise/group-spacing": "error",
       "hyperlocalise/no-nested-cards": "error",
-      // A warning until the lists that already do this use ScrollArea.
-      "hyperlocalise/no-hand-made-scroll-list": "warn",
+      "hyperlocalise/no-hand-made-scroll-list": "error",
     },
     overrides: [
       {
