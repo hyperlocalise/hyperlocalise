@@ -26,6 +26,11 @@ export const memoryRowActionsMessages = defineMessages({
     id: "/owII4/l/0",
     description: "Menu item that opens a translation memory",
   },
+  openInProvider: {
+    defaultMessage: "Open in provider",
+    id: "tKvr632+tI",
+    description: "Menu item that opens a translation memory in the external system it comes from",
+  },
   rename: {
     defaultMessage: "Rename",
     id: "PDZ1QzSEaE",

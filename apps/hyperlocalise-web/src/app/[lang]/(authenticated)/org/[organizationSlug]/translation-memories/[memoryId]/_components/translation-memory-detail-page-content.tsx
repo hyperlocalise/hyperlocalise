@@ -51,6 +51,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Text, TypographyP } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { parseLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import {
@@ -70,6 +71,13 @@ import { TmImportExportPanel } from "./tm-import-export-panel";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmEntryReviewSummaryQueryKey } from "./tm-entry-review";
 import { TmProjectsDialog, tmProjectsQueryKey } from "./tm-projects-dialog";
+import {
+  providerSyncStatus,
+  TmProviderBanner,
+  TmProviderEntries,
+  useMemoryProviderName,
+} from "./tm-provider-banner";
+import { tmProviderBannerMessages as providerMessages } from "./tm-provider-banner.messages";
 import { translationMemoryDetailPageContentMessages as messages } from "./translation-memory-detail-page-content.messages";
 import { newTmEntryLocales } from "../store/translation-memory-detail-store";
 import {
@@ -77,19 +85,26 @@ import {
   useTranslationMemoryDetailStore,
 } from "../store/translation-memory-detail-store-context";
 
+function memoryErrorStatus(error: Error | null) {
+  return error?.cause instanceof GoSvcClientError ? error.cause.status : null;
+}
+
 export function TranslationMemoryDetailPageContent({
   organizationSlug,
   memoryId,
+  canManageIntegrations = false,
 }: {
   organizationSlug: string;
   memoryId: string;
-  canManageMemories?: boolean;
+  /** Whether the person may change the workspace's integrations. */
+  canManageIntegrations?: boolean;
 }) {
   return (
     <TranslationMemoryDetailStoreProvider key={`${organizationSlug}/${memoryId}`}>
       <TranslationMemoryDetailPageContentView
         organizationSlug={organizationSlug}
         memoryId={memoryId}
+        canManageIntegrations={canManageIntegrations}
       />
     </TranslationMemoryDetailStoreProvider>
   );
@@ -99,9 +114,11 @@ const TranslationMemoryDetailPageContentView = observer(
   function TranslationMemoryDetailPageContentView({
     organizationSlug,
     memoryId,
+    canManageIntegrations,
   }: {
     organizationSlug: string;
     memoryId: string;
+    canManageIntegrations: boolean;
   }) {
     const intl = useIntl();
     const queryClient = useQueryClient();
@@ -195,12 +212,51 @@ const TranslationMemoryDetailPageContentView = observer(
       { ready: Boolean(memory) },
     );
 
+    const providerName = useMemoryProviderName(memoryId, memory);
+    const isMissing = memoryErrorStatus(memoryQuery.error) === 404;
+    const providerBanner =
+      (isLiveProviderMemory && !isMissing) || memory?.source === "external_tms" ? (
+        <TmProviderBanner
+          organizationSlug={organizationSlug}
+          memoryId={memoryId}
+          provider={providerName}
+          externalUrl={memory?.externalUrl ?? null}
+          status={providerSyncStatus({ isLive: isLiveProviderMemory, memory, query: memoryQuery })}
+          canReconnect={canManageIntegrations}
+          refreshing={memoryQuery.isFetching}
+        />
+      ) : null;
+
     if (memoryQuery.isLoading) {
       return (
         <Box paddingY="4u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.loading} />
           </TypographyP>
+        </Box>
+      );
+    }
+    if (!memory && providerBanner) {
+      return (
+        <Box
+          tagName="main"
+          centered
+          width="full"
+          maxWidth="wide"
+          display="flex"
+          flexDirection="column"
+          spacing="3u"
+          data-testid="page-translation-memory"
+        >
+          <PageHeader
+            titleVisibility="visible"
+            back={{
+              label: <FormattedMessage {...messages.backToList} />,
+              link: <OrgNavLink href={`/org/${organizationSlug}/translation-memories`} />,
+            }}
+            title={<FormattedMessage {...providerMessages.fallbackTitle} />}
+          />
+          {providerBanner}
         </Box>
       );
     }
@@ -433,40 +489,45 @@ const TranslationMemoryDetailPageContentView = observer(
           />
         </Box>
 
-        <TmEntryExplorer
-          organizationSlug={organizationSlug}
-          memoryId={memoryId}
-          localeCoverage={memory.localeCoverage}
-          entryCount={memory.segmentCount}
-          canEdit={canEdit}
-          canReview={canReview}
-          canBulkDelete={canEdit}
-          canExport={canExport}
-          isDeleting={deleteEntry.isPending}
-          onDeleteEntry={(entryId) => deleteEntry.mutate(entryId)}
-          emptyActions={
-            canEdit ? (
-              <>
-                <Button type="button" size="sm" onClick={openAddEntry}>
-                  <FormattedMessage {...messages.addEntry} />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => importActionRef.current?.()}
-                >
-                  <UploadSimpleIcon className="size-4" />
-                  <FormattedMessage {...messages.importTmxAction} />
-                </Button>
-                <Button size="sm" variant="outline" render={<OrgNavLink href={alignHref} />}>
-                  <ColumnsIcon className="size-4" />
-                  <FormattedMessage {...messages.alignAction} />
-                </Button>
-              </>
-            ) : null
-          }
-        />
+        {providerBanner}
+        {isLiveProviderMemory ? (
+          <TmProviderEntries provider={providerName} />
+        ) : (
+          <TmEntryExplorer
+            organizationSlug={organizationSlug}
+            memoryId={memoryId}
+            localeCoverage={memory.localeCoverage}
+            entryCount={memory.segmentCount}
+            canEdit={canEdit}
+            canReview={canReview}
+            canBulkDelete={canEdit}
+            canExport={canExport}
+            isDeleting={deleteEntry.isPending}
+            onDeleteEntry={(entryId) => deleteEntry.mutate(entryId)}
+            emptyActions={
+              canEdit ? (
+                <>
+                  <Button type="button" size="sm" onClick={openAddEntry}>
+                    <FormattedMessage {...messages.addEntry} />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => importActionRef.current?.()}
+                  >
+                    <UploadSimpleIcon className="size-4" />
+                    <FormattedMessage {...messages.importTmxAction} />
+                  </Button>
+                  <Button size="sm" variant="outline" render={<OrgNavLink href={alignHref} />}>
+                    <ColumnsIcon className="size-4" />
+                    <FormattedMessage {...messages.alignAction} />
+                  </Button>
+                </>
+              ) : null
+            }
+          />
+        )}
 
         {pageStore.dialog === "find-replace" ? (
           <TmFindReplaceDialog

@@ -33,16 +33,14 @@ function MemoryNameCell({
   memory: MemoryListRow;
   organizationSlug: string;
 }) {
-  const name = !isLiveProviderMemoryId(memory.id) ? (
-    <OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memory.id}`} prefetch>
+  const name = (
+    <OrgNavLink
+      href={`/org/${organizationSlug}/translation-memories/${memory.id}`}
+      // A live memory's page reads its TMS, so it loads only when someone opens it.
+      prefetch={isLiveProviderMemoryId(memory.id) ? false : true}
+    >
       {memory.name}
     </OrgNavLink>
-  ) : memory.externalUrl ? (
-    <a href={memory.externalUrl} target="_blank" rel="noreferrer">
-      {memory.name}
-    </a>
-  ) : (
-    memory.name
   );
 
   return (

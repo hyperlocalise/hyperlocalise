@@ -52,8 +52,6 @@ export function MemoryRowActions({
 }: { organizationSlug: string; memory: MemoryListRow } & MemoryRowActionHandlers) {
   const intl = useIntl();
   const isLive = isLiveProviderMemoryId(memory.id);
-  // A memory read live from a TMS opens there, like its name in the table.
-  if (isLive && !memory.externalUrl) return null;
 
   return (
     <DropdownMenu>
@@ -70,23 +68,24 @@ export function MemoryRowActions({
         <DotsThreeIcon weight="bold" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        {isLive ? (
+        <DropdownMenuItem
+          render={
+            <OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memory.id}`} />
+          }
+        >
+          <FolderOpenIcon />
+          <FormattedMessage {...messages.open} />
+        </DropdownMenuItem>
+        {isLive && memory.externalUrl ? (
           <DropdownMenuItem
-            render={<a href={memory.externalUrl ?? undefined} target="_blank" rel="noreferrer" />}
+            render={<a href={memory.externalUrl} target="_blank" rel="noreferrer" />}
           >
             <ArrowSquareOutIcon />
-            <FormattedMessage {...messages.open} />
+            <FormattedMessage {...messages.openInProvider} />
           </DropdownMenuItem>
-        ) : (
+        ) : null}
+        {isLive ? null : (
           <>
-            <DropdownMenuItem
-              render={
-                <OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memory.id}`} />
-              }
-            >
-              <FolderOpenIcon />
-              <FormattedMessage {...messages.open} />
-            </DropdownMenuItem>
             {memory.capabilities?.edit.allowed ? (
               <DropdownMenuItem onClick={() => onRename(memory)}>
                 <PencilSimpleIcon />
