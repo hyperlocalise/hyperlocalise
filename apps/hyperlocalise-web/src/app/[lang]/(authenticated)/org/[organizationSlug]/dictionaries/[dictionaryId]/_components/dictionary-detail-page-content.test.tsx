@@ -257,6 +257,118 @@ describe("DictionaryDetailPageContent", () => {
     );
   });
 
+  it("says the words failed to load, not that the locale is empty, and loads them again", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockRejectedValueOnce(new Error("Internal server error"));
+    apiMocks.getWords.mockResolvedValue({
+      words: [{ id: "word-1", locale: "en-US", word: "AuthKit", createdAt: "2026-01-01" }],
+      total: 1,
+    });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load words for en-US.");
+    expect(screen.queryByText(/No words/)).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Word or phrase" }), "Draft");
+
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("AuthKit")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Word or phrase" })).toHaveValue("Draft");
+    expect(apiMocks.getDictionary).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the loaded words when a later page fails, and retries only that page", async () => {
+    const user = userEvent.setup();
+    let failing = true;
+    apiMocks.getWords.mockImplementation(async (args: { query: { offset: string } }) => {
+      if (args.query.offset === "0") {
+        return {
+          words: [{ id: "word-1", locale: "en-US", word: "AuthKit", createdAt: "2026-01-01" }],
+          total: 2,
+        };
+      }
+      if (failing) throw new Error("Internal server error");
+      return {
+        words: [{ id: "word-2", locale: "en-US", word: "Hyperlocalise", createdAt: "2026-01-01" }],
+        total: 2,
+      };
+    });
+    renderDetailPage();
+
+    await user.click(await screen.findByRole("button", { name: "Show 1 more" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load more words for en-US.");
+    expect(screen.getByText("AuthKit")).toBeInTheDocument();
+
+    failing = false;
+    apiMocks.getWords.mockClear();
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Hyperlocalise")).toBeInTheDocument();
+    expect(screen.getByText("AuthKit")).toBeInTheDocument();
+    expect(apiMocks.getWords.mock.calls.map(([args]) => args.query.offset)).toEqual(["1"]);
+  });
+
+  it("keeps the locale, sort order and search when it retries a failed search", async () => {
+    const user = userEvent.setup();
+    let failing = true;
+    apiMocks.getDictionary.mockResolvedValue({
+      dictionary: {
+        id: "11111111-1111-4111-8111-111111111111",
+        name: "Brand names",
+        description: "",
+        status: "active",
+        wordsVersion: 1,
+        wordCount: 80,
+        localeCounts: [
+          { locale: "en-US", count: 40 },
+          { locale: "fr-FR", count: 40 },
+        ],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    apiMocks.getWords.mockImplementation(async (args: { query: { q: string; locale: string } }) => {
+      if (args.query.q && failing) throw new Error("Internal server error");
+      return {
+        words: [
+          {
+            id: `word-${args.query.locale}`,
+            locale: args.query.locale,
+            word: `Paiement${args.query.q}`,
+            createdAt: "2026-01-01",
+          },
+        ],
+        total: 1,
+      };
+    });
+    renderDetailPage();
+
+    await user.click(await screen.findByRole("button", { name: "fr-FR 40" }));
+    await user.click(await screen.findByRole("button", { name: /Sort/ }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Newest" }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    await user.type(await screen.findByRole("searchbox", { name: "Search words" }), "pai");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load words for fr-FR.");
+    expect(screen.queryByText(/No matches|matches/)).not.toBeInTheDocument();
+
+    failing = false;
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Paiementpai")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search words" })).toHaveValue("pai");
+    expect(apiMocks.getWords).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({ locale: "fr-FR", q: "pai", sort: "newest" }),
+      }),
+    );
+  });
+
   it("imports a locale,word CSV into each locale it names and reports skipped lines", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
