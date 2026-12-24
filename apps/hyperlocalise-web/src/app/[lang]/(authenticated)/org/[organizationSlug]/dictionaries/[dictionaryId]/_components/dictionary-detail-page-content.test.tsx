@@ -257,6 +257,118 @@ describe("DictionaryDetailPageContent", () => {
     );
   });
 
+  it("says the words failed to load, not that the locale is empty, and loads them again", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockRejectedValueOnce(new Error("Internal server error"));
+    apiMocks.getWords.mockResolvedValue({
+      words: [{ id: "word-1", locale: "en-US", word: "AuthKit", createdAt: "2026-01-01" }],
+      total: 1,
+    });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load words for en-US.");
+    expect(screen.queryByText(/No words/)).not.toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Word or phrase" }), "Draft");
+
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("AuthKit")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Word or phrase" })).toHaveValue("Draft");
+    expect(apiMocks.getDictionary).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the loaded words when a later page fails, and retries only that page", async () => {
+    const user = userEvent.setup();
+    let failing = true;
+    apiMocks.getWords.mockImplementation(async (args: { query: { offset: string } }) => {
+      if (args.query.offset === "0") {
+        return {
+          words: [{ id: "word-1", locale: "en-US", word: "AuthKit", createdAt: "2026-01-01" }],
+          total: 2,
+        };
+      }
+      if (failing) throw new Error("Internal server error");
+      return {
+        words: [{ id: "word-2", locale: "en-US", word: "Hyperlocalise", createdAt: "2026-01-01" }],
+        total: 2,
+      };
+    });
+    renderDetailPage();
+
+    await user.click(await screen.findByRole("button", { name: "Show 1 more" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load more words for en-US.");
+    expect(screen.getByText("AuthKit")).toBeInTheDocument();
+
+    failing = false;
+    apiMocks.getWords.mockClear();
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Hyperlocalise")).toBeInTheDocument();
+    expect(screen.getByText("AuthKit")).toBeInTheDocument();
+    expect(apiMocks.getWords.mock.calls.map(([args]) => args.query.offset)).toEqual(["1"]);
+  });
+
+  it("keeps the locale, sort order and search when it retries a failed search", async () => {
+    const user = userEvent.setup();
+    let failing = true;
+    apiMocks.getDictionary.mockResolvedValue({
+      dictionary: {
+        id: "11111111-1111-4111-8111-111111111111",
+        name: "Brand names",
+        description: "",
+        status: "active",
+        wordsVersion: 1,
+        wordCount: 80,
+        localeCounts: [
+          { locale: "en-US", count: 40 },
+          { locale: "fr-FR", count: 40 },
+        ],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    });
+    apiMocks.getWords.mockImplementation(async (args: { query: { q: string; locale: string } }) => {
+      if (args.query.q && failing) throw new Error("Internal server error");
+      return {
+        words: [
+          {
+            id: `word-${args.query.locale}`,
+            locale: args.query.locale,
+            word: `Paiement${args.query.q}`,
+            createdAt: "2026-01-01",
+          },
+        ],
+        total: 1,
+      };
+    });
+    renderDetailPage();
+
+    await user.click(await screen.findByRole("button", { name: "fr-FR 40" }));
+    await user.click(await screen.findByRole("button", { name: /Sort/ }));
+    await user.click(await screen.findByRole("menuitemradio", { name: "Newest" }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    await user.type(await screen.findByRole("searchbox", { name: "Search words" }), "pai");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load words for fr-FR.");
+    expect(screen.queryByText(/No matches|matches/)).not.toBeInTheDocument();
+
+    failing = false;
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Paiementpai")).toBeInTheDocument();
+    expect(screen.getByRole("searchbox", { name: "Search words" })).toHaveValue("pai");
+    expect(apiMocks.getWords).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        query: expect.objectContaining({ locale: "fr-FR", q: "pai", sort: "newest" }),
+      }),
+    );
+  });
+
   it("imports a locale,word CSV into each locale it names and reports skipped lines", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
@@ -413,6 +525,61 @@ describe("DictionaryDetailPageContent", () => {
           json: { locale: "en-US", content: "AuthKit", origin: "paste" },
         }),
       );
+    });
+  });
+
+  it("recovers when checking pasted words fails, and adds only checked words", async () => {
+    const user = userEvent.setup();
+    let failing = true;
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.importWords.mockImplementation(async (args: { json: { content: string } }) => {
+      if (failing) throw new Error("Internal server error");
+      const imported = args.json.content.split("\n").length;
+      return { import: { imported, skipped: 0, duplicates: 0, invalid: 0, skippedLines: [] } };
+    });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Add many" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add many words" });
+    const field = within(dialog).getByRole("textbox", { name: "Words" });
+    await user.type(field, "AuthKit");
+
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't check these words.");
+    expect(within(dialog).queryByText("Checking…")).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Add words" })).toBeDisabled();
+
+    // Editing checks the new text by itself. Trying again sends that text, not the first one.
+    apiMocks.importWords.mockClear();
+    await user.type(field, "{Enter}Webhook");
+    await waitFor(() => {
+      expect(apiMocks.importWords).toHaveBeenCalledWith(
+        expect.objectContaining({
+          json: expect.objectContaining({ content: "AuthKit\nWebhook", dryRun: true }),
+        }),
+      );
+    });
+    const retry = await within(dialog).findByRole("button", { name: "Try again" });
+    failing = false;
+    apiMocks.importWords.mockClear();
+    await user.click(retry);
+
+    const add = await within(dialog).findByRole("button", { name: "Add 2 words" });
+    expect(field).toHaveValue("AuthKit\nWebhook");
+    expect(apiMocks.importWords).toHaveBeenCalledTimes(1);
+    expect(apiMocks.importWords).toHaveBeenCalledWith(
+      expect.objectContaining({
+        json: expect.objectContaining({
+          locale: "en-US",
+          content: "AuthKit\nWebhook",
+          dryRun: true,
+        }),
+      }),
+    );
+
+    await user.click(add);
+    await waitFor(() => {
+      expect(apiMocks.toastSuccess).toHaveBeenCalledWith("Added 2 words to en-US");
     });
   });
 
@@ -629,6 +796,84 @@ describe("DictionaryDetailPageContent", () => {
     });
   });
 
+  it("shows that assigned projects failed to load, offers none, and loads them again", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({
+      words: [{ id: "word-1", locale: "en-US", word: "AuthKit", createdAt: "2026-01-01" }],
+      total: 1,
+    });
+    apiMocks.getProjects.mockRejectedValueOnce(new Error("Internal server error"));
+    renderDetailPage({ canWriteDictionaries: true });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load assigned projects.");
+    expect(screen.queryByText("Not used in any project yet.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Assign project" })).not.toBeInTheDocument();
+    expect(await screen.findByText("AuthKit")).toBeInTheDocument();
+    const wordRequests = apiMocks.getWords.mock.calls.length;
+
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Marketing site")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(apiMocks.getWords).toHaveBeenCalledTimes(wordRequests);
+    await user.click(screen.getByRole("button", { name: "Assign project" }));
+    expect(await screen.findByRole("option", { name: /Help center/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Marketing site/ })).not.toBeInTheDocument();
+  });
+
+  it("keeps the assigned projects when the workspace's projects fail to load", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.listProjects.mockRejectedValueOnce(new Error("Internal server error"));
+    renderDetailPage({ canWriteDictionaries: true });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Couldn't load the projects you can assign.");
+    expect(await screen.findByText("Marketing site")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Assign project" })).not.toBeInTheDocument();
+
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+
+    await user.click(await screen.findByRole("button", { name: "Assign project" }));
+    expect(await screen.findByRole("option", { name: /Help center/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["No projects yet", "This workspace has no projects yet.", []],
+    [
+      "No other projects",
+      "Every project in this workspace already uses this dictionary.",
+      [{ id: "project-1", name: "Marketing site", targetLocales: [] }],
+    ],
+  ])("says %s when there is nothing to assign", async (title, help, workspaceProjects) => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.listProjects.mockResolvedValue({ projects: workspaceProjects });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Assign project" }));
+
+    expect(await screen.findByText(title)).toBeInTheDocument();
+    expect(screen.getByText(help)).toBeInTheDocument();
+  });
+
+  it("offers no project when the list fails to reload after one was assigned", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    renderDetailPage({ canWriteDictionaries: true });
+    await screen.findByText("Marketing site");
+    apiMocks.getProjects.mockRejectedValue(new Error("Internal server error"));
+
+    await user.click(screen.getByRole("button", { name: "Assign project" }));
+    await user.click(await screen.findByRole("option", { name: /Help center/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load assigned projects.");
+    expect(screen.getByText("Marketing site")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Assign project" })).not.toBeInTheDocument();
+    expect(apiMocks.attachProject).toHaveBeenCalledTimes(1);
+  });
+
   it("deletes the dictionary after confirmation and returns to the list", async () => {
     const user = userEvent.setup();
     apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
@@ -640,7 +885,7 @@ describe("DictionaryDetailPageContent", () => {
 
     const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
     expect(dialog).toHaveTextContent(
-      "This permanently deletes Brand names and all of its accepted words. This action cannot be undone.",
+      "This permanently deletes Brand names and its 201 accepted words. Spellcheck may start flagging these words again in Marketing site. This can't be undone.",
     );
 
     await user.click(within(dialog).getByRole("button", { name: "Delete dictionary" }));
@@ -655,6 +900,54 @@ describe("DictionaryDetailPageContent", () => {
     });
     expect(apiMocks.routerPush).toHaveBeenCalledWith("/org/acme/dictionaries");
     expect(apiMocks.toastSuccess).toHaveBeenCalled();
+  });
+
+  it("archives the dictionary instead of deleting it", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.update.mockRejectedValueOnce(new Error("Insufficient permissions"));
+    apiMocks.update.mockResolvedValue({
+      dictionary: { id: "11111111-1111-4111-8111-111111111111", name: "Brand names" },
+    });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    const archive = within(dialog).getByRole("button", { name: "Archive instead" });
+
+    await user.click(archive);
+    await waitFor(() => {
+      expect(apiMocks.toastError).toHaveBeenCalledWith("Insufficient permissions");
+    });
+    expect(dialog).toBeInTheDocument();
+
+    await waitFor(() => expect(archive).toBeEnabled());
+    await user.click(archive);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("alertdialog", { name: "Delete this dictionary?" }),
+      ).not.toBeInTheDocument();
+    });
+    expect(apiMocks.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ json: { status: "archived" } }),
+    );
+    expect(apiMocks.remove).not.toHaveBeenCalled();
+    expect(apiMocks.routerPush).not.toHaveBeenCalled();
+  });
+
+  it("says so when the projects that use the dictionary are not known", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.getProjects.mockRejectedValue(new Error("Internal server error"));
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete dictionary" }));
+
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete this dictionary?" });
+    expect(dialog).toHaveTextContent("We couldn't check which projects use it.");
+    expect(dialog).not.toHaveTextContent("No project uses it");
   });
 
   it("keeps the page open and toasts when dictionary delete fails", async () => {

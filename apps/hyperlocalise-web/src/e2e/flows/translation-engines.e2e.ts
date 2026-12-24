@@ -31,7 +31,7 @@ import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import { sandboxCliKeepsEngineVariants } from "@/lib/translation/sandbox-cli-version";
 import { providerDialogMessages } from "@/packages/choosing-models/provider-dialog.messages";
 
-import { getE2ePage, useE2eBrowser } from "../fixtures/browser";
+import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
   aiRequestsWithText,
   chooseTranslationModel,
@@ -57,6 +57,12 @@ import {
   submitAiTranslation,
   takeAiSuggestion,
 } from "../helpers/editor-actions";
+import {
+  jsonAttachment,
+  sendEmail,
+  turnOnEmailAgent,
+  waitForReplies,
+} from "../helpers/email-agent-fixture";
 import {
   addProjectMemory,
   addSourceFile,
@@ -273,6 +279,49 @@ describe("translating with DeepL and Google Translate", () => {
       await disconnectProvider(page, "google_translate");
       await waitForConnected(page, "google_translate", false);
       expect(await readEngineKeys(project.organizationId)).toEqual([]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey translate.engine.email
+  it.each([
+    { model: DEEPL_MODEL, provider: "deepl", translated: deeplTranslation, french: "FR-FR" },
+    {
+      model: GOOGLE_MODEL,
+      provider: "google_translate",
+      translated: googleTranslation,
+      french: "fr",
+    },
+  ] as const)(
+    "translates a file sent by email with $provider, which finds out its language",
+    async ({ model, provider, translated, french }) => {
+      const page = getE2ePage();
+      await page.context().clearCookies();
+      const identity = await loginAsAdmin(page);
+      const address = await turnOnEmailAgent(page, identity);
+      await openAiEngine(page, identity.organizationSlug);
+      await connectProviderKey(page, model, inventEngineKey(provider));
+
+      const title = `Fly the ${uniqueWord()}`;
+      const subject = `Strings about the ${uniqueWord()}`;
+      await sendEmail({
+        from: identity.email,
+        to: address,
+        subject,
+        text: "Please translate to French",
+        attachments: [jsonAttachment("kites.json", { title })],
+      });
+      const answer = (await waitForReplies(identity.email, subject, 2)).at(-1)!;
+
+      expect(answer.attachments).toHaveLength(1);
+      const content = Buffer.from(answer.attachments[0]!.content!, "base64");
+      expect(JSON.parse(content.toString("utf8"))).toEqual({ title: translated(french, title) });
+      const requests = await engineRequestsWithText(title);
+      expect(requests.at(-1)).toMatchObject({
+        client: "hl",
+        source: expect.stringMatching(/^en$/i),
+      });
+      expect(await aiRequestsWithText(title)).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

@@ -41,6 +41,28 @@ export const dictionaryProjectsPanelMessages = defineMessages({
     id: "RDmD3SdCP9",
     description: "Shown when a dictionary is not assigned to any project",
   },
+  loadFailed: {
+    defaultMessage: "Couldn't load assigned projects.",
+    id: "5RQFoH2exR",
+    description:
+      "Shown instead of the projects a dictionary is assigned to when they failed to load",
+  },
+  assignableLoadFailed: {
+    defaultMessage: "Couldn't load the projects you can assign.",
+    id: "wcQy9m9wkp",
+    description:
+      "Shown instead of the Assign project button when the workspace's projects failed to load",
+  },
+  assignableLoading: {
+    defaultMessage: "Loading projects…",
+    id: "sSLj6mw+AL",
+    description: "Shown in the assign menu while the projects load",
+  },
+  noProjects: {
+    defaultMessage: "No projects yet",
+    id: "pOZnb11dIj",
+    description: "Assign menu title when the workspace has no projects",
+  },
   remove: {
     defaultMessage: "Remove from {name}",
     id: "4/M9+HLGL7",

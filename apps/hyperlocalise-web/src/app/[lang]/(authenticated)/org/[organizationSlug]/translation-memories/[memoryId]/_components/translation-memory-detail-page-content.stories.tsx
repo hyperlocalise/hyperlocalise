@@ -185,6 +185,7 @@ function createDetailStoryParameters(input: {
   memoryLoading?: boolean;
   memoryMissing?: boolean;
   entriesLoading?: boolean;
+  search?: Record<string, string>;
 }) {
   return {
     msw: {
@@ -202,6 +203,7 @@ function createDetailStoryParameters(input: {
       appDirectory: true,
       navigation: {
         pathname: `/org/acme/translation-memories/${input.memory.id}`,
+        query: input.search,
       },
     },
   };
@@ -228,6 +230,24 @@ export const Default: Story = {
     await expect(await screen.findByRole("link", { name: "Marketing Site" })).toBeInTheDocument();
     await expect(
       await screen.findByRole("button", { name: "Assign to project" }),
+    ).toBeInTheDocument();
+  },
+};
+
+/** Every filter is in the Filter menu, and those that are on stay in a row above the entries. */
+export const FilteredEntries: Story = {
+  parameters: createDetailStoryParameters({
+    memory: memoryFixture,
+    search: { targetLocale: "fr-FR", origin: "manual" },
+  }),
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("button", { name: "Origin: Manual. Change" }),
+    ).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Filter 2" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Creator" }));
+    await expect(
+      await screen.findByRole("menuitemradio", { name: "Ada Lovelace" }),
     ).toBeInTheDocument();
   },
 };

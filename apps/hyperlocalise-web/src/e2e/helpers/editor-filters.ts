@@ -113,8 +113,8 @@ export async function filterByDates(
 ) {
   await queueFilterField(page, field, async () => {
     for (const [label, value] of [
-      [filterMessages.dateFrom, dates.from],
-      [filterMessages.dateTo, dates.to],
+      [viewToolbarMessages.dateFrom, dates.from],
+      [viewToolbarMessages.dateTo, dates.to],
     ] as const) {
       if (value) {
         const input = page.getByLabel(uiText(label), { exact: true });

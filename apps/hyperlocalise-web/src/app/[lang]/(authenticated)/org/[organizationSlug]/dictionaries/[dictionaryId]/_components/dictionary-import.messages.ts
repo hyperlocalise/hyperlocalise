@@ -61,6 +61,16 @@ export const dictionaryImportMessages = defineMessages({
     id: "F+G0Dp6ptg",
     description: "Add many preview is being checked",
   },
+  previewFailed: {
+    defaultMessage: "Couldn't check these words.",
+    id: "S+UJGzL8AS",
+    description: "Add many preview: checking the pasted words failed",
+  },
+  checkFirst: {
+    defaultMessage: "Check the list before adding words.",
+    id: "vgDrw2RJEu",
+    description: "Footnote in the Add many dialog after checking the pasted words failed",
+  },
   lineNumber: {
     defaultMessage: "Line {line}",
     id: "p6Vpv+z3/6",
