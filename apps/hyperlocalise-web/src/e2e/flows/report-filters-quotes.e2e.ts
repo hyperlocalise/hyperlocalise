@@ -16,6 +16,7 @@ import * as XLSX from "xlsx";
 
 import { costEstimateTabMessages } from "@/components/reports/cost-estimate-tab.messages";
 import { quoteDialogMessages } from "@/components/reports/quote-dialog.messages";
+import { formDialogMessages } from "@/components/ui/form-dialog.messages";
 import { reportsPageMessages } from "@/components/reports/reports-page.messages";
 import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
@@ -150,7 +151,7 @@ describe.skipIf(!REPORTS_ENABLED)("report filters and quotes", () => {
       const header = rows.find((row) => row[0] === "Language")!;
       const line = rows.find((row) => row[0] === FRENCH)!;
       expect(line[header.indexOf("Units")]).toBe(17);
-      await dialog.getByRole("button", { name: uiText(quoteDialogMessages.cancel) }).click();
+      await dialog.getByRole("button", { name: uiText(formDialogMessages.cancel) }).click();
       await dialog.waitFor({ state: "hidden" });
 
       // Back on the estimate later, it is read again behind the figures loaded before.

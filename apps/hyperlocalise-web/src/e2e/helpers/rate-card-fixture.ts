@@ -182,7 +182,7 @@ export async function setTaskPricing(
     [taskReportMessages.feeField, pricing.fee],
   ] as const) {
     if (value === undefined) continue;
-    await dialog.getByLabel(uiText(label), { exact: true }).fill(String(value));
+    await dialog.getByRole("textbox", { name: uiText(label), exact: true }).fill(String(value));
   }
   await dialog
     .getByRole("button", { name: uiText(taskReportMessages.savePricing), exact: true })
@@ -228,7 +228,9 @@ export async function setBudget(
     uiText(budgetsTabMessages.dialogTitle),
   );
   // The dialog fills in the project's budget once it has read it, and only then can be typed in.
-  await dialog.getByLabel(uiText(budgetsTabMessages.amount), { exact: true }).fill(String(amount));
+  await dialog
+    .getByRole("textbox", { name: uiText(budgetsTabMessages.amount), exact: true })
+    .fill(String(amount));
   if (cardName) {
     await chooseOption(
       page,

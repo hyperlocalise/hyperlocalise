@@ -63,6 +63,13 @@ function renderDialog(
   return onClose;
 }
 
+const language = () => screen.getByRole("button", { name: /^Language:/ });
+
+async function chooseLanguage(code: string) {
+  await userEvent.click(language());
+  await userEvent.click(await screen.findByRole("option", { name: new RegExp(code) }));
+}
+
 async function choose(label: string, option: string) {
   await userEvent.click(screen.getByRole("combobox", { name: label }));
   await userEvent.click(await screen.findByRole("option", { name: option }));
@@ -178,10 +185,8 @@ describe("Log time dialog", () => {
 
   it("sends the time even when the browser says it is offline, instead of queuing it", async () => {
     renderDialog();
-    await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Language" })).not.toBeDisabled(),
-    );
-    await choose("Language", "Japanese (Japan) ja-JP");
+    await waitFor(() => expect(language()).toBeEnabled());
+    await chooseLanguage("ja-JP");
     onlineManager.setOnline(false);
     try {
       await userEvent.click(screen.getByRole("button", { name: "Log time" }));
@@ -201,14 +206,14 @@ describe("Log time dialog", () => {
       }),
     };
     const onClose = renderDialog();
-    await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Language" })).not.toBeDisabled(),
-    );
-    await choose("Language", "Japanese (Japan) ja-JP");
+    await waitFor(() => expect(language()).toBeEnabled());
+    await chooseLanguage("ja-JP");
     await userEvent.click(screen.getByRole("button", { name: "Log time" }));
-    expect(await screen.findByRole("button", { name: "Saving…" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Log time" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      ),
     );
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     await userEvent.keyboard("{Escape}");
@@ -221,38 +226,32 @@ describe("Log time dialog", () => {
     // The task lookup finds only tasks with Reports strings.
     mocks.bodies.jobs = { jobs: [] };
     renderDialog(vi.fn(), { projectId: "project_web", languages: [] });
-    await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Language" })).not.toBeDisabled(),
-    );
-    await userEvent.click(screen.getByRole("combobox", { name: "Language" }));
-    expect(
-      await screen.findByRole("option", { name: "German (Germany) de-DE" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Japanese (Japan) ja-JP" })).toBeInTheDocument();
+    await waitFor(() => expect(language()).toBeEnabled());
+    await userEvent.click(language());
+    expect(await screen.findByRole("option", { name: /de-DE/ })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /ja-JP/ })).toBeInTheDocument();
   });
 
   it("asks for a language and a time within a day before saving", async () => {
     renderDialog();
     await userEvent.click(screen.getByRole("button", { name: "Log time" }));
     expect(await screen.findByText("Choose a language.")).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Language" })).not.toBeDisabled(),
-    );
-    await choose("Language", "Japanese (Japan) ja-JP");
-    await userEvent.clear(screen.getByLabelText("Hours"));
-    await userEvent.type(screen.getByLabelText("Hours"), "25");
+    await waitFor(() => expect(language()).toBeEnabled());
+    await chooseLanguage("ja-JP");
+    await userEvent.clear(screen.getByRole("textbox", { name: "Time" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Time" }), "25h");
     await userEvent.click(screen.getByRole("button", { name: "Log time" }));
-    expect(await screen.findByText("Enter between 1 minute and 24 hours.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Enter a time up to 24 hours, such as 1h 30m or 45m."),
+    ).toBeInTheDocument();
     expect(mocks.calls.filter((call) => call.endpoint === "time-entries")).toEqual([]);
   });
 
   it("opens on the task's own step, so time on a proofread task lands on Review", async () => {
     const onClose = renderDialog(vi.fn(), { projectId: null, step: "review" });
-    await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Language" })).not.toBeDisabled(),
-    );
+    await waitFor(() => expect(language()).toBeEnabled());
     expect(screen.getByRole("combobox", { name: "Step" })).toHaveTextContent("Review");
-    await choose("Language", "Japanese (Japan) ja-JP");
+    await chooseLanguage("ja-JP");
     await userEvent.click(screen.getByRole("button", { name: "Log time" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(mocks.calls.find((call) => call.endpoint === "time-entries")?.args.json).toMatchObject({
@@ -262,14 +261,14 @@ describe("Log time dialog", () => {
 
   it("logs the time in minutes on the chosen day and closes", async () => {
     const onClose = renderDialog();
-    await waitFor(() =>
-      expect(screen.getByRole("combobox", { name: "Language" })).not.toBeDisabled(),
-    );
-    await choose("Language", "Japanese (Japan) ja-JP");
+    await waitFor(() => expect(language()).toBeEnabled());
+    await chooseLanguage("ja-JP");
     await choose("Step", "Review");
-    await userEvent.clear(screen.getByLabelText("Minutes"));
-    await userEvent.type(screen.getByLabelText("Minutes"), "30");
-    await userEvent.type(screen.getByLabelText("Note"), "Checked UI length limits");
+    await userEvent.clear(screen.getByRole("textbox", { name: "Time" }));
+    await userEvent.type(screen.getByRole("textbox", { name: "Time" }), "1.5h");
+    // Says how it was read, as it is not how the app writes it.
+    expect(screen.getByText("1 h 30 m")).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox", { name: "Note" }), "Checked UI length limits");
     await userEvent.click(screen.getByRole("button", { name: "Log time" }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(mocks.calls.find((call) => call.endpoint === "time-entries")?.args.json).toEqual({

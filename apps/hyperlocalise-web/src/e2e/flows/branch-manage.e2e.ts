@@ -357,7 +357,9 @@ describe("protecting version branches", () => {
         "placeholderFormat",
         branchName,
       );
-      await format.getByLabel(uiText(formatMessages.formatLabel), { exact: true }).click();
+      await format
+        .getByRole("combobox", { name: uiText(formatMessages.formatLabel), exact: true })
+        .click();
       await page
         .getByRole("option", { name: uiText(formatMessages.formatIcu), exact: true })
         .click();

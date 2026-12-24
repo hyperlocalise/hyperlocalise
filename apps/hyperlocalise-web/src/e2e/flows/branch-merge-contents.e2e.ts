@@ -169,7 +169,10 @@ describe("what merging a version branch carries to its parent", () => {
 
       const settings = await openFileSetting(page, project, file, "placeholderFormat", BRANCH);
       await settings
-        .getByLabel(uiText(projectFileMessageFormatDialogMessages.formatLabel), { exact: true })
+        .getByRole("combobox", {
+          name: uiText(projectFileMessageFormatDialogMessages.formatLabel),
+          exact: true,
+        })
         .click();
       await page
         .getByRole("option", {
