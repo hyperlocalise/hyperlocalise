@@ -34,7 +34,6 @@ import { readApiError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 import {
   isSourceFileIngestInProgress,
   sourceFileIngestPollIntervalMs,
@@ -496,12 +495,13 @@ export function ProjectFileDetailPanelView({
           </TypographyP>
           <Rows spacing="1.5u">
             {orderedJobsByLocale.map((group) => (
-              <div
+              <Box
                 key={group.locale}
-                className={cn(
-                  "rounded-md border border-border bg-background p-3",
-                  highlightLocale === group.locale && "border-primary bg-muted",
-                )}
+                border="standard"
+                borderRadius="standard"
+                padding="1.5u"
+                borderTone={highlightLocale === group.locale ? "primary" : "standard"}
+                background={highlightLocale === group.locale ? "primary" : "canvas"}
               >
                 <TypographyP className="mb-2" size="small" weight="medium" tone="content">
                   {group.locale}
@@ -523,7 +523,7 @@ export function ProjectFileDetailPanelView({
                     </ListItem>
                   ))}
                 </List>
-              </div>
+              </Box>
             ))}
           </Rows>
         </Rows>

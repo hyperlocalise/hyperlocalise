@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { GridTemplate } from "@/components/ui/layout/grid";
 import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -26,8 +27,8 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import type { BrandEngine, BrandSentiment } from "@/lib/domains/research-prototype";
+import { DomainGridHeader, DomainGridRow } from "./domain-grid-list";
 import { useDomainResearchCatalog } from "./domain-research-context";
-import { cn } from "@/lib/primitives/cn";
 
 import { DomainResearchEmpty } from "./domain-research-empty";
 import { formatBrandEngine } from "./domain-research-format";
@@ -35,8 +36,11 @@ import { DomainResearchTextareaDialog } from "./domain-research-textarea-dialog"
 import { domainBrandViewMessages as messages } from "./domain-brand-view.messages";
 
 const ENGINES: BrandEngine[] = ["chatgpt", "claude", "gemini", "perplexity"];
-const COMPETITOR_GRID =
-  "grid grid-cols-[minmax(10rem,1.2fr)_minmax(5rem,0.4fr)_minmax(6rem,0.5fr)] items-center gap-3 px-3 py-2.5";
+const COMPETITOR_COLUMNS: GridTemplate = [
+  { min: "10rem", max: "1.2fr" },
+  { min: "5rem", max: "0.4fr" },
+  { min: "6rem", max: "0.5fr" },
+];
 
 function sentimentMessage(sentiment: BrandSentiment) {
   switch (sentiment) {
@@ -102,12 +106,7 @@ export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) 
         />
       ) : (
         <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <div
-            className={cn(
-              COMPETITOR_GRID,
-              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
-            )}
-          >
+          <DomainGridHeader columns={COMPETITOR_COLUMNS}>
             <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnCompetitor} />
             </Text>
@@ -117,10 +116,10 @@ export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) 
             <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnSentiment} />
             </Text>
-          </div>
+          </DomainGridHeader>
           <Rows spacing="0" dividers>
             {catalog.competitors.map((row) => (
-              <div key={row.id} className={COMPETITOR_GRID}>
+              <DomainGridRow key={row.id} columns={COMPETITOR_COLUMNS}>
                 <Text tagName="span" weight="medium" size="inherit">
                   {row.name}
                 </Text>
@@ -138,7 +137,7 @@ export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) 
                 >
                   <FormattedMessage {...sentimentMessage(row.sentiment)} />
                 </Badge>
-              </div>
+              </DomainGridRow>
             ))}
           </Rows>
         </Box>

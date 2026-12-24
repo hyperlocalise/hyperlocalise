@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { GridTemplate } from "@/components/ui/layout/grid";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -19,16 +20,23 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/primitives/cn";
 
+import { DomainGridHeader, DomainGridRow } from "./domain-grid-list";
 import { DomainResearchEmpty } from "./domain-research-empty";
 import { domainOverviewViewMessages as messages } from "./domain-overview-view.messages";
 import type { DomainOverview } from "@/lib/domains/domain-overview";
 
-const KEYWORD_GRID =
-  "grid grid-cols-[minmax(12rem,1.4fr)_repeat(3,minmax(4.5rem,0.55fr))] items-center gap-3 px-3 py-2.5";
-const PAGE_GRID =
-  "grid grid-cols-[minmax(12rem,1.4fr)_repeat(2,minmax(4.5rem,0.55fr))] items-center gap-3 px-3 py-2.5";
+const KEYWORD_COLUMNS: GridTemplate = [
+  { min: "12rem", max: "1.4fr" },
+  { min: "4.5rem", max: "0.55fr" },
+  { min: "4.5rem", max: "0.55fr" },
+  { min: "4.5rem", max: "0.55fr" },
+];
+const PAGE_COLUMNS: GridTemplate = [
+  { min: "12rem", max: "1.4fr" },
+  { min: "4.5rem", max: "0.55fr" },
+  { min: "4.5rem", max: "0.55fr" },
+];
 
 export function DomainOverviewTables({ overview }: { overview: DomainOverview }) {
   const intl = useIntl();
@@ -67,12 +75,7 @@ export function DomainOverviewTables({ overview }: { overview: DomainOverview })
         />
       ) : tab === "keywords" ? (
         <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <div
-            className={cn(
-              KEYWORD_GRID,
-              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
-            )}
-          >
+          <DomainGridHeader columns={KEYWORD_COLUMNS}>
             <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnKeyword} />
             </Text>
@@ -85,10 +88,10 @@ export function DomainOverviewTables({ overview }: { overview: DomainOverview })
             <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnEstimatedTraffic} />
             </Text>
-          </div>
+          </DomainGridHeader>
           <Rows spacing="0" dividers>
             {overview.topKeywords.map((row) => (
-              <div key={row.keyword} className={KEYWORD_GRID}>
+              <DomainGridRow key={row.keyword} columns={KEYWORD_COLUMNS}>
                 <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                   {row.keyword}
                 </Text>
@@ -101,18 +104,13 @@ export function DomainOverviewTables({ overview }: { overview: DomainOverview })
                 <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
                   {intl.formatNumber(row.etv, { maximumFractionDigits: 0 })}
                 </Text>
-              </div>
+              </DomainGridRow>
             ))}
           </Rows>
         </Box>
       ) : (
         <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <div
-            className={cn(
-              PAGE_GRID,
-              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
-            )}
-          >
+          <DomainGridHeader columns={PAGE_COLUMNS}>
             <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.columnPage} />
             </Text>
@@ -122,10 +120,10 @@ export function DomainOverviewTables({ overview }: { overview: DomainOverview })
             <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnEstimatedTraffic} />
             </Text>
-          </div>
+          </DomainGridHeader>
           <Rows spacing="0" dividers>
             {overview.topPages.map((row) => (
-              <div key={row.page} className={PAGE_GRID}>
+              <DomainGridRow key={row.page} columns={PAGE_COLUMNS}>
                 <Text tagName="span" lineClamp={1} font="mono" size="small">
                   {row.page}
                 </Text>
@@ -135,7 +133,7 @@ export function DomainOverviewTables({ overview }: { overview: DomainOverview })
                 <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
                   {intl.formatNumber(row.etv, { maximumFractionDigits: 0 })}
                 </Text>
-              </div>
+              </DomainGridRow>
             ))}
           </Rows>
         </Box>

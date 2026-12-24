@@ -28,6 +28,8 @@ export function useQaSearchCommit(search: QaSearchStore) {
         window.clearTimeout(timeout);
         timeout = window.setTimeout(() => search.commit(), SEARCH_DELAY_MS);
       },
+      // The search outlives the field, so finish one that was left before typing paused.
+      { fireImmediately: true },
     );
     return () => {
       dispose();
