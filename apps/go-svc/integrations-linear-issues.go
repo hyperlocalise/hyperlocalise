@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"slices"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // linearClaimTTL is how long a finding stays claimed when go-svc stops before Linear answers.
@@ -51,6 +53,23 @@ func linearFindingIssuesAnswer(created, alreadySent []linearCreatedIssue, failed
 	return map[string]any{"issues": created, "alreadySent": alreadySent, "failedCount": failed, "skippedCount": skipped}
 }
 
+// lockLinearClaims makes other requests to claim in these projects wait until tx ends, and drops
+// claims that were never settled. Findings of two scans can be the same problem, and a query can
+// be about a finding, which no unique index covers. Sort projectIDs, so that two requests never
+// wait for each other.
+func lockLinearClaims(ctx context.Context, tx pgx.Tx, projectIDs []string) error {
+	for _, projectID := range projectIDs {
+		if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('issue_tracker_links:linear:' || $1, 0))`, projectID); err != nil {
+			return err
+		}
+	}
+	_, err := tx.Exec(ctx, `
+        delete from issue_tracker_links
+        where tracker = 'linear' and project_id = any($1) and identifier is null and created_at < now() - make_interval(secs => $2)`,
+		projectIDs, linearClaimTTL.Seconds())
+	return err
+}
+
 // claimLinearQaFindings reserves the findings without a Linear issue, so that two people who send
 // the same finding make one issue.
 func (api *pipesAPI) claimLinearQaFindings(ctx context.Context, actor pipesActor, findings []linearQaFinding) (linearFindingClaims, error) {
@@ -69,17 +88,7 @@ func (api *pipesAPI) claimLinearQaFindings(ctx context.Context, actor pipesActor
 		return claims, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	// Findings of two scans can be the same problem, which no unique index covers. Sorted, so that
-	// two requests never wait for each other.
-	for _, projectID := range projectIDs {
-		if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('issue_tracker_links:linear:' || $1, 0))`, projectID); err != nil {
-			return claims, err
-		}
-	}
-	if _, err := tx.Exec(ctx, `
-        delete from issue_tracker_links
-        where tracker = 'linear' and project_id = any($1) and identifier is null and created_at < now() - make_interval(secs => $2)`,
-		projectIDs, linearClaimTTL.Seconds()); err != nil {
+	if err := lockLinearClaims(ctx, tx, projectIDs); err != nil {
 		return claims, err
 	}
 
@@ -130,16 +139,24 @@ func (api *pipesAPI) claimLinearQaFindings(ctx context.Context, actor pipesActor
 	return claims, tx.Commit(ctx)
 }
 
-// settleLinearClaim saves the finding's issue, or frees the finding when Linear made none.
-func (api *pipesAPI) settleLinearClaim(ctx context.Context, findingID string, issue *linearCreatedIssue) {
+// linearClaimOf names the column that holds what a claim is for.
+type linearClaimOf string
+
+const (
+	linearClaimOfFinding linearClaimOf = "finding_id"
+	linearClaimOfQuery   linearClaimOf = "query_id"
+)
+
+// settleLinearClaim saves the issue of a finding or query, or frees it when Linear made none.
+func (api *pipesAPI) settleLinearClaim(ctx context.Context, of linearClaimOf, id string, issue *linearCreatedIssue) {
 	var err error
 	if issue == nil {
-		_, err = api.pool.Exec(ctx, `delete from issue_tracker_links where tracker = 'linear' and finding_id = $1 and identifier is null`, findingID)
+		_, err = api.pool.Exec(ctx, `delete from issue_tracker_links where tracker = 'linear' and `+string(of)+` = $1 and identifier is null`, id)
 	} else {
-		_, err = api.pool.Exec(ctx, `update issue_tracker_links set identifier = $2, url = $3 where tracker = 'linear' and finding_id = $1`,
-			findingID, issue.Identifier, issue.URL)
+		_, err = api.pool.Exec(ctx, `update issue_tracker_links set identifier = $2, url = $3 where tracker = 'linear' and `+string(of)+` = $1`,
+			id, issue.Identifier, issue.URL)
 	}
 	if err != nil {
-		slog.ErrorContext(ctx, "saving the linear issue of a qa finding failed", "finding_id", findingID, "error", err)
+		slog.ErrorContext(ctx, "saving a linear issue failed", string(of), id, "error", err)
 	}
 }

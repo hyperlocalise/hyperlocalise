@@ -988,6 +988,10 @@ export type GoSvcIssueSheetIssue = {
   isWatching: boolean;
   /** False when the person may read the query but not change it. */
   canEdit?: boolean;
+  /** The issue this query, or the QA finding it was made from, was sent to Linear as. */
+  linearIssue?: { identifier: string; url: string } | null;
+  /** The person may send the project's queries to Linear. Only on a single query. */
+  canSendToLinear?: boolean;
   priority?: string | null;
 };
 
