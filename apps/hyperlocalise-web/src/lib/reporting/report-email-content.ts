@@ -12,7 +12,9 @@
  */
 import type {
   ActivityReport,
+  AiUsageGroup,
   AiUsageReport,
+  AiUsageTotals,
   BudgetRow,
   BudgetStatus,
   ContributorsReport,
@@ -281,7 +283,8 @@ function timeContent({ logged, period }: TimeReport) {
 }
 
 /** Billing's names read as words: `review_and_qa` is "Review and qa". */
-function aiGroupName(key: string | null, label: string | null, dimension: AiUsageDimension) {
+function aiGroupName({ key, label, other }: AiUsageGroup, dimension: AiUsageDimension) {
+  if (other) return "Other";
   if (label) return label;
   if (key === null) return "None";
   if (dimension === "model" || dimension === "provider") return key;
@@ -291,9 +294,20 @@ function aiGroupName(key: string | null, label: string | null, dimension: AiUsag
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function aiContent({ totals, previous, rows, totalGroups, groupBy, period }: AiUsageReport) {
-  const tokens = (group: { inputTokens: number; outputTokens: number }) =>
-    group.inputTokens + group.outputTokens;
+function aiContent(usage: AiUsageReport) {
+  const { totals, previous, rows, totalGroups, groupBy, thenBy, period } = usage;
+  const tokens = (group: AiUsageTotals) =>
+    group.inputTokens + group.outputTokens + group.cacheAndReasoningTokens;
+  const hasCharacters = totals.characters > 0;
+  // With a second detail, a row for each pair, such as "Translation · openai/gpt-6-luna".
+  const lines = rows.flatMap((row) => {
+    const name = aiGroupName(row, groupBy);
+    if (!thenBy) return [{ name, figures: row as AiUsageGroup }];
+    return row.children.map((child) => ({
+      name: `${name} · ${aiGroupName(child, thenBy)}`,
+      figures: child,
+    }));
+  });
   return {
     figures: [
       {
@@ -314,7 +328,7 @@ function aiContent({ totals, previous, rows, totalGroups, groupBy, period }: AiU
         change: changeOf(tokens(totals), tokens(previous), period),
       },
       // Lara counts the characters it translates, not tokens.
-      ...(totals.characters > 0
+      ...(hasCharacters
         ? [
             {
               label: "Characters translated",
@@ -325,14 +339,21 @@ function aiContent({ totals, previous, rows, totalGroups, groupBy, period }: AiU
         : []),
     ],
     table: tableOf(
-      [AI_DIMENSIONS[groupBy], "Calls", "Tokens", "AI credit"],
-      rows.map((row) => [
-        aiGroupName(row.key, row.label, groupBy),
-        count(row.calls),
-        count(tokens(row)),
-        usd(row.chargeUsd),
+      [
+        thenBy ? `${AI_DIMENSIONS[groupBy]} · ${AI_DIMENSIONS[thenBy]}` : AI_DIMENSIONS[groupBy],
+        "Calls",
+        "Tokens",
+        ...(hasCharacters ? ["Characters"] : []),
+        "AI credit",
+      ],
+      lines.map(({ name, figures }) => [
+        name,
+        count(figures.calls),
+        count(tokens(figures)),
+        ...(hasCharacters ? [count(figures.characters)] : []),
+        usd(figures.chargeUsd),
       ]),
-      totalGroups,
+      lines.length + totalGroups - rows.length,
     ),
     notes:
       totals.unrecordedCharges > 0

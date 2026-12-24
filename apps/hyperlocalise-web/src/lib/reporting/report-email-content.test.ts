@@ -15,6 +15,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   createReportsWordCounts,
   reportsActivity,
+  reportsAiUsage,
   reportsBudgets,
   reportsContributors,
   reportsCosts,
@@ -123,7 +124,24 @@ describe("reportEmailContent", () => {
       ["Tokens", "1,580,000"],
       ["Characters translated", "2,600,000"],
     ]);
-    expect(content.table?.rows[0]).toEqual(["lara/lara", "320", "0", "$9.10"]);
+    expect(content.table?.rows[0]).toEqual(["lara/lara", "320", "0", "2,600,000", "$9.10"]);
+  });
+
+  it("counts every token the page counts, and keeps the second detail", () => {
+    const withCache = { ...reportsAiUsage.totals, cacheAndReasoningTokens: 1_000_000 };
+    const content = reportEmailContent(
+      "ai",
+      answer({ aiUsage: { ...reportsAiUsage, totals: withCache, totalGroups: 5 } }),
+    );
+    expect(content.figures[2]).toMatchObject({ label: "Tokens", value: "25,000,000" });
+    expect(content.table?.columns).toEqual(["Area · Model", "Calls", "Tokens", "AI credit"]);
+    expect(content.table?.rows[0]).toEqual([
+      "Translation · openai/gpt-6-luna",
+      "2,140",
+      "22,300,000",
+      "$38.40",
+    ]);
+    expect(content.table?.moreRows).toBe(2);
   });
 
   it("lists what was spent outside projects with the projects", () => {

@@ -14,7 +14,9 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vite-plus/test";
 
 import { reportEmailsMessages as messages } from "@/components/reports/report-emails.messages";
+import { reportsPageMessages } from "@/components/reports/reports-page.messages";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
+import { DEFAULT_APP_LOCALE } from "@/lib/app-i18n/locales";
 import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginWithRole, openPage, useE2eBrowser } from "../fixtures/browser";
@@ -78,12 +80,21 @@ describe.skipIf(!REPORTS_ENABLED)("report emails", () => {
       await readSavesAgain(shop.organizationId);
       await captureWork();
 
+      // 7 January 2026 was a Wednesday.
+      const wednesday = new Intl.DateTimeFormat(DEFAULT_APP_LOCALE, {
+        weekday: "long",
+        timeZone: "UTC",
+      }).format(Date.UTC(2026, 0, 7));
+      const scheduleName = uiText(messages.weekSchedule, {
+        report: uiText(reportsPageMessages.tabActivity),
+        weekday: wednesday,
+      });
       const openButton = page.getByRole("button", { name: uiText(messages.open) });
       const dialog = page.getByRole("dialog", { name: uiText(messages.title) });
       await openReport(page, shop.organizationSlug, "activity", { project: shop.projectId });
       await openButton.click();
       const weekday = dialog.getByRole("combobox", { name: uiText(messages.weekday) });
-      await chooseOption(page, weekday, "Wednesday");
+      await chooseOption(page, weekday, wednesday);
       await dialog.getByRole("button", { name: uiText(messages.schedule) }).click();
       await dialog.waitFor({ state: "hidden" });
 
@@ -124,7 +135,9 @@ describe.skipIf(!REPORTS_ENABLED)("report emails", () => {
         project: shop.projectId,
       });
       await openPage(page, `${pathname}${search}${hash}`, "page-reports");
-      await dialog.getByRole("button", { name: /^Stop: Activity, every Wednesday/ }).click();
+      await dialog
+        .getByRole("button", { name: uiText(messages.stopLabel, { schedule: scheduleName }) })
+        .click();
       await dialog.getByText(uiText(messages.listTitle)).waitFor({ state: "hidden" });
       expect(await db.select().from(emails).where(mine)).toEqual([]);
     },

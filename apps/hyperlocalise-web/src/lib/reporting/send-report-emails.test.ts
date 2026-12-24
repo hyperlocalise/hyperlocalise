@@ -51,6 +51,7 @@ const due: DueReportEmail = {
 };
 
 const run = () => sendDueReportEmails({ signal: new AbortController().signal });
+const withSignal = { signal: expect.any(AbortSignal) };
 const finished = () => mocks.reports.finishEmail.mock.calls.map(([, outcome]) => outcome);
 
 beforeEach(() => {
@@ -86,8 +87,8 @@ describe("sendDueReportEmails", () => {
         step: "translation",
       },
     };
-    expect(mocks.reports.internal).toHaveBeenCalledWith("activity", body);
-    expect(mocks.reports.internalCsv).toHaveBeenCalledWith("activity", body);
+    expect(mocks.reports.internal).toHaveBeenCalledWith("activity", body, withSignal);
+    expect(mocks.reports.internalCsv).toHaveBeenCalledWith("activity", body, withSignal);
 
     const [message, options] = mocks.send.mock.calls[0];
     expect(message).toMatchObject({
@@ -159,6 +160,20 @@ describe("sendDueReportEmails", () => {
     mocks.reports.finishEmail.mockRejectedValueOnce(new Error("down"));
     await expect(run()).resolves.toMatchObject({ sent: 1, failed: 1 });
     expect(mocks.send).toHaveBeenCalledTimes(2);
+  });
+
+  it("cuts a stalled read short when its time is up, and hands the email back", async () => {
+    const stop = new AbortController();
+    mocks.reports.internal.mockImplementation(
+      (_kind, _body, { signal }: { signal: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener("abort", () => reject(signal.reason));
+          stop.abort();
+        }),
+    );
+    await expect(sendDueReportEmails({ signal: stop.signal })).resolves.toMatchObject({ retry: 1 });
+    expect(finished()).toEqual([{ outcome: "retry", error: "report_unavailable" }]);
+    expect(mocks.reports.finishEmail.mock.calls[0]![2].signal.aborted).toBe(false);
   });
 
   it("stops taking emails when its time is up", async () => {

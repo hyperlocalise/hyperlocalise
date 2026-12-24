@@ -41,12 +41,17 @@ vi.mock("@/lib/go-svc/use-go-svc-client", async () => ({
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
+let client: QueryClient;
+
 function renderButton(report: ReportEmailReport, change: Partial<ReportsUrlState> = {}) {
-  render(
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(emailsButton(report, change));
+}
+
+function emailsButton(report: ReportEmailReport, change: Partial<ReportsUrlState> = {}) {
+  return (
     <IntlProvider locale="en" messages={{}} timeZone="Europe/Berlin">
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
+      <QueryClientProvider client={client}>
         <ReportEmailsButton
           organizationSlug="acme"
           report={report}
@@ -54,7 +59,7 @@ function renderButton(report: ReportEmailReport, change: Partial<ReportsUrlState
           settings={createReportsSettings()}
         />
       </QueryClientProvider>
-    </IntlProvider>,
+    </IntlProvider>
   );
 }
 
@@ -119,6 +124,14 @@ describe("Report emails", () => {
     await openDialog();
     expect(await screen.findByRole("combobox", { name: "Day" })).toHaveTextContent("Friday");
     expect(screen.getByRole("button", { name: "Save schedule" })).toBeInTheDocument();
+  });
+
+  it("starts from the other report's own schedule when a link in the list opens it", async () => {
+    const { rerender } = renderButton("activity");
+    await openDialog();
+    await choose("Day", "Tuesday");
+    rerender(emailsButton("words", { projectId: "project_web", targetLocale: "de-DE" }));
+    expect(await screen.findByRole("combobox", { name: "Day" })).toHaveTextContent("Friday");
   });
 
   it("lists every scheduled report with its filters, next email and last problem", async () => {

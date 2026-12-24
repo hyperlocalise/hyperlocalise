@@ -45,6 +45,9 @@ const CONCURRENCY = 2;
 /** A longer CSV is left out, so the email still arrives; the report itself has all of it. */
 const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
 
+/** Settling an email may run past the time for sending, but not for long. */
+const FINISH_TIME_LIMIT_MS = 10_000;
+
 type Mailer = { resend: Resend; from: string };
 type ReportsApi = GoSvcClient["reports"];
 
@@ -62,7 +65,12 @@ function appOrigin() {
   return env.HYPERLOCALISE_PUBLIC_APP_URL ?? "http://localhost:3000";
 }
 
-async function buildEmail(due: DueReportEmail, report: ReportEmailReport, reports: ReportsApi) {
+async function buildEmail(
+  due: DueReportEmail,
+  report: ReportEmailReport,
+  reports: ReportsApi,
+  signal: AbortSignal,
+) {
   // The days an email covers have all ended, so "today" is only the day it is due.
   const today = due.runAt.slice(0, 10);
   const state = reportEmailState(report, due.view, { from: due.from, to: due.to });
@@ -71,8 +79,8 @@ async function buildEmail(due: DueReportEmail, report: ReportEmailReport, report
     userId: due.userId,
     query: reportEmailQuery(due.organizationSlug, report, state, today),
   };
-  const answer = await reports.internal(report, body);
-  const file = await reports.internalCsv(report, body);
+  const answer = await reports.internal(report, body, { signal });
+  const file = await reports.internalCsv(report, body, { signal });
   const attached = file.blob.size <= MAX_ATTACHMENT_BYTES;
 
   const reportsPath = `${appOrigin()}/org/${encodeURIComponent(due.organizationSlug)}/reports`;
@@ -123,6 +131,7 @@ async function deliver(
   due: DueReportEmail,
   { resend, from }: Mailer,
   reports: ReportsApi,
+  signal: AbortSignal,
 ): Promise<ReportEmailOutcome> {
   if (!isReportEmailReport(due.report)) return { outcome: "skipped", error: "report_not_found" };
   if (reportEmailState(due.report, due.view).projectId && due.projectName === null)
@@ -130,7 +139,7 @@ async function deliver(
 
   let email: Awaited<ReturnType<typeof buildEmail>>;
   try {
-    email = await buildEmail(due, due.report, reports);
+    email = await buildEmail(due, due.report, reports, signal);
   } catch (error) {
     logger.warn({ reportEmailId: due.id, error }, "report could not be read for its email");
     return outcomeOfFailedRead(error);
@@ -162,14 +171,20 @@ export async function sendDueReportEmails({ signal }: { signal: AbortSignal }) {
 
   const { reports } = createGoSvcServerClient();
   while (!signal.aborted) {
-    const due = await reports.claimEmails();
+    const due = await reports.claimEmails({ signal }).catch((error: unknown) => {
+      if (signal.aborted) return [];
+      throw error;
+    });
     if (due.length === 0) break;
     await mapWithConcurrency(due, CONCURRENCY, async (email) => {
       // What this run has no time for is taken again once go-svc's lease on it ends.
       if (signal.aborted) return;
       try {
-        const outcome = await deliver(email, mail, reports);
-        await reports.finishEmail(email, outcome);
+        const outcome = await deliver(email, mail, reports, signal);
+        // Not the run's own signal: an email cut short by it still has to be handed back.
+        await reports.finishEmail(email, outcome, {
+          signal: AbortSignal.timeout(FINISH_TIME_LIMIT_MS),
+        });
         results[outcome.outcome] += 1;
       } catch (error) {
         results.failed += 1;

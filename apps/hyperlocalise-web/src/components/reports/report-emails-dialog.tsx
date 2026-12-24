@@ -161,7 +161,15 @@ export function ReportEmailsButton(props: {
         <EnvelopeIcon data-icon="inline-start" />
         {intl.formatMessage(messages.open)}
       </Button>
-      {open ? <ReportEmailsDialog {...props} onClose={close} /> : null}
+      {open ? (
+        // A link in the list opens another report behind the dialog, which then starts from that
+        // report's own schedule.
+        <ReportEmailsDialog
+          key={`${props.report}?${reportEmailView(props.report, props.state)}`}
+          {...props}
+          onClose={close}
+        />
+      ) : null}
     </>
   );
 }
