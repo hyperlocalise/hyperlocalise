@@ -76,4 +76,15 @@ describe("useRemovedRow", () => {
     act(() => result.current.clear());
     expect(ids(result.current.rows)).toBe("b");
   });
+
+  it("leaves the row behind when the list shows something else", () => {
+    const { result, rerender } = renderHook(
+      ({ list, scope }) => useRemovedRow(list, keyOf, scope),
+      { initialProps: { list: [a, b], scope: "en" } },
+    );
+    act(() => result.current.remove(a, "Removed", { canUndo: true }));
+    rerender({ list: [c], scope: "de" });
+    expect(ids(result.current.rows)).toBe("c");
+    expect(result.current.markAt("a")).toBeNull();
+  });
 });

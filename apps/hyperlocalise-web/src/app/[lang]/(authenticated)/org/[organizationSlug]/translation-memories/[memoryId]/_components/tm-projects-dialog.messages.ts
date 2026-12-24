@@ -171,11 +171,6 @@ export const tmProjectsDialogMessages = defineMessages({
     id: "HeUb12SQo5",
     description: "Button that saves every change of the projects dialog at once",
   },
-  saved: {
-    defaultMessage: "Projects saved",
-    id: "8y7rvMJeYq",
-    description: "Toast after the projects of a translation memory were saved",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the projects",
     id: "27M0qpI/sN",

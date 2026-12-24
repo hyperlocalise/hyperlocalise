@@ -19,7 +19,6 @@ import { KeyIcon, PlusIcon, TranslateIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { LocaleMenu } from "@/components/locale-menu/locale-menu";
 import { useFailureNotice } from "@/components/ui/failure-notice";
@@ -86,9 +85,8 @@ export const TmAddEntryDialog = observer(function TmAddEntryDialog({
       }
     },
     onSuccess: async () => {
-      await onAdded();
       store.closeDialog("add-entry");
-      toast.success(intl.formatMessage(messages.entryAdded));
+      await onAdded();
     },
     onError: (error) => failure.show(intl.formatMessage(messages.saveEntryFailed), error.message),
   });

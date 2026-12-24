@@ -146,6 +146,12 @@ export const dictionaryWordsPanelMessages = defineMessages({
     id: "GAjh/TLN/2",
     description: "Accessible label of the button that removes a word",
   },
+  restoreWord: {
+    defaultMessage: "Undo removing {word}",
+    id: "+JYPm+rNnK",
+    description:
+      "Accessible label of the Undo button in the row of a word that was just removed, which puts the word back",
+  },
   showMore: {
     defaultMessage: "Show {count} more",
     id: "rqkBKWFuOF",

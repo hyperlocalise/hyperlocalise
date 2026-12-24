@@ -14,6 +14,7 @@
  * Find terms: the glossary page searches the linked projects' source text for terms that come back
  * often. A manager adds or ignores them, and a translator's become proposals.
  */
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -182,7 +183,7 @@ describe("find glossary terms", () => {
       await waitForText(page, uiText(messages.introProposal));
       await waitForTerm(page, "invoice");
       await button(page, uiText(messages.addTerm, { term: "invoice" })).click();
-      await waitForText(page, uiText(messages.proposed, { count: 1 }));
+      await waitForDone(page, messages.proposedMark);
       const [conceptId] = await liveConceptIds(teamGlossary.id, "invoice");
       expect((await readReview(conceptId!)).terms).toMatchObject({
         invoice: { status: "proposed" },

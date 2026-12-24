@@ -43,6 +43,7 @@ const meta = {
   args: {
     organizationSlug: "acme",
     memory: { id: "11111111-1111-4111-8111-111111111111", name: "Product UI", entryCount: 3480 },
+    onDeleted: fn(),
     onClose: fn(),
   },
 } satisfies Meta<typeof DeleteMemoryDialog>;

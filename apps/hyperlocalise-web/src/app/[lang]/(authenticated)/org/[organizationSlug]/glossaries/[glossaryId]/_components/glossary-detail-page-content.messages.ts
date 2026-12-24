@@ -30,11 +30,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "fxdG0zsb5y",
     description: "Accessible label for canceling the glossary name edit",
   },
-  glossaryNameUpdated: {
-    defaultMessage: "Glossary name updated",
-    id: "wOWEjY5VIH",
-    description: "Toast after the glossary name is updated successfully",
-  },
   updateGlossaryNameFailed: {
     defaultMessage: "Couldn't update the glossary name",
     id: "U5B8lNphXN",
@@ -623,16 +618,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     defaultMessage: "SOURCE",
     id: "GwJAxTSF4k",
     description: "Badge identifying the glossary source locale",
-  },
-  conceptSaved: {
-    defaultMessage: "Concept saved",
-    id: "6V7dDBU2jk",
-    description: "Toast after a concept is saved",
-  },
-  conceptAdded: {
-    defaultMessage: "Concept added",
-    id: "C8o8YEkGLA",
-    description: "Toast after a concept is created",
   },
   conceptDeleted: {
     defaultMessage: "Concept deleted",

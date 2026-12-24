@@ -604,6 +604,7 @@ export function GlossaryConceptBulkBar({
   languages,
   busy,
   progress,
+  result,
   canDelete,
   onSelectPage,
   onClear,
@@ -617,6 +618,7 @@ export function GlossaryConceptBulkBar({
   languages: GlossaryTableLanguage[];
   busy: boolean;
   progress: SelectionBarProps["progress"];
+  result: SelectionBarProps["result"];
   canDelete: boolean;
   onSelectPage: () => void;
   onClear: () => void;
@@ -633,6 +635,7 @@ export function GlossaryConceptBulkBar({
       onClear={onClear}
       busy={busy}
       progress={progress}
+      result={result}
     >
       <DropdownMenu>
         <DropdownMenuTrigger

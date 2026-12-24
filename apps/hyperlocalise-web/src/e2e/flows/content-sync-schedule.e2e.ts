@@ -314,10 +314,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     await row
       .getByRole("button", { name: uiText(connectionMessages.removeNow), exact: true })
       .click();
-    await page
-      .getByText(uiText(connectionMessages.removed), { exact: true })
-      .first()
-      .waitFor({ state: "visible", timeout: UI_TIMEOUT });
+    await waitForDone(page, doneMarkMessages.removed);
 
     const writes = await gitlabWrites(gitlab);
     const reason =

@@ -50,15 +50,10 @@ export const translationMemoryDetailPageContentMessages = defineMessages({
     id: "xo9RGrjKoZ",
     description: "Toast after a translation memory entry is updated successfully",
   },
-  entryAdded: {
-    defaultMessage: "Entry added",
-    id: "gjDGAMSpNL",
-    description: "Toast after a translation memory entry is added successfully",
-  },
-  entryDeleted: {
-    defaultMessage: "Entry deleted",
-    id: "m1KcvYGLt0",
-    description: "Toast after a translation memory entry is deleted successfully",
+  memoryDeleted: {
+    defaultMessage: "Translation memory deleted",
+    id: "DmZZZy/GYL",
+    description: "Toast after a translation memory is deleted from its own page, which then closes",
   },
   entriesImported: {
     defaultMessage: "Imported {count, plural, one {# entry} other {# entries}}",

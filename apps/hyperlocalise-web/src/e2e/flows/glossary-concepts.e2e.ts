@@ -10,6 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { waitForDone } from "../helpers/done-mark";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -238,7 +240,6 @@ describe("glossary concepts and terms", () => {
       await page.waitForURL((url) => /\/concepts\/(?!new$)[^/]+$/.test(url.pathname), {
         timeout: UI_TIMEOUT_MS,
       });
-      await waitForText(page, uiText(messages.conceptAdded));
       const conceptId = decodeURIComponent(new URL(page.url()).pathname.split("/").at(-1)!);
 
       const expected: StoredConcept = { ...CART, translatable: false };
@@ -287,7 +288,7 @@ describe("glossary concepts and terms", () => {
 
       const response = await saveConcept(page, glossary, conceptId);
       expect(response.status()).toBe(200);
-      await waitForText(page, uiText(messages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const expected: StoredConcept = {
         ...CART,
@@ -340,7 +341,7 @@ describe("glossary concepts and terms", () => {
 
       const response = await saveConcept(page, glossary, conceptId);
       expect(response.status()).toBe(200);
-      await waitForText(page, uiText(messages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const withoutFrench: StoredConcept = {
         ...CART,
@@ -419,7 +420,6 @@ describe("glossary concepts and terms", () => {
         await page.waitForURL((url) => /\/concepts\/(?!new$)[^/]+$/.test(url.pathname), {
           timeout: UI_TIMEOUT_MS,
         });
-        await waitForText(page, uiText(messages.conceptAdded));
         const conceptId = decodeURIComponent(new URL(page.url()).pathname.split("/").at(-1)!);
 
         // Nothing is left to save on the new concept's page.
@@ -568,7 +568,7 @@ describe("glossary concepts and terms", () => {
       } finally {
         await route.remove();
       }
-      await waitForText(page, uiText(messages.conceptSaved));
+      await waitForDone(page, doneMarkMessages.saved);
       await vi.waitFor(async () => {
         expect(await readConcept(conceptId)).toEqual(edited);
       }, DB_WAIT);

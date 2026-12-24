@@ -42,10 +42,10 @@ export const googleDriveFolderManagementMessages = defineMessages({
     description: "Toast after the checked Drive folders and files are connected",
   },
   addPartial: {
-    defaultMessage: "Added {succeeded} of {total} items. The rest are still selected. {reason}",
-    id: "wRkNM0XEXl",
+    defaultMessage: "Added {succeeded} of {total} items. The rest are still selected.",
+    id: "mIqSE9FVLp",
     description:
-      "Toast when some of the checked Drive items could not be connected. {reason} is a sentence with the first failure",
+      "Shown under the Add folders button when some of the checked Drive items could not be connected. The reason follows",
   },
   addStopped: {
     defaultMessage: "Stopped. Added {succeeded} of {total} items. The rest are still selected.",

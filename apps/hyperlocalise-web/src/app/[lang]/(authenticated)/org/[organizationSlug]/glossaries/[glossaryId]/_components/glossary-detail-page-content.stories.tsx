@@ -365,7 +365,8 @@ export const FindTerms: Story = {
     await expect(canvas.getByText(/articles\/getting-started\.md/)).toBeVisible();
 
     await userEvent.click(canvas.getByRole("button", { name: "Ignore Learn more" }));
-    await waitFor(() => expect(canvas.queryByText("Learn more")).not.toBeInTheDocument());
+    await waitFor(() => expect(canvas.getByText("Ignored")).toBeVisible());
+    await expect(canvas.getByRole("button", { name: "Undo ignoring Learn more" })).toBeVisible();
     await userEvent.click(await canvas.findByRole("button", { name: "Ignored terms (1)" }));
     const dialog = await page.findByRole("dialog", { name: "Ignored terms" });
     await userEvent.click(
@@ -823,6 +824,7 @@ export const Proposals: Story = {
         note: "This means a shop.",
       }),
     );
+    await waitFor(() => expect(canvas.getByText("Rejected")).toBeVisible());
     await waitFor(() => expect(canvas.queryByText("Revendeur")).not.toBeInTheDocument());
     await userEvent.click(canvas.getByRole("checkbox", { name: "Select all proposals" }));
     await userEvent.click(canvas.getByRole("button", { name: "Approve" }));
