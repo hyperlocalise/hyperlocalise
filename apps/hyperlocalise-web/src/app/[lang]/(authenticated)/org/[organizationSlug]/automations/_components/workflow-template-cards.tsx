@@ -210,12 +210,15 @@ export function WorkflowTemplateCards({
   access,
   organizationSlug,
   creatingTemplateId,
+  failure = null,
   disabled,
   onCreate,
 }: {
   access: Exclude<AutomationWorkflowAccess, "hidden">;
   organizationSlug: string;
   creatingTemplateId: VisualWorkflowTemplateId | null;
+  /** Says why no workflow was created from a template, under its card. */
+  failure?: { templateId: VisualWorkflowTemplateId | null; notice: ReactNode } | null;
   disabled: boolean;
   onCreate: (templateId: VisualWorkflowTemplateId) => void;
 }) {
@@ -251,7 +254,7 @@ export function WorkflowTemplateCards({
         {VISUAL_WORKFLOW_TEMPLATE_IDS.map((templateId) => {
           const creating = creatingTemplateId === templateId;
           return (
-            <Box tagName="li" key={templateId}>
+            <Rows tagName="li" key={templateId} spacing="1u">
               {available ? (
                 <button
                   type="button"
@@ -294,7 +297,8 @@ export function WorkflowTemplateCards({
                   <WorkflowTemplateCardBody templateId={templateId} />
                 </div>
               )}
-            </Box>
+              {failure?.templateId === templateId ? failure.notice : null}
+            </Rows>
           );
         })}
       </Grid>

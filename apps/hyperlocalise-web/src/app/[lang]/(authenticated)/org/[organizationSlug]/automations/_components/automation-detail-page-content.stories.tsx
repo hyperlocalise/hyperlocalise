@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, within } from "storybook/test";
 
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
@@ -192,6 +193,72 @@ export const SaveEnablesAfterFormChange: Story = {
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "More actions" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "Run now" })).toBeInTheDocument();
+  },
+};
+
+/** The server refuses the run; the reason is under the buttons, and trying again clears it. */
+export const RunNotStarted: Story = {
+  args: {
+    automationId: scheduledAutomation.id,
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("/api/orgs/:organizationSlug/automations/:automationId/runs", () =>
+          HttpResponse.json(
+            {
+              error: "ai_credits_exhausted",
+              message: "This workspace has no AI credits left. Add credits, then run it again.",
+            },
+            { status: 402 },
+          ),
+        ),
+        ...createAutomationDetailMswHandlers(scheduledAutomation),
+      ],
+    },
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: `/org/acme/automations/${scheduledAutomation.id}`,
+      },
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Run now" }));
+    const notice = await canvas.findByRole("alert");
+    await expect(notice).toHaveTextContent("Couldn't queue a manual run");
+    await expect(notice).toHaveTextContent("This workspace has no AI credits left.");
+  },
+};
+
+/** Someone else saved first: the form shows their version, and Undo brings the edits back. */
+export const SaveConflict: Story = {
+  args: {
+    automationId: scheduledAutomation.id,
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.patch("/api/orgs/:organizationSlug/automations/:automationId", () =>
+          HttpResponse.json({ error: "version_conflict" }, { status: 409 }),
+        ),
+        ...createAutomationDetailMswHandlers(scheduledAutomation),
+      ],
+    },
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname: `/org/acme/automations/${scheduledAutomation.id}`,
+      },
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    const nameInput = await canvas.findByDisplayValue("Weekly translation sync");
+    await userEvent.type(nameInput, " 2");
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    const notice = await canvas.findByRole("alert");
+    await expect(notice).toHaveTextContent("Couldn't save the automation");
+    await expect(within(notice).getByRole("button", { name: "Undo" })).toBeEnabled();
   },
 };
 

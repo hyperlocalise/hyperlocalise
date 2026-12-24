@@ -13,6 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { FailureNotice } from "@/components/ui/failure-notice";
 import {
   fromVisualWorkflowV3Definition,
   toVisualWorkflowV3Definition,
@@ -542,6 +543,28 @@ export const SwitchCaseDelete: Story = {
     await expect(
       await canvas.findByRole("button", { name: /Connect every step to the workflow/ }),
     ).toBeInTheDocument();
+  },
+};
+
+/** The test run needs values first; the notice is above the button and opens the first step. */
+export const TestNotStarted: Story = {
+  args: {
+    initialName: "Upload, translate, tell the team",
+    initialNodes: tepTemplateDraft.nodes,
+    initialEdges: tepTemplateDraft.edges,
+    actionsFailure: (
+      <FailureNotice
+        title="Couldn't publish the workflow"
+        reason="Fix the issues in the workflow before publishing."
+        onDismiss={() => {}}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Test workflow" }));
+    const notice = await canvas.findByText(/test values? (is|are) missing/);
+    await expect(notice).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Show" })).toBeEnabled();
   },
 };
 

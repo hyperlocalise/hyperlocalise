@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { IntegrationsIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import { Grid } from "@/components/ui/layout/grid";
@@ -4429,6 +4430,7 @@ function ToolsSettings({
 
 export function WorkspaceAutomationEditor({
   actions,
+  actionsFailure,
   assistantApi,
   assistantEnabled = false,
   assistantHasUnsavedChanges,
@@ -4454,6 +4456,8 @@ export function WorkspaceAutomationEditor({
   initialEditorTab,
 }: {
   actions?: ReactNode;
+  /** Says that one of the actions failed, under them. */
+  actionsFailure?: ReactNode;
   /** The assistant's calls in place of the server's, for a story. */
   assistantApi?: AutomationAssistantApi;
   /** Offers the automation assistant beside the form. */
@@ -4491,6 +4495,7 @@ export function WorkspaceAutomationEditor({
   initialEditorTab?: WorkspaceAutomationEditorTab;
 }) {
   const intl = useIntl();
+  const ownerFailure = useFailureNotice();
   const [activeTab, setActiveTab] = useState<WorkspaceAutomationEditorTab>(
     initialEditorTab ?? "settings",
   );
@@ -5049,6 +5054,7 @@ export function WorkspaceAutomationEditor({
             </Box>
           ) : null}
         </Row>
+        {actionsFailure}
 
         <Row
           spacing="1.5u"
@@ -5088,6 +5094,7 @@ export function WorkspaceAutomationEditor({
                 authorUserId={authorUserId ?? null}
                 authorName={authorName}
                 disabled={disabled}
+                failure={ownerFailure}
               />
             </>
           ) : null}
@@ -5117,6 +5124,7 @@ export function WorkspaceAutomationEditor({
             })}
           </Text>
         </Row>
+        {ownerFailure.notice}
         <FieldError size="xsmall">{errors.projectId}</FieldError>
         {!canActivate ? (
           <Text size="xsmall" tone="subtle">

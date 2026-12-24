@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PageHeaderTitle } from "@/components/ui/page-header";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useRef, useState } from "react";
@@ -116,7 +117,10 @@ export function AutomationsNewPageContent({
     performUndo,
   );
 
+  const failure = useFailureNotice();
+
   const createMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const fieldErrors = validateWorkspaceAutomationFormState(form);
       if (Object.keys(fieldErrors).length > 0) {
@@ -179,7 +183,7 @@ export function AutomationsNewPageContent({
       if (error.message === "validation_failed") {
         return;
       }
-      toast.error(intl.formatMessage(automationsNewPageContentMessages.createError));
+      failure.show(intl.formatMessage(automationsNewPageContentMessages.createError), error);
     },
   });
 
@@ -256,6 +260,7 @@ export function AutomationsNewPageContent({
         onAssistantWorkingChange={setAssistantWorking}
         onChange={history.change}
         actions={actions}
+        actionsFailure={failure.notice}
       />
       {leaveGuardDialog}
       {undoConfirmDialog}

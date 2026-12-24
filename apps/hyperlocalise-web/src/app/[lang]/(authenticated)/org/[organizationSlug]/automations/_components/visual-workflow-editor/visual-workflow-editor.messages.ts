@@ -2599,11 +2599,6 @@ export const visualWorkflowEditorMessages = defineMessages({
     description:
       "Toast when activating a visual workflow fails because its trigger only runs manually",
   },
-  statusUpdateFailed: {
-    defaultMessage: "Couldn't update the workflow status.",
-    id: "QLvubx+wM3",
-    description: "Toast when publishing or pausing a visual workflow fails for another reason",
-  },
   activated: {
     defaultMessage: "Workflow activated",
     id: "wv8HUfa79G",
@@ -4505,5 +4500,23 @@ export const visualWorkflowEditorMessages = defineMessages({
     defaultMessage: "{type} · required",
     id: "vQPeCl00ud",
     description: "Type of a workflow field that must be filled in",
+  },
+  publishFailed: {
+    defaultMessage: "Couldn't publish the workflow",
+    id: "jjhpc3qm/4",
+    description:
+      "Title of the notice under the workflow editor header when turning a workflow on, or saving one that is on, fails to publish it",
+  },
+  pauseFailed: {
+    defaultMessage: "Couldn't pause the workflow",
+    id: "4i4TD/XO/+",
+    description:
+      "Title of the notice under the workflow editor header when turning a workflow off fails",
+  },
+  connectFailed: {
+    defaultMessage: "Couldn't connect these steps",
+    id: "bgBxfM3T8M",
+    description:
+      "Title of the notice beside a step when the line dropped on it is not allowed. The reason follows.",
   },
 });
