@@ -12,7 +12,7 @@
  */
 import { delay, http, HttpResponse } from "msw";
 
-import type { AiUsageReport } from "@/lib/go-svc/go-svc-reports-api";
+import type { AiUsageReport, ReportEmail } from "@/lib/go-svc/go-svc-reports-api";
 
 import {
   createReportsSettings,
@@ -20,6 +20,7 @@ import {
   createReportsWeeklyWordCounts,
   createReportsWordSeries,
   reportsBandSeries,
+  reportsEmails,
   reportsResponseBodies,
   reportsWordCountSeries,
   type ReportsEndpoint,
@@ -49,6 +50,7 @@ const GET_ENDPOINTS: ReportsEndpoint[] = [
   "budgets",
   "rate-cards",
   "jobs",
+  "emails",
 ];
 
 /** Storybook handlers for the Reports page's go-svc routes, answering with `reports.fixture.ts`. */
@@ -132,6 +134,19 @@ export function createReportsMswHandlers({
     ),
     http.put("*/v1/orgs/:organizationSlug/reports/budgets", () =>
       HttpResponse.json({ budget: {} }),
+    ),
+    http.put("*/v1/orgs/:organizationSlug/reports/emails", async ({ request }) =>
+      HttpResponse.json({
+        reportEmail: {
+          ...reportsEmails[0],
+          ...((await request.json()) as Partial<ReportEmail>),
+          id: "email_new",
+        },
+      }),
+    ),
+    http.delete(
+      "*/v1/orgs/:organizationSlug/reports/emails/:id",
+      () => new HttpResponse(null, { status: 204 }),
     ),
     http.get("*/v1/orgs/:organizationSlug/reports/tasks/:jobId/analysis", () =>
       HttpResponse.json(bodies["task-analysis"]),

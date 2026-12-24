@@ -42,6 +42,11 @@
           "id": "report.filter",
           "title": "Filter a report by project, language and task",
           "who": "Manager"
+        },
+        {
+          "id": "report.email",
+          "title": "Get a report by email on a schedule",
+          "who": "Manager"
         }
       ]
     },

@@ -21,6 +21,8 @@ import type {
   RateCardBody,
   RateCardsReport,
   ReportCsvSection,
+  ReportEmail,
+  ReportEmailBody,
   ReportQuery,
   TaskRateBody,
   TimeEntryBody,
@@ -30,7 +32,21 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { ReportStep, ReportUnit } from "@/lib/reporting/report-units";
 
 import { reportsPageMessages as messages } from "./reports-page.messages";
-import { presetDates, type ReportsUrlState } from "./reports-url-state";
+import {
+  activityQuery,
+  aiUsageQuery,
+  budgetsQuery,
+  compact,
+  contributorsQuery,
+  costEstimateQuery,
+  costsQuery,
+  loggedTimeQuery,
+  optional,
+  type SectionInput,
+  stepTimesQuery,
+  wordCountsQuery,
+  wordSeriesQuery,
+} from "./reports-section-queries";
 
 export type {
   ReportSettings,
@@ -43,17 +59,6 @@ export type {
 
 /** How often a task's Report tab looks again while its strings are being counted. */
 const COUNTING_POLL_MS = 5_000;
-
-type Query = Record<string, string | undefined>;
-
-/** A query without the parameters left unset. */
-function compact(query: Query): ReportQuery {
-  return Object.fromEntries(
-    Object.entries(query).filter((entry): entry is [string, string] => entry[1] !== undefined),
-  );
-}
-
-const optional = (value: string | null) => value ?? undefined;
 
 /**
  * Codes the client gives a failure that is not go-svc's own answer, and go-svc's answers that it
@@ -127,16 +132,6 @@ const reportRetry = {
   retryDelay: (failureCount: number) => 1_000 * (failureCount + 1),
 };
 
-/** The UTC days the dates filter covers, inclusive. */
-export function reportDates(state: ReportsUrlState, today: string, startedDay: string | null) {
-  if (state.range === "custom" && state.from && state.to) {
-    return state.from <= state.to
-      ? { from: state.from, to: state.to }
-      : { from: state.to, to: state.from };
-  }
-  return presetDates(state.range === "custom" ? "28" : state.range, today, startedDay);
-}
-
 export function reportsQueryKey(organizationSlug: string, ...parts: unknown[]) {
   return ["reports", organizationSlug, ...parts];
 }
@@ -154,28 +149,6 @@ export function useReportSettings(organizationSlug: string) {
   });
 }
 
-/** What a section is filtered by: the page's state, with the dates worked out. */
-export type SectionInput = {
-  organizationSlug: string;
-  state: ReportsUrlState;
-  today: string;
-  /** The day Reports started for the workspace, which "since Reports started" begins on. */
-  startedDay: string | null;
-};
-
-function scope({ state, today, startedDay }: SectionInput) {
-  return {
-    ...reportDates(state, today, startedDay),
-    projectId: optional(state.projectId),
-    targetLocale: optional(state.targetLocale),
-    jobId: optional(state.jobId),
-  };
-}
-
-export function activityQuery(input: SectionInput) {
-  return compact({ ...scope(input), step: input.state.step });
-}
-
 export function useActivityReport(input: SectionInput) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
@@ -189,10 +162,6 @@ export function useActivityReport(input: SectionInput) {
         client.reports.activity(input.organizationSlug, query, { signal }),
       ),
   });
-}
-
-export function stepTimesQuery(input: SectionInput) {
-  return compact(scope(input));
 }
 
 export function useStepTimes(input: SectionInput) {
@@ -210,27 +179,6 @@ export function useStepTimes(input: SectionInput) {
   });
 }
 
-export function aiUsageQuery(input: SectionInput) {
-  const { state } = input;
-  const { from, to, projectId, jobId } = scope(input);
-  const { automation, member, thread, ...filters } = state.aiFilters;
-  return compact({
-    from,
-    to,
-    projectId,
-    jobId,
-    automationId: automation,
-    memberId: member,
-    threadId: thread,
-    ...filters,
-    groupBy: state.aiGroup,
-    thenBy: optional(state.aiThen),
-    // The chart's measure is also what the largest groups are by.
-    rankBy: state.aiMeasure,
-    page: String(state.page),
-  });
-}
-
 export function useAiUsage(input: SectionInput) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
@@ -243,30 +191,6 @@ export function useAiUsage(input: SectionInput) {
       reportRequest(intl.formatMessage(messages.loadFailed), () =>
         client.reports.aiUsage(input.organizationSlug, query, { signal }),
       ),
-  });
-}
-
-export function wordCountsQuery(input: SectionInput) {
-  const { state } = input;
-  return compact({
-    ...scope(input),
-    unit: state.unit,
-    step: state.step,
-    mode: state.mode,
-    groupBy: state.groupBy,
-    page: String(state.page),
-  });
-}
-
-export function wordSeriesQuery(input: SectionInput) {
-  const { state } = input;
-  return compact({
-    ...scope(input),
-    unit: state.unit,
-    step: state.step,
-    mode: state.mode,
-    split: state.split,
-    per: optional(state.per),
   });
 }
 
@@ -301,10 +225,6 @@ export function useWordCounts(input: SectionInput) {
   });
 }
 
-export function loggedTimeQuery(input: SectionInput) {
-  return compact({ ...scope(input), page: String(input.state.page) });
-}
-
 export function useLoggedTime(input: SectionInput) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
@@ -317,15 +237,6 @@ export function useLoggedTime(input: SectionInput) {
       reportRequest(intl.formatMessage(messages.loadFailed), () =>
         client.reports.time(input.organizationSlug, query, { signal }),
       ),
-  });
-}
-
-export function contributorsQuery(input: SectionInput) {
-  return compact({
-    ...scope(input),
-    unit: input.state.unit,
-    step: input.state.step,
-    person: optional(input.state.person),
   });
 }
 
@@ -344,11 +255,6 @@ export function useContributors(input: SectionInput) {
   });
 }
 
-export function costsQuery(input: SectionInput) {
-  const { from, to, projectId, targetLocale } = scope(input);
-  return compact({ from, to, projectId, targetLocale });
-}
-
 export function useCosts(input: SectionInput) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
@@ -361,17 +267,6 @@ export function useCosts(input: SectionInput) {
       reportRequest(intl.formatMessage(messages.loadFailed), () =>
         client.reports.costs(input.organizationSlug, query, { signal }),
       ),
-  });
-}
-
-export function costEstimateQuery(input: SectionInput) {
-  const { state } = input;
-  return compact({
-    projectId: optional(state.projectId),
-    targetLocale: optional(state.targetLocale),
-    jobIds: state.jobIds.join(","),
-    unit: state.unit,
-    rateCard: optional(state.rateCard),
   });
 }
 
@@ -390,10 +285,6 @@ export function useCostEstimate(input: SectionInput) {
         client.reports.costEstimate(input.organizationSlug, query, { signal }),
       ),
   });
-}
-
-export function budgetsQuery(projectId: string | null) {
-  return compact({ projectId: optional(projectId) });
 }
 
 export function useBudgets(organizationSlug: string, projectId: string | null) {
@@ -706,5 +597,65 @@ export function useDeleteTime(organizationSlug: string) {
         client.reports.deleteTime(organizationSlug, id, { signal }),
       ),
     onSuccess: invalidate,
+  });
+}
+
+/** The reports the signed-in person gets by email. */
+export function useReportEmails(organizationSlug: string) {
+  const intl = useIntl();
+  const { client } = useGoSvcClient();
+  return useQuery({
+    queryKey: reportsQueryKey(organizationSlug, "emails"),
+    ...reportRetry,
+    queryFn: ({ signal }) =>
+      reportRequest(intl.formatMessage(messages.loadFailed), () =>
+        client.reports.emails(organizationSlug, { signal }),
+      ),
+  });
+}
+
+/** Puts a change in the list at once. No figure changes with a schedule, so nothing is reloaded. */
+function useChangeReportEmails(organizationSlug: string) {
+  const queryClient = useQueryClient();
+  return (change: (emails: ReportEmail[]) => ReportEmail[]) =>
+    queryClient.setQueryData<ReportEmail[]>(
+      reportsQueryKey(organizationSlug, "emails"),
+      (emails) => emails && change(emails),
+    );
+}
+
+export function useSaveReportEmail(organizationSlug: string) {
+  const intl = useIntl();
+  const { client } = useGoSvcClient();
+  const changeEmails = useChangeReportEmails(organizationSlug);
+  return useMutation({
+    ...SAVE_OPTIONS,
+    mutationFn: (body: ReportEmailBody) =>
+      reportSave(intl.formatMessage(messages.saveFailed), (signal) =>
+        client.reports.saveEmail(organizationSlug, body, { signal }),
+      ),
+    onSuccess: (saved) => {
+      changeEmails((emails) =>
+        emails.some(({ id }) => id === saved.id)
+          ? emails.map((email) => (email.id === saved.id ? saved : email))
+          : [...emails, saved],
+      );
+    },
+  });
+}
+
+export function useStopReportEmail(organizationSlug: string) {
+  const intl = useIntl();
+  const { client } = useGoSvcClient();
+  const changeEmails = useChangeReportEmails(organizationSlug);
+  return useMutation({
+    ...SAVE_OPTIONS,
+    mutationFn: (id: string) =>
+      reportSave(intl.formatMessage(messages.saveFailed), (signal) =>
+        client.reports.deleteEmail(organizationSlug, id, { signal }),
+      ),
+    onSuccess: (_answer, id) => {
+      changeEmails((emails) => emails.filter((email) => email.id !== id));
+    },
   });
 }

@@ -22,6 +22,7 @@ import type {
   ContributorsReport,
   CostsReport,
   RateCard,
+  ReportEmail,
   ReportSettings,
   StepTimesReport,
   TaskReport,
@@ -641,7 +642,6 @@ export const reportsTasks = [
   },
 ];
 
-/** The JSON body each Reports endpoint answers with, keyed by endpoint. */
 /** The Release task's own report, priced by its own Standard 2026 card on translation. */
 export const reportsTaskReport: TaskReport = {
   task: {
@@ -788,6 +788,33 @@ function memberTaskReport(): TaskReport {
   };
 }
 
+/** The reports the person gets by email: costs, and one project's words, last not sent. */
+export const reportsEmails: ReportEmail[] = [
+  {
+    id: "email_costs",
+    report: "costs",
+    view: "",
+    frequency: "monthly",
+    weekday: null,
+    timeZone: "Europe/Berlin",
+    nextRunAt: "2026-11-01T06:00:00Z",
+    lastSentAt: "2026-10-01T05:02:00Z",
+    lastError: null,
+  },
+  {
+    id: "email_words",
+    report: "words",
+    view: "project=project_web&language=de-DE",
+    frequency: "weekly",
+    weekday: 5,
+    timeZone: "Europe/Berlin",
+    nextRunAt: "2026-10-23T05:00:00Z",
+    lastSentAt: null,
+    lastError: "report_unavailable",
+  },
+];
+
+/** The JSON body each Reports endpoint answers with, keyed by endpoint. */
 export function reportsResponseBodies(settings = createReportsSettings()) {
   return {
     settings: { settings },
@@ -829,6 +856,8 @@ export function reportsResponseBodies(settings = createReportsSettings()) {
     "task-analysis": { analysis: [] },
     "task-rates": { taskRate: {} },
     "time-entry": { timeEntry: { id: "time_mina" } },
+    emails: { reportEmails: reportsEmails },
+    "put emails": { reportEmail: reportsEmails[0] },
   };
 }
 
@@ -921,6 +950,10 @@ function endpointName(segments: string[], param: Record<string, string>) {
   if (segments[0] === "tasks" && segments.length === 3) {
     param.jobId = segments[1];
     return segments[2] === "report" ? "task-report" : "task-analysis";
+  }
+  if (segments[0] === "emails" && segments.length === 2) {
+    param.id = segments[1];
+    return "email";
   }
   if (segments[0] === "time-entries" && segments.length === 2) {
     param.id = segments[1];

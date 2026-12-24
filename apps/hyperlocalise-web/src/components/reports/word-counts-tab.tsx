@@ -56,14 +56,8 @@ import {
   ReportSectionState,
 } from "./report-section";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
-import {
-  reportDates,
-  useReportCsv,
-  useWordCounts,
-  useWordSeries,
-  wordCountsQuery,
-  type SectionInput,
-} from "./reports-queries";
+import { useReportCsv, useWordCounts, useWordSeries } from "./reports-queries";
+import { reportDates, wordCountsQuery, type SectionInput } from "./reports-section-queries";
 import type { ReportsUrlState } from "./reports-url-state";
 import { SegmentedSwitch } from "./segmented-switch";
 import { wordCountsTabMessages as messages } from "./word-counts-tab.messages";

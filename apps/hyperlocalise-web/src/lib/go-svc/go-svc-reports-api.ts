@@ -524,10 +524,57 @@ export type ReportKind =
   | "time"
   | "ai"
   | "costs"
+  | "budgets"
   | "contributors"
   | "volume"
   | "delivery"
   | "mt-usage";
+
+export const REPORT_EMAIL_FREQUENCIES = ["daily", "weekly", "monthly"] as const;
+export type ReportEmailFrequency = (typeof REPORT_EMAIL_FREQUENCIES)[number];
+
+/** When a report comes by email; the weekday, 1 (Monday) to 7 (Sunday), is for weekly ones. */
+export type ReportEmailBody = {
+  report: string;
+  /** The page's filters as a query string, without the dates. */
+  view: string;
+  frequency: ReportEmailFrequency;
+  weekday: number | null;
+  timeZone: string;
+};
+
+/** A report the signed-in person gets by email. */
+export type ReportEmail = ReportEmailBody & {
+  id: string;
+  nextRunAt: string;
+  lastSentAt: string | null;
+  /** Why the last one that was due was not sent, as a code. */
+  lastError: string | null;
+};
+
+/** An email that is due, for the `report-emails` cron to build and send. */
+export type DueReportEmail = {
+  id: string;
+  organizationId: string;
+  organizationSlug: string;
+  organizationName: string;
+  userId: string;
+  email: string;
+  report: string;
+  view: string;
+  frequency: ReportEmailFrequency;
+  from: string;
+  to: string;
+  /** With `id`, names this one email however often it is tried. */
+  runAt: string;
+  /** The project in `view`; null without one, or when it no longer exists. */
+  projectName: string | null;
+};
+
+export type ReportEmailOutcome =
+  | { outcome: "sent" }
+  /** `retry` when trying again may work, `skipped` when it will not before the next one. */
+  | { outcome: "retry" | "skipped"; error: string };
 
 /** What the MCP `get_report` tool sends to the internal route, as a trusted server caller. */
 export type InternalReportBody = {
@@ -773,6 +820,56 @@ export class GoSvcReportsApi {
     });
   }
 
+  /** The reports the signed-in person gets by email. */
+  emails(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request
+      .json<{ reportEmails: ReportEmail[] }>(
+        orgPath(organizationSlug, "reports", "emails"),
+        options,
+      )
+      .then((answer) => answer.reportEmails);
+  }
+
+  /** Starts an email, or changes when the one with the same report and filters comes. */
+  saveEmail(organizationSlug: string, body: ReportEmailBody, options: GoSvcRequestOptions = {}) {
+    return this.request
+      .json<{ reportEmail: ReportEmail }>(orgPath(organizationSlug, "reports", "emails"), {
+        method: "PUT",
+        body,
+        ...options,
+      })
+      .then((answer) => answer.reportEmail);
+  }
+
+  deleteEmail(organizationSlug: string, id: string, options: GoSvcRequestOptions = {}) {
+    return this.request.empty(orgPath(organizationSlug, "reports", "emails", id), {
+      method: "DELETE",
+      ...options,
+    });
+  }
+
+  /** Takes emails that are due, for this caller alone to send. Service authentication only. */
+  claimEmails(options: GoSvcRequestOptions = {}) {
+    return this.request
+      .json<{ reportEmails: DueReportEmail[] }>("/internal/report-emails/claim", {
+        method: "POST",
+        ...options,
+      })
+      .then((answer) => answer.reportEmails);
+  }
+
+  /** Says how sending a claimed email went. Service authentication only. */
+  finishEmail(
+    { id, runAt }: Pick<DueReportEmail, "id" | "runAt">,
+    outcome: ReportEmailOutcome,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ finished: boolean }>(
+      `/internal/report-emails/${encodeURIComponent(id)}/finish`,
+      { method: "POST", body: { runAt, ...outcome }, ...options },
+    );
+  }
+
   /**
    * One of the page's reports for the member the caller names, with that member's own access:
    * the MCP `get_report` tool's read. Service authentication only.
@@ -781,6 +878,15 @@ export class GoSvcReportsApi {
     return this.request.json<InternalReport>(`/internal/reports/${encodeURIComponent(kind)}`, {
       method: "POST",
       body,
+      ...options,
+    });
+  }
+
+  /** The same report as CSV. Service authentication only. */
+  internalCsv(kind: ReportKind, body: InternalReportBody, options: GoSvcRequestOptions = {}) {
+    return this.request.download(`/internal/reports/${encodeURIComponent(kind)}`, {
+      method: "POST",
+      body: { ...body, format: "csv" },
       ...options,
     });
   }
