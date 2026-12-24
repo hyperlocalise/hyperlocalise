@@ -345,11 +345,11 @@ Limits:
 - There are no forks, approvals, pipelines, push rules or rate limits. A merge request always merges, and fails when both sides changed the same lines.
 - A company's own GitLab server has no address here. Only `gitlab.com` leads to the mock.
 
-`docker/git-server-e2e/git-server.mjs` is the Git part. It knows nothing about GitLab, so the GitHub and Bitbucket mocks use it too.
+`docker/git-server-e2e/git-server.mjs` is the Git part. It knows nothing about GitLab, so the GitHub and Bitbucket mocks use it too. Tests send files as text, and one that is not text as `{ base64 }`.
 
 ### Bitbucket
 
-A test makes its own repository with `createBitbucketRepository` in `helpers/bitbucket-fixture.ts`, and connects it on the Integrations page with `connectBitbucket`. It can then push as a colleague, merge or decline a pull request as a reviewer, make Bitbucket refuse the account or go down, and read the files on any branch.
+A test makes its own repository with `createBitbucketRepository` in `helpers/bitbucket-fixture.ts`, and connects it on the Integrations page with `connectBitbucket`. It can then push as a colleague, merge or decline a pull request as a reviewer, make Bitbucket refuse the account or go down, hold the files while a sync is going, and read the files on any branch.
 
 - **Signing in.** Bitbucket is a [Pipes connection](#pipes-connections), so the sign-in page is the WorkOS emulator's. `connectBitbucket` tells the emulator which access token the connection gets. A connection made by hand gets a token that the mock does not know.
 - **Permissions are checked.** Reading takes the read permission on a repository, commits and pull requests take write, and webhooks take admin. An unknown token gets 401.
