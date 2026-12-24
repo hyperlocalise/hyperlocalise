@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LinkIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
@@ -179,30 +180,29 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                 </Button>
               ) : null}
               {isAb && hasSiblings && !variant.isControl ? (
-                <ConfirmDialog
+                <DeleteDialog
                   trigger={
                     <Button variant="ghost" size="sm">
                       <TrashIcon data-icon="inline-start" />
                       <FormattedMessage {...messages.deleteVariant} />
                     </Button>
                   }
-                  title={<FormattedMessage {...messages.deleteVariantConfirmTitle} />}
-                  description={
+                  title={
                     <FormattedMessage
-                      {...messages.deleteVariantConfirmBody}
+                      {...messages.deleteVariantConfirmTitle}
                       values={{ name: variant.key }}
                     />
                   }
-                  cancelLabel={<FormattedMessage {...messages.cancel} />}
+                  description={<FormattedMessage {...messages.deleteVariantConfirmBody} />}
                   confirmLabel={<FormattedMessage {...messages.deleteVariant} />}
-                  icon={TrashIcon}
-                  destructive
                   pending={removal.isPending}
-                  error={
-                    removal.isError
-                      ? removalFailure.explain(removal.error) ||
-                        intl.formatMessage(experimentMessages.removeVersionFailed)
-                      : null
+                  failure={
+                    removal.isError ? (
+                      <FailureNotice
+                        title={intl.formatMessage(experimentMessages.removeVersionFailed)}
+                        reason={removalFailure.explain(removal.error)}
+                      />
+                    ) : null
                   }
                   onOpenChange={(open) => {
                     if (!open) removal.reset();

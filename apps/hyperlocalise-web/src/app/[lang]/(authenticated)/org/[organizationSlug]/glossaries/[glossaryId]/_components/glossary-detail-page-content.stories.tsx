@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import type {
   GlossaryConceptRecord,
@@ -647,7 +647,7 @@ export const TermStatuses: Story = {
     const dialog = await within(document.body).findByRole("alertdialog", {
       name: "Delete 2 concepts?",
     });
-    await expect(within(dialog).getByText("Shopping cart")).toBeInTheDocument();
+    await expect(within(dialog).getByText(/^Shopping cart · \d+ terms?$/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Delete 2 concepts" }));
     await waitFor(() => expect(canvas.queryByText("Se connecter")).not.toBeInTheDocument());
     await expect(canvas.getByText("Paramètres de facturation")).toBeInTheDocument();
@@ -1103,5 +1103,37 @@ export const VersionNotRestored: Story = {
     const failure = await canvas.findByRole("alert");
     await expect(failure).toHaveTextContent("Couldn't restore this version");
     await expect(canvas.getAllByRole("article")[0]).toContainElement(failure);
+  },
+};
+
+export const DeleteConcept: Story = {
+  ...ConceptDetail,
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Delete concept" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete Agency?" }));
+    await expect(dialog.getByRole("button", { name: "Delete concept" })).toBeEnabled();
+  },
+};
+
+export const DeleteConcepts: Story = {
+  parameters: {
+    ...TermStatuses.parameters,
+    // Its own, because the story above deletes concepts from the ones it has.
+    msw: {
+      handlers: createGlossaryDetailMswHandlers({
+        glossary: multilingualGlossaryFixture,
+        concepts: termStatusConceptsFixture,
+        attachedProjects: attachedProjectsFixture,
+        projects: assignableProjectsFixture,
+      }),
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("checkbox", { name: "Select Sign in" }));
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select Shopping cart" }));
+    const toolbar = canvas.getByRole("toolbar", { name: "Actions for selected rows" });
+    await userEvent.click(within(toolbar).getByRole("button", { name: "Delete" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete 2 concepts?" }));
+    await expect(dialog.getAllByRole("listitem")).toHaveLength(2);
   },
 };

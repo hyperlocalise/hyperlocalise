@@ -14,13 +14,14 @@
  */
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { SearchField } from "@/components/ui/search-field";
 import { StatusDot } from "@/components/ui/status-dot";
 import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { Fragment, useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -1614,21 +1615,30 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         </div>
         {canContribute ? (
           <Box display="flex" width="full" alignX="end" border="top" paddingTop="2u">
-            <ConfirmDialog
+            <DeleteDialog
               trigger={
                 <Button type="button" variant="destructive">
                   <TrashIcon />
                   <FormattedMessage {...messages.deleteConcept} />
                 </Button>
               }
-              title={<FormattedMessage {...messages.confirmDeleteConceptTitle} />}
+              title={
+                <FormattedMessage
+                  {...messages.confirmDeleteConceptTitle}
+                  values={{ name: conceptBreadcrumbLabel }}
+                />
+              }
               description={<FormattedMessage {...messages.confirmDeleteConceptDescription} />}
-              cancelLabel={<FormattedMessage {...messages.cancelDeleteConcept} />}
               confirmLabel={<FormattedMessage {...messages.deleteConcept} />}
-              icon={TrashIcon}
-              destructive
               pending={deleteConcept.isPending}
-              error={deleteConcept.error?.message}
+              failure={
+                deleteConcept.error ? (
+                  <FailureNotice
+                    title={intl.formatMessage(messages.deleteConceptFailed)}
+                    reason={deleteConcept.error.message}
+                  />
+                ) : null
+              }
               onOpenChange={(open) => {
                 if (!open) deleteConcept.reset();
               }}

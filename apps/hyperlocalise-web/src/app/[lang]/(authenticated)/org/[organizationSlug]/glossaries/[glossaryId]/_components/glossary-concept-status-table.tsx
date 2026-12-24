@@ -12,18 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GlossariesIcon } from "@/components/ui/app-icons";
 import { Language } from "@/components/ui/language";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
 import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import type { MouseEvent, ReactNode } from "react";
-import {
-  CircleDashedIcon,
-  DotsThreeIcon,
-  TranslateIcon,
-  TrashIcon,
-  WarningIcon,
-} from "@phosphor-icons/react";
+import { CircleDashedIcon, DotsThreeIcon, TranslateIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import type { GlossaryConceptPageResponse } from "@/lib/glossary/glossary-api.schema";
@@ -34,15 +29,7 @@ import {
 } from "@/lib/glossary/glossary";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -76,7 +63,6 @@ import {
 } from "@/components/ui/selection-bar";
 import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
-import { List, ListItem } from "@/components/ui/list";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
@@ -88,7 +74,6 @@ type ConceptTerm = GlossaryConceptSummary["terms"][number];
 export type GlossaryTableLanguage = { locale: string; name: string };
 
 /** How many selected concepts the delete dialog names before summing up the rest. */
-const DELETE_DIALOG_LISTED_CONCEPTS = 3;
 
 export const usageStatusMessages: Record<GlossaryTermUsageStatus, MessageDescriptor> = {
   preferred: messages.statusPreferred,
@@ -305,11 +290,7 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
                 {term.term}
               </span>
               {/* oxlint-disable-next-line hyperlocalise/status-badge -- How a term may be used, not how far work is. */}
-              <Badge
-                intent={status === "forbidden" ? "destructive" : "warning"}
-                appearance="muted"
-                size="xs"
-              >
+              <Badge intent={status === "forbidden" ? "destructive" : "warning"} appearance="muted">
                 {intl.formatMessage(usageStatusMessages[status])}
               </Badge>
             </Row>
@@ -699,79 +680,33 @@ export function DeleteConceptsDialog({
   onConfirm: () => void;
 }) {
   const intl = useIntl();
-  const listed = concepts.slice(0, DELETE_DIALOG_LISTED_CONCEPTS);
-  const rest = concepts.slice(DELETE_DIALOG_LISTED_CONCEPTS);
   const count = concepts.length;
   return (
-    <AlertDialog
+    <DeleteDialog
       open={open}
-      onOpenChange={(next) => {
-        if (!pending) onOpenChange(next);
-      }}
+      onOpenChange={onOpenChange}
+      title={intl.formatMessage(messages.deleteDialogTitle, { count })}
+      description={intl.formatMessage(messages.deleteDialogDescription, { count, glossaryName })}
+      warning={<FormattedMessage {...messages.deleteDialogWarning} />}
+      confirmLabel={intl.formatMessage(messages.deleteDialogConfirm, { count })}
+      confirmDisabled={count === 0}
+      pending={pending}
+      onConfirm={onConfirm}
     >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            {intl.formatMessage(messages.deleteDialogTitle, { count })}
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            {intl.formatMessage(messages.deleteDialogDescription, { glossaryName })}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <List variant="divided" density="compact" frame="outline" size="small">
-          {listed.map((concept) => (
-            <ListItem key={concept.id}>
-              <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
-                  {concept.primaryTerm}
-                </Text>
-                <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle" numeric="tabular">
-                  {intl.formatMessage(messages.deleteDialogTermCount, { count: concept.termCount })}
-                </Text>
-              </Row>
-            </ListItem>
-          ))}
-          {rest.length > 0 ? (
-            <ListItem>
-              <Text size="xsmall" tone="subtle">
-                {intl.formatMessage(messages.deleteDialogMore, {
-                  count: rest.length,
-                  names: intl.formatList(rest.map((concept) => concept.primaryTerm)),
-                })}
-              </Text>
-            </ListItem>
-          ) : null}
-        </List>
-        <Box
-          tagName="p"
-          display="flex"
-          alignY="start"
-          spacing="1u"
-          borderRadius="medium"
-          background="critical"
-          paddingX="1.5u"
-          paddingY="1u"
-          textSize="xsmall"
-          textTone="critical"
-        >
-          <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
-          <FormattedMessage {...messages.deleteDialogWarning} />
-        </Box>
-        {progress}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>
-            <FormattedMessage {...messages.deleteDialogCancel} />
-          </AlertDialogCancel>
-          <Button
-            variant="destructive"
-            pending={pending && !progress}
-            disabled={pending || count === 0}
-            onClick={onConfirm}
-          >
-            {intl.formatMessage(messages.deleteDialogConfirm, { count })}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      <DeleteDialogAffected
+        title={intl.formatMessage(messages.deleteDialogTermCount, {
+          count: concepts.reduce((sum, concept) => sum + concept.termCount, 0),
+        })}
+        icon={GlossariesIcon}
+        items={concepts.map((concept) => ({
+          id: concept.id,
+          name: intl.formatMessage(messages.deleteDialogConcept, {
+            name: concept.primaryTerm,
+            count: concept.termCount,
+          }),
+        }))}
+      />
+      {progress}
+    </DeleteDialog>
   );
 }

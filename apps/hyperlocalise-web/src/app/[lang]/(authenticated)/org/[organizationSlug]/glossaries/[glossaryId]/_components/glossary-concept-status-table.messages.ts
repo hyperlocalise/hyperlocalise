@@ -238,30 +238,25 @@ export const glossaryConceptStatusTableMessages = defineMessages({
   },
   deleteDialogDescription: {
     defaultMessage:
-      "This removes every term in every language for these concepts from {glossaryName}. Projects that use this glossary stop matching them right away.",
-    id: "pZu82F9k7V",
+      "{count, plural, one {Its terms} other {Their terms}} in every language are deleted from {glossaryName} too, and projects that use this glossary stop matching them.",
+    id: "mU9SGj4clP",
     description: "Description of the dialog that confirms deleting selected concepts",
   },
   deleteDialogTermCount: {
-    defaultMessage: "{count, plural, one {# term} other {# terms}}",
-    id: "0spCOYcsym",
-    description: "Number of terms a concept listed in the delete dialog has",
+    defaultMessage: "{count, plural, one {# term is deleted} other {# terms are deleted}}",
+    id: "8s22MEBbWc",
+    description: "Heading in the delete dialog, above the list of the selected concepts",
   },
-  deleteDialogMore: {
-    defaultMessage: "And {count} more: {names}",
-    id: "zSFHODD+BV",
-    description: "Last line of the delete dialog list naming the concepts not listed above",
+  deleteDialogConcept: {
+    defaultMessage: "{name} · {count, plural, one {# term} other {# terms}}",
+    id: "elGEAjzszP",
+    description: "One concept listed in the delete dialog, with the number of its terms",
   },
   deleteDialogWarning: {
     defaultMessage:
-      "This can't be undone. Export the glossary first if you might need these terms again.",
-    id: "0QOUEdJ4Vp",
+      "You can't undo this. Export the glossary first if you might need these terms again.",
+    id: "33+7UV7PUd",
     description: "Warning in the dialog that confirms deleting selected concepts",
-  },
-  deleteDialogCancel: {
-    defaultMessage: "Cancel",
-    id: "DZD1BC4r3i",
-    description: "Button that closes the delete concepts dialog",
   },
   deleteDialogConfirm: {
     defaultMessage: "{count, plural, one {Delete # concept} other {Delete # concepts}}",

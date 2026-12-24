@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen, within } from "storybook/test";
 
 import {
   hyperlabCheckoutFlag,
@@ -79,5 +79,24 @@ export const AlwaysOn: Story = {
     ).toBeInTheDocument();
     await expect(canvas.getByRole("textbox", { name: "JSON value" })).toBeInTheDocument();
     await expect(canvas.getByText("Valid JSON")).toBeInTheDocument();
+  },
+};
+
+export const DeleteAlwaysOn: Story = {
+  args: AlwaysOn.args,
+  parameters: AlwaysOn.parameters,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Delete flag" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: /^Delete .+\?$/ }));
+    await expect(dialog.getByRole("button", { name: "Delete flag" })).toBeEnabled();
+  },
+};
+
+export const RemoveFromVersion: Story = {
+  parameters: UsedInATest.parameters,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: /^Remove from / }))[0]!);
+    const dialog = within(await screen.findByRole("alertdialog", { name: /^Remove .+\?$/ }));
+    await expect(dialog.getByRole("button", { name: "Remove flag" })).toBeEnabled();
   },
 };

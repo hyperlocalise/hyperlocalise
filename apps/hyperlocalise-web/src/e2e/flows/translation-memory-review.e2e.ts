@@ -17,6 +17,7 @@
  */
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { waitForDone } from "../helpers/done-mark";
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import { randomUUID } from "node:crypto";
 
 import { eq, inArray, sql } from "drizzle-orm";
@@ -658,7 +659,7 @@ describe("translation memory entries", () => {
         exact: true,
       });
       await dialog
-        .getByRole("button", { name: uiText(listMessages.cancelBulkDelete), exact: true })
+        .getByRole("button", { name: uiText(deleteDialogMessages.cancel), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await dialog.waitFor({ state: "hidden" });
       await waitForSettledPage(page);

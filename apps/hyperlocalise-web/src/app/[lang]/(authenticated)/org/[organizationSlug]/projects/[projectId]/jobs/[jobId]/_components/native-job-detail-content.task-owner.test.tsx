@@ -577,7 +577,7 @@ describe("answering a task given to the reader", () => {
     renderPage({ ...reader, canEditJobFields: false, taskOwnerOnly: true });
 
     fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Decline this task?" });
+    const dialog = await screen.findByRole("dialog", { name: "Decline this task?" });
     await userEvent.type(within(dialog).getByRole("textbox"), " On holiday ");
     fireEvent.click(within(dialog).getByRole("button", { name: "Decline" }));
     await waitFor(() =>
@@ -595,7 +595,7 @@ describe("answering a task given to the reader", () => {
     renderPage(reader);
 
     fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
-    const dialog = await screen.findByRole("alertdialog");
+    const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("button", { name: "Decline" }));
     await waitFor(() => expect(mocks.decline).toHaveBeenCalledWith("acme", "job_1", {}));
   });

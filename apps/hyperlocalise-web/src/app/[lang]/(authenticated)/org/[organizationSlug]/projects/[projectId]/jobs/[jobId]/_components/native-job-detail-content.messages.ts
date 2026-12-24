@@ -122,35 +122,11 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "+sh3FsSzlz",
     description: "Dismiss button in the cancel job confirmation dialog",
   },
-  cancelChainedJobDescription: {
-    defaultMessage:
-      "{count, plural, one {# task comes} other {# tasks come}} after this one. If you cancel only this step, they keep waiting and do not open. Cancel the later steps too if the work is no longer needed.",
-    id: "BcElB2WG1X",
-    description:
-      "Description in the cancel dialog of a job that other tasks wait for, explaining the two choices",
-  },
-  skipThisStep: {
-    defaultMessage: "Cancel only this step",
-    id: "UIZFBNIdt6",
-    description:
-      "Button in the cancel dialog that cancels only this job; the tasks after it keep waiting",
-  },
-  cancelWithLaterSteps: {
-    defaultMessage: "Cancel this and later steps",
-    id: "3xK4NyNLjG",
-    description:
-      "Button in the cancel dialog that cancels this job and every unfinished task after it",
-  },
   cancelledWithLaterSteps: {
     defaultMessage: "Job cancelled, with {count, plural, one {# later task} other {# later tasks}}",
     id: "RFntD5qvHr",
     description:
       "Shown for two seconds under the page's buttons, after cancelling a job and the tasks that came after it",
-  },
-  cancelling: {
-    defaultMessage: "Cancelling…",
-    id: "h1D+z3ez58",
-    description: "Confirm button label while cancelling a job",
   },
   markTaskDone: {
     defaultMessage: "Mark done",
@@ -209,11 +185,6 @@ export const nativeJobDetailContentMessages = defineMessages({
     defaultMessage: "Keep open",
     id: "sTc8os2V6k",
     description: "Dismiss button in the mark task done confirmation dialog",
-  },
-  markingTaskDone: {
-    defaultMessage: "Marking done…",
-    id: "pBSmD5j3RM",
-    description: "Confirm button label while marking a task done",
   },
   reopenTask: {
     defaultMessage: "Reopen",

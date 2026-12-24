@@ -7,12 +7,10 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
-	"net/url"
 	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
-	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // TranslationMemoryDownloadRequest identifies the Smartling translation memory to export.
@@ -29,28 +27,6 @@ type TranslationMemoryDownloadResult struct {
 	Segments int
 }
 
-type smartlingTMEntry struct {
-	EntryUID       string                   `json:"entryUid"`
-	SourceText     string                   `json:"sourceText"`
-	SourceLocaleID string                   `json:"sourceLocaleId"`
-	Translations   []smartlingTMTranslation `json:"translations"`
-}
-
-type smartlingTMTranslation struct {
-	TargetLocaleID  string `json:"targetLocaleId"`
-	TranslationText string `json:"translationText"`
-}
-
-func (c *HTTPClient) listTranslationMemoryEntries(ctx context.Context, req TranslationMemoryDownloadRequest) ([]smartlingTMEntry, error) {
-	query := url.Values{"sourceLocaleId": {req.SourceLanguage}}
-	if len(req.TargetLanguages) > 0 {
-		query.Set("targetLocaleIds", strings.Join(req.TargetLanguages, ","))
-	}
-	return listItems[smartlingTMEntry](ctx, c, "list translation memory entries",
-		tmsapi.SmartlingMemory.Account(req.AccountUID, "translation-memories", req.TranslationMemoryUID, "entries"),
-		tmsapi.List{Query: query, Limit: translationMemoryEntriesPageLimit})
-}
-
 var smartlingTMCSVHeader = []string{
 	"tm_uid",
 	"entry_uid",
@@ -60,27 +36,37 @@ var smartlingTMCSVHeader = []string{
 	"target_text",
 }
 
+func (req TranslationMemoryDownloadRequest) validate(w io.Writer) error {
+	switch {
+	case strings.TrimSpace(req.AccountUID) == "":
+		return fmt.Errorf("smartling tm download: account uid is required")
+	case strings.TrimSpace(req.TranslationMemoryUID) == "":
+		return fmt.Errorf("smartling tm download: tm uid is required")
+	case strings.TrimSpace(req.SourceLanguage) == "":
+		return fmt.Errorf("smartling tm download: source language is required")
+	case w == nil:
+		return fmt.Errorf("smartling tm download: writer is nil")
+	}
+	return nil
+}
+
 // WriteTranslationMemoryCSV downloads Smartling translation memory entries and writes them as stable CSV.
 func (c *HTTPClient) WriteTranslationMemoryCSV(ctx context.Context, req TranslationMemoryDownloadRequest, w io.Writer) (TranslationMemoryDownloadResult, error) {
-	if strings.TrimSpace(req.AccountUID) == "" {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("smartling tm download: account uid is required")
+	if err := req.validate(w); err != nil {
+		return TranslationMemoryDownloadResult{}, err
 	}
-	if strings.TrimSpace(req.TranslationMemoryUID) == "" {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("smartling tm download: tm uid is required")
-	}
-	if strings.TrimSpace(req.SourceLanguage) == "" {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("smartling tm download: source language is required")
-	}
-	if w == nil {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("smartling tm download: writer is nil")
-	}
-
-	entries, err := c.listTranslationMemoryEntries(ctx, req)
+	file, err := c.exportTranslationMemory(ctx, req)
 	if err != nil {
 		return TranslationMemoryDownloadResult{}, err
 	}
-
-	rows := smartlingTMCSVRows(req.TranslationMemoryUID, entries)
+	var units []tmxUnit
+	if file != nil {
+		defer func() { _ = file.Close() }()
+		if err := readTMX(file, func(unit tmxUnit) { units = append(units, unit) }); err != nil {
+			return TranslationMemoryDownloadResult{}, err
+		}
+	}
+	rows := smartlingTMCSVRows(req, units)
 
 	writer := csv.NewWriter(w)
 	if err := writer.Write(smartlingTMCSVHeader); err != nil {
@@ -96,138 +82,71 @@ func (c *HTTPClient) WriteTranslationMemoryCSV(ctx context.Context, req Translat
 		return TranslationMemoryDownloadResult{}, fmt.Errorf("flush smartling tm csv: %w", err)
 	}
 
-	return TranslationMemoryDownloadResult{Rows: len(rows), Segments: len(entries)}, nil
+	return TranslationMemoryDownloadResult{Rows: len(rows), Segments: len(units)}, nil
 }
 
-func smartlingTMCSVRows(tmUID string, entries []smartlingTMEntry) [][]string {
-	sortedEntries := slices.Clone(entries)
-	slices.SortStableFunc(sortedEntries, func(left, right smartlingTMEntry) int {
-		return cmp.Compare(left.EntryUID, right.EntryUID)
-	})
+func smartlingTMCSVRows(req TranslationMemoryDownloadRequest, units []tmxUnit) [][]string {
+	units = slices.Clone(units)
+	slices.SortStableFunc(units, func(left, right tmxUnit) int { return cmp.Compare(left.ID, right.ID) })
 
 	var rows [][]string
-	for _, entry := range sortedEntries {
-		translations := slices.Clone(entry.Translations)
-		slices.SortStableFunc(translations, func(left, right smartlingTMTranslation) int {
-			return cmp.Compare(left.TargetLocaleID, right.TargetLocaleID)
-		})
-
-		for _, translation := range translations {
+	for _, unit := range units {
+		isSource := func(variant tmxVariant) bool {
+			return strings.EqualFold(variant.Language, strings.TrimSpace(req.SourceLanguage))
+		}
+		index := slices.IndexFunc(unit.Variants, isSource)
+		if index < 0 {
+			continue
+		}
+		source := unit.Variants[index]
+		targets := slices.Delete(slices.Clone(unit.Variants), index, index+1)
+		slices.SortStableFunc(targets, func(left, right tmxVariant) int { return cmp.Compare(left.Language, right.Language) })
+		for _, target := range targets {
 			rows = append(rows, []string{
-				tmUID,
-				entry.EntryUID,
-				entry.SourceLocaleID,
-				translation.TargetLocaleID,
-				entry.SourceText,
-				translation.TranslationText,
+				req.TranslationMemoryUID, unit.ID, source.Language, target.Language, string(source.Segment), string(target.Segment),
 			})
 		}
 	}
 	return rows
 }
 
-// WriteTranslationMemoryTMX downloads Smartling translation memory entries and writes them as TMX.
+// WriteTranslationMemoryTMX writes the TMX file that Smartling exports for a translation memory.
 func (c *HTTPClient) WriteTranslationMemoryTMX(ctx context.Context, req TranslationMemoryDownloadRequest, w io.Writer) (TranslationMemoryDownloadResult, error) {
-	if strings.TrimSpace(req.AccountUID) == "" {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("smartling tm download: account uid is required")
+	if err := req.validate(w); err != nil {
+		return TranslationMemoryDownloadResult{}, err
 	}
-	if strings.TrimSpace(req.TranslationMemoryUID) == "" {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("smartling tm download: tm uid is required")
-	}
-	if strings.TrimSpace(req.SourceLanguage) == "" {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("smartling tm download: source language is required")
-	}
-	if w == nil {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("smartling tm download: writer is nil")
-	}
-
-	entries, err := c.listTranslationMemoryEntries(ctx, req)
+	file, err := c.exportTranslationMemory(ctx, req)
 	if err != nil {
 		return TranslationMemoryDownloadResult{}, err
 	}
-
-	if _, err := io.WriteString(w, xml.Header); err != nil {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx header: %w", err)
+	if file == nil {
+		return TranslationMemoryDownloadResult{}, writeEmptyTMX(w, req.SourceLanguage)
 	}
+	defer func() { _ = file.Close() }()
 
-	encoder := xml.NewEncoder(w)
-	encoder.Indent("", "  ")
-
-	tmxStart := xml.StartElement{Name: xml.Name{Local: "tmx"}, Attr: []xml.Attr{{Name: xml.Name{Local: "version"}, Value: "1.4"}}}
-	if err := encoder.EncodeToken(tmxStart); err != nil {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx: %w", err)
+	var result TranslationMemoryDownloadResult
+	err = readTMX(io.TeeReader(file, w), func(unit tmxUnit) {
+		result.Segments++
+		result.Rows += len(unit.Variants)
+	})
+	if err != nil {
+		return TranslationMemoryDownloadResult{}, err
 	}
+	return result, nil
+}
 
-	headerStart := xml.StartElement{Name: xml.Name{Local: "header"}, Attr: []xml.Attr{
-		{Name: xml.Name{Local: "creationtool"}, Value: "hyperlocalise"},
-		{Name: xml.Name{Local: "creationtoolversion"}, Value: "1"},
-		{Name: xml.Name{Local: "segtype"}, Value: "sentence"},
-		{Name: xml.Name{Local: "adminlang"}, Value: "en"},
-		{Name: xml.Name{Local: "srclang"}, Value: req.SourceLanguage},
-		{Name: xml.Name{Local: "datatype"}, Value: "PlainText"},
-	}}
-	if err := encoder.EncodeToken(headerStart); err != nil {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx header: %w", err)
+func writeEmptyTMX(w io.Writer, sourceLanguage string) error {
+	var language strings.Builder
+	if err := xml.EscapeText(&language, []byte(sourceLanguage)); err != nil {
+		return err
 	}
-	if err := encoder.EncodeToken(headerStart.End()); err != nil {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx header: %w", err)
+	_, err := fmt.Fprintf(w, `%s<tmx version="1.4">
+  <header creationtool="hyperlocalise" creationtoolversion="1" segtype="sentence" o-tmf="smartling" adminlang="en" srclang="%s" datatype="PlainText"></header>
+  <body></body>
+</tmx>
+`, xml.Header, language.String())
+	if err != nil {
+		return fmt.Errorf("write smartling tm tmx: %w", err)
 	}
-
-	bodyStart := xml.StartElement{Name: xml.Name{Local: "body"}}
-	if err := encoder.EncodeToken(bodyStart); err != nil {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx body: %w", err)
-	}
-
-	rowCount := 0
-	for _, entry := range entries {
-		tuStart := xml.StartElement{Name: xml.Name{Local: "tu"}, Attr: []xml.Attr{{Name: xml.Name{Local: "tuid"}, Value: entry.EntryUID}}}
-		if err := encoder.EncodeToken(tuStart); err != nil {
-			return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx unit: %w", err)
-		}
-
-		// Source
-		tuvSourceStart := xml.StartElement{Name: xml.Name{Local: "tuv"}, Attr: []xml.Attr{{Name: xml.Name{Local: "xml:lang"}, Value: entry.SourceLocaleID}}}
-		if err := encoder.EncodeToken(tuvSourceStart); err != nil {
-			return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx variant: %w", err)
-		}
-		segStart := xml.StartElement{Name: xml.Name{Local: "seg"}}
-		if err := encoder.EncodeElement(entry.SourceText, segStart); err != nil {
-			return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx segment: %w", err)
-		}
-		if err := encoder.EncodeToken(tuvSourceStart.End()); err != nil {
-			return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx variant: %w", err)
-		}
-		rowCount++
-
-		// Targets
-		for _, tr := range entry.Translations {
-			tuvTargetStart := xml.StartElement{Name: xml.Name{Local: "tuv"}, Attr: []xml.Attr{{Name: xml.Name{Local: "xml:lang"}, Value: tr.TargetLocaleID}}}
-			if err := encoder.EncodeToken(tuvTargetStart); err != nil {
-				return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx variant: %w", err)
-			}
-			if err := encoder.EncodeElement(tr.TranslationText, segStart); err != nil {
-				return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx segment: %w", err)
-			}
-			if err := encoder.EncodeToken(tuvTargetStart.End()); err != nil {
-				return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx variant: %w", err)
-			}
-			rowCount++
-		}
-
-		if err := encoder.EncodeToken(tuStart.End()); err != nil {
-			return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx unit: %w", err)
-		}
-	}
-
-	if err := encoder.EncodeToken(bodyStart.End()); err != nil {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx body: %w", err)
-	}
-	if err := encoder.EncodeToken(tmxStart.End()); err != nil {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("write smartling tm tmx: %w", err)
-	}
-	if err := encoder.Flush(); err != nil {
-		return TranslationMemoryDownloadResult{}, fmt.Errorf("flush smartling tm tmx: %w", err)
-	}
-
-	return TranslationMemoryDownloadResult{Rows: rowCount, Segments: len(entries)}, nil
+	return nil
 }

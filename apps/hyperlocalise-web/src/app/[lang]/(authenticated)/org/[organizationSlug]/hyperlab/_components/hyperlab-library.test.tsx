@@ -307,7 +307,10 @@ describe("audience editor", () => {
     await user.click(await screen.findByRole("button", { name: "Delete audience" }));
     const dialog = await screen.findByRole("alertdialog");
     await user.click(within(dialog).getByRole("button", { name: "Delete audience" }));
-    expect(await within(dialog).findByText("Newly linked test")).toBeInTheDocument();
+    const inUse = await screen.findByRole("alertdialog", {
+      name: "Visitors in Japan is still in use",
+    });
+    expect(within(inUse).getByText("Newly linked test")).toBeInTheDocument();
     expect(mocks.routerReplace).not.toHaveBeenCalled();
   });
 });

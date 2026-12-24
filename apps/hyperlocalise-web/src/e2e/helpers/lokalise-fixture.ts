@@ -32,7 +32,7 @@ type LokaliseText = string | Record<string, string>;
 
 type LokaliseTranslation = { text: LokaliseText; reviewed?: boolean; unverified?: boolean };
 
-type LokaliseKey = {
+export type LokaliseKey = {
   id: number;
   name: string;
   file: string;

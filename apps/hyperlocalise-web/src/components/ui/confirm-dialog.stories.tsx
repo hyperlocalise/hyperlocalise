@@ -74,6 +74,11 @@ export const Neutral: Story = {
 };
 
 /** While `pending`, the dialog can't be closed, so on the documentation page it would stay open. */
+/** Something is unfinished, and the action is still possible. */
+export const Warning: Story = {
+  args: { warning: "3 queries are still open. Answer them first, or go on anyway." },
+};
+
 export const Pending: Story = {
   tags: ["!autodocs"],
   args: { open: true, pending: true },

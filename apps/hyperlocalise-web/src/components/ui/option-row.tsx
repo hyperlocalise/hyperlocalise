@@ -13,8 +13,10 @@
  * Version 2.0 or later.
  */
 import { useId, type ComponentProps, type ReactNode } from "react";
+import { XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
@@ -34,6 +36,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { cn } from "@/lib/primitives/cn";
 
 /**
  * One option of a dialog: its name, then its value, which opens a list. Rows in the same dialog
@@ -227,6 +230,60 @@ export function OptionCheckbox({
         {children}
       </label>
     </span>
+  );
+}
+
+/**
+ * One of several things that an `OptionRow` holds, such as a person on a task: what it is, then a
+ * value of its own, then a button that takes it away. A long name and a long value don't share a
+ * line.
+ */
+export function OptionEntry({
+  icon,
+  name,
+  muted = false,
+  removeLabel,
+  disabled,
+  onRemove,
+  children,
+}: {
+  /** A person's avatar, or an icon. */
+  icon: ReactNode;
+  name: string;
+  /** For something that is no longer there. */
+  muted?: boolean;
+  /** Names the button, with the name of the entry: "Remove Ana Ruiz". */
+  removeLabel: string;
+  disabled?: boolean;
+  onRemove: () => void;
+  /** An `OptionSelect` or `OptionMultiSelect` for this entry alone. */
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex w-full min-w-0 items-start gap-1">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1">
+        <span className="flex min-h-7 min-w-0 flex-1 basis-36 items-center gap-2 ps-2">
+          <span className="flex w-5 shrink-0 justify-center [&_svg:not([class*=size-])]:size-4">
+            {icon}
+          </span>
+          <bdi className={cn("min-w-0 wrap-anywhere", muted && "text-muted-foreground")}>
+            {name}
+          </bdi>
+        </span>
+        {/* At the end of its line, so the values of all entries line up. */}
+        {children ? <span className="ms-auto flex min-w-0">{children}</span> : null}
+      </div>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        disabled={disabled}
+        aria-label={removeLabel}
+        onClick={onRemove}
+      >
+        <XIcon />
+      </Button>
+    </div>
   );
 }
 
