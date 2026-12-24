@@ -91,6 +91,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`content-editor-plural-forms-condensed.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-plural-forms-condensed.tsx) (grid) and [`content-editor-plural-forms-stacked.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-plural-forms-stacked.tsx) (Edit string panel).
   <!-- 2026-12-19: "how about side-by-side condense?", then picked "Condensed + Stacked" over Ledger and Focus (HL-1374) -->
 
+- **In Compact rows of the content editor, extra information never makes a row taller or moves other rows. It opens in the side panel or floats over the text. Only the source and the translation themselves, including plural forms, set the height of a row.**
+  Why: people choose Compact to scan many strings, and one tall row breaks that.
+  Check: the Compact Keeps Row Height story in [`content-editor-side-by-side.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/side-by-side/content-editor-side-by-side.stories.tsx), run by `vp run test:stories`. Add each new extra to it.
+  <!-- 2026-12-24: "This feels like destroying the compact layout", about changes shown under the text (PR 4759), approved with "write all" -->
+
 - **A scrolling area that centres its content keeps room for the scrollbar with `scrollbar-gutter-both`. Use `scrollbar-gutter-stable` when a sticky bar inside it has to reach the left edge.**
   Why: without it, the content jumps sideways when it grows long enough to scroll.
   Lint: `hyperlocalise/require-centered-scroll-gutter`, the same rule as in Iris.
@@ -186,6 +191,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: people open these lists to find out what to do next.
   Example: `notificationNeedsReader` in [`inbox-updates.ts`](apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-updates.ts).
   <!-- 2026-12-24: picked the "Urgency" version of the Inbox, "urgency is good - similar to linear concept", approved with "write all" -->
+
+- **In a text box with several lines, a list that opens by itself while someone types never takes Enter until they have moved through it with the arrow keys. Tab takes the highlighted item. Lists people open themselves, such as with @, keep Enter.**
+  Why: Enter should not insert a word nobody asked for.
+  Example: [`word-completion-extension.ts`](apps/hyperlocalise-web/src/components/content-editor/editor/word-completion/word-completion-extension.ts).
+  <!-- 2026-12-24: "implement list", after this change to Enter was suggested, approved with "write all" -->
 
 - **A feature has one name everywhere, including its buttons and panel titles: "New query", never "Ask a question".**
   Why: two names look like two features.
