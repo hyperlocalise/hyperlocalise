@@ -1,0 +1,63 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAM3MFKKJYA4X4ZV13GP3DH8",
+  "strategy": "manual-commit",
+  "branch": "hl-1638-memory-match-analysis",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/api/routes/project/file-match-analysis.route.test.ts",
+    "apps/hyperlocalise-web/src/api/routes/project/file-match-analysis.route.ts",
+    "apps/hyperlocalise-web/src/api/routes/project/project.route.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/analysis/_components/tm-analysis-page-content.stories.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/analysis/_components/tm-analysis-page-content.tsx",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/analysis/_components/tm-analysis-page.messages.ts",
+    "apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/analysis/page.tsx",
+    "apps/hyperlocalise-web/src/components/reports/report-format.ts",
+    "apps/hyperlocalise-web/src/components/reports/word-counts-tab.tsx",
+    "apps/hyperlocalise-web/src/lib/memory/match-analysis-summary.test.ts",
+    "apps/hyperlocalise-web/src/lib/memory/match-analysis-summary.ts",
+    "apps/hyperlocalise-web/src/lib/reporting/capture.ts",
+    "apps/hyperlocalise-web/src/lib/reporting/file-match-analysis.ts",
+    "apps/hyperlocalise-web/src/lib/seo/authenticated-route-metadata.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/0/metadata.json",
+      "transcript": "/0/full.jsonl",
+      "compact_transcript": "/0/transcript.jsonl",
+      "content_hash": "/0/content_hash.txt",
+      "prompt": "/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 0,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 0,
+    "output_tokens": 0,
+    "api_call_count": 0,
+    "subagent_tokens": {
+      "input_tokens": 16,
+      "cache_creation_tokens": 25549,
+      "cache_read_tokens": 1376682,
+      "output_tokens": 6385,
+      "api_call_count": 6
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 340,
+    "layers": {
+      "betterleaks": 159,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 24,
+      "entropy": 202,
+      "key_context": 3,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}
