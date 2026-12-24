@@ -23,6 +23,7 @@ import {
   EyeIcon,
   FlagIcon,
   PlayIcon,
+  UserCheckIcon,
   UserIcon,
   UsersIcon,
   WarningIcon,
@@ -89,6 +90,12 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   qaFailed: { label: messages.qaFailed, icon: WarningIcon, tone: "destructive" },
   termApproved: { label: messages.termApproved, icon: CheckCircleIcon, tone: "success" },
   termRejected: { label: messages.termRejected, icon: XCircleIcon, tone: "destructive" },
+  approvalWaiting: { label: messages.approvalWaiting, icon: UserCheckIcon, tone: "info" },
+  approved: { label: messages.approved, icon: CheckCircleIcon, tone: "success" },
+  rejected: { label: messages.rejected, icon: XCircleIcon, tone: "destructive" },
+  changesRequested: { label: messages.changesRequested, icon: ArrowUUpLeftIcon, tone: "warning" },
+  approvalExpired: { label: messages.approvalExpired, icon: AlarmIcon, tone: "subtle" },
+  approvalCancelled: { label: messages.approvalCancelled, icon: XCircleIcon, tone: "subtle" },
 };
 
 /** To a team a cancelled task is news: what comes after it keeps waiting. */
@@ -245,6 +252,7 @@ function UpdateStatus({
               duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
             })
           : intl.formatMessage(kindLook(kind, audience).label, {
+              duration: dueAt ? formatDuration(Date.parse(dueAt) - now, intl) : "",
               count: payload.errorsChange ?? payload.proposalCount ?? (kind === "qaErrors" ? 0 : 1),
             });
   const isLate = kind === "overdue" || kind === "late";

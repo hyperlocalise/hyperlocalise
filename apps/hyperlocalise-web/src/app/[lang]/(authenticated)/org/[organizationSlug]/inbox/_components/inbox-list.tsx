@@ -94,6 +94,7 @@ import {
 } from "./inbox-list-filters";
 import { inboxListMessages } from "./inbox-list.messages";
 import type { InboxIssueNotification } from "./inbox-notifications-api";
+import { approvalSummary } from "./inbox-approval-panel";
 import { glossaryProposalSummary } from "./glossary-proposal-notification";
 import { inboxNotificationsMessages } from "./inbox-notifications.messages";
 import {
@@ -167,16 +168,20 @@ export function notificationSecondaryText(excerpt: string | undefined, fallback:
   return stripMarkdown(source) || source;
 }
 
+/** Conversations and notifications, newest first. An approval request is both, and is listed once. */
 export function buildInboxIndexItems(
   conversations: Conversation[],
   notifications: InboxIssueNotification[],
 ): InboxIndexItem[] {
+  const notified = new Set(notifications.map(({ payload }) => payload.interactionId));
   const items: InboxIndexItem[] = [
-    ...conversations.map((conversation) => ({
-      kind: "conversation" as const,
-      conversation,
-      sortAt: conversation.lastMessageAt || conversation.createdAt,
-    })),
+    ...conversations
+      .filter(({ id }) => !notified.has(id))
+      .map((conversation) => ({
+        kind: "conversation" as const,
+        conversation,
+        sortAt: conversation.lastMessageAt || conversation.createdAt,
+      })),
     ...notifications.map((notification) => ({
       kind: "notification" as const,
       notification,
@@ -225,6 +230,8 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxListMessages.filterTypeQa);
     case "glossary":
       return intl.formatMessage(inboxListMessages.filterTypeGlossary);
+    case "approvals":
+      return intl.formatMessage(inboxListMessages.filterTypeApprovals);
     default:
       return assertNever(type);
   }
@@ -499,6 +506,9 @@ export function notificationPreviewText(
     case "glossary_proposal_approved":
     case "glossary_proposal_rejected":
       return glossaryProposalSummary(notification, intl);
+    case "approval_requested":
+    case "approval_due_soon":
+      return approvalSummary(notification, intl);
     default:
       if (notification.translationCommentId) {
         return notificationSecondaryText(

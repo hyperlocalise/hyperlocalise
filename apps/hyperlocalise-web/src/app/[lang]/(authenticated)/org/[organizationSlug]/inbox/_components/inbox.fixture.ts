@@ -428,3 +428,41 @@ export const taskNotificationsFixture: InboxIssueNotification[] = [
     },
   ),
 ];
+
+const APPROVAL_INTERACTION_ID = "conversation_approval_001";
+
+export const approvalConversationFixture = createConversation({
+  id: APPROVAL_INTERACTION_ID,
+  source: "workflow_approval",
+  title: "Workflow approval required",
+  lastMessageAt: fromNow(-2 * HOUR_MS),
+  lastMessage: null,
+});
+
+export const approvalNotificationFixture = createInboxIssueNotification({
+  id: "notification_approval_001",
+  type: "approval_requested",
+  projectId: "",
+  issueId: null,
+  approval: { status: "pending" },
+  actor: null,
+  payload: {
+    issueTitle: "Publish the spring campaign",
+    interactionId: APPROVAL_INTERACTION_ID,
+    dueAt: fromNow(5.5 * HOUR_MS),
+  },
+  createdAt: fromNow(-2 * HOUR_MS),
+});
+
+export const approvalRequestFixture = {
+  id: "approval_001",
+  status: "pending",
+  reviewerType: "team",
+  reviewerId: "team_reviewers",
+  prompt:
+    "Please check the German and French headlines before the campaign goes out. The offer ends on March 31, and legal wants “while stocks last” in every language.",
+  artifactReference: "campaigns/spring-2027.json",
+  jobReference: null,
+  expiresAt: fromNow(5.5 * HOUR_MS),
+  commentReference: null,
+};

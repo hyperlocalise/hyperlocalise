@@ -28,6 +28,8 @@ export type InboxNotification = {
     translationKeyId?: string;
     targetLocale?: string | null;
     dueAt?: string | null;
+    /** An approval request: the conversation it is answered in. */
+    interactionId?: string;
     /** A new due date: the one the reader was last told. */
     previousDueAt?: string | null;
     targetLocales?: string[];
@@ -50,6 +52,10 @@ export type InboxNotification = {
     targetLocales: string[];
     /** The reader owns the task: they claimed it, or were given it. */
     isReaders: boolean;
+  } | null;
+  /** What became of an approval request. Null for every other kind, and from an older go-svc. */
+  approval?: {
+    status: "pending" | "approved" | "rejected" | "changes_requested" | "timed_out" | "cancelled";
   } | null;
   /** A string sent back still waits for its fix. Null for every other kind. */
   needsFix?: boolean | null;
@@ -86,7 +92,13 @@ export type InboxUpdateKind =
   | "qaErrors"
   | "qaFailed"
   | "termApproved"
-  | "termRejected";
+  | "termRejected"
+  | "approvalWaiting"
+  | "approved"
+  | "rejected"
+  | "changesRequested"
+  | "approvalExpired"
+  | "approvalCancelled";
 
 export type InboxUpdate = {
   id: string;
@@ -129,6 +141,19 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   qa_scan_failed: "qaFailed",
   glossary_proposal_approved: "termApproved",
   glossary_proposal_rejected: "termRejected",
+  approval_requested: "approvalWaiting",
+  approval_due_soon: "approvalWaiting",
+};
+
+export type ApprovalStatus = NonNullable<InboxNotification["approval"]>["status"];
+
+const KIND_BY_APPROVAL: Record<ApprovalStatus, InboxUpdateKind> = {
+  pending: "approvalWaiting",
+  approved: "approved",
+  rejected: "rejected",
+  changes_requested: "changesRequested",
+  timed_out: "approvalExpired",
+  cancelled: "approvalCancelled",
 };
 
 /** News about words, which stays what it is when the task it came from moves on. */
@@ -137,6 +162,16 @@ const ABOUT_WORDS = new Set(["query_answered", "mentioned", "comment"]);
 const DUE_TYPES = new Set(["job_due_soon", "job_overdue", "job_due_changed", "job_late"]);
 /** Whether a notification is about when its task is due. Only the newest of a task matters. */
 export const isDueType = (type: string) => DUE_TYPES.has(type);
+
+/** What became of an approval request by `now`: the list can be older than its deadline. */
+export function approvalStatus(
+  { approval, payload }: InboxNotification,
+  now: number,
+): ApprovalStatus {
+  const status = approval?.status ?? "pending";
+  const expired = payload.dueAt && Date.parse(payload.dueAt) <= now;
+  return status === "pending" && expired ? "timed_out" : status;
+}
 
 /**
  * What an update says now. A task can be done, or due later, since the update was sent, and then it
@@ -148,6 +183,7 @@ export function currentUpdateKind(
 ): InboxUpdateKind | undefined {
   const { type, task, needsFix } = notification;
   const kind = KIND_BY_TYPE[type];
+  if (kind === "approvalWaiting") return KIND_BY_APPROVAL[approvalStatus(notification, now)];
   if (ABOUT_WORDS.has(type)) return kind;
   if (type === "sent_back") {
     return needsFix === false || (task && ENDED.has(task.status)) ? "changedSince" : kind;
@@ -169,10 +205,11 @@ export function currentUpdateKind(
   return kind;
 }
 
-/** Late first, then what someone handed back, then what is about to be late. */
+/** Late first, then what someone handed back or a workflow waits for, then what is about to be late. */
 const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "overdue",
   "sentBack",
+  "approvalWaiting",
   "late",
   "failed",
   "declined",
@@ -251,12 +288,14 @@ export function arrangeInboxUpdates(
     else sections.news.push(update);
   }
 
+  const byDueDate = ({ notification: { type }, kind }: InboxUpdate) =>
+    isDueType(type) || kind === "approvalWaiting";
   const dueTime = (update: InboxUpdate) => (update.dueAt ? Date.parse(update.dueAt) : 0);
   sections.needsYou.sort((a, b) => {
     const byKind = NEEDS_YOU.indexOf(a.kind) - NEEDS_YOU.indexOf(b.kind);
     if (byKind !== 0) return byKind;
     // The rest keep the order they came in, newest first.
-    return isDueType(a.notification.type) ? dueTime(a) - dueTime(b) : 0;
+    return byDueDate(a) ? dueTime(a) - dueTime(b) : 0;
   });
   return sections;
 }

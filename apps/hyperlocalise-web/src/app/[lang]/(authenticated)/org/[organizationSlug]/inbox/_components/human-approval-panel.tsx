@@ -13,17 +13,32 @@
  * Version 2.0 or later.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import type { ApprovalStatus } from "@/components/app-shell/inbox-bell/inbox-updates";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
+import {
+  notificationsQueryKey,
+  notificationsUnreadCountQueryKey,
+} from "@/lib/notifications/inbox-query-keys";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
 import { humanApprovalPanelMessages as messages } from "./human-approval-panel.messages";
+
+/** What became of a request, in the words of the bell. */
+export const APPROVAL_OUTCOMES = {
+  approved: inboxBellMessages.approved,
+  rejected: inboxBellMessages.rejected,
+  changes_requested: inboxBellMessages.changesRequested,
+  timed_out: inboxBellMessages.approvalExpired,
+  cancelled: inboxBellMessages.approvalCancelled,
+} satisfies Record<Exclude<ApprovalStatus, "pending">, MessageDescriptor>;
 
 type Decision = "approved" | "rejected" | "changes_requested";
 
@@ -60,8 +75,18 @@ export function HumanApprovalPanel({
       });
       if (!response.ok) throw new Error("approval_decision_failed");
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey }),
-    onError: () => toast.error(messages.decisionFailed.defaultMessage),
+    onError: () => toast.error(intl.formatMessage(messages.decisionFailed)),
+    // After a failure too: someone else in the team may have decided first.
+    onSettled: () =>
+      Promise.all(
+        [
+          queryKey,
+          notificationsQueryKey(organizationSlug),
+          notificationsUnreadCountQueryKey(organizationSlug),
+          ["issue-notification", organizationSlug],
+          ["conversations", organizationSlug],
+        ].map((key) => queryClient.invalidateQueries({ queryKey: key })),
+      ),
   });
 
   if (approvalQuery.isPending) {
@@ -130,7 +155,7 @@ export function HumanApprovalPanel({
         </Row>
       ) : (
         <Text size="small" weight="medium">
-          <FormattedMessage {...messages.decided} values={{ status: approval.status }} />
+          <FormattedMessage {...APPROVAL_OUTCOMES[approval.status]} />
         </Text>
       )}
     </div>
