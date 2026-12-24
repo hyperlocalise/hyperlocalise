@@ -87,6 +87,13 @@ describe("classifyMyJob", () => {
     expect(classifyMyJob(queued, "created", NOW)).toBe("in_progress");
   });
 
+  it("does not ask for a task that waits for the step before it", () => {
+    const waiting = { ...job({ id: "w", status: "queued" }), afterJobId: "job_before" };
+    expect(classifyMyJob(waiting, "assigned", NOW)).toBe("in_progress");
+    const opened = { ...job({ id: "o", status: "waiting_for_review" }), afterJobId: "job_before" };
+    expect(classifyMyJob(opened, "assigned", NOW)).toBe("attention");
+  });
+
   it("sets open jobs with no update for a month apart, but never failures or closed jobs", () => {
     const old = iso(-STALE_AFTER_MS - 1);
     expect(classifyMyJob(job({ id: "q", updatedAt: old }), "assigned", NOW)).toBe("stale");
@@ -141,6 +148,59 @@ describe("groupRelatedJobs", () => {
         fileJob("b", "es-ES", { externalProviderKind: "crowdin" }),
       ]),
     ).toHaveLength(2);
+  });
+});
+
+describe("groupRelatedJobs with the steps of a chain", () => {
+  const task = (id: string, locale: string, title: string, step: "edit" | "proofread") =>
+    job({
+      id,
+      kind: "proofread",
+      status: "succeeded",
+      inputPayload: {
+        sourceFileId: "file_1",
+        targetLocales: [locale],
+        metadata: { title, workflowTaskStep: step },
+      },
+    });
+  const rows = (jobs: JobRow[]) =>
+    groupRelatedJobs(jobs).map((item) => item.jobs.map(({ id }) => id));
+
+  it("keeps a post-edit and a proofread of one file apart", () => {
+    expect(
+      rows([
+        task("edit-it", "it-IT", "Post-edit: home.json · 2026-12-02 11:58", "edit"),
+        task("proof-it", "it-IT", "Proofread: home.json · 2026-12-02 11:58", "proofread"),
+        task("edit-es", "es-ES", "Post-edit: home.json · 2026-12-02 11:59", "edit"),
+        task("proof-es", "es-ES", "Proofread: home.json · 2026-12-02 11:59", "proofread"),
+      ]),
+    ).toEqual([
+      ["edit-it", "edit-es"],
+      ["proof-it", "proof-es"],
+    ]);
+  });
+
+  it("keeps steps of the same kind with other titles apart", () => {
+    expect(
+      rows([
+        task("first", "it-IT", "Proofread: home.json", "proofread"),
+        task("second", "es-ES", "Final check: home.json", "proofread"),
+      ]),
+    ).toEqual([["first"], ["second"]]);
+  });
+
+  it("never lists one language twice in a row", () => {
+    expect(
+      rows([
+        task("first-it", "it-IT", "Proofread: home.json", "proofread"),
+        task("second-it", "it-IT", "Proofread: home.json", "proofread"),
+        task("first-es", "es-ES", "Proofread: home.json", "proofread"),
+        task("second-es", "es-ES", "Proofread: home.json", "proofread"),
+      ]),
+    ).toEqual([
+      ["first-it", "first-es"],
+      ["second-it", "second-es"],
+    ]);
   });
 });
 

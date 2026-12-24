@@ -173,15 +173,12 @@
             {
               "id": "dev.hook.content",
               "title": "Hear about new strings and approved translations",
-              "who": "Developer",
-              "missing": "Only job events are tested. None of the content events is.",
-              "ticket": "HL-2105",
-              "bugs": [
-                {
-                  "ticket": "HL-2114",
-                  "title": "file.translated and file.approved webhooks are not sent when a new string is finished within a minute"
-                }
-              ]
+              "who": "Developer"
+            },
+            {
+              "id": "dev.hook.finished",
+              "title": "Hear that a file or the project is translated or approved",
+              "who": "Developer"
             },
             {
               "id": "dev.hook.off",
