@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   CheckIcon,
@@ -46,6 +46,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
@@ -545,9 +546,16 @@ function ChangeMemberRoleDialog({
   );
 }
 
+/** Where a `DoneMark` shows in the list: beside a member's name, or beside their role. */
+export function memberPlace(email: string, part: "name" | "role" = "name") {
+  return `${part}:${email.toLowerCase()}`;
+}
+
 export function MembersPageView({
   organizationSlug,
   members,
+  done,
+  removedMarkAt,
   assignableRoles,
   canInvite,
   lastActive = null,
@@ -580,6 +588,10 @@ export function MembersPageView({
 }: {
   organizationSlug: string;
   members: MembersListMember[];
+  /** What just worked, by `memberPlace`. */
+  done?: DoneMarkState;
+  /** The `markAt` of `useRemovedRow`, by email. */
+  removedMarkAt?: (email: string) => ReactNode;
   assignableRoles: OrganizationMembershipRole[];
   canInvite: boolean;
   /** Null hides the column: only people who manage members see it. */
@@ -623,7 +635,13 @@ export function MembersPageView({
   const filteredMembers =
     activeRoleFilter === "all"
       ? members
-      : members.filter((member) => member.role === activeRoleFilter);
+      : members.filter(
+          (member) =>
+            member.role === activeRoleFilter ||
+            // A new member or role can fall outside the filter. Show it while it says so.
+            done?.markAt(memberPlace(member.email)) ||
+            done?.markAt(memberPlace(member.email, "role")),
+        );
 
   return (
     <PageShell data-testid="page-members">
@@ -737,9 +755,13 @@ export function MembersPageView({
               <TableBody>
                 {filteredMembers.map((member) => {
                   const status = member.status ?? "active";
+                  const removedMark = removedMarkAt?.(member.email);
 
                   return (
-                    <TableRow key={member.email}>
+                    <TableRow
+                      key={member.email}
+                      flash={Boolean(done?.markAt(memberPlace(member.email)))}
+                    >
                       <TableRowHeader>
                         <Row spacing="1.5u" alignY="center" minWidth="0">
                           <MemberAvatar
@@ -748,15 +770,24 @@ export function MembersPageView({
                             identity={member.workosUserId}
                           />
                           <Rows spacing="0.5u" minWidth="0">
-                            <Text lineClamp={1} size="small" weight="medium" tone="content">
-                              {member.displayName}
-                              {member.isCurrentUser ? (
-                                <>
-                                  {" · "}
-                                  <FormattedMessage {...membersPageContentMessages.youBadge} />
-                                </>
-                              ) : null}
-                            </Text>
+                            <Row
+                              spacing="1u"
+                              spacingY="0.5u"
+                              alignY="center"
+                              wrap="wrap"
+                              constrainChildren={false}
+                            >
+                              <Text lineClamp={1} size="small" weight="medium" tone="content">
+                                {member.displayName}
+                                {member.isCurrentUser ? (
+                                  <>
+                                    {" · "}
+                                    <FormattedMessage {...membersPageContentMessages.youBadge} />
+                                  </>
+                                ) : null}
+                              </Text>
+                              {removedMark ?? done?.markAt(memberPlace(member.email))}
+                            </Row>
                             <Text lineClamp={1} size="small" tone="subtle">
                               {member.email}
                             </Text>
@@ -773,7 +804,16 @@ export function MembersPageView({
                       <TableCell
                         label={<FormattedMessage {...membersPageContentMessages.columnRole} />}
                       >
-                        <RoleText role={member.role} intl={intl} />
+                        <Row
+                          spacing="1u"
+                          spacingY="0.5u"
+                          alignY="center"
+                          wrap="wrap"
+                          constrainChildren={false}
+                        >
+                          <RoleText role={member.role} intl={intl} />
+                          {done?.markAt(memberPlace(member.email, "role"))}
+                        </Row>
                       </TableCell>
 
                       {projectAccess ? (
@@ -800,16 +840,18 @@ export function MembersPageView({
                       ) : null}
 
                       <TableCell align="end">
-                        <MemberRowActions
-                          organizationSlug={organizationSlug}
-                          member={member}
-                          canUpdateRole={member.canUpdateRole === true}
-                          canRemove={member.canRemove === true}
-                          isBusy={isRemoving || isUpdatingRole}
-                          onChangeRole={onEditingMemberChange}
-                          onRemove={onRemovingMemberChange}
-                          onLeave={member.isCurrentUser ? onLeaveWorkspace : undefined}
-                        />
+                        {removedMark ? null : (
+                          <MemberRowActions
+                            organizationSlug={organizationSlug}
+                            member={member}
+                            canUpdateRole={member.canUpdateRole === true}
+                            canRemove={member.canRemove === true}
+                            isBusy={isRemoving || isUpdatingRole}
+                            onChangeRole={onEditingMemberChange}
+                            onRemove={onRemovingMemberChange}
+                            onLeave={member.isCurrentUser ? onLeaveWorkspace : undefined}
+                          />
+                        )}
                       </TableCell>
                     </TableRow>
                   );

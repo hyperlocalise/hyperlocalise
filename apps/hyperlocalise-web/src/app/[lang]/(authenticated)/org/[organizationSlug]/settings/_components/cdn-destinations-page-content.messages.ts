@@ -69,16 +69,6 @@ export const cdnDestinationsPageContentMessages = defineMessages({
     id: "oTQPXSjb81",
     description: "Error when S3 destinations fail to load",
   },
-  created: {
-    defaultMessage: "Bucket verified. You can now select {name} for a distribution.",
-    id: "C9sLRkLlpY",
-    description: "Success toast after saving an S3 destination",
-  },
-  credentialsReplaced: {
-    defaultMessage: "Credentials replaced.",
-    id: "lOQTBJQ12X",
-    description: "Success toast after replacing the access keys of an S3 destination",
-  },
   notFoundTitle: {
     defaultMessage: "This destination is no longer here",
     id: "eecRM0EApU",
@@ -244,11 +234,6 @@ export const cdnDestinationsPageContentMessages = defineMessages({
     id: "wiIJ9SjGaR",
     description: "Generic error for CDN destination actions",
   },
-  deleted: {
-    defaultMessage: "Destination removed.",
-    id: "oS6EyXp2Fk",
-    description: "Success toast after deleting a CDN destination",
-  },
   cancel: {
     defaultMessage: "Cancel",
     id: "3LmU5oq/9O",
@@ -263,11 +248,6 @@ export const cdnDestinationsPageContentMessages = defineMessages({
     defaultMessage: "Try again",
     id: "vOSOBRgkFg",
     description: "Button that loads CDN destinations or their usage again",
-  },
-  updated: {
-    defaultMessage: "Destination updated.",
-    id: "ZelJ9V8M02",
-    description: "Toast after an S3 destination was edited",
   },
   notUsed: {
     defaultMessage: "No linked distributions",

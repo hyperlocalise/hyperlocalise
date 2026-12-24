@@ -27,6 +27,7 @@ import {
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import { runCron } from "../helpers/cron";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { waitForDone } from "../helpers/done-mark";
 import { expectToast } from "../helpers/job-page-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
@@ -281,7 +282,7 @@ describe("outgoing webhooks", () => {
         .getByText(uiText(messages.deliveryFailed), { exact: true })
         .waitFor({ state: "visible" });
       await row.getByRole("button", { name: uiText(messages.redeliver), exact: true }).click();
-      await expectToast(page, uiText(messages.redeliverQueued));
+      await waitForDone(page, messages.redeliverQueued);
       expect(await readOnlyDelivery(endpoint.id)).toMatchObject({
         id,
         status: "pending",

@@ -15,6 +15,7 @@
  * workspace's content before and after, so a removal that leaves something behind or touches the
  * workspace's own content fails.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -28,6 +29,7 @@ import {
   SAMPLE_PROJECTS,
 } from "@/lib/sample-workspace/sample-workspace-content";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import { setWorkspacePlan } from "../helpers/billing";
@@ -220,7 +222,7 @@ describe("sample data", () => {
         const loser = pages[statuses.indexOf(409)]!;
         // The server writes this text.
         await waitForToast(loser, "Sample data is already loaded in this workspace.");
-        await waitForToast(winner, uiText(messages.loadedToast));
+        await waitForDone(winner, doneMarkMessages.added);
         await waitForGuidelines(organizationId);
         const loaded = await readWorkspaceContent(organizationId);
         expectOneSampleSet(addedContent(before, loaded));

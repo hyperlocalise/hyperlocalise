@@ -30,6 +30,22 @@ export const doneMarkMessages = defineMessages({
     description:
       "Shown for two seconds beside a control or row after an item was removed from a list",
   },
+  archived: {
+    defaultMessage: "Archived",
+    id: "/Mgvc/pCne",
+    description:
+      "Shown beside a row after an item was archived. An Undo button stands in the same row.",
+  },
+  restored: {
+    defaultMessage: "Restored",
+    id: "80mXa3CGQ8",
+    description: "Shown for two seconds beside a row after an archived item was brought back",
+  },
+  undo: {
+    defaultMessage: "Undo",
+    id: "GrfbTeRfQN",
+    description: "Button in a row that was just archived or removed, which brings the item back",
+  },
   connected: {
     defaultMessage: "Connected",
     id: "KlhJgr/qLz",

@@ -28,12 +28,11 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { workspace: mocks }, loading: false }),
 }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/org/acme/settings" }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
 
 import { WorkspaceAiSwitch } from "./workspace-ai-switch";
 
 function AiStatus() {
-  return <output>{useAiFeaturesAccess().status}</output>;
+  return <output data-testid="ai-status">{useAiFeaturesAccess().status}</output>;
 }
 
 function renderSwitch() {
@@ -69,7 +68,8 @@ describe("WorkspaceAiSwitch", () => {
 
     expect(mocks.update).toHaveBeenCalledExactlyOnceWith("acme", { aiDisabled: true });
     await waitFor(() => expect(control).not.toBeChecked());
-    expect(screen.getByRole("status")).toHaveTextContent("switched_off");
+    expect(screen.getByTestId("ai-status")).toHaveTextContent("switched_off");
+    expect(document.querySelector("[data-slot=done-mark]")).toHaveTextContent("Saved");
   });
 
   it("leaves the switch as it was when the save fails", async () => {
@@ -81,6 +81,6 @@ describe("WorkspaceAiSwitch", () => {
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(control).toBeChecked();
-    expect(screen.getByRole("status")).toHaveTextContent("allowed");
+    expect(screen.getByTestId("ai-status")).toHaveTextContent("allowed");
   });
 });

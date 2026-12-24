@@ -35,19 +35,4 @@ export const teamsPageContentMessages = defineMessages({
     id: "6shdvi5rPH",
     description: "Error deleting a team",
   },
-  teamCreated: {
-    defaultMessage: "Team created",
-    id: "FgWgulEUlJ",
-    description: "Toast after a team is created successfully",
-  },
-  teamUpdated: {
-    defaultMessage: "Team updated",
-    id: "BxEHMhUBpO",
-    description: "Toast after a team is updated successfully",
-  },
-  teamDeleted: {
-    defaultMessage: "Team deleted",
-    id: "QZh18oy2Qs",
-    description: "Toast after a team is deleted successfully",
-  },
 });

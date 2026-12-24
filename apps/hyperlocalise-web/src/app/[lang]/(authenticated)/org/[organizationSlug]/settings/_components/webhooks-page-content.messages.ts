@@ -201,9 +201,10 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Status of a webhook delivery that failed for good",
   },
   testSucceeded: {
-    defaultMessage: "Test event delivered.",
-    id: "hoakqYsbr6",
-    description: "Toast after a test webhook event is delivered",
+    defaultMessage: "Delivered",
+    id: "YGM7a3zf26",
+    description:
+      "Replaces the words on the Send test button for two seconds after the test event was delivered",
   },
   testFailed: {
     defaultMessage: "Couldn't deliver the test event",
@@ -343,11 +344,6 @@ export const webhooksPageContentMessages = defineMessages({
     id: "7hn7lpQ8FF",
     description: "Description of the dialog that confirms deleting a webhook endpoint",
   },
-  deleted: {
-    defaultMessage: "Endpoint deleted.",
-    id: "udK74uH/OP",
-    description: "Toast after a webhook endpoint is deleted",
-  },
   contentEventsLabel: {
     defaultMessage: "Content changes",
     id: "fJRMRBJ2jM",
@@ -434,9 +430,10 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Button that queues a finished webhook delivery to be sent again",
   },
   redeliverQueued: {
-    defaultMessage: "Delivery queued. It is sent within a minute.",
-    id: "3ZPFa/dMsh",
-    description: "Toast after a webhook delivery is queued to be sent again",
+    defaultMessage: "Queued",
+    id: "l5dPVVIJni",
+    description:
+      "Shown for two seconds beside a webhook delivery after it was queued to be sent again",
   },
   updateFailed: {
     defaultMessage: "Couldn't update the webhook endpoint",

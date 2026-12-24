@@ -85,16 +85,6 @@ export const aiSwitchMessages = defineMessages({
     id: "R7f5mhZ4Zk",
     description: "Button that closes the dialog and leaves AI switched off",
   },
-  switchedOn: {
-    defaultMessage: "AI is switched on",
-    id: "kqxd0/RoJ2",
-    description: "Toast after AI was switched on",
-  },
-  switchedOff: {
-    defaultMessage: "AI is switched off",
-    id: "ekwIqPSUIH",
-    description: "Toast after AI was switched off",
-  },
   saveFailed: {
     defaultMessage: "Couldn't change the AI setting. Try again.",
     id: "2UXkhRHwUV",

@@ -31,7 +31,6 @@ const mocks = vi.hoisted(() => ({
   restore: vi.fn(),
   members: vi.fn(),
   teams: vi.fn(),
-  toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
 
@@ -54,7 +53,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { error: mocks.toastError },
 }));
 
 const mtpe = {
@@ -144,6 +143,7 @@ describe("JobTemplatesPageContent", () => {
     expect(
       within(dialog).getByRole("switch", { name: "Start with AI translation" }),
     ).not.toBeChecked();
+    mocks.list.mockResolvedValue({ jobTemplates: [mtpe, { ...mtpe, id: "new", name: "TEP" }] });
     await user.click(within(dialog).getByRole("button", { name: "Save template" }));
 
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
@@ -167,7 +167,7 @@ describe("JobTemplatesPageContent", () => {
         },
       ],
     });
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Job template saved"));
+    expect(await screen.findByText("Added")).toBeInTheDocument();
   });
 
   it("makes a template from the two-step review starting point", async () => {
@@ -231,8 +231,19 @@ describe("JobTemplatesPageContent", () => {
     const user = userEvent.setup();
     renderPage(true);
 
-    await user.click(await screen.findByRole("button", { name: "Archive" }));
+    const archive = await screen.findByRole("button", { name: "Archive" });
+    mocks.list.mockResolvedValue({ jobTemplates: [] });
+    await user.click(archive);
     await waitFor(() => expect(mocks.archive).toHaveBeenCalledWith("acme", mtpe.id));
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Job template archived"));
+    await waitFor(() => expect(mocks.archive).toHaveBeenCalledTimes(1));
+    // It stays where it was, although the list no longer has it, until people undo it or leave.
+    const row = (await screen.findByText(mtpe.name)).closest("li")!;
+    expect(within(row).getByText("Archived")).toBeInTheDocument();
+    mocks.restore.mockResolvedValue({ jobTemplate: mtpe });
+    mocks.list.mockResolvedValue({ jobTemplates: [mtpe] });
+    await user.click(await within(row).findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(mocks.restore).toHaveBeenCalledWith("acme", mtpe.id));
+    expect(await within(row).findByText("Restored")).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: "Archive" })).toBeInTheDocument();
   });
 });
