@@ -17,13 +17,15 @@ import * as SDK from "@ui-sdk/react/combobox";
 import { CaretDownIcon, CheckIcon, XIcon } from "@phosphor-icons/react";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupInput,
+  type InputGroupStyleProps,
 } from "@/components/ui/input-group";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
 import { cn } from "@/lib/primitives/cn";
 
@@ -86,7 +88,8 @@ function Combobox<T, Multiple extends boolean | undefined = false>({
 const ComboboxValue = SDK.ComboboxValue;
 
 function ComboboxInput({
-  className,
+  variant,
+  width,
   children,
   disabled = false,
   showTrigger = true,
@@ -94,24 +97,28 @@ function ComboboxInput({
   clearLabel,
   triggerLabel,
   ...props
-}: SlotProps<typeof SDK.ComboboxInput> & {
-  children?: React.ReactNode;
-  showTrigger?: boolean;
-  showClear?: boolean;
-  /** Accessible name of the clear button. */
-  clearLabel?: string;
-  /** Accessible name of the button that opens the list. Defaults to the input's `aria-label`. */
-  triggerLabel?: string;
-}) {
+}: WithoutStyling<React.ComponentProps<typeof SDK.ComboboxInput>> &
+  Pick<InputGroupStyleProps, "variant" | "width"> & {
+    children?: React.ReactNode;
+    showTrigger?: boolean;
+    showClear?: boolean;
+    /** Accessible name of the clear button. */
+    clearLabel?: string;
+    /** Accessible name of the button that opens the list. Defaults to the input's `aria-label`. */
+    triggerLabel?: string;
+  }) {
   const { setAnchor } = React.use(ComboboxAnchorContext);
   return (
-    <InputGroup ref={setAnchor} className={cn("w-auto", className)}>
-      <SDK.ComboboxInput render={<InputGroupInput disabled={disabled} />} {...props} />
+    <InputGroup ref={setAnchor} variant={variant} width={width}>
+      <SDK.ComboboxInput
+        render={<InputGroupInput disabled={disabled} />}
+        {...withoutLayoutOverrides(props)}
+      />
       <InputGroupAddon align="inline-end">
         {showTrigger ? (
           <SDK.ComboboxTrigger
             aria-label={triggerLabel ?? props["aria-label"]}
-            render={<InputGroupButton size="icon-xs" variant="ghost" disabled={disabled} />}
+            render={<Button type="button" size="icon-xs" variant="ghost" disabled={disabled} />}
             className="group-has-data-[slot=combobox-clear]/input-group:hidden"
           >
             <CaretDownIcon className="pointer-events-none size-4 text-muted-foreground" />

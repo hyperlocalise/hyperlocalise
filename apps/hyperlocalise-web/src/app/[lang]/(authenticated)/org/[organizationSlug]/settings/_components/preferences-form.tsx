@@ -235,7 +235,8 @@ export function PreferencesForm() {
             disabled={isSaving}
           >
             <ComboboxInput
-              className="w-48 border-transparent bg-transparent shadow-none"
+              variant="ghost"
+              width="small"
               placeholder={intl.formatMessage(messages.timezoneSearch)}
               aria-label={intl.formatMessage(messages.timezoneLabel)}
               disabled={isSaving}
