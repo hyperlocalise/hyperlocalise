@@ -12,18 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GlossariesIcon, TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
 import { Box } from "@/components/ui/layout/box";
 import { formatFileSize } from "@/components/ui/format-file-size";
 import { useRef, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import {
-  BookOpenTextIcon,
-  CheckCircleIcon,
-  DatabaseIcon,
-  UploadSimpleIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { CheckCircleIcon, UploadSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -179,9 +174,9 @@ const ConnectedKnowledgeSlot = observer(function ConnectedKnowledgeSlot({
     <KnowledgeFileSlot
       icon={
         kind === "glossary" ? (
-          <BookOpenTextIcon aria-hidden className="size-4" />
+          <GlossariesIcon aria-hidden className="size-4" />
         ) : (
-          <DatabaseIcon aria-hidden className="size-4" />
+          <TranslationMemoriesIcon aria-hidden className="size-4" />
         )
       }
       label={

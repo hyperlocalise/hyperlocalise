@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 
+import { QueriesIcon } from "@/components/ui/app-icons";
 import {
   AlarmIcon,
   ArrowUUpLeftIcon,
@@ -69,7 +70,7 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   dueSoon: { label: messages.dueSoon, icon: CalendarIcon, tone: "warning" },
   dueLater: { label: messages.dueRemoved, icon: CalendarIcon, tone: "subtle" },
   dueChanged: { label: messages.dueRemoved, icon: CalendarIcon, tone: "info" },
-  answered: { label: messages.queryAnswered, icon: ChatTextIcon, tone: "success" },
+  answered: { label: messages.queryAnswered, icon: QueriesIcon, tone: "success" },
   assigned: { label: messages.assigned, icon: BriefcaseIcon, tone: "info" },
   claimed: { label: messages.claimed, icon: BriefcaseIcon, tone: "info" },
   readyForReview: { label: messages.readyForReview, icon: EyeIcon, tone: "success" },

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IntegrationsIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import { Grid } from "@/components/ui/layout/grid";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -1934,7 +1935,7 @@ function AddToolMenu({
                     })
                   }
                 >
-                  <BrainIcon className={BUILT_IN_MENU_ICON_CLASS} />
+                  <UnicornIcon className={BUILT_IN_MENU_ICON_CLASS} />
                   <FormattedMessage {...workspaceAutomationFormMessages.translateWithAgent} />
                   {form.assignTranslateWithAgentEnabled ? (
                     <DropdownMenuHint>
@@ -1982,7 +1983,7 @@ function AddToolMenu({
               disabled={form.mcpEnabled || !mcpConnected}
               onClick={() => onChange({ ...form, mcpEnabled: true })}
             >
-              <FoldersIcon className="size-4" />
+              <IntegrationsIcon className="size-4" />
               <FormattedMessage {...workspaceAutomationFormMessages.mcpServer} />
               {form.mcpEnabled ? (
                 <DropdownMenuHint>
@@ -3996,7 +3997,7 @@ function ToolsSettings({
 
         {form.assignTranslateWithAgentEnabled ? (
           <EditorRow
-            icon={<BrainIcon className="size-4" />}
+            icon={<UnicornIcon className="size-4" />}
             tone="builtIn"
             title={<FormattedMessage {...workspaceAutomationFormMessages.translateWithAgent} />}
             description={
@@ -4060,7 +4061,7 @@ function ToolsSettings({
 
         {form.mcpEnabled ? (
           <EditorRow
-            icon={<FoldersIcon className="size-4" />}
+            icon={<IntegrationsIcon className="size-4" />}
             tone="external"
             title={<FormattedMessage {...workspaceAutomationFormMessages.mcpServer} />}
             description={

@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ChatIcon } from "@/components/ui/app-icons";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowsClockwiseIcon,
-  ChatTextIcon,
   ClockIcon,
   FlowArrowIcon,
   GithubLogoIcon,
@@ -121,7 +121,7 @@ const TRIGGER_MODE_ICONS: Record<WorkspaceAutomationTriggerConfig["mode"], Icon>
   github: GithubLogoIcon,
   contentful: WebhooksLogoIcon,
   source_upload: UploadSimpleIcon,
-  web_chat: ChatTextIcon,
+  web_chat: ChatIcon,
   google_drive: GoogleDriveLogoIcon,
 };
 

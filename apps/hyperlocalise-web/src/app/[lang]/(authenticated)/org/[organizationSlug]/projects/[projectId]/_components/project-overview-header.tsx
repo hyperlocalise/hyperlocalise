@@ -12,6 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  BranchesIcon,
+  ContentEditorIcon,
+  ProjectFilesIcon,
+  SettingsIcon,
+} from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import {
@@ -20,10 +26,7 @@ import {
   CheckIcon,
   DatabaseIcon,
   EyeIcon,
-  FileTextIcon,
-  GearSixIcon,
   GitBranchIcon,
-  NotePencilIcon,
   PlusCircleIcon,
   PlusIcon,
   SidebarSimpleIcon,
@@ -372,7 +375,7 @@ export function ProjectOverviewHeader({
     >
       {mode === "setup" ? (
         <Button render={<Link href={settingsHref} />} variant="outline">
-          <GearSixIcon data-icon="inline-start" />
+          <SettingsIcon data-icon="inline-start" />
           <FormattedMessage {...messages.projectSettings} />
         </Button>
       ) : (
@@ -458,14 +461,14 @@ export function ProjectOverviewHeader({
               ) : null}
               {showOpenEditor && !isTms ? (
                 <DropdownMenuItem render={<Link href={editorHref} />}>
-                  <NotePencilIcon />
+                  <ContentEditorIcon />
                   <FormattedMessage
                     {...(mode === "view-only" ? messages.viewStrings : messages.openEditor)}
                   />
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuItem render={<Link href={filesHref} />}>
-                <FileTextIcon />
+                <ProjectFilesIcon />
                 <FormattedMessage {...messages.viewFiles} />
               </DropdownMenuItem>
               {showBranch ? (
@@ -475,12 +478,12 @@ export function ProjectOverviewHeader({
                     window.setTimeout(() => void branchController.open(), 0);
                   }}
                 >
-                  <GitBranchIcon />
+                  <BranchesIcon />
                   <FormattedMessage {...messages.switchBranchItem} />
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuItem render={<Link href={settingsHref} />}>
-                <GearSixIcon />
+                <SettingsIcon />
                 <FormattedMessage {...messages.projectSettings} />
               </DropdownMenuItem>
             </DropdownMenuContent>

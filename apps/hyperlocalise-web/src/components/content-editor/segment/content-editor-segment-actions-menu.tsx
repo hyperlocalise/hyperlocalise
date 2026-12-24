@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QueriesIcon } from "@/components/ui/app-icons";
 import {
   ClockCounterClockwiseIcon,
   LinkIcon,
-  ChatTextIcon,
   DotsThreeIcon,
   ScissorsIcon,
   ArrowsInLineVerticalIcon,
@@ -171,7 +171,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
             ) : null}
             {onAddToIssueSheet ? (
               <DropdownMenuItem onClick={onAddToIssueSheet} disabled={isAddToIssueSheetDisabled}>
-                <ChatTextIcon className="size-4" aria-hidden />
+                <QueriesIcon className="size-4" aria-hidden />
                 <FormattedMessage {...contentEditorEditorPanelMessages.addToIssueSheet} />
               </DropdownMenuItem>
             ) : null}

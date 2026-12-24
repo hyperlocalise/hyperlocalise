@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { JobsIcon, QueriesIcon } from "@/components/ui/app-icons";
 import { useCopy } from "@/components/ui/use-copy";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import {
-  ChatTextIcon,
   CheckIcon,
   ClockCounterClockwiseIcon,
   CopyIcon,
@@ -23,7 +23,6 @@ import {
   EyeIcon,
   EyeSlashIcon,
   LinkIcon,
-  ListChecksIcon,
   LockIcon,
   LockOpenIcon,
   TagIcon,
@@ -311,7 +310,7 @@ const RowMenuItems = observer(function RowMenuItems({
           row.addToIssueSheet ? (
             <RowMenuItem
               key="issue"
-              icon={<ChatTextIcon aria-hidden />}
+              icon={<QueriesIcon aria-hidden />}
               label={intl.formatMessage(contentEditorEditorPanelMessages.addToIssueSheet)}
               onSelect={() => row.addToIssueSheet?.(segmentId)}
             />
@@ -346,7 +345,7 @@ const RowMenuItems = observer(function RowMenuItems({
     selection.createTask ? (
       <RowMenuItem
         key="task"
-        icon={<ListChecksIcon aria-hidden />}
+        icon={<JobsIcon aria-hidden />}
         label={intl.formatMessage(messages.createTask)}
         onSelect={selection.createTask}
       />

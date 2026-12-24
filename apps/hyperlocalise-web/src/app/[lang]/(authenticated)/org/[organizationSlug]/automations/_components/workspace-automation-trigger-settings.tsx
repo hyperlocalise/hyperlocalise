@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ChatIcon } from "@/components/ui/app-icons";
 import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import { isComposing } from "@ui-sdk/core";
@@ -19,7 +20,6 @@ import type React from "react";
 import { useState, type ComponentType, type ReactNode } from "react";
 import {
   CaretDownIcon,
-  ChatTextIcon,
   CheckIcon,
   ClockIcon,
   GitBranchIcon,
@@ -794,7 +794,7 @@ const TRIGGER_OPTIONS: TriggerOption[] = [
   },
   {
     id: "web_chat",
-    icon: ChatTextIcon,
+    icon: ChatIcon,
     label: workspaceAutomationTriggerMessages.webChat,
     matches: (form) => form.triggerMode === "web_chat",
     select: (form) => ({ ...form, triggerMode: "web_chat" }),

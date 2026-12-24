@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ChatIcon, QueriesIcon } from "@/components/ui/app-icons";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import type { IconTileTone } from "@/components/ui/icon-tile";
 import {
@@ -20,7 +21,6 @@ import {
   WarningIcon,
   BriefcaseIcon,
   CalendarIcon,
-  ChatCircleIcon,
   CheckCircleIcon,
   EyeIcon,
   ChatTextIcon,
@@ -117,14 +117,14 @@ export function getConversationListItemVisual(
   switch (source) {
     case "chat_ui":
       return {
-        typeIcon: ChatCircleIcon,
+        typeIcon: ChatIcon,
         typeIconLabel,
         badgeClassName: inboxBadgeIconBlue,
         tone: "blue",
       };
     case "web_chat":
       return {
-        typeIcon: ChatTextIcon,
+        typeIcon: ChatIcon,
         typeIconLabel,
         badgeClassName: inboxBadgeIconPurple,
         tone: "purple",
@@ -295,7 +295,7 @@ export function getNotificationListItemVisual(
       };
     case "query_answered":
       return {
-        typeIcon: ChatTextIcon,
+        typeIcon: QueriesIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.queryAnsweredType),
         badgeClassName: inboxBadgeIconGreen,
         tone: "green",

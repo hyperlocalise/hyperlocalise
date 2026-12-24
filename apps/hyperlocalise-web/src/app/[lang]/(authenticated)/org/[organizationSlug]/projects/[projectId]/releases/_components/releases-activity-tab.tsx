@@ -12,13 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ReleasesIcon } from "@/components/ui/app-icons";
 import { IconTile } from "@/components/ui/icon-tile";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowsLeftRightIcon,
-  BroadcastIcon,
   CaretRightIcon,
   FlaskIcon,
   GearSixIcon,
@@ -375,7 +375,7 @@ function describeEntry(
       const { changes } = release;
       const published = release.status === "success";
       return {
-        icon: published ? BroadcastIcon : WarningIcon,
+        icon: published ? ReleasesIcon : WarningIcon,
         title: (
           <FormattedMessage
             {...(published ? messages.activityReleased : messages.activityReleaseFailed)}

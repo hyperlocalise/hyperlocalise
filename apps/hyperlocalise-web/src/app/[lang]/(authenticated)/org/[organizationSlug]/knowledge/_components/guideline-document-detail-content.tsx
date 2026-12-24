@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GuidelineIcon } from "@/components/ui/app-icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { DownloadSimpleIcon, FileTextIcon, PencilSimpleIcon } from "@phosphor-icons/react";
+import { DownloadSimpleIcon, PencilSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -265,7 +266,7 @@ export function GuidelineDocumentDetailContent({
           <Empty frame="dashed">
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <FileTextIcon />
+                <GuidelineIcon />
               </EmptyMedia>
               <EmptyTitle>
                 <FormattedMessage {...messages.emptyContentTitle} />

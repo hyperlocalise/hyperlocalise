@@ -12,19 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  AutomationsIcon,
+  GlossariesIcon,
+  InboxIcon,
+  JobsIcon,
+  OverviewIcon,
+  ProjectsIcon,
+  TranslationMemoriesIcon,
+} from "@/components/ui/app-icons";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
-import {
-  BookOpenTextIcon,
-  CaretRightIcon,
-  DatabaseIcon,
-  FolderSimpleIcon,
-  GearIcon,
-  LightningIcon,
-  ListChecksIcon,
-  SquaresFourIcon,
-  TrayIcon,
-} from "@phosphor-icons/react";
+import { CaretRightIcon, GearIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
@@ -56,12 +55,12 @@ export type WorkspaceSetupPreviewView =
     };
 
 const RAIL_ICONS = [
-  SquaresFourIcon,
-  FolderSimpleIcon,
-  TrayIcon,
-  ListChecksIcon,
-  BookOpenTextIcon,
-  LightningIcon,
+  OverviewIcon,
+  ProjectsIcon,
+  InboxIcon,
+  JobsIcon,
+  GlossariesIcon,
+  AutomationsIcon,
   GearIcon,
 ];
 
@@ -134,13 +133,15 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
             <List variant="divided">
               {view.glossaryName ? (
                 <PreviewResource
-                  icon={<BookOpenTextIcon aria-hidden className="size-4 text-muted-foreground" />}
+                  icon={<GlossariesIcon aria-hidden className="size-4 text-muted-foreground" />}
                   name={view.glossaryName}
                 />
               ) : null}
               {view.memoryName ? (
                 <PreviewResource
-                  icon={<DatabaseIcon aria-hidden className="size-4 text-muted-foreground" />}
+                  icon={
+                    <TranslationMemoriesIcon aria-hidden className="size-4 text-muted-foreground" />
+                  }
                   name={view.memoryName}
                 />
               ) : null}

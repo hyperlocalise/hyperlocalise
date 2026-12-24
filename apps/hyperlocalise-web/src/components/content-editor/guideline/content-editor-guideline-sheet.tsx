@@ -12,12 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GuidelineIcon } from "@/components/ui/app-icons";
 import { List } from "@/components/ui/list";
 import { IconTile } from "@/components/ui/icon-tile";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { BookOpenTextIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Rows } from "@/components/ui/layout/rows";
@@ -117,7 +118,7 @@ function GuidelineEmpty({
         textAlign="center"
       >
         <IconTile size="xl">
-          <BookOpenTextIcon className="size-5" />
+          <GuidelineIcon className="size-5" />
         </IconTile>
         <Text size="small" wrapStyle="pretty" tone="subtle" maxWidth="20rem">
           {emptyMessage}
