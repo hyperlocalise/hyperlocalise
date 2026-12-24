@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const providerJobDescriptionFieldMessages = defineMessages({
+  tooLong: {
+    defaultMessage: "Shorten the description to {max, number} characters to save it",
+    id: "y/qZ2PEkxk",
+    description: "Error under a job description that is over the limit",
+  },
   noDescription: {
     defaultMessage: "No description",
     id: "spGomVccm5",

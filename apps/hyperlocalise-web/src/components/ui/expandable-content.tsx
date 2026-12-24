@@ -19,10 +19,10 @@ import { FormattedMessage } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
-import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { expandableContentMessages } from "./expandable-content.messages";
 import { Box } from "@/components/ui/layout/box";
 
-export function ContentEditorShowMoreFade({
+function ShowMoreFade({
   label,
   className,
   onClick,
@@ -54,7 +54,7 @@ export function ContentEditorShowMoreFade({
   );
 }
 
-export function ContentEditorShowLessButton({
+export function ShowLessButton({
   label,
   className,
   onClick,
@@ -80,7 +80,11 @@ export function ContentEditorShowLessButton({
   );
 }
 
-export function ContentEditorExpandableContent({ children }: { children: ReactNode }) {
+/**
+ * Shows the first twelve lines of a long text, with Show more and Show less when there are more.
+ * For a list or a text that should keep its height, use `ScrollArea`.
+ */
+export function ExpandableContent({ children }: { children: ReactNode }) {
   const clipRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
@@ -119,16 +123,16 @@ export function ContentEditorExpandableContent({ children }: { children: ReactNo
       >
         <Box ref={contentRef}>{children}</Box>
         {isCollapsed ? (
-          <ContentEditorShowMoreFade
-            label={<FormattedMessage {...contentEditorIntelligencePanelMessages.contextShowMore} />}
+          <ShowMoreFade
+            label={<FormattedMessage {...expandableContentMessages.showMore} />}
             className="pb-0.5"
             onClick={() => setIsExpanded(true)}
           />
         ) : null}
       </div>
       {isOverflowing && isExpanded ? (
-        <ContentEditorShowLessButton
-          label={<FormattedMessage {...contentEditorIntelligencePanelMessages.contextShowLess} />}
+        <ShowLessButton
+          label={<FormattedMessage {...expandableContentMessages.showLess} />}
           className="pt-2"
           onClick={() => setIsExpanded(false)}
         />

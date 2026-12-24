@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { Editor } from "@tiptap/core";
 import { delay, http, HttpResponse } from "msw";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
@@ -20,6 +21,7 @@ import {
 } from "@/lib/providers/shared/model-preferences";
 
 import { CreateJobDialog } from "./create-job-dialog";
+import { longJobContext } from "./long-job-context.fixture";
 import {
   createJobDialogMswHandlers,
   createJobDialogNativeProjectId,
@@ -158,5 +160,39 @@ export const SplitByWords: Story = {
     await userEvent.click(await screen.findByRole("button", { name: "Split by words" }));
     await userEvent.click(screen.getByRole("button", { name: "Then proofread" }));
     await expect(screen.getByText(/split in file order between 2 people/)).toBeInTheDocument();
+  },
+};
+
+/** Fills the editor as formatted text; pasting plain markdown would keep its marks as text. */
+async function writeMarkdown(field: HTMLElement, markdown: string) {
+  const { editor } = field as HTMLElement & { editor?: Editor };
+  await waitFor(() =>
+    editor?.commands.setContent(markdown, { contentType: "markdown", emitUpdate: true }),
+  );
+}
+
+/** A whole brief as context: ten or so lines show, the files stay in view, and Expand gives it room. */
+export const LongContext: Story = {
+  play: async ({ userEvent }) => {
+    await userEvent.type(screen.getByLabelText("Title"), "Release notes · JP + KO");
+    await writeMarkdown(screen.getByLabelText("Description"), longJobContext);
+    await expect(await screen.findByRole("group", { name: "Files" })).toBeVisible();
+    await expect(await screen.findByRole("button", { name: "Expand" })).toBeVisible();
+  },
+};
+
+/** The context fills the dialog. Escape goes back to the job and keeps the text. */
+export const LongContextExpanded: Story = {
+  play: async (context) => {
+    const { userEvent } = context;
+    await LongContext.play?.(context);
+    await userEvent.click(screen.getByRole("button", { name: "Expand" }));
+    await expect(await screen.findByRole("button", { name: "Back to the job" })).toBeVisible();
+    await expect(screen.queryByLabelText("Title")).not.toBeVisible();
+    await waitFor(() => expect(screen.getByLabelText("Description")).toHaveFocus());
+    await userEvent.keyboard("{Escape}");
+    await expect(await screen.findByRole("button", { name: "Create job" })).toBeVisible();
+    await expect(screen.getByLabelText("Description")).toHaveTextContent("About this release");
+    await userEvent.click(screen.getByRole("button", { name: "Expand" }));
   },
 };
