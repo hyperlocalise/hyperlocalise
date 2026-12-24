@@ -91,6 +91,7 @@ describe("invokeMemoryMatchLambda", () => {
     ["Sandbox.Timedout", "lambda_timed_out"],
     ["Runtime.OutOfMemory", "lambda_out_of_memory"],
     ["Function.ResponseSizeTooLarge", "lambda_payload_too_large"],
+    ["invalidRequestError", "lambda_invalid_request"],
   ])("reports a %s function error as %s", async (errorType, code) => {
     sendMock.mockResolvedValue({
       FunctionError: "Unhandled",
