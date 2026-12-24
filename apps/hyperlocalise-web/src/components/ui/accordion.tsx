@@ -16,96 +16,154 @@ import * as React from "react";
 import * as SDK from "@ui-sdk/react/accordion";
 
 import { isKeyboardPress } from "@/components/ui/keyboard-press";
+import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
-import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react/ssr";
+import { CaretDownIcon, CaretUpIcon, PlusIcon, XIcon } from "@phosphor-icons/react/ssr";
 
 type SlotProps<T extends React.ElementType> = Omit<
-  React.ComponentProps<T>,
-  "children" | "className"
+  WithoutStyling<React.ComponentProps<T>>,
+  "children"
 > & {
   children?: React.ReactNode;
-  className?: string;
 };
 
-const KeyboardContext = React.createContext(false);
+type AccordionVariant = "card" | "page";
+
+const AccordionContext = React.createContext<{ byKeyboard: boolean; variant: AccordionVariant }>({
+  byKeyboard: false,
+  variant: "card",
+});
+
+const rootVariantClassNames = {
+  card: "overflow-hidden rounded-2xl border",
+  page: "",
+} as const satisfies Record<AccordionVariant, string>;
+
+const itemVariantClassNames = {
+  card: "not-last:border-b data-open:bg-muted/50",
+  page: "border-b",
+} as const satisfies Record<AccordionVariant, string>;
+
+const triggerVariantClassNames = {
+  card: "gap-6 p-4 text-sm hover:underline",
+  page: "gap-8 py-7 text-base leading-snug tracking-tight sm:py-8 sm:text-xl sm:leading-snug",
+} as const satisfies Record<AccordionVariant, string>;
+
+const panelVariantClassNames = {
+  card: "px-4 text-sm",
+  page: "text-base",
+} as const satisfies Record<AccordionVariant, string>;
+
+const contentVariantClassNames = {
+  card: "pb-4",
+  page: "max-w-2xl pb-7 leading-7 text-pretty text-muted-foreground sm:pb-8",
+} as const satisfies Record<AccordionVariant, string>;
+
+const iconVariants = {
+  card: { closed: CaretDownIcon, open: CaretUpIcon, className: "size-4 text-muted-foreground" },
+  page: { closed: PlusIcon, open: XIcon, className: "size-5 text-foreground" },
+} as const;
+
+type AccordionProps = SlotProps<typeof SDK.Accordion> & {
+  /**
+   * `card` has a frame and fits between other things in the app. `page` is for the questions on a
+   * marketing page: larger, with a line under each one and no frame.
+   */
+  variant?: AccordionVariant;
+};
 
 /**
  * Titles that each open a part of the text, for content that people read one part at a time. For one
  * part that opens and closes, use `Collapsible`. For views of one thing, use `Tabs`.
  */
-function Accordion({ className, onValueChange, ...props }: SlotProps<typeof SDK.Accordion>) {
+function Accordion({ variant = "card", onValueChange, ...props }: AccordionProps) {
   const [byKeyboard, setByKeyboard] = React.useState(false);
+  const context = React.useMemo(() => ({ byKeyboard, variant }), [byKeyboard, variant]);
 
   return (
-    <KeyboardContext.Provider value={byKeyboard}>
+    <AccordionContext.Provider value={context}>
       <SDK.Accordion
-        className={cn("flex w-full flex-col overflow-hidden rounded-2xl border", className)}
-        {...props}
+        {...withoutLayoutOverrides(props)}
+        data-slot="accordion"
+        className={cn("flex w-full flex-col", rootVariantClassNames[variant])}
         onValueChange={(value, details) => {
           setByKeyboard(isKeyboardPress(details.event));
           onValueChange?.(value, details);
         }}
       />
-    </KeyboardContext.Provider>
+    </AccordionContext.Provider>
   );
 }
 
-function AccordionItem({ className, ...props }: SlotProps<typeof SDK.AccordionItem>) {
+function AccordionItem(props: SlotProps<typeof SDK.AccordionItem>) {
+  const { variant } = React.useContext(AccordionContext);
+
   return (
     <SDK.AccordionItem
-      className={cn("not-last:border-b data-open:bg-muted/50", className)}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      data-slot="accordion-item"
+      className={itemVariantClassNames[variant]}
     />
   );
 }
 
-function AccordionTrigger({
-  className,
-  children,
-  ...props
-}: SlotProps<typeof SDK.AccordionTrigger>) {
+function AccordionTrigger({ children, ...props }: SlotProps<typeof SDK.AccordionTrigger>) {
+  const { variant } = React.useContext(AccordionContext);
+  const { closed: ClosedIcon, open: OpenIcon, className: iconClassName } = iconVariants[variant];
+
   return (
     <SDK.AccordionHeader className="flex">
       <SDK.AccordionTrigger
+        {...withoutLayoutOverrides(props)}
+        data-slot="accordion-trigger"
         className={cn(
-          "group/accordion-trigger relative flex flex-1 items-start justify-between gap-6 border border-transparent p-4 text-start text-sm font-medium outline-none hover:underline aria-disabled:pointer-events-none aria-disabled:opacity-50 **:data-[slot=accordion-trigger-icon]:ms-auto **:data-[slot=accordion-trigger-icon]:size-4 **:data-[slot=accordion-trigger-icon]:text-muted-foreground",
-          className,
+          "group/accordion-trigger relative flex flex-1 items-start justify-between border border-transparent text-start font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-disabled:pointer-events-none aria-disabled:opacity-50",
+          triggerVariantClassNames[variant],
         )}
-        {...props}
       >
         {children}
-        <CaretDownIcon
+        <ClosedIcon
+          aria-hidden
           data-slot="accordion-trigger-icon"
-          className="pointer-events-none shrink-0 group-aria-expanded/accordion-trigger:hidden"
+          className={cn(
+            "pointer-events-none ms-auto shrink-0 group-aria-expanded/accordion-trigger:hidden",
+            iconClassName,
+          )}
         />
-        <CaretUpIcon
+        <OpenIcon
+          aria-hidden
           data-slot="accordion-trigger-icon"
-          className="pointer-events-none hidden shrink-0 group-aria-expanded/accordion-trigger:inline"
+          className={cn(
+            "pointer-events-none ms-auto hidden shrink-0 group-aria-expanded/accordion-trigger:inline",
+            iconClassName,
+          )}
         />
       </SDK.AccordionTrigger>
     </SDK.AccordionHeader>
   );
 }
 
-function AccordionContent({ className, children, ...props }: SlotProps<typeof SDK.AccordionPanel>) {
-  const byKeyboard = React.useContext(KeyboardContext);
+function AccordionContent({ children, ...props }: SlotProps<typeof SDK.AccordionPanel>) {
+  const { byKeyboard, variant } = React.useContext(AccordionContext);
 
   return (
     <SDK.AccordionPanel
+      {...withoutLayoutOverrides(props)}
+      data-slot="accordion-content"
       // ui-sdk measures the panel into --accordion-panel-height. A transition, not keyframes, so a
       // second click mid-open reverses from where it is.
       className={cn(
-        "h-(--accordion-panel-height) overflow-hidden px-4 text-sm data-ending-style:h-0 data-starting-style:h-0",
+        "h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0",
+        panelVariantClassNames[variant],
         // Actions started from the keyboard don't animate.
         !byKeyboard &&
           "transition-[height] duration-move ease-out-quint motion-reduce:transition-none",
       )}
-      {...props}
     >
       <div
         className={cn(
-          "pt-0 pb-4 [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
-          className,
+          "[&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
+          contentVariantClassNames[variant],
         )}
       >
         {children}
