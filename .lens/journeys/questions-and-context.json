@@ -310,8 +310,7 @@
                 {
                   "id": "query.screenshot.html.fit",
                   "title": "See if a translation fits the screen while typing it",
-                  "who": "Translator",
-                  "missing": "No test. Only its parts are tested on their own."
+                  "who": "Translator"
                 },
                 {
                   "id": "query.screenshot.html.roles",

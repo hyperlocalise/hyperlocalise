@@ -146,8 +146,7 @@
             {
               "id": "people.invite.many",
               "title": "Invite several people at once",
-              "who": "Admin",
-              "missing": "No test. The tests invite one person at a time."
+              "who": "Admin"
             }
           ]
         },
