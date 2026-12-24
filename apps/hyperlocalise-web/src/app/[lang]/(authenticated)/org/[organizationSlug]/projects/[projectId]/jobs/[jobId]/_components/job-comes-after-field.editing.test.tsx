@@ -99,7 +99,9 @@ describe("JobComesAfterField for a manager", () => {
 
     expect(screen.getByText("None")).toBeTruthy();
     expect(mocks.getJob).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Choose the task this one comes after" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Choose the task this one comes after (Set|Change)$/ }),
+    );
     fireEvent.click(await screen.findByRole("option", { name: /Translate: guide\.docx/ }));
 
     await waitFor(() =>
@@ -137,7 +139,9 @@ describe("JobComesAfterField for a manager", () => {
 
     expect(await screen.findByRole("link", { name: "Translate: guide.docx" })).toBeTruthy();
     expect(screen.getByText("This task opens when that one is marked done.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Choose the task this one comes after" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Choose the task this one comes after (Set|Change)$/ }),
+    );
     const current = await screen.findByRole("option", { name: /Translate: guide\.docx/ });
     expect(current.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("option", { name: "Does not come after another task" }));
@@ -154,7 +158,9 @@ describe("JobComesAfterField for a manager", () => {
     );
 
     renderEditableField(null);
-    fireEvent.click(screen.getByRole("button", { name: "Choose the task this one comes after" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Choose the task this one comes after (Set|Change)$/ }),
+    );
     fireEvent.click(await screen.findByRole("option", { name: /Translate: guide\.docx/ }));
 
     await waitFor(() =>

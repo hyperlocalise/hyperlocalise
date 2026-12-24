@@ -131,6 +131,18 @@
             }
           ]
         },
+        {
+          "id": "project.due",
+          "title": "Set when the whole project is due",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "project.due.jobs",
+              "title": "New jobs start with that date, and open jobs follow when it moves",
+              "who": "Manager"
+            }
+          ]
+        },
         { "id": "project.pages", "title": "Every page of a project opens", "who": "Anyone" }
       ]
     },

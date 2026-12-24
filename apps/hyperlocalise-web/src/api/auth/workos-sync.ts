@@ -17,6 +17,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 
 import { db, type DatabaseClient } from "@/lib/database/client";
 import { enqueueActivityLogEvents } from "@/lib/activity-log/activity-log-writer";
+import { userNotificationPreferencesService } from "@/lib/notifications/user-notification-preferences-service";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type { ActivityLogEventInput } from "@/lib/activity-log/activity-log-contract";
 import { organizationApiKeyRevokedActivity } from "@/lib/activity-log/organization-api-key-events";
@@ -227,9 +228,16 @@ async function saveWorkosUser(
       id: schema.users.id,
       workosUserId: schema.users.workosUserId,
       email: schema.users.email,
+      // PostgreSQL leaves xmax at 0 only on a row that this statement added.
+      isNew: sql<boolean>`(xmax = 0)`,
     });
+  const { isNew, ...account } = written;
+  // An invitation's row starts its emails when the invited person signs up, not before.
+  if (isNew && !isInvitedPlaceholderWorkosUserId(account.workosUserId)) {
+    await userNotificationPreferencesService.startForNewAccount(account.id, database);
+  }
 
-  return written;
+  return account;
 }
 
 /**
@@ -408,6 +416,7 @@ export async function promoteInvitedPlaceholderUser(
       updatedAt: new Date(),
     })
     .where(eq(schema.users.id, invitedUser.id));
+  await userNotificationPreferencesService.startForNewAccount(invitedUser.id, database);
 
   return true;
 }

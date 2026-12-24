@@ -12,13 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  TypographyH1,
-  TypographyH2,
-  TypographyLead,
-  TypographyMuted,
-  TypographyP,
-} from "@/components/ui/typography";
+import { Title, TypographyLead, TypographyMuted, TypographyP } from "@/components/ui/typography";
 import Link from "next/link";
 import { useState } from "react";
 import { useIntl } from "react-intl";
@@ -56,12 +50,9 @@ function FeaturedArticle({ post, lang }: { post: PostSummary; lang: string }) {
       />
       <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
         <ArticleMeta post={post} />
-        <TypographyH2
-          weight="medium"
-          className="pb-0 text-3xl leading-[1.07] tracking-tighter md:text-[2.875rem]"
-        >
+        <Title weight="medium" tagName="h2" typographyRole="marketing-section">
           {post.title}
-        </TypographyH2>
+        </Title>
         <TypographyP maxWidth="29rem" size="large" tone="subtlest">
           {post.excerpt}
         </TypographyP>
@@ -102,12 +93,9 @@ function ArticleBrowser({ posts, lang }: BlogIndexPageProps) {
       {posts.length > 1 && (
         <section className="mt-14 lg:mt-[90px]">
           <div className="mb-10 flex flex-wrap items-center justify-between gap-4 border-b pb-6">
-            <TypographyH2
-              weight="medium"
-              className="pb-0 text-3xl tracking-tighter md:text-[2.5625rem]"
-            >
+            <Title weight="medium" tagName="h2" typographyRole="marketing-subsection">
               {intl.formatMessage(blogMessages.latest)}
-            </TypographyH2>
+            </Title>
             <div className="flex flex-wrap gap-x-6 gap-y-1 lg:gap-x-[30px]">
               {[null, ...categories].map((item) => (
                 <button
@@ -157,13 +145,9 @@ export function BlogIndexPage({ posts, lang }: BlogIndexPageProps) {
       data-testid="page-blog"
     >
       <header className="flex flex-col gap-5 py-10 lg:flex-row lg:items-center lg:justify-between lg:pt-[76px] lg:pb-[54px]">
-        <TypographyH1
-          weight="medium"
-          wrapStyle="unset"
-          className="text-6xl leading-[1.04] tracking-tighter lg:text-[5.375rem]"
-        >
+        <Title weight="medium" tagName="h1" typographyRole="marketing-index">
           {intl.formatMessage(blogMessages.indexTitle)}
-        </TypographyH1>
+        </Title>
         <TypographyLead maxWidth="30rem" tone="subtlest">
           {intl.formatMessage(blogMessages.indexTagline)}
         </TypographyLead>

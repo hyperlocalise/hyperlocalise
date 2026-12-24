@@ -13,7 +13,8 @@
  * Version 2.0 or later.
  */
 import { Row } from "@/components/ui/layout/row";
-import { TypographyH3, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Title, TypographyP } from "@/components/ui/typography";
 import Link from "next/link";
 import { useIntl } from "react-intl";
 
@@ -60,12 +61,13 @@ export function BlogArticles({ posts, lang }: { posts: PostSummary[]; lang: stri
               className="mb-5 aspect-video w-full rounded-[14px] object-cover"
             />
             <ArticleMeta post={post} />
-            <TypographyH3
-              weight="medium"
-              className="mt-2.5 text-2xl leading-tight tracking-tight md:text-[1.5625rem] transition-colors group-hover:text-primary group-focus-visible:text-primary"
-            >
-              {post.title}
-            </TypographyH3>
+            <Box paddingTop="1u">
+              <Title weight="medium" tagName="h3" typographyRole="marketing-item">
+                <span className="transition-colors group-hover:text-primary group-focus-visible:text-primary">
+                  {post.title}
+                </span>
+              </Title>
+            </Box>
           </Link>
         );
       })}

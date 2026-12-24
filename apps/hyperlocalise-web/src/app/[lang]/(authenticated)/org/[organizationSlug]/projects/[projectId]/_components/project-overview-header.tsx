@@ -60,6 +60,7 @@ import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/t
 import { RelativeTime } from "@/components/ui/relative-time";
 import { SearchField } from "@/components/ui/search-field";
 
+import { ProjectDueDateButton, ProjectDueDateText } from "../../_components/project-due-date";
 import type { ProjectListRow } from "../../_components/project-list";
 import { withBranchParam } from "./project-locale-progress-list-model";
 import { projectProviderBranchesQueryKey } from "../files/_components/project-files-branch-filter";
@@ -235,6 +236,9 @@ export type ProjectOverviewHeaderProps = {
   linkBranch?: string | null;
   onBranchChange: (branch: string) => void;
   onCreateJob: () => void;
+  /** Saves when the whole project is due. Left out for people who can't change the project. */
+  onDueDateChange?: (dueAt: string | null) => void;
+  isSavingDueDate?: boolean;
 };
 
 export function ProjectOverviewHeader({
@@ -252,6 +256,8 @@ export function ProjectOverviewHeader({
   linkBranch = null,
   onBranchChange,
   onCreateJob,
+  onDueDateChange,
+  isSavingDueDate = false,
 }: ProjectOverviewHeaderProps) {
   const intl = useIntl();
   const [branchController] = useState(() => createPopoverController());
@@ -338,6 +344,20 @@ export function ProjectOverviewHeader({
           ) : null}
         </>
       )}
+      {!isTms && (onDueDateChange || project.dueAt) ? (
+        <>
+          <Dot />
+          {onDueDateChange ? (
+            <ProjectDueDateButton
+              project={project}
+              disabled={isSavingDueDate}
+              onChange={onDueDateChange}
+            />
+          ) : (
+            <ProjectDueDateText project={project} />
+          )}
+        </>
+      ) : null}
     </Row>
   ) : null;
 
