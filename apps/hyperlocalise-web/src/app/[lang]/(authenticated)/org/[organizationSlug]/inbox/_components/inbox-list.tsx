@@ -22,7 +22,7 @@ import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } fro
 
 import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
 import { formatNewDueDate, formatUrgent } from "@/components/app-shell/inbox-bell/inbox-update-row";
-import { isDueType } from "@/components/app-shell/inbox-bell/inbox-updates";
+import { isDueType, isStringComment } from "@/components/app-shell/inbox-bell/inbox-updates";
 import {
   InboxViewSwitch,
   type InboxView,
@@ -512,7 +512,7 @@ export function notificationPreviewText(
     case "approval_due_soon":
       return approvalSummary(notification, intl);
     default:
-      if (notification.translationCommentId) {
+      if (isStringComment(notification)) {
         return notificationSecondaryText(
           notification.payload.commentExcerpt,
           intl.formatMessage(

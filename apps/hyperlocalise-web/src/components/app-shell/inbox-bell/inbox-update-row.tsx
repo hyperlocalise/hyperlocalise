@@ -53,7 +53,12 @@ import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 
-import type { InboxNotification, InboxUpdate, InboxUpdateKind } from "./inbox-updates";
+import {
+  isStringComment,
+  type InboxNotification,
+  type InboxUpdate,
+  type InboxUpdateKind,
+} from "./inbox-updates";
 import { inboxBellMessages as messages } from "./inbox-bell.messages";
 import { UnreadDot } from "./unread-dot";
 
@@ -236,8 +241,9 @@ function UpdateMedia({ update, audience }: { update: InboxUpdate; audience: Inbo
 }
 
 /** Its title is then the string or the query, not the task. */
-function isAboutString({ type, translationCommentId }: InboxNotification) {
-  return type === "sent_back" || type === "query_answered" || Boolean(translationCommentId);
+function isAboutString(notification: InboxNotification) {
+  const { type } = notification;
+  return type === "sent_back" || type === "query_answered" || isStringComment(notification);
 }
 
 /** What someone wrote, in one line without Markdown. */
