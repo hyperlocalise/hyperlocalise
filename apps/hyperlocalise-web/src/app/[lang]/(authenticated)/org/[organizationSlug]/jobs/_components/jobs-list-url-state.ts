@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 
+import { savedViewSearchParams, type SavedViewFormat } from "@/packages/saving-views/saved-view";
+
 import { JOB_STATUS_FILTERS } from "../../_components/workspace-filter-params";
 
 export const JOBS_LIST_STATUS_FILTERS = ["all", ...JOB_STATUS_FILTERS] as const;
@@ -126,4 +128,39 @@ export function clearJobsListFilters(state: JobsListUrlState): JobsListUrlState 
 
 export function defaultJobsListUrlState(): JobsListUrlState {
   return { ...DEFAULT_STATE };
+}
+
+/** The lists that show jobs. My jobs has tabs of its own, so it keeps its own views. */
+export type JobsListKind = "workspace" | "project" | "personal";
+
+/** The list a job view is saved under. The workspace and its projects share theirs. */
+export function jobsSavedViewList(kind: JobsListKind) {
+  return kind === "personal" ? "my-jobs" : "jobs";
+}
+
+/** How a view of the jobs is saved: as the fields of the list's address that this list uses. */
+export function jobsListViewFormat(kind: JobsListKind): SavedViewFormat<JobsListUrlState> {
+  return {
+    write: ({ search, status, availableOnly, source, tab }) =>
+      Object.fromEntries(
+        buildJobsListSearchParams({
+          search,
+          status,
+          ...(kind === "personal"
+            ? // Assigned to me is the usual tab.
+              { tab: tab === "created" ? tab : undefined }
+            : { availableOnly }),
+          ...(kind === "workspace" ? { source } : {}),
+        }),
+      ),
+    read: (saved) => {
+      // A project has no Native and TMS tabs, so a view of the TMS jobs only shows in the workspace.
+      if (kind === "project" && saved[SOURCE_PARAM] === "tms") return null;
+      const state = parseJobsListSearchParams(savedViewSearchParams(saved));
+      return kind === "personal" ? { ...state, tab: state.tab ?? "assigned" } : state;
+    },
+    // An open tab alone is one click away already.
+    isWorthSaving: (written) =>
+      Object.keys(written).some((key) => key !== SOURCE_PARAM && key !== MY_JOBS_TAB_PARAM),
+  };
 }

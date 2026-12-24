@@ -34,6 +34,10 @@ const savedView = vi.hoisted(() => ({
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { savedView } }),
 }));
+const session = vi.hoisted(() => ({ isVendor: false }));
+vi.mock("@/components/app-shell/store/app-shell-session-context", () => ({
+  useOptionalAppShellSession: () => session,
+}));
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }) }));
 
 type State = { status?: string };
@@ -139,4 +143,16 @@ it("brings a deleted view back with Undo", async () => {
     icon: urgent.icon,
     state: { status: "urgent" },
   });
+});
+
+it("asks for no views and offers none to someone in a vendor team", () => {
+  session.isVendor = true;
+  try {
+    const { result } = setup();
+    expect(savedView.list).not.toHaveBeenCalled();
+    expect(result.current.canStartView).toBe(false);
+    expect(result.current.canRetry).toBe(false);
+  } finally {
+    session.isVendor = false;
+  }
 });

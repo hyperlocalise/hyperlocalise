@@ -14,6 +14,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import type { SavedViewRecord, SavedViewUpdateBody } from "@/lib/go-svc/go-svc-saved-view-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -34,7 +35,10 @@ function saveErrorMessage(error: unknown) {
 const saved = () => true;
 const notSaved = () => false;
 
-/** The signed-in person's saved views of one list, kept on the server. */
+/**
+ * The signed-in person's saved views of one list, kept on the server. Someone in a vendor team
+ * reaches only their own tasks, so for them there are no views and no way to add one.
+ */
 export function useWorkspaceSavedViews<TState>({
   organizationSlug,
   projectId,
@@ -57,11 +61,12 @@ export function useWorkspaceSavedViews<TState>({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
+  const isVendor = useOptionalAppShellSession()?.isVendor ?? false;
   const queryKey = ["saved-views", organizationSlug, list, projectId ?? null];
   const query = useQuery({
     queryKey,
     queryFn: () => client.savedView.list(organizationSlug, { list, projectId }),
-    enabled,
+    enabled: enabled && !isVendor,
   });
 
   const change = (update: (views: SavedViewRecord[]) => SavedViewRecord[]) =>
