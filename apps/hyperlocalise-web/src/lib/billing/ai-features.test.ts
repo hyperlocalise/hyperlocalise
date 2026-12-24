@@ -94,10 +94,9 @@ describe("ensureAiFeaturesAllowed", () => {
 
     expect(result).toMatchObject({ ok: false, error: { code: "ai_disabled", message } });
     if (!result.ok) expect(formatAiFeaturesRefusal(result.error)).toBe(message);
-    expect(readAiDisabledByMock).toHaveBeenCalledWith({
-      organizationId: "org_123",
-      projectId: "project_1",
-    });
+    expect(readAiDisabledByMock).toHaveBeenCalledWith(
+      expect.objectContaining({ organizationId: "org_123", projectId: "project_1" }),
+    );
     expect(autumnCheckMock).not.toHaveBeenCalled();
   });
 

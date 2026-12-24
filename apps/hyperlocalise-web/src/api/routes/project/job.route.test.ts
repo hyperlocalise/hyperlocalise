@@ -247,6 +247,7 @@ describe("project job create", () => {
     expect(enqueueJob).not.toHaveBeenCalled();
     expect(ensureAiFeaturesAllowedMock).toHaveBeenCalledWith({
       organizationId: organization.id,
+      projectId: project.id,
       modelSource: "managed",
     });
   });
@@ -1260,6 +1261,7 @@ describe("project job create", () => {
     expect((await create()).status).toBe(402);
     expect(ensureAiFeaturesAllowedMock).toHaveBeenLastCalledWith({
       organizationId: organization.id,
+      projectId: project.id,
       modelSource: "managed",
     });
   });
