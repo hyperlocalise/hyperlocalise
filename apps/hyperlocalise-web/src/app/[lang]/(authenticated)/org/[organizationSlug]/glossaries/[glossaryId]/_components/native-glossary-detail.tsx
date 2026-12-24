@@ -116,6 +116,8 @@ import {
 } from "./glossary-concept-status-table";
 import { leadTermsForBulkStatus } from "./glossary-term-lead";
 import { GlossaryActivityFeed } from "./glossary-activity-feed";
+import { GlossaryFindTermsTab } from "./glossary-find-terms-tab";
+import { glossaryFindTermsMessages as findTermsMessages } from "./glossary-find-terms.messages";
 import { GlossaryProjectsDialog } from "./glossary-projects-dialog";
 import { glossaryProjectsDialogMessages as projectsMessages } from "./glossary-projects-dialog.messages";
 import { GlossaryProposalsTab } from "./glossary-proposals-tab";
@@ -334,7 +336,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = store.glossaryHref;
 
-  const activeTab = parseGlossaryDetailTab(useSearchParams().get("tab"));
+  const requestedTab = parseGlossaryDetailTab(useSearchParams().get("tab"));
 
   const {
     glossaryQuery,
@@ -693,6 +695,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   }
   if (conceptsQuery.isLoading) return <ConceptListSkeleton />;
 
+  /** Adding what the search finds needs both: a contributor's terms are proposals. */
+  const canFindTerms = canContribute && canPropose;
+  const activeTab = requestedTab === "find" && !canFindTerms ? "concepts" : requestedTab;
+
   const targetLanguages = glossary.languages
     .filter((language) => !language.isSource)
     .map((language) => ({ locale: language.locale, name: language.name }));
@@ -930,6 +936,11 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           >
             <FormattedMessage {...tableMessages.conceptsTab} />
           </TabLink>
+          {canFindTerms ? (
+            <TabLink href={store.tabHref("find")} active={activeTab === "find"}>
+              <FormattedMessage {...findTermsMessages.tab} />
+            </TabLink>
+          ) : null}
           <TabLink
             href={store.tabHref("proposals")}
             active={activeTab === "proposals"}
@@ -969,6 +980,15 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
         ) : null}
       </Rows>
 
+      {activeTab === "find" ? (
+        <GlossaryFindTermsTab
+          organizationSlug={organizationSlug}
+          glossaryId={glossaryId}
+          projectsQuery={attachedProjectsQuery}
+          canReview={canReview}
+          onManageProjects={canManage ? () => store.setProjectsDialogOpen(true) : undefined}
+        />
+      ) : null}
       {activeTab === "proposals" ? (
         <GlossaryProposalsTab
           organizationSlug={organizationSlug}

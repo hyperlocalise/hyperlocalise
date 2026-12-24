@@ -2206,6 +2206,13 @@
       "when": 1798102353559,
       "tag": "0314_sweet_microchip",
       "breakpoints": true
+    },
+    {
+      "idx": 315,
+      "version": "7",
+      "when": 1798103194883,
+      "tag": "0315_glossary_ignored_terms",
+      "breakpoints": true
     }
   ]
 }

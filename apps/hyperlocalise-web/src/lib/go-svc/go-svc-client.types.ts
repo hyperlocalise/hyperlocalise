@@ -350,6 +350,43 @@ export type ReviewGlossaryProposalsBody = {
   note?: string;
 };
 
+export type GlossaryTermCandidateExample = {
+  /** The source text around the term, cut to a readable length. */
+  before: string;
+  match: string;
+  after: string;
+  projectName: string;
+  sourcePath: string | null;
+  key: string;
+};
+
+/** A word or phrase that comes back often in the source text and is not in the glossary yet. */
+export type GlossaryTermCandidate = {
+  term: string;
+  occurrences: number;
+  strings: number;
+  examples: GlossaryTermCandidateExample[];
+};
+
+export type GlossaryTermCandidatesQuery = {
+  projectId?: string;
+  /** Needs `projectId`. */
+  sourcePath?: string;
+  minOccurrences?: number;
+  maxWords?: number;
+};
+
+export type GlossaryTermCandidatesResponse = {
+  candidates: GlossaryTermCandidate[];
+  total: number;
+  ignoredCount: number;
+  scannedStrings: number;
+  /** The projects hold more text than one search reads. */
+  truncated: boolean;
+};
+
+export type GlossaryIgnoredTerm = { term: string; ignoredAt: string; ignoredBy: string | null };
+
 export type GlossaryHistoryCategory =
   | "review"
   | "proposal"
