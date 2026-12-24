@@ -856,11 +856,42 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     (showReviewActions && Boolean(onSaveDraft)) ||
     showToolbarLockToggle ||
     Boolean(compactAiItem);
+  const lockedReason = segment.isLocked
+    ? contentEditorLockedStringMessages.lockedBanner
+    : contentEditorOutsideTaskMessages.banner;
+  const compactLock = !isLockedTextTarget ? null : segment.isLocked &&
+    showLockToggle &&
+    onToggleLocked ? (
+    <ContentEditorSegmentLockToggle
+      className="size-5"
+      isLocked
+      onToggle={onToggleLocked}
+      disabled={isActionBlocked}
+    />
+  ) : (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="size-5"
+            aria-label={intl.formatMessage(lockedReason)}
+          />
+        }
+      >
+        <LockIcon className="size-4 text-muted-foreground" aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent>{intl.formatMessage(lockedReason)}</TooltipContent>
+    </Tooltip>
+  );
   const compactEditActions = (
     <div
       data-slot="cell-actions"
       className="flex h-(--editor-line-height) shrink-0 items-center gap-0.5"
     >
+      {compactLock}
       {showReviewActions && onApprove ? (
         <Tooltip>
           <TooltipTrigger
@@ -904,8 +935,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       />
     </div>
   );
-  const showCompactEditActions =
-    isCompact && isFocused && canEdit && !isAssetSegment && !isLockedTextTarget;
+  const showCompactEditActions = isCompact && isFocused && canEdit && !isAssetSegment;
   const openQa = () => {
     onFocus();
     workspace?.ui.openDetailsTab("qa");
@@ -931,37 +961,40 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // A Compact plural row moves Approve, the menu and the QA mark under its forms, beside the
   // Forms/ICU switch, so each form line gets the cell's full width.
   const pluralFooterActions =
-    isCompact && (showPluralForms || (pluralForms && isFocused && canEdit)) ? (
+    isCompact &&
+    ((showPluralForms && !isLockedTextTarget) || (pluralForms && isFocused && canEdit)) ? (
       <>
         {showCompactEditActions ? compactEditActions : null}
         {showCollapsedQaStatus ? collapsedQaStatus : null}
       </>
     ) : null;
-  const lockedTextTarget = (
+  const lockedText = (
+    <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
+      {segment.targetText.trim() ? (
+        <Text size="editor" dir="auto" wrapStyle="pretty">
+          <ContentEditorMessagePreview
+            message={segment.targetText}
+            placeholderPatterns={segment.placeholderPatterns}
+            companionMessage={segment.sourceText}
+          />
+        </Text>
+      ) : (
+        <Text size={isCompact ? "editor" : "small"} tone="subtle">
+          <FormattedMessage {...contentEditorSideBySidePanelMessages.noTranslation} />
+        </Text>
+      )}
+    </div>
+  );
+  // Compact says it with the lock at the end of the row, so the row keeps its height.
+  const lockedTextTarget = isCompact ? (
+    lockedText
+  ) : (
     <Rows spacing="1.5u">
-      <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
-        {segment.targetText.trim() ? (
-          <Text size="editor" wrapStyle="pretty">
-            <ContentEditorMessagePreview
-              message={segment.targetText}
-              placeholderPatterns={segment.placeholderPatterns}
-              companionMessage={segment.sourceText}
-            />
-          </Text>
-        ) : (
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...contentEditorSideBySidePanelMessages.noTranslation} />
-          </Text>
-        )}
-      </div>
+      {lockedText}
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
         <Text size="xsmall" tone="subtle">
-          <FormattedMessage
-            {...(segment.isLocked
-              ? contentEditorLockedStringMessages.lockedBanner
-              : contentEditorOutsideTaskMessages.banner)}
-          />
+          <FormattedMessage {...lockedReason} />
         </Text>
         <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {segment.isLocked && showLockToggle && onToggleLocked ? (

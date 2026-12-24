@@ -173,7 +173,7 @@ describe("localisation manager in the editor", () => {
             ]),
           SAVED,
         );
-        await row.getByText(/This string is locked/).waitFor();
+        await button(row, "Unlock string to allow edits").waitFor();
         await row.getByRole("img").first().hover();
         await page.locator('[data-slot="tooltip-content"]').filter({ hasText: "Locked" }).waitFor();
         const response = other.waitForResponse(

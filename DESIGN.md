@@ -93,7 +93,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **In Compact rows of the content editor, extra information never makes a row taller or moves other rows. It opens in the side panel or floats over the text. Only the source and the translation themselves, including plural forms, set the height of a row.**
   Why: people choose Compact to scan many strings, and one tall row breaks that.
-  Check: the Compact Keeps Row Height story in [`content-editor-side-by-side.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/side-by-side/content-editor-side-by-side.stories.tsx), run by `vp run test:stories`. Add each new extra to it.
+  Check: the Compact Keeps Row Height story in [`content-editor-side-by-side.stories.tsx`](apps/hyperlocalise-web/src/components/content-editor/side-by-side/content-editor-side-by-side.stories.tsx), run by `vp run test:stories`. Add each new extra to it, or measure the row in a story of its own, as Compact Locked String there and CAT/Translation Changes do.
   <!-- 2026-12-24: "This feels like destroying the compact layout", about changes shown under the text (PR 4759), approved with "write all" -->
 
 - **A scrolling area that centres its content keeps room for the scrollbar with `scrollbar-gutter-both`. Use `scrollbar-gutter-stable` when a sticky bar inside it has to reach the left edge.**

@@ -298,6 +298,15 @@ export const CompactDensity: Story = {
   },
 };
 
+/** Where the first row ends, and the row under it starts. */
+function rowPlace(canvasElement: HTMLElement) {
+  const [first, second] = sideBySideRows(canvasElement);
+  return {
+    height: first.getBoundingClientRect().height,
+    nextRowTop: second.getBoundingClientRect().top,
+  };
+}
+
 const ROW_WITH_QA_ISSUE = "seg-01";
 
 function createQaIssueState() {
@@ -321,13 +330,7 @@ export const CompactKeepsRowHeight: Story = {
     await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
     // The list redraws its rows, so each look finds them again.
     const row = () => sideBySideRows(canvasElement)[0];
-    const place = () => {
-      const [first, second] = sideBySideRows(canvasElement);
-      return {
-        height: first.getBoundingClientRect().height,
-        nextRowTop: second.getBoundingClientRect().top,
-      };
-    };
+    const place = () => rowPlace(canvasElement);
     const closed = place();
     await expect(row().dataset.focused).toBeUndefined();
     await expect(closed.height).toBeLessThanOrEqual(52);
@@ -357,6 +360,37 @@ export const CompactKeepsRowHeight: Story = {
       );
       await expect(place()).toEqual(closed);
     });
+  },
+};
+
+const LOCKED_STRING = "seg-01";
+
+function createLockedState() {
+  const state = createSideBySideState();
+  const segments = state.segments.map((segment) =>
+    segment.id === LOCKED_STRING ? { ...segment, isLocked: true } : segment,
+  );
+  return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
+}
+
+/** Opening a locked string says that it is locked, at the end of the row and not under its text. */
+export const CompactLockedString: Story = {
+  args: {
+    ...sideBySideArgs,
+    initialState: createLockedState(),
+    review: { ...sideBySideArgs.review, onSetLocked: fn() },
+  },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+    const row = () => sideBySideRows(canvasElement)[0];
+    const place = () => rowPlace(canvasElement);
+    const closed = place();
+
+    await userEvent.click(within(row()).getByText("Các đánh giá đang chờ phê duyệt"));
+    await waitFor(() => expect(row().dataset.focused).toBe("true"));
+    await expect(await within(row()).findByRole("button", { name: /^Unlock/ })).toBeInTheDocument();
+    await expect(place()).toEqual(closed);
   },
 };
 
