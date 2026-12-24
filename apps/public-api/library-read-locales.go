@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 )
 
@@ -92,8 +93,8 @@ func (s *postgresStore) limitGlossaries(ctx context.Context, actor principal, it
 	return nil
 }
 
-// limitMemories is limitGlossaries for memories. Their source languages stay readable, so only
-// the target languages are limited.
+// limitMemories is limitGlossaries for memories. Only their target languages are limited, so
+// locales also keeps the source languages of the entries the person reads.
 func (s *postgresStore) limitMemories(ctx context.Context, actor principal, items []translationMemory) error {
 	ids := make([]string, len(items))
 	for i := range items {
@@ -105,10 +106,32 @@ func (s *postgresStore) limitMemories(ctx context.Context, actor principal, item
 	if err != nil {
 		return err
 	}
+	if len(limits) == 0 {
+		return nil
+	}
+	rows, err := s.pool.Query(ctx, `SELECT DISTINCT memory_id::text, source_locale, target_locale
+		FROM memory_entries WHERE memory_id = ANY($1::uuid[])`, slices.Collect(maps.Keys(limits)))
+	if err != nil {
+		return fmt.Errorf("load memory source languages: %w", err)
+	}
+	defer rows.Close()
+	sources := map[string][]string{}
+	for rows.Next() {
+		var id, source, target string
+		if err := rows.Scan(&id, &source, &target); err != nil {
+			return fmt.Errorf("load memory source languages: %w", err)
+		}
+		if slices.Contains(limits[id], target) {
+			sources[id] = append(sources[id], source)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("load memory source languages: %w", err)
+	}
 	for i := range items {
 		if locales, limited := limits[items[i].ID]; limited {
 			items[i].readLocales = locales
-			items[i].Locales = keepLocales(items[i].Locales, locales)
+			items[i].Locales = keepLocales(items[i].Locales, slices.Concat(locales, sources[items[i].ID]))
 		}
 	}
 	return nil

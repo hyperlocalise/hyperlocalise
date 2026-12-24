@@ -16,13 +16,13 @@ func (f dbFixture) limitedLibraries(t *testing.T) limitedLibraries {
 	ids := limitedLibraries{uuid.NewString(), uuid.NewString(), uuid.NewString()}
 	concept, org := uuid.NewString(), f.actor.OrganizationID
 	f.exec(t, `INSERT INTO memories (id, organization_id, name, source, status, locale_coverage)
-		VALUES ($1, $2, 'Product TM', 'native', 'active', '["fr","de"]')`, ids.memory, org)
+		VALUES ($1, $2, 'Product TM', 'native', 'active', '["en","fr","de"]')`, ids.memory, org)
 	f.exec(t, `INSERT INTO project_memories (organization_id, project_id, memory_id) VALUES ($1, $2, $3)`, org, f.project, ids.memory)
 	f.exec(t, `INSERT INTO memory_entries (memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text, match_score, provenance, review_status)
 		VALUES ($1, 'en', 'fr', 'Checkout', 'checkout', 'Paiement', 100, 'manual', 'approved'),
 			($1, 'en', 'de', 'Checkout', 'checkout', 'Kasse', 100, 'manual', 'approved')`, ids.memory)
 	f.exec(t, `INSERT INTO glossaries (id, organization_id, name, source_locale, source, control_level, locale_coverage)
-		VALUES ($1, $2, 'Shop terms', 'en', 'native', 'team', '["fr","de"]')`, ids.glossary, org)
+		VALUES ($1, $2, 'Shop terms', 'en', 'native', 'team', '["en","fr","de"]')`, ids.glossary, org)
 	f.exec(t, `INSERT INTO project_glossaries (organization_id, project_id, glossary_id) VALUES ($1, $2, $3)`, org, f.project, ids.glossary)
 	f.exec(t, `INSERT INTO glossary_concepts (id, glossary_id, primary_term) VALUES ($1, $2, 'Checkout')`, concept, ids.glossary)
 	for locale, term := range map[string]string{"en": "Checkout", "fr": "Paiement", "de": "Kasse"} {
@@ -43,7 +43,7 @@ func (f dbFixture) readsGerman(t *testing.T, actor principal, ids limitedLibrari
 
 	item, err := f.store.getMemory(ctx, actor, ids.memory)
 	require.NoError(t, err)
-	require.Contains(t, item.Locales, "fr")
+	require.Subset(t, item.Locales, []string{"en", "fr"})
 	entries, total, err := f.store.listMemoryEntries(ctx, actor, ids.memory, memoryEntryFilters{Limit: 20})
 	require.NoError(t, err)
 	require.Len(t, entries, total)
@@ -58,6 +58,7 @@ func (f dbFixture) readsGerman(t *testing.T, actor principal, ids limitedLibrari
 	require.Contains(t, string(file.Body), "Paiement")
 	requireContains(t, memory, item.Locales, "de")
 	requireContains(t, memory, memories[0].Locales, "de")
+	require.Contains(t, memories[0].Locales, "en")
 	requireContains(t, memory, string(file.Body), "Kasse")
 	require.Equal(t, memory, found == 1)
 
@@ -74,6 +75,7 @@ func (f dbFixture) readsGerman(t *testing.T, actor principal, ids limitedLibrari
 	single, err := f.store.getGlossary(ctx, actor, ids.glossary)
 	require.NoError(t, err)
 	requireContains(t, glossary, single.Locales, "de")
+	require.Contains(t, single.Locales, "en")
 	glossaries, _, err := f.store.listGlossaries(ctx, actor, 20, 0)
 	require.NoError(t, err)
 	require.Len(t, glossaries, 1)
