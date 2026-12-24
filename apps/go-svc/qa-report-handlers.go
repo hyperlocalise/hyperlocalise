@@ -336,6 +336,10 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
 	if err != nil {
 		return nil, 0, err
 	}
+	search, err := qaFindingSearch(r)
+	if err != nil {
+		return nil, 0, err
+	}
 	projectFilter := any(nil)
 	if projectID != "" {
 		projectFilter = projectID
@@ -384,6 +388,10 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
 	if status != "" && status != "all" {
 		queryArgs = append(queryArgs, status)
 		filterSQL += " and f.status = $8"
+	}
+	if search != "" {
+		queryArgs = append(queryArgs, search)
+		filterSQL += " and " + qaFindingSearchSQL("f.", len(queryArgs))
 	}
 	countSQL := `with ` + latestRunSQL + `
         select count(*)::int

@@ -12,20 +12,23 @@
  * Version 2.0 or later.
  */
 import { useId } from "react";
+import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { SearchField } from "@/components/ui/search-field";
 import {
-  ViewToolbar,
   ViewToolbarActiveFilters,
-  ViewToolbarControls,
   ViewToolbarFilterMenu,
   ViewToolbarViews,
 } from "@/components/ui/view-toolbar";
 import { QA_FILTER_ALL } from "./qa-filters-store";
+import type { QaSearchStore } from "./qa-search-store";
+import { useQaSearchCommit } from "./use-qa-search-commit";
 import { qaMessages as m } from "./qa.messages";
 
 export type QaFilterOption = { value: string; label: string };
@@ -81,14 +84,18 @@ export type QaFindingFilterKey = "projectId" | "locale" | "checkType" | "severit
 type MenuField = Exclude<QaFindingFilterKey, "status">;
 export type QaCountedOption = QaFilterOption & { count?: number };
 
+/** go-svc refuses a longer search. */
+const SEARCH_MAX_LENGTH = 256;
 const STATUSES = ["open", "ignored", "resolved"] as const;
 
 /**
  * The bar above the findings: review status as views, and severity, check, language and project
- * in the filter menu, with the ones in use below.
+ * in the filter menu, with the ones in use below. The search works together with all of them.
  */
-export function QaFindingFilterBar({
+export const QaFindingFilterBar = observer(function QaFindingFilterBar({
   values,
+  search,
+  isSearching,
   locales,
   checks,
   projects,
@@ -97,6 +104,9 @@ export function QaFindingFilterBar({
   onClear,
 }: {
   values: Record<Exclude<QaFindingFilterKey, "projectId">, string> & { projectId?: string };
+  search: QaSearchStore;
+  /** Findings for the search are on their way. */
+  isSearching?: boolean;
   locales: readonly QaCountedOption[];
   checks: readonly QaCountedOption[];
   /** Pass to show the project filter (workspace scope). */
@@ -107,6 +117,7 @@ export function QaFindingFilterBar({
   onClear: () => void;
 }) {
   const intl = useIntl();
+  useQaSearchCommit(search);
   const fields: {
     id: MenuField;
     label: string;
@@ -147,8 +158,15 @@ export function QaFindingFilterBar({
   ];
   const active = fields.filter((field) => field.value !== QA_FILTER_ALL);
   return (
-    <Box>
-      <ViewToolbar variant="page">
+    <Rows spacing="1u">
+      <Row
+        spacing="1.5u"
+        spacingY="1u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
         <ViewToolbarViews
           views={[...STATUSES, QA_FILTER_ALL].map((id) => ({
             id,
@@ -158,7 +176,14 @@ export function QaFindingFilterBar({
           selectedViewId={values.status}
           onSelectView={(status) => onChange("status", status)}
         />
-        <ViewToolbarControls>
+        <Row
+          width="auto"
+          spacing="1.5u"
+          spacingY="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+        >
           {total !== undefined ? (
             <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular" role="status">
               {intl.formatMessage(m.resultCount, { count: total })}
@@ -184,10 +209,20 @@ export function QaFindingFilterBar({
               activeCount={active.length}
             />
           </Box>
-        </ViewToolbarControls>
-      </ViewToolbar>
+          <SearchField
+            pageSearch
+            size="compact"
+            width="medium"
+            maxLength={SEARCH_MAX_LENGTH}
+            value={search.draft}
+            onValueChange={(value) => search.setDraft(value)}
+            pending={search.draft !== "" && (search.isWaiting || isSearching)}
+            label={intl.formatMessage(m.searchFindings)}
+            placeholder={intl.formatMessage(m.searchFindingsPlaceholder)}
+          />
+        </Row>
+      </Row>
       <ViewToolbarActiveFilters<MenuField>
-        variant="page"
         filters={active.map((field) => ({
           id: field.id,
           field: field.id,
@@ -198,6 +233,6 @@ export function QaFindingFilterBar({
         onRemove={(field) => onChange(field, QA_FILTER_ALL)}
         onClearAll={onClear}
       />
-    </Box>
+    </Rows>
   );
-}
+});

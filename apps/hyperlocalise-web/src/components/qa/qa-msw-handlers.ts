@@ -66,11 +66,16 @@ function matchesFinding(finding: WorkspaceQaFinding, url: URL) {
   const checkType = url.searchParams.get("checkType");
   const severity = url.searchParams.get("severity");
   const status = url.searchParams.get("status");
+  const search = url.searchParams.get("search")?.toLocaleLowerCase();
   if (projectId && projectId !== "all" && finding.projectId !== projectId) return false;
   if (locale && locale !== "all" && finding.targetLocale !== locale) return false;
   if (checkType && checkType !== "all" && finding.checkType !== checkType) return false;
   if (severity && severity !== "all" && finding.severity !== severity) return false;
   if (status && status !== "all" && (finding.status ?? "open") !== status) return false;
+  if (search) {
+    const texts = [finding.key, finding.sourceText, finding.targetText, finding.message];
+    if (!texts.some((text) => text.toLocaleLowerCase().includes(search))) return false;
+  }
   return true;
 }
 

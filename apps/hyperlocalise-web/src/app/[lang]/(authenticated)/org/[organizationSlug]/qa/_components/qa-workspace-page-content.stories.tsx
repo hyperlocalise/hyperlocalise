@@ -274,6 +274,27 @@ export const LoadMore: Story = {
   },
 };
 
+export const SearchFindings: Story = {
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("checkout.pay_now")).toBeInTheDocument();
+    // The page's own search field takes the slash key.
+    await userEvent.keyboard("/");
+    const search = canvas.getByRole("searchbox", { name: "Search findings" });
+    await expect(search).toHaveFocus();
+    await userEvent.type(search, "PAY_now");
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 finding"));
+    await expect(canvas.getByText("checkout.pay_now")).toBeInTheDocument();
+    await expect(canvas.queryByText("dashboard.reviews.pending")).not.toBeInTheDocument();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "nowhere");
+    await expect(await canvas.findByText("No findings match these filters.")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Clear all" }));
+    await expect(search).toHaveValue("");
+    await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
+  },
+};
+
 export const FilterByLanguage: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("checkout.pay_now")).toBeInTheDocument();
