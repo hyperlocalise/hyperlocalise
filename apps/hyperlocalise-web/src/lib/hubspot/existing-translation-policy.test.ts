@@ -155,9 +155,9 @@ describe("hubspot existing translation policy", () => {
       provenances: ["import"],
     });
     for (const policy of ["seed_empty", "refresh_imported", "overwrite_all"] as const) {
-      expect(decideHubspotExistingTranslationAction({ policy, presence, incomingHash: "same" })).toBe(
-        "skip",
-      );
+      expect(
+        decideHubspotExistingTranslationAction({ policy, presence, incomingHash: "same" }),
+      ).toBe("skip");
     }
     expect(
       decideHubspotExistingTranslationAction({

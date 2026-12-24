@@ -42,6 +42,7 @@ import {
 } from "../helpers/automation-fixture";
 import {
   approveAllTranslations,
+  approveTranslation,
   editorRow,
   readTranslations,
   SAVED,
@@ -276,8 +277,11 @@ describe("HubSpot emails", () => {
           },
         },
       });
-      const { [FERRY_FR]: french, "Ferry welcome [fr-CA]": canadian, ...rest } =
-        await readHubspotEmails(token);
+      const {
+        [FERRY_FR]: french,
+        "Ferry welcome [fr-CA]": canadian,
+        ...rest
+      } = await readHubspotEmails(token);
       expect(Object.keys(rest)).toEqual(["Ferry welcome"]);
       expect([french!.language, canadian!.language]).toEqual(["fr-fr", "fr-ca"]);
       expect(hubspotTexts(french!)).toEqual(FRENCH);
@@ -294,7 +298,9 @@ describe("HubSpot emails", () => {
       const owner = await loginAsAdmin(page);
       const token = await connectWithToken(owner, HUBSPOT_PIPES_SLUG);
       await loadHubspotAccount(token, [ferryEmail(), frenchCopy()]);
-      const start = async (existingTranslationPolicy: HubspotSettings["existingTranslationPolicy"]) => {
+      const start = async (
+        existingTranslationPolicy: HubspotSettings["existingTranslationPolicy"],
+      ) => {
         const project = await provisionNativeProjectFixture(owner, existingTranslationPolicy!, {
           sourceLocale: "en",
         });
@@ -391,19 +397,46 @@ describe("HubSpot emails", () => {
       );
 
       await openEmail(page, project, FERRY_PATH);
-      await saveDraft(page, editorRow(page, "Children sail free."), "Gratuit pour les enfants.");
-      await saveDraft(page, editorRow(page, "See you soon."), "À bientôt.");
-      await approveAllTranslations(page, project.projectId, 4);
+      const written = {
+        "Children sail free.": "Gratuit pour les enfants.",
+        "See you soon.": "À bientôt.",
+      };
+      for (const [source, text] of Object.entries(written)) {
+        await saveDraft(page, editorRow(page, source), text);
+        await approveTranslation(editorRow(page, source));
+        await vi.waitFor(async () => {
+          expect(await readTranslationsBySource(project.projectId)).toMatchObject(
+            approved({ [source]: text }),
+          );
+        }, SAVED);
+      }
+      // The copy gets the new greeting. It has no place for the new block, and the run says so.
       const pushed = await run(push);
       expect(pushed.output, JSON.stringify(pushed)).toMatchObject({
-        pushHubspotContent: { pushedLocales: 1, failedLocales: 0 },
+        pushHubspotContent: {
+          pushedLocales: 1,
+          failedLocales: 0,
+          warnings: [expect.stringContaining("lacks 1 block")],
+        },
       });
-      const emails = Object.values(await readHubspotEmails(token));
-      expect(emails.map(({ id }) => id)).toEqual([FERRY, first.id]);
-      expect(hubspotTexts(emails[1]!)).toEqual({
+      const translated = {
         subject: FRENCH.subject,
         preview: FRENCH.preview,
         greeting: "<p>Gratuit pour les enfants.</p>",
+      };
+      const updated = Object.values(await readHubspotEmails(token));
+      expect(updated.map(({ id }) => id)).toEqual([FERRY, first.id]);
+      expect(hubspotTexts(updated[1]!)).toEqual(translated);
+
+      // Without the old copy, the next push makes a complete one.
+      await deleteHubspotEmail(token, first.id);
+      expect((await run(push)).output).toMatchObject({
+        pushHubspotContent: { pushedLocales: 1, warnings: [] },
+      });
+      const remade = Object.values(await readHubspotEmails(token));
+      expect(remade).toHaveLength(2);
+      expect(hubspotTexts(remade[1]!)).toEqual({
+        ...translated,
         postscript: "<p>À bientôt.</p>",
       });
     },

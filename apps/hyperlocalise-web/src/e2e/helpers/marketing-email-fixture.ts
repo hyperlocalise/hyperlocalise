@@ -137,7 +137,9 @@ export async function writeApprovedTranslations(
   for (const [source, text] of Object.entries(texts)) {
     const translationKeyId = segments.get(source);
     if (!translationKeyId) {
-      throw new Error(`The project has no text ${source}, only ${[...segments.keys()].join(" | ")}`);
+      throw new Error(
+        `The project has no text ${source}, only ${[...segments.keys()].join(" | ")}`,
+      );
     }
     const translation = { text, status: "approved" as const, provenance: "manual" as const };
     await db
@@ -167,9 +169,7 @@ export async function expectLostTagIsFlagged(page: Page, row: Locator, text: str
     .getByRole("button", { name: uiText(rowMessages.formatCheckFail, { count: 1 }) })
     .waitFor({ timeout: UI_TIMEOUT_MS });
   await chooseStringAction(page, row, editorMessages.draftAction);
-  const dialog = page
-    .getByRole("alertdialog")
-    .filter({ hasText: uiText(overrideMessages.title) });
+  const dialog = page.getByRole("alertdialog").filter({ hasText: uiText(overrideMessages.title) });
   await dialog.waitFor({ timeout: UI_TIMEOUT_MS });
   expect(await dialog.textContent()).toContain(tag);
   await dialog.getByRole("button", { name: uiText(overrideMessages.cancel) }).click();

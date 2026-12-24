@@ -511,6 +511,19 @@ export function applyEmailDocument(
   return { subject, widgets: nextWidgets };
 }
 
+/** Blocks with translated text that a copy does not have, so their text cannot be written to it. */
+export function countMissingEmailBlocks(
+  copyWidgets: HubspotJson,
+  translated: HubspotStringTree,
+): number {
+  const blocks = translated.widgets;
+  if (!blocks || typeof blocks === "string") {
+    return 0;
+  }
+  const existing = isHubspotJsonObject(copyWidgets) ? copyWidgets : {};
+  return Object.keys(blocks).filter((id) => !Object.hasOwn(existing, id)).length;
+}
+
 const FORM_FIELD_LABEL_KEYS = ["label", "placeholder", "description"] as const;
 const FORM_FIELD_BODY_KEYS = ["defaultValue", "richText", "html", "content", "text"] as const;
 const FORM_LEGAL_COPY_KEYS = [

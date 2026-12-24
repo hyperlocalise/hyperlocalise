@@ -336,7 +336,9 @@ function resolveSourcePath(
   previous: typeof schema.hubspotContentSyncStates.$inferSelect | null,
   item: { projectId: string; kind: "email" | "form"; id: string; name: string },
 ): string {
-  return previous?.projectId === item.projectId ? previous.sourcePath : buildHubspotSourcePath(item);
+  return previous?.projectId === item.projectId
+    ? previous.sourcePath
+    : buildHubspotSourcePath(item);
 }
 
 async function rememberSyncState(input: {

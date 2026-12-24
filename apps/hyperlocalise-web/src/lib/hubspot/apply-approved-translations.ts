@@ -68,9 +68,8 @@ export function applyApprovedHubspotHtmlTranslations(input: {
   const kinds = emailHtmlKinds(sourceTree);
   const sourceFlat = flattenHubspotDocument(sourceTree);
   const remoteFlat = Object.fromEntries(
-    Object.entries(flattenHubspotDocument(readEmailHtmlDocument(remote))).filter(
-      ([field, text]) =>
-        hasSameFieldShape(field, sourceFlat[field] ?? "", text, kinds[field] ?? "text"),
+    Object.entries(flattenHubspotDocument(readEmailHtmlDocument(remote))).filter(([field, text]) =>
+      hasSameFieldShape(field, sourceFlat[field] ?? "", text, kinds[field] ?? "text"),
     ),
   );
   const envelope = applyApprovedHubspotTranslations({

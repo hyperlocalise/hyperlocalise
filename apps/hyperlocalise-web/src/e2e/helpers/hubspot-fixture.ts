@@ -52,7 +52,12 @@ export function hubspotEmail(
 ): HubspotEmail {
   const modules = Object.entries(blocks).map(([block, html]) => [
     block,
-    { id: block, name: block, type: "module", body: { html, hs_wrapper_css: { "padding-top": "10px" } } },
+    {
+      id: block,
+      name: block,
+      type: "module",
+      body: { html, hs_wrapper_css: { "padding-top": "10px" } },
+    },
   ]);
   return {
     id,

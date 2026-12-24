@@ -41,6 +41,7 @@ import { loadHubspotAutomationClient } from "./credentials";
 import {
   applyBlogContentDocument,
   applyEmailDocument,
+  countMissingEmailBlocks,
   applyFormDocument,
   buildBlogContentDocument,
   buildBlogDocument,
@@ -497,11 +498,7 @@ export async function runPushHubspotContent(input: {
         if (!remote) {
           copyId = null;
         }
-        const {
-          email: remoteEmail,
-          form: remoteForm,
-          blog: remoteBlog,
-        } = remote ?? NO_REMOTE_COPY;
+        const { email: remoteEmail, form: remoteForm, blog: remoteBlog } = remote ?? NO_REMOTE_COPY;
         if (
           remote &&
           shouldSkipHubspotRemoteNewerCopy({
@@ -584,6 +581,7 @@ export async function runPushHubspotContent(input: {
         };
         /** The text that the copy has after this push, to know it again at the next import. */
         let pushedTree: HubspotStringTree | null = null;
+        let isComplete = true;
 
         if (mapping.resourceKind === "email" && emailPayload) {
           const live = remoteEmail ?? (await client.getEmail(mapping.sourceId));
@@ -611,6 +609,13 @@ export async function runPushHubspotContent(input: {
           });
           copyId = targetId;
           pushedTree = buildEmailDocument({ subject, widgets: applied.widgets });
+          const missing = countMissingEmailBlocks(live.widgets, emailPayload.tree);
+          if (missing > 0) {
+            isComplete = false;
+            pushWarning(
+              `${label} [${locale}]: the copy in HubSpot lacks ${missing} ${missing === 1 ? "block" : "blocks"} of the source email. Add what is missing there, or delete the copy, then push again.`,
+            );
+          }
         } else if (mapping.resourceKind === "form") {
           if (!sourceJson || !formTree) {
             throw new Error("hubspot_form_source_missing");
@@ -719,7 +724,12 @@ export async function runPushHubspotContent(input: {
           throw new Error("hubspot_locale_copy_missing");
         }
         localeCopyIds[locale] = copyId;
-        pushHashes[locale] = contentHash;
+        if (isComplete) {
+          pushHashes[locale] = contentHash;
+        } else {
+          // The next push must write the rest, once the copy has room for it.
+          delete pushHashes[locale];
+        }
         if (pushedTree) {
           importedHashes[locale] = hubspotSeedHash(flattenHubspotDocument(pushedTree));
         }

@@ -14,6 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   applyEmailDocument,
+  countMissingEmailBlocks,
   applyStringTree,
   applyFormDocument,
   applyPageDocument,
@@ -721,6 +722,13 @@ describe("hubspot documents", () => {
     expect(html).not.toContain(">center<");
     expect(html).toContain("HubSpot logo white");
     expect(html).toContain("Share your latest news");
+  });
+
+  it("counts the translated blocks that a copy lacks", () => {
+    const translated = { widgets: { a: { body: { html: "A" } }, b: { body: { html: "B" } } } };
+    expect(countMissingEmailBlocks({ a: {}, b: {}, c: {} }, translated)).toBe(0);
+    expect(countMissingEmailBlocks({ a: {} }, translated)).toBe(1);
+    expect(countMissingEmailBlocks(null, translated)).toBe(2);
   });
 
   it("reads and writes the preview text where HubSpot keeps it", () => {
