@@ -159,7 +159,7 @@ export function PropertyMenu({
       {hint ? (
         <HoverCard disabled={open || disabled}>
           <HoverCardTrigger render={trigger} />
-          <HoverCardContent side="inline-start" align="start" className="w-auto min-w-44 p-3">
+          <HoverCardContent side="inline-start" align="start" width="auto" padding="1.5u">
             {hint}
           </HoverCardContent>
         </HoverCard>
