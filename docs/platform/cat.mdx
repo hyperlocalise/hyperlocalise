@@ -100,20 +100,23 @@ When you open one of those strings, **Visual Context** in the side panel shows t
 
 Use **Filter queue** and **Search key, source, or translation…** to narrow the list.
 
-Common filters:
+Pick a field in the **Filter queue** menu, then a value. The list changes at once. You can also type in the menu's search box to find a value directly, such as "plural" or a label. Add more fields to narrow further: a string must match all of them.
 
-- **All strings**
+The filters that are on show in a row above the strings. Select a value to change it, select **+ Filter** to add another, use × to remove one, or choose **Clear** to remove them all. On a task's strings, **Clear** keeps the task.
+
+**Status** values:
+
 - **Untranslated**: on native projects, this includes strings whose translation was rejected
-- **Needs review**
+- **Not approved**
 - **Approved**
-- **Has issues**
-- **Skipped**
-- **Hidden**
-- **Not hidden** (native and Crowdin projects only)
-- **Unsaved translations**
+- **Source changed**
 - **New or changed since last sync** (native projects only): source strings the last repository sync or upload added or changed
+- **Unsaved translations**
+- **Skipped**
 
-Provider-specific filters such as **QA issues** and **Machine translations** appear when the connected TMS supports them. On native projects, the advanced filter's labels are the strings' tags. To filter by tag, type `tag:` and the tag's name in the search box and pick it from the suggestions, or click a tag in the context panel. Each tag shows as a pill inside the search box; remove it with its ×, or with Backspace in an empty box. Quick filters keep the tags, as they keep the search text.
+Strings with open queries are under **Queries**. Provider-specific filters such as **QA issues** and **Machine translations** appear when the connected TMS supports them. Native and Crowdin projects can also filter by **Labels**, **Added** and **Updated** dates, **String type**, **Screenshots**, **Comments** and **Visibility**. **Status**, **Queries**, **Translated by**, **Machine or human** and **Machine translations** can't be combined with each other yet: choosing one replaces the other.
+
+On native projects, labels are the strings' tags. Choose them under **Labels**, type `tag:` and the tag's name in the search box and pick it from the suggestions, or click a tag in the context panel. Labels picked in the menu show strings with any of them. To show only strings that carry all of them, select **any of** in the row to change it to **all of**.
 
 To put strings into a task for people, tick them, open the selection menu, and choose **Add to a task…**. The task takes only the ticked strings. The editor loads 50 strings at a time, so for a bigger task scroll to load more, then choose **Select all**. See [Tasks made of strings](/platform/translation/jobs#tasks-made-of-strings). To tick or untick a run of strings, click one tick box, then hold Shift and click another: every string between them is ticked or unticked to match the box you Shift-clicked.
 

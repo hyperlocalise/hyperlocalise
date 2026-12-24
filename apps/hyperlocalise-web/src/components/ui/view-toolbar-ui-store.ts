@@ -73,7 +73,10 @@ export class ViewToolbarFilterMenuUiStore {
   /** Opened from the keyboard shortcut, which skips the enter animation. */
   openedByShortcut = false;
   activeCategory: string | null = null;
-  optionQuery = "";
+  /** Searches the fields and all their values. */
+  query = "";
+  /** Where the open field's row is, so its values start level with it. */
+  flyoutTop = 0;
   /** Narrow screens drill into a category inline instead of using a side flyout. */
   isNarrow = false;
 
@@ -86,7 +89,7 @@ export class ViewToolbarFilterMenuUiStore {
     if (!open) {
       this.openedByShortcut = false;
       this.activeCategory = null;
-      this.optionQuery = "";
+      this.query = "";
     }
   }
 
@@ -100,25 +103,18 @@ export class ViewToolbarFilterMenuUiStore {
     this.openedByShortcut = false;
   }
 
-  focusCategory(categoryId: string) {
+  openCategory(categoryId: string, rowTop: number) {
     this.activeCategory = categoryId;
-    this.optionQuery = "";
-  }
-
-  /** Hover focuses a category only where the flyout is used. */
-  hoverCategory(categoryId: string) {
-    if (!this.isNarrow) {
-      this.focusCategory(categoryId);
-    }
+    this.flyoutTop = rowTop;
   }
 
   leaveCategory() {
     this.activeCategory = null;
-    this.optionQuery = "";
   }
 
-  setOptionQuery(query: string) {
-    this.optionQuery = query;
+  setQuery(query: string) {
+    this.query = query;
+    this.activeCategory = null;
   }
 
   setNarrow(narrow: boolean) {

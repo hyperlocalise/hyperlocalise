@@ -97,7 +97,7 @@ export const ViewToolbarExtensionFilterMenu = observer(function ViewToolbarExten
   const activeLabel = store.activeFilterLabel;
   // A quick filter with no category value (an advanced filter, a sort) still marks the menu active.
   const activeCount = Math.max(
-    store.activeFilterCount,
+    store.activeFilters.length,
     activeLabel || store.hasActiveFilters ? 1 : 0,
   );
   return (
@@ -173,6 +173,9 @@ export const ViewToolbarExtensionActiveFilters = observer(
         filters={store.activeFilters}
         onRemove={(field) => store.clearFilterField(field)}
         onClearAll={() => store.clearAllFilters()}
+        categories={store.filterCategories}
+        selectedValues={store.selectedFilterValues}
+        onToggleValue={(field, value) => store.toggleFilterValue(field, value)}
         trailing={trailing}
         variant={variant}
       />

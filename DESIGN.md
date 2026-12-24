@@ -180,6 +180,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
   Why: keeps view switching, saved views, filtering, and display options consistent across workspace screens.
+- **A list has one Filter button and one menu, never a filter dialog. The menu starts with a search over fields and values, then the fields people use every day, a line, and the rest (`secondary` on a category). A value applies as soon as it is picked.**
+  Why: a dialog of fifteen selects hides the list it changes, and people had to read every field to find one.
+- **Active filters show in one row above the list ([`ViewToolbarExtensionActiveFilters`](apps/hyperlocalise-web/src/components/ui/view-toolbar-connected.tsx)), as field, match and value. Each part can be changed in place, and `+ Filter` and Clear end the row. Show the result count there unless the list already shows it.**
+  Why: people see what narrows the list at a glance and correct it without starting over.
+- **Offer dates as Today, Last 7 days and Last 30 days before custom dates.**
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx) and [`view-toolbar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.stories.tsx).
   <!-- 2026-12-19: "this isn't just workspace header, but rather a design system component / pattern" -->
 

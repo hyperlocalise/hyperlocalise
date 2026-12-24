@@ -53,24 +53,21 @@ describe("ViewToolbarFilterMenuUiStore", () => {
     expect(ui.open).toBe(true);
     expect(ui.openedByShortcut).toBe(true);
 
-    ui.focusCategory("status");
-    ui.setOptionQuery("rev");
+    ui.setQuery("rev");
+    ui.openCategory("status", 40);
     ui.toggleFromShortcut();
 
     expect(ui.open).toBe(false);
     expect(ui.openedByShortcut).toBe(false);
     expect(ui.activeCategory).toBeNull();
-    expect(ui.optionQuery).toBe("");
+    expect(ui.query).toBe("");
   });
 
-  it("focuses categories on hover only where the flyout is used", () => {
+  it("closes the open field when the search changes", () => {
     const ui = new ViewToolbarFilterMenuUiStore();
-    ui.hoverCategory("status");
-    expect(ui.activeCategory).toBe("status");
-
-    ui.leaveCategory();
-    ui.setNarrow(true);
-    ui.hoverCategory("status");
+    ui.openCategory("status", 40);
+    expect(ui.flyoutTop).toBe(40);
+    ui.setQuery("rev");
     expect(ui.activeCategory).toBeNull();
   });
 });

@@ -18,10 +18,10 @@
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import { jobDetailEditableTitleMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-editable-title.messages";
 import { contentEditorCommentThreadsMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { contentEditorKeyContextEditorMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
-import { contentEditorTagSearchMessages } from "@/components/content-editor/queue/content-editor-tag-search.messages";
 import {
   contentEditorEditorPanelMessages,
   contentEditorQueuePanelMessages,
@@ -54,6 +54,7 @@ import { expectQueueRows, openPanel } from "../helpers/editor-actions";
 import { openInputMethod, type InputMethod } from "../helpers/input-method";
 import { openJobPage, readJob } from "../helpers/job-page-fixture";
 import { uiText } from "../helpers/ui-text";
+import { removeFilterButton } from "../helpers/editor-filters";
 
 const TEST_TIMEOUT = 180_000;
 const UI_TIMEOUT = 30_000;
@@ -274,11 +275,9 @@ describe.skipIf(e2eBrowserName() !== "chromium")("typing with an input method", 
       await page.waitForTimeout(NOTHING_HAPPENS_MS);
       expect(await search.inputValue()).toBe("tag:anniu");
       await page.keyboard.press("Enter");
-      await page
-        .getByRole("button", {
-          name: uiText(contentEditorTagSearchMessages.removeTag, { tag: "anniu" }),
-        })
-        .waitFor({ timeout: UI_TIMEOUT });
+      await removeFilterButton(page, contentEditorQueueFilterCategoryMessages.labels).waitFor({
+        timeout: UI_TIMEOUT,
+      });
     },
   );
 

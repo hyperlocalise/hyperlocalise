@@ -14,8 +14,8 @@ import { and, eq, sql } from "drizzle-orm";
 import type { Page, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { contentEditorAdvancedFilterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
 import { projectFileCatWorkspaceMessages as messages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorQueueFilterCategoryMessages } from "@/components/content-editor/queue/content-editor-queue-filter-categories.messages";
 import { contentEditorBulkBarMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
@@ -160,7 +160,7 @@ async function searchFor(page: Page, text: string) {
 async function showHidden(page: Page, hidden: boolean) {
   await filterQueue(
     page,
-    contentEditorQueueFilterCategoryMessages.other,
+    contentEditorAdvancedFilterMessages.visibility,
     uiText(hidden ? queueMessages.filterHidden : queueMessages.filterNotHidden),
   );
 }

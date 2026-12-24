@@ -30,7 +30,6 @@ import { contentEditorKeyTagsDialogMessages } from "@/components/content-editor/
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import { contentEditorQaSaveOverrideDialogMessages } from "@/components/content-editor/project-file/content-editor-qa-save-override-dialog.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { contentEditorAdvancedFilterMessages as filterMessages } from "@/components/content-editor/queue/content-editor-advanced-filter.messages";
 import {
   contentEditorBulkBarMessages,
   contentEditorSegmentActionsMessages,
@@ -44,7 +43,6 @@ import {
 import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { db, schema } from "@/lib/database/client";
-import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 import { e2eUrl, organizationPath } from "../constants";
 import {
@@ -52,7 +50,6 @@ import {
   editorRow,
   openRow,
   SAVED,
-  toggleQueueFilterChip,
   typeTranslation,
 } from "./content-editor-fixture";
 import type { PersonName } from "./emulator-identity";
@@ -229,65 +226,6 @@ export async function createTask(
 // ---------------------------------------------------------------------------------------------
 // Queue filters
 // ---------------------------------------------------------------------------------------------
-
-const STRING_TYPES = {
-  plain: filterMessages.typePlain,
-  plural: filterMessages.typePlural,
-  icu: filterMessages.typeIcu,
-  asset: filterMessages.typeAsset,
-} as const;
-
-const TRANSLATION_STATUSES = {
-  translated: filterMessages.translated,
-  untranslated: filterMessages.untranslated,
-  partially_translated: filterMessages.partiallyTranslated,
-} as const;
-
-/** Chooses an option of one of the advanced filter dialog's selects, found by its label. */
-async function chooseInFilter(
-  dialog: Locator,
-  label: MessageDescriptor,
-  option: MessageDescriptor,
-) {
-  await dialog.getByLabel(uiText(label), { exact: true }).click();
-  await dialog
-    .page()
-    .getByRole("option", { name: uiText(option), exact: true })
-    .click();
-}
-
-/**
- * Applies an advanced filter of string type and translation status, from a queue with no
- * advanced filter on.
- */
-export async function applyAdvancedFilter(
-  page: Page,
-  filter: Pick<ContentEditorAdvancedQueueFilter, "stringType" | "translationStatus">,
-) {
-  await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAdvanced);
-  const dialog = page.getByRole("dialog", { name: uiText(filterMessages.title), exact: true });
-  await dialog.waitFor({ timeout: UI_TIMEOUT_MS });
-  if (filter.stringType) {
-    await chooseInFilter(dialog, filterMessages.stringType, STRING_TYPES[filter.stringType]);
-  }
-  if (filter.translationStatus) {
-    await chooseInFilter(
-      dialog,
-      filterMessages.translationStatus,
-      TRANSLATION_STATUSES[filter.translationStatus],
-    );
-  }
-  await button(dialog, filterMessages.apply).click();
-  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-}
-
-/** Takes the advanced filter off, through its dialog's Reset. */
-export async function resetAdvancedFilter(page: Page) {
-  await toggleQueueFilterChip(page, contentEditorQueuePanelMessages.filterAdvanced);
-  const dialog = page.getByRole("dialog", { name: uiText(filterMessages.title), exact: true });
-  await button(dialog, filterMessages.reset).click();
-  await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
-}
 
 /** Types `tag:name ` in the queue's search box, which turns it into a tag filter. */
 export async function filterByTag(page: Page, tag: string) {

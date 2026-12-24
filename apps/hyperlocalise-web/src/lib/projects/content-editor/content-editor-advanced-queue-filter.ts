@@ -120,23 +120,6 @@ function capLabelIds(ids: readonly string[]) {
   return [...new Set(ids)].slice(0, contentEditorAdvancedQueueFilterLabelLimit);
 }
 
-export function nextAdvancedQueueFilterLabelIds(
-  selectedIds: readonly string[],
-  id: string,
-  selected: boolean,
-): string[] {
-  if (!selected) {
-    return selectedIds.filter((value) => value !== id);
-  }
-  if (
-    selectedIds.includes(id) ||
-    selectedIds.length >= contentEditorAdvancedQueueFilterLabelLimit
-  ) {
-    return [...selectedIds];
-  }
-  return [...selectedIds, id];
-}
-
 export const contentEditorAdvancedQueueFilterSchema = z
   .object({
     addedFrom: isoDateSchema,
@@ -402,32 +385,6 @@ export function withIncludedTag(
   });
 }
 
-/** Removes a tag from the filter's included tags; undefined when nothing else is left. */
-export function withoutIncludedTag(
-  filter: ContentEditorAdvancedQueueFilter | undefined,
-  tag: string,
-): ContentEditorAdvancedQueueFilter | undefined {
-  const current = filter ?? EMPTY_ADVANCED_QUEUE_FILTER;
-  const next = compactAdvancedQueueFilter({
-    ...current,
-    includeLabelIds: (current.includeLabelIds ?? []).filter((id) => id !== tag),
-  });
-  return isCatQueueFilterEmpty(next) ? undefined : next;
-}
-
-/** The included tags alone, which a quick filter keeps as it keeps the search text. */
-export function includedTagsOnly(
-  filter: ContentEditorAdvancedQueueFilter | undefined,
-): ContentEditorAdvancedQueueFilter | undefined {
-  if (!filter?.includeLabelIds?.length) {
-    return undefined;
-  }
-  return compactAdvancedQueueFilter({
-    includeLabelIds: filter.includeLabelIds,
-    includeLabelMode: filter.includeLabelMode,
-  });
-}
-
 /** The filter without what the editor shows on its own: a key job's scope, and searched tags. */
 export function withoutShownScope(
   filter: ContentEditorAdvancedQueueFilter | undefined,
@@ -445,17 +402,8 @@ export function withoutShownScope(
   return rest;
 }
 
-/** True when a date range ends before it starts, which would match no string. */
-export function hasInvalidAdvancedQueueFilterDateRange(filter: ContentEditorAdvancedQueueFilter) {
-  const endsBeforeStart = (from?: string, to?: string) => Boolean(from && to && to < from);
-  return (
-    endsBeforeStart(filter.addedFrom, filter.addedTo) ||
-    endsBeforeStart(filter.updatedFrom, filter.updatedTo)
-  );
-}
-
 /**
- * How many of the dialog's fields the filter sets. A date range counts once, whichever ends are
+ * How many fields the filter sets. A date range counts once, whichever ends are
  * set, and so does each label list with its mode.
  */
 export function countAdvancedQueueFilterFields(

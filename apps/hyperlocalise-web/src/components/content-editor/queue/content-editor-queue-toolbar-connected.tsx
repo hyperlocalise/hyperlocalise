@@ -18,7 +18,10 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { Box } from "@/components/ui/layout/box";
-import { ViewToolbarExtensionControls } from "@/components/ui/view-toolbar-connected";
+import {
+  ViewToolbarExtensionActiveFilters,
+  ViewToolbarExtensionControls,
+} from "@/components/ui/view-toolbar-connected";
 
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
@@ -239,23 +242,33 @@ export const ContentEditorQueueToolbarConnected = observer(
       return null;
     }
 
+    const activeFilters = <ViewToolbarExtensionActiveFilters store={store.viewToolbar} />;
+
     if (!host) {
       return (
-        <Box
-          display="flex"
-          flexSize="fixed"
-          flexWrap="wrap"
-          alignY="center"
-          spacing="1u"
-          border="bottom"
-          paddingX="2u"
-          paddingY="1u"
-        >
-          {toolbar}
-        </Box>
+        <>
+          <Box
+            display="flex"
+            flexSize="fixed"
+            flexWrap="wrap"
+            alignY="center"
+            spacing="1u"
+            border="bottom"
+            paddingX="2u"
+            paddingY="1u"
+          >
+            {toolbar}
+          </Box>
+          {activeFilters}
+        </>
       );
     }
 
-    return createPortal(toolbar, host);
+    return (
+      <>
+        {createPortal(toolbar, host)}
+        {activeFilters}
+      </>
+    );
   },
 );

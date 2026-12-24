@@ -676,13 +676,28 @@ export function queueFilterButton(page: Page) {
 
 /**
  * Picks an option of the queue's filter menu, then closes the menu. The menu lists categories
- * (Status, QA issues, Other…), each opening a list of options; `category` names the one that
+ * (Status, QA issues, Labels…), each opening a list of options; `category` names the one that
  * holds the option. Picking the option that is on again turns the filter off and shows every
  * string.
  */
 export async function filterQueue(page: Page, category: MessageDescriptor, option: string) {
+  const name = { name: option, exact: true };
+  // A field that takes one value lists radio items.
+  const optionItem = page
+    .getByRole("menuitemcheckbox", name)
+    .or(page.getByRole("menuitemradio", name));
+  await queueFilterField(page, category, () =>
+    optionItem.click({ timeout: MENU_CLICK_TIMEOUT_MS }),
+  );
+}
+
+/** Opens a field of the queue's filter menu, runs `act` in its options, then closes the menu. */
+export async function queueFilterField(
+  page: Page,
+  category: MessageDescriptor,
+  act: () => Promise<void>,
+) {
   const categoryItem = page.getByRole("menuitem", { name: startsWith(uiText(category)) });
-  const optionItem = page.getByRole("menuitemcheckbox", { name: option, exact: true });
   await inQueueFilterMenu(page, categoryItem, async () => {
     // A click leaves the mouse on the category, and hovering a category opens its options: a
     // layout shift that puts the next category under the mouse would open that one instead.
@@ -692,15 +707,14 @@ export async function filterQueue(page: Page, category: MessageDescriptor, optio
       async () => expect(await categoryItem.getAttribute("aria-expanded")).toBe("true"),
       { timeout: MENU_CLICK_TIMEOUT_MS, interval: 50 },
     );
-    await optionItem.click({ timeout: MENU_CLICK_TIMEOUT_MS });
+    await act();
   });
+  // The first Escape goes back from the options to the fields, and the second closes the menu.
   await page.keyboard.press("Escape");
-}
-
-/** Toggles a chip at the top of the filter menu, such as "All, untranslated first" or Advanced. */
-export async function toggleQueueFilterChip(page: Page, label: MessageDescriptor) {
-  const chip = page.getByRole("button", { name: uiText(label), exact: true });
-  await inQueueFilterMenu(page, chip, () => chip.click({ timeout: MENU_CLICK_TIMEOUT_MS }));
+  if (await categoryItem.isVisible()) {
+    await page.keyboard.press("Escape");
+  }
+  await categoryItem.waitFor({ state: "hidden", timeout: EDITOR_TIMEOUT_MS });
 }
 
 const MENU_CLICK_TIMEOUT_MS = 2_000;
