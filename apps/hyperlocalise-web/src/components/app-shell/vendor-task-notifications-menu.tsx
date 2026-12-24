@@ -38,6 +38,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { UserNotificationPreferences } from "@/lib/notifications/user-notification-preferences";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 import { Text } from "@/components/ui/typography";
 
 import { vendorTaskNotificationsMessages as messages } from "./vendor-task-notifications.messages";
@@ -238,9 +239,16 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
                   flexDirection="column"
                   spacing="0.25u"
                 >
-                  <span className={cn("w-full truncate text-sm", !item.readAt && "font-medium")}>
-                    {item.payload.issueTitle}
-                  </span>
+                  <Box tagName="span" display="flex" alignY="baseline" spacing="1u">
+                    <span
+                      className={cn("min-w-0 grow truncate text-sm", !item.readAt && "font-medium")}
+                    >
+                      {item.payload.issueTitle}
+                    </span>
+                    <Text tagName="span" size="xsmall" tone="subtle">
+                      <RelativeTime value={item.createdAt} format="compact" showTooltip={false} />
+                    </Text>
+                  </Box>
                   {label ? (
                     <Text tagName="span" size="xsmall" tone="subtle">
                       <FormattedMessage {...label} />
