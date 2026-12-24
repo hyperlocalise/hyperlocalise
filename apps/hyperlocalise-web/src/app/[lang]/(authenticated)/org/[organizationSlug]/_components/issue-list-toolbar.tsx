@@ -38,6 +38,9 @@ import {
   type ViewToolbarQuickFilter,
   type ViewToolbarViewItem,
 } from "@/components/ui/view-toolbar";
+import { SavedViewEditor } from "@/packages/saving-views/saved-view-editor";
+import type { SavedViews } from "@/packages/saving-views/saved-views-store";
+import { ViewToolbarSavedViews } from "@/packages/saving-views/view-toolbar-saved-views";
 import { ExpandingSearchField } from "@/components/ui/search-field";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -59,6 +62,7 @@ import {
   issueListFiltersBarMessages as messages,
 } from "./issue-list-filters-bar.messages";
 import {
+  DEFAULT_ISSUE_LIST_SORT,
   getActiveIssueFilterChips,
   ISSUE_ASSIGNEE_FILTERS,
   ISSUE_STATUS_FILTERS,
@@ -142,6 +146,7 @@ export function IssueListToolbar({
   onSearchDraftChange,
   onStateChange,
   onClearFilters,
+  savedViews,
   projects,
   locales = [],
   searchPlaceholder,
@@ -152,6 +157,8 @@ export function IssueListToolbar({
   onSearchDraftChange: (value: string) => void;
   onStateChange: (patch: Partial<IssueListUrlState>) => void;
   onClearFilters: () => void;
+  /** The views people saved of this list, beside the built-in ones. */
+  savedViews?: SavedViews;
   projects?: ProjectOption[];
   locales?: string[];
   searchPlaceholder?: string;
@@ -290,6 +297,18 @@ export function IssueListToolbar({
     }
   }
 
+  function selectBuiltInView(viewId: string, fromSaved: boolean) {
+    if (fromSaved) {
+      // The saved view's filters and sort were part of it, so they go with it.
+      onClearFilters();
+      onStateChange({ view: viewId as IssueListView, ...DEFAULT_ISSUE_LIST_SORT });
+      return;
+    }
+    if (viewId !== state.view) {
+      onStateChange({ view: viewId as IssueListView });
+    }
+  }
+
   const quickFilters: ViewToolbarQuickFilter[] = [
     {
       id: "open",
@@ -316,15 +335,20 @@ export function IssueListToolbar({
   return (
     <Rows spacing="0">
       <ViewToolbar variant="page">
-        <ViewToolbarViews
-          views={views}
-          selectedViewId={state.view}
-          onSelectView={(viewId) => {
-            if (viewId !== state.view) {
-              onStateChange({ view: viewId as IssueListView });
-            }
-          }}
-        />
+        {savedViews ? (
+          <ViewToolbarSavedViews
+            savedViews={savedViews}
+            views={views}
+            selectedViewId={state.view}
+            onSelectView={selectBuiltInView}
+          />
+        ) : (
+          <ViewToolbarViews
+            views={views}
+            selectedViewId={state.view}
+            onSelectView={(viewId) => selectBuiltInView(viewId, false)}
+          />
+        )}
         <ViewToolbarControls>
           <ExpandingSearchField
             pageSearch
@@ -363,6 +387,8 @@ export function IssueListToolbar({
           ) : null}
         </ViewToolbarControls>
       </ViewToolbar>
+
+      {savedViews ? <SavedViewEditor savedViews={savedViews} /> : null}
 
       <ViewToolbarActiveFilters
         filters={activeFilters}

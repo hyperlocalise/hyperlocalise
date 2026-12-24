@@ -39,6 +39,7 @@ import { createHyperlabGoSvcClient, type HyperlabGoSvcClient } from "./go-svc-hy
 import { GoSvcMemberApi } from "./go-svc-member-api";
 import { GoSvcOverviewApi } from "./go-svc-overview-api";
 import { GoSvcGoogleDriveApi } from "./go-svc-google-drive-api";
+import { GoSvcSavedViewApi } from "./go-svc-saved-view-api";
 import { GoSvcSettingsApi } from "./go-svc-settings-api";
 import { GoSvcMarketingApi } from "./go-svc-marketing-api";
 import { GoSvcCmsApi } from "./go-svc-cms-api";
@@ -85,6 +86,7 @@ export class GoSvcClient {
   readonly memory: GoSvcMemoryApi;
   readonly overview: GoSvcOverviewApi;
   readonly googleDrive: GoSvcGoogleDriveApi;
+  readonly savedView: GoSvcSavedViewApi;
   readonly settings: GoSvcSettingsApi;
   readonly marketing: GoSvcMarketingApi;
   readonly cms: GoSvcCmsApi;
@@ -130,6 +132,7 @@ export class GoSvcClient {
     this.memory = new GoSvcMemoryApi(request);
     this.overview = new GoSvcOverviewApi(request);
     this.googleDrive = new GoSvcGoogleDriveApi(request);
+    this.savedView = new GoSvcSavedViewApi(request);
     this.settings = new GoSvcSettingsApi(request);
     this.marketing = new GoSvcMarketingApi(request);
     this.cms = new GoSvcCmsApi(request);
