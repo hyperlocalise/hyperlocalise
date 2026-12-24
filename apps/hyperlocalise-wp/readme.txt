@@ -4,7 +4,7 @@ Tags: translation, localization, multilingual, wpml, polylang
 Requires at least: 6.2
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -39,6 +39,9 @@ No. Your multilingual plugin keeps managing languages, URLs, and language switch
 Posts in the language that matches the project source locale. Translations cannot be sent as a source.
 
 == Changelog ==
+
+= 0.1.1 =
+* Fixed the default API URL, so that projects load without changing any setting. Sites that saved the old default use the new one.
 
 = 0.1.0 =
 * First release: WPML and Polylang adapters, editor panel, bulk sending, and automatic saving when jobs finish.

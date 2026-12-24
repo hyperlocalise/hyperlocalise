@@ -508,6 +508,41 @@ func TestMemoryProjectAttachmentWritable(t *testing.T) {
 	require.Contains(t, rec.Body.String(), `"writable":true`)
 }
 
+func TestMemoryProjectAttachmentMatchPenalty(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	id := scope.MustMemory(t, "", "Old agency TM")
+	projectID := scope.MustProject(t, scope.ProjectID, "Project")
+	path := scope.OrgPath("/translation-memories/" + id + "/projects")
+	attach := func(fields string) (int, string) {
+		t.Helper()
+		rec := memoryRequest(api, scope, "POST", path, `{"projectId":"`+projectID+`"`+fields+`}`)
+		return rec.Code, rec.Body.String()
+	}
+
+	code, body := attach(``)
+	require.Equal(t, 200, code, body)
+	require.Contains(t, body, `"matchPenalty":0`)
+	code, body = attach(`,"matchPenalty":15`)
+	require.Equal(t, 200, code, body)
+	require.Contains(t, body, `"matchPenalty":15`)
+	code, body = attach(`,"role":"working"`)
+	require.Equal(t, 200, code, body)
+	require.Contains(t, body, `"matchPenalty":15`, "a role change keeps the penalty")
+
+	rec := memoryRequest(api, scope, "GET", scope.OrgPath("/projects/"+projectID+"/translation-memories"), "")
+	require.Equal(t, 200, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), `"matchPenalty":15`)
+
+	for _, penalty := range []string{"-1", "51"} {
+		code, body = attach(`,"matchPenalty":` + penalty)
+		require.Equal(t, 400, code, body)
+		require.Contains(t, body, "invalid_match_penalty")
+	}
+	code, body = attach(`,"matchPenalty":0`)
+	require.Equal(t, 200, code, body)
+	require.Contains(t, body, `"matchPenalty":0`)
+}
+
 func TestDeleteMemoryRemovesItsProjectLinks(t *testing.T) {
 	api, scope := memoryTestAPI(t, "admin")
 	projectID := scope.MustProject(t, "", "Website")

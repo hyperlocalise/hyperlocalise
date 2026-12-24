@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useRef, useState, type ClipboardEvent, type PointerEvent } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { autorun } from "mobx";
 import { observer } from "mobx-react-lite";
 import { ImageSquareIcon, XIcon } from "@phosphor-icons/react";
@@ -99,7 +100,7 @@ const PinEditor = observer(function PinEditor({
           value={pin.text}
           onChange={(event) => store.setPinText(index, event.currentTarget.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter") store.editPin(null);
+            if (event.key === "Enter" && !isComposing(event)) store.editPin(null);
             event.stopPropagation();
           }}
           onPaste={(event) => {
@@ -235,7 +236,7 @@ export const ContentEditorImageEditOverlay = observer(function ContentEditorImag
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") store.cancel();
+      if (event.key === "Escape" && !isComposing(event)) store.cancel();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

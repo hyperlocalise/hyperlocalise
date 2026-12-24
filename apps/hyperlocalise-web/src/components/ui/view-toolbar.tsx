@@ -14,6 +14,7 @@
  */
 import { RemovableChip } from "@/components/ui/removable-chip";
 import { observer } from "mobx-react-lite";
+import { isComposing } from "@ui-sdk/core";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowLeftIcon,
@@ -352,6 +353,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                   onChange={(event) => ui.setRenameDraft(event.target.value)}
                   onBlur={() => commitRename(view)}
                   onKeyDown={(event) => {
+                    if (isComposing(event)) return;
                     if (event.key === "Enter") {
                       event.preventDefault();
                       commitRename(view);

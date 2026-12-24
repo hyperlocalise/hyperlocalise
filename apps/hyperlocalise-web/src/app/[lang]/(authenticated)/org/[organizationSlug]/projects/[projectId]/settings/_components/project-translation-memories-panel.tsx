@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { MemoryPenaltySelect } from "@/components/translation-memory/memory-penalty-select";
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -98,27 +99,28 @@ export function ProjectTranslationMemoriesPanel({
     },
   });
 
-  const updateRole = useMutation({
+  const updateAttachment = useMutation({
     mutationFn: async (input: {
       memoryId: string;
       role?: MemoryAttachmentRole;
       autoPromote?: boolean;
+      matchPenalty?: number;
     }) => {
+      const { memoryId, ...changes } = input;
       try {
-        await goSvcClient.memory.projects.attach(organizationSlug, input.memoryId, {
+        await goSvcClient.memory.projects.attach(organizationSlug, memoryId, {
           projectId,
-          role: input.role,
-          autoPromote: input.autoPromote,
+          ...changes,
         });
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.roleUpdateFailed)), {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.updateFailed)), {
           cause: error,
         });
       }
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey });
-      toast.success(intl.formatMessage(messages.roleUpdated));
+      toast.success(intl.formatMessage(messages.updated));
     },
     onError: (error) => toast.error(error.message),
   });
@@ -229,21 +231,41 @@ export function ProjectTranslationMemoriesPanel({
                         </Badge>
                       ) : null}
                     </Row>
-                    <MemoryRoleSelect
-                      id={`project-memory-role-${attachment.memoryId}`}
-                      role={attachment.role}
-                      autoPromote={attachment.autoPromote}
-                      disabled={!canManage || updateRole.isPending}
-                      masterDisabled={
-                        attachment.source !== "native" || attachment.status !== "active"
-                      }
-                      onRoleChange={(role) =>
-                        updateRole.mutate({ memoryId: attachment.memoryId, role })
-                      }
-                      onAutoPromoteChange={(autoPromote) =>
-                        updateRole.mutate({ memoryId: attachment.memoryId, autoPromote })
-                      }
-                    />
+                    <Row
+                      spacing="1.5u"
+                      alignX="end"
+                      alignY="center"
+                      wrap="wrap"
+                      constrainChildren={false}
+                      width="auto"
+                    >
+                      {/* Penalties work on the memories we store, not on a connected TMS's. */}
+                      {attachment.source === "native" ? (
+                        <MemoryPenaltySelect
+                          id={`project-memory-penalty-${attachment.memoryId}`}
+                          penalty={attachment.matchPenalty}
+                          disabled={!canManage || updateAttachment.isPending}
+                          onPenaltyChange={(matchPenalty) =>
+                            updateAttachment.mutate({ memoryId: attachment.memoryId, matchPenalty })
+                          }
+                        />
+                      ) : null}
+                      <MemoryRoleSelect
+                        id={`project-memory-role-${attachment.memoryId}`}
+                        role={attachment.role}
+                        autoPromote={attachment.autoPromote}
+                        disabled={!canManage || updateAttachment.isPending}
+                        masterDisabled={
+                          attachment.source !== "native" || attachment.status !== "active"
+                        }
+                        onRoleChange={(role) =>
+                          updateAttachment.mutate({ memoryId: attachment.memoryId, role })
+                        }
+                        onAutoPromoteChange={(autoPromote) =>
+                          updateAttachment.mutate({ memoryId: attachment.memoryId, autoPromote })
+                        }
+                      />
+                    </Row>
                   </Row>
                   {attachment.role === "master" && pending !== null ? (
                     <Row

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -183,6 +184,7 @@ export function ContentEditorSourceTextEditor({
           setError(null);
         }}
         onKeyDown={(event) => {
+          if (isComposing(event)) return;
           // The editor's own shortcuts would approve or save the translation; here they save
           // the source text.
           const mod = event.metaKey || event.ctrlKey;

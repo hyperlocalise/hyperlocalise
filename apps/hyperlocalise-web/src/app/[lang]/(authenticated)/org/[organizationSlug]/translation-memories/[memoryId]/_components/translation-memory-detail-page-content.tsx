@@ -34,6 +34,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import type { MemoryProjectRecord } from "@/api/routes/memory/memory.schema";
+import { MemoryPenaltySelect } from "@/components/translation-memory/memory-penalty-select";
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { memoryRoleSelectMessages } from "@/components/translation-memory/memory-role-select.messages";
 import type { MemoryAttachmentRole } from "@/lib/go-svc/go-svc-client.types";
@@ -266,11 +267,12 @@ const TranslationMemoryDetailPageContentView = observer(
       onError: (error) => toast.error(error.message),
     });
 
-    const setProjectRole = useMutation({
+    const updateProjectAttachment = useMutation({
       mutationFn: async (input: {
         projectId: string;
         role?: MemoryAttachmentRole;
         autoPromote?: boolean;
+        matchPenalty?: number;
       }) => {
         try {
           return await goSvcClient.memory.projects.attach(organizationSlug, memoryId, input);
@@ -717,18 +719,34 @@ const TranslationMemoryDetailPageContentView = observer(
                     {project.projectName}
                   </OrgNavLink>
                   <Row spacing="1.5u" alignY="center" width="auto">
+                    {canEdit && memory.source === "native" ? (
+                      <MemoryPenaltySelect
+                        id={`memory-project-penalty-${project.projectId}`}
+                        penalty={project.matchPenalty}
+                        disabled={updateProjectAttachment.isPending}
+                        onPenaltyChange={(matchPenalty) =>
+                          updateProjectAttachment.mutate({
+                            projectId: project.projectId,
+                            matchPenalty,
+                          })
+                        }
+                      />
+                    ) : null}
                     {canEdit ? (
                       <MemoryRoleSelect
                         id={`memory-project-role-${project.projectId}`}
                         role={project.role}
                         autoPromote={project.autoPromote}
-                        disabled={setProjectRole.isPending}
+                        disabled={updateProjectAttachment.isPending}
                         masterDisabled={memory.source !== "native" || memory.status !== "active"}
                         onRoleChange={(role) =>
-                          setProjectRole.mutate({ projectId: project.projectId, role })
+                          updateProjectAttachment.mutate({ projectId: project.projectId, role })
                         }
                         onAutoPromoteChange={(autoPromote) =>
-                          setProjectRole.mutate({ projectId: project.projectId, autoPromote })
+                          updateProjectAttachment.mutate({
+                            projectId: project.projectId,
+                            autoPromote,
+                          })
                         }
                       />
                     ) : (

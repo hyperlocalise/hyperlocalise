@@ -14,6 +14,7 @@
  */
 import { Box } from "@/components/ui/layout/box";
 import type { ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { observer } from "mobx-react-lite";
 import {
   ArrowClockwiseIcon,
@@ -249,7 +250,7 @@ const DrawingBar = observer(function DrawingBar({
         layout === "grid" ? "flex-col" : "flex-wrap items-center",
       )}
       onKeyDown={(event) => {
-        if (event.key === "Escape") store.cancel();
+        if (event.key === "Escape" && !isComposing(event)) store.cancel();
       }}
     >
       {tool === "comment" ? (
@@ -269,7 +270,7 @@ const DrawingBar = observer(function DrawingBar({
             value={store.instruction}
             onChange={(event) => store.setInstruction(event.currentTarget.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") apply();
+              if (event.key === "Enter" && !isComposing(event)) apply();
             }}
             placeholder={intl.formatMessage(
               tool === "erase"

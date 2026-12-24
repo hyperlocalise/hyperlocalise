@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"slices"
 )
 
 // The editor's memory matches come from entries that share words with the string. Those are then
@@ -61,17 +62,33 @@ func loadEditorCatMemoryQueries(ctx context.Context, db dictionaryPool, sourceTe
 	return queries, err
 }
 
-// loadEditorCatMemoryIDs lists the native memories attached to a project. Searches name them, so
+// editorCatMemories are the native memories attached to a project, with each one's match penalty
+// at the same position.
+type editorCatMemories struct {
+	ids       []string
+	penalties []int32
+}
+
+// penalty is what the project takes off the scores of a memory's matches.
+func (memories editorCatMemories) penalty(memoryID string) int {
+	if i := slices.Index(memories.ids, memoryID); i >= 0 {
+		return int(memories.penalties[i])
+	}
+	return 0
+}
+
+// loadEditorCatMemories lists the native memories attached to a project. Searches name them, so
 // that PostgreSQL reads only their part of the word index and not that of every workspace.
-func loadEditorCatMemoryIDs(ctx context.Context, db dictionaryPool, organizationID, projectID string) ([]string, error) {
-	var ids []string
+func loadEditorCatMemories(ctx context.Context, db dictionaryPool, organizationID, projectID string) (editorCatMemories, error) {
+	var memories editorCatMemories
 	err := db.QueryRow(ctx, `
-        select coalesce(array_agg(distinct m.id::text), '{}')
+        select coalesce(array_agg(m.id::text order by m.id), '{}'),
+            coalesce(array_agg(pm.match_penalty order by m.id), '{}')
         from project_memories pm
         join memories m on m.id = pm.memory_id
         where pm.project_id = $2 and m.organization_id = $1 and m.source = 'native'`,
-		organizationID, projectID).Scan(&ids)
-	return ids, err
+		organizationID, projectID).Scan(&memories.ids, &memories.penalties)
+	return memories, err
 }
 
 // editorCatMemoryFuzzyCandidateSQL selects the memory entries (e) worth scoring against a string
