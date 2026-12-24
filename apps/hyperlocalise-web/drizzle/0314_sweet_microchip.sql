@@ -1,0 +1,1 @@
+ALTER TABLE "hubspot_content_sync_states" ADD COLUMN "locale_copy_updated_at" jsonb DEFAULT '{}'::jsonb NOT NULL;
