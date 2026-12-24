@@ -21,6 +21,10 @@ import type {
 
 const CONTENTFUL_CMA_BASE_URL = "https://api.contentful.com";
 const CONTENTFUL_UPLOAD_BASE_URL = "https://upload.contentful.com";
+/** Contentful allows about seven calls a second for each token, whoever makes them. */
+const MAX_RATE_LIMIT_RETRIES = 5;
+/** A longer wait means that a limit other than the one for each second is reached. */
+const MAX_RATE_LIMIT_WAIT_SECONDS = 30;
 
 export const CONTENTFUL_WEBHOOK_SECRET_HEADER = "x-hyperlocalise-webhook-secret";
 export const CONTENTFUL_WEBHOOK_PUBLISH_TOPIC = "Entry.publish";
@@ -120,6 +124,21 @@ function prepareAssetFilesForLocaleUpdate(input: {
   return files;
 }
 
+/** How long to wait after a 429, or null when it is too long. */
+function rateLimitWaitMs(response: Response): number | null {
+  const seconds = Number(response.headers.get("x-contentful-ratelimit-reset") ?? "1");
+  if (!Number.isFinite(seconds) || seconds > MAX_RATE_LIMIT_WAIT_SECONDS) {
+    return null;
+  }
+  return Math.max(seconds, 1) * 1000;
+}
+
+function waitMs(ms: number) {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 export class ContentfulManagementClient {
   constructor(
     private readonly options: {
@@ -127,8 +146,25 @@ export class ContentfulManagementClient {
       spaceId: string;
       environmentId: string;
       fetchImpl?: typeof fetch;
+      sleep?: (ms: number) => Promise<void>;
     },
   ) {}
+
+  /** Sends a request, and sends it again after the wait Contentful asks for while it is busy. */
+  private async fetchWithinRateLimit(url: string, init: RequestInit): Promise<Response> {
+    const fetchImpl = this.options.fetchImpl ?? fetch;
+    const sleep = this.options.sleep ?? waitMs;
+    for (let attempt = 0; ; attempt += 1) {
+      const response = await fetchImpl(url, init);
+      const wait = response.status === 429 ? rateLimitWaitMs(response) : null;
+      if (wait === null || attempt >= MAX_RATE_LIMIT_RETRIES) {
+        return response;
+      }
+      // Read, not cancelled: Next.js keeps a copy of the body, and cancelling waits for that one too.
+      await response.arrayBuffer();
+      await sleep(wait);
+    }
+  }
 
   private async request<T>(
     path: string,
@@ -136,7 +172,6 @@ export class ContentfulManagementClient {
     operation?: string,
     baseUrl = CONTENTFUL_CMA_BASE_URL,
   ): Promise<Result<T, ContentfulClientError>> {
-    const fetchImpl = this.options.fetchImpl ?? fetch;
     const headers = new Headers(init.headers);
     headers.set("authorization", `Bearer ${this.options.accessToken}`);
     if (!headers.has("content-type")) {
@@ -145,7 +180,7 @@ export class ContentfulManagementClient {
 
     let response: Response;
     try {
-      response = await fetchImpl(`${baseUrl}${path}`, {
+      response = await this.fetchWithinRateLimit(`${baseUrl}${path}`, {
         ...init,
         headers,
       });
@@ -252,14 +287,27 @@ export class ContentfulManagementClient {
   }
 
   async listLocales(): Promise<Result<ContentfulLocale[], ContentfulClientError>> {
-    const responseResult = await this.request<{
-      items: Array<{ code: string; name: string; default?: boolean }>;
-    }>(this.environmentPath("/locales"), undefined, "list_locales");
-    if (isErr(responseResult)) {
-      return err(responseResult.error);
+    const pageSize = 100;
+    const items: Array<{ code: string; name: string; default?: boolean }> = [];
+    let skip = 0;
+    let total = Number.POSITIVE_INFINITY;
+
+    while (skip < total) {
+      const responseResult = await this.request<{ total: number; items: typeof items }>(
+        this.environmentPath(`/locales?limit=${pageSize}&skip=${skip}`),
+        undefined,
+        "list_locales",
+      );
+      if (isErr(responseResult)) {
+        return err(responseResult.error);
+      }
+      items.push(...responseResult.value.items);
+      total = responseResult.value.total;
+      skip += pageSize;
     }
+
     return ok(
-      responseResult.value.items.map((locale) => ({
+      items.map((locale) => ({
         code: locale.code,
         name: locale.name,
         default: Boolean(locale.default),
@@ -524,7 +572,10 @@ export class ContentfulManagementClient {
         headers: {
           "X-Contentful-Version": String(input.asset.sys.version),
         },
-        body: JSON.stringify({ fields }),
+        body: JSON.stringify({
+          fields,
+          ...(input.asset.metadata ? { metadata: input.asset.metadata } : {}),
+        }),
       },
       "update_asset_locale_file",
     );
@@ -645,7 +696,11 @@ export class ContentfulManagementClient {
         headers: {
           "x-contentful-version": String(entry.sys.version),
         },
-        body: JSON.stringify({ fields }),
+        // Contentful drops what an update leaves out, so the entry's tags go back with it.
+        body: JSON.stringify({
+          fields,
+          ...(entry.metadata ? { metadata: entry.metadata } : {}),
+        }),
       },
     );
   }

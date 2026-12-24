@@ -133,6 +133,11 @@ export const contentfulConnectionPanelMessages = defineMessages({
     id: "akKSazt0o+",
     description: "Label for the Contentful content type picker field",
   },
+  contentTypesHint: {
+    defaultMessage: "Choose none to translate entries of every content type.",
+    id: "moozQK52yM",
+    description: "Hint below the Contentful content type picker",
+  },
   webhookHeading: {
     defaultMessage: "Webhook",
     id: "6DqYm4cuZL",

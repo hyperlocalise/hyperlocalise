@@ -52,6 +52,9 @@ function Probe() {
   const value = useUserPreferences();
   update = value.update;
   const { editorDensity, editorTipsSeen } = value.preferences;
+  if (value.isError) {
+    return <output>not loaded</output>;
+  }
   return <output>{value.isLoading ? "" : `${editorDensity} ${editorTipsSeen.join()}`}</output>;
 }
 
@@ -69,9 +72,10 @@ function holdSaves() {
   return answers;
 }
 
-async function renderProvider() {
+function renderProbe() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <IntlProvider locale="en" onError={() => undefined}>
         <UserPreferencesProvider>
           <Probe />
@@ -79,6 +83,10 @@ async function renderProvider() {
       </IntlProvider>
     </QueryClientProvider>,
   );
+}
+
+async function renderProvider() {
+  renderProbe();
   await waitFor(() => expect(screen.getByRole("status").textContent).toBe("comfortable "));
 }
 
@@ -178,5 +186,30 @@ describe("UserPreferencesProvider", () => {
 
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("comfortable "));
     expect(mocks.toastError).toHaveBeenCalledTimes(2);
+  });
+
+  it("saves over the account's own preferences when they had not loaded", async () => {
+    const answers = holdSaves();
+    mocks.get.mockRejectedValueOnce(new Error("offline"));
+    renderProbe();
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("not loaded"));
+
+    act(() => void update({ hourCycle: "h23" }));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    expect(mocks.updatePreferences).toHaveBeenCalledWith({ ...SAVED, hourCycle: "h23" });
+    await act(async () => answers[0]!(true));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("comfortable "));
+  });
+
+  it("saves nothing while the account's preferences cannot be loaded", async () => {
+    mocks.get.mockRejectedValue(new Error("offline"));
+    renderProbe();
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("not loaded"));
+
+    await act(async () => {
+      await update({ hourCycle: "h23" }).catch(() => undefined);
+    });
+    expect(mocks.updatePreferences).not.toHaveBeenCalled();
+    expect(mocks.toastError).toHaveBeenCalledOnce();
   });
 });

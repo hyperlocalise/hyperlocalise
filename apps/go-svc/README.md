@@ -687,7 +687,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 | POST | `/projects/{projectId}/assets/{fileId}/frame-text` | Extract on-screen text from a video frame PNG |
 | GET | `/projects/{projectId}/files/translations/download` | Generated Office, PDF, or HTML file from segment translations (`sourcePath`, `locale`) |
 | POST | `/files/detail/cat/images/upload` | Replace a localized file variant with uploaded bytes: images, video, or whole document/office files (multipart, up to 32 MB) |
-| POST | `/files/detail/cat/images/edit` | Targeted AI image edit on a file-backed variant (`image-edit`, multipart) |
+| POST | `/files/detail/cat/images/edit` | Targeted AI image edit on a file-backed variant (`image-edit`, multipart). The optional `baseFileId` is the stored file the edit was drawn on; `409 stale_base` when another one is stored now |
 | POST | `/files/detail/cat/segments/{id}/treat-as-image` | Toggle image-URL content kind |
 | POST | `/files/detail/cat/segments/{id}/treat-as-video` | Toggle video-URL content kind |
 | POST | `/files/string-context` | Cached repository context only (`cachedOnly: true`) |

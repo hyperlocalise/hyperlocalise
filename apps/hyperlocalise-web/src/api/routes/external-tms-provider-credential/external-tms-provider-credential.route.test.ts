@@ -986,4 +986,84 @@ describe("externalTmsProviderCredentialRoutes", () => {
       .limit(1);
     expect(oauthState?.consumedAt).toBeInstanceOf(Date);
   });
+
+  describe("saving a Smartling credential", () => {
+    async function save(secretMaterial: string, smartling: () => Promise<Response>) {
+      const identity = fixture.createWorkosIdentityWithRole("admin");
+      const headers = await fixture.authHeadersFor(identity);
+      const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
+      const fetchMock = vi.fn(smartling);
+      vi.stubGlobal("fetch", fetchMock);
+      const response = await client.api.orgs[":organizationSlug"][
+        "external-tms-provider-credential"
+      ].$put(
+        {
+          param: { organizationSlug: identity.organization.slug ?? "missing-slug" },
+          json: { providerKind: "smartling", displayName: "Smartling", secretMaterial },
+        },
+        { headers },
+      );
+      const saved = await db
+        .select({ kind: schema.organizationExternalTmsProviderCredentials.providerKind })
+        .from(schema.organizationExternalTmsProviderCredentials)
+        .where(
+          eq(schema.organizationExternalTmsProviderCredentials.organizationId, organizationId),
+        );
+      return { status: response.status, body: await response.json(), saved, fetchMock };
+    }
+
+    const envelope = (status: number, response: unknown) => async () =>
+      new Response(JSON.stringify({ response }), { status });
+
+    it("keeps it once Smartling accepted it", async () => {
+      const result = await save(
+        "user:secret:account",
+        envelope(200, { code: "SUCCESS", data: { accessToken: "token" } }),
+      );
+      expect(result).toMatchObject({ status: 200, saved: [{ kind: "smartling" }] });
+      expect(result.fetchMock).toHaveBeenCalledWith(
+        "https://api.smartling.com/auth-api/v2/authenticate",
+        expect.objectContaining({
+          body: JSON.stringify({ userIdentifier: "user", userSecret: "secret" }),
+        }),
+      );
+    });
+
+    it.each([
+      {
+        name: "refused",
+        smartling: envelope(401, { code: "AUTHENTICATION_ERROR" }),
+        status: 400,
+        error: "smartling_auth_invalid",
+      },
+      {
+        name: "down",
+        smartling: envelope(503, { code: "GENERAL_ERROR" }),
+        status: 503,
+        error: "smartling_unavailable",
+      },
+      {
+        name: "unreachable",
+        smartling: () => Promise.reject(new Error("connect ECONNREFUSED")),
+        status: 503,
+        error: "provider_unavailable",
+      },
+    ])("saves nothing when Smartling is $name", async ({ smartling, status, error }) => {
+      expect(await save("user:secret:account", smartling)).toMatchObject({
+        status,
+        body: { error, message: expect.any(String) },
+        saved: [],
+      });
+    });
+
+    it("does not ask Smartling about a secret without a user identifier", async () => {
+      const result = await save("only-a-token", envelope(200, {}));
+      expect(result).toMatchObject({
+        status: 400,
+        body: { error: "smartling_credentials_invalid" },
+        saved: [],
+      });
+      expect(result.fetchMock).not.toHaveBeenCalled();
+    });
+  });
 });

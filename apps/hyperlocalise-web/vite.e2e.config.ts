@@ -73,16 +73,27 @@ const SERIAL_FLOWS = [
   // Run the same jobs: runs that wait for a translation job, and runs on a schedule.
   "src/e2e/flows/visual-workflow-jobs.e2e.ts",
   "src/e2e/flows/visual-workflow-starts.e2e.ts",
+  // Run the same jobs: runs on a schedule, and runs that wait for an approval.
+  "src/e2e/flows/visual-workflow-review-sharing.e2e.ts",
+  "src/e2e/flows/medical-device-review.e2e.ts",
   // Runs the global job-change-events job, which sends every workspace's webhooks.
   "src/e2e/flows/webhooks.e2e.ts",
+  // Runs the same job, which also turns changes of strings and translations into webhooks.
+  "src/e2e/flows/webhook-content-events.e2e.ts",
   // Runs the global reporting-capture job, which records every workspace's work for Reports.
   "src/e2e/flows/report-numbers.e2e.ts",
   // Runs the same job.
   "src/e2e/flows/report-raw-data.e2e.ts",
   // Runs the same job.
   "src/e2e/flows/report-filters-quotes.e2e.ts",
+  // Runs the same job.
+  "src/e2e/flows/cost-estimates.e2e.ts",
   // Runs the same job, and job-change-events to open the task that waits for another.
   "src/e2e/flows/agency-project.e2e.ts",
+  // Runs the same job, and compares what people are paid with sums worked out by hand.
+  "src/e2e/flows/linguist-pay.e2e.ts",
+  // Runs the global job-change-events job, and counts the notices of a string sent back.
+  "src/e2e/flows/send-back.e2e.ts",
   // Runs the same job, and pauses the file translation workers.
   "src/e2e/flows/translation-job-numbers.e2e.ts",
 ];

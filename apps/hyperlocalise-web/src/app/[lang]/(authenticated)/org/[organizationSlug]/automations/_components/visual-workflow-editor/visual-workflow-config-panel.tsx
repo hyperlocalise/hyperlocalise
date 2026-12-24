@@ -2556,10 +2556,24 @@ export function VisualWorkflowConfigPanel({
             <TextField
               id="vw-human-approval-deadline"
               label={intl.formatMessage(messages.humanApprovalDeadline)}
+              description={intl.formatMessage(messages.humanApprovalDeadlineHint)}
               value={config.deadline ?? ""}
               {...connectedInputProps("deadline")}
               onChange={(value) => onChangeConfig({ ...config, deadline: value || undefined })}
               placeholder="2026-10-30T10:00:00.000Z"
+            />
+            <NumberField
+              id="vw-human-approval-due-in-hours"
+              label={intl.formatMessage(messages.taskDueInHours)}
+              description={intl.formatMessage(messages.humanApprovalDueInHoursHint)}
+              value={config.dueInHours}
+              onChange={(value) => {
+                const hours = Number.parseInt(value, 10);
+                onChangeConfig({
+                  ...config,
+                  dueInHours: Number.isFinite(hours) && hours > 0 ? hours : undefined,
+                });
+              }}
             />
           </>
         ) : null}

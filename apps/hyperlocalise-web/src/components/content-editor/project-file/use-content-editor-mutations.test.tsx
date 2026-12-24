@@ -568,6 +568,45 @@ describe("useContentEditorMutations", () => {
     );
   });
 
+  it("sends back the version the reviewer saw, and shows the newer text when refused", async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(
+      projectFileCatSegmentTargetQueryKey({
+        ...contentEditorApiTestContext,
+        externalStringId: "segment-1",
+      }),
+      createCatTranslation({ text: "Bonjour", version: 3 }),
+    );
+    const sendBackTranslation = vi
+      .fn()
+      .mockRejectedValue(
+        new GoSvcClientError({ code: "stale_base", message: "Translation changed", status: 409 }),
+      );
+    const { result } = renderCatMutations(
+      createCatFileResponse({ provider: undefined }).contentEditorFile,
+      { cat: { sendBackTranslation } } as unknown as GoSvcClient,
+      queryClient,
+    );
+
+    await act(async () => {
+      await expect(
+        result.current.sendBack({ externalStringId: "segment-1", reason: "Too short" }),
+      ).rejects.toThrow(/^Someone changed this translation/);
+    });
+    expect(sendBackTranslation).toHaveBeenCalledExactlyOnceWith(
+      "acme",
+      "project_1",
+      "segment-1",
+      expect.objectContaining({ reason: "Too short", baseVersion: 3 }),
+      {},
+    );
+    expect(invalidateSegmentTargetMock).toHaveBeenCalledWith(
+      expect.objectContaining({ externalStringId: "segment-1", targetLocale: "fr" }),
+      { evenIfLive: true },
+    );
+    expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1"]);
+  });
+
   it("names the file a save started from, and reports the newer one when refused", async () => {
     contentEditorImagesUploadPostMock.mockResolvedValue(
       jsonResponse(

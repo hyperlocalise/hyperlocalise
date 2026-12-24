@@ -83,9 +83,7 @@
             {
               "id": "project.edit.icon",
               "title": "Change the project's icon",
-              "who": "Manager",
-              "missing": "No test changes an icon.",
-              "ticket": "HL-2041"
+              "who": "Manager"
             },
             {
               "id": "project.edit.templates",
@@ -112,16 +110,12 @@
             {
               "id": "project.edit.jobtemplate",
               "title": "Choose the job template that new jobs start with",
-              "who": "Manager",
-              "missing": "No test sets a project's default job template.",
-              "ticket": "HL-2041"
+              "who": "Manager"
             },
             {
               "id": "project.edit.fields",
               "title": "Label projects with fields of your own",
-              "who": "Manager",
-              "missing": "No test makes, sets or renames a custom field.",
-              "ticket": "HL-1942"
+              "who": "Manager"
             }
           ]
         },
@@ -167,9 +161,7 @@
         {
           "id": "project.domain",
           "title": "Mark a project as regulated content, so people must review it",
-          "who": "Manager",
-          "missing": "No test sets a content domain or follows it to the human review.",
-          "ticket": "HL-2040"
+          "who": "Manager"
         }
       ]
     },
@@ -230,13 +222,7 @@
         {
           "id": "project.archive",
           "title": "Archive a project, and restore it",
-          "who": "Developer",
-          "bugs": [
-            {
-              "ticket": "HL-2081",
-              "title": "An archived project still accepts uploads and new jobs through the public API"
-            }
-          ]
+          "who": "Developer"
         }
       ]
     }

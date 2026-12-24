@@ -1027,6 +1027,12 @@ export const workspaceAutomationFormMessages = defineMessages({
     description:
       "Button in a run history row that opens more about that run, and its column's name",
   },
+  historyDetailsOfRun: {
+    defaultMessage: "Run details: {summary}",
+    id: "B/jc1kYDgM",
+    description:
+      "Name of the button that opens more about a run, read out by screen readers. {summary} is the run's summary text.",
+  },
   historyStatus: {
     defaultMessage: "Status",
     id: "tK7acLhoUb",

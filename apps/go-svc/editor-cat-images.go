@@ -327,6 +327,10 @@ func (api *editorCatAPI) editImage(r *http.Request, actor editorCatActor, projec
 	if editorCatVariantBoundToOtherSourceFile(boundFileID, sourceFileID) {
 		return nil, 0, editorCatVariantBranchConflict()
 	}
+	// Checked before the approval, which is about an image the person has not seen.
+	if baseFileID := editorCatBaseFileID(form.Value); baseFileID != nil && *baseFileID != storedFileID {
+		return nil, 0, editorCatStaleFile(actor, project, storedFileID)
+	}
 	if variantStatus == "approved" && !force {
 		return nil, 0, editorCatFailure(400, "approved_locked", "Approved variants cannot be changed without force")
 	}

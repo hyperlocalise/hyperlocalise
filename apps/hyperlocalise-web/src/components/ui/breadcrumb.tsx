@@ -16,98 +16,108 @@ import * as React from "react";
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 import { ArrowRightIcon, DotsThreeCircleIcon } from "@phosphor-icons/react";
 import { breadcrumbMessages } from "@/components/ui/breadcrumb.messages";
 
 /** Where a page sits, with links to the pages above it. The app shell already shows one. */
-function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
+function Breadcrumb(props: WithoutStyling<React.ComponentProps<"nav">>) {
   const intl = useIntl();
 
   return (
     <nav
       aria-label={intl.formatMessage(breadcrumbMessages.navLabel)}
+      {...withoutLayoutOverrides(props)}
       data-slot="breadcrumb"
-      className={cn(className)}
-      {...props}
+      className="min-w-0"
     />
   );
 }
 
-function BreadcrumbList({ className, ...props }: React.ComponentProps<"ol">) {
+/** Keeps the path on one line. */
+function BreadcrumbList(props: WithoutStyling<React.ComponentProps<"ol">>) {
   return (
     <ol
+      {...withoutLayoutOverrides(props)}
       data-slot="breadcrumb-list"
-      className={cn(
-        "flex flex-wrap items-center gap-1.5 text-sm wrap-break-word text-muted-foreground sm:gap-2.5",
-        className,
-      )}
-      {...props}
+      className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground sm:gap-2"
     />
   );
 }
 
-function BreadcrumbItem({ className, ...props }: React.ComponentProps<"li">) {
+/** One step of the path. A long name is cut off, and the last step gets the most room. */
+function BreadcrumbItem(props: WithoutStyling<React.ComponentProps<"li">>) {
   return (
     <li
+      {...withoutLayoutOverrides(props)}
       data-slot="breadcrumb-item"
-      className={cn("inline-flex items-center gap-1.5", className)}
-      {...props}
+      className={cn(
+        "inline-flex max-w-28 min-w-0 shrink-0 items-center gap-1.5 sm:max-w-36",
+        "last:max-w-[min(100%,14rem)] last:shrink sm:last:max-w-xs md:last:max-w-sm",
+      )}
     />
   );
 }
 
 function BreadcrumbLink({
-  className,
   render,
   ...props
-}: React.ComponentProps<"a"> & { render?: RenderProp }) {
+}: WithoutStyling<React.ComponentProps<"a">> & { render?: RenderProp }) {
   return renderElement(
     "a",
     {
+      ...withoutLayoutOverrides(props),
       "data-slot": "breadcrumb-link",
-      className: cn("transition-colors hover:text-foreground", className),
-      ...props,
+      className: "block truncate font-medium transition-colors hover:text-foreground",
     },
     render,
   );
 }
 
-function BreadcrumbPage({ className, ...props }: React.ComponentProps<"span">) {
+/**
+ * The page people are on. It also works on its own, when there is nothing above the page.
+ * `current={false}` is for a step in the middle that has no page of its own.
+ */
+function BreadcrumbPage({
+  current = true,
+  ...props
+}: WithoutStyling<React.ComponentProps<"span">> & { current?: boolean }) {
   return (
     <span
+      {...(current && { role: "link", "aria-disabled": true, "aria-current": "page" })}
+      {...withoutLayoutOverrides(props)}
       data-slot="breadcrumb-page"
-      role="link"
-      aria-disabled="true"
-      aria-current="page"
-      className={cn("font-normal text-foreground", className)}
-      {...props}
+      className={cn(
+        "block truncate font-semibold text-foreground",
+        current ? "text-base" : "text-sm",
+      )}
     />
   );
 }
 
-function BreadcrumbSeparator({ children, className, ...props }: React.ComponentProps<"li">) {
+function BreadcrumbSeparator({ children, ...props }: WithoutStyling<React.ComponentProps<"li">>) {
   return (
     <li
+      {...withoutLayoutOverrides(props)}
       data-slot="breadcrumb-separator"
       role="presentation"
       aria-hidden="true"
-      className={cn("[&>svg]:size-3.5", className)}
-      {...props}
+      className="[&>svg]:size-3.5"
     >
       {children ?? <ArrowRightIcon className="rtl:rotate-180" />}
     </li>
   );
 }
 
-function BreadcrumbEllipsis({ className, ...props }: React.ComponentProps<"span">) {
+function BreadcrumbEllipsis(props: WithoutStyling<React.ComponentProps<"span">>) {
   return (
     <span
+      {...withoutLayoutOverrides(props)}
       data-slot="breadcrumb-ellipsis"
       role="presentation"
       aria-hidden="true"
-      className={cn("flex size-5 items-center justify-center [&>svg]:size-4", className)}
-      {...props}
+      className="flex size-5 items-center justify-center [&>svg]:size-4"
     >
       <DotsThreeCircleIcon />
       <span className="sr-only">

@@ -205,7 +205,7 @@ func (api *qaReportAPI) lastSuccessfulProjectQaRunHandler(r *http.Request, actor
 	if err != nil {
 		return nil, 0, qaReportFailure(400, "invalid_qa_report_query", "Invalid QA report query")
 	}
-	run, err := api.lastSuccessfulProjectQaRun(r.Context(), actor.organizationID, project.ID, beforeRunID)
+	run, err := api.lastSuccessfulProjectQaRun(r.Context(), actor.organizationID, project, beforeRunID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -228,7 +228,7 @@ func (api *qaReportAPI) listProjectLatestFindingsHandler(r *http.Request, actor 
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.listProjectLatestFindings(r.Context(), actor, project.ID, r)
+	return api.listProjectLatestFindings(r.Context(), actor, project, r)
 }
 
 func (api *qaReportAPI) promoteProjectFindingsHandler(r *http.Request, actor qaReportActor) (any, int, error) {
@@ -239,7 +239,7 @@ func (api *qaReportAPI) promoteProjectFindingsHandler(r *http.Request, actor qaR
 	if err != nil {
 		return nil, 0, err
 	}
-	return api.promoteProjectFindings(r.Context(), actor, project.ID, r)
+	return api.promoteProjectFindings(r.Context(), actor, project, r)
 }
 
 func (api *qaReportAPI) getProjectQaRunHandler(r *http.Request, actor qaReportActor) (any, int, error) {
@@ -251,7 +251,7 @@ func (api *qaReportAPI) getProjectQaRunHandler(r *http.Request, actor qaReportAc
 	if parseErr != nil {
 		return nil, 0, qaReportFailure(404, "not_found", "Not found")
 	}
-	return api.getProjectQaRunDetail(r.Context(), actor, project.ID, runID, r)
+	return api.getProjectQaRunDetail(r.Context(), actor, project, runID, r)
 }
 
 func readQaReportBody(r *http.Request, dest any) error {

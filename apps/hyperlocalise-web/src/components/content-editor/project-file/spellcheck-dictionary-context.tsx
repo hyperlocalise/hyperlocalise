@@ -18,6 +18,7 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { createDictionaryClient } from "@/lib/spellcheck-dictionary/client";
 
@@ -50,6 +51,10 @@ export type SpellcheckDictionaryContextValue = {
   addWord: (word: string, options?: AddSpellcheckWordOptions) => Promise<void>;
   isAdding: boolean;
 };
+
+function isWordExistsError(error: unknown) {
+  return error instanceof GoSvcClientError && error.code === "dictionary_word_exists";
+}
 
 const SpellcheckDictionaryContext = createContext<SpellcheckDictionaryContextValue>({
   acceptedWords: [],
@@ -144,7 +149,12 @@ export function useProjectSpellcheckDictionary(input: {
       const param = { organizationSlug: input.organizationSlug, dictionaryId: target.id };
 
       try {
-        await dictionaryClient.addWord({ param, json: { locale: trimmedLocale, word } });
+        try {
+          await dictionaryClient.addWord({ param, json: { locale: trimmedLocale, word } });
+        } catch (error) {
+          // Someone else added it since the editor loaded. The other locales may still need it.
+          if (!options.allLocales || !isWordExistsError(error)) throw error;
+        }
         if (options.allLocales) {
           const { dictionary } = await dictionaryClient.get({ param });
           const others = (dictionary.localeCounts ?? [])
@@ -168,17 +178,19 @@ export function useProjectSpellcheckDictionary(input: {
       }
       return { word, dictionaryName: target.name };
     },
-    onSuccess: async (result) => {
+    onSuccess: (result) => {
       toast.success(
         intl.formatMessage(spellcheckDictionaryContextMessages.addSuccess, {
           word: result.word,
           dictionary: result.dictionaryName,
         }),
       );
-      await queryClient.invalidateQueries({
-        queryKey: ["project-spellcheck-words", input.organizationSlug, input.projectId],
-      });
     },
+    // Also after a refusal: a word that someone else added must stop being flagged here.
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: ["project-spellcheck-words", input.organizationSlug, input.projectId],
+      }),
     onError: (error) => {
       toast.error(
         goSvcErrorMessage(error, intl.formatMessage(spellcheckDictionaryContextMessages.addFailed)),
