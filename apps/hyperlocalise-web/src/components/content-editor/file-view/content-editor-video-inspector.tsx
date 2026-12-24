@@ -25,6 +25,8 @@ import {
   FieldContent,
 } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
@@ -160,28 +162,28 @@ export function ContentEditorVideoInspector({
           {intl.formatMessage(canExtract ? messages.frameHint : messages.external)}
         </Text>
         {draft.elements.length ? (
-          <div
-            role="group"
-            className="flex max-h-44 flex-col gap-1 overflow-y-auto"
-            aria-label={intl.formatMessage(messages.text)}
-          >
-            {draft.elements.map((element, index) => (
-              <Button
-                key={element.id}
-                variant={element.id === selectedId ? "secondary" : "ghost"}
-                align="start"
-                onClick={() => onSelect(element.id)}
-                aria-pressed={element.id === selectedId}
-              >
-                <Text tagName="span" flexSize="fixed" numeric="tabular" size="inherit">
-                  {videoTimecode(element.timestamp)}
-                </Text>
-                <Text tagName="span" lineClamp={1} size="inherit">
-                  {element.text || intl.formatMessage(messages.element, { index: index + 1 })}
-                </Text>
-              </Button>
-            ))}
-          </div>
+          <Box flexSize="fixed">
+            <ScrollArea maxHeight="small">
+              <Rows spacing="0.5u" role="group" aria-label={intl.formatMessage(messages.text)}>
+                {draft.elements.map((element, index) => (
+                  <Button
+                    key={element.id}
+                    variant={element.id === selectedId ? "secondary" : "ghost"}
+                    align="start"
+                    onClick={() => onSelect(element.id)}
+                    aria-pressed={element.id === selectedId}
+                  >
+                    <Text tagName="span" flexSize="fixed" numeric="tabular" size="inherit">
+                      {videoTimecode(element.timestamp)}
+                    </Text>
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {element.text || intl.formatMessage(messages.element, { index: index + 1 })}
+                    </Text>
+                  </Button>
+                ))}
+              </Rows>
+            </ScrollArea>
+          </Box>
         ) : (
           <Empty size="compact">
             <EmptyHeader>
