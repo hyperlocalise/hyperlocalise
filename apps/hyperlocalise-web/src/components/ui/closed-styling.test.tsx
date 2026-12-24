@@ -81,6 +81,15 @@ import {
   InputGroupTextarea,
 } from "./input-group";
 import {
+  Message,
+  MessageAvatar,
+  MessageBubble,
+  MessageContent,
+  MessageFooter,
+  MessageGroup,
+  MessageHeader,
+} from "./message";
+import {
   Popover,
   PopoverClose,
   PopoverContent,
@@ -229,6 +238,33 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a message", () => {
+    render(
+      // @ts-expect-error A message group takes no className
+      <MessageGroup data-testid="group" className="p-9">
+        {/* @ts-expect-error A message takes no className */}
+        <Message data-testid="message" className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error A message avatar takes no className */}
+          <MessageAvatar data-testid="avatar" className="p-9" />
+          {/* @ts-expect-error Message content takes no className */}
+          <MessageContent data-testid="content" className="p-9">
+            {/* @ts-expect-error A message header takes no className */}
+            <MessageHeader data-testid="header" className="p-9" />
+            {/* @ts-expect-error A message bubble takes no className */}
+            <MessageBubble data-testid="bubble" className="p-9" />
+            {/* @ts-expect-error A message footer takes no className */}
+            <MessageFooter data-testid="footer" className="p-9" />
+          </MessageContent>
+        </Message>
+      </MessageGroup>,
+    );
+
+    for (const id of ["group", "message", "avatar", "content", "header", "bubble", "footer"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("message")).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to the parts of an empty state", () => {
