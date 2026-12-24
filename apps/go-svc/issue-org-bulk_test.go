@@ -8,6 +8,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/stretchr/testify/require"
 )
@@ -254,7 +255,7 @@ func TestOrgBulkActionsAssignRejectsIneligibleAssignee(t *testing.T) {
 
 func TestOrgBulkActionsSetPriorityUpsertsAndRecordsActivity(t *testing.T) {
 	api, scope := issueSheetTestAPIRole(t, true, "admin")
-	require.NoError(t, ensureIssueStarterColumns(t.Context(), scope.Pool, scope.OrganizationID, scope.ProjectID, scope.UserID))
+	require.NoError(t, queries.EnsureStarterColumns(t.Context(), scope.Pool, scope.OrganizationID, scope.ProjectID, scope.UserID))
 	id, _ := mustOrgIssueFull(t, scope, scope.ProjectID, 1, "Needs priority", "open", "", nil)
 
 	body := bulkActionBody(t, map[string]any{

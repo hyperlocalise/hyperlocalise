@@ -116,7 +116,7 @@ func TestIssueSheetPutTemplateConfig(t *testing.T) {
 		_, _, err := api.putTemplateConfig(t.Context(), actor, project, req)
 		var failure *issueSheetError
 		require.ErrorAs(t, err, &failure)
-		require.Equal(t, "assignee_not_assignable", failure.code)
+		require.Equal(t, "assignee_not_assignable", failure.Code)
 	})
 
 	t.Run("invalid payload", func(t *testing.T) {
@@ -125,7 +125,7 @@ func TestIssueSheetPutTemplateConfig(t *testing.T) {
 		_, _, err := api.putTemplateConfig(t.Context(), actor, project, req)
 		var failure *issueSheetError
 		require.ErrorAs(t, err, &failure)
-		require.Equal(t, http.StatusBadRequest, failure.status)
+		require.Equal(t, http.StatusBadRequest, failure.Status)
 	})
 
 	t.Run("member forbidden", func(t *testing.T) {
@@ -136,7 +136,7 @@ func TestIssueSheetPutTemplateConfig(t *testing.T) {
 		_, _, err := api.putTemplateConfigHandler(req, member, project)
 		var failure *issueSheetError
 		require.ErrorAs(t, err, &failure)
-		require.Equal(t, http.StatusForbidden, failure.status)
+		require.Equal(t, http.StatusForbidden, failure.Status)
 	})
 
 	t.Run("update error", func(t *testing.T) {

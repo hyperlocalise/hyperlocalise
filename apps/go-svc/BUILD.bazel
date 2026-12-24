@@ -170,7 +170,6 @@ go_library(
         "issue-org-dispatch.go",
         "issue-org-list.go",
         "issue-org-lookup.go",
-        "issue-org-notify.go",
         "issue-sheet.go",
         "issue-sheet-access.go",
         "issue-sheet-columns.go",
@@ -407,6 +406,8 @@ go_library(
         "//internal/projecttemplate",
         "//internal/publicauth",
         "//internal/qapolicy",
+        "//internal/queries",
+        "//internal/querylog",
         "//internal/reporting",
         "//internal/rerank",
         "//internal/servicelog",
@@ -591,6 +592,7 @@ go_integration_test(
         "harmonia-drain_test.go",
         "harmonia-gateway_test.go",
         "harmonia-mutator_test.go",
+        "harmonia-queries_test.go",
         "harmonia-status_test.go",
         "hyperlab-lifecycle_test.go",
         "hyperlab-usage_test.go",
@@ -854,6 +856,7 @@ go_integration_test(
         "//internal/harmoniaservice:sources",  # keep
         "//internal/i18n/translationfileparser:testdata_ooxml_docx_basic",  # keep
         "//internal/previewbundle:testdata_figma_product_card",  # keep
+        "//internal/queries:sources",  # keep
     ] + glob(
         # keep
         # vendor-access_test.go scans this package's source for vendor access checks.
@@ -904,6 +907,7 @@ go_integration_test(
         "//internal/projectmemory",
         "//internal/publicauth",
         "//internal/qapolicy",
+        "//internal/queries",
         "//internal/reporting",
         "//internal/servicelog",
         "//internal/testenv",
