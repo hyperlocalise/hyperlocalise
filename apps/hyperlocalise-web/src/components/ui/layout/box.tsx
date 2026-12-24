@@ -67,6 +67,7 @@ const heightClassNames = {
 const maxWidthClassNames = {
   form: "max-w-xl",
   article: "max-w-3xl",
+  detail: "max-w-4xl",
   wide: "max-w-5xl",
   page: "max-w-7xl",
   workspace: "max-w-[96rem]",
@@ -134,6 +135,7 @@ const borderToneClassNames = {
   standard: "border-border",
   faint: "border-border-faint",
   critical: "border-destructive",
+  primary: "border-primary-border",
 } as const;
 
 const borderRadiusClassNames = {
@@ -291,7 +293,8 @@ export type BoxProps = LayoutProps & {
   /** `info`, `positive`, `warn` and `critical` are the tints behind a status, `primary` a selection. */
   background?: BoxBackground;
   border?: BoxBorder;
-  /** `faint` is for dividers and cards inside another bordered area, `critical` for invalid input. */
+  /** `faint` is for dividers and cards inside another bordered area, `critical` for invalid input,
+   * `primary` with the `primary` background for a selection. */
   borderTone?: BoxBorderTone;
   /** `dashed` marks the place where a file or picture will appear. */
   borderStyle?: "dashed";

@@ -251,7 +251,7 @@ export function ReplyComposerView({
 
   return (
     <section className="z-20 shrink-0 border-t border-border bg-background p-3">
-      <div className="mx-auto w-full max-w-4xl">
+      <Box centered width="full" maxWidth="detail">
         {turnControls && turnControls.queuedMessages.length > 0 ? (
           <QueuedMessageList
             messages={turnControls.queuedMessages}
@@ -371,7 +371,7 @@ export function ReplyComposerView({
             </PromptInputTools>
           </PromptInputFooter>
         </PromptInput>
-      </div>
+      </Box>
     </section>
   );
 }
@@ -403,9 +403,19 @@ function QueuedMessageList({
       </Box>
       <List ordered spacing="0.75u">
         {messages.map((message) => (
-          <li
+          <Box
+            tagName="li"
             key={message.id}
-            className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-1.5 text-sm text-muted-foreground"
+            display="flex"
+            alignY="center"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            borderStyle="dashed"
+            paddingX="1.5u"
+            paddingY="0.75u"
+            textSize="small"
+            textTone="subtle"
           >
             <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
               {message.text}
@@ -450,7 +460,7 @@ function QueuedMessageList({
               </TooltipTrigger>
               <TooltipContent>{removeLabel}</TooltipContent>
             </Tooltip>
-          </li>
+          </Box>
         ))}
       </List>
     </Box>

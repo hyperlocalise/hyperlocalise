@@ -259,12 +259,9 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
         }
       >
         {visible.map((localeId) => (
-          <span
-            key={localeId}
-            className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
-          >
+          <Badge key={localeId} variant="secondary" size="xs" font="mono">
             {localeId}
-          </span>
+          </Badge>
         ))}
         {hiddenCount > 0 ? (
           <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">

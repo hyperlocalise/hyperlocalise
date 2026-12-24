@@ -161,9 +161,11 @@ export function IssueListRow({
             onClick={stopPropagation}
             onKeyDown={stopPropagation}
           >
-            <span className="me-2 font-mono text-xs text-muted-foreground tabular-nums">
-              {issue.identifier}
-            </span>
+            <Box tagName="span" paddingEnd="1u">
+              <Text tagName="span" font="mono" size="xsmall" numeric="tabular" tone="subtle">
+                {issue.identifier}
+              </Text>
+            </Box>
             {issue.title}
           </Link>
         </Box>

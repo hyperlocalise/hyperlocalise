@@ -246,20 +246,22 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
           ) : null
         }
       />
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <DetailRow
-          label={intl.formatMessage(projectSettingsPageContentMessages.externalProjectId)}
-          value={project.externalProjectId}
-        />
-        <DetailRow
-          label={intl.formatMessage(projectSettingsPageContentMessages.providerProjectStatus)}
-          value={intl.formatMessage(
-            project.isActive
-              ? projectSettingsPageContentMessages.providerProjectActive
-              : projectSettingsPageContentMessages.providerProjectInactive,
-          )}
-        />
-      </div>
+      <Box paddingTop="2u">
+        <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
+          <DetailRow
+            label={intl.formatMessage(projectSettingsPageContentMessages.externalProjectId)}
+            value={project.externalProjectId}
+          />
+          <DetailRow
+            label={intl.formatMessage(projectSettingsPageContentMessages.providerProjectStatus)}
+            value={intl.formatMessage(
+              project.isActive
+                ? projectSettingsPageContentMessages.providerProjectActive
+                : projectSettingsPageContentMessages.providerProjectInactive,
+            )}
+          />
+        </Grid>
+      </Box>
       {providerUrl ? (
         <Button
           type="button"

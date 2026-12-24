@@ -254,7 +254,14 @@ export function AutomationsCreatePageView({
     <PageShell data-testid="page-automations-create">
       <PageHeader title={intl.formatMessage(messages.pageTitle)} />
 
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-10">
+      <Box
+        display="flex"
+        centered
+        width="full"
+        maxWidth="detail"
+        flexDirection="column"
+        spacing="5u"
+      >
         {assistant ? (
           <Rows tagName="section" aria-labelledby="describe-automation-title" spacing="2u">
             <Rows spacing="0.5u">
@@ -404,7 +411,7 @@ export function AutomationsCreatePageView({
             ) : null}
           </Rows>
         ) : null}
-      </div>
+      </Box>
     </PageShell>
   );
 }

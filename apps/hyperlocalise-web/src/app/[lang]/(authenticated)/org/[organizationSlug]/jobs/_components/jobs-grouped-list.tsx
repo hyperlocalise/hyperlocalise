@@ -201,16 +201,25 @@ function JobListItemTitle({ job }: { job: JobRow }) {
       >
         {getJobName(job, intl)}
       </Text>
-      <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
-        <FormattedMessage
-          {...jobsPageViewMessages.kindWithTaskId}
-          values={{
-            kind: formatJobKind(job, intl),
-            taskId: job.externalTaskId ?? job.id,
-          }}
-        />
-        {locales.length ? ` · ${locales.join(", ")}` : null}
-      </span>
+      <Box tagName="span" display="block" paddingTop="0.25u">
+        <Text
+          tagName="span"
+          display="block"
+          lineClamp={1}
+          size="xsmall"
+          weight="regular"
+          tone="subtle"
+        >
+          <FormattedMessage
+            {...jobsPageViewMessages.kindWithTaskId}
+            values={{
+              kind: formatJobKind(job, intl),
+              taskId: job.externalTaskId ?? job.id,
+            }}
+          />
+          {locales.length ? ` · ${locales.join(", ")}` : null}
+        </Text>
+      </Box>
       {failureSummary ? (
         <Tooltip whenTruncated>
           <TooltipTrigger
