@@ -74,10 +74,18 @@
             },
             {
               "id": "deliver.release.history",
-              "title": "See past releases, and what each one changed",
-              "who": "Manager",
-              "missing": "No test opens a release's history or its changes.",
-              "ticket": "HL-2103"
+              "title": "See past releases, who published them and when",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.release.compare",
+              "title": "See the texts a release changed",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.release.activity",
+              "title": "See everything that happened to the distributions",
+              "who": "Manager"
             },
             { "id": "deliver.release.move", "title": "Move to another address", "who": "Manager" }
           ]
@@ -100,9 +108,7 @@
             {
               "id": "deliver.app.mapping",
               "title": "Send one language to another, such as es-419 to es-ES",
-              "who": "Manager",
-              "missing": "No test sets a language mapping.",
-              "ticket": "HL-2104"
+              "who": "Manager"
             },
             {
               "id": "deliver.app.language",

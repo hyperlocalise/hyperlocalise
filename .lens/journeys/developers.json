@@ -173,9 +173,12 @@
             {
               "id": "dev.hook.content",
               "title": "Hear about new strings and approved translations",
-              "who": "Developer",
-              "missing": "Only job events are tested. None of the content events is.",
-              "ticket": "HL-2105"
+              "who": "Developer"
+            },
+            {
+              "id": "dev.hook.finished",
+              "title": "Hear that a file or the project is translated or approved",
+              "who": "Developer"
             },
             {
               "id": "dev.hook.off",
