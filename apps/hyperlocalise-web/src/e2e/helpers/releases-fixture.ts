@@ -120,10 +120,23 @@ export async function openHyperlab(
   await waitForSettledPage(page);
 }
 
-function distributionsUrl(project: NativeProjectFixture, suffix = "") {
+/** The API address of a project's distributions, or of a path below it. */
+export function distributionsUrl(project: NativeProjectFixture, suffix = "") {
   return e2eUrl(
     `/api/orgs/${project.organizationSlug}/projects/${project.projectId}/ota-distributions${suffix}`,
   );
+}
+
+/** Changes a distribution as the person signed in on this page, through the app's API. */
+export async function distributionRequest(
+  page: Page,
+  project: NativeProjectFixture,
+  method: "POST" | "PATCH" | "DELETE",
+  path: string,
+  data?: unknown,
+) {
+  const response = await page.request.fetch(distributionsUrl(project, path), { method, data });
+  expect(response.ok(), `${method} ${path}: ${await response.text()}`).toBe(true);
 }
 
 type SeededDistribution = { id: string; publicHash: string; manifestUrl: string | null };
