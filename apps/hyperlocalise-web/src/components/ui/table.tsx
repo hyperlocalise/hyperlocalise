@@ -214,6 +214,10 @@ export type TableProps = TableElementProps<"table"> & {
   busy?: boolean;
 };
 
+/**
+ * Rows of values under column names, for comparing. For records in groups that load on their own, use
+ * `GroupedTable`. For rows with one or two values, use `List`.
+ */
 function Table({
   density = "default",
   layout = "auto",

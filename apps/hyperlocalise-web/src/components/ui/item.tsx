@@ -77,6 +77,10 @@ const itemVariants = cva(
   },
 );
 
+/**
+ * One thing in a row, with a picture or icon, a title, a description and actions. For plain rows of
+ * text, use `List`. For values to compare, use `Table`.
+ */
 function Item({
   className,
   variant = "default",

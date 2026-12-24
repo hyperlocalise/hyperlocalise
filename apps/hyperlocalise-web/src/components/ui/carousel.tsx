@@ -59,6 +59,10 @@ function useCarousel() {
 
 const WHEEL_COOLDOWN_MS = 320;
 
+/**
+ * Slides that people move through one at a time, such as screenshots. It hides what isn't on screen,
+ * so put things people need to compare in a `Grid`.
+ */
 function Carousel({
   orientation = "horizontal",
   opts,

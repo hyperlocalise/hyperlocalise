@@ -30,6 +30,10 @@ const markerVariants = cva(
   },
 );
 
+/**
+ * A quiet line between the messages of a conversation: an event, a date or a heading. For a line
+ * without words, use `Separator`.
+ */
 export function Marker({
   className,
   variant = "default",
