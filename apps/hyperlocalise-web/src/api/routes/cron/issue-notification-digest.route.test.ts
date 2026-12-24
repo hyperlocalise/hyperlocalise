@@ -79,6 +79,39 @@ describe("issue notification digest cron route", () => {
     runJobDueReminderSweepMock.mockClear();
     runUnclaimedTaskSweepMock.mockClear();
     runApprovalReminderSweepMock.mockClear();
+    vi.useRealTimers();
+  });
+
+  const tick = () =>
+    createClient().index.$get({}, { headers: { authorization: "Bearer cron-secret" } });
+
+  it("sends the digest and runs the other sweeps when one fails", async () => {
+    runSourceChangeSweepMock.mockRejectedValueOnce(new Error("statement timeout"));
+    runGlossaryProposalSweepMock.mockClear();
+    const response = await tick();
+
+    expect(response.status).toBe(500);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "notification_sweeps_failed",
+      details: {
+        failedSweeps: ["sourceChanges"],
+        results: { emailsEnqueued: 1, glossaryProposals: { queues: 2, notified: 3 } },
+      },
+    });
+    expect(runGlossaryProposalSweepMock).toHaveBeenCalledTimes(1);
+    expect(runDigestTickMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends the digest when a sweep does not end", async () => {
+    vi.useFakeTimers();
+    runJobDueReminderSweepMock.mockReturnValueOnce(new Promise(() => undefined));
+    const response = tick();
+    await vi.advanceTimersByTimeAsync(40_000);
+
+    await expect((await response).json()).resolves.toMatchObject({
+      details: { failedSweeps: ["dueReminders"] },
+    });
+    expect(runDigestTickMock).toHaveBeenCalledTimes(1);
   });
 
   it("runs due reminders and digest delivery when authorized", async () => {
