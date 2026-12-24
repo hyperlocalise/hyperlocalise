@@ -118,6 +118,13 @@ describe("suggestWords", () => {
     });
   });
 
+  it("tidies spaces and line breaks of an imported term, and skips one without text", () => {
+    const words = vocabulary("de-DE", {
+      glossaryTerms: [term("user", "  Benannter\nBenutzer "), term("terms", "")],
+    });
+    expect(texts(suggestWords(words, "Ben", ""))).toEqual(["Benannter Benutzer"]);
+  });
+
   it("offers the source's placeholders from their first character, as they are written", () => {
     const words = vocabulary("de-DE", {}, { placeholders: ["{userName}", "%1$s"] });
     expect(texts(suggestWords(words, "Hallo {", ""))).toEqual(["{userName}"]);

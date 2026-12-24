@@ -146,14 +146,18 @@ export function buildVocabulary({
   const language = languageOf(targetLocale);
   const terms = intelligence?.glossaryTerms ?? [];
   const lower = (text: string) => text.toLocaleLowerCase(language.locale);
-  const forbidden = new Set(terms.filter((term) => term.forbidden).map((t) => lower(t.target)));
+  const forbidden = new Set(
+    terms.filter((term) => term.forbidden).map((t) => lower(t.target.trim())),
+  );
   const seen = new Set<string>();
   const words: WordSuggestion[] = [];
   const add = (word: WordSuggestion) => {
-    const key = lower(word.text);
-    if (!key.trim() || seen.has(key) || forbidden.has(key)) return;
+    // Imported terms can have spaces around them, or a line break inside.
+    const text = word.text.trim().replace(/\s+/gu, " ");
+    const key = lower(text);
+    if (!key || seen.has(key) || forbidden.has(key)) return;
     seen.add(key);
-    words.push(word);
+    words.push({ ...word, text });
   };
 
   for (const term of terms) {

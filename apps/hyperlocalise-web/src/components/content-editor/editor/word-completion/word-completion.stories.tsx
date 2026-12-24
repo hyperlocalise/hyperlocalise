@@ -53,20 +53,51 @@ const ARABIC: WordCompletionSource = {
   getOtherTranslations: () => ["مساعدة فورية", "مساهمة جديدة"],
 };
 
-function Example({
-  sourceText,
-  completion,
-}: {
-  sourceText: string;
-  completion: WordCompletionSource;
-}) {
+/** Real, but unkind: long phrases and compounds, a line break, markup, a match above 100%. */
+const WORST_CASE: WordCompletionSource = {
+  targetLocale: "de-DE",
+  getIntelligence: () => ({
+    glossaryTerms: [
+      {
+        id: "1",
+        source: "Manage and approve notification settings for every customer account",
+        target: "Benachrichtigungseinstellungen für alle Kundenkonten verwalten und freigeben",
+        approved: true,
+        forbidden: false,
+      },
+      {
+        id: "2",
+        source: "Named <b>user</b>",
+        target: "  Benannter <b>Benutzer</b>\nmit Lizenz ",
+        approved: true,
+        forbidden: false,
+      },
+      { id: "3", source: "terms", target: "", approved: true, forbidden: false },
+    ],
+    aiSuggestion: "Benutzerkontensteuerungsrichtlinienverwaltungsoberfläche öffnen",
+    translationMemoryMatches: [
+      { id: "tm-1", sourceText: "", targetText: "Benötigt 🦊 Bestätigung", matchPercent: 101 },
+    ] as never,
+  }),
+  getOtherTranslations: () => ["Bitte benachrichtigen", "Benannte benutzerdefinierte Felder"],
+};
+
+const ONE_WORD: WordCompletionSource = {
+  targetLocale: "de-DE",
+  getIntelligence: () => null,
+  getOtherTranslations: () => ["Benutzer"],
+};
+
+const DATA = { demo: GERMAN, arabic: ARABIC, worst: WORST_CASE, one: ONE_WORD };
+
+function Example({ sourceText, data }: { sourceText: string; data: keyof typeof DATA }) {
   const [value, setValue] = useState("");
   return (
     <Box padding="3u" maxWidth="document">
       <ContentEditorTargetEditor
         sourceText={sourceText}
         value={value}
-        completion={completion}
+        completion={DATA[data]}
         onChange={setValue}
       />
     </Box>
@@ -77,7 +108,16 @@ const meta = {
   title: "CAT/Word completion",
   component: Example,
   parameters: { layout: "fullscreen" },
-  args: { sourceText: "Delete the workspace {workspaceName} for good?", completion: GERMAN },
+  args: { sourceText: "Delete the workspace {workspaceName} for good?", data: "demo" },
+  argTypes: {
+    data: {
+      control: {
+        type: "inline-radio",
+        labels: { demo: "Demo data", arabic: "Arabic", worst: "Worst case", one: "One word" },
+      },
+      options: Object.keys(DATA),
+    },
+  },
 } satisfies Meta<typeof Example>;
 
 export default meta;
@@ -100,7 +140,7 @@ export const WhileTyping: Story = {
 };
 
 export const RightToLeft: Story = {
-  args: { completion: ARABIC },
+  args: { data: "arabic" },
   play: async ({ canvasElement }) => {
     const box = await within(canvasElement).findByRole("textbox");
     await userEvent.click(box);
@@ -108,5 +148,22 @@ export const RightToLeft: Story = {
     const list = await screen.findByRole("listbox");
     await waitFor(() => expect(list).toBeVisible());
     await expect(list).toHaveAttribute("dir", "rtl");
+  },
+};
+
+/** Type `Ben` with **Worst case** picked under Controls to see what long words do. */
+export const WorstCase: Story = {
+  args: {
+    data: "worst",
+    sourceText:
+      'Open <a href="https://example.com/workspaces/acme/projects/q3-launch/settings?tab=notifications&filter=unresolved">{notificationSettingsPageTitle}</a>',
+  },
+  play: async ({ canvasElement }) => {
+    const box = await within(canvasElement).findByRole("textbox");
+    await userEvent.click(box);
+    await userEvent.keyboard("Ben");
+    const list = await screen.findByRole("listbox");
+    await waitFor(() => expect(list).toBeVisible());
+    await expect(within(list).getAllByRole("option")).toHaveLength(5);
   },
 };

@@ -37,6 +37,9 @@ export type WordCompletionSource = {
   getOtherTranslations: () => readonly string[];
 };
 
+/** The newest translations are plenty. Going through more could be felt while typing. */
+const MAX_TRANSLATIONS = 2_000;
+
 /** Loaded translations into a language, from any file of the project that is still in the cache. */
 function cachedTranslations(
   queryClient: QueryClient,
@@ -129,7 +132,7 @@ export function useWordVocabulary(
       collected.current = {
         source: current,
         count: translations.length,
-        words: collectProjectWords(translations, current.targetLocale),
+        words: collectProjectWords(translations.slice(-MAX_TRANSLATIONS), current.targetLocale),
       };
     }
     return buildVocabulary({

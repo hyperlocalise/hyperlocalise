@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { autoUpdate, computePosition, flip, offset, shift } from "@floating-ui/dom";
+import { autoUpdate, computePosition, flip, offset, shift, size } from "@floating-ui/dom";
 import {
   BookOpenTextIcon,
   BracketsCurlyIcon,
@@ -84,6 +84,9 @@ function OpenList({
   const intl = useIntl();
   const listRef = useRef<HTMLDivElement>(null);
   const typedLength = state.to - state.from;
+  // Above or below the word. The list keeps its side when fewer words are left, so it never jumps
+  // over the text while people type.
+  const side = useRef<{ word: number; side: "top" | "bottom" }>(undefined);
   const container = useTopLayerContainer();
 
   useLayoutEffect(() => {
@@ -106,19 +109,31 @@ function OpenList({
       if (view.isDestroyed) return;
       void computePosition(word, list, {
         strategy: "fixed",
-        placement: rtl ? "bottom-end" : "bottom-start",
+        placement: `${side.current?.word === state.from ? side.current.side : "bottom"}-${rtl ? "end" : "start"}`,
         middleware: [
           offset({ mainAxis: GAP, alignmentAxis: -WORD_INSET }),
           flip({ padding: SCREEN_MARGIN }),
           shift({ padding: SCREEN_MARGIN }),
+          size({
+            padding: SCREEN_MARGIN,
+            apply: ({ availableHeight }) => {
+              list.style.maxHeight = `${Math.max(availableHeight, 0)}px`;
+            },
+          }),
         ],
-      }).then(({ x, y }) => {
+      }).then(({ x, y, placement }) => {
+        side.current = { word: state.from, side: placement.startsWith("top") ? "top" : "bottom" };
         list.style.left = `${x}px`;
         list.style.top = `${y}px`;
         list.style.visibility = "visible";
       });
     });
   }, [container, editor, state]);
+
+  useLayoutEffect(() => {
+    // Only matters where the list is taller than its room, such as with very large text.
+    listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [state.index]);
 
   if (!container) return null;
   return createPortal(
@@ -128,8 +143,9 @@ function OpenList({
       role="listbox"
       dir={directionOf(editor)}
       aria-label={intl.formatMessage(messages.listLabel)}
-      // Shown by the typing itself, so it appears at once, and unseen until it has its place.
-      className="invisible fixed top-0 left-0 z-popover w-max max-w-[min(28rem,calc(100vw-1rem))] min-w-56 rounded-xl bg-popover/95 p-1 text-popover-foreground shadow-floating ring-1 ring-border backdrop-blur-xl"
+      // No motion: it opens and closes with the typing itself, hundreds of times a day. Unseen until
+      // it has its place.
+      className="invisible fixed top-0 left-0 z-popover w-max max-w-[min(28rem,calc(100vw-1rem))] min-w-56 overflow-y-auto overscroll-contain rounded-xl bg-popover/95 p-1 text-popover-foreground shadow-floating ring-1 ring-border backdrop-blur-xl"
       // The text box keeps the focus.
       onMouseDown={(event) => event.preventDefault()}
     >
@@ -145,7 +161,8 @@ function OpenList({
             tabIndex={-1}
             aria-selected={highlighted}
             className={cn(
-              "flex w-full items-center justify-between gap-6 rounded-lg px-2 py-1.5 text-start",
+              // The origin never takes the room of the word: a long source term is cut off instead.
+              "grid w-full grid-cols-[minmax(0,1fr)_fit-content(45%)] items-center gap-4 rounded-lg px-2 py-1.5 text-start max-sm:[&_kbd]:hidden [&_kbd]:shrink-0",
               // Every row keeps the room for the key, so nothing moves with the highlight.
               highlighted ? "bg-accent" : "hover:bg-accent-muted [&_kbd]:invisible",
             )}
