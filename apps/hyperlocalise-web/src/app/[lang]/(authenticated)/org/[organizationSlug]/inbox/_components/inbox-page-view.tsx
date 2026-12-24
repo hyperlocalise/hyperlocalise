@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeaderTitle } from "@/components/ui/page-header";
+import { inboxListMessages } from "./inbox-list.messages";
 import { useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
@@ -160,6 +162,9 @@ export function InboxPageView({
       data-organization={organizationSlug}
       className="-mx-4 -my-5 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background text-foreground sm:-mx-6 lg:-mx-8"
     >
+      <PageHeaderTitle visibility="shell">
+        {intl.formatMessage(inboxListMessages.pageTitle)}
+      </PageHeaderTitle>
       <div className={inboxChatSplitPaneClassName(isSparseInbox)}>
         <InboxPanelErrorBoundary
           scope="list"
@@ -294,7 +299,7 @@ function InboxIssuePanelSkeleton() {
         spacing="2u"
         overflow="scrollY"
         paddingX="3u"
-        paddingY="2.5u"
+        paddingY="2u"
       >
         <Skeleton height={8} width="2/3" />
         <Skeleton height={40} width="full" />

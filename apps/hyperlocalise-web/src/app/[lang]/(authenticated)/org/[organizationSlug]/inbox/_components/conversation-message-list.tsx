@@ -46,6 +46,7 @@ import {
   SourcesContent,
   SourcesTrigger,
 } from "@/packages/chatting-with-ai/sources";
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { ExploreToolActivity } from "@/packages/chatting-with-ai/explore-tool-activity";
 import {
   getImageToolOutput,
@@ -214,17 +215,21 @@ function renderMessageItems({
   organizationSlug?: string;
 }) {
   let renderedStream = false;
+  let keptFailedReply = false;
   const isActiveStreamStreaming = isStreaming && activeStream?.status === "streaming";
 
   const items = messages.map((message, index) => {
     const previousMessage = messages[index - 1];
     const itemKey = getMessageItemKey(message, previousMessage);
 
-    if (
-      activeStream &&
+    const isStreamedReply =
+      activeStream !== null &&
       message.senderType === "agent" &&
-      activeStream.responseToMessageId === previousMessage?.id
-    ) {
+      activeStream.responseToMessageId === previousMessage?.id;
+    if (isStreamedReply && activeStream.status === "error") {
+      // What the reply had before it failed stays, and the error goes below it.
+      keptFailedReply = true;
+    } else if (isStreamedReply) {
       renderedStream = true;
       return (
         <MessageScrollerItem key={itemKey} messageId={message.id}>
@@ -259,10 +264,12 @@ function renderMessageItems({
     );
   });
 
-  if (activeStream && !renderedStream && messages.at(-1)?.id === activeStream.responseToMessageId) {
+  const answeredMessage = messages.at(keptFailedReply ? -2 : -1);
+  if (activeStream && !renderedStream && answeredMessage?.id === activeStream.responseToMessageId) {
+    const replyKey = replyItemKey(activeStream.responseToMessageId);
     items.push(
       <MessageScrollerItem
-        key={replyItemKey(activeStream.responseToMessageId)}
+        key={keptFailedReply ? `${replyKey}-error` : replyKey}
         messageId={activeStream.message.id}
       >
         <AssistantStreamMessage
@@ -693,10 +700,12 @@ function AssistantMessageParts({
           <MarkerIcon>
             <AgentPulse />
           </MarkerIcon>
-          <MarkerContent className="agent-shimmer">
-            {statusPart?.data.message ?? (
-              <FormattedMessage {...conversationMessageListMessages.workingMarker} />
-            )}
+          <MarkerContent>
+            <Shimmer as="span">
+              {statusPart?.data.message ?? (
+                <FormattedMessage {...conversationMessageListMessages.workingMarker} />
+              )}
+            </Shimmer>
           </MarkerContent>
         </Marker>
       ) : null}
@@ -883,7 +892,7 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
               borderRadius="standard"
               background="muted"
               paddingX="1u"
-              paddingY="0.75u"
+              paddingY="0.5u"
               textSize="xsmall"
             >
               <TypographySmall size="xsmall">

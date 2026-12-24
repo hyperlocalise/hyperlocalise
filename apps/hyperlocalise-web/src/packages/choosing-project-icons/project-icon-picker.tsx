@@ -262,8 +262,8 @@ export function ProjectIconPicker({
               </Box>
             ) : (
               groups.map((group) => (
-                <Box tagName="section" key={group.category} paddingY="0.75u">
-                  <Box paddingX="0.5u" paddingBottom="0.75u">
+                <Box tagName="section" key={group.category} paddingY="0.5u">
+                  <Box paddingX="0.5u" paddingBottom="0.5u">
                     <Title tagName="h3" typographyRole="label-title" tone="subtle">
                       {intl.formatMessage(CATEGORY_MESSAGES[group.category])}
                     </Title>

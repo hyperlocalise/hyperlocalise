@@ -50,6 +50,7 @@ import {
   runUpdateJobAction,
 } from "./localization-actions";
 import { runApplyJobTemplateAction } from "./job-template-actions";
+import { executeTmsNode } from "./tms/execute-tms-node";
 import { runNotifyEmailAction, runNotifySlackAction } from "./notify-actions";
 import { runListReviewWorkAction } from "./review-work-actions";
 import { runPromoteToMasterTmAction } from "./promote-to-master-tm-node";
@@ -592,6 +593,10 @@ export async function executeVisualWorkflowNode(input: {
         taskIds: list(node.config.taskIds),
         preTranslationId: text(node.config.preTranslationId),
       });
+    case "action.tms_create_job":
+    case "action.tms_check_progress":
+    case "action.tms_get_translations":
+      return executeTmsNode({ ...input, config: node.config, text, list });
     case "action.content_sync": {
       const projectId = text(node.config.projectId).trim();
       const connectionId = text(node.config.connectionId).trim();

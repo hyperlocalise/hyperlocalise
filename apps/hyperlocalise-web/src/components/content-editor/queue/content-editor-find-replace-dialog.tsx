@@ -264,7 +264,7 @@ export function ContentEditorFindReplaceDialog({
             void runFind({ ...input, scope });
           }}
         >
-          <Box display="grid" spacing="0.75u">
+          <Box display="grid" spacing="1u">
             <Label htmlFor={`${fieldId}-find`}>
               <FormattedMessage {...messages.findLabel} />
             </Label>
@@ -276,7 +276,7 @@ export function ContentEditorFindReplaceDialog({
               onChange={(event) => update({ find: event.target.value })}
             />
           </Box>
-          <Box display="grid" spacing="0.75u">
+          <Box display="grid" spacing="1u">
             <Label htmlFor={`${fieldId}-replace`}>
               <FormattedMessage {...messages.replaceLabel} />
             </Label>
@@ -290,7 +290,7 @@ export function ContentEditorFindReplaceDialog({
           </Box>
 
           <Row spacing="2u" alignY="end" wrap="wrap" constrainChildren={false} width="auto">
-            <Box display="grid" spacing="0.75u">
+            <Box display="grid" spacing="1u">
               <Text tagName="span" size="small" weight="medium" id={`${fieldId}-in`}>
                 <FormattedMessage {...messages.findInLabel} />
               </Text>

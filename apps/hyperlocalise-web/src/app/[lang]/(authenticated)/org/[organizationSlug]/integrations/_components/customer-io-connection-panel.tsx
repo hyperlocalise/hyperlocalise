@@ -185,7 +185,7 @@ export function CustomerIoConnectionPanel({
     >
       <Box display="grid" spacing="1.5u">
         {needsReauthorization ? (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...pipesConnectionPanelMessages.reconnectHint}
               values={{ providerName }}
@@ -216,7 +216,7 @@ export function CustomerIoConnectionPanel({
             showLabel={intl.formatMessage(customerIoConnectionPanelMessages.showApiKeyAriaLabel)}
             hideLabel={intl.formatMessage(customerIoConnectionPanelMessages.hideApiKeyAriaLabel)}
           />
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...(isConnected
                 ? customerIoConnectionPanelMessages.apiKeyRotateHint
@@ -241,7 +241,7 @@ export function CustomerIoConnectionPanel({
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...customerIoConnectionPanelMessages.regionHint} />
           </Text>
         </Field>

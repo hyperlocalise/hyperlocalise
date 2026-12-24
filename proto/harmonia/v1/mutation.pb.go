@@ -155,6 +155,9 @@ type Mutation struct {
 	//	*Mutation_ResolveComment
 	//	*Mutation_LockSegment
 	//	*Mutation_UnlockSegment
+	//	*Mutation_CreateQuery
+	//	*Mutation_AddQueryReply
+	//	*Mutation_SetQueryStatus
 	Intent        isMutation_Intent `protobuf_oneof:"intent"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -279,6 +282,33 @@ func (x *Mutation) GetUnlockSegment() *UnlockSegment {
 	return nil
 }
 
+func (x *Mutation) GetCreateQuery() *CreateQuery {
+	if x != nil {
+		if x, ok := x.Intent.(*Mutation_CreateQuery); ok {
+			return x.CreateQuery
+		}
+	}
+	return nil
+}
+
+func (x *Mutation) GetAddQueryReply() *AddQueryReply {
+	if x != nil {
+		if x, ok := x.Intent.(*Mutation_AddQueryReply); ok {
+			return x.AddQueryReply
+		}
+	}
+	return nil
+}
+
+func (x *Mutation) GetSetQueryStatus() *SetQueryStatus {
+	if x != nil {
+		if x, ok := x.Intent.(*Mutation_SetQueryStatus); ok {
+			return x.SetQueryStatus
+		}
+	}
+	return nil
+}
+
 type isMutation_Intent interface {
 	isMutation_Intent()
 }
@@ -307,6 +337,18 @@ type Mutation_UnlockSegment struct {
 	UnlockSegment *UnlockSegment `protobuf:"bytes,15,opt,name=unlock_segment,json=unlockSegment,proto3,oneof"`
 }
 
+type Mutation_CreateQuery struct {
+	CreateQuery *CreateQuery `protobuf:"bytes,16,opt,name=create_query,json=createQuery,proto3,oneof"`
+}
+
+type Mutation_AddQueryReply struct {
+	AddQueryReply *AddQueryReply `protobuf:"bytes,17,opt,name=add_query_reply,json=addQueryReply,proto3,oneof"`
+}
+
+type Mutation_SetQueryStatus struct {
+	SetQueryStatus *SetQueryStatus `protobuf:"bytes,18,opt,name=set_query_status,json=setQueryStatus,proto3,oneof"`
+}
+
 func (*Mutation_SaveTranslation) isMutation_Intent() {}
 
 func (*Mutation_SetTranslationStatus) isMutation_Intent() {}
@@ -318,6 +360,12 @@ func (*Mutation_ResolveComment) isMutation_Intent() {}
 func (*Mutation_LockSegment) isMutation_Intent() {}
 
 func (*Mutation_UnlockSegment) isMutation_Intent() {}
+
+func (*Mutation_CreateQuery) isMutation_Intent() {}
+
+func (*Mutation_AddQueryReply) isMutation_Intent() {}
+
+func (*Mutation_SetQueryStatus) isMutation_Intent() {}
 
 type SaveTranslation struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
@@ -909,6 +957,319 @@ func (x *UnlockSegment) GetLocale() string {
 	return ""
 }
 
+// CreateQuery raises a query. Fields that are empty are left out.
+type CreateQuery struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Client-generated id for the new query.
+	QueryId     string `protobuf:"bytes,1,opt,name=query_id,json=queryId,proto3" json:"query_id,omitempty"`
+	ProjectId   string `protobuf:"bytes,2,opt,name=project_id,json=projectId,proto3" json:"project_id,omitempty"`
+	Title       string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Description string `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	// As the REST API names it. Empty means a general question.
+	IssueType        string `protobuf:"bytes,5,opt,name=issue_type,json=issueType,proto3" json:"issue_type,omitempty"`
+	TargetLocale     string `protobuf:"bytes,6,opt,name=target_locale,json=targetLocale,proto3" json:"target_locale,omitempty"`
+	SourcePath       string `protobuf:"bytes,7,opt,name=source_path,json=sourcePath,proto3" json:"source_path,omitempty"`
+	SegmentId        string `protobuf:"bytes,8,opt,name=segment_id,json=segmentId,proto3" json:"segment_id,omitempty"`
+	TranslationKeyId string `protobuf:"bytes,9,opt,name=translation_key_id,json=translationKeyId,proto3" json:"translation_key_id,omitempty"`
+	AssigneeUserId   string `protobuf:"bytes,10,opt,name=assignee_user_id,json=assigneeUserId,proto3" json:"assignee_user_id,omitempty"`
+	LinkKind         string `protobuf:"bytes,11,opt,name=link_kind,json=linkKind,proto3" json:"link_kind,omitempty"`
+	LinkLabel        string `protobuf:"bytes,12,opt,name=link_label,json=linkLabel,proto3" json:"link_label,omitempty"`
+	LinkUrl          string `protobuf:"bytes,13,opt,name=link_url,json=linkUrl,proto3" json:"link_url,omitempty"`
+	TemplateKey      string `protobuf:"bytes,14,opt,name=template_key,json=templateKey,proto3" json:"template_key,omitempty"`
+	// JSON values by column key, for example "priority": "\"P0\"".
+	Values map[string]string `protobuf:"bytes,15,rep,name=values,proto3" json:"values,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// As the REST API names it. Empty means open.
+	Status        string `protobuf:"bytes,16,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateQuery) Reset() {
+	*x = CreateQuery{}
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateQuery) ProtoMessage() {}
+
+func (x *CreateQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateQuery.ProtoReflect.Descriptor instead.
+func (*CreateQuery) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *CreateQuery) GetQueryId() string {
+	if x != nil {
+		return x.QueryId
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetProjectId() string {
+	if x != nil {
+		return x.ProjectId
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetIssueType() string {
+	if x != nil {
+		return x.IssueType
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetTargetLocale() string {
+	if x != nil {
+		return x.TargetLocale
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetSourcePath() string {
+	if x != nil {
+		return x.SourcePath
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetSegmentId() string {
+	if x != nil {
+		return x.SegmentId
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetTranslationKeyId() string {
+	if x != nil {
+		return x.TranslationKeyId
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetAssigneeUserId() string {
+	if x != nil {
+		return x.AssigneeUserId
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetLinkKind() string {
+	if x != nil {
+		return x.LinkKind
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetLinkLabel() string {
+	if x != nil {
+		return x.LinkLabel
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetLinkUrl() string {
+	if x != nil {
+		return x.LinkUrl
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetTemplateKey() string {
+	if x != nil {
+		return x.TemplateKey
+	}
+	return ""
+}
+
+func (x *CreateQuery) GetValues() map[string]string {
+	if x != nil {
+		return x.Values
+	}
+	return nil
+}
+
+func (x *CreateQuery) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+// AddQueryReply posts a reply. Replies are only added, so two people who write
+// at once, or offline, both keep theirs. It does not ask the agent: a client
+// posts a reply that mentions the agent over REST.
+type AddQueryReply struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Client-generated id for the new reply.
+	ReplyId string `protobuf:"bytes,1,opt,name=reply_id,json=replyId,proto3" json:"reply_id,omitempty"`
+	QueryId string `protobuf:"bytes,2,opt,name=query_id,json=queryId,proto3" json:"query_id,omitempty"`
+	Body    string `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
+	// The reply this one answers. When it was deleted meanwhile, the new reply is
+	// refused with REJECT_REASON_NOT_FOUND.
+	ParentId          string   `protobuf:"bytes,4,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	MentionedUserIds  []string `protobuf:"bytes,5,rep,name=mentioned_user_ids,json=mentionedUserIds,proto3" json:"mentioned_user_ids,omitempty"`
+	MentionedQueryIds []string `protobuf:"bytes,6,rep,name=mentioned_query_ids,json=mentionedQueryIds,proto3" json:"mentioned_query_ids,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *AddQueryReply) Reset() {
+	*x = AddQueryReply{}
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddQueryReply) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddQueryReply) ProtoMessage() {}
+
+func (x *AddQueryReply) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddQueryReply.ProtoReflect.Descriptor instead.
+func (*AddQueryReply) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *AddQueryReply) GetReplyId() string {
+	if x != nil {
+		return x.ReplyId
+	}
+	return ""
+}
+
+func (x *AddQueryReply) GetQueryId() string {
+	if x != nil {
+		return x.QueryId
+	}
+	return ""
+}
+
+func (x *AddQueryReply) GetBody() string {
+	if x != nil {
+		return x.Body
+	}
+	return ""
+}
+
+func (x *AddQueryReply) GetParentId() string {
+	if x != nil {
+		return x.ParentId
+	}
+	return ""
+}
+
+func (x *AddQueryReply) GetMentionedUserIds() []string {
+	if x != nil {
+		return x.MentionedUserIds
+	}
+	return nil
+}
+
+func (x *AddQueryReply) GetMentionedQueryIds() []string {
+	if x != nil {
+		return x.MentionedQueryIds
+	}
+	return nil
+}
+
+// SetQueryStatus resolves or reopens a query, or moves it on.
+type SetQueryStatus struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	QueryId string                 `protobuf:"bytes,1,opt,name=query_id,json=queryId,proto3" json:"query_id,omitempty"`
+	// As the REST API names it: "open", "in_progress", "resolved" or "wont_fix".
+	Status        string `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetQueryStatus) Reset() {
+	*x = SetQueryStatus{}
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetQueryStatus) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetQueryStatus) ProtoMessage() {}
+
+func (x *SetQueryStatus) ProtoReflect() protoreflect.Message {
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetQueryStatus.ProtoReflect.Descriptor instead.
+func (*SetQueryStatus) Descriptor() ([]byte, []int) {
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *SetQueryStatus) GetQueryId() string {
+	if x != nil {
+		return x.QueryId
+	}
+	return ""
+}
+
+func (x *SetQueryStatus) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
 type PushResult struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// One result per mutation, in the order they were pushed.
@@ -919,7 +1280,7 @@ type PushResult struct {
 
 func (x *PushResult) Reset() {
 	*x = PushResult{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[11]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -931,7 +1292,7 @@ func (x *PushResult) String() string {
 func (*PushResult) ProtoMessage() {}
 
 func (x *PushResult) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[11]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -944,7 +1305,7 @@ func (x *PushResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PushResult.ProtoReflect.Descriptor instead.
 func (*PushResult) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{11}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PushResult) GetResults() []*MutationResult {
@@ -969,7 +1330,7 @@ type MutationResult struct {
 
 func (x *MutationResult) Reset() {
 	*x = MutationResult{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[12]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -981,7 +1342,7 @@ func (x *MutationResult) String() string {
 func (*MutationResult) ProtoMessage() {}
 
 func (x *MutationResult) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[12]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -994,7 +1355,7 @@ func (x *MutationResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MutationResult.ProtoReflect.Descriptor instead.
 func (*MutationResult) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{12}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *MutationResult) GetMutationId() string {
@@ -1063,7 +1424,7 @@ type Applied struct {
 
 func (x *Applied) Reset() {
 	*x = Applied{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[13]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1075,7 +1436,7 @@ func (x *Applied) String() string {
 func (*Applied) ProtoMessage() {}
 
 func (x *Applied) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[13]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1088,7 +1449,7 @@ func (x *Applied) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Applied.ProtoReflect.Descriptor instead.
 func (*Applied) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{13}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Applied) GetVersion() int64 {
@@ -1118,7 +1479,7 @@ type Rejected struct {
 
 func (x *Rejected) Reset() {
 	*x = Rejected{}
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[14]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1130,7 +1491,7 @@ func (x *Rejected) String() string {
 func (*Rejected) ProtoMessage() {}
 
 func (x *Rejected) ProtoReflect() protoreflect.Message {
-	mi := &file_harmonia_v1_mutation_proto_msgTypes[14]
+	mi := &file_harmonia_v1_mutation_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1143,7 +1504,7 @@ func (x *Rejected) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Rejected.ProtoReflect.Descriptor instead.
 func (*Rejected) Descriptor() ([]byte, []int) {
-	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{14}
+	return file_harmonia_v1_mutation_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Rejected) GetReason() RejectReason {
@@ -1180,7 +1541,7 @@ const file_harmonia_v1_mutation_proto_rawDesc = "" +
 	"\n" +
 	"\x1aharmonia/v1/mutation.proto\x12\vharmonia.v1\x1a\x1aharmonia/v1/entities.proto\";\n" +
 	"\x04Push\x123\n" +
-	"\tmutations\x18\x01 \x03(\v2\x15.harmonia.v1.MutationR\tmutations\"\xc9\x04\n" +
+	"\tmutations\x18\x01 \x03(\v2\x15.harmonia.v1.MutationR\tmutations\"\x97\x06\n" +
 	"\bMutation\x12\x1f\n" +
 	"\vmutation_id\x18\x01 \x01(\tR\n" +
 	"mutationId\x12\x18\n" +
@@ -1194,7 +1555,10 @@ const file_harmonia_v1_mutation_proto_rawDesc = "" +
 	"addComment\x12F\n" +
 	"\x0fresolve_comment\x18\r \x01(\v2\x1b.harmonia.v1.ResolveCommentH\x00R\x0eresolveComment\x12=\n" +
 	"\flock_segment\x18\x0e \x01(\v2\x18.harmonia.v1.LockSegmentH\x00R\vlockSegment\x12C\n" +
-	"\x0eunlock_segment\x18\x0f \x01(\v2\x1a.harmonia.v1.UnlockSegmentH\x00R\runlockSegmentB\b\n" +
+	"\x0eunlock_segment\x18\x0f \x01(\v2\x1a.harmonia.v1.UnlockSegmentH\x00R\runlockSegment\x12=\n" +
+	"\fcreate_query\x18\x10 \x01(\v2\x18.harmonia.v1.CreateQueryH\x00R\vcreateQuery\x12D\n" +
+	"\x0fadd_query_reply\x18\x11 \x01(\v2\x1a.harmonia.v1.AddQueryReplyH\x00R\raddQueryReply\x12G\n" +
+	"\x10set_query_status\x18\x12 \x01(\v2\x1b.harmonia.v1.SetQueryStatusH\x00R\x0esetQueryStatusB\b\n" +
 	"\x06intent\"\xc7\x01\n" +
 	"\x0fSaveTranslation\x12\x15\n" +
 	"\x06key_id\x18\x01 \x01(\tR\x05keyId\x12\x16\n" +
@@ -1242,7 +1606,43 @@ const file_harmonia_v1_mutation_proto_rawDesc = "" +
 	"\x06locale\x18\x02 \x01(\tR\x06locale\">\n" +
 	"\rUnlockSegment\x12\x15\n" +
 	"\x06key_id\x18\x01 \x01(\tR\x05keyId\x12\x16\n" +
-	"\x06locale\x18\x02 \x01(\tR\x06locale\"C\n" +
+	"\x06locale\x18\x02 \x01(\tR\x06locale\"\xe6\x04\n" +
+	"\vCreateQuery\x12\x19\n" +
+	"\bquery_id\x18\x01 \x01(\tR\aqueryId\x12\x1d\n" +
+	"\n" +
+	"project_id\x18\x02 \x01(\tR\tprojectId\x12\x14\n" +
+	"\x05title\x18\x03 \x01(\tR\x05title\x12 \n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x1d\n" +
+	"\n" +
+	"issue_type\x18\x05 \x01(\tR\tissueType\x12#\n" +
+	"\rtarget_locale\x18\x06 \x01(\tR\ftargetLocale\x12\x1f\n" +
+	"\vsource_path\x18\a \x01(\tR\n" +
+	"sourcePath\x12\x1d\n" +
+	"\n" +
+	"segment_id\x18\b \x01(\tR\tsegmentId\x12,\n" +
+	"\x12translation_key_id\x18\t \x01(\tR\x10translationKeyId\x12(\n" +
+	"\x10assignee_user_id\x18\n" +
+	" \x01(\tR\x0eassigneeUserId\x12\x1b\n" +
+	"\tlink_kind\x18\v \x01(\tR\blinkKind\x12\x1d\n" +
+	"\n" +
+	"link_label\x18\f \x01(\tR\tlinkLabel\x12\x19\n" +
+	"\blink_url\x18\r \x01(\tR\alinkUrl\x12!\n" +
+	"\ftemplate_key\x18\x0e \x01(\tR\vtemplateKey\x12<\n" +
+	"\x06values\x18\x0f \x03(\v2$.harmonia.v1.CreateQuery.ValuesEntryR\x06values\x12\x16\n" +
+	"\x06status\x18\x10 \x01(\tR\x06status\x1a9\n" +
+	"\vValuesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd4\x01\n" +
+	"\rAddQueryReply\x12\x19\n" +
+	"\breply_id\x18\x01 \x01(\tR\areplyId\x12\x19\n" +
+	"\bquery_id\x18\x02 \x01(\tR\aqueryId\x12\x12\n" +
+	"\x04body\x18\x03 \x01(\tR\x04body\x12\x1b\n" +
+	"\tparent_id\x18\x04 \x01(\tR\bparentId\x12,\n" +
+	"\x12mentioned_user_ids\x18\x05 \x03(\tR\x10mentionedUserIds\x12.\n" +
+	"\x13mentioned_query_ids\x18\x06 \x03(\tR\x11mentionedQueryIds\"C\n" +
+	"\x0eSetQueryStatus\x12\x19\n" +
+	"\bquery_id\x18\x01 \x01(\tR\aqueryId\x12\x16\n" +
+	"\x06status\x18\x02 \x01(\tR\x06status\"C\n" +
 	"\n" +
 	"PushResult\x125\n" +
 	"\aresults\x18\x01 \x03(\v2\x1b.harmonia.v1.MutationResultR\aresults\"\xbd\x01\n" +
@@ -1283,7 +1683,7 @@ func file_harmonia_v1_mutation_proto_rawDescGZIP() []byte {
 }
 
 var file_harmonia_v1_mutation_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_harmonia_v1_mutation_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_harmonia_v1_mutation_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_harmonia_v1_mutation_proto_goTypes = []any{
 	(RejectReason)(0),            // 0: harmonia.v1.RejectReason
 	(*Push)(nil),                 // 1: harmonia.v1.Push
@@ -1297,13 +1697,17 @@ var file_harmonia_v1_mutation_proto_goTypes = []any{
 	(*ResolveComment)(nil),       // 9: harmonia.v1.ResolveComment
 	(*LockSegment)(nil),          // 10: harmonia.v1.LockSegment
 	(*UnlockSegment)(nil),        // 11: harmonia.v1.UnlockSegment
-	(*PushResult)(nil),           // 12: harmonia.v1.PushResult
-	(*MutationResult)(nil),       // 13: harmonia.v1.MutationResult
-	(*Applied)(nil),              // 14: harmonia.v1.Applied
-	(*Rejected)(nil),             // 15: harmonia.v1.Rejected
-	(TranslationStatus)(0),       // 16: harmonia.v1.TranslationStatus
-	(CommentType)(0),             // 17: harmonia.v1.CommentType
-	(*Record)(nil),               // 18: harmonia.v1.Record
+	(*CreateQuery)(nil),          // 12: harmonia.v1.CreateQuery
+	(*AddQueryReply)(nil),        // 13: harmonia.v1.AddQueryReply
+	(*SetQueryStatus)(nil),       // 14: harmonia.v1.SetQueryStatus
+	(*PushResult)(nil),           // 15: harmonia.v1.PushResult
+	(*MutationResult)(nil),       // 16: harmonia.v1.MutationResult
+	(*Applied)(nil),              // 17: harmonia.v1.Applied
+	(*Rejected)(nil),             // 18: harmonia.v1.Rejected
+	nil,                          // 19: harmonia.v1.CreateQuery.ValuesEntry
+	(TranslationStatus)(0),       // 20: harmonia.v1.TranslationStatus
+	(CommentType)(0),             // 21: harmonia.v1.CommentType
+	(*Record)(nil),               // 22: harmonia.v1.Record
 }
 var file_harmonia_v1_mutation_proto_depIdxs = []int32{
 	2,  // 0: harmonia.v1.Push.mutations:type_name -> harmonia.v1.Mutation
@@ -1313,21 +1717,25 @@ var file_harmonia_v1_mutation_proto_depIdxs = []int32{
 	9,  // 4: harmonia.v1.Mutation.resolve_comment:type_name -> harmonia.v1.ResolveComment
 	10, // 5: harmonia.v1.Mutation.lock_segment:type_name -> harmonia.v1.LockSegment
 	11, // 6: harmonia.v1.Mutation.unlock_segment:type_name -> harmonia.v1.UnlockSegment
-	4,  // 7: harmonia.v1.SaveTranslation.group:type_name -> harmonia.v1.SaveGroup
-	5,  // 8: harmonia.v1.SaveTranslation.qa:type_name -> harmonia.v1.SaveQaReport
-	6,  // 9: harmonia.v1.SaveQaReport.failed:type_name -> harmonia.v1.SaveQaFailure
-	16, // 10: harmonia.v1.SetTranslationStatus.status:type_name -> harmonia.v1.TranslationStatus
-	17, // 11: harmonia.v1.AddComment.type:type_name -> harmonia.v1.CommentType
-	13, // 12: harmonia.v1.PushResult.results:type_name -> harmonia.v1.MutationResult
-	14, // 13: harmonia.v1.MutationResult.applied:type_name -> harmonia.v1.Applied
-	15, // 14: harmonia.v1.MutationResult.rejected:type_name -> harmonia.v1.Rejected
-	0,  // 15: harmonia.v1.Rejected.reason:type_name -> harmonia.v1.RejectReason
-	18, // 16: harmonia.v1.Rejected.current:type_name -> harmonia.v1.Record
-	17, // [17:17] is the sub-list for method output_type
-	17, // [17:17] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	12, // 7: harmonia.v1.Mutation.create_query:type_name -> harmonia.v1.CreateQuery
+	13, // 8: harmonia.v1.Mutation.add_query_reply:type_name -> harmonia.v1.AddQueryReply
+	14, // 9: harmonia.v1.Mutation.set_query_status:type_name -> harmonia.v1.SetQueryStatus
+	4,  // 10: harmonia.v1.SaveTranslation.group:type_name -> harmonia.v1.SaveGroup
+	5,  // 11: harmonia.v1.SaveTranslation.qa:type_name -> harmonia.v1.SaveQaReport
+	6,  // 12: harmonia.v1.SaveQaReport.failed:type_name -> harmonia.v1.SaveQaFailure
+	20, // 13: harmonia.v1.SetTranslationStatus.status:type_name -> harmonia.v1.TranslationStatus
+	21, // 14: harmonia.v1.AddComment.type:type_name -> harmonia.v1.CommentType
+	19, // 15: harmonia.v1.CreateQuery.values:type_name -> harmonia.v1.CreateQuery.ValuesEntry
+	16, // 16: harmonia.v1.PushResult.results:type_name -> harmonia.v1.MutationResult
+	17, // 17: harmonia.v1.MutationResult.applied:type_name -> harmonia.v1.Applied
+	18, // 18: harmonia.v1.MutationResult.rejected:type_name -> harmonia.v1.Rejected
+	0,  // 19: harmonia.v1.Rejected.reason:type_name -> harmonia.v1.RejectReason
+	22, // 20: harmonia.v1.Rejected.current:type_name -> harmonia.v1.Record
+	21, // [21:21] is the sub-list for method output_type
+	21, // [21:21] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_harmonia_v1_mutation_proto_init() }
@@ -1343,8 +1751,11 @@ func file_harmonia_v1_mutation_proto_init() {
 		(*Mutation_ResolveComment)(nil),
 		(*Mutation_LockSegment)(nil),
 		(*Mutation_UnlockSegment)(nil),
+		(*Mutation_CreateQuery)(nil),
+		(*Mutation_AddQueryReply)(nil),
+		(*Mutation_SetQueryStatus)(nil),
 	}
-	file_harmonia_v1_mutation_proto_msgTypes[12].OneofWrappers = []any{
+	file_harmonia_v1_mutation_proto_msgTypes[15].OneofWrappers = []any{
 		(*MutationResult_Applied)(nil),
 		(*MutationResult_Rejected)(nil),
 	}
@@ -1354,7 +1765,7 @@ func file_harmonia_v1_mutation_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_harmonia_v1_mutation_proto_rawDesc), len(file_harmonia_v1_mutation_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   15,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

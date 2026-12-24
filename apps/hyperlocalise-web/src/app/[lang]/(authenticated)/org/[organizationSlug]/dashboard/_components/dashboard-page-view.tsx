@@ -222,7 +222,7 @@ function StatusPill({ status }: { status: string }) {
 
 function OverviewSectionLabel({ children }: { children: string }) {
   return (
-    <TypographyP size="small" weight="bold" tone="subtle" capitalization="uppercase">
+    <TypographyP size="small" weight="medium" tone="subtle" capitalization="uppercase">
       {children}
     </TypographyP>
   );
@@ -284,7 +284,7 @@ function OverviewFeed({
 
   if (isError || isEmpty) {
     return (
-      <Box entrance={entrance} border="standard" borderRadius="panel" paddingX="2u" paddingY="2.5u">
+      <Box entrance={entrance} border="standard" borderRadius="panel" paddingX="2u" paddingY="2u">
         <TypographyP size="small" tone="subtle">
           {isError ? errorMessage : emptyMessage}
         </TypographyP>

@@ -13,7 +13,6 @@
 import type { IntlShape } from "react-intl";
 
 import { isMarkableTask } from "@/lib/projects/jobs/person-task";
-import type { JobProviderActionId } from "@/lib/providers/jobs/job-provider-actions";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 
 export type JobDetailRecord = {
@@ -83,6 +82,10 @@ export type JobDetailRecord = {
   }> | null;
   /** On a task's own page: whether the reader may claim it now. */
   claimableByMe?: boolean;
+  /** When the owner accepted the task; null while they have not answered. */
+  ownerAcceptedAt?: string | null;
+  /** On a task's own page, for people on its project: who declined it, latest first. */
+  declinedBy?: Array<{ userId: string; name: string; reason: string | null; declinedAt: string }>;
   /** On a job's own page: the file the job is on, as the editor names it, on its branch. */
   taskFile?: { sourcePath: string; branch: string } | null;
   providerSourceFiles?: Array<{
@@ -91,14 +94,6 @@ export type JobDetailRecord = {
     sourcePath: string | null;
     resourceType: string | null;
     externalUrl: string | null;
-  }>;
-  providerActions?: Array<{
-    id: JobProviderActionId;
-    label: string;
-    agentRunKind: string;
-    visible: boolean;
-    enabled: boolean;
-    disabledReason?: string;
   }>;
   createdAt: string;
   updatedAt: string;
@@ -113,15 +108,6 @@ export type ProviderSourceFile = {
   sourcePath: string | null;
   resourceType: string | null;
   externalUrl: string | null;
-};
-
-export type ProviderActionAvailability = {
-  id: JobProviderActionId;
-  label: string;
-  agentRunKind: string;
-  visible: boolean;
-  enabled: boolean;
-  disabledReason?: string;
 };
 
 export type ProviderBackedJobFields = {
@@ -139,19 +125,6 @@ export type ProviderBackedJobFields = {
   lastError: string | null;
   updatedAt: string;
   providerSourceFiles?: ProviderSourceFile[];
-  providerActions?: ProviderActionAvailability[];
-};
-
-export type AgentRunRecord = {
-  id: string;
-  kind: string;
-  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
-  inputSnapshot: Record<string, unknown>;
-  outputSummary: Record<string, unknown>;
-  changedItems: Record<string, unknown>[];
-  warnings: string[];
-  createdAt: string;
-  completedAt: string | null;
 };
 
 export function isProviderBackedJob(

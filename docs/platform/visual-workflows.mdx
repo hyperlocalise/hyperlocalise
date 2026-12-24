@@ -19,13 +19,16 @@ On **Automations → New automation**, **Start a localisation workflow** offers 
 | **AI translation with a QA gate** | **Source upload** → **AI translate** → **Check progress** and **Wait** → **Run QA** on that job's file and languages → **If** `needsHumanReview`. Work that needs no review is announced in Slack as ready to ship. Otherwise, **For each** language: **Pick assignee** → **Assign task** (post-edit review, due in 48 hours), then Slack says how many segments were flagged. |
 | **Route files by content type** | **Source upload** → **File read** → [**Decide**](/platform/automation/decide) whether the file is UI, marketing or legal copy. UI copy goes to **AI translate**; marketing, legal and uncertain files each post to Slack. |
 | **Approve images before publish** | **Source upload** → [**Decide**](/platform/automation/decide) whether the image is ready to publish. **yes**, **no** and **uncertain** each post to Slack. Needs image inputs turned on for the workspace. |
+| **Translate in your TMS** | **Source upload** → **TMS job** in Smartling, Phrase or Lokalise, due in five days → **TMS progress** and **Wait**, which looks twice an hour for up to 30 days → **If** the job is done → **Get translations from TMS** → **Run QA** → **Notify Slack**. The translations wait for review here. A cancelled job, or one that is still open after 30 days, posts to Slack instead. |
+| **Remind about late TMS jobs** | **Schedule**, every morning at 9:00 UTC → **TMS progress** over every open job of a TMS project → **If** any is late → **Notify Slack** with a list of the late ones. Nothing is posted when no job is late. |
 
 Before you publish, the issue list names what is left for you:
 
 1. On the trigger, choose the project, or leave **Any project**. On **Source upload**, narrow it to some files with [path patterns](#choose-which-uploads-start-a-workflow).
 2. On each **Pick assignee**, add the people who do that kind of work.
 3. On each **Assign task** that goes to a team, choose the team. For a two-step review you can choose a different team for each review, such as linguists and then clinical reviewers. If both go to the same team, it needs at least two people who can do the work.
-4. On each **Notify Slack**, pick the channel.
+4. On each TMS step, pick the TMS and enter the ID of the project there. See [Work with Smartling, Phrase and Lokalise](#work-with-smartling-phrase-and-lokalise).
+5. On each **Notify Slack**, pick the channel.
 
 If people translate instead of AI, use **TEP**: its edit and proofread steps are two reviews by two different people.
 
@@ -181,7 +184,7 @@ Promoting again writes the same entries and adds no duplicates, so the step can 
 
 **Run QA** runs the project's QA checks and outputs `passed`, `errorCount`, `warningCount` and `findingCount`. When the project has a [quality score](/platform/help/quality#quality-score), `passed` follows the score, and `qualityScore`, `qualityThreshold` and `qualityByLocale` hold it. When the [quality estimate](/platform/help/quality#quality-estimate) check is on, `estimatedQualityScore` is the average estimate and `reviewSegmentCount` the number of segments below the estimate threshold.
 
-`needsHumanReview` is `true` when QA did not pass, when the estimate flagged any segment, or when the project's [content domain](/platform/help/quality#content-domain) is medical, legal or financial. `reviewReasons` lists why: `qa_failed`, `low_estimated_quality` or `domain_requires_review`. Branch an **If** on `{{ nodes.run_qa.needsHumanReview }}` to send only that work to people. Leave **Source file ID**, **Target locales** and **Job** empty to check the whole project. To check only what a run produced, set **Job** to the job that made or reviewed it, such as `{{ nodes.machine_translate.jobId }}` or a **Job changed** trigger's `{{ trigger.jobId }}`: QA then checks that job's file and languages, or, for a task that covers several files, the strings of that task. A **Source file ID** or **Target locales** you set take precedence over the job's.
+`needsHumanReview` is `true` when QA did not pass, when part of the check did not finish, when the estimate flagged any segment, or when the project's [content domain](/platform/help/quality#content-domain) is medical, legal or financial. `reviewReasons` lists why: `qa_failed`, `checks_incomplete`, `low_estimated_quality` or `domain_requires_review`. With `checks_incomplete`, `incompleteChecks` lists the parts that did not finish: `segments`, `guidelines`, `quality_estimate`, `quality_score` or `review_decisions`. Branch an **If** on `{{ nodes.run_qa.needsHumanReview }}` to send only that work to people. Leave **Source file ID**, **Target locales** and **Job** empty to check the whole project. To check only what a run produced, set **Job** to the job that made or reviewed it, such as `{{ nodes.machine_translate.jobId }}` or a **Job changed** trigger's `{{ trigger.jobId }}`: QA then checks that job's file and languages, or, for a task that covers several files, the strings of that task. A **Source file ID** or **Target locales** you set take precedence over the job's.
 
 A narrowed check resolves earlier findings only for the file and languages it checked; findings elsewhere in the project stay as they were. One QA check runs per project at a time, so when another is running, the step waits up to three minutes for it to finish before failing with `scan_in_progress`.
 
@@ -205,6 +208,35 @@ On **Assign task** and **Update job**, **Due in (hours)** sets the due date that
 On **Pick assignee**, rules are checked from top to bottom; the first rule whose conditions all match wins. An empty condition matches anything. A rule that sets **Due within (hours)** only matches work that already has a due date within that window (or overdue). Multi-locale work must match every locale on the rule. **People from** can be workspace members or Crowdin project members (by Crowdin user id). If no rule matches and fallback people are empty, the step fails so an error branch can handle it.
 
 Job types accept common aliases such as `post-edit`, `MTPE`, and `review` for translate, edit, and proofread steps.
+
+## Work with Smartling, Phrase and Lokalise
+
+Three steps hand work to a connected TMS and bring it back. Pick the **TMS** on each step and enter the **TMS project ID**, which is in the project's address or settings there. The TMS must be connected in **Integrations**. The steps act as the person who last saved the workflow, so for Phrase and Lokalise that person must have linked their own account.
+
+| Step | Use it to |
+| --- | --- |
+| **TMS job** | Send a source file and open a job for it. **Languages** takes codes separated by commas; leave it empty for every target language of the TMS project. The due date is a date, or a period such as `+5d`. Outputs `jobIds`, `languageIds`, `dueAt` and `projectUrl`. |
+| **TMS progress** | Follow the jobs in **Job IDs**, or leave it empty to look over every open job of the project. Always outputs `openCount`, `lateCount`, `lateJobs` and `projectUrl`. With job IDs it also outputs `jobsDone`, `jobsEnded` (done or cancelled), `jobStatuses`, `translatedPercent`, `approvedPercent` and `languages`. |
+| **Get translations from TMS** | Import the translated files of the jobs into the source file's project. **Imported translations** sends them to review or approves them. Translations that are already approved are never replaced, and texts that equal the source are skipped. Outputs `targetLocales`, `importedCount`, `unmatchedStringCount`, `unmatchedLanguages` and `notReadyLanguages`. |
+
+To wait for a job, set a **Wait** step's condition to `{{ nodes.tms_check_progress.jobsEnded }}`, then branch an **If** on `{{ nodes.tms_check_progress.jobsDone }}`: a cancelled job has ended, but is not done.
+
+Language codes do not have to be the same on both sides: `fr_fr` in Phrase and `fr-FR` in Smartling both match `fr` here. A language that fits more than one, such as `es` with `es-ES` and `es-MX`, is reported in `unmatchedLanguages` and not imported.
+
+| | What a job is | When it is done |
+| --- | --- | --- |
+| Smartling | One job for the file and all languages, authorized at once in each language's default workflow. Job names are unique in a project, so the time is added to a name that is taken. | **Completed** or **Closed** |
+| Phrase | One job for each language, named after the file. Phrase shows no title or description. | **Completed**. A job that is **Delivered** still waits for the project manager. |
+| Lokalise | One task for the strings of the uploaded file. **Lokalise user IDs** says who gets it. | **Completed** or **Closed** |
+
+**TMS job** is tried once, because a second try could open the same job twice. When a step fails, its message holds the TMS's own reason.
+
+<Note>
+  Lokalise accounts linked before these steps existed did not give access to files and tasks. If a step
+  fails with `lokalise_forbidden`, disconnect Lokalise in **Integrations** and connect it again.
+</Note>
+
+For Crowdin, use **Crowdin pre-translate**, **Crowdin task** and **Crowdin progress**.
 
 ## Find context for new strings
 

@@ -81,7 +81,7 @@ export function FigmaOauthCallbackContent({ state }: { state: FigmaOauthCallback
         </p>
       ) : null}
       {state.kind !== "pending" ? (
-        <Box display="flex" alignX="center" paddingTop="2.5u">
+        <Box display="flex" alignX="center" paddingTop="2u">
           <Button
             variant={state.kind === "connected" ? "default" : "outline"}
             onClick={() => window.close()}

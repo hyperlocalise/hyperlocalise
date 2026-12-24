@@ -36,7 +36,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIcon, type StatusPanelStatus } from "@/components/ui/status-panel";
-import { Text, TypographyH4 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { unicornDoneWord } from "@/lib/i18n/unicorn-words";
 import { cn } from "@/lib/primitives/cn";
@@ -589,9 +589,9 @@ export function JobActivityView({
 
   return (
     <Rows tagName="section" spacing="2u">
-      <TypographyH4 tagName="h2">
+      <Title tagName="h2" typographyRole="card-title">
         <FormattedMessage {...messages.heading} />
-      </TypographyH4>
+      </Title>
 
       <ol className="relative space-y-4 before:absolute before:inset-y-2 before:start-2.5 before:w-px before:bg-border">
         <TimelineRow icon={<UserCircleIcon className="size-4" />} date={createdAt} now={now}>

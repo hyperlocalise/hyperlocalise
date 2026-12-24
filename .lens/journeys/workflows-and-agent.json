@@ -78,13 +78,7 @@
         {
           "id": "flow.qa",
           "title": "Check the quality, and take the right path",
-          "who": "System",
-          "bugs": [
-            {
-              "ticket": "HL-1237",
-              "title": "A workflow's QA step lets a release through when some checks did not finish"
-            }
-          ]
+          "who": "System"
         },
         { "id": "flow.master", "title": "Promote to a master memory", "who": "System" },
         { "id": "flow.deliver", "title": "Open a pull or merge request", "who": "System" },
@@ -97,52 +91,63 @@
         {
           "id": "flow.crowdin.pretranslate",
           "title": "Pre-translate files in Crowdin",
-          "who": "System",
-          "missing": "No test.",
-          "ticket": "HL-2108"
+          "who": "System"
         },
         {
           "id": "flow.crowdin.tasks",
           "title": "Create tasks in Crowdin and pick who does them",
-          "who": "System",
-          "missing": "No test.",
-          "ticket": "HL-2108"
+          "who": "System"
         },
         {
           "id": "flow.crowdin.progress",
           "title": "Go on when Crowdin says the work is done",
-          "who": "System",
-          "missing": "No test.",
-          "ticket": "HL-2108"
+          "who": "System"
+        },
+        {
+          "id": "flow.tms.job",
+          "title": "Send a file to Smartling, Phrase or Lokalise as a job",
+          "who": "System"
+        },
+        {
+          "id": "flow.tms.progress",
+          "title": "Wait until the TMS job is done or cancelled",
+          "who": "System"
+        },
+        {
+          "id": "flow.tms.translations",
+          "title": "Bring the TMS's translations back for review",
+          "who": "System"
+        },
+        {
+          "id": "flow.tms.late",
+          "title": "Report late TMS jobs in Slack",
+          "who": "System"
         },
         { "id": "flow.http", "title": "Call another service", "who": "System" },
         {
+          "id": "flow.linear",
+          "title": "File a Linear issue when a quality check fails",
+          "who": "System"
+        },
+        {
           "id": "flow.decide",
           "title": "Let AI decide which path to take",
-          "who": "System",
-          "missing": "No test runs a Decide step.",
-          "ticket": "HL-2019"
+          "who": "System"
         },
         {
           "id": "flow.agent",
           "title": "Let an AI agent do a task",
-          "who": "System",
-          "missing": "No test runs an AI Agent step.",
-          "ticket": "HL-2019"
+          "who": "System"
         },
         {
           "id": "flow.notify.slack",
           "title": "Send a message to Slack",
-          "who": "System",
-          "missing": "No test.",
-          "ticket": "HL-2019"
+          "who": "System"
         },
         {
           "id": "flow.notify.email",
           "title": "Send an email",
-          "who": "System",
-          "missing": "No test.",
-          "ticket": "HL-2019"
+          "who": "System"
         }
       ]
     },
@@ -182,37 +187,32 @@
             {
               "id": "flow.automation.schedule",
               "title": "It runs on a schedule",
-              "who": "Manager",
-              "missing": "No test.",
-              "ticket": "HL-2035"
+              "who": "Manager"
             },
             {
               "id": "flow.automation.template",
               "title": "Start from a ready-made one",
-              "who": "Manager",
-              "missing": "No test.",
-              "ticket": "HL-2035"
+              "who": "Manager"
             },
             {
               "id": "flow.automation.assistant",
               "title": "Describe it, and the assistant writes it",
-              "who": "Manager",
-              "missing": "No test.",
-              "ticket": "HL-2035"
+              "who": "Manager"
             },
             {
               "id": "flow.automation.skill",
               "title": "It follows a skill",
-              "who": "Admin",
-              "missing": "No test.",
-              "ticket": "HL-2035"
+              "who": "Admin"
             },
             {
               "id": "flow.automation.mcp",
-              "title": "It uses the tools of a connected MCP server",
-              "who": "Admin",
-              "missing": "No test.",
-              "ticket": "HL-2035"
+              "title": "It uses the tools of a connected MCP server that an admin allowed",
+              "who": "Admin"
+            },
+            {
+              "id": "flow.automation.linear",
+              "title": "It files a Linear issue through Linear's MCP server",
+              "who": "Admin"
             }
           ]
         },
@@ -224,16 +224,12 @@
             {
               "id": "flow.chat.work",
               "title": "Attach a file, and ask for a translation",
-              "who": "Anyone",
-              "missing": "Only a greeting is tested.",
-              "ticket": "HL-1670"
+              "who": "Anyone"
             },
             {
               "id": "flow.chat.stop",
               "title": "Stop a reply, or reload during one",
-              "who": "Anyone",
-              "missing": "No test.",
-              "ticket": "HL-1670"
+              "who": "Anyone"
             },
             {
               "id": "flow.chat.private",
@@ -243,9 +239,7 @@
             {
               "id": "flow.chat.public",
               "title": "A visitor asks on the public chat page",
-              "who": "Anyone",
-              "missing": "No test opens the public chat page.",
-              "ticket": "HL-1279"
+              "who": "Anyone"
             }
           ]
         }

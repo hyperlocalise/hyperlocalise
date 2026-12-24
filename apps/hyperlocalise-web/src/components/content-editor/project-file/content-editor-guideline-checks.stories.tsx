@@ -23,6 +23,7 @@ import type {
   ContentEditorFormatCheck,
   ContentEditorSegment,
 } from "@/components/content-editor/shared/types";
+import { writeContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 import type { GuidelineCheckFinding } from "@/lib/go-svc/go-svc-guidelines-api";
 
 import {
@@ -48,7 +49,12 @@ const meta = {
   title: "CAT/Guideline check",
   component: ContentEditorWorkspaceContainer,
   // The first-run card is a modal; these stories are about the editor behind it.
-  beforeEach: () => markContentEditorFirstRunSeen(),
+  // Comfortable rows, because Compact ones leave out the QA box these stories check.
+  beforeEach: () => {
+    markContentEditorFirstRunSeen();
+    writeContentEditorDensity("comfortable");
+    return () => writeContentEditorDensity("compact");
+  },
   parameters: {
     layout: "fullscreen",
     docs: {

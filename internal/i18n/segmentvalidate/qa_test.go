@@ -27,33 +27,53 @@ func TestQAModesSameAsSource(t *testing.T) {
 	}
 }
 
-func TestQAModesWhitespaceOnly(t *testing.T) {
-	checks := ValidateSegment(Request{
-		SourceText: "Hello",
-		TargetText: "   \t\n",
-		SourcePath: "/pkg/en.json",
-		Modes:      []string{QAModeWhitespaceOnly},
-	})
-	if len(checks) != 2 {
-		t.Fatalf("expected format pass + whitespace-only, got %+v", checks)
+func TestQAModesReportABlankTargetOnce(t *testing.T) {
+	blankModes := []string{QAModeNotLocalized, QAModeWhitespaceOnly}
+	tests := []struct {
+		name       string
+		source     string
+		target     string
+		modes      []string
+		maxLength  int
+		patterns   []string
+		wantID     string
+		wantStatus string
+	}{
+		{name: "empty", source: "Hello", modes: KnownQAModes(), wantID: "qa-not-localized", wantStatus: StatusFail},
+		{name: "only spaces", source: "Hello", target: "   ", modes: KnownQAModes(), wantID: "qa-whitespace-only", wantStatus: StatusWarn},
+		{name: "a tab and a line break", source: "Hello", target: " \t\n", modes: KnownQAModes(), wantID: "qa-whitespace-only", wantStatus: StatusWarn},
+		{name: "only spaces, longer than the limit", source: "Hello", target: "   ", modes: KnownQAModes(), maxLength: 2, wantID: "qa-whitespace-only", wantStatus: StatusWarn},
+		{name: "empty, with a placeholder in the source", source: "Hello {name}", modes: blankModes, wantID: "qa-not-localized", wantStatus: StatusFail},
+		{name: "empty, with a custom placeholder in the source", source: "Hello [[name]]", modes: blankModes, patterns: []string{`\[\[\w+\]\]`}, wantID: "qa-not-localized", wantStatus: StatusFail},
+		{name: "only spaces, with the check for only spaces off", source: "Hello", target: "   ", modes: []string{QAModeNotLocalized}, wantID: "qa-not-localized", wantStatus: StatusFail},
+		{name: "only spaces, with the check for missing translations off", source: "Hello", target: "   ", modes: []string{QAModeWhitespaceOnly}, wantID: "qa-whitespace-only", wantStatus: StatusWarn},
 	}
-	if checks[1].ID != "qa-whitespace-only" || checks[1].Status != StatusWarn {
-		t.Fatalf("unexpected whitespace-only check: %+v", checks[1])
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			checks := ValidateSegment(Request{
+				SourceText:          tt.source,
+				TargetText:          tt.target,
+				SourcePath:          "/pkg/en.json",
+				TargetLocale:        "fr-FR",
+				MaxLength:           tt.maxLength,
+				PlaceholderPatterns: tt.patterns,
+				Modes:               tt.modes,
+			})
+			if len(checks) != 1 || checks[0].ID != tt.wantID || checks[0].Status != tt.wantStatus {
+				t.Fatalf("expected only %s (%s), got %+v", tt.wantID, tt.wantStatus, checks)
+			}
+		})
 	}
 }
 
-func TestQAModesNotLocalized(t *testing.T) {
+func TestABlankTargetKeepsTheOtherChecksWhenNoModeCoversIt(t *testing.T) {
 	checks := ValidateSegment(Request{
-		SourceText: "Hello",
-		TargetText: "   ",
+		SourceText: "Hello {name}",
 		SourcePath: "/pkg/en.json",
-		Modes:      []string{QAModeNotLocalized, QAModeWhitespaceOnly},
+		Modes:      []string{QAModeWhitespaceOnly, QAModeSameAsSource},
 	})
-	if len(checks) != 3 {
-		t.Fatalf("expected format pass + not localized + whitespace-only, got %+v", checks)
-	}
-	if checks[1].ID != "qa-not-localized" || checks[1].Status != StatusFail {
-		t.Fatalf("unexpected not-localized check: %+v", checks[1])
+	if len(checks) != 1 || checks[0].Status != StatusFail || checks[0].Category != "placeholder" {
+		t.Fatalf("expected the missing placeholder, got %+v", checks)
 	}
 }
 

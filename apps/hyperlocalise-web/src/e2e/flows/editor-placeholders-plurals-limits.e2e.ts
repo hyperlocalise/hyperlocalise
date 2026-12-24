@@ -45,6 +45,7 @@ import {
   editorRow,
   openContentEditor,
   openRow,
+  pluralField,
   provisionEditorFixture,
   readTranslations,
   rowText,
@@ -192,14 +193,6 @@ async function showIcu(row: Locator) {
   await row
     .getByRole("radio", { name: uiText(contentEditorPluralFormsMessages.rawView), exact: true })
     .click({ timeout: EDITOR_TIMEOUT_MS });
-}
-
-/** The field of one plural form in an open row: a CLDR category such as `few`, or `=0`. */
-function pluralField(row: Locator, form: string) {
-  return row.getByRole("textbox", {
-    name: uiText(contentEditorPluralFormsMessages.fieldLabel, { form }),
-    exact: true,
-  });
 }
 
 /** Opens a plural row and types each form into its own field, leaving the others as they are. */

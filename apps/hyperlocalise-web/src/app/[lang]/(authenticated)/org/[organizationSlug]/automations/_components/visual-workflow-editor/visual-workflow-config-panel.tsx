@@ -18,6 +18,7 @@ import {
   type DifferentReviewer,
 } from "@/lib/projects/jobs/different-reviewer";
 import { useQuery } from "@tanstack/react-query";
+import { isComposing } from "@ui-sdk/core";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
 
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -132,7 +133,7 @@ import type {
   VisualWorkflowValidationIssue,
   WorkflowValueType,
 } from "@/lib/visual-workflows/schema/types";
-import { JOB_CHANGED_JOB_KINDS } from "@/lib/visual-workflows/schema/types";
+import { JOB_CHANGED_JOB_KINDS, VISUAL_TMS_PROVIDERS } from "@/lib/visual-workflows/schema/types";
 import type { VisualWorkflowV3ValidationIssue } from "@/lib/visual-workflows/validation/validate-workflow-v3";
 
 import {
@@ -540,11 +541,11 @@ export function VisualWorkflowConfigPanel({
             "aria-hidden": true,
           })}
         </IconTile>
-        <Rows spacing="0" minWidth="0">
-          <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
+        <Rows spacing="0.25u" minWidth="0">
+          <Title tagName="h2" lineClamp={1} typographyRole="group-title" tone="content">
             <FormattedMessage {...visualWorkflowNodeTitleMessage(node.data.catalogType)} />
           </Title>
-          <Text size="xsmall" wrapStyle="pretty" tone="subtle">
+          <Text size="small" wrapStyle="pretty" tone="subtle">
             <FormattedMessage {...visualWorkflowNodeHintMessage(node.data.catalogType)} />
           </Text>
         </Rows>
@@ -580,7 +581,7 @@ export function VisualWorkflowConfigPanel({
       <TabsContent value="configuration" spacing="2u" padding="2u" overflow="auto">
         {/* Without the tabs nothing else names this part. */}
         {onChangeContract ? null : (
-          <Title tagName="h2" size="xxsmall" weight="medium">
+          <Title tagName="h2" typographyRole="group-title">
             <FormattedMessage {...messages.configTitle} />
           </Title>
         )}
@@ -1171,7 +1172,7 @@ export function VisualWorkflowConfigPanel({
                 });
               }}
             />
-            <Box display="grid" spacing="0.75u">
+            <Box display="grid" spacing="1u">
               <Label htmlFor="vw-call-version">
                 {intl.formatMessage({
                   defaultMessage: "Immutable version",
@@ -1718,7 +1719,7 @@ export function VisualWorkflowConfigPanel({
               }}
             />
             {config.missingBehavior === "default" ? (
-              <Box display="grid" spacing="0.75u">
+              <Box display="grid" spacing="1u">
                 <Label htmlFor="vw-select-path-default">
                   <FormattedMessage {...messages.selectPathDefaultValue} />
                 </Label>
@@ -2742,7 +2743,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.notify_email" ? (
           <>
-            <Box display="grid" spacing="0.75u">
+            <Box display="grid" spacing="1u">
               <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.emailProvider} />
               </Label>
@@ -3336,7 +3337,7 @@ export function VisualWorkflowConfigPanel({
                 />
                 <Box display="grid" spacing="1u">
                   <Label>{intl.formatMessage(messages.runQaSelectedChecks)}</Label>
-                  <TypographyP size="xsmall" tone="subtle">
+                  <TypographyP size="small" tone="subtle">
                     <FormattedMessage {...messages.runQaSelectedChecksHint} />
                   </TypographyP>
                   <Grid columns={2} spacing="1u">
@@ -3411,7 +3412,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.translation_as_source" ? (
           <>
-            <TypographyP size="xsmall" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.translationAsSourceHint} />
             </TypographyP>
             <TextField
@@ -3463,7 +3464,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.find_string_context" ? (
           <>
-            <TypographyP size="xsmall" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.findStringContextHint} />
             </TypographyP>
             <TextField
@@ -3577,7 +3578,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.update_job" ? (
           <>
-            <TypographyP size="xsmall" tone="subtle">
+            <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.updateJobHint} />
             </TypographyP>
             <TextField
@@ -3646,7 +3647,7 @@ export function VisualWorkflowConfigPanel({
         !config.scope ? (
           <>
             {config.kind === "action.run_qa" ? (
-              <TypographyP size="xsmall" tone="subtle">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.runQaScopeHint} />
               </TypographyP>
             ) : null}
@@ -3937,6 +3938,138 @@ export function VisualWorkflowConfigPanel({
             placeholder="{{ nodes.machine_translate.jobId }}"
           />
         ) : null}
+        {config.kind === "action.tms_create_job" ||
+        config.kind === "action.tms_check_progress" ||
+        config.kind === "action.tms_get_translations" ? (
+          <>
+            <SelectField
+              id="vw-tms-provider"
+              label={intl.formatMessage(messages.tmsProvider)}
+              description={intl.formatMessage(messages.tmsProviderHint)}
+              placeholder={intl.formatMessage(messages.tmsProviderPlaceholder)}
+              value={config.provider}
+              invalid={invalidFields.has("provider")}
+              items={[
+                {
+                  value: "smartling",
+                  label: intl.formatMessage(messages.tmsProviderSmartling),
+                },
+                { value: "phrase", label: intl.formatMessage(messages.tmsProviderPhrase) },
+                { value: "lokalise", label: intl.formatMessage(messages.tmsProviderLokalise) },
+              ]}
+              onValueChange={(value) => {
+                const provider = VISUAL_TMS_PROVIDERS.find((entry) => entry === value);
+                if (provider) onChangeConfig({ ...config, provider });
+              }}
+            />
+            <TextField
+              id="vw-tms-project"
+              label={intl.formatMessage(messages.tmsProjectId)}
+              description={intl.formatMessage(messages.tmsProjectIdHint)}
+              value={config.tmsProjectId}
+              {...connectedInputProps("tmsProjectId")}
+              onChange={(value) => onChangeConfig({ ...config, tmsProjectId: value })}
+            />
+          </>
+        ) : null}
+        {config.kind === "action.tms_check_progress" ||
+        config.kind === "action.tms_get_translations" ? (
+          <TextField
+            id="vw-tms-jobs"
+            label={intl.formatMessage(
+              config.kind === "action.tms_check_progress"
+                ? messages.tmsJobIdsOptional
+                : messages.tmsJobIds,
+            )}
+            description={
+              config.kind === "action.tms_check_progress"
+                ? intl.formatMessage(messages.tmsProgressHint)
+                : undefined
+            }
+            value={config.jobIds}
+            {...connectedInputProps("jobIds")}
+            onChange={(value) => onChangeConfig({ ...config, jobIds: value })}
+            placeholder="{{ nodes.tms_create_job.jobIds }}"
+          />
+        ) : null}
+        {config.kind === "action.tms_create_job" ||
+        config.kind === "action.tms_get_translations" ? (
+          <>
+            <TextField
+              id="vw-tms-source-file"
+              label={intl.formatMessage(messages.localizationSourceFileId)}
+              value={config.sourceFileId}
+              {...connectedInputProps("sourceFileId")}
+              onChange={(value) => onChangeConfig({ ...config, sourceFileId: value })}
+              placeholder="{{ trigger.sourceFileId }}"
+            />
+            <TextField
+              id="vw-tms-languages"
+              label={intl.formatMessage(messages.tmsLanguageIds)}
+              description={intl.formatMessage(
+                config.kind === "action.tms_create_job"
+                  ? messages.tmsLanguageIdsHint
+                  : messages.tmsJobLanguageIdsHint,
+              )}
+              value={config.languageIds}
+              {...connectedInputProps("languageIds")}
+              onChange={(value) => onChangeConfig({ ...config, languageIds: value })}
+              placeholder="fr, de"
+            />
+          </>
+        ) : null}
+        {config.kind === "action.tms_create_job" ? (
+          <>
+            <TextField
+              id="vw-tms-job-title"
+              label={intl.formatMessage(messages.tmsJobTitle)}
+              description={
+                config.provider === "phrase"
+                  ? intl.formatMessage(messages.tmsJobTitlePhraseHint)
+                  : undefined
+              }
+              value={config.title}
+              {...connectedInputProps("title")}
+              onChange={(value) => onChangeConfig({ ...config, title: value })}
+            />
+            <TextAreaField
+              id="vw-tms-job-description"
+              label={intl.formatMessage(messages.tmsJobDescription)}
+              value={config.description}
+              {...connectedInputProps("description")}
+              onChange={(value) => onChangeConfig({ ...config, description: value })}
+            />
+            {config.provider === "lokalise" ? (
+              <TextField
+                id="vw-tms-assignees"
+                label={intl.formatMessage(messages.tmsAssigneeIds)}
+                value={config.assigneeIds}
+                {...connectedInputProps("assigneeIds")}
+                onChange={(value) => onChangeConfig({ ...config, assigneeIds: value })}
+              />
+            ) : null}
+          </>
+        ) : null}
+        {config.kind === "action.tms_get_translations" ? (
+          <SelectField
+            id="vw-tms-import-mode"
+            label={intl.formatMessage(messages.tmsImportMode)}
+            description={intl.formatMessage(messages.tmsImportModeHint)}
+            value={config.importMode}
+            items={[
+              { value: "needs_review", label: intl.formatMessage(messages.tmsImportModeReview) },
+              {
+                value: "approve_changed",
+                label: intl.formatMessage(messages.tmsImportModeApprove),
+              },
+            ]}
+            onValueChange={(value) => {
+              if (value === "needs_review" || value === "approve_changed") {
+                onChangeConfig({ ...config, importMode: value });
+              }
+            }}
+          />
+        ) : null}
         {config.kind === "action.crowdin_pre_translate" ||
         config.kind === "action.crowdin_create_task" ||
         config.kind === "action.crowdin_check_progress" ? (
@@ -4051,7 +4184,8 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.create_task" ||
         config.kind === "action.update_job" ||
-        config.kind === "action.crowdin_create_task" ? (
+        config.kind === "action.crowdin_create_task" ||
+        config.kind === "action.tms_create_job" ? (
           <TextField
             id="vw-task-due-at"
             label={intl.formatMessage(messages.taskDueAt)}
@@ -4212,7 +4346,7 @@ export function VisualWorkflowConfigPanel({
                   />
                 }
               >
-                <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+                <Row tagName="span" spacing="1u" alignY="center" width="auto">
                   <CaretRightIcon className={cn("size-3.5", failOpen && "rotate-90")} />
                   <FormattedMessage {...messages.ifStepFails} />
                 </Row>
@@ -4240,7 +4374,7 @@ export function VisualWorkflowConfigPanel({
           </Box>
         ) : null}
         {node.data.lastOutput || node.data.lastError ? (
-          <Box display="grid" spacing="0.75u" border="top" paddingTop="2u">
+          <Box display="grid" spacing="1u" border="top" paddingTop="2u">
             <Label>
               <FormattedMessage {...messages.nodeOutputTitle} />
             </Label>
@@ -4354,7 +4488,7 @@ function AiAgentSkillsAndTools({
           <Label>
             <FormattedMessage {...messages.aiSkills} />
           </Label>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.aiSkillsHint} />
           </Text>
         </Box>
@@ -4380,7 +4514,7 @@ function AiAgentSkillsAndTools({
           <Label>
             <FormattedMessage {...messages.aiTools} />
           </Label>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.aiToolsHint} />
           </Text>
         </Box>
@@ -4487,7 +4621,7 @@ function KeyValueEditor({
     <Box display="grid" spacing="1u">
       <Label>{label}</Label>
       {pairs.map((pair, index) => (
-        <Box key={`kv-${index}`} display="grid" spacing="0.75u">
+        <Box key={`kv-${index}`} display="grid" spacing="1u">
           <Input
             aria-label={fieldName(resolvedKeyLabel, index)}
             value={pair.key}
@@ -4792,7 +4926,7 @@ function PickAssigneeFields({
             </TabsList>
           </Tabs>
         </Row>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.pickAssigneeFirstMatchHint} />
         </Text>
         {peopleSource === "crowdin" ? (
@@ -4866,7 +5000,7 @@ function PickAssigneeFields({
         </Button>
       </Box>
 
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label id="vw-pick-assignee-strategy-label">
           <FormattedMessage {...messages.pickAssigneeSeveralPeople} />
         </Label>
@@ -4917,7 +5051,7 @@ function PickAssigneeFields({
             />
           </CollapsibleTrigger>
           <CollapsibleContent inset paddingTop="0.5u" spacing="2u">
-            <Text size="xsmall" tone="subtle">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.pickAssigneeWorkDetailsHint} />
             </Text>
             <TextField
@@ -5048,7 +5182,7 @@ function CreateTaskRulesFields({
       <Label id="vw-create-task-rules-label">
         <FormattedMessage {...workWhatMessages.rulesLabel} />
       </Label>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...workWhatMessages.rulesHint} />
       </Text>
       <ol
@@ -5294,7 +5428,7 @@ function AssignmentRuleRow({
       {open ? (
         <Box display="grid" spacing="1.5u" border="top" paddingTop="1.5u">
           {shownConditions.map((condition) => (
-            <Box key={condition.value} display="grid" spacing="0.75u">
+            <Box key={condition.value} display="grid" spacing="1u">
               <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                 <Text tagName="span" size="small" weight="medium">
                   <FormattedMessage {...condition.label} />
@@ -5318,7 +5452,7 @@ function AssignmentRuleRow({
                   onChange={(locales) => onChange({ ...rule, locales })}
                 />
               ) : condition.value === "jobTypes" ? (
-                <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
+                <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                   {TASK_STEPS.map((step) => {
                     const pressed = rule.jobTypes.includes(step.value);
                     return (
@@ -5372,7 +5506,7 @@ function AssignmentRuleRow({
             </Box>
           ))}
           {hiddenConditions.length > 0 ? (
-            <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <Text tagName="span" size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.pickAssigneeAddCondition} />
               </Text>
@@ -5461,11 +5595,11 @@ function RuleLocalesField({
   const errorId = `${id}-error`;
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       {locales.length > 0 ? (
         <List
           direction="row"
-          spacing="0.75u"
+          spacing="1u"
           aria-label={intl.formatMessage(messages.pickAssigneeConditionLanguage)}
         >
           {locales.map((code) => (
@@ -5519,6 +5653,7 @@ function RuleLocalesField({
           setDraft(event.target.value);
         }}
         onKeyDown={(event) => {
+          if (isComposing(event)) return;
           if (event.key === "Enter" || event.key === ",") {
             event.preventDefault();
             commit();
@@ -5531,7 +5666,7 @@ function RuleLocalesField({
           <FormattedMessage {...messages.pickAssigneeLocaleInvalid} values={{ value: invalid }} />
         </Text>
       ) : (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.pickAssigneeLocalesRegionHint} />
         </Text>
       )}
@@ -5564,7 +5699,7 @@ function BoundedCountField({
   const [draft, setDraft] = useState<string | null>(null);
   const clamp = (next: number) => Math.min(Math.max(next, min), max);
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
@@ -5611,7 +5746,7 @@ function NumberField({
   description?: string;
 }) {
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
@@ -5754,7 +5889,7 @@ function TaskAudienceRowsField({
       <Label>
         <FormattedMessage {...messages.createTaskAssignTo} />
       </Label>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...messages.createTaskAssignToHint} />
       </Text>
       {rows.map((row, index) => {
@@ -5900,7 +6035,7 @@ function MemberPickerField({
   );
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={id}>{label}</Label>
       <Combobox
         items={members}
@@ -6187,7 +6322,7 @@ function WebhookTriggerFields({
   const url = urlQuery.data;
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor="vw-webhook-url">{intl.formatMessage(messages.webhookUrl)}</Label>
       {!organizationSlug || !visualWorkflowId ? (
         <Text size="xsmall" tone="subtle">
@@ -6199,7 +6334,7 @@ function WebhookTriggerFields({
         </Text>
       ) : (
         <>
-          <Row spacing="0.75u" alignY="center" width="auto">
+          <Row spacing="1u" alignY="center" width="auto">
             <Input
               id="vw-webhook-url"
               readOnly
@@ -6214,10 +6349,10 @@ function WebhookTriggerFields({
               disabled={!url}
             />
           </Row>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.webhookUrlHint} />
           </Text>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.webhookIdempotencyHint} />
           </Text>
           <Row spacing="1u" alignY="center" width="auto">
@@ -6231,7 +6366,7 @@ function WebhookTriggerFields({
               <FormattedMessage {...messages.webhookRotate} />
             </Button>
           </Row>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.webhookRotateHint} />
           </Text>
         </>
@@ -6288,8 +6423,8 @@ function ProjectIdField({
 
   if (listed && !asText && !port?.source) {
     return (
-      <Box display="grid" spacing="0.75u" data-slot="project-field">
-        <Row spacing="0.75u" alignY="center" width="auto">
+      <Box display="grid" spacing="1u" data-slot="project-field">
+        <Row spacing="1u" alignY="center" width="auto">
           {port ? <PortMark type={port.type} filled={false} /> : null}
           <Label htmlFor={PROJECT_FIELD_ID}>{label}</Label>
           {port ? (
@@ -6332,7 +6467,7 @@ function ProjectIdField({
   }
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <TextField
         id={PROJECT_FIELD_ID}
         label={label}
@@ -6472,7 +6607,7 @@ function TranslationModelField({
   ];
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <SelectField
         id="vw-machine-translate-model"
         label={intl.formatMessage(messages.translationModel)}
@@ -6564,7 +6699,7 @@ function SelectField({
 }) {
   const selected = items.find((item) => item.value === value);
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value || null} items={items} onValueChange={onValueChange}>
         <SelectTrigger id={id} width="full" aria-invalid={invalid || undefined}>
@@ -6598,7 +6733,7 @@ function ContractFieldList({
   fields: readonly VisualSubworkflowField[];
 }) {
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label>{label}</Label>
       {fields.length === 0 ? (
         <Text size="xsmall" tone="subtle">
@@ -6677,7 +6812,7 @@ function TextField({
     );
   }
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
@@ -6735,7 +6870,7 @@ function TextAreaField({
     );
   }
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={id}>{label}</Label>
       <Textarea
         id={id}
@@ -6873,7 +7008,7 @@ function JobChangedTriggerFields({
         values={config.toStatuses}
         onChange={(toStatuses) => onChangeConfig({ ...config, toStatuses })}
       />
-      <TypographyP size="xsmall" tone="subtle">
+      <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.jobChangedFiltersHint} />
       </TypographyP>
     </>
@@ -7382,7 +7517,7 @@ function ApplyJobTemplateFields({
         </Text>
       ) : null}
       {template && pinned !== undefined && pinned !== template.revision ? (
-        <Box display="grid" spacing="0.75u" borderRadius="standard" border="standard" padding="1u">
+        <Box display="grid" spacing="1u" borderRadius="standard" border="standard" padding="1u">
           <Text size="xsmall">
             <FormattedMessage
               {...jobTemplateMessages.templateChanged}
@@ -7407,10 +7542,10 @@ function ApplyJobTemplateFields({
         <Box
           tagName="section"
           display="grid"
-          spacing="0.75u"
+          spacing="1u"
           aria-labelledby="vw-apply-job-template-steps"
         >
-          <Title tagName="h3" id="vw-apply-job-template-steps" size="xxsmall" weight="medium">
+          <Title tagName="h3" id="vw-apply-job-template-steps" typographyRole="group-title">
             <FormattedMessage {...jobTemplateMessages.stepsLabel} />
           </Title>
           <Box borderRadius="standard" border="standard" padding="1u">
@@ -7447,7 +7582,7 @@ function ApplyJobTemplateFields({
               borderTone={invalidFields.has("stepAssignments") ? "critical" : "standard"}
               padding="1u"
             >
-              <Title tagName="h3" size="xxsmall" weight="medium">
+              <Title tagName="h3" typographyRole="group-title">
                 <FormattedMessage
                   {...jobTemplateMessages.assignStepLabel}
                   values={{ step: jobTemplateStepName(intl, step) }}
@@ -7537,7 +7672,7 @@ function ApplyJobTemplateFields({
         placeholder="+5d"
       />
       {template && onReplaceGraph && nextNodeId ? (
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Button
             type="button"
             variant="outline"
@@ -7557,7 +7692,7 @@ function ApplyJobTemplateFields({
           >
             <FormattedMessage {...jobTemplateMessages.expandButton} />
           </Button>
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...jobTemplateMessages.expandHint} />
           </Text>
         </Box>
@@ -7625,7 +7760,7 @@ function SaveTaskChainAsTemplate({
 
   if (saved) {
     return (
-      <Box display="grid" spacing="0.75u" borderRadius="standard" border="standard" padding="1u">
+      <Box display="grid" spacing="1u" borderRadius="standard" border="standard" padding="1u">
         <Text size="xsmall">
           <FormattedMessage
             {...jobTemplateMessages.savedTemplate}
@@ -7655,7 +7790,7 @@ function SaveTaskChainAsTemplate({
   }
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       {open ? (
         <form
           className="grid gap-2 rounded-md border border-border p-2"

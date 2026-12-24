@@ -38,7 +38,7 @@ import {
 
 import { relationshipKindLabel } from "./issue-relationship-kind";
 import { issueRelationshipPickerMessages as messages } from "./issue-relationship-picker.messages";
-import { IssueStatusIcon } from "./issue-status-icon";
+import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
 import type { IssueRelationshipRequestKind } from "./use-issue-relationship-mutations";
 import { useIssueRelationshipSearch } from "./use-issue-relationship-search";
 

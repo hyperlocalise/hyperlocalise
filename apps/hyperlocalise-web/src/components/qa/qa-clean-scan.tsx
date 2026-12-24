@@ -25,7 +25,7 @@ export function QaCleanScan() {
     <Empty frame="dashed">
       <EmptyHeader>
         <EmptyScene scene="rest" />
-        <EmptyTitle>
+        <EmptyTitle typographyRole="page-title">
           <FormattedMessage {...messages.title} />
         </EmptyTitle>
         <EmptyDescription>

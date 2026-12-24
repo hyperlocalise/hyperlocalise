@@ -166,12 +166,34 @@ func (api *editorCatAPI) parseBackDocument(r *http.Request, actor editorCatActor
 	if err != nil {
 		return nil, 0, err
 	}
+	sources := parseBackSourceText(keys)
+	normalizeParseBackMarkdown(sourcePath, body.Content, parsed, sources)
+	if base != nil {
+		normalizeParseBackMarkdown(sourcePath, *body.BaseContent, base.before, sources)
+		if body.OpenedContent != nil {
+			normalizeParseBackMarkdown(sourcePath, *body.OpenedContent, base.opened, sources)
+		}
+	}
 	result, restored := mapParsedDocumentToKeys(parsed, keys, base)
 	if len(restored) > 0 {
 		result.Content = string(writeParseBackDocument(sourcePath, []byte(body.Content), restored, importOptions))
 	}
 	noteRequest(r, "changes", len(result.Changes), "unmapped", len(result.Unmapped), "conflicts", len(result.Conflicts))
 	return result, http.StatusOK, nil
+}
+
+// normalizeParseBackMarkdown gives values, read from the Markdown document content, the form that
+// translations are stored in. A link that leads elsewhere than the source's has a placeholder that
+// only this document knows, so it is written out.
+func normalizeParseBackMarkdown(sourcePath, content string, values, sources map[string]string) {
+	if !translationfileparser.IsMarkdownDocumentExtension(sourcePath) {
+		return
+	}
+	mdx := strings.EqualFold(path.Ext(sourcePath), ".mdx")
+	literals := translationfileparser.MarkdownPlaceholderLiterals([]byte(content), mdx)
+	for key, text := range values {
+		values[key] = translationfileparser.NormalizeMarkdownTranslation(sources[key], text, literals)
+	}
 }
 
 // writeParseBackDocument puts values in the edited document, and leaves its other text as it is.
@@ -243,23 +265,41 @@ func (api *editorCatAPI) parseBackKeys(r *http.Request, actor editorCatActor, pr
 	return keys, nil
 }
 
+// parseBackSourceText is the source text for each parser key.
+func parseBackSourceText(keys []editorCatParseBackKey) map[string]string {
+	sources := make(map[string]string, len(keys))
+	for _, key := range keys {
+		sources[key.key] = key.source
+	}
+	return segmentedit.ExpandValues(sources, parseBackSourceSpans(keys))
+}
+
+// parseBackSourceSpans is the source text of the sentences of split paragraphs.
+func parseBackSourceSpans(keys []editorCatParseBackKey) map[string]string {
+	spans := map[string]string{}
+	for _, key := range keys {
+		if _, _, ok := srx.SplitSpanKey(key.key); ok {
+			spans[key.key] = key.source
+		}
+	}
+	return spans
+}
+
 // parseBackShownText is the text the document shows for each parser key: the translation once
 // all of the key's segment has one, and the source text until then.
 func parseBackShownText(keys []editorCatParseBackKey) map[string]string {
-	sources := make(map[string]string, len(keys))
+	sources := parseBackSourceText(keys)
 	targets := make(map[string]string, len(keys))
-	sourceSpans := map[string]string{}
 	for _, key := range keys {
-		sources[key.key] = key.source
 		if key.target != "" {
 			targets[key.key] = key.target
 		}
-		if _, _, ok := srx.SplitSpanKey(key.key); ok {
-			sourceSpans[key.key] = key.source
-		}
 	}
-	shown := maps.Clone(segmentedit.ExpandValues(sources, sourceSpans))
-	maps.Copy(shown, segmentedit.ExpandValues(targets, sourceSpans))
+	shown := maps.Clone(sources)
+	for key, text := range segmentedit.ExpandValues(targets, parseBackSourceSpans(keys)) {
+		// A translation can be stored as plain Markdown, and the document is read with placeholders.
+		shown[key] = translationfileparser.NormalizeMarkdownTranslation(sources[key], text, nil)
+	}
 	return shown
 }
 

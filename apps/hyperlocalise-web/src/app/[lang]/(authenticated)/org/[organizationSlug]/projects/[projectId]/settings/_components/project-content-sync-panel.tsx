@@ -672,7 +672,7 @@ export function ProjectContentSyncPanel({
               : messages.noGitLabRepositories;
 
   return (
-    <Box display="grid" spacing="2.5u">
+    <Box display="grid" spacing="3u">
       <Box
         tagName="section"
         display="grid"

@@ -41,7 +41,7 @@ export const ContentEditorNewStringsNotice = observer(function ContentEditorNewS
           border="bottom"
           background="faint"
           paddingX="2u"
-          paddingY="0.75u"
+          paddingY="0.5u"
           textSize="small"
           textTone="subtle"
         >

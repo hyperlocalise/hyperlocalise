@@ -6,7 +6,9 @@
 // null: the stack has no mock for the service yet. A call gets an error and a log line instead of
 // reaching the real service.
 export const ROUTES = {
+  // Crowdin's API, and its OAuth server.
   "api.crowdin.com": "http://crowdin-mock:4051",
+  "accounts.crowdin.com": "http://crowdin-mock:4051",
   // What tests save as a connection's base URL, so they never name the real service.
   "api.crowdin-mock.test": "http://crowdin-mock:4051",
   // What go-svc calls as its AI gateway.
@@ -42,5 +44,25 @@ export const ROUTES = {
   // Storyblok has a host for each region. The other regions have no route.
   "mapi.storyblok.com": "http://storyblok-mock:4231",
   "api-us.storyblok.com": "http://storyblok-mock:4231",
+  // Sanity has a host for each project. Tests have this one.
+  "api.sanity.io": "http://sanity-mock:4261",
+  "harbour1.api.sanity.io": "http://sanity-mock:4261",
+  // Intercom has a host for each region, and tells the token's region by which one accepts it.
+  "api.intercom.io": "http://intercom-mock:4271",
+  "api.eu.intercom.io": "http://intercom-mock:4271",
+  "api.au.intercom.io": "http://intercom-mock:4271",
   "zernio.com": null,
+  // Vercel BotID, which decides whether a visitor is a bot. Nothing else of Vercel's API has a mock.
+  "api.vercel.com": "http://botid-mock:4280",
+  // DataForSEO, the search data behind Domains.
+  "api.dataforseo.com": "http://dataforseo-mock:4291",
+  // The part of Search Console's API that inspects a page. The rest is on www.googleapis.com.
+  "searchconsole.googleapis.com": "http://google-drive-mock:4241",
 };
+
+/**
+ * Websites that tests make: every name one level below this. dns.mjs answers for them, so they need
+ * no network alias.
+ */
+export const WEBSITE_DOMAIN = "website-mock.test";
+export const WEBSITE_MOCK = "http://website-mock:4301";

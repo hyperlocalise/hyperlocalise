@@ -15,16 +15,10 @@ import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { Text } from "@/components/ui/typography";
 
 /** A small pill with the locale's flag and code, such as "🇩🇪 de-DE". */
-export function InboxLocaleChip({
-  locale,
-  size = "xs",
-}: {
-  locale: string;
-  size?: "xs" | "default";
-}) {
+export function InboxLocaleChip({ locale }: { locale: string }) {
   const flag = getLocaleFlagEmoji(locale);
   return (
-    <Badge intent="neutral" appearance="muted" size={size}>
+    <Badge intent="neutral" appearance="muted">
       {flag ? (
         <Text tagName="span" aria-hidden="true" size="xsmall" lineHeight="none">
           {flag}

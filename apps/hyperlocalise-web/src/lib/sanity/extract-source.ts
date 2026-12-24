@@ -29,6 +29,9 @@ const SKIP_TOP_LEVEL_KEYS = new Set([
   "language",
 ]);
 
+/** Dates and addresses, which Sanity keeps as text too. */
+const NOT_TEXT = /^(\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:\d{2})?)?|https?:\/\/\S+)$/;
+
 function extractPortableText(
   value: SanityFieldValue[],
   prefix: string,
@@ -37,6 +40,8 @@ function extractPortableText(
   for (let blockIndex = 0; blockIndex < value.length; blockIndex += 1) {
     const block = value[blockIndex];
     if (!isPortableTextBlock(block)) {
+      // Something of the studio's own between the paragraphs, such as a call to action.
+      walkValue(block, `${prefix}.${blockIndex}`, out);
       continue;
     }
     const children = block.children ?? [];
@@ -46,11 +51,18 @@ function extractPortableText(
         continue;
       }
       const text = child.text;
-      if (typeof text === "string" && text.length > 0) {
+      if (typeof text === "string" && text.trim().length > 0) {
         out[`${prefix}.${blockIndex}.children.${childIndex}.text`] = text;
       }
     }
   }
+}
+
+/** Whether a value holds anything to translate. */
+export function hasSanityText(value: SanityFieldValue): boolean {
+  const texts: SanityTranslationMap = {};
+  walkValue(value, "", texts);
+  return Object.keys(texts).length > 0;
 }
 
 function walkValue(
@@ -62,7 +74,7 @@ function walkValue(
     return;
   }
   if (typeof value === "string") {
-    if (value.length > 0) {
+    if (value.trim().length > 0 && !NOT_TEXT.test(value)) {
       out[prefix] = value;
     }
     return;
@@ -126,12 +138,6 @@ export function extractSanityDocumentSourceMap(input: {
     if (input.i18nMode === "field") {
       const localeValue = extractFieldLevelLocaleValue(value, input.sourceSanityLocale);
       if (localeValue === undefined) {
-        continue;
-      }
-      if (typeof localeValue === "string") {
-        if (localeValue.length > 0) {
-          out[key] = localeValue;
-        }
         continue;
       }
       walkValue(localeValue, key, out);

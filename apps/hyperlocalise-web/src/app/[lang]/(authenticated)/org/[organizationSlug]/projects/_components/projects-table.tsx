@@ -154,7 +154,7 @@ function ProjectRow({
       }}
     >
       <TableRowHeader weight="regular">
-        <Row spacing="1.25u" alignY="center" width="auto" minWidth="0">
+        <Row spacing="1u" alignY="center" width="auto" minWidth="0">
           <ProjectAvatar project={project} />
           <Box minWidth="0">
             <OrgNavLink

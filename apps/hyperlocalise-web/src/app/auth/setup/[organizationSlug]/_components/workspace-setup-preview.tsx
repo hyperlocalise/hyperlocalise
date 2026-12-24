@@ -78,7 +78,7 @@ function Detail({ label, value }: { label: ReactNode; value: ReactNode }) {
 function PreviewLocale({ locale }: { locale: string }) {
   const intl = useIntl();
   return (
-    <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+    <Row tagName="span" spacing="1u" alignY="center" width="auto">
       <LocaleFlag flag={getLocaleFlagEmoji(locale)} />
       {formatLocaleDisplayName(intl, locale)}
     </Row>
@@ -241,7 +241,7 @@ export function WorkspaceSetupPreview({
     <div className="absolute top-[60%] left-[12%] flex h-[70%] w-[88%] flex-col overflow-hidden rounded-xl bg-sidebar text-foreground shadow-[0_24px_64px_rgb(10_20_60/0.28),0_0_0_1px_rgb(255_255_255/0.4)]">
       <div className="flex h-11 shrink-0 items-center gap-3 px-3.5">
         <span className="size-5 shrink-0 rounded-md bg-primary-solid" />
-        <Row tagName="span" spacing="0.75u" alignY="center" width="auto" minWidth="0">
+        <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
           <Text tagName="span" size="small" tone="subtle" lineClamp={1}>
             {workspaceName}
           </Text>

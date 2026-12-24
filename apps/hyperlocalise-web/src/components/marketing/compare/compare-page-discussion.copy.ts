@@ -83,8 +83,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise treats culture as something to research and check. Domains shows the words each market searches for, where you rank, and how AI assistants describe you there. The audit flags right-to-left, CJK, overflow and cultural misses on your live site. Guidelines from Drive, Notion or SharePoint shape every draft. Hyperlab tests a feature in one market before you roll it out, and Iris adapts images and dubs video natively.",
-          id: "pdgsQMYtxg",
+            "Hyperlocalise treats culture as something to research and check. Domains shows the words each market searches for and where you rank there. The audit flags right-to-left, CJK, overflow and cultural misses on your live site. Guidelines from Drive, Notion or SharePoint shape every draft. Hyperlab tests a feature in one market before you roll it out, and Iris adapts images and dubs video natively.",
+          id: "HrnL/55zHd",
           description:
             "Compare page discussion of how Hyperlocalise handles culture, on the Crowdin page",
         }),
@@ -211,8 +211,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise brings each market's context into the work. Domains researches search terms, rankings and AI visibility for each market. The audit checks your live site for layout and cultural misses. Guidelines from Drive, Notion or SharePoint shape every draft, Iris adapts ads and dubs video, and Hyperlab tests a feature in one market first.",
-          id: "uRi7n3pQPc",
+            "Hyperlocalise brings each market's context into the work. Domains researches search terms and rankings for each market. The audit checks your live site for layout and cultural misses. Guidelines from Drive, Notion or SharePoint shape every draft, Iris adapts ads and dubs video, and Hyperlab tests a feature in one market first.",
+          id: "oP2ND79bop",
           description:
             "Compare page discussion of how Hyperlocalise handles culture, on the Lokalise page",
         }),
@@ -339,8 +339,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise researches each market before you write. Domains shows search terms, rankings and AI visibility per market, and the audit checks your live site for cultural and layout misses. Guidelines from Drive, Notion or SharePoint shape every draft, Iris rewrites image copy and dubs video without an add-on, and Hyperlab tests a feature in one market first.",
-          id: "7e0W7WcbvZ",
+            "Hyperlocalise researches each market before you write. Domains shows search terms and rankings per market, and the audit checks your live site for cultural and layout misses. Guidelines from Drive, Notion or SharePoint shape every draft, Iris rewrites image copy and dubs video without an add-on, and Hyperlab tests a feature in one market first.",
+          id: "ilYQV15jGE",
           description:
             "Compare page discussion of how Hyperlocalise handles culture, on the Phrase page",
         }),
@@ -440,8 +440,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
       language: {
         competitor: defineMessage({
           defaultMessage:
-            "Smartling pairs a translation platform with human translation services. It offers a CAT tool with visual context, an AI hub with 20+ engines, an AI quality agent that scores against MQM, and a website proxy. Version branches, webhooks and OTA delivery aren't listed, and memory is kept for 180 days on the Core plan.",
-          id: "FyP95wQkCF",
+            "Smartling pairs a translation platform with human translation services. It offers a CAT tool with visual context, an AI hub with 20+ engines, an AI quality agent that scores against MQM, signed webhooks, and a website proxy. Version branches and OTA delivery aren't listed, and memory is kept for 180 days on the Core plan.",
+          id: "DroQUSZWx9",
           description: "Compare page discussion of how Smartling handles language work",
         }),
         hyperlocalise: defineMessage({
@@ -467,8 +467,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise makes the same work self-serve. Domains researches search terms, rankings and AI visibility per market, the audit checks your live site, guidelines carry market notes into every draft, Iris adapts images and dubs video, and Hyperlab tests features one market at a time.",
-          id: "U6XSr0QOWz",
+            "Hyperlocalise makes the same work self-serve. Domains researches search terms and rankings per market, the audit checks your live site, guidelines carry market notes into every draft, Iris adapts images and dubs video, and Hyperlab tests features one market at a time.",
+          id: "0ihUVNhtku",
           description:
             "Compare page discussion of how Hyperlocalise handles culture, on the Smartling page",
         }),
@@ -593,8 +593,8 @@ export const compareCompetitorDiscussion: Record<CompareSlug, CompareCompetitorD
         }),
         hyperlocalise: defineMessage({
           defaultMessage:
-            "Hyperlocalise brings market knowledge in. Domains researches search terms and AI visibility per market, the audit checks your live site, guidelines shape every draft, Iris adapts creative, and Hyperlab tests a feature in one market first.",
-          id: "sGNWu5zADO",
+            "Hyperlocalise brings market knowledge in. Domains researches search terms and rankings per market, the audit checks your live site, guidelines shape every draft, Iris adapts creative, and Hyperlab tests a feature in one market first.",
+          id: "Z28tpe5Odr",
           description:
             "Compare page discussion of how Hyperlocalise handles culture, on the DeepL page",
         }),
@@ -737,8 +737,8 @@ export const compareCategoryDiscussion: Record<CompareCategory, CompareCategoryD
         }),
         description: defineMessage({
           defaultMessage:
-            "Search and AI-visibility research per market, live-site audits, regulated-content presets and checks against your own policies.",
-          id: "xvAdba/xmd",
+            "Search research per market, live-site audits, regulated-content presets and checks against your own policies.",
+          id: "/7h5VeeAyd",
           description: "Compare page description of a Hyperlocalise strength on TMS pages",
         }),
       },

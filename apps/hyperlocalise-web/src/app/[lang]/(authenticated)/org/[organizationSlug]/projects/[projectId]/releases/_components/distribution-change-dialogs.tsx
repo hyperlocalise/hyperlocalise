@@ -242,7 +242,7 @@ export function AffectedExperiments({
       spacing="0.5u"
       aria-label={intl.formatMessage(messages.experimentsHeading)}
     >
-      <Title tagName="h3" size="xxsmall" weight="medium">
+      <Title tagName="h3" typographyRole="group-title">
         <FormattedMessage {...messages.experimentsHeading} />
       </Title>
       {experiments.length === 0 ? (

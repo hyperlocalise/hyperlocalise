@@ -36,10 +36,6 @@ import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
 import type {
   IssueAgentReplyQueue,
   JobQueue,
-  ProviderAgentCommentQueue,
-  ProviderAgentQaQueue,
-  ProviderAgentTranslationQueue,
-  ProviderAgentWritebackQueue,
   TranslationFileImportQueue,
   TranslationJobEventData,
   TranslationQaScanQueue,
@@ -52,7 +48,7 @@ import { cancelNativeJob } from "./cancel-native-job";
  * The parts of go-svc's job routes that need this app's workflow queues or workflow code
  * (apps/go-svc/project-org-job-*.go): giving an `auto` task out, cancelling jobs and applying a job
  * template (apps/go-svc/project-job-template-apply.go). For a new or
- * retried translation job, an agent run, a QA scan, a task's Reports analysis, a translation file
+ * retried translation job, a QA scan, a task's Reports analysis, a translation file
  * import and reading a source file, go-svc writes the rows and this app only starts the workflow.
  *
  * go-svc has already checked that the member may act on the job, so each action only keeps the
@@ -64,10 +60,6 @@ export type GoSvcJobActionDeps = {
   jobQueue: JobQueue<TranslationJobEventData>;
   qaQueue: TranslationQaScanQueue;
   importQueue: TranslationFileImportQueue;
-  providerAgentTranslationQueue: ProviderAgentTranslationQueue;
-  providerAgentQaQueue: ProviderAgentQaQueue;
-  providerAgentCommentQueue: ProviderAgentCommentQueue;
-  providerAgentWritebackQueue: ProviderAgentWritebackQueue;
   issueAgentReplyQueue: IssueAgentReplyQueue;
 };
 
@@ -111,8 +103,6 @@ const translationJobStartSchema = z.object({
   /** A retry of the languages left. Without it the job runs all of its languages. */
   targetLocales: z.array(z.string().min(1)).min(1).optional(),
 });
-
-const agentRunStartSchema = z.object({ agentRunId: z.uuid() });
 
 const issueAgentReplyStartSchema = z.object({
   replyId: z.uuid(),
@@ -187,8 +177,6 @@ export async function runGoSvcJobAction(
   switch (action) {
     case "task_auto_assign":
       return taskAutoAssign(organizationId, payload);
-    case "agent_run_start":
-      return agentRunStart(organizationId, payload, deps);
     case "issue_agent_reply_start":
       return issueAgentReplyStart(organizationId, payload, deps);
     case "jobs_bulk_cancel":
@@ -270,65 +258,6 @@ async function translationJobStart(
       feature: "translation",
       source: "web",
     });
-  }
-  return ok({ started: true });
-}
-
-/** The queue that runs an agent run, from the action go-svc recorded on it. */
-function agentRunQueue(action: unknown, deps: GoSvcJobActionDeps) {
-  switch (action) {
-    case "translate_with_agent":
-      return deps.providerAgentTranslationQueue;
-    case "review_with_agent":
-      return deps.providerAgentQaQueue;
-    case "leave_provider_comment":
-      return deps.providerAgentCommentQueue;
-    case "push_approved_changes":
-      return deps.providerAgentWritebackQueue;
-    default:
-      return null;
-  }
-}
-
-/**
- * Starts the workflow of an agent run go-svc queued (`project-org-job-agent-run-start.go`). go-svc
- * asks once for each run: a second workflow would fail the run the first one took.
- */
-async function agentRunStart(
-  organizationId: string,
-  payload: Record<string, unknown>,
-  deps: GoSvcJobActionDeps,
-): Promise<ActionResult> {
-  const parsed = agentRunStartSchema.safeParse(payload);
-  if (!parsed.success) {
-    return fail(400, "invalid_request_body", "agent run is required");
-  }
-  const { agentRunId } = parsed.data;
-  const runs = schema.agentRuns;
-  const [run] = await db
-    .select({ status: runs.status, kind: runs.kind, inputSnapshot: runs.inputSnapshot })
-    .from(runs)
-    .where(and(eq(runs.id, agentRunId), eq(runs.organizationId, organizationId)))
-    .limit(1);
-  if (!run) {
-    return fail(404, "agent_run_not_found", "Agent run not found");
-  }
-  if (run.status !== "queued") {
-    return ok({ started: false });
-  }
-  const queue = agentRunQueue(run.inputSnapshot.action, deps);
-  if (!queue) {
-    return fail(400, "invalid_provider_action", "Unknown provider action");
-  }
-  try {
-    await queue.enqueue({ agentRunId, organizationId });
-  } catch (error) {
-    logger.error({ agentRunId, err: serializeErrorForLog(error) }, "agent run not started");
-    serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.agentRunFailed, {
-      status: "failed",
-      source: run.kind,
-    });
-    return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "Agent run queue is unavailable");
   }
   return ok({ started: true });
 }

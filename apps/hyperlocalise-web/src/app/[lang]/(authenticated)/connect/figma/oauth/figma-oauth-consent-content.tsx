@@ -69,7 +69,7 @@ function PermissionList() {
         <Text size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...figmaOauthConsentMessages.permissionsTitle} />
         </Text>
-        <List spacing="0.75u">
+        <List spacing="1u">
           {PERMISSIONS.map((message) => (
             <Row
               tagName="li"
@@ -90,7 +90,7 @@ function PermissionList() {
           ))}
         </List>
       </Rows>
-      <Text size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         <FormattedMessage {...figmaOauthConsentMessages.roleNote} />
       </Text>
     </Box>
@@ -132,7 +132,7 @@ export function FigmaOauthConsentContent({
       }
     >
       {hasRequest && sortedWorkspaces.length === 0 ? (
-        <Box tagName="p" textAlign="center" textSize="small" textTone="subtle" paddingTop="2.5u">
+        <Box tagName="p" textAlign="center" textSize="small" textTone="subtle" paddingTop="2u">
           <FormattedMessage {...figmaOauthConsentMessages.noWorkspaces} />
         </Box>
       ) : null}

@@ -14,7 +14,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -25,6 +25,8 @@ const mocks = vi.hoisted(() => ({
   getJob: vi.fn(),
   claim: vi.fn(),
   release: vi.fn(),
+  accept: vi.fn(),
+  decline: vi.fn(),
   listEvents: vi.fn(),
   assignableOwners: vi.fn(),
   handOut: vi.fn(),
@@ -42,6 +44,8 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         get: mocks.getJob,
         claim: mocks.claim,
         release: mocks.release,
+        accept: mocks.accept,
+        decline: mocks.decline,
         listEvents: mocks.listEvents,
         assignableOwners: mocks.assignableOwners,
         handOut: mocks.handOut,
@@ -507,5 +511,104 @@ describe("claimable tasks", () => {
     );
     await waitFor(() => expect(screen.queryByRole("button", { name: "Claim" })).toBeNull());
     expect(screen.queryByRole("button", { name: "Give back" })).toBeNull();
+  });
+});
+
+describe("answering a task given to the reader", () => {
+  const offered = { ...task, createdByUserId: "user_manager", ownerAcceptedAt: null };
+  const reader = { canMarkOwnTaskDone: true, canEditJobFields: true };
+
+  it("offers Accept and Decline until they accept, and does not hold up the work", async () => {
+    mocks.getJob.mockResolvedValue({ job: offered });
+    mocks.accept.mockImplementation(async () => {
+      mocks.getJob.mockResolvedValue({
+        job: { ...offered, ownerAcceptedAt: "2026-11-17T00:00:00.000Z" },
+      });
+      return { job: { id: "job_1", ownerUserId: "user_1" } };
+    });
+
+    renderPage(reader);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+    expect(screen.getByRole("button", { name: "Mark done" })).toBeTruthy();
+    await waitFor(() => expect(mocks.accept).toHaveBeenCalledWith("acme", "job_1"));
+    // An accepted task can still be given back, with a reason.
+    expect(await screen.findByRole("button", { name: "Give back" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
+    expect(screen.getByText("Accepted Nov 17")).toBeTruthy();
+  });
+
+  it("sends the reason and leaves the page when the task was all they could see", async () => {
+    mocks.getJob.mockResolvedValue({ job: offered });
+    mocks.decline.mockResolvedValue({ job: { id: "job_1", ownerUserId: null } });
+
+    renderPage({ ...reader, canEditJobFields: false, taskOwnerOnly: true });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Decline this task?" });
+    await userEvent.type(within(dialog).getByRole("textbox"), " On holiday ");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Decline" }));
+    await waitFor(() =>
+      expect(mocks.decline).toHaveBeenCalledWith("acme", "job_1", { reason: "On holiday" }),
+    );
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/org/acme/my-jobs"));
+  });
+
+  it("lets someone who could claim a task decline it without a reason", async () => {
+    mocks.getJob.mockResolvedValue({
+      job: { ...offered, ownerUserId: null, assignmentMode: "claim", claimableByMe: true },
+    });
+    mocks.decline.mockResolvedValue({ job: { id: "job_1", ownerUserId: null } });
+
+    renderPage(reader);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Decline" }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Decline" }));
+    await waitFor(() => expect(mocks.decline).toHaveBeenCalledWith("acme", "job_1", {}));
+  });
+
+  it("says so when the task went to someone else meanwhile", async () => {
+    mocks.getJob.mockResolvedValue({ job: offered });
+    mocks.accept.mockRejectedValue(
+      new GoSvcClientError({ code: "job_not_found", message: "Job not found", status: 404 }),
+    );
+
+    renderPage(reader);
+    fireEvent.click(await screen.findByRole("button", { name: "Accept" }));
+
+    await waitFor(() =>
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        "This task is finished or is no longer yours to answer",
+      ),
+    );
+  });
+
+  it("asks nothing about a task they gave themselves, or for someone else's", async () => {
+    mocks.getJob.mockResolvedValue({ job: { ...offered, createdByUserId: "user_1" } });
+    renderPage(reader);
+    expect(await screen.findByRole("button", { name: "Mark done" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Decline" })).toBeNull();
+  });
+
+  it("shows managers who has not answered, and who declined and why", async () => {
+    mocks.getJob.mockResolvedValue({
+      job: {
+        ...offered,
+        ownerUserId: "user_2",
+        declinedBy: [
+          { userId: "user_3", name: "Rita Lopez", reason: "On holiday", declinedAt: "x" },
+          { userId: "user_2", name: "Ben Ode", reason: "Too long", declinedAt: "x" },
+        ],
+      },
+    });
+    renderPage({ ...reader, canManageAnyJobs: true });
+    expect(await screen.findByText("No answer yet")).toBeTruthy();
+    expect(screen.getByText("Rita Lopez: On holiday")).toBeTruthy();
+    // Ben was given it again after declining, so the question is open.
+    expect(screen.queryByText("Ben Ode: Too long")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
   });
 });

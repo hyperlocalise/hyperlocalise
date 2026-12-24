@@ -24,15 +24,18 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
   Why: people read the size of a title as its place on the page, so one size has to mean one thing everywhere.
   Example: [`PageHeader`](apps/hyperlocalise-web/src/components/ui/page-header.tsx) and [`Section`](apps/hyperlocalise-web/src/components/ui/section.tsx) set the pair for you, and [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx) shows all seven.
+  Lint: `hyperlocalise/require-title-role` keeps the marketing headings and hand-set sizes out of the app, and `hyperlocalise/title-pairs` checks the text and gap under a title.
   <!-- 2026-12-24: "missing the taste, and the composition rules to make great design system like typography pairings, spacing rules etc", approved with "Rules, Section and the fixes" -->
 
 - **A page uses at most six text styles, counting each size and weight together.**
   Why: with more, nothing stands out. Colour and space can still tell two texts of one style apart.
+  Check: `vp run test:stories` counts the styles on every whole page in Storybook, and checks that the page has one 24px `h1`. Pages that broke this before are listed in [`page-text-known-problems.json`](apps/hyperlocalise-web/.storybook/page-text-known-problems.json), and that list only gets shorter.
   <!-- 2026-12-24: same request as the type pairs -->
 
 - **What a translator reads is dark. Grey is only for text that supports something dark beside it, and 11px only for badges and counts.**
+  Whole sentences are 14px, also help under a field. So are translations, sources and messages about them. 12px is for labels, dates, counts and the second line of a row.
   Why: translators read the app all day, and grey small text costs them time on every string.
-  <!-- 2026-12-24: same request as the type pairs -->
+  <!-- 2026-12-24: same request as the type pairs, then "Matches and help text" for the 14px sentence -->
 
 - **Keys and code are one size smaller than the text beside them.**
   Why: the code font looks larger than the text font at the same size.
@@ -51,8 +54,9 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   | Groups in a card, panel or section, and the edge of a large card       | 24px     |
   | Sections of a page                                                     | 32px     |
 
-  Features use only these steps. 6, 10 and 20px are for the inside of design system components.
+  6, 10 and 20px are for the inside of design system components, not for features. The edge of a page can be wider than 32px.
   Why: when every gap is the same, people have to read the text to find where a group ends.
+  Lint: `hyperlocalise/spacing-steps` for the steps, and `hyperlocalise/group-spacing` for the space around a group.
   Example: the Space By Relation story in [`composition.stories.tsx`](apps/hyperlocalise-web/src/components/ui/composition.stories.tsx).
   <!-- 2026-12-24: same request as the type pairs -->
 
@@ -62,6 +66,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **Separate two things in one way: space first, then a line, then a box. Never put a card inside a card.**
   Why: each extra line or frame is one more thing to look past.
+  Lint: `hyperlocalise/no-nested-cards`, for cards in the same file.
   <!-- 2026-12-24: same request as the type pairs -->
 
 - **Everything in a column starts on one left edge. A button without a border lines up by its text, not by its hidden padding.**

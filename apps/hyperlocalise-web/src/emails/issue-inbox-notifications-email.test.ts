@@ -94,4 +94,46 @@ describe("issue inbox notifications email strings sent back", () => {
       expect(html).toContain("Use the formal greeting.");
     },
   );
+
+  it("says a query was answered, with the answer", async () => {
+    const item = qaItem({
+      type: "query_answered",
+      subjectKind: "job",
+      issueLabel: "Query",
+      issueTitle: "Is this a greeting?",
+      actorName: "Riley Reviewer",
+      excerpt: "Yes, on the home page.",
+    });
+    const html = await render(IssueInboxNotificationsEmail(props([item])));
+    expect(html).toContain("answered your query");
+    expect(html).not.toContain("the issue");
+    expect(html).toContain("Yes, on the home page.");
+    expect(issueInboxNotificationsPlainText(props([item]))).toContain(
+      "Query Is this a greeting?\n- Riley Reviewer answered your query\n",
+    );
+  });
+});
+
+describe("issue inbox notifications email declined tasks", () => {
+  const declined = qaItem({
+    type: "job_declined",
+    issueLabel: "Task",
+    issueTitle: "Proofread the cart",
+    actorName: "Ana Ruiz",
+    errorsChange: null,
+  });
+
+  it("says who declined and why", () => {
+    const text = issueInboxNotificationsPlainText(
+      props([{ ...declined, excerpt: "On holiday until Monday" }]),
+    );
+    expect(text).toContain("Proofread the cart");
+    expect(text).toContain("Ana Ruiz declined this task: On holiday until Monday");
+  });
+
+  it("asks for someone else when no reason was given", () => {
+    expect(issueInboxNotificationsPlainText(props([declined]))).toContain(
+      "Ana Ruiz declined this task. Give it to someone else.",
+    );
+  });
 });

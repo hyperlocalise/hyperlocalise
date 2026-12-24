@@ -1,6 +1,11 @@
 version: "2"
 
 linters:
+  enable:
+    # An error compared or asserted without errors.Is or errors.AsType is missed once it is wrapped.
+    - errorlint
+    # Returning nil after an error hides it. Where that is right, say why in the nolint comment.
+    - nilerr
   exclusions:
     paths:
       - '.*\.pb\.go$'

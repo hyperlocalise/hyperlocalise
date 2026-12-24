@@ -23,6 +23,7 @@ import {
   createMcpServerConnection,
   deleteMcpServerConnection,
   loadMcpServerConnectionWithSecret,
+  updateMcpServerConnection,
 } from "./connections";
 
 const fixture = createAuthTestFixture();
@@ -34,6 +35,26 @@ describe("mcp server connections", () => {
 
   afterEach(async () => {
     await fixture.cleanup();
+  });
+
+  it("says when a server is already connected", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    await fixture.authHeadersFor(identity);
+    const connect = () =>
+      createMcpServerConnection({
+        organizationId: globalThis.__testApiAuthContext!.organization.localOrganizationId,
+        userId: globalThis.__testApiAuthContext!.user.localUserId,
+        displayName: "Docs MCP",
+        serverUrl: "https://mcp.example.com/v1",
+        transport: "http",
+        authKind: "none",
+      });
+
+    expect(await connect()).toMatchObject({ ok: true });
+    expect(await connect()).toMatchObject({
+      ok: false,
+      error: { code: "mcp_server_connection_duplicate_url" },
+    });
   });
 
   it("encrypts bearer credentials and rebuilds auth headers", async () => {
@@ -85,6 +106,43 @@ describe("mcp server connections", () => {
         connectionId: created.value.id,
       }),
     ).resolves.toBe(true);
+  });
+
+  it("allows no tool at first, and forgets the allowed ones when the address changes", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    await fixture.authHeadersFor(identity);
+    const organizationId = globalThis.__testApiAuthContext!.organization.localOrganizationId;
+    const userId = globalThis.__testApiAuthContext!.user.localUserId;
+    const created = await createMcpServerConnection({
+      organizationId,
+      userId,
+      displayName: "Docs MCP",
+      serverUrl: "https://mcp.example.com/v1",
+      transport: "http",
+      authKind: "none",
+    });
+    if (isErr(created)) throw new Error(created.error.message);
+    expect(created.value.allowedTools).toEqual([]);
+
+    const update = (changes: {
+      allowedTools?: string[];
+      displayName?: string;
+      serverUrl?: string;
+    }) =>
+      updateMcpServerConnection({
+        organizationId,
+        userId,
+        connectionId: created.value.id,
+        ...changes,
+      });
+    const allowed = { ok: true, value: { allowedTools: ["search_terms"] } };
+    expect(await update({ allowedTools: ["search_terms", "search_terms"] })).toMatchObject(allowed);
+    expect(await update({ displayName: "Docs" })).toMatchObject(allowed);
+    expect(await update({ serverUrl: "https://mcp.example.com/v1" })).toMatchObject(allowed);
+    expect(await update({ serverUrl: "https://other.example.com/v1" })).toMatchObject({
+      ok: true,
+      value: { allowedTools: [] },
+    });
   });
 
   it("rejects private host MCP server URLs", async () => {

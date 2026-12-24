@@ -14,6 +14,7 @@
  */
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { useQuery } from "@tanstack/react-query";
 import { TagIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -153,7 +154,7 @@ export function useContentEditorTagSearch({
   }
 
   function onInputKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (!active) {
+    if (!active || isComposing(event)) {
       return;
     }
     // Backspace in an empty box takes off the last tag, as in other token fields.
@@ -254,7 +255,7 @@ export function useContentEditorTagSearch({
                 ))}
               </ul>
             ) : (
-              <Box paddingX="1u" paddingY="0.75u">
+              <Box paddingX="1u" paddingY="0.5u">
                 <Text size="inherit" breakBehavior="word" tone="subtle">
                   {pending && isValidLabelId(pending)
                     ? intl.formatMessage(messages.noMatch, { tag: pending })

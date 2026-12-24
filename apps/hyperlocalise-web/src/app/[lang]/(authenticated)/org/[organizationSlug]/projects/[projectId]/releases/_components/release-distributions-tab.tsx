@@ -480,7 +480,7 @@ export function ReleaseDistributionsTab({
       {/* The detail has its own heading and actions. */}
       <div className={detail ? "sr-only" : "flex flex-wrap items-start justify-between gap-3"}>
         <Box display="grid" spacing="0.5u">
-          <Title tagName="h2" id="releases-distributions-heading" size="xxsmall" weight="medium">
+          <Title tagName="h2" id="releases-distributions-heading" typographyRole="group-title">
             <FormattedMessage {...messages.title} />
           </Title>
           <TypographyP size="small" tone="subtle">

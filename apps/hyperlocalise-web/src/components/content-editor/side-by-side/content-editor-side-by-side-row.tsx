@@ -156,7 +156,7 @@ import { ContentEditorSideBySideQaStatus } from "./content-editor-side-by-side-q
 // Compact rows drop the box and the footer and show plain cells between column rules.
 /** Media in a row you are not editing: one height while loading, empty or loaded. */
 const LIST_MEDIA_FRAME_CLASS_NAME = "h-40";
-const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-2.5 py-1.5";
+const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-3 py-1.5";
 /**
  * Marks a button that only opens the row. Shift- and Cmd-clicks on it select the row instead,
  * as they do anywhere else on the row that is not a control.
@@ -165,7 +165,7 @@ export const CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE = "data-row-preview";
 const ROW_PREVIEW_PROPS = { [CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE]: "" };
 
 const CELL_FOOTER_CLASS_NAME =
-  "flex min-h-7 items-center gap-2 border-t border-border-faint px-2.5 py-0.5";
+  "flex min-h-7 items-center gap-2 border-t border-border-faint px-3 py-0.5";
 /**
  * Marks source and target text. With One line per segment on, the workspace root's
  * `data-one-line` clips it to one line on every row but the focused one (`globals.css`);
@@ -948,7 +948,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           </Text>
         )}
       </div>
-      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
         <Text size="xsmall" tone="subtle">
           <FormattedMessage
@@ -1098,7 +1098,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           ) : isCompact ? (
             <>
               <Tooltip>
-                <TooltipTrigger render={<Row spacing="0.75u" alignY="start" />}>
+                <TooltipTrigger render={<Row spacing="1u" alignY="start" />}>
                   <Text
                     size="small"
                     dir={pluralSourceForms ? undefined : "auto"}
@@ -1131,7 +1131,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </>
           ) : (
             <Box overflow="hidden" borderRadius="medium" border="standard" background="canvas">
-              <Box paddingX="1.25u" paddingY="0.75u">
+              {/* As high as in CELL_BOX_CLASS_NAME, so source and target lines sit side by side. */}
+              {/* oxlint-disable-next-line hyperlocalise/spacing-steps */}
+              <Box paddingX="1.5u" paddingY="0.75u">
                 <Text
                   size="small"
                   dir={pluralSourceForms ? undefined : "auto"}

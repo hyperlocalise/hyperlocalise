@@ -19,8 +19,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-editor.messages";
 
-import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
-import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { useE2eBrowser } from "../fixtures/browser";
 import { uiText } from "../helpers/ui-text";
 import {
   outputOf,
@@ -28,49 +27,23 @@ import {
   patchWorkflow,
   readStepRuns,
   readStepStatuses,
-  readWebhookUrl,
   readWorkflow,
   readWorkflowRuns,
   recordStep,
   requestPublish,
   seedPublishedWorkflow,
   seedWorkflow,
-  sendWebhook,
   waitForWorkflowRuns,
   workflowDefinition,
   type WorkflowEdge,
   type WorkflowNode,
 } from "../helpers/visual-workflow-fixture";
 import { openWebhookInbox, readWebhooks } from "../helpers/webhook-fixture";
+import { provisionWorkflowWorkspace } from "../helpers/workflow-run-fixture";
 
 const TEST_TIMEOUT_MS = 300_000;
-const WEBHOOK: WorkflowNode = { id: "trigger", type: "trigger.webhook" };
 
-async function provisionWorkspace() {
-  const page = getE2ePage();
-  await page.context().clearCookies();
-  const owner = await loginAsAdmin(page);
-  const project = await provisionNativeProjectFixture(owner, "Workflow steps E2E");
-
-  /** Publishes a workflow that a webhook starts, and returns what runs it with a body. */
-  const publish = async (name: string, nodes: WorkflowNode[], edges: WorkflowEdge[]) => {
-    const id = await seedPublishedWorkflow(
-      page,
-      project,
-      workflowDefinition(name, [WEBHOOK, ...nodes], edges),
-    );
-    const url = await readWebhookUrl(page, project, id);
-    let runs = 0;
-    const run = async (body: Record<string, unknown> = {}) => {
-      expect(await sendWebhook(url, JSON.stringify(body))).toMatchObject({ status: 202 });
-      runs += 1;
-      const { id: runId, status, error } = await waitForWorkflowRuns(id, runs);
-      return { runId, status, error, steps: await readStepRuns(runId) };
-    };
-    return { id, run };
-  };
-  return { page, project, publish };
-}
+const provisionWorkspace = () => provisionWorkflowWorkspace("Workflow steps E2E");
 
 describe("the steps of a visual workflow", () => {
   useE2eBrowser();

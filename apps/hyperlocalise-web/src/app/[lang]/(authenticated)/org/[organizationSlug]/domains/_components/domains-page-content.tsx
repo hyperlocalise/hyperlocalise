@@ -105,7 +105,7 @@ export function DomainsPageContent({
   ) : undefined;
 
   return (
-    <PageShell>
+    <PageShell data-testid="page-domains">
       <DomainPageHeader
         titleVisibility="visible"
         title={<FormattedMessage {...messages.pageTitle} />}
@@ -151,7 +151,7 @@ export function DomainsPageContent({
                   </OrgNavLink>
                 </TableRowHeader>
                 <TableCell label={<FormattedMessage {...messages.columnLocales} />}>
-                  <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
+                  <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                     {domain.locales.map((locale) => (
                       <Badge key={locale.id} variant="secondary">
                         {locale.label}

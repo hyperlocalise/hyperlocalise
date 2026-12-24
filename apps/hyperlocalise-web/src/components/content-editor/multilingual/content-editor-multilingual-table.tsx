@@ -17,6 +17,7 @@ import { Column } from "@/components/ui/layout/column";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { reaction } from "mobx";
 import { observer } from "mobx-react-lite";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
@@ -334,7 +335,7 @@ const TranslationCell = observer(function TranslationCell({
           cancelled.current = false;
         }}
         onKeyDownCapture={(event) => {
-          if (event.nativeEvent.isComposing) return;
+          if (isComposing(event)) return;
           if (event.key === "Escape") {
             event.preventDefault();
             event.stopPropagation();
@@ -460,7 +461,7 @@ const TranslationCell = observer(function TranslationCell({
             border="standard"
             borderStyle="dashed"
             borderRadius="standard"
-            paddingX="0.75u"
+            paddingX="1u"
             paddingY="0.25u"
             textSize="xsmall"
           >
@@ -539,7 +540,7 @@ function LocaleColumnHeader({
           <Tooltip>
             <TooltipTrigger
               render={
-                <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.75u" />
+                <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="1u" />
               }
             >
               <Column tagName="span" width="3rem" alignY="center">
@@ -618,7 +619,7 @@ function MultilingualHelpPopover() {
         <Text size="xsmall" weight="medium" tone="subtle">
           {intl.formatMessage(messages.legendTitle)}
         </Text>
-        <Grid tagName="ul" columns={2} spacingX="2u" spacingY="0.75u" textSize="small">
+        <Grid tagName="ul" columns={2} spacingX="2u" spacingY="0.5u" textSize="small">
           {LEGEND_STATUSES.map((item) => (
             <Row tagName="li" key={item.status} spacing="1u" alignY="center" width="auto">
               <ContentEditorMultilingualStatusIcon status={item.status} />
@@ -837,7 +838,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
             </Button>
           ))}
         </ButtonGroup>
-        <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
+        <Row spacing="1u" pushToEnd alignY="center" width="auto">
           <ButtonGroup aria-label={intl.formatMessage(messages.density)}>
             {(
               [

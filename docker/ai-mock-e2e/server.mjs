@@ -19,9 +19,20 @@
 //   issue it creates is titled "Filed by <automation name>"
 // - the workflow assistant makes the changes it is given as JSON after MOCK_AI_EDIT_WORKFLOW, the
 //   operations of its tool: MOCK_AI_EDIT_WORKFLOW [{ "op": "rename_workflow", "name": "Nightly" }]
+// - a question of a workflow's Decide step gets the answer written for it in the step's inputs, or in an
+//   image's text: MOCK_AI_ANSWER_<question id>=legal@0.9 is an option and how likely it is, "yes" and
+//   "no" answer a yes or no question, and a number is the level of a score, counted from 0. Without
+//   "@" the likelihood is 0.95. A question without an answer gets an unsure one. MOCK_AI_REFUSE makes
+//   the model decline, and MOCK_AI_FAIL and MOCK_AI_BUSY_2 work as above
+// - a workflow's AI Agent step answers with what follows MOCK_AI_AGENT_ANSWER in its prompt, up to the
+//   end of the line
+// - MOCK_AI_CALL_TOOL <name> <JSON input> in a prompt makes an agent call that tool, and answer with
+//   what the tool returned. Without that tool it answers "No such tool: <name>, only <names>"
 // - the public chat of an automation answers "hello" with "<automation name> replies to: hello". When
 //   the automation has knowledge files it looks "hello" up in them first, and the answer ends with
 //   the files that had something: "(from returns.md)"
+// - MOCK_AI_HOLD_<name> in a chat message stops the streamed reply after its first words, until a test
+//   sends the name to POST /released, or the app hangs up. A reply that is not streamed is not held
 // - a guideline with MOCK_AI_FORBID_<word> in its text forbids that word, of letters and digits. A
 //   guideline check finds a string that contains the word, in the same case, and the explanation
 //   quotes it. Any other guideline is never broken. MOCK_AI_FAIL in a checked string fails the check
@@ -55,7 +66,11 @@
 //   "check" when it says "check", or something unknown. Its target language is the locale or the
 //   language in REQUEST_LOCALES that the email names, and MOCK_AI_UNSURE in it makes the answer unsure
 // - the Slack bot reads the target language of an image in the same way. When a message leaves it out,
-//   it is the last one the thread named
+//   it is the last one the thread named. A message with a "?" asks about the image instead
+// - the assistant looks up the text of an image that a Slack message asks about, and names each string
+//   it finds: "Pay now" is checkout.pay in Website: <link>
+// - a Slack message that says raise a query about "Pay now" in French: Is it a verb? makes the assistant
+//   find that string and raise the query, with what follows the colon as its title
 // - the assistant, when files come with a message, looks for the project the message names, attaches it
 //   to the conversation and starts a translation job for each file. It says which it queued, or why not
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
@@ -75,6 +90,8 @@
 //   several `contains`, the requests that have every one. Without any, `?key=<key>` returns the
 //   requests sent with this key.
 // - POST /rejected-keys { "key": "..." }: the providers refuse this key from now on, with 401
+// - POST /released { "name": "..." }: the replies held by MOCK_AI_HOLD_<name> go on, and later ones
+//   are not held
 import { copyFileSync, readFileSync } from "node:fs";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
@@ -130,6 +147,13 @@ const ONE_PIXEL_PNG = Buffer.from(
 const MQM_MARKER = /MOCK_AI_MQM_(minor|major|critical)/;
 /** The quality level of each severity: an index in `QE_QUALITY_LEVELS` in the web app. */
 const QUALITY_LEVELS = { critical: 0, major: 1, minor: 2, none: 4 };
+const REFUSE_MARKER = "MOCK_AI_REFUSE";
+/** An answer for a workflow's Decide step: question ID, answer and likelihood. */
+const ANSWER_MARKER = /MOCK_AI_ANSWER_([a-z][a-z0-9_]*)=([\w.-]+)(?:@([\d.]+))?/g;
+const DEFAULT_LIKELIHOOD = 0.95;
+const AGENT_ANSWER = /MOCK_AI_AGENT_ANSWER (.+)/;
+const AGENT_TOOL_CALL = /MOCK_AI_CALL_TOOL (\S+) (\{.*\})/;
+const HOLD_MARKER = /MOCK_AI_HOLD_([A-Za-z0-9]+)/;
 const BUSY_MARKER = /MOCK_AI_BUSY_(\d+)/;
 const FAIL_MARKER = /MOCK_AI_FAIL(?:_([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?/;
 
@@ -261,9 +285,29 @@ function automationToolCall(automationName, request) {
   if (!name) {
     return refuse("The AI mock only plays an automation whose tools are forced");
   }
-  const input =
-    name === "create_issue" ? { issues: [{ title: `Filed by ${automationName}` }] } : {};
+  const inputs = {
+    create_issue: { issues: [{ title: `Filed by ${automationName}` }] },
+    use_mcp_server: { objective: `Use the server for ${automationName}` },
+    use_web_search: { objective: `What is new for ${automationName}?` },
+  };
+  const input = inputs[name] ?? {};
   return { toolCalls: [{ name, arguments: JSON.stringify(input) }] };
+}
+
+/** What an agent does that is told which tool to call: a tool call, then what the tool returned. */
+function toldToolCall(prompt, request) {
+  const [, name, input] = AGENT_TOOL_CALL.exec(prompt) ?? [];
+  if (!name) {
+    return undefined;
+  }
+  const last = request.messages.at(-1);
+  if (last.role === "tool") {
+    return { content: `The tool returned: ${textOf(last)}` };
+  }
+  const offered = (request.tools ?? []).map((tool) => (tool.function ?? tool).name);
+  return offered.includes(name)
+    ? { toolCalls: [{ name, arguments: input }] }
+    : { content: `No such tool: ${name}, only ${offered.join(", ") || "none"}` };
 }
 
 /** The first word this guideline passage forbids that the text contains. */
@@ -283,7 +327,64 @@ function decide({ stateParts, questions }) {
   if (ids.length > 0 && Array.isArray(state) && ids.includes("s0_quality")) {
     return decideQuality(state, questions, ids);
   }
-  return refuse("The AI mock only decides guideline checks and quality estimates");
+  return ids.length > 0
+    ? decideWorkflowStep(stateParts ?? [], questions)
+    : refuse("The AI mock decides at least one question");
+}
+
+/** A workflow's Decide step: `executeVisualDecideNode` in the web app. */
+function decideWorkflowStep(stateParts, questions) {
+  const text = stateParts.map(readStatePart).join("\n");
+  // The busy count is for the whole request, so a step that asks again is counted once.
+  const error = trouble(text, text);
+  if (error) {
+    return error;
+  }
+  const written = new Map(
+    [...text.matchAll(ANSWER_MARKER)].map(([, id, answer, likelihood]) => [
+      id,
+      { answer, likelihood: Number(likelihood ?? DEFAULT_LIKELIHOOD) },
+    ]),
+  );
+  const refused = text.includes(REFUSE_MARKER);
+  const answers = Object.fromEntries(
+    Object.entries(questions).map(([id, question]) => [
+      id,
+      refused ? { type: "refusal" } : answerQuestion(question, written.get(id)),
+    ]),
+  );
+  return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
+}
+
+/** The text of a part of what is decided on. An image counts as the text in it. */
+function readStatePart(part) {
+  if (part.type === "text") {
+    return part.text;
+  }
+  if (part.type === "json") {
+    return JSON.stringify(part.value);
+  }
+  const data = part.data?.data ?? part.data;
+  return typeof data === "string" ? textInImage(Buffer.from(data, "base64")) : "";
+}
+
+function answerQuestion({ type, criteria }, written) {
+  if (type === "boolean") {
+    const likelihood = written?.likelihood ?? 0.5;
+    return { type, probability: written?.answer === "no" ? 1 - likelihood : likelihood };
+  }
+  if (type === "score") {
+    return { type, score: written ? Number(written.answer) : (criteria.length - 1) / 2 };
+  }
+  const options = Object.keys(criteria);
+  const choice = written?.answer ?? options[0];
+  const likelihood = written?.likelihood ?? 1 / options.length;
+  // The rest is shared by the other options.
+  const probabilities = options.map((option) => [
+    option,
+    option === choice ? likelihood : (1 - likelihood) / (options.length - 1),
+  ]);
+  return { type, choice, probabilities: Object.fromEntries(probabilities) };
 }
 
 /**
@@ -792,6 +893,7 @@ function slackImageIntent(prompt) {
   const targetLocale =
     requestedLocale(message) ?? asked.map(requestedLocale).findLast(Boolean) ?? null;
   return json({
+    request: message.includes("?") ? "question" : "localize",
     targetLocale,
     // The bot is told to leave out what is not an instruction. The mock takes what is after a dash.
     instructions: / - (.+)$/m.exec(message)?.[1] ?? null,
@@ -803,6 +905,70 @@ function slackImageIntent(prompt) {
 /** Files that came with a chat message: `buildStoredFileContext` in the web app. */
 const CHAT_FILE = /^- (.+): sourceFileId=(\S+), fileFormat=(\w+), contentType=/gm;
 
+const callTool = (name, input) => ({ toolCalls: [{ name, arguments: JSON.stringify(input) }] });
+
+/** What the tools called since the last message of a person returned, oldest first. */
+function toolResults(request) {
+  const asked = request.messages.findLastIndex(({ role }) => role === "user");
+  return request.messages
+    .slice(asked)
+    .filter(({ role }) => role === "tool")
+    .map((message) => JSON.parse(textOf(message)));
+}
+
+/** The text of the images in a Slack message: `appendSlackImageTextContext` in the web app. */
+const CHAT_IMAGE_TEXTS = /^Text in the attached images [^\n]*:\n([\s\S]+)$/m;
+const RAISE_QUERY = /raise a query about "(.+?)"[^:\n]*: (.+)$/im;
+
+/** The assistant's answer to a question about the text in an image. */
+function chatImageReply(prompt, request) {
+  const lines = CHAT_IMAGE_TEXTS.exec(prompt)?.[1].split("\n") ?? [];
+  const texts = lines.filter((text) => text.startsWith("- ")).map((text) => JSON.parse(text.slice(2)));
+  if (texts.length === 0) {
+    return null;
+  }
+  const [found] = toolResults(request);
+  if (!found) {
+    return callTool("find_project_strings", { texts });
+  }
+  if (!found.success) {
+    return { content: `I can't look for it: ${found.error}` };
+  }
+  const answers = [
+    ...found.strings.map(
+      ({ text, key, projectName, url }) => `"${text}" is ${key} in ${projectName}: ${url}`,
+    ),
+    ...found.notFound.map((text) => `"${text}" is in no project.`),
+  ];
+  return { content: answers.join("\n") };
+}
+
+/** The assistant's work on a query it is asked to raise, one tool call after another. */
+function chatQueryReply(prompt, request) {
+  const [sentence, text, title] = RAISE_QUERY.exec(prompt) ?? [];
+  if (!text) {
+    return null;
+  }
+  const targetLocale = requestedLocale(sentence.slice(0, sentence.indexOf(": "))) ?? undefined;
+  const [found, raised] = toolResults(request);
+  if (!found) {
+    return callTool("find_project_strings", { texts: [text] });
+  }
+  const string = found.strings?.[0];
+  if (!string) {
+    return { content: `I can't find "${text}".` };
+  }
+  if (!raised) {
+    const { projectId, stringId } = string;
+    return callTool("raise_query", { title, projectId, stringId, targetLocale });
+  }
+  return {
+    content: raised.success
+      ? `I raised ${raised.identifier}: ${raised.url}`
+      : `I can't raise it: ${raised.error}`,
+  };
+}
+
 /** The assistant's work on files that came with a message, one tool call after another. */
 function chatFileReply(prompt, request) {
   const files = [...prompt.matchAll(CHAT_FILE)];
@@ -810,27 +976,21 @@ function chatFileReply(prompt, request) {
   if (files.length === 0 || !targetLocale) {
     return null;
   }
-  const asked = request.messages.findLastIndex(({ role }) => role === "user");
-  const results = request.messages
-    .slice(asked)
-    .filter(({ role }) => role === "tool")
-    .map((message) => JSON.parse(textOf(message)));
-  const call = (name, input) => ({ toolCalls: [{ name, arguments: JSON.stringify(input) }] });
-  const [list, attached, ...jobs] = results;
+  const [list, attached, ...jobs] = toolResults(request);
   if (!list) {
-    return call("list_projects", { limit: 50 });
+    return callTool("list_projects", { limit: 50 });
   }
   const project = list.projects.find(({ name }) => prompt.includes(name));
   if (!project) {
     return { content: "I can't find that project." };
   }
   if (!attached) {
-    return call("update_interaction_project", { projectId: project.id });
+    return callTool("update_interaction_project", { projectId: project.id });
   }
   const next = files[jobs.length];
   if (next) {
     const [, , sourceFileId, fileFormat] = next;
-    return call("createTranslationJob", {
+    return callTool("createTranslationJob", {
       type: "file",
       sourceFileId,
       fileFormat,
@@ -965,11 +1125,22 @@ function reply(request) {
   if (workflowEdit) {
     return workflowEdit;
   }
+  const toolCall = toldToolCall(prompt, request);
+  if (toolCall) {
+    return toolCall;
+  }
+  const agentAnswer = AGENT_ANSWER.exec(prompt)?.[1];
+  if (agentAnswer) {
+    return { content: agentAnswer.trim() };
+  }
   // The assistant, which always has tools.
   if (request.tools?.length) {
-    const fileReply = chatFileReply(prompt, request);
-    if (fileReply) {
-      return fileReply;
+    const chatReply =
+      chatFileReply(prompt, request) ??
+      chatQueryReply(prompt, request) ??
+      chatImageReply(prompt, request);
+    if (chatReply) {
+      return chatReply;
     }
     return { content: `Mock reply to: ${prompt.trim()}` };
   }
@@ -988,6 +1159,49 @@ await mock.start();
 
 const recorded = [];
 const rejectedKeys = new Set();
+const releasedNames = new Set();
+/** What to call when a test releases a name, by name. */
+const heldReplies = new Map();
+
+/** The name that the last message of a request holds its reply with, if a test has not released it. */
+function heldName(body) {
+  if (!body.includes("MOCK_AI_HOLD_")) {
+    return undefined;
+  }
+  const request = JSON.parse(body);
+  // Chat Completions has `messages`, and the Responses API has `input`.
+  const last = (request.messages ?? request.input ?? []).findLast(({ role }) => role === "user");
+  const name = HOLD_MARKER.exec(JSON.stringify(last ?? null))?.[1];
+  return request.stream && name && !releasedNames.has(name) ? name : undefined;
+}
+
+/** Resolves when a test releases the name, or the app hangs up. */
+function released(name, res) {
+  return new Promise((resolve) => {
+    if (releasedNames.has(name)) {
+      resolve();
+      return;
+    }
+    heldReplies.set(name, [...(heldReplies.get(name) ?? []), resolve]);
+    res.once("close", resolve);
+  });
+}
+
+/** Sends a streamed reply up to its first words, and the rest once it is released. */
+async function sendHeld(reply, res, name) {
+  let text = "";
+  for await (const chunk of reply) {
+    text += chunk;
+  }
+  // The first events only open the reply. This one has its first words.
+  const words = text.search(/"delta":\s*(?:"|\{[^}]*"content":\s*")[^"]/);
+  const end = words === -1 ? 0 : text.indexOf("\n\n", words) + 2;
+  res.write(text.slice(0, end));
+  await released(name, res);
+  if (!res.destroyed) {
+    res.end(text.slice(end));
+  }
+}
 
 async function readBody(req) {
   const chunks = [];
@@ -1116,6 +1330,11 @@ async function answer(service, req, res) {
     (reply) => {
       entry.status = reply.statusCode;
       res.writeHead(reply.statusCode, reply.headers);
+      const name = reply.statusCode === 200 ? heldName(entry.body) : undefined;
+      if (name) {
+        sendHeld(reply, res, name).catch((error) => res.destroy(error));
+        return;
+      }
       reply.pipe(res);
     },
   );
@@ -1170,6 +1389,20 @@ async function handleControl(req, res) {
     }
     rejectedKeys.add(key);
     sendJson(res, 200, { rejected: true });
+    return;
+  }
+  if (req.method === "POST" && url.pathname === "/released") {
+    const { name } = JSON.parse((await readBody(req)).toString("utf8"));
+    if (typeof name !== "string" || !name) {
+      sendJson(res, 400, { error: "name is required" });
+      return;
+    }
+    releasedNames.add(name);
+    for (const resolve of heldReplies.get(name) ?? []) {
+      resolve();
+    }
+    heldReplies.delete(name);
+    sendJson(res, 200, { released: true });
     return;
   }
   sendJson(res, 404, { error: "not_found" });

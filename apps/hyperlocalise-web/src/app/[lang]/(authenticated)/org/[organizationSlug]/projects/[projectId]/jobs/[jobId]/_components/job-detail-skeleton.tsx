@@ -44,7 +44,7 @@ export function JobDetailSkeleton() {
       maxWidth="page"
       display="flex"
       flexDirection="column"
-      spacing="2.5u"
+      spacing="3u"
       aria-busy="true"
       aria-label={intl.formatMessage(messages.loadingJobAriaLabel)}
     >
@@ -64,14 +64,14 @@ export function JobDetailSkeleton() {
         </Row>
       </Row>
 
-      <Grid columns={{ base: 1, extraLarge: ["fill", "20rem"] }} spacing="2.5u">
-        <Rows spacing="2.5u" minWidth="0">
+      <Grid columns={{ base: 1, extraLarge: ["fill", "20rem"] }} spacing="3u">
+        <Rows spacing="3u" minWidth="0">
           <Box
             tagName="section"
             borderRadius="medium"
             border="standard"
             background="surface"
-            padding="2.5u"
+            padding="2u"
           >
             <Skeleton height={5} width={24} />
             <Box paddingTop="2u">
@@ -83,7 +83,7 @@ export function JobDetailSkeleton() {
             borderRadius="medium"
             border="standard"
             background="surface"
-            padding="2.5u"
+            padding="2u"
           >
             <Skeleton height={5} width={28} />
             <Box paddingTop="2u">
@@ -93,7 +93,7 @@ export function JobDetailSkeleton() {
               <Skeleton height={48} width="full" />
             </Box>
           </Box>
-          <Rows tagName="section" spacing="2u">
+          <Rows tagName="section" spacing="1.5u">
             <Skeleton height={5} width={24} />
             <Rows spacing="1.5u">
               <Skeleton height={16} width="full" />
@@ -101,7 +101,7 @@ export function JobDetailSkeleton() {
             </Rows>
           </Rows>
         </Rows>
-        <Rows tagName="aside" spacing="2.5u" minWidth="0">
+        <Rows tagName="aside" spacing="3u" minWidth="0">
           <section className="flex flex-col gap-5 rounded-lg border border-border bg-card p-5 xl:sticky xl:top-5">
             <Skeleton height={5} width={24} />
             <Box>

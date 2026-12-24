@@ -13,14 +13,18 @@
 
 import { createLogger } from "@/lib/log";
 import { importApprovedProjectTranslationsFromEntries } from "@/lib/projects/translations/project-translation-service";
-import { ProjectTranslationService } from "@/lib/projects/translations/project-translation-service";
 
-import { hashSanityTranslationMap, type SanityTranslationMap } from "./document-json";
+import {
+  hashSanityTranslationMap,
+  readSanityPushedHash,
+  type SanityTranslationMap,
+} from "./document-json";
 import {
   decideSanityExistingTranslationAction,
   type SanityExistingTranslationPolicy,
 } from "./existing-translation-policy";
 import { normalizeSanityLocaleTag } from "./sanity-locale";
+import { loadSanityTranslationPresence } from "./sanity-translation-presence";
 
 const logger = createLogger("import-sanity-target-translations");
 
@@ -32,40 +36,11 @@ export type ImportSanityTargetTranslationsResult = {
   pushReadyLocales: string[];
 };
 
-async function loadSanityLocaleTranslationPresence(input: {
-  organizationId: string;
-  projectId: string;
-  sourcePath: string;
-  targetLocale: string;
-  storedImportedHashes: Record<string, string>;
-}) {
-  const translationService = new ProjectTranslationService();
-  const prefilled = await translationService.loadAsPrefilledEntries({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath: input.sourcePath,
-    targetLocale: input.targetLocale,
-    approvedTranslationsOnly: false,
-    readyTranslationsOnly: false,
-  });
-  const approved = await translationService.loadAsPrefilledEntries({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
-    sourcePath: input.sourcePath,
-    targetLocale: input.targetLocale,
-    approvedTranslationsOnly: true,
-    readyTranslationsOnly: true,
-  });
-  const importedHash = input.storedImportedHashes[input.targetLocale];
-  const hasExistingTranslation = prefilled.translatedKeyCount > 0;
-  return {
-    pushReady: approved.translatedKeyCount > 0,
-    hasExistingTranslation,
-    importProvenanceOnly: Boolean(importedHash),
-    contentHash: importedHash ?? null,
-  };
-}
-
+/**
+ * Takes over the translations that a document has in Sanity, as the automation's setting says. Text that
+ * was taken over or pushed last is not news: people may have changed it here since, or it translates an
+ * earlier source.
+ */
 export async function importSanityTargetTranslations(input: {
   organizationId: string;
   projectId: string;
@@ -77,6 +52,9 @@ export async function importSanityTargetTranslations(input: {
   targetMapsBySanityLocale: Record<string, SanityTranslationMap>;
   policy: SanityExistingTranslationPolicy;
   storedImportedHashes?: Record<string, string> | null;
+  pushedHashes?: Record<string, string> | null;
+  /** Looks at every text again, such as after the setting changed. */
+  ignoreSeen?: boolean;
 }): Promise<ImportSanityTargetTranslationsResult> {
   const importedTranslationHashes: Record<string, string> = {
     ...input.storedImportedHashes,
@@ -99,19 +77,21 @@ export async function importSanityTargetTranslations(input: {
     }
 
     const incomingHash = hashSanityTranslationMap(remoteMap);
-    const presence = await loadSanityLocaleTranslationPresence({
+    const presence = await loadSanityTranslationPresence({
       organizationId: input.organizationId,
       projectId: input.projectId,
       sourcePath: input.sourcePath,
       targetLocale: projectLocale,
-      storedImportedHashes: importedTranslationHashes,
     });
 
-    const action = decideSanityExistingTranslationAction({
-      policy: input.policy,
-      presence,
-      incomingHash,
-    });
+    const seenHashes = [
+      importedTranslationHashes[projectLocale],
+      readSanityPushedHash(input.pushedHashes?.[projectLocale]),
+    ];
+    const isKnown = !input.ignoreSeen && seenHashes.includes(incomingHash);
+    const action = isKnown
+      ? "skip"
+      : decideSanityExistingTranslationAction({ policy: input.policy, presence, incomingHash });
     if (action === "skip") {
       skippedLocales.push(projectLocale);
       if (presence.pushReady) {
@@ -148,12 +128,11 @@ export async function importSanityTargetTranslations(input: {
     ) {
       continue;
     }
-    const presence = await loadSanityLocaleTranslationPresence({
+    const presence = await loadSanityTranslationPresence({
       organizationId: input.organizationId,
       projectId: input.projectId,
       sourcePath: input.sourcePath,
       targetLocale: locale,
-      storedImportedHashes: importedTranslationHashes,
     });
     if (presence.pushReady) {
       pushReadyLocales.push(locale);

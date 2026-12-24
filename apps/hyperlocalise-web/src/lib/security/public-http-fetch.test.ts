@@ -16,6 +16,7 @@ import { isErr } from "@/lib/primitives/result/results";
 
 import {
   assertResolvablePublicHttpUrl,
+  createPublicHttpFetch,
   MAX_PUBLIC_HTTP_RESPONSE_BYTES,
   readBoundedResponseBody,
   readResponseBodyPrefix,
@@ -29,6 +30,7 @@ const dnsMock = vi.hoisted(() => ({
 const undiciMock = vi.hoisted(() => ({
   fetch: vi.fn(),
   close: vi.fn(),
+  destroy: vi.fn(),
   agents: [] as Array<{ connect?: { lookup?: Function } }>,
 }));
 
@@ -39,7 +41,7 @@ vi.mock("node:dns/promises", () => ({
 vi.mock("undici", () => ({
   Agent: vi.fn(function Agent(options: { connect?: { lookup?: Function } }) {
     undiciMock.agents.push(options);
-    return { close: undiciMock.close };
+    return { close: undiciMock.close, destroy: undiciMock.destroy };
   }),
   fetch: undiciMock.fetch,
 }));
@@ -176,5 +178,29 @@ describe("public-http-fetch", () => {
 
     expect(result.truncated).toBe(false);
     expect([...result.body]).toEqual([1, 2, 3, 4]);
+  });
+
+  it("keeps a client that makes its own requests on public addresses, without redirects", async () => {
+    undiciMock.fetch.mockResolvedValue(new Response("ok"));
+    const client = createPublicHttpFetch();
+
+    await expect(client.fetch("http://169.254.169.254/mcp")).rejects.toThrow();
+    expect(undiciMock.fetch).not.toHaveBeenCalled();
+
+    await client.fetch("https://mcp.example.com", { method: "POST", redirect: "follow" });
+    expect(undiciMock.fetch).toHaveBeenCalledWith(
+      "https://mcp.example.com",
+      expect.objectContaining({ method: "POST", redirect: "error" }),
+    );
+
+    // The socket itself refuses a public name that leads to a private address.
+    dnsMock.lookup.mockResolvedValue([{ address: "10.0.0.5", family: 4 }]);
+    const error = await new Promise((resolve) =>
+      undiciMock.agents[0]!.connect!.lookup!("rebind.example.com", {}, resolve),
+    );
+    expect(error).toMatchObject({ code: "EHOSTUNREACH" });
+
+    await client.close();
+    expect(undiciMock.destroy).toHaveBeenCalledOnce();
   });
 });

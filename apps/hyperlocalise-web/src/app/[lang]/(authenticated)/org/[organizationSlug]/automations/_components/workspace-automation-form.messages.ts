@@ -435,6 +435,13 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "p7RJtpKZ+J",
     description: "Description for the MCP Server automation tool when a connection exists",
   },
+  mcpServerNoAllowedTools: {
+    defaultMessage:
+      "No tools are allowed on this server yet, so runs will fail. An admin can allow them in Integrations.",
+    id: "ZMWN99ehP3",
+    description:
+      "Warning under the MCP server chosen in an automation when it has no allowed tools",
+  },
   mcpServerDisconnectedDescription: {
     defaultMessage: "Connect an MCP server in Integrations before using this tool.",
     id: "TuGOT1kPBK",

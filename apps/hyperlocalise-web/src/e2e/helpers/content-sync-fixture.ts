@@ -34,6 +34,11 @@ export const PATH_TEMPLATE = "{{locale}}.json";
 /** Files by path. */
 export type RepositoryFiles = Record<string, string>;
 
+/** Files to put in a repository, by path. One that is not text goes as base64. */
+export type NewRepositoryFiles = Record<string, string | { base64: string }>;
+
+export type SyncSchedule = "manual" | "hourly" | "daily";
+
 /** A sync run, as the app reports it. */
 export type SyncRun = {
   id: string;
@@ -101,7 +106,7 @@ export async function saveSyncSettings(page: Page) {
   await expect.poll(() => syncNowButton(page).isEnabled(), { timeout: UI_TIMEOUT }).toBe(true);
 }
 
-function syncNowButton(page: Page) {
+export function syncNowButton(page: Page) {
   return page.getByRole("button", { name: uiText(syncMessages.syncNow), exact: true });
 }
 
@@ -112,11 +117,11 @@ export async function syncNowInBrowser(page: Page, project: NativeProjectFixture
   return waitForSync(page, project, earlier);
 }
 
-/** The newest run in the list on the open settings page. */
-export function newestSyncRun(page: Page): Locator {
+/** The newest run in the list on the open settings page, of those that started this way. */
+export function newestSyncRun(page: Page, startedBy = syncMessages.runManual): Locator {
   return page
     .getByRole("listitem")
-    .filter({ hasText: uiText(syncMessages.runManual) })
+    .filter({ hasText: uiText(startedBy) })
     .first();
 }
 
@@ -126,10 +131,21 @@ export function contentSyncUrl(project: NativeProjectFixture, path = "") {
   );
 }
 
-export async function readSyncRuns(page: Page, project: NativeProjectFixture): Promise<SyncRun[]> {
+/** A project's sync settings, or null without a sync, and its runs, newest first. */
+export async function readContentSync(page: Page, project: NativeProjectFixture) {
   const response = await page.request.get(contentSyncUrl(project));
   expect(response.status(), await response.text()).toBe(200);
-  return ((await response.json()) as { contentSync: { runs: SyncRun[] } }).contentSync.runs;
+  const { contentSync } = (await response.json()) as {
+    contentSync: {
+      sync: { schedule: SyncSchedule; nextRunAt: string | null } | null;
+      runs: SyncRun[];
+    };
+  };
+  return contentSync;
+}
+
+export async function readSyncRuns(page: Page, project: NativeProjectFixture): Promise<SyncRun[]> {
+  return (await readContentSync(page, project)).runs;
 }
 
 /** Waits until a run that is not one of the `earlier` ones ends. */

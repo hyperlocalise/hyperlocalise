@@ -73,6 +73,7 @@ go_integration_test(
         "//internal/objectstore/memory",
         "//internal/storedfile",
         "//internal/synctag",
+        "//internal/testenv",
         "@com_github_aws_aws_lambda_go//events",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",

@@ -163,7 +163,7 @@ export function SlackChannelSelect({
   const verifiedLabel = verifiedChannel === null ? null : slackChannelLabel(intl, verifiedChannel);
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={channelFieldId} size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.channelLabel} />
       </Label>
@@ -210,7 +210,7 @@ export function SlackChannelSelect({
         </Text>
       ) : null}
       {!helperError && !showInvalidFormat && !showNotFound && !verifiedLabel ? (
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.channelIdHelp} />
         </Text>
       ) : null}

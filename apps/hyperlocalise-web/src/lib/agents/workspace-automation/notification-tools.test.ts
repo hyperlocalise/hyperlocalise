@@ -12,6 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { SlackNotConnectedError } from "@/lib/agents/slack/slack-not-connected-error";
 import { isErr, isOk } from "@/lib/primitives/result/results";
 
 const envState = vi.hoisted(() => ({
@@ -46,6 +47,14 @@ import {
   runWorkspaceAutomationEmailNotificationTool,
   runWorkspaceAutomationSlackNotificationTool,
 } from "./notification-tools";
+
+/** The error of Slack's client when Slack answers `ok: false`. */
+function slackAnswer(error: string) {
+  return Object.assign(new Error(`An API error occurred: ${error}`), {
+    code: "slack_webapi_platform_error",
+    data: { ok: false, error },
+  });
+}
 
 describe("runWorkspaceAutomationSlackNotificationTool", () => {
   beforeEach(() => {
@@ -97,11 +106,28 @@ describe("runWorkspaceAutomationSlackNotificationTool", () => {
     expect(isErr(result)).toBe(true);
     if (isErr(result)) {
       expect(result.error).toEqual({
-        code: "slack_send_failed",
+        code: "slack_message_refused",
         message: "Slack is not configured for this environment.",
       });
     }
     expect(mocks.postSlackChannelMessage).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [new SlackNotConnectedError("Slack is not connected."), "slack_message_refused"],
+    [slackAnswer("not_in_channel"), "slack_message_refused"],
+    [slackAnswer("internal_error"), "slack_send_failed"],
+    [new Error("socket hang up"), "slack_send_failed"],
+  ])("tells a refused message from one that may be out: %s", async (thrown, code) => {
+    mocks.postSlackChannelMessage.mockRejectedValueOnce(thrown);
+
+    const result = await runWorkspaceAutomationSlackNotificationTool({
+      organizationId: "org-1",
+      channelId: "C123",
+      message: "Run finished",
+    });
+
+    expect(result).toEqual({ ok: false, error: { code, message: thrown.message } });
   });
 
   it("posts to the channel when Slack is configured", async () => {

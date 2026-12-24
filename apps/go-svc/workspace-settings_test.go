@@ -480,6 +480,15 @@ func TestWorkspaceSettingsConcurrentUpdatesSerialize(t *testing.T) {
 func TestWorkspaceSettingsArchive(t *testing.T) {
 	t.Run("admin", func(t *testing.T) {
 		f := newWorkspaceSettingsFixture(t, "admin")
+		_, err := f.scope.Pool.Exec(t.Context(), `
+			insert into workspace_automations (organization_id, name, instructions, status)
+			values ($1, 'Running', 'x', 'active'), ($1, 'Old', 'x', 'archived')`, f.scope.OrganizationID)
+		require.NoError(t, err)
+		_, err = f.scope.Pool.Exec(t.Context(), `
+			insert into visual_workflows (organization_id, name, status, definition)
+			values ($1, 'Running', 'active', '{}'), ($1, 'New', 'draft', '{}')`, f.scope.OrganizationID)
+		require.NoError(t, err)
+
 		rec := f.do(workspaceSettingsRequest{method: http.MethodDelete})
 		require.Equal(t, http.StatusNoContent, rec.Code)
 		require.Empty(t, rec.Body.Bytes())
@@ -489,6 +498,14 @@ func TestWorkspaceSettingsArchive(t *testing.T) {
 		require.Equal(t, "archived", after.lifecycleStatus)
 		require.NotNil(t, after.archivedAt)
 		require.True(t, after.archivedAt.Equal(after.updatedAt))
+		var statuses []string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+			select array_agg(name || ' ' || status order by name, status) from (
+				select name, status::text from workspace_automations where organization_id=$1
+				union all
+				select name, status::text from visual_workflows where organization_id=$1
+			) work`, f.scope.OrganizationID).Scan(&statuses))
+		require.Equal(t, []string{"New draft", "Old archived", "Running paused", "Running paused"}, statuses)
 		require.Equal(t, f.scope.Slug, after.slug, "archive does not clear or hard-delete the row")
 		require.Equal(t, []activityLogEventInput{{
 			ActorKind: "user", ActorUserID: f.scope.UserID, EventType: "workspace_archived",

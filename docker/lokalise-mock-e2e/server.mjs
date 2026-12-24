@@ -2,6 +2,8 @@
 // (https://developers.lokalise.com/reference) with the calls behind live Lokalise projects:
 // - Projects with their languages, keys, translations, key comments and tasks. The app writes
 //   translations and comments, and the next read shows them.
+// - Files: an uploaded JSON file is read in the background into keys, and a download is a ZIP archive
+//   with a JSON file for each asked language.
 // - The OAuth sign-in: the page where a person agrees, and the tokens for the code it hands out.
 //   Lokalise is asked for a new access token with the refresh token.
 //
@@ -15,6 +17,7 @@
 //     PUT    /accounts/{id}/mode      { "mode": "normal" | "fail" | "revoked" }
 //     PUT    /accounts/{id}/translations  { projectId, keyId, languageIso, translation }: a change
 //                                     somebody makes in Lokalise itself
+//     PUT    /accounts/{id}/tasks/{taskId}  { status }: people finish a task
 //     GET    /accounts/{id}/projects  the projects as Lokalise holds them now
 //     GET    /accounts/{id}/requests  every API and token request of the account, oldest first,
 //                                     with the body of each write
@@ -23,9 +26,12 @@
 //   away in Lokalise, so its tokens are refused.
 // - The browser is outside the stack, so tests send the sign-in page to
 //   http://localhost:4210/oauth2/auth with `account` added. It agrees at once.
+// - Tokens hold the scopes the app asked for, and calls on files, processes and new tasks answer 403
+//   without theirs.
 // - A call that is not listed here gets 404 and is logged and recorded.
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
+import { crc32 } from "node:zlib";
 
 const API_PORT = 4211;
 const CONTROL_PORT = 4210;
@@ -41,7 +47,10 @@ const accounts = new Map();
 /** Codes and tokens the OAuth server handed out -> { accountId, kind, redirectUri }. */
 const grants = new Map();
 
-/** Ids of the comments the app adds. Far above the ids tests choose. */
+/** Archives to download -> their bytes. */
+const bundles = new Map();
+
+/** Ids of the comments, keys and tasks the app adds. Far above the ids tests choose. */
 let nextId = 1_000_000_000;
 
 function send(res, status, body, headers = {}) {
@@ -90,7 +99,10 @@ function authorize(url, res) {
   if (url.searchParams.get("client_id") !== account.clientId) {
     back.searchParams.set("error", "unauthorized_client");
   } else {
-    back.searchParams.set("code", grant(account, "code", { redirectUri }));
+    back.searchParams.set(
+      "code",
+      grant(account, "code", { redirectUri, scopes: url.searchParams.get("scope") ?? "" }),
+    );
   }
   res.writeHead(302, { location: back.toString() });
   return res.end();
@@ -120,9 +132,9 @@ async function handleToken(req, res) {
     if (body.redirect_uri !== used.redirectUri) return send(res, 400, { error: "invalid_grant" });
   }
   return send(res, 200, {
-    access_token: grant(account, "access"),
+    access_token: grant(account, "access", { scopes: used.scopes }),
     // Lokalise keeps the refresh token, so it names one only the first time.
-    ...(refresh ? {} : { refresh_token: grant(account, "refresh") }),
+    ...(refresh ? {} : { refresh_token: grant(account, "refresh", { scopes: used.scopes }) }),
     token_type: "Bearer",
     expires_in: account.accessTokenSeconds,
   });
@@ -318,6 +330,136 @@ function addComments(account, project, key, body, res) {
   });
 }
 
+// ---- Files and tasks ----------------------------------------------------------------------------
+
+/** The scope Lokalise asks for on the calls behind a task for a file. */
+function neededScope(method, path) {
+  if (path.endsWith("/files/upload")) return "write_files";
+  if (path.endsWith("/files/download")) return "read_files";
+  if (path.includes("/processes/")) return "read_background_processes";
+  return method === "POST" && path.endsWith("/tasks") ? "write_tasks" : null;
+}
+
+/** Reads an uploaded file into keys. A key the project has keeps its translations. */
+function importFile(project, { data, filename, lang_iso: iso }) {
+  const strings = JSON.parse(Buffer.from(data, "base64").toString("utf8"));
+  for (const [name, text] of Object.entries(strings)) {
+    let key = project.keys.find((item) => item.name === name && item.file === filename);
+    if (!key) {
+      key = {
+        id: nextId++,
+        name,
+        file: filename,
+        platform: "web",
+        plural: false,
+        translations: {},
+      };
+      project.keys.push(key);
+    }
+    key.translations[iso] = { text };
+  }
+}
+
+function startUpload(project, body, res) {
+  const process = { process_id: randomUUID(), type: "file-import", status: "queued", message: "" };
+  project.processes.push({ process, body });
+  return send(res, 202, { project_id: project.id, process });
+}
+
+/** The first look finds an upload at work, and the second finds it over. */
+function readProcess(project, id, res) {
+  const upload = project.processes.find((item) => item.process.process_id === id);
+  if (!upload) return lokaliseError(res, 404, "Not Found");
+  if (upload.process.status === "queued") {
+    upload.process.status = "running";
+  } else if (upload.process.status === "running") {
+    try {
+      importFile(project, upload.body);
+      upload.process.status = "finished";
+    } catch {
+      Object.assign(upload.process, { status: "failed", message: "The file is not valid JSON" });
+    }
+  }
+  return send(res, 200, { project_id: project.id, process: upload.process });
+}
+
+/** A ZIP archive that stores its files without compression. */
+function zip(files) {
+  const parts = [];
+  const directory = [];
+  let offset = 0;
+  for (const [name, text] of files) {
+    const [nameBytes, data] = [Buffer.from(name), Buffer.from(text)];
+    // From "version needed" to "extra field length", the same in both kinds of header.
+    const common = Buffer.alloc(26);
+    common.writeUInt16LE(20, 0);
+    common.writeUInt32LE(crc32(data), 10);
+    common.writeUInt32LE(data.length, 14);
+    common.writeUInt32LE(data.length, 18);
+    common.writeUInt16LE(nameBytes.length, 22);
+    const place = Buffer.alloc(14);
+    place.writeUInt32LE(offset, 10);
+    const entry = Buffer.concat([Buffer.from("PK\x03\x04"), common, nameBytes, data]);
+    parts.push(entry);
+    directory.push(Buffer.from("PK\x01\x02"), Buffer.from([20, 0]), common, place, nameBytes);
+    offset += entry.length;
+  }
+  const central = Buffer.concat(directory);
+  const end = Buffer.alloc(18);
+  end.writeUInt16LE(files.length, 4);
+  end.writeUInt16LE(files.length, 6);
+  end.writeUInt32LE(central.length, 8);
+  end.writeUInt32LE(offset, 12);
+  return Buffer.concat([...parts, central, Buffer.from("PK\x05\x06"), end]);
+}
+
+function downloadFiles(project, body, res) {
+  const files = body.filter_langs.map((iso) => {
+    const strings = project.keys
+      .filter((key) => body.filter_filenames.includes(key.file) && key.translations[iso]?.text)
+      .map((key) => [key.name, key.translations[iso].text]);
+    return [`${iso}.json`, JSON.stringify(Object.fromEntries(strings))];
+  });
+  const path = `/bundles/${randomUUID()}.zip`;
+  bundles.set(path, zip(files));
+  return send(res, 200, { project_id: project.id, bundle_url: `https://api.lokalise.com${path}` });
+}
+
+function taskResource(project, task) {
+  const languages = task.languages.map(({ language_iso: iso, users = [] }) => {
+    const keys = project.keys.filter((key) => task.keys.includes(key.id));
+    const translated = keys.filter((key) => key.translations[iso]?.text).length;
+    return {
+      language_iso: iso,
+      status: task.status,
+      progress: keys.length === 0 ? 0 : Math.round((translated / keys.length) * 100),
+      users: users.map((id) => ({ user_id: id })),
+      keys: task.keys,
+      keys_count: keys.length,
+    };
+  });
+  const due = task.due_date ? Date.parse(`${task.due_date.replace(" ", "T")}Z`) / 1000 : null;
+  return {
+    task_id: task.id,
+    title: task.title,
+    description: task.description ?? "",
+    status: task.status,
+    task_type: "translation",
+    due_date: task.due_date ? `${task.due_date} (Etc/UTC)` : null,
+    due_date_timestamp: due,
+    keys_count: task.keys.length,
+    languages,
+  };
+}
+
+function createTask(project, body, res) {
+  const unknown = body.keys.some((id) => !project.keys.some((key) => key.id === id));
+  if (!body.title || unknown) return lokaliseError(res, 400, "Invalid `keys` parameter");
+  const task = { ...body, id: nextId++, status: "created" };
+  project.tasks.push(task);
+  return send(res, 200, { project_id: project.id, task: taskResource(project, task) });
+}
+
 /** Answers a call below `/projects/{id}`. `path` is the rest, such as `/keys`. */
 function routeProject(account, project, method, path, query, body, res) {
   const inProject = { project_id: project.id };
@@ -342,11 +484,30 @@ function routeProject(account, project, method, path, query, body, res) {
       return listKeys(project, query, res);
     case "PUT /keys":
       return updateKeys(project, body, res);
-    case "GET /tasks":
+    case "POST /files/upload":
+      return startUpload(project, body, res);
+    case "POST /files/download":
+      return downloadFiles(project, body, res);
+    case "POST /tasks":
+      return createTask(project, body, res);
+    case "GET /tasks": {
+      const statuses = query.get("filter_statuses")?.split(",");
+      const tasks = project.tasks.filter((task) => !statuses || statuses.includes(task.status));
+      const resources = tasks.map((task) => taskResource(project, task));
+      return sendPage(res, resources, query, "tasks", inProject);
+    }
     case "GET /screenshots":
       return sendPage(res, [], query, path.slice(1), inProject);
     case "GET /glossary-terms":
       return send(res, 200, { data: [], meta: { count: 0, limit: 500, cursor: null } });
+  }
+
+  const [, kind, id] = (method === "GET" && path.match(/^\/(processes|tasks)\/([^/]+)$/)) || [];
+  if (kind === "processes") return readProcess(project, id, res);
+  if (kind === "tasks") {
+    const task = project.tasks.find((item) => String(item.id) === id);
+    if (!task) return lokaliseError(res, 404, "Not Found");
+    return send(res, 200, { ...inProject, task: taskResource(project, task) });
   }
 
   const match = path.match(/^\/keys\/(\d+)\/comments$/);
@@ -374,6 +535,12 @@ function noRoute(method, path, res) {
 async function handleApi(req, res) {
   const url = new URL(req.url ?? "/", "https://api.lokalise.com");
   if (url.pathname === "/oauth2/token" && req.method === "POST") return handleToken(req, res);
+  const bundle = req.method === "GET" && bundles.get(url.pathname);
+  if (bundle) {
+    // The address is the secret, so Lokalise asks for no token.
+    res.writeHead(200, { "content-type": "application/zip" });
+    return res.end(bundle);
+  }
   if (!url.pathname.startsWith(`${API_PREFIX}/`)) return noRoute(req.method, url.pathname, res);
 
   const token = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
@@ -388,6 +555,11 @@ async function handleApi(req, res) {
   if (req.method !== "GET") request.body = body;
   if (account.mode === "revoked") return lokaliseError(res, 401, "Invalid `X-Api-Token` header");
   if (account.mode === "fail") return lokaliseError(res, 503, "Service Unavailable");
+
+  const scope = neededScope(req.method, path);
+  if (scope && !used.scopes?.split(/[ +]/).includes(scope)) {
+    return lokaliseError(res, 403, `Token does not have the ${scope} scope`);
+  }
 
   if (path === "/projects" && req.method === "GET") {
     return sendPage(res, account.projects.map(projectResource), url.searchParams, "projects");
@@ -408,7 +580,7 @@ async function handleControl(req, res) {
   if (url.pathname === "/oauth2/auth") return authorize(url, res);
 
   const match = url.pathname.match(
-    /^\/accounts\/([^/]+)(?:\/(mode|translations|projects|requests))?$/,
+    /^\/accounts\/([^/]+)(?:\/(mode|translations|projects|requests|tasks\/\d+))?$/,
   );
   if (!match) return send(res, 404, { error: "not_found" });
   const id = decodeURIComponent(match[1]);
@@ -425,6 +597,8 @@ async function handleControl(req, res) {
       projects: (body.projects ?? []).map((project) => ({
         ...project,
         comments: [],
+        processes: [],
+        tasks: project.tasks ?? [],
         keys: (project.keys ?? []).map((key) => ({
           ...key,
           platform: key.platform ?? "web",
@@ -457,6 +631,13 @@ async function handleControl(req, res) {
       ?.keys.find((item) => item.id === keyId);
     if (!key) return send(res, 404, { error: "unknown_key" });
     key.translations[languageIso] = translation;
+    return send(res, 204);
+  }
+  if (call.startsWith("PUT tasks/")) {
+    const taskId = Number(call.split("/")[1]);
+    const task = account.projects.flatMap((item) => item.tasks).find((item) => item.id === taskId);
+    if (!task) return send(res, 404, { error: "unknown_task" });
+    task.status = (await readJson(req)).status;
     return send(res, 204);
   }
   if (call === "GET projects") return send(res, 200, { projects: account.projects });

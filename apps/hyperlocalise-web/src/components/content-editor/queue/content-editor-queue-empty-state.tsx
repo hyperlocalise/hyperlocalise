@@ -130,7 +130,7 @@ function ActiveFilterList({ lines }: { lines: string[] }) {
   return (
     <Row
       tagName="ul"
-      spacing="0.75u"
+      spacing="1u"
       alignX="center"
       wrap="wrap"
       constrainChildren={false}

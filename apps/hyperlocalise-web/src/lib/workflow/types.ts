@@ -103,27 +103,6 @@ export type GithubPullRequestReviewTask = {
 
 export type GithubPullRequestReviewQueue = JobQueue<GithubPullRequestReviewTask>;
 
-export type ProviderAgentTranslationEventData = {
-  agentRunId: string;
-  organizationId: string;
-};
-
-export type ProviderAgentTranslationQueue = JobQueue<ProviderAgentTranslationEventData>;
-
-export type ProviderAgentQaEventData = {
-  agentRunId: string;
-  organizationId: string;
-};
-
-export type ProviderAgentQaQueue = JobQueue<ProviderAgentQaEventData>;
-
-export type ProviderAgentCommentEventData = {
-  agentRunId: string;
-  organizationId: string;
-};
-
-export type ProviderAgentCommentQueue = JobQueue<ProviderAgentCommentEventData>;
-
 export type IssueAgentReplyEventData = {
   replyId: string;
   organizationId: string;
@@ -132,13 +111,6 @@ export type IssueAgentReplyEventData = {
 };
 
 export type IssueAgentReplyQueue = JobQueue<IssueAgentReplyEventData>;
-
-export type ProviderAgentWritebackEventData = {
-  agentRunId: string;
-  organizationId: string;
-};
-
-export type ProviderAgentWritebackQueue = JobQueue<ProviderAgentWritebackEventData>;
 
 export type GithubRepositoryAutomationQueue = JobQueue<{
   jobId: string;

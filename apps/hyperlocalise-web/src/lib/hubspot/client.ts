@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 
+import { setTimeout as sleep } from "node:timers/promises";
+
 import { Client } from "@hubspot/api-client";
 import { ContentLanguageCloneRequestVNext } from "@hubspot/api-client/lib/codegen/cms/pages/models/ContentLanguageCloneRequestVNext";
 import { Page as HubspotPageModel } from "@hubspot/api-client/lib/codegen/cms/pages/models/Page";
@@ -19,6 +21,7 @@ import { EmailUpdateRequest } from "@hubspot/api-client/lib/codegen/marketing/em
 import { PublicEmailContent } from "@hubspot/api-client/lib/codegen/marketing/emails/models/PublicEmailContent";
 
 import { collectBlogPostStylesCss } from "./blog-stylesheets";
+import { readableHubspotError } from "./client-errors";
 import { HUBSPOT_FORMS_PATH, HUBSPOT_LIST_PAGE_SIZE } from "./constants";
 import { asFormDefinition, formLanguage, type HubspotFormDefinition } from "./form-definition";
 import {
@@ -1442,7 +1445,59 @@ export function createHubspotContentClientFromSdk(sdk: HubspotSdk): HubspotConte
   };
 }
 
+/** How often a call is tried when HubSpot is busy or has an error of its own. */
+const HUBSPOT_ATTEMPTS = 3;
+const HUBSPOT_RETRY_DELAY_MS = 1_000;
+
+/**
+ * HubSpot's client tries its own calls again, but not those of `apiRequest`. A POST is only tried
+ * again when HubSpot refused it as one too many: after an error, it may have made the copy.
+ */
+export function withApiRequestRetries(
+  sdk: HubspotSdk,
+  delayMs = HUBSPOT_RETRY_DELAY_MS,
+): HubspotSdk {
+  const send = sdk.apiRequest?.bind(sdk);
+  if (!send) {
+    return sdk;
+  }
+  const apiRequest: typeof send = async (options) => {
+    for (let attempt = 1; ; attempt += 1) {
+      const response = await send(options);
+      const canRetry =
+        response.status === 429 || (response.status >= 500 && options.method !== "POST");
+      if (!canRetry || attempt === HUBSPOT_ATTEMPTS) {
+        return response;
+      }
+      await sleep(delayMs * attempt);
+    }
+  };
+  return { marketing: sdk.marketing, cms: sdk.cms, apiRequest };
+}
+
+/** Makes the errors of every call ones that a person can read in the run's history. */
+export function withReadableErrors(client: HubspotContentClient): HubspotContentClient {
+  return new Proxy(client, {
+    get(target, property, receiver) {
+      const method: unknown = Reflect.get(target, property, receiver);
+      if (typeof method !== "function") {
+        return method;
+      }
+      return async (...args: unknown[]) => {
+        try {
+          return await method.apply(target, args);
+        } catch (error) {
+          throw readableHubspotError(error);
+        }
+      };
+    },
+  });
+}
+
 export function createHubspotContentClient(accessToken: string): HubspotContentClient {
-  const sdk = new Client({ accessToken }) as unknown as HubspotSdk;
-  return createHubspotContentClientFromSdk(sdk);
+  const sdk = new Client({
+    accessToken,
+    numberOfApiCallRetries: HUBSPOT_ATTEMPTS,
+  }) as unknown as HubspotSdk;
+  return withReadableErrors(createHubspotContentClientFromSdk(withApiRequestRetries(sdk)));
 }

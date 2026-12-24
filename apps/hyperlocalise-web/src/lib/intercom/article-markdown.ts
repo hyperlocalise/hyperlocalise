@@ -220,10 +220,9 @@ export function hashIntercomTranslationValues(values: {
   return createHash("sha256").update(canonical, "utf8").digest("hex");
 }
 
-const INTERCOM_CONTENT_HASH_PATTERN = /^[0-9a-f]{64}$/;
-
-export function encodeIntercomLastPushRecord(hash: string, pushedAtSeconds: number): string {
-  return `${hash}:${pushedAtSeconds}`;
+/** `remoteHash` is of the text that Intercom made of the push, which can differ from what was sent. */
+export function encodeIntercomLastPushRecord(hash: string, remoteHash: string): string {
+  return `${hash}:${remoteHash}`;
 }
 
 export function shouldSkipUnchangedIntercomHash(input: {
@@ -236,20 +235,20 @@ export function shouldSkipUnchangedIntercomHash(input: {
 
 export function parseIntercomLastPushRecord(value: string | undefined): {
   hash: string;
-  pushedAtSeconds: number | null;
+  remoteHash: string;
 } {
-  if (!value) {
-    return { hash: "", pushedAtSeconds: null };
-  }
-  const separatorIndex = value.indexOf(":");
-  if (separatorIndex === 64 && INTERCOM_CONTENT_HASH_PATTERN.test(value.slice(0, 64))) {
-    const pushedAtSeconds = Number(value.slice(65));
-    return {
-      hash: value.slice(0, 64),
-      pushedAtSeconds: Number.isFinite(pushedAtSeconds) ? pushedAtSeconds : null,
-    };
-  }
-  return { hash: value, pushedAtSeconds: null };
+  const [hash = "", remoteHash = hash] = (value ?? "").split(":");
+  return { hash, remoteHash };
+}
+
+/** Whether Intercom's text is one that was imported or pushed last, so nobody edited it there since. */
+export function isKnownIntercomText(input: {
+  hash: string;
+  importedHash: string | undefined;
+  lastPush: string | undefined;
+}): boolean {
+  const lastPush = parseIntercomLastPushRecord(input.lastPush);
+  return [input.importedHash, lastPush.hash, lastPush.remoteHash].includes(input.hash);
 }
 
 export function mergeIntercomLocalePushPayload(input: {
@@ -268,7 +267,7 @@ export function mergeIntercomLocalePushPayload(input: {
 
   return {
     title,
-    description: input.approved.description ?? input.remote?.description ?? "",
+    description: input.approved.description || input.remote?.description || "",
     body: input.approved.body ?? "",
   };
 }

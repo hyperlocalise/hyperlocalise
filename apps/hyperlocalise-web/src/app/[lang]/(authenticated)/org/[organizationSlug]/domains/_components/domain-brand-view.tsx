@@ -32,7 +32,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 import type { BrandEngine, BrandSentiment } from "@/lib/domains/research-prototype";
 import { useDomainResearchCatalog } from "./domain-research-context";
 
@@ -73,9 +73,9 @@ export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) 
       </Row>
 
       <Box tagName="section" display="grid" spacing="1.5u">
-        <TypographyH2 className="pb-0" size="xlarge">
+        <Title tagName="h2" typographyRole="section-title">
           <FormattedMessage {...messages.enginesHeading} />
-        </TypographyH2>
+        </Title>
         <Grid columns={{ small: 2, extraLarge: 4, base: 1 }} spacing="1.5u">
           {ENGINES.map((engine) => (
             <Card key={engine} size="sm" background="muted">

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 // @vitest-environment happy-dom
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -42,7 +42,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "./breadcrumb";
-import { ButtonGroupSeparator } from "./button-group";
+import { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from "./button-group";
 import {
   Card,
   CardAction,
@@ -52,6 +52,14 @@ import {
   CardHeader,
   CardTitle,
 } from "./card";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "./carousel";
+import { ChartContainer, ChartLegendContent, ChartTooltipContent } from "./chart";
 import { Checkbox } from "./checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import {
@@ -111,6 +119,7 @@ import {
   PopoverTrigger,
 } from "./popover";
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
+import { Switch } from "./switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { Textarea } from "./textarea";
 import {
@@ -170,6 +179,17 @@ import {
 } from "./item";
 import { Kbd, KbdGroup } from "./kbd";
 import { Label } from "./label";
+import { Marker, MarkerContent, MarkerIcon } from "./marker";
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from "./navigation-menu";
+import { PageShell } from "./page-shell";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizable";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -298,6 +318,147 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to a switch", () => {
+    // @ts-expect-error A switch takes no className
+    render(<Switch aria-label="Alerts" className="p-9" style={{ color: "red" }} />);
+
+    expect(screen.getByRole("switch")).not.toHaveClass("p-9");
+    expect(screen.getByRole("switch").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the parts of a button group", () => {
+    render(
+      // @ts-expect-error A button group takes no className
+      <ButtonGroup className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error Button group text takes no className */}
+        <ButtonGroupText className="p-9">Locales</ButtonGroupText>
+      </ButtonGroup>,
+    );
+
+    expect(screen.getByText("Locales")).not.toHaveClass("p-9");
+    expect(screen.getByRole("group")).not.toHaveClass("p-9");
+    expect(screen.getByRole("group").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the parts of a navigation menu", async () => {
+    render(
+      // @ts-expect-error A navigation menu takes no className
+      <NavigationMenu data-testid="menu" className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error A navigation menu list takes no className */}
+        <NavigationMenuList className="p-9">
+          {/* @ts-expect-error A navigation menu item takes no className */}
+          <NavigationMenuItem className="p-9">
+            {/* @ts-expect-error A navigation menu trigger takes no className */}
+            <NavigationMenuTrigger className="p-9">Product</NavigationMenuTrigger>
+            {/* @ts-expect-error Navigation menu content takes no className */}
+            <NavigationMenuContent className="p-9">
+              {/* @ts-expect-error A navigation menu link takes no className */}
+              <NavigationMenuLink href="#" className="p-9">
+                Pricing
+              </NavigationMenuLink>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+        </NavigationMenuList>
+      </NavigationMenu>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Product" }));
+
+    expect(await screen.findByRole("link", { name: "Pricing" })).toBeInTheDocument();
+    expect(document.querySelector(".p-9")).toBeNull();
+    expect(screen.getByTestId("menu").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the parts of a carousel", () => {
+    render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error A carousel takes no className */}
+        <Carousel className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error Carousel content takes no className */}
+          <CarouselContent className="p-9">
+            {/* @ts-expect-error A carousel item takes no className */}
+            <CarouselItem className="p-9">Slide</CarouselItem>
+          </CarouselContent>
+          {/* @ts-expect-error A carousel button takes no className */}
+          <CarouselPrevious className="p-9" />
+          {/* @ts-expect-error A carousel button takes no className */}
+          <CarouselNext className="p-9" />
+        </Carousel>
+      </IntlProvider>,
+    );
+
+    expect(screen.getByText("Slide")).toBeInTheDocument();
+    expect(document.querySelector(".p-9")).toBeNull();
+    expect(screen.getByRole("region").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the parts of a chart", () => {
+    // Recharts draws nothing in a box without a size.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(320);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(224);
+    render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error A chart takes no className */}
+        <ChartContainer data-testid="chart" config={{}} className="p-9" style={{ color: "red" }}>
+          <div>
+            {/* @ts-expect-error A chart tooltip takes no className */}
+            <ChartTooltipContent active payload={[{ name: "Tip", value: 1 }]} className="p-9" />
+            {/* @ts-expect-error A chart legend takes no className */}
+            <ChartLegendContent payload={[{ value: "Legend" }]} className="p-9" />
+          </div>
+        </ChartContainer>
+      </IntlProvider>,
+    );
+
+    expect(screen.getByText("Tip")).toBeInTheDocument();
+    expect(document.querySelector(".p-9")).toBeNull();
+    expect(screen.getByTestId("chart").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the parts of a resizable group", () => {
+    render(
+      // @ts-expect-error A resizable group takes no className
+      <ResizablePanelGroup data-testid="group" className="p-9">
+        {/* @ts-expect-error A resizable panel takes no className */}
+        <ResizablePanel id="panel" className="p-9">
+          Files
+        </ResizablePanel>
+        {/* @ts-expect-error A resizable handle takes no className */}
+        <ResizableHandle className="p-9" />
+        <ResizablePanel>Editor</ResizablePanel>
+      </ResizablePanelGroup>,
+    );
+
+    expect(screen.getByRole("separator")).toBeInTheDocument();
+    expect(document.querySelector(".p-9")).toBeNull();
+  });
+
+  it("ignores styling passed to a page shell", () => {
+    // @ts-expect-error A page shell takes no className
+    render(<PageShell className="p-9" style={{ color: "red" }} />);
+
+    expect(screen.getByRole("main")).not.toHaveClass("p-9");
+    expect(screen.getByRole("main").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the parts of a marker", () => {
+    render(
+      // @ts-expect-error A marker takes no className
+      <Marker data-testid="root" className="p-9">
+        {/* @ts-expect-error A marker icon takes no className */}
+        <MarkerIcon data-testid="icon" className="p-9" />
+        {/* @ts-expect-error A marker content takes no className */}
+        <MarkerContent data-testid="content" className="p-9" style={{ color: "red" }}>
+          Synced
+        </MarkerContent>
+      </Marker>,
+    );
+
+    for (const part of ["root", "icon", "content"]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("content").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a message scroller", () => {

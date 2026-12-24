@@ -64,12 +64,6 @@
           "id": "connect.gitlab",
           "title": "Sync with GitLab",
           "who": "Developer",
-          "bugs": [
-            {
-              "ticket": "HL-1194",
-              "title": "GitLab and Bitbucket delivery reopens an empty pull request every run for .xls files"
-            }
-          ],
           "steps": [
             {
               "id": "connect.gitlab.changes",
@@ -91,13 +85,7 @@
             {
               "id": "connect.bitbucket.push",
               "title": "A push starts a sync, and a forged one does not",
-              "who": "System",
-              "bugs": [
-                {
-                  "ticket": "HL-2235",
-                  "title": "A push to Bitbucket during a running sync is not synced until the next push"
-                }
-              ]
+              "who": "System"
             },
             {
               "id": "connect.bitbucket.left",
@@ -115,15 +103,18 @@
           "id": "connect.schedule",
           "title": "Sync on a schedule",
           "who": "Developer",
-          "missing": "Tests start a sync by hand or by a push. None waits for a scheduled one.",
-          "ticket": "HL-2053"
+          "steps": [
+            {
+              "id": "connect.schedule.trouble",
+              "title": "A run fails or is still going, or its connection is removed",
+              "who": "System"
+            }
+          ]
         },
         {
           "id": "connect.schedule.remove",
           "title": "Remove a sync, and keep the files",
-          "who": "Developer",
-          "missing": "No test removes a sync.",
-          "ticket": "HL-2053"
+          "who": "Developer"
         }
       ]
     },
@@ -143,31 +134,14 @@
             },
             { "id": "connect.crowdin.down", "title": "Crowdin is down", "who": "Translator" },
             {
-              "id": "connect.crowdin.agent",
-              "title": "The agent proposes, and a person accepts",
-              "who": "Reviewer",
-              "missing": "No test runs the agent on a Crowdin job.",
-              "ticket": "HL-2025",
-              "bugs": [
-                {
-                  "ticket": "HL-2119",
-                  "title": "No page starts the agent on a Crowdin job or shows its proposals"
-                }
-              ]
-            },
-            {
               "id": "connect.crowdin.connect",
               "title": "Connect Crowdin",
-              "who": "Admin",
-              "missing": "Tests start with a saved connection.",
-              "ticket": "HL-1284"
+              "who": "Admin"
             },
             {
               "id": "connect.crowdin.disconnect",
               "title": "Disconnect it, and access ends",
-              "who": "Admin",
-              "missing": "No test disconnects it.",
-              "ticket": "HL-1284"
+              "who": "Admin"
             }
           ]
         },
@@ -209,12 +183,6 @@
           "id": "connect.phrase",
           "title": "Connect Phrase, and disconnect it",
           "who": "Admin",
-          "bugs": [
-            {
-              "ticket": "HL-2159",
-              "title": "A Phrase connection can't show projects, though the Integrations page promises it"
-            }
-          ],
           "steps": [
             {
               "id": "connect.phrase.refused",
@@ -272,13 +240,7 @@
                 {
                   "id": "connect.cms.contentful.disconnect",
                   "title": "Disconnect, and keep the translations",
-                  "who": "Admin",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2126",
-                      "title": "Contentful: no way to disconnect a space in the app"
-                    }
-                  ]
+                  "who": "Admin"
                 }
               ]
             },
@@ -370,89 +332,41 @@
               "id": "connect.cms.sanity",
               "title": "Translate Sanity documents",
               "who": "Manager",
-              "missing": "No test.",
-              "ticket": "HL-2021",
               "steps": [
                 {
                   "id": "connect.cms.sanity.connect",
                   "title": "Connect a dataset",
-                  "who": "Admin",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2201",
-                      "title": "A wrong API token is saved without a check, over one that works"
-                    }
-                  ]
+                  "who": "Admin"
                 },
                 {
                   "id": "connect.cms.sanity.publish",
                   "title": "Import a document, approve its translation and push it back",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2198",
-                      "title": "A push replaces the translation's own slug, images and link addresses, and drops new paragraphs"
-                    },
-                    {
-                      "ticket": "HL-2199",
-                      "title": "Text in custom blocks is never imported, and dates and web addresses are offered for translation"
-                    },
-                    {
-                      "ticket": "HL-2200",
-                      "title": "Pushes are refused with drafts left out, and \"Overwrite Sanity drafts\" off is unreliable"
-                    }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.sanity.existing",
                   "title": "Documents already have translations in Sanity",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.sanity.again",
                   "title": "The document changes, and only that is translated again",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2196",
-                      "title": "Imports miss translations and languages that changed, and a new slug makes a second file"
-                    }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.sanity.languages",
                   "title": "A language that Sanity does not have",
-                  "who": "System",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "System"
                 },
                 {
                   "id": "connect.cms.sanity.trouble",
                   "title": "Sanity is busy, fails half way or lost the document",
-                  "who": "System",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2197",
-                      "title": "A push that fails half way makes a second copy of the translation"
-                    }
-                  ]
+                  "who": "System"
                 },
                 {
                   "id": "connect.cms.sanity.disconnect",
                   "title": "Disconnect, and keep the translations",
-                  "who": "Admin",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "Admin"
                 }
               ]
             },
@@ -460,82 +374,41 @@
               "id": "connect.cms.intercom",
               "title": "Translate Intercom articles",
               "who": "Manager",
-              "missing": "No test.",
-              "ticket": "HL-2021",
               "steps": [
                 {
                   "id": "connect.cms.intercom.connect",
                   "title": "Connect a workspace",
-                  "who": "Admin",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "Admin"
                 },
                 {
                   "id": "connect.cms.intercom.publish",
                   "title": "Import an article, approve its translation and push it back",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2214",
-                      "title": "A push takes the published translation offline"
-                    },
-                    {
-                      "ticket": "HL-2216",
-                      "title": "A push can bring back old text, and \"Overwrite Intercom drafts\" off is unreliable"
-                    }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.intercom.existing",
                   "title": "Articles already have translations in Intercom",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2179",
-                      "title": "\"Refresh imported\" overwrites a draft that somebody is working on"
-                    }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.intercom.again",
                   "title": "The article changes, and only that is translated again",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    { "ticket": "HL-2215", "title": "Later imports miss articles and translations" }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.intercom.languages",
                   "title": "A language that Intercom does not have",
-                  "who": "System",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "System"
                 },
                 {
                   "id": "connect.cms.intercom.trouble",
                   "title": "Intercom is busy, fails half way or lost the article",
-                  "who": "System",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2217",
-                      "title": "An expired connection and skipped articles give no useful message"
-                    }
-                  ]
+                  "who": "System"
                 },
                 {
                   "id": "connect.cms.intercom.disconnect",
                   "title": "Disconnect, and keep the translations",
-                  "who": "Admin",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "Admin"
                 }
               ]
             }
@@ -545,15 +418,11 @@
           "id": "connect.figma",
           "title": "Send pages from Figma, and put the translations back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2042",
           "steps": [
             {
               "id": "connect.figma.signin",
               "title": "Sign in from the Figma plugin",
-              "who": "Manager",
-              "missing": "No test goes through the consent page.",
-              "ticket": "HL-1667"
+              "who": "Manager"
             }
           ]
         },
@@ -561,31 +430,23 @@
           "id": "connect.canva",
           "title": "Send designs from Canva, and put the translations back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2042",
           "steps": [
             {
               "id": "connect.canva.signin",
               "title": "Sign in from the Canva app",
-              "who": "Manager",
-              "missing": "No test goes through the consent page.",
-              "ticket": "HL-1667"
+              "who": "Manager"
             }
           ]
         },
         {
           "id": "connect.plugin.wordpress",
           "title": "Use the WordPress plugin",
-          "who": "Developer",
-          "missing": "No test runs it against the API.",
-          "ticket": "HL-2043"
+          "who": "Developer"
         },
         {
           "id": "connect.plugin.sanity",
           "title": "Use the Sanity Studio plugin",
-          "who": "Developer",
-          "missing": "No test runs it against the API.",
-          "ticket": "HL-2043"
+          "who": "Developer"
         },
         {
           "id": "connect.plugin.hubspot",
@@ -597,9 +458,7 @@
         {
           "id": "connect.plugin.storybook",
           "title": "Use the Storybook addon",
-          "who": "Developer",
-          "missing": "No test runs it against the API.",
-          "ticket": "HL-2043"
+          "who": "Developer"
         }
       ]
     },
@@ -616,8 +475,48 @@
           "id": "connect.email.hubspot",
           "title": "Translate HubSpot emails and send them back",
           "who": "Manager",
-          "missing": "Tests only connect a HubSpot account.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.hubspot.publish",
+              "title": "Import an email, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.languages",
+              "title": "Regional languages, and a language that HubSpot does not have",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.hubspot.existing",
+              "title": "Emails already have translations in HubSpot",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.again",
+              "title": "The email changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.teammate",
+              "title": "A teammate changes a copy in HubSpot, and a push leaves it alone",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.trouble",
+              "title": "HubSpot is busy, fails half way, lost a copy or signed us out",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.hubspot.template",
+              "title": "Use the ready-made automation from start to end",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.disconnect",
+              "title": "Keep translators out, and keep the translations after disconnecting",
+              "who": "Admin"
+            }
+          ]
         },
         {
           "id": "connect.email.braze",
@@ -674,13 +573,7 @@
             {
               "id": "connect.slack.file",
               "title": "Post a file, and get it back translated",
-              "who": "Anyone",
-              "bugs": [
-                {
-                  "ticket": "HL-2236",
-                  "title": "The Slack bot never posts a translated file, or a failure, back to the thread"
-                }
-              ]
+              "who": "Anyone"
             },
             {
               "id": "connect.slack.image",
@@ -690,21 +583,12 @@
             {
               "id": "connect.slack.screenshot",
               "title": "Post a screenshot, and the bot finds the string",
-              "who": "Anyone",
-              "missing": "No test, because the bot cannot do this yet.",
-              "bugs": [
-                {
-                  "ticket": "HL-2238",
-                  "title": "The Slack bot treats a screenshot with a question as an image to translate"
-                }
-              ]
+              "who": "Anyone"
             },
             {
               "id": "connect.slack.query",
               "title": "Raise a query from a channel",
-              "who": "Anyone",
-              "missing": "No test, because the bot cannot do this yet.",
-              "bugs": [{ "ticket": "HL-2237", "title": "People cannot raise a query from Slack" }]
+              "who": "Anyone"
             }
           ]
         },
@@ -722,65 +606,60 @@
         {
           "id": "connect.domain.dns",
           "title": "Claim a domain, and verify it by DNS",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
+          "who": "Admin"
         },
         {
           "id": "connect.domain.file",
           "title": "Verify it by a file",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
+          "who": "Admin"
         },
         {
           "id": "connect.domain.tag",
           "title": "Verify it by a tag",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
+          "who": "Admin"
         },
         {
           "id": "connect.domain.taken",
           "title": "Another team's domain can't be claimed or seen",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
+          "who": "Admin"
         },
         {
           "id": "connect.seo.keywords",
           "title": "Research keywords for a market",
-          "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
+          "who": "Manager"
         },
         {
           "id": "connect.seo.ranks",
           "title": "Follow the rankings of saved keywords",
-          "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
+          "who": "Manager"
         },
         {
           "id": "connect.seo.prompts",
           "title": "See whether AI answers name the brand",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
+          "missing": "No test. The page has no data source yet.",
+          "ticket": "HL-817",
+          "bugs": [
+            {
+              "ticket": "HL-817",
+              "title": "AI visibility shows 0% for every engine, although nothing was measured"
+            }
+          ]
         },
         {
           "id": "connect.seo.console",
           "title": "Connect Search Console and see its queries",
-          "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
+          "who": "Manager"
         },
         {
           "id": "connect.audit",
           "title": "Check a website's localisation from its address",
-          "who": "Anyone",
-          "missing": "No test goes from the address to the report.",
-          "ticket": "HL-2039"
+          "who": "Anyone"
+        },
+        {
+          "id": "connect.audit.deep",
+          "title": "Check every page of a claimed domain, and see what changed",
+          "who": "Manager"
         }
       ]
     }

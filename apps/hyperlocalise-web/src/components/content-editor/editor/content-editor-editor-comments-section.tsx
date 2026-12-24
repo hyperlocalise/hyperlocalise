@@ -95,7 +95,7 @@ function ContentEditorEditorCommentItem({
       flexDirection="column"
       spacing="0.5u"
     >
-      <Row spacing="1.25u">
+      <Row spacing="1u">
         <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
         <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.5u">
           <Row
@@ -254,7 +254,7 @@ function ThreadCommentBody({
   intl: IntlShape;
 }) {
   return (
-    <Row spacing="1.25u" width="auto">
+    <Row spacing="1u" width="auto">
       <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
       <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.5u">
         <Row
@@ -554,12 +554,12 @@ export const ContentEditorEditorCommentsSection = observer(
         flexDirection="column"
         spacing="1.5u"
         border={variant === "inspector" ? "none" : "top"}
-        paddingTop={variant === "inspector" ? "0" : "2.5u"}
+        paddingTop={variant === "inspector" ? "0" : "2u"}
       >
         {/* The inspector's tab already says Comments. */}
         {variant === "inspector" ? null : (
           <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-            <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+            <Title tagName="h3" typographyRole="group-title" tone="content">
               <FormattedMessage {...contentEditorEditorPanelMessages.comments} />
             </Title>
             {isLoading ? (

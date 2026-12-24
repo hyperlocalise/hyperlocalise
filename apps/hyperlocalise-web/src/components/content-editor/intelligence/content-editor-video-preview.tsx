@@ -342,7 +342,7 @@ const VideoCapture = observer(function VideoCapture(
             disabled={!video}
             onSeek={seek}
           />
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.recordedHelp} />
           </Text>
         </Rows>
@@ -378,7 +378,7 @@ function TimeRow({
   const intl = useIntl();
   return (
     <Row
-      spacing="0.75u"
+      spacing="1u"
       alignY="center"
       wrap="wrap"
       constrainChildren={false}

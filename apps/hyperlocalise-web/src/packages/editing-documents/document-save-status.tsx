@@ -38,7 +38,7 @@ export function DocumentSaveStatus({
         role="alert"
         display="inline-flex"
         alignY="center"
-        spacing="0.75u"
+        spacing="1u"
         textSize="xsmall"
         textTone="critical"
       >
@@ -56,7 +56,7 @@ export function DocumentSaveStatus({
       role="status"
       display="inline-flex"
       alignY="center"
-      spacing="0.75u"
+      spacing="1u"
       textSize="xsmall"
       textTone="subtle"
     >

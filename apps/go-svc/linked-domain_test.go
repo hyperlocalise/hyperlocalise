@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -193,4 +194,74 @@ func TestLinkedDomainTeamAccessAndProjectAssignment(t *testing.T) {
 	allowed := workspaceRequest(t, developer, scope, http.MethodPatch, scope.OrgPath("/domains/linked-domains/"+created.LinkedDomain.ID+"/project"), `{"projectId":"`+scope.ProjectID+`"}`)
 	require.Equal(t, http.StatusOK, allowed.Code, allowed.Body.String())
 	require.Contains(t, allowed.Body.String(), scope.ProjectID)
+}
+
+func TestFetchVerificationPageFollowsRedirectsWithinTheDomain(t *testing.T) {
+	type page struct {
+		body, location string
+	}
+	fetchFrom := func(pages map[string]page) publicPageFetcher {
+		return func(_ context.Context, raw string) (string, string, int, error) {
+			found, ok := pages[raw]
+			switch {
+			case !ok:
+				return "", "", http.StatusNotFound, errLinkedHTTPStatus
+			case found.location != "":
+				return "", found.location, http.StatusMovedPermanently, nil
+			default:
+				return found.body, "", http.StatusOK, nil
+			}
+		}
+	}
+
+	body, err := fetchVerificationPage(t.Context(), "http://example.com/", fetchFrom(map[string]page{
+		"http://example.com/":        {location: "https://example.com/"},
+		"https://example.com/":       {location: "https://www.example.com/"},
+		"https://www.example.com/":   {location: "/en"},
+		"https://www.example.com/en": {body: "token"},
+	}))
+	require.NoError(t, err)
+	require.Equal(t, "token", body)
+
+	// The page of another host does not show who owns this one.
+	_, err = fetchVerificationPage(t.Context(), "https://example.com/", fetchFrom(map[string]page{
+		"https://example.com/": {location: "https://example.net/"},
+		"https://example.net/": {body: "token"},
+	}))
+	require.ErrorIs(t, err, errLinkedHTTPStatus)
+
+	_, err = fetchVerificationPage(t.Context(), "https://example.com/", fetchFrom(map[string]page{
+		"https://example.com/": {location: "/"},
+	}))
+	require.EqualError(t, err, "redirect_limit")
+}
+
+func TestLinkedDomainClaimKeepsItsTokenAfterAFailedCheck(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	h := workspaceHandler(scope, "admin", stubWorkspaceFlags{enabled: true})
+	domain := fmt.Sprintf("token-%s.example", strings.ReplaceAll(uuid.NewString(), "-", ""))
+	claim := func() (id, token, status string) {
+		response := workspaceRequest(t, h, scope, http.MethodPost, scope.OrgPath("/domains/linked-domains"), `{"domain":"`+domain+`"}`)
+		require.Equal(t, http.StatusCreated, response.Code, response.Body.String())
+		var body struct {
+			LinkedDomain struct {
+				ID         string `json:"id"`
+				Status     string `json:"status"`
+				Challenges struct {
+					Token string `json:"token"`
+				} `json:"challenges"`
+			} `json:"linkedDomain"`
+		}
+		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &body))
+		return body.LinkedDomain.ID, body.LinkedDomain.Challenges.Token, body.LinkedDomain.Status
+	}
+
+	id, token, _ := claim()
+	_, err := scope.Pool.Exec(t.Context(), `update linked_domains set status='failed' where id=$1`, id)
+	require.NoError(t, err)
+
+	againID, againToken, status := claim()
+	require.Equal(t, id, againID)
+	require.Equal(t, token, againToken)
+	require.Equal(t, "pending_verification", status)
 }

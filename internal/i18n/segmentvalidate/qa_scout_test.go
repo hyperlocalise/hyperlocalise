@@ -1,6 +1,7 @@
 package segmentvalidate
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -39,9 +40,7 @@ func TestQAModesEdgeCases(t *testing.T) {
 				SourcePath: "en.json",
 				Modes:      []string{QAModeWhitespaceOnly},
 			},
-			// Source "Hello" has no leading whitespace, but target " \u00a0\t" has.
-			// This causes a format-whitespace-profile mismatch FAIL check.
-			wantIDs: []string{"format-whitespace-profile", "qa-whitespace-only"},
+			wantIDs: []string{"qa-whitespace-only"},
 		},
 		{
 			name: "not_localized with both strictly empty",
@@ -51,7 +50,7 @@ func TestQAModesEdgeCases(t *testing.T) {
 				SourcePath: "en.json",
 				Modes:      []string{QAModeNotLocalized},
 			},
-			wantIDs: []string{"format-parity", "qa-not-localized"},
+			wantIDs: []string{"qa-not-localized"},
 			wantMsg: "Target value is empty while source is also empty.",
 		},
 		{
@@ -62,7 +61,7 @@ func TestQAModesEdgeCases(t *testing.T) {
 				SourcePath: "en.json",
 				Modes:      []string{QAModeNotLocalized},
 			},
-			wantIDs: []string{"format-parity", "qa-not-localized"},
+			wantIDs: []string{"qa-not-localized"},
 			wantMsg: "Target value is empty.",
 		},
 		{
@@ -197,28 +196,20 @@ func TestQAModeSameAsSourceIgnoresPeripheralWhitespace(t *testing.T) {
 
 func TestQAModeInteraction(t *testing.T) {
 	// Verify that multiple modes can be active at once.
-	// Use matching whitespace to ensure format-parity PASSes.
-	req := Request{
-		SourceText: "  ",
-		TargetText: "  ",
-		SourcePath: "en.json",
-		Modes:      []string{QAModeNotLocalized, QAModeWhitespaceOnly},
-	}
+	checks := ValidateSegment(Request{
+		SourceText:   "Hello.",
+		TargetText:   "hello",
+		SourcePath:   "en.json",
+		TargetLocale: "fr-FR",
+		Modes:        []string{QAModePunctuation, QAModeCharacterCase},
+	})
 
-	checks := ValidateSegment(req)
-	// format-parity (pass), qa-not-localized (fail), qa-whitespace-only (warn)
-	if len(checks) != 3 {
-		t.Fatalf("expected 3 checks, got %d: %+v", len(checks), checks)
-	}
-
-	ids := map[string]bool{}
+	ids := make([]string, 0, len(checks))
 	for _, c := range checks {
-		ids[c.ID] = true
+		ids = append(ids, c.ID)
 	}
-
-	for _, id := range []string{"format-parity", "qa-not-localized", "qa-whitespace-only"} {
-		if !ids[id] {
-			t.Errorf("missing check ID %q", id)
-		}
+	want := []string{"format-parity", "qa-punctuation-mismatch", "qa-character-case-mismatch"}
+	if !slices.Equal(ids, want) {
+		t.Fatalf("checks = %v, want %v", ids, want)
 	}
 }

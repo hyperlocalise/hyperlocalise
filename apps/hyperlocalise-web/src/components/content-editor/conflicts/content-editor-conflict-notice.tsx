@@ -58,7 +58,7 @@ export const ContentEditorConflictNotice = observer(function ContentEditorConfli
 
 function NoticeFrame({ children }: { children: ReactNode }) {
   return (
-    <Box paddingTop="0.75u" data-testid="content-editor-conflict-notice">
+    <Box paddingTop="0.5u" data-testid="content-editor-conflict-notice">
       <Alert announce="static" intent="warning" size="compact">
         <Rows spacing="1u" textSize="xsmall" textTone="content">
           {children}

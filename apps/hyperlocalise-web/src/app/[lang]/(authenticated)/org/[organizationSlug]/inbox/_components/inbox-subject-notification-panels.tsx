@@ -17,10 +17,10 @@ import { createElement, type ReactNode } from "react";
 import { ArrowRightIcon, ChatTextIcon } from "@phosphor-icons/react/ssr";
 import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
-import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
+import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
@@ -57,17 +57,11 @@ function PanelHeader({
       <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="lg">
         {icon}
       </IconTile>
-      <Rows spacing="0.25u" minWidth="0">
-        <Title
-          tagName="h2"
-          typographyRole="card-title"
-          weight="medium"
-          wrapStyle="pretty"
-          tone="content"
-        >
+      <Rows spacing="0.5u" minWidth="0">
+        <Title tagName="h2" typographyRole="card-title" wrapStyle="pretty" tone="content">
           {notification.payload.issueTitle}
         </Title>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           {visual.typeIconLabel}
           {" · "}
           <RelativeTime value={notification.createdAt} format="compact" />
@@ -106,6 +100,8 @@ function jobPrimaryActionMessage(type: InboxIssueNotification["type"]): MessageD
     case "job_available":
     case "job_unclaimed":
       return messages.claimTask;
+    case "query_answered":
+      return messages.openString;
     default:
       return messages.openTask;
   }
@@ -150,17 +146,21 @@ export function InboxJobNotificationPanel({
   );
   const actor = notification.actor ?? assignment?.actor ?? null;
   const actorLabel =
-    notification.actor && notification.type !== "job_assigned"
-      ? intl.formatMessage(messages.jobFactTriggeredBy)
-      : intl.formatMessage(messages.jobFactAssignedBy);
+    notification.type === "job_declined"
+      ? intl.formatMessage(messages.jobFactDeclinedBy)
+      : notification.actor && notification.type !== "job_assigned"
+        ? intl.formatMessage(messages.jobFactTriggeredBy)
+        : intl.formatMessage(messages.jobFactAssignedBy);
   const statusLabel =
     notification.type === "job_overdue" && due?.isOverdue ? due.label : visual.typeIconLabel;
   const taskHref = notification.jobId
-    ? buildProjectPath(
+    ? taskNotificationPath({
         organizationSlug,
-        notification.projectId,
-        `jobs/${encodeURIComponent(notification.jobId)}`,
-      )
+        projectId: notification.projectId,
+        jobId: notification.jobId,
+        type: notification.type,
+        payload: notification.payload,
+      })
     : null;
 
   return (
@@ -174,25 +174,19 @@ export function InboxJobNotificationPanel({
       flexDirection="column"
       overflow="scrollY"
       paddingX="3u"
-      paddingY="2.5u"
+      paddingY="2u"
     >
-      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2.5u">
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="3u">
         <Row spacing="1.5u" alignY="start">
           <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="xl">
             {createElement(visual.typeIcon, { size: 20, weight: "bold" })}
           </IconTile>
-          <Rows spacing="0.75u" minWidth="0">
-            <Title
-              tagName="h2"
-              typographyRole="card-title"
-              weight="medium"
-              wrapStyle="pretty"
-              tone="content"
-            >
+          <Rows spacing="1u" minWidth="0">
+            <Title tagName="h2" typographyRole="card-title" wrapStyle="pretty" tone="content">
               {title}
             </Title>
             <Row
-              spacing="0.75u"
+              spacing="1u"
               alignY="center"
               wrap="wrap"
               constrainChildren={false}
@@ -203,7 +197,7 @@ export function InboxJobNotificationPanel({
                 {statusLabel}
               </Badge>
               {locales.map((locale) => (
-                <InboxLocaleChip key={locale} locale={locale} size="default" />
+                <InboxLocaleChip key={locale} locale={locale} />
               ))}
               <Text tagName="span" tone="subtle" size="inherit">
                 <RelativeTime value={notification.createdAt} format="compact" />
@@ -231,6 +225,11 @@ export function InboxJobNotificationPanel({
           ) : null}
           {dueAt ? (
             <JobFact label={intl.formatMessage(messages.jobFactDue)}>{dueAt}</JobFact>
+          ) : null}
+          {notification.type === "job_declined" && notification.payload.declineReason ? (
+            <JobFact label={intl.formatMessage(messages.jobFactDeclineReason)}>
+              {notification.payload.declineReason}
+            </JobFact>
           ) : null}
           {actor ? <JobFact label={actorLabel}>{actor.displayName || actor.email}</JobFact> : null}
         </dl>
@@ -318,7 +317,7 @@ export function InboxStringCommentNotificationPanel({
       flexDirection="column"
       overflow="scrollY"
       paddingX="3u"
-      paddingY="2.5u"
+      paddingY="2u"
     >
       <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
         <PanelHeader notification={notification} icon={<ChatTextIcon className="size-4" />} />

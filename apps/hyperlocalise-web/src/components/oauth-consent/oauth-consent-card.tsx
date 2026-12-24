@@ -74,7 +74,7 @@ export function OauthConsentCard({
   return (
     <div className="flex min-h-dvh items-center justify-center px-4 py-6">
       <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-resting">
-        <Box display="flex" alignY="center" alignX="center" spacing="1.5u" paddingBottom="2.5u">
+        <Box display="flex" alignY="center" alignX="center" spacing="1.5u" paddingBottom="2u">
           <OauthPartnerLogoMark>
             <Image
               src={partnerLogoSrc}
@@ -96,8 +96,8 @@ export function OauthConsentCard({
           </OauthPartnerLogoMark>
         </Box>
 
-        <Rows spacing="1u" textAlign="center">
-          <Title tagName="h1" typographyRole="section-title">
+        <Rows spacing="0.5u" textAlign="center">
+          <Title tagName="h1" typographyRole="page-title">
             {title}
           </Title>
           {description ? (

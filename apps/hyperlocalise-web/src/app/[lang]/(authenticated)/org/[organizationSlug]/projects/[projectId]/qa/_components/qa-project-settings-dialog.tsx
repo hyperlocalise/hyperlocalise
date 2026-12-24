@@ -362,7 +362,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
             <TabsTrigger value="schedule">{intl.formatMessage(d.tabSchedule)}</TabsTrigger>
           </TabsList>
           <ScrollArea overscroll="contain" bleed="3u" maxHeight="screen">
-            <TabsContent value="checks" spacing="2.5u">
+            <TabsContent value="checks" spacing="3u">
               <Rows spacing="1.5u">
                 <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                   {summary.mustFix > 0 ? (
@@ -444,10 +444,10 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                 ),
               )}
             </TabsContent>
-            <TabsContent value="score" spacing="2.5u">
+            <TabsContent value="score" spacing="3u">
               <QaScoreTab scoring={scoring} disabled={disabled} store={store} />
             </TabsContent>
-            <TabsContent value="schedule" spacing="2.5u">
+            <TabsContent value="schedule" spacing="3u">
               <Field orientation="horizontal">
                 <FieldContent>
                   <FieldLabel htmlFor="qa-daily">

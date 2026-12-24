@@ -22,7 +22,7 @@ Jobs use the project's source locale and target locales. `en` is not `en-US`. `z
 2. Sign in to Hyperlocalise and pick the workspace.
 3. Choose **Allow access**. If the workspace has not connected Figma yet, Hyperlocalise sets it up. You do not need to create a token or open Integrations first.
 
-The plugin sees the projects that the person who first connected Figma can open. Turn the connection off or remove it in workspace **Integrations** > **Figma**.
+Everyone signs in for themselves. The plugin shows the projects you can open in Hyperlocalise, and stops when you leave the workspace. Turn the connection off or remove it in workspace **Integrations** > **Figma**.
 
 App developers enable OAuth in the Figma Developer settings and on the Hyperlocalise deployment. See [Figma plugin OAuth](/contributing/figma-plugin-oauth) for authorization server URL, token exchange URL, and environment variables.
 
@@ -57,7 +57,9 @@ Change languages in [project settings](/platform/projects/languages), then pick 
 
 Each page is stored at `figma/files/<file-name>-<file-id>/<page-name>-<page-id>.json`, for example `figma/files/checkout-flow-e0ezstb7/home-0-1.json`. Renaming the Figma file or a page stores the next upload under the new name. Review those files like other [JSON sources](/platform/projects/files).
 
-The plugin maps layers back to the last uploaded text before it stores the file, so a page that still shows a translation does not upload that translation as source. Line breaks and unusual spaces inside a text layer are stored as normal spaces so a later Apply can match the same string.
+You need a role that can change source files: admin, localization manager or developer. Other roles can still apply translations.
+
+A page that shows a translation cannot be uploaded, also when a colleague applied it. Choose the original language and **Apply** first. Line breaks and unusual spaces inside a text layer are stored as normal spaces so a later Apply can match the same string.
 
 ### Upload options
 

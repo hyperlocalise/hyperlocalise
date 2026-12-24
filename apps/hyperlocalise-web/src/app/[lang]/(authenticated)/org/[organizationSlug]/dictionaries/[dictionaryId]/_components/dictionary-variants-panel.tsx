@@ -59,7 +59,7 @@ export function DictionaryVariantsPanel({
             alignX="spaceBetween"
             spacing="1.5u"
             paddingX="1.5u"
-            paddingY="1.25u"
+            paddingY="1u"
           >
             <Label htmlFor={`${id}-${group.key}`} weight="regular">
               {group.variants.length > 0

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { type ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -225,7 +226,7 @@ export function ProjectTargetLocalesPicker({
         )}
       </FieldLabel>
       <Row
-        spacing="0.75u"
+        spacing="1u"
         wrap="wrap"
         constrainChildren={false}
         width="auto"
@@ -289,6 +290,7 @@ export function ProjectTargetLocalesPicker({
               setCustomError(undefined);
             }}
             onKeyDown={(event) => {
+              if (isComposing(event)) return;
               if (event.key === "Enter") {
                 event.preventDefault();
                 applyCustomLocale();

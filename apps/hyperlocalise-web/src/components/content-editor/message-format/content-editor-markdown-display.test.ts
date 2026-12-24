@@ -32,6 +32,7 @@ const md0 = "\u001eHLMDPH_8E6DFE8F53EA_0\u001f";
 const md1 = "\u001eHLMDPH_0EB5FD589564_1\u001f";
 const md2 = "\u001eHLMDPH_AAAAAAAAAAAA_2\u001f";
 const md3 = "\u001eHLMDPH_BBBBBBBBBBBB_3\u001f";
+const md4 = "\u001eHLMDPH_CCCCCCCCCCCC_4\u001f";
 
 const HELP_CENTER_URL =
   "https://www.intercom.com/help/en/articles/56644-customize-your-help-center";
@@ -149,28 +150,33 @@ describe("persistMarkdownCatTarget", () => {
     );
   });
 
-  it("round-trips two visual links back to source sentinels", () => {
+  it("round-trips links that were saved as source sentinels", () => {
     const source = `${md0}Customize your Help Center to match your branding${md1} or use ${md2}Multi Help Center${md3} for various products/brands.`;
-    const serialized = serializeMarkdownDisplaySpans([
-      {
-        type: "link",
-        label: "Passen Sie ihr Help Center an Ihre Marke an",
-        href: HELP_CENTER_URL,
-        image: false,
-      },
-      { type: "text", text: " oder nutzen Sie " },
-      {
-        type: "link",
-        label: "Multi Help Center",
-        href: MULTI_HELP_URL,
-        image: false,
-      },
-      { type: "text", text: " für verschiedene Produkte/Marken." },
-    ]);
+    const target = `${md0}Passen Sie ihr Help Center an Ihre Marke an${md1} oder nutzen Sie ${md2}Multi Help Center${md3} für verschiedene Produkte/Marken.`;
+    const { spans } = markdownDisplayModel(target, source);
 
-    expect(persistMarkdownCatTarget(source, serialized)).toBe(
-      `${md0}Passen Sie ihr Help Center an Ihre Marke an${md1} oder nutzen Sie ${md2}Multi Help Center${md3} für verschiedene Produkte/Marken.`,
+    expect(spans.filter((span) => span.type === "link")).toHaveLength(2);
+    expect(persistMarkdownCatTarget(source, serializeMarkdownDisplaySpans(spans))).toBe(target);
+  });
+
+  it("keeps the addresses that a translation has of its own", () => {
+    const source = `Read the ${md0}guide${md1} or the ${md2}tips${md3}`;
+    const target = `Lisez le [guide](${HELP_CENTER_URL}) ou les [conseils](${MULTI_HELP_URL} "Conseils")`;
+    const { spans } = markdownDisplayModel(target, source);
+
+    expect(persistMarkdownCatTarget(source, serializeMarkdownDisplaySpans(spans))).toBe(target);
+  });
+
+  it("keeps an own address beside a heading id and a link with the source's address", () => {
+    const source = `Read the ${md0}guide${md1} or the ${md2}tips${md3} ${md4}`;
+    const target = `Lisez le ${md0}guide${md1} ou les [conseils](${MULTI_HELP_URL})`;
+    const { spans } = markdownDisplayModel(
+      `Lisez le ${md0}guide${md1}`,
+      `Read the ${md0}guide${md1}`,
     );
+    const serialized = `${serializeMarkdownDisplaySpans(spans)} ou les [conseils](${MULTI_HELP_URL})`;
+
+    expect(persistMarkdownCatTarget(source, serialized, "{#h_1}")).toBe(`${target} ${md4}`);
   });
 });
 

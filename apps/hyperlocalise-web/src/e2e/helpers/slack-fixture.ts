@@ -180,6 +180,16 @@ export async function postSlackMessage(
   return ts;
 }
 
+/** The messages in a channel, oldest first, without the replies in threads. */
+export async function readSlackChannel(person: SlackPerson, channelId: string) {
+  const { messages } = await callSlack<{ messages: SlackMessage[] }>(
+    person,
+    "conversations.history",
+    { channel: channelId },
+  );
+  return messages.toReversed();
+}
+
 /** Posts files with a message as this person, as Slack's apps do, and returns its `ts`. */
 export async function postSlackFiles(
   person: SlackPerson,

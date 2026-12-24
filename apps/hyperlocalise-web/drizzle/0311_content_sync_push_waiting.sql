@@ -1,0 +1,1 @@
+ALTER TABLE "project_content_syncs" ADD COLUMN "push_waiting_at" timestamp with time zone;

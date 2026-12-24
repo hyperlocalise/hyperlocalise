@@ -55,7 +55,7 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
   return (
     <Row spacing="1.5u" alignY="center" width="auto">
       <Row
-        spacing="0.75u"
+        spacing="1u"
         width="auto"
         role="progressbar"
         aria-valuemin={1}
@@ -86,7 +86,7 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
 /** The heading every step uses: a statement, then a muted line that says what to do. */
 export function WorkspaceSetupHeadline({ title, detail }: { title: ReactNode; detail: ReactNode }) {
   return (
-    <Title tagName="h1" size="large" wrapStyle="balance" className="leading-[1.1] md:text-4xl">
+    <Title tagName="h1" typographyRole="page-title" wrapStyle="balance">
       {title}
       {detail ? (
         <>
@@ -105,10 +105,9 @@ export function WorkspaceSetupSectionHeading({ children }: { children: ReactNode
   return (
     <Title
       tagName="h2"
-      size="xxsmall"
+      typographyRole="group-title"
       tone="subtlest"
       capitalization="uppercase"
-      weight="medium"
       className="text-xs tracking-wider"
     >
       {children}
@@ -147,7 +146,7 @@ export function WorkspaceSetupLayout({
           alignX="spaceBetween"
           spacing="2u"
         >
-          <Row spacing="1.25u" alignY="center" width="auto">
+          <Row spacing="1u" alignY="center" width="auto">
             <BrandLogomark
               surface="light"
               width={24}

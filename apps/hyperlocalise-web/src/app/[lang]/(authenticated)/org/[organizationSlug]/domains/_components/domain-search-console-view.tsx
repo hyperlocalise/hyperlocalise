@@ -44,7 +44,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   GSC_DATE_RANGES,
   GSC_DEFAULT_DATE_RANGE,
@@ -311,9 +311,9 @@ export function DomainSearchConsoleView({
 
       {snapshot.status === "ready" ? (
         <Box tagName="section" display="grid" spacing="1.5u">
-          <TypographyH2 className="pb-0" size="xlarge">
+          <Title tagName="h2" typographyRole="section-title">
             <FormattedMessage {...messages.inspectHeading} />
-          </TypographyH2>
+          </Title>
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.inspectDescription} />
           </TypographyP>

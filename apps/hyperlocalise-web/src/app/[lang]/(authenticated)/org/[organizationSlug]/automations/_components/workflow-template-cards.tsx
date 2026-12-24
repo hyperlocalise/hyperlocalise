@@ -17,9 +17,12 @@ import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
   CaretRightIcon,
+  ClockIcon,
+  CloudArrowDownIcon,
   GitForkIcon,
   ScalesIcon,
   CheckCircleIcon,
+  PaperPlaneTiltIcon,
   PencilSimpleLineIcon,
   SealCheckIcon,
   SlackLogoIcon,
@@ -65,6 +68,10 @@ const STEP = {
   slack: { icon: SlackLogoIcon, label: messages.stepSlack },
   decide: { icon: ScalesIcon, label: messages.stepDecide },
   route: { icon: GitForkIcon, label: messages.stepRoute },
+  tmsJob: { icon: PaperPlaneTiltIcon, label: messages.stepTmsJob },
+  getTranslations: { icon: CloudArrowDownIcon, label: messages.stepGetTranslations },
+  everyMorning: { icon: ClockIcon, label: messages.stepEveryMorning },
+  lateJobs: { icon: ArrowsClockwiseIcon, label: messages.stepLateJobs },
 } satisfies Record<string, FlowStep>;
 
 const WORKFLOW_TEMPLATES: Record<
@@ -111,6 +118,16 @@ const WORKFLOW_TEMPLATES: Record<
     description: messages.workflowTemplateApproveImageDescription,
     steps: [STEP.upload, STEP.decide, STEP.slack],
   },
+  "translate-in-tms": {
+    title: messages.workflowTemplateTranslateInTmsTitle,
+    description: messages.workflowTemplateTranslateInTmsDescription,
+    steps: [STEP.upload, STEP.tmsJob, STEP.getTranslations, STEP.qa],
+  },
+  "late-tms-jobs": {
+    title: messages.workflowTemplateLateTmsJobsTitle,
+    description: messages.workflowTemplateLateTmsJobsDescription,
+    steps: [STEP.everyMorning, STEP.lateJobs, STEP.slack],
+  },
 };
 
 function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
@@ -129,7 +146,7 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
               borderRadius="standard"
               border="standard"
               background="canvas"
-              paddingX="0.75u"
+              paddingX="1u"
               paddingY="0.25u"
               textSize="xsmall"
               textTone="content"
@@ -163,14 +180,7 @@ function WorkflowTemplateCardBody({
         constrainChildren={false}
         width="auto"
       >
-        <Title
-          tagName="span"
-          id={`workflow-template-${templateId}-title`}
-          size="xsmall"
-          weight="medium"
-          tone="content"
-          wrapStyle="balance"
-        >
+        <Title tagName="span" typographyRole="card-title" tone="content" wrapStyle="balance">
           <FormattedMessage {...workflow.title} />
         </Title>
         {recommended ? (
@@ -179,13 +189,7 @@ function WorkflowTemplateCardBody({
           </Badge>
         ) : null}
       </Row>
-      <Text
-        tagName="span"
-        id={`workflow-template-${templateId}-description`}
-        size="small"
-        wrapStyle="pretty"
-        tone="subtle"
-      >
+      <Text tagName="span" size="small" wrapStyle="pretty" tone="subtle">
         <FormattedMessage {...workflow.description} />
       </Text>
       <FlowStrip steps={workflow.steps} />

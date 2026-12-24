@@ -111,6 +111,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "can be claimed:";
     case "job_unclaimed":
       return "is still unclaimed:";
+    case "job_declined":
+      return "was declined:";
     case "job_completed":
       return "is done:";
     case "job_cancelled":
@@ -121,6 +123,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "is overdue:";
     case "sent_back":
       return "sent you back";
+    case "query_answered":
+      return "answered your query";
     case "glossary_proposal_approved":
       return "approved the term you proposed:";
     case "glossary_proposal_rejected":
@@ -141,11 +145,20 @@ function isJobNotification(item: EmailNotificationItem): boolean {
     item.type === "job_opened" ||
     item.type === "job_available" ||
     item.type === "job_unclaimed" ||
+    item.type === "job_declined" ||
     item.type === "job_completed" ||
     item.type === "job_cancelled" ||
     item.type === "job_due_soon" ||
     item.type === "job_overdue"
   );
+}
+
+/** The words after the verb, or nothing where the verb already says what it is about. */
+function subjectPhrase(item: EmailNotificationItem): string {
+  if (item.type === "query_answered") {
+    return "";
+  }
+  return ` ${subjectNoun(item)}`;
 }
 
 function subjectNoun(item: EmailNotificationItem): string {
@@ -168,6 +181,10 @@ export function jobNotificationSummary(item: EmailNotificationItem): string {
       return "You can claim this task. The first to claim it does it.";
     case "job_unclaimed":
       return "Nobody has claimed this task yet. Give it to someone, or remind the people who can claim it.";
+    case "job_declined":
+      return item.excerpt
+        ? `${item.actorName} declined this task: ${item.excerpt}`
+        : `${item.actorName} declined this task. Give it to someone else.`;
     case "job_completed":
       return "This task is marked done.";
     case "job_cancelled":
@@ -315,7 +332,7 @@ function NotificationRow({ item }: { item: EmailNotificationItem }) {
             ) : item.subjectKind === "glossary" ? (
               ` ${subjectNoun(item)}`
             ) : (
-              ` ${subjectNoun(item)}:`
+              `${subjectPhrase(item)}:`
             )}
           </Text>
           {item.excerpt ? (
@@ -487,7 +504,7 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
         continue;
       }
       const verb = actionVerb(item.type);
-      lines.push(`- ${item.actorName} ${verb} ${subjectNoun(item)}`);
+      lines.push(`- ${item.actorName} ${verb}${subjectPhrase(item)}`);
       if (item.excerpt) {
         lines.push(`  "${item.excerpt}"`);
       }

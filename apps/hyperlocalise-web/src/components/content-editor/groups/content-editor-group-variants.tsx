@@ -23,6 +23,7 @@ import {
   InfoIcon,
   LockSimpleIcon,
 } from "@phosphor-icons/react";
+import { isComposing } from "@ui-sdk/core";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -589,6 +590,7 @@ const VariantEditor = observer(function VariantEditor({
       )}
       onFocus={() => controller.focus(variant)}
       onKeyDown={(event) => {
+        if (isComposing(event)) return;
         if (event.key !== "Enter" || !(event.metaKey || event.ctrlKey)) return;
         // Keeps the row-level ⌘↵ handler from approving the grouped row's single target.
         event.preventDefault();
@@ -603,7 +605,7 @@ const VariantEditor = observer(function VariantEditor({
           flexSize="grow"
           flexWrap="wrap"
           alignY="center"
-          spacing="0.75u"
+          spacing="1u"
         >
           <Text tagName="span" weight="medium" size="inherit">
             {occurrencesLabel}
@@ -658,7 +660,7 @@ const VariantEditor = observer(function VariantEditor({
             <Row
               tagName="li"
               key={occurrence.id}
-              spacing="0.75u"
+              spacing="1u"
               alignY="center"
               width="auto"
               minWidth="0"

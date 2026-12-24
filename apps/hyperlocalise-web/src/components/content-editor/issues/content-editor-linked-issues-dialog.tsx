@@ -48,6 +48,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Spinner } from "@/components/ui/spinner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
+import { useSyncedQueryList } from "@/lib/harmonia/use-synced-queries";
 
 import { contentEditorLinkedIssuesDialogMessages as messages } from "./content-editor-linked-issues-dialog.messages";
 
@@ -134,6 +136,17 @@ export function ContentEditorLinkedIssuesDialog({
     await queryClient.invalidateQueries({ queryKey: linkedQueryKey });
   };
 
+  const newerQuery = useSyncedQueryList({
+    projectId,
+    enabled: open && Boolean(translationKeyId),
+    onChange: () => void invalidateLinked(),
+  });
+  const linkedIssues = withSyncedFields(
+    linkedIssuesQuery.data ?? [],
+    newerQuery,
+    linkedIssuesQuery.dataUpdatedAt,
+  );
+
   const linkIssue = useMutation({
     mutationFn: async (issueId: string) => {
       if (!segment?.translationKeyId) {
@@ -185,7 +198,7 @@ export function ContentEditorLinkedIssuesDialog({
       ),
   });
 
-  const linkedIds = new Set((linkedIssuesQuery.data ?? []).map((issue) => issue.id));
+  const linkedIds = new Set(linkedIssues.map((issue) => issue.id));
   const linkCandidates = (searchIssuesQuery.data ?? []).filter(
     (issue) => !linkedIds.has(issue.id) && issue.translationKeyId !== translationKeyId,
   );
@@ -299,13 +312,13 @@ export function ContentEditorLinkedIssuesDialog({
                   title={<FormattedMessage {...messages.loadError} />}
                   onRetry={() => void linkedIssuesQuery.refetch()}
                 />
-              ) : (linkedIssuesQuery.data?.length ?? 0) === 0 ? (
+              ) : linkedIssues.length === 0 ? (
                 <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.emptyLinked} />
                 </Text>
               ) : (
                 <List spacing="1u">
-                  {linkedIssuesQuery.data?.map((issue) => (
+                  {linkedIssues.map((issue) => (
                     <Box
                       tagName="li"
                       key={issue.id}

@@ -86,14 +86,14 @@ export function formatMarketEntryFaq(intl: IntlShape): {
       },
       {
         question: intl.formatMessage({
-          defaultMessage: "Can I see how AI assistants talk about us in a market?",
-          id: "sUPmNhOfVD",
+          defaultMessage: "Can I see the traffic we already get from a market?",
+          id: "0aM5L9gUrP",
           description: "market-entry use case FAQ question 5",
         }),
         answer: intl.formatMessage({
           defaultMessage:
-            "Yes. AI visibility shows how AI engines describe and recommend your brand in each market, so you can track it alongside classic search rankings.",
-          id: "1blE2PsDHD",
+            "Yes. Connect Google Search Console to see the clicks, impressions, and queries Google recorded for your domain in each market, next to your rankings.",
+          id: "wmitpeLcit",
           description: "market-entry use case FAQ answer 5",
         }),
       },

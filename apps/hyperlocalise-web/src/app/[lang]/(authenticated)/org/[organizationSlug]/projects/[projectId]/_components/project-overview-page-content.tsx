@@ -812,7 +812,6 @@ export function ProjectOverviewPageContent({
         organizationSlug={organizationSlug}
         projectId={projectId}
         job={review?.job ?? null}
-        locale={review?.locale ?? null}
         reviewHref={
           review
             ? localeHref(
@@ -821,7 +820,6 @@ export function ProjectOverviewPageContent({
               )
             : null
         }
-        viewOnly={!canEdit}
       />
       <LanguageSheet
         open={languageRow !== null}

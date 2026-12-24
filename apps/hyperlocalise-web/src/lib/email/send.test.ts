@@ -82,12 +82,11 @@ describe("sendTransactionalEmail", () => {
     );
   });
 
-  it("maps SendGrid failures to email_send_failed", async () => {
-    mocks.fetch.mockResolvedValue({
-      ok: false,
-      status: 401,
-      text: async () => "Unauthorized",
-    });
+  it.each([
+    [401, "email_refused"],
+    [503, "email_send_failed"],
+  ])("tells an email SendGrid refused from one that may be out: %i", async (status, code) => {
+    mocks.fetch.mockResolvedValue({ ok: false, status, text: async () => "No" });
 
     const result = await sendTransactionalEmail({
       provider: "sendgrid",
@@ -100,7 +99,26 @@ describe("sendTransactionalEmail", () => {
 
     expect(isErr(result)).toBe(true);
     if (isErr(result)) {
-      expect(result.error.code).toBe("email_send_failed");
+      expect(result.error.code).toBe(code);
     }
+  });
+
+  it.each([
+    [403, "email_refused"],
+    [500, "email_send_failed"],
+    [null, "email_send_failed"],
+  ])("tells an email Resend refused from one that may be out: %s", async (statusCode, code) => {
+    mocks.resendSend.mockResolvedValue({ data: null, error: { statusCode, message: "No" } });
+
+    const result = await sendTransactionalEmail({
+      provider: "resend",
+      apiKey: "re_test",
+      from: "notifications@example.com",
+      recipients: ["ops@example.com"],
+      subject: "Hello",
+      message: "Body",
+    });
+
+    expect(result).toEqual({ ok: false, error: { code, message: "No" } });
   });
 });

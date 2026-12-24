@@ -1048,12 +1048,12 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           {deletePreview.length > 0 ? (
             <Box
               display="grid"
-              spacing="0.75u"
+              spacing="1u"
               borderRadius="medium"
               border="standard"
               background="faint"
               paddingX="1.5u"
-              paddingY="1.25u"
+              paddingY="1u"
             >
               {deletePreview.slice(0, DELETE_PREVIEW_LIMIT).map((entry) => (
                 <TypographyP key={entry.id} size="small" className="truncate">
@@ -1089,7 +1089,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 onStop={stopBulk}
                 isStopping={bulkStopping}
               />
-              <TypographyP size="xsmall" tone="subtle">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.bulkDeletingHint} />
               </TypographyP>
             </Box>

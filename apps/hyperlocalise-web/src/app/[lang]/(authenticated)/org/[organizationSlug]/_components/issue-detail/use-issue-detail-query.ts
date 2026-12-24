@@ -17,11 +17,22 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { livePollInterval } from "@/lib/harmonia/use-project-status";
+import { syncedIssueFields } from "@/lib/harmonia/synced-query-fields";
+import { useSyncedQuery } from "@/lib/harmonia/use-synced-queries";
 
 import type { IssueDetailIssue } from "./issue-detail-utils";
 
-/** How often an open query is read again, so that people who share it see each other's changes. */
+/**
+ * How often an open query is read again without live sync, so that people who share it see each
+ * other's changes.
+ */
 const REFRESH_MS = 15_000;
+/**
+ * The same with live sync, for a query about a string. An edit of the string's source text, which
+ * the query shows, is not a change to the query, so live sync does not report it.
+ */
+const LIVE_STRING_REFRESH_MS = 60_000;
 
 export function issueDetailQueryKey(organizationSlug: string, projectId: string, issueId: string) {
   return ["issue-detail", organizationSlug, projectId, issueId] as const;
@@ -47,11 +58,26 @@ export function useIssueDetailQuery({
   const queryClient = useQueryClient();
   const queryKey = issueDetailQueryKey(organizationSlug, projectId ?? "", issueId ?? "");
 
+  const { isLive, queryAfter } = useSyncedQuery({
+    projectId,
+    queryId: issueId,
+    enabled,
+    onChange: (changed) => {
+      if (changed === "query") void queryClient.invalidateQueries({ queryKey });
+    },
+  });
+
   return useQuery({
     queryKey,
     enabled: enabled && Boolean(projectId && issueId),
-    refetchInterval: REFRESH_MS,
+    refetchInterval: (query) =>
+      livePollInterval(isLive, query, REFRESH_MS) ||
+      (query.state.data?.translationKeyId ? LIVE_STRING_REFRESH_MS : false),
     refetchOnWindowFocus: "always",
+    select: (issue): IssueDetailIssue => {
+      const synced = queryAfter(queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0);
+      return synced ? { ...issue, ...syncedIssueFields(synced) } : issue;
+    },
     queryFn: async () => {
       try {
         const body = await goSvcClient.issueSheet.get(organizationSlug, projectId!, issueId!);

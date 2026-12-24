@@ -224,14 +224,14 @@ export function ContentEditorSideBySideQaLines({
     <button
       type="button"
       data-slot="qa-lines"
-      className="flex w-full flex-col gap-1 rounded-md px-2.5 py-1 text-start hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-ring"
+      className="flex w-full flex-col gap-1 rounded-md px-3 py-1 text-start hover:bg-accent-muted focus-visible:outline-2 focus-visible:outline-ring"
       onClick={onActivate}
     >
       <VisuallyHidden>{statusLabel}</VisuallyHidden>
       {issues.map((check) => {
         const { label, message } = presentQaIssue(check);
         return (
-          <Row tagName="span" key={check.id} spacing="0.75u" alignY="start">
+          <Row tagName="span" key={check.id} spacing="1u" alignY="start">
             <ContentEditorFormatCheckStatusIcon status={check.status} className="mt-px size-3.5" />
             <Text tagName="span" size="xsmall" wrapStyle="pretty" lineClamp={2} tone="content">
               <VisuallyHidden>{label}</VisuallyHidden> {message}

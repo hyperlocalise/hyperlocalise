@@ -21,7 +21,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import type { ExperimentCriterionNode } from "@/lib/database/schema/experiments";
 
 import {
@@ -79,9 +79,9 @@ export function HyperlabAudienceTest({ group }: { group: HyperlabRuleGroup }) {
   return (
     <Rows tagName="section" spacing="1.5u">
       <Rows spacing="0.5u">
-        <TypographyH4 tagName="h2" className="pb-0">
+        <Title tagName="h2" typographyRole="section-title">
           <FormattedMessage {...messages.testTitle} />
-        </TypographyH4>
+        </Title>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.testDescription} />
         </TypographyP>
@@ -159,7 +159,7 @@ export function HyperlabAudienceTest({ group }: { group: HyperlabRuleGroup }) {
           </Alert>
         ) : null}
       </Box>
-      <TypographyP size="xsmall" tone="subtle">
+      <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.testNote} />
       </TypographyP>
     </Rows>

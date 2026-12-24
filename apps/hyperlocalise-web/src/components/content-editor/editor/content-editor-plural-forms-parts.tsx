@@ -93,7 +93,7 @@ export function ContentEditorPluralRawOnlyHint({
     return null;
   }
   return (
-    <Text size="xsmall" tone="subtle">
+    <Text size="small" tone="subtle">
       {intl.formatMessage(messages.rawOnlyHint, { arg: state.source.arg })}
     </Text>
   );

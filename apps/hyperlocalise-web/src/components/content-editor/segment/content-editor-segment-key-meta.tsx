@@ -78,7 +78,7 @@ export function ContentEditorSegmentKeyMeta({
                 />
               }
             >
-              <Box tagName="span" paddingX="0.75u" textTone="subtlest" aria-hidden>
+              <Box tagName="span" paddingX="1u" textTone="subtlest" aria-hidden>
                 ·
               </Box>
               {sourcePath}

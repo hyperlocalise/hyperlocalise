@@ -14,6 +14,7 @@
  */
 import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
+import { isComposing } from "@ui-sdk/core";
 import type React from "react";
 import { useState, type ComponentType, type ReactNode } from "react";
 import {
@@ -295,7 +296,7 @@ function BranchPatternSelector({
                 setInputError(undefined);
               }}
               onKeyDown={(event) => {
-                if (event.key === "Enter") {
+                if (event.key === "Enter" && !isComposing(event)) {
                   event.preventDefault();
                   handleAdd();
                 }
@@ -540,7 +541,7 @@ function ContentfulTriggerDetails(props: TriggerFieldsProps) {
   if (!context.contentfulConnected) {
     return (
       <TriggerDetailRow>
-        <Text tagName="span" size="xsmall" tone="subtle">
+        <Text tagName="span" size="small" tone="subtle">
           <FormattedMessage
             {...workspaceAutomationFormMessages.contentfulWebhookDisconnectedDescription}
           />
@@ -615,7 +616,7 @@ function GoogleDriveTriggerDetails({ form }: TriggerFieldsProps) {
   const watchesFiles = form.googleDriveFolderIds.length > 0 || form.googleDriveFileIds.length > 0;
   return (
     <TriggerDetailRow>
-      <Text tagName="span" size="xsmall" wrapStyle="pretty" tone="subtle">
+      <Text tagName="span" size="small" wrapStyle="pretty" tone="subtle">
         <FormattedMessage
           {...(watchesFiles
             ? workspaceAutomationTriggerMessages.googleDriveWatching
@@ -632,7 +633,7 @@ function WebChatTriggerDetails({ automationId, organizationSlug }: TriggerFields
   if (!automationId) {
     return (
       <TriggerDetailRow>
-        <Text tagName="span" size="xsmall" tone="subtle">
+        <Text tagName="span" size="small" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.webChatUrlPending} />
         </Text>
       </TriggerDetailRow>

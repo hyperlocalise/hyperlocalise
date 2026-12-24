@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { DefaultChatTransport, readUIMessageStream, type UIMessage } from "ai";
+import { isComposing } from "@ui-sdk/core";
 import { ImageSquareIcon, PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -219,7 +220,7 @@ export function WebChatPage({
         <Text size="xsmall" weight="medium" capitalization="label" tone="subtle">
           {organizationName}
         </Text>
-        <Title tagName="h1" typographyRole="page-title" weight="medium">
+        <Title tagName="h1" typographyRole="page-title">
           {agentName}
         </Title>
       </Box>
@@ -234,7 +235,7 @@ export function WebChatPage({
           spacing="1u"
           textAlign="center"
         >
-          <Title tagName="h2" typographyRole="section-title" weight="medium">
+          <Title tagName="h2" typographyRole="section-title">
             <FormattedMessage {...webChatPageMessages.unavailableTitle} />
           </Title>
           <Text size="small" tone="subtle" maxWidth="24rem">
@@ -380,7 +381,7 @@ export function WebChatPage({
                 minHeight="line"
                 maxHeight="small"
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (event.key === "Enter" && !event.shiftKey && !isComposing(event)) {
                     event.preventDefault();
                     handleSubmit();
                   }

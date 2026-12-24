@@ -134,7 +134,7 @@ export function WorkspaceListHeader({
         <Row
           role="group"
           aria-label={intl.formatMessage(workspaceListHeaderMessages.view)}
-          spacing="0.75u"
+          spacing="1u"
           alignY="center"
           wrap="wrap"
           constrainChildren={false}

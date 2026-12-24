@@ -55,6 +55,8 @@ function renderWithWorkspace(ui: React.ReactNode) {
 describe("content editor row size", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    // The browser's copy of a Comfortable account.
+    window.localStorage.setItem("content-editor-density:v1", "comfortable");
     account.isLoading = false;
     account.preferences = { editorDensity: "comfortable", editorOneLine: false };
     account.update = vi.fn().mockResolvedValue(undefined);
@@ -70,10 +72,10 @@ describe("content editor row size", () => {
 
   it("keeps this browser's settings while the account loads", () => {
     account.isLoading = true;
-    window.localStorage.setItem("content-editor-density:v1", "compact");
+    window.localStorage.setItem("content-editor-density:v1", "comfortable");
     const { workspace } = renderWithWorkspace(<ContentEditorRowPreferencesSync />);
 
-    expect(workspace.ui.density).toBe("compact");
+    expect(workspace.ui.density).toBe("comfortable");
   });
 
   it("changes the grid and saves to the account from the Row size menu", async () => {

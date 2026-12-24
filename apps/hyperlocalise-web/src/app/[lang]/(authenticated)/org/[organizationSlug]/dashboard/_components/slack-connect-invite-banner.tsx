@@ -72,11 +72,11 @@ export function SlackConnectInviteBannerView({
 }) {
   return (
     <div className="flex h-full w-full flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 lg:w-[380px] lg:shrink-0">
-      <Row spacing="1.25u" alignY="center">
+      <Row spacing="1u" alignY="center">
         <IconTile tone="outline" size="sm">
           <IntegrationLogo src="/images/slack-logo.svg" className="size-4" />
         </IconTile>
-        <TypographyP minWidth="0" className="font-semibold" size="small" tone="content">
+        <TypographyP minWidth="0" weight="medium" size="small" tone="content">
           {invited ? (
             <FormattedMessage {...slackConnectInviteBannerMessages.invitedTitle} />
           ) : (

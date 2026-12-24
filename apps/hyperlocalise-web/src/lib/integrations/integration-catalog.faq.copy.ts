@@ -223,15 +223,15 @@ export const integrationFaqCopy = {
   linear: [
     {
       question: defineMessage({
-        defaultMessage: "What will the Linear connector do?",
-        id: "qJiaaEFSb/",
-        description: "Linear integration FAQ about upcoming behaviour",
+        defaultMessage: "What does the Linear connector do?",
+        id: "P9zuoNd7yJ",
+        description: "Linear integration FAQ about what it does",
       }),
       answer: defineMessage({
         defaultMessage:
-          "It will turn translation blockers into Linear issues so launch work stays beside the rest of your product pipeline.",
-        id: "un50kSQ0tE",
-        description: "Linear integration FAQ answer about upcoming behaviour",
+          "It turns the QA findings you select into Linear issues, in the team you choose. Each issue has the source text, the translation and a link back to the project.",
+        id: "lvRpgKPGtR",
+        description: "Linear integration FAQ answer about what it does",
       }),
     },
     {
@@ -242,8 +242,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "Not yet. Request a demo if Linear tracking is part of your evaluation. GitHub and Slack connectors are available today.",
-        id: "V/ONCrSN83",
+          "Yes. Reviewers, localization managers and admins each connect their own Linear account, and issues are created in their name.",
+        id: "AWK2XSX4Gu",
         description: "Linear integration FAQ answer about availability",
       }),
     },
@@ -255,8 +255,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "Issue creation will be tied to review findings you can inspect. Agents draft; humans decide what becomes a ticket.",
-        id: "PJPr/v4DPe",
+          "Not unless you set that up. With the connector, a person picks the findings that become issues.",
+        id: "kRAbW37Jjj",
         description: "Linear integration FAQ answer about agents",
       }),
     },
@@ -352,21 +352,21 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "No. Phrase stays the TMS. Hyperlocalise connects with OAuth so you can browse projects and jobs while review happens in one workspace.",
-        id: "0p5WQuKRxM",
+          "No. Phrase stays the TMS. Hyperlocalise copies its term bases and translation memories, and workflows can send files to Phrase and bring the translations back.",
+        id: "w6mQAYgSVq",
         description: "Phrase integration FAQ answer about replacement",
       }),
     },
     {
       question: defineMessage({
-        defaultMessage: "Which Phrase projects can we see?",
-        id: "cW7LPbKSKA",
+        defaultMessage: "Can we open Phrase projects in Hyperlocalise?",
+        id: "FuoqZUDdL2",
         description: "Phrase integration FAQ about projects",
       }),
       answer: defineMessage({
         defaultMessage:
-          "The ones the signed-in Phrase user can already access. Hyperlocalise does not create a parallel project tree.",
-        id: "xlC6DgdS/K",
+          "No. Phrase projects and jobs stay in Phrase. A workflow works with a Phrase project by its ID, with the access of the Phrase account you connect.",
+        id: "52G/yzn1UX",
         description: "Phrase integration FAQ answer about projects",
       }),
     },
@@ -378,8 +378,8 @@ export const integrationFaqCopy = {
       }),
       answer: defineMessage({
         defaultMessage:
-          "Yes. Keep GitHub as the repo, Phrase as the TMS, and Hyperlocalise as the review and automation layer between them.",
-        id: "QI91o/04Ez",
+          "Yes. Hyperlocalise syncs your files with GitHub, and a workflow can send them to Phrase and bring the translations back.",
+        id: "nJJO83infg",
         description: "Phrase integration FAQ answer about GitHub",
       }),
     },

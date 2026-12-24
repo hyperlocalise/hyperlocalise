@@ -111,8 +111,11 @@ To let an automation call tools on an external MCP server:
 
 1. Open **Integrations** → **MCP Server**.
 2. Enter a display name, HTTPS endpoint, transport (`http` or `sse`), and the required authentication.
-3. Save and validate the connection.
-4. Add the **MCP Server** tool to an automation and select the connection.
+3. Select **Save**. Platform asks the server for its tools and lists them.
+4. Tick the tools automations may use, then select **Save tools**. Nothing is ticked at first, and an automation can call only the ticked tools. Some tools change data on the server, so tick only what your automations need.
+5. Add the **MCP Server** tool to an automation and select the connection. Say in the automation's instructions what it should look up or do on the server.
+
+To change the list later, open the server in **Integrations** and select **Choose tools**. A run fails with a reason when no tool is ticked, or when the server can't be reached or refuses the sign-in.
 
 This connects Platform to an external server. To connect an agent such as Cursor to Platform, use the [hosted MCP server](/platform/mcp) instead.
 
@@ -136,7 +139,7 @@ Manage organization keys and personal tokens in [Settings](/platform/settings). 
 
 ## Translation management systems
 
-Connect supported Crowdin, Lokalise, Phrase Strings, or Smartling workflows through
+Connect supported Crowdin, Lokalise, Phrase, or Smartling workflows through
 [Platform TMS integrations](/platform/tms). For repository and CI operations, use
 the [all-in-one Hyperlocalise CLI](/cli/storage/overview). Provider-specific
 commands and Platform connections have separate capabilities and credentials.

@@ -23,9 +23,11 @@ import { loginAsAdmin } from "../fixtures/browser";
 import {
   chooseOption,
   contentSyncUrl,
+  type NewRepositoryFiles,
   PATH_TEMPLATE,
   REPOSITORY_FOLDER,
   type RepositoryFiles,
+  type SyncSchedule,
   type SyncWorld,
 } from "./content-sync-fixture";
 import type { EmulatorIdentity } from "./emulator-identity";
@@ -82,7 +84,7 @@ function projectControl({ projectPath }: GitLabAccount, path = "") {
  * scope the token may write, with `read_api` only read.
  */
 export async function createGitLabProject(
-  files: RepositoryFiles,
+  files: NewRepositoryFiles,
   { scopes = ["api"] }: { scopes?: string[] } = {},
 ): Promise<GitLabAccount> {
   const suffix = randomUUID().slice(0, 8);
@@ -100,8 +102,14 @@ export async function createGitLabProject(
   return account;
 }
 
-/** How GitLab answers this token from now on. "expired" refuses it, "down" is an outage. */
-export async function setGitLabMode({ token }: GitLabAccount, mode: "normal" | "expired" | "down") {
+/**
+ * How GitLab answers this token from now on. "expired" refuses it, "down" is an outage. "held" lets
+ * every call wait until the next mode. The app gives up on a call after 15 seconds.
+ */
+export async function setGitLabMode(
+  { token }: GitLabAccount,
+  mode: "normal" | "expired" | "down" | "held",
+) {
   expect((await gitlabMock(`/tokens/${token}/mode`, "PUT", { mode })).status).toBe(204);
 }
 
@@ -192,8 +200,12 @@ export function syncedPath({ projectPath }: GitLabAccount, filename: string) {
  */
 export async function provisionGitLabSync(
   page: Page,
-  files: RepositoryFiles,
-  options?: { scopes?: string[] },
+  files: NewRepositoryFiles,
+  {
+    schedule = "manual",
+    pathTemplate = PATH_TEMPLATE,
+    ...options
+  }: { scopes?: string[]; schedule?: SyncSchedule; pathTemplate?: string } = {},
 ): Promise<GitLabSyncWorld> {
   const identity = await loginAsAdmin(page);
   const project = await provisionNativeProjectFixture(identity, "GitLab sync");
@@ -205,14 +217,14 @@ export async function provisionGitLabSync(
   expect(connected.status(), await connected.text()).toBe(201);
   const saved = await page.request.put(contentSyncUrl(project), {
     data: {
-      schedule: "manual",
+      schedule,
       syncConfig: {
         provider: "gitlab",
         connectionId: String((await readGitLabProject(gitlab)).id),
         resourceKey: gitlab.projectPath,
         providerFolder: REPOSITORY_FOLDER,
         projectFolder: `gitlab/${gitlab.projectPath}`,
-        pathTemplate: PATH_TEMPLATE,
+        pathTemplate,
       },
     },
   });

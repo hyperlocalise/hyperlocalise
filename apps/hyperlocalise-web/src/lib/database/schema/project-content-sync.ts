@@ -36,6 +36,9 @@ export const projectContentSyncs = pgTable(
     syncConfig: jsonb("sync_config").$type<Record<string, unknown>>().notNull(),
     schedule: text("schedule").$type<ProjectContentSyncSchedule>().notNull().default("manual"),
     nextRunAt: timestamp("next_run_at", { withTimezone: true }),
+    // Set by a push that arrived while a run was going, which may have read the branch already.
+    // The next run to start clears it.
+    pushWaitingAt: timestamp("push_waiting_at", { withTimezone: true }),
     updatedByUserId: uuid("updated_by_user_id").references(() => users.id, {
       onDelete: "set null",
     }),

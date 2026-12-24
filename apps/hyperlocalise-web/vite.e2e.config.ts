@@ -62,8 +62,12 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/task-changes.e2e.ts",
   // Runs the same two jobs. The reminder job also sends everyone's email digest.
   "src/e2e/flows/notification-settings.e2e.ts",
+  // Runs the global automation schedule, and checks that an archived workspace has no run.
+  "src/e2e/flows/archive-workspace.e2e.ts",
   // Runs the global translation-qa-scan job, which starts every project's daily scan.
   "src/e2e/flows/qa-daily-scan.e2e.ts",
+  // Runs the global project-content-sync job, and holds GitLab while a sync is going.
+  "src/e2e/flows/content-sync-schedule.e2e.ts",
   // Runs the global jobs that restart lost uploads, guidelines and scans, and pauses a worker.
   "src/e2e/flows/recovery-sweeps.e2e.ts",
   // Runs the global jobs that go on with waiting workflow runs and announce job changes.
@@ -72,7 +76,13 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/visual-workflow-reviews.e2e.ts",
   // Run the same jobs: runs that wait for a translation job, and runs on a schedule.
   "src/e2e/flows/visual-workflow-jobs.e2e.ts",
+  // Goes on with waiting runs through the same scheduled job.
+  "src/e2e/flows/visual-workflow-crowdin.e2e.ts",
+  // Runs the global job that goes on with waiting runs and starts scheduled workflows.
+  "src/e2e/flows/visual-workflow-tms.e2e.ts",
   "src/e2e/flows/visual-workflow-starts.e2e.ts",
+  // Runs the global job that starts every workspace's scheduled automations.
+  "src/e2e/flows/automation-setup.e2e.ts",
   // Run the same jobs: runs on a schedule, and runs that wait for an approval.
   "src/e2e/flows/visual-workflow-review-sharing.e2e.ts",
   "src/e2e/flows/medical-device-review.e2e.ts",
@@ -105,6 +115,8 @@ const e2eRetry = parseNonNegativeInt(process.env.E2E_RETRY, 0);
 
 export default defineConfig({
   cacheDir: ".cache/vite",
+  // The address of our API, which the Canva app gets when it is built.
+  define: { BACKEND_HOST: JSON.stringify(process.env.E2E_BASE_URL ?? "http://localhost:3000") },
   test: {
     // Vitest v4 compatibility: preserve mock call history.
     // Remove after tests no longer rely on calls from setup or earlier tests.
@@ -168,6 +180,9 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(rootDir, "src"),
+      // The Canva app's own code runs in some flows. Canva gives it these two when it opens it.
+      "@canva/design": path.resolve(rootDir, "src/e2e/plugins/canva-design.ts"),
+      "@canva/user": path.resolve(rootDir, "src/e2e/plugins/canva-user.ts"),
       "next/cache": path.resolve(rootDir, "node_modules/next/cache.js"),
       "next/headers": path.resolve(rootDir, "node_modules/next/headers.js"),
       "next/navigation": path.resolve(rootDir, "node_modules/next/navigation.js"),

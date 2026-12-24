@@ -144,14 +144,7 @@ function ConceptTermRow({
       <Badge variant="outline" size="sm">
         {canonicalizeLocale(term.locale) ?? term.locale}
       </Badge>
-      <Box
-        display="flex"
-        minWidth="0"
-        flexSize="grow"
-        flexWrap="wrap"
-        alignY="center"
-        spacing="0.75u"
-      >
+      <Box display="flex" minWidth="0" flexSize="grow" flexWrap="wrap" alignY="center" spacing="1u">
         <Column minWidth="6rem" alignY="center">
           <Text size="small" weight="medium" lineHeight="snug" breakBehavior="word" tone="content">
             {term.text}
@@ -281,7 +274,7 @@ export function ContentEditorGlossaryConceptCard({
           width="auto"
           minWidth="0"
         >
-          <Title tagName="span" size="xxsmall" weight="medium" tone="content" breakBehavior="word">
+          <Title tagName="span" typographyRole="group-title" tone="content" breakBehavior="word">
             {concept.primaryTerm}
           </Title>
           <Text tagName="span" lineClamp={1} size="small" tone="subtle">

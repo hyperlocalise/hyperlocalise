@@ -63,14 +63,14 @@ const m = defineMessages({
     description: "Smartling alternative page: reason 1 body",
   },
   reason1Title: {
-    defaultMessage: "Developer basics are missing",
-    id: "pdCv+RYLso",
+    defaultMessage: "Release tools are missing",
+    id: "8T8PxNMdoB",
     description: "Smartling alternative page: reason 2 title",
   },
   reason1Body: {
     defaultMessage:
-      "Version branches, webhooks and over-the-air delivery aren't listed for Smartling, so engineering builds its own glue around releases.",
-    id: "HLOlnzmuiX",
+      "Version branches and over-the-air delivery aren't listed for Smartling, so engineering builds its own glue around releases.",
+    id: "kAnISRSZiK",
     description: "Smartling alternative page: reason 2 body",
   },
   reason2Title: {
@@ -106,8 +106,8 @@ const m = defineMessages({
     description: "Smartling alternative page: before list item 1",
   },
   shiftBefore1: {
-    defaultMessage: "Engineering builds release glue without branches or webhooks.",
-    id: "Ed7mHqzGRi",
+    defaultMessage: "Engineering builds release glue without branches or over-the-air delivery.",
+    id: "MaaqVi+2n8",
     description: "Smartling alternative page: before list item 2",
   },
   shiftBefore2: {
@@ -156,8 +156,8 @@ const m = defineMessages({
     description: "Smartling alternative page: comparison row 1, Hyperlocalise cell",
   },
   row1Label: {
-    defaultMessage: "Version branches, webhooks, OTA",
-    id: "7FIv9EjE9K",
+    defaultMessage: "Version branches and OTA",
+    id: "3e5UiczZBw",
     description: "Smartling alternative page: comparison row 2 label",
   },
   row1Competitor: {
@@ -166,8 +166,8 @@ const m = defineMessages({
     description: "Smartling alternative page: comparison row 2, Smartling cell",
   },
   row1Hyperlocalise: {
-    defaultMessage: "All three, built in",
-    id: "V4INUAQSI0",
+    defaultMessage: "Both, built in",
+    id: "N9EcMcR5/i",
     description: "Smartling alternative page: comparison row 2, Hyperlocalise cell",
   },
   row2Label: {
@@ -448,8 +448,8 @@ const m = defineMessages({
   },
   gain1Body: {
     defaultMessage:
-      "Keyword research, rank tracking, Search Console and AI visibility per market, without a service order.",
-    id: "pKgmvjU3Cg",
+      "Keyword research, rank tracking and Search Console per market, without a service order.",
+    id: "yOY7eyQeiZ",
     description: "Smartling alternative page: gain card body",
   },
   gain2Title: {
@@ -578,8 +578,8 @@ const m = defineMessages({
   },
   event2Body: {
     defaultMessage:
-      "Release branches and signed webhooks replace the scripts that polled for finished translations.",
-    id: "2blUWhysuE",
+      "Release branches and over-the-air delivery replace the scripts built around each release.",
+    id: "kqtUwCgTMu",
     description: "Smartling alternative page: timeline event 3 body",
   },
   event3Time: {

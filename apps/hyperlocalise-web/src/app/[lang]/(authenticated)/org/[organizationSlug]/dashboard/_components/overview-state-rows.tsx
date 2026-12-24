@@ -120,7 +120,7 @@ export function OverviewAttentionRows({
 }) {
   const intl = useIntl();
   return (
-    <Rows tagName="ul" spacing="1.25u">
+    <Rows tagName="ul" spacing="1u">
       {risks.map((risk) => {
         // A provider's own jobs are assigned in the provider.
         const canAssign = canManageJobs && !risk.projectId?.startsWith("ext:");
@@ -217,7 +217,7 @@ export function OverviewAssignmentRows({
 }) {
   const intl = useIntl();
   return (
-    <Rows tagName="ul" spacing="1.25u">
+    <Rows tagName="ul" spacing="1u">
       {assignments.map((job, index) => {
         const workload = workloadByJobId.get(job.id);
         const { kind, href } = overviewAssignmentAction(organizationSlug, job, workload);
@@ -332,7 +332,7 @@ export function OverviewSetupRows({
 }) {
   const intl = useIntl();
   return (
-    <Rows tagName="ul" spacing="1.25u">
+    <Rows tagName="ul" spacing="1u">
       {steps.map((step, index) => {
         const content = setupStepContent(step.id, organizationSlug, firstProjectId);
         return (

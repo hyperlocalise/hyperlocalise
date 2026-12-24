@@ -140,7 +140,7 @@ function GalleryCard({
         spacing="1u"
       >
         <Box minWidth="0">
-          <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
+          <Title tagName="h3" lineClamp={1} typographyRole="group-title" tone="content">
             {formatLocaleDisplayName(intl, locale)}
           </Title>
           <Text font="mono" size="xsmall" tone="subtle">
@@ -247,7 +247,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
         revealSrc={generationReveal.revealSrc}
         revealAlt={intl.formatMessage(messages.imageAlt, { language })}
         onRevealComplete={generationReveal.onRevealComplete}
-        className="rounded-lg"
+        shape="control"
       />
     );
   } else if (query.isPending) {

@@ -258,6 +258,13 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconAmber,
         tone: "amber",
       };
+    case "job_declined":
+      return {
+        typeIcon: WarningIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDeclinedType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
+      };
     case "job_completed":
       return {
         typeIcon: CheckCircleIcon,
@@ -285,6 +292,13 @@ export function getNotificationListItemVisual(
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.sentBackType),
         badgeClassName: inboxBadgeIconAmber,
         tone: "amber",
+      };
+    case "query_answered":
+      return {
+        typeIcon: ChatTextIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.queryAnsweredType),
+        badgeClassName: inboxBadgeIconGreen,
+        tone: "green",
       };
     case "job_overdue":
       return {

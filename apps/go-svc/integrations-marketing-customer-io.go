@@ -208,7 +208,7 @@ func readCustomerIo(ctx context.Context, client marketingClient, path string) (m
 	decoder.UseNumber()
 	var body map[string]any
 	if decoder.Decode(&body) != nil {
-		return map[string]any{}, nil
+		return map[string]any{}, nil //nolint:nilerr // documented above: not a JSON object reads as empty
 	}
 	return body, nil
 }

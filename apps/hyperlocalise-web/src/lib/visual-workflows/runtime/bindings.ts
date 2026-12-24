@@ -192,11 +192,13 @@ export function resolveWorkflowNodeInputs(
   }
   if (node.type === "ai.decide" && Array.isArray(config.inputs)) {
     // Each input's typed value may be a template; a wired `value.<id>` port replaces it.
-    config.inputs = (config.inputs as VisualDecideInput[]).map((decideInput) =>
-      bound[`value.${decideInput.id}`]
-        ? decideInput
-        : { ...decideInput, value: resolveVisualWorkflowTemplate(decideInput.value, context) },
-    );
+    config.inputs = (config.inputs as VisualDecideInput[]).map((decideInput) => {
+      const port = `value.${decideInput.id}`;
+      if (bound[port]) return decideInput;
+      // The step reads a port that is set, even to nothing, instead of the typed value.
+      delete config[port];
+      return { ...decideInput, value: resolveVisualWorkflowTemplate(decideInput.value, context) };
+    });
   }
   if (node.type === "action.create_task" && Array.isArray(config.assignTo)) {
     // Each Assign to row may be a template, such as Pick assignee's output.

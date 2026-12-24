@@ -20,6 +20,16 @@ import { toast } from "sonner";
 
 import { contentfulConnectionPanelMessages } from "./contentful-connection-panel.messages";
 import { createApiClient } from "@/lib/api-client";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
@@ -263,6 +273,92 @@ export function useSaveContentfulConnection(organizationSlug: string) {
   });
 }
 
+function useDisconnectContentful(organizationSlug: string, onDisconnected: () => void) {
+  const intl = useIntl();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (connectionId: string) => {
+      const res = await api.api.orgs[":organizationSlug"]["contentful-connections"][
+        ":connectionId"
+      ].$delete({ param: { organizationSlug, connectionId } });
+      if (!res.ok) {
+        throw new Error(intl.formatMessage(contentfulConnectionPanelMessages.disconnectFailed));
+      }
+    },
+    // Not on `mutate`: the button is gone once the list has no connection.
+    onSuccess: async () => {
+      onDisconnected();
+      toast.success(intl.formatMessage(contentfulConnectionPanelMessages.disconnectedToast));
+      await queryClient.invalidateQueries({
+        queryKey: ["contentful-connections", organizationSlug],
+      });
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+  });
+}
+
+function DisconnectContentful({
+  connection,
+  disabled,
+  onDisconnected,
+  organizationSlug,
+}: {
+  connection: ContentfulConnectionSummary;
+  disabled: boolean;
+  onDisconnected: () => void;
+  organizationSlug: string;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const disconnect = useDisconnectContentful(organizationSlug, onDisconnected);
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        disabled={disabled}
+        pending={disconnect.isPending}
+        pendingLabel={<FormattedMessage {...contentfulConnectionPanelMessages.disconnecting} />}
+        onClick={() => setConfirming(true)}
+      >
+        <FormattedMessage {...contentfulConnectionPanelMessages.disconnect} />
+      </Button>
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              <FormattedMessage {...contentfulConnectionPanelMessages.disconnectTitle} />
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              <FormattedMessage
+                {...contentfulConnectionPanelMessages.disconnectBody}
+                values={{ name: connection.displayName }}
+              />
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>
+              <FormattedMessage {...contentfulConnectionPanelMessages.cancel} />
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                setConfirming(false);
+                disconnect.mutate(connection.id);
+              }}
+            >
+              <FormattedMessage {...contentfulConnectionPanelMessages.disconnect} />
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}
+
 function ContentfulTokenGuidance() {
   return (
     <FieldDescription>
@@ -334,7 +430,7 @@ function ContentTypePicker({
 
   return (
     <Row
-      spacing="0.75u"
+      spacing="1u"
       wrap="wrap"
       constrainChildren={false}
       width="auto"
@@ -364,6 +460,7 @@ export function ContentfulConnectionPanel({
   connection,
   disabled,
   lastWebhookSecret,
+  onDisconnected,
   onSave,
   isSaving,
   form,
@@ -373,6 +470,7 @@ export function ContentfulConnectionPanel({
   connection?: ContentfulConnectionSummary;
   disabled: boolean;
   lastWebhookSecret: string;
+  onDisconnected: () => void;
   onSave: () => void;
   isSaving: boolean;
   form: ContentfulConnectionForm;
@@ -424,7 +522,7 @@ export function ContentfulConnectionPanel({
   }, [discoveryQuery.data]);
 
   return (
-    <Rows spacing="2.5u">
+    <Rows spacing="4u">
       {connection ? (
         <Row spacing="1u" wrap="wrap" constrainChildren={false} textSize="xsmall">
           <Badge variant="outline">
@@ -550,7 +648,7 @@ export function ContentfulConnectionPanel({
 
       {connection?.webhook ? (
         <Text tagName="div" size="small">
-          <Title tagName="h4" size="xxsmall" weight="medium">
+          <Title tagName="h4" typographyRole="group-title">
             <FormattedMessage {...contentfulConnectionPanelMessages.webhookHeading} />
           </Title>
           <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.5u">
@@ -614,7 +712,15 @@ export function ContentfulConnectionPanel({
         </Text>
       ) : null}
 
-      <Row spacing="0" alignX="end">
+      <Row spacing="1u" alignX="end" constrainChildren={false}>
+        {connection ? (
+          <DisconnectContentful
+            connection={connection}
+            disabled={disabled || isSaving}
+            onDisconnected={onDisconnected}
+            organizationSlug={organizationSlug}
+          />
+        ) : null}
         <Button
           type="button"
           pending={isSaving}

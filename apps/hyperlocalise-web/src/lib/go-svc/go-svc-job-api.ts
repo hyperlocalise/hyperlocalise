@@ -86,16 +86,6 @@ export type GoSvcTaskAfterCandidate = {
   targetLocales: string[];
 };
 
-export type GoSvcAgentRunReviewBody = {
-  updates?: Array<{ itemId: string; reviewState: "accepted" | "rejected" }>;
-  bulk?: {
-    reviewState: "accepted" | "rejected";
-    itemIds?: string[];
-    scope?: "pending" | "all" | "filtered";
-    itemIdsFilter?: string[];
-  };
-};
-
 export class GoSvcJobApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -321,35 +311,24 @@ export class GoSvcJobApi {
     );
   }
 
-  listAgentRuns<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ agentRuns: T[] }>(
-      orgPath(organizationSlug, "jobs", jobId, "agent-runs"),
-      options,
+  /** The owner of a task says they will do it. */
+  accept(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "accept"),
+      { method: "POST", ...options },
     );
   }
 
-  createAgentRun<T>(
+  /** Someone says no to a task given to them, or to one they could claim. */
+  decline(
     organizationSlug: string,
     jobId: string,
-    body: { action: string; selectedFindings?: unknown[] },
+    body: { reason?: string } = {},
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ agentRun: T }>(
-      orgPath(organizationSlug, "jobs", jobId, "agent-runs"),
+    return this.request.json<{ job: GoSvcTaskOwner }>(
+      orgPath(organizationSlug, "jobs", jobId, "decline"),
       { method: "POST", body, ...options },
-    );
-  }
-
-  reviewAgentRun<T>(
-    organizationSlug: string,
-    jobId: string,
-    agentRunId: string,
-    body: GoSvcAgentRunReviewBody,
-    options: GoSvcRequestOptions = {},
-  ) {
-    return this.request.json<{ agentRun: T }>(
-      orgPath(organizationSlug, "jobs", jobId, "agent-runs", agentRunId, "review"),
-      { method: "PATCH", body, ...options },
     );
   }
 

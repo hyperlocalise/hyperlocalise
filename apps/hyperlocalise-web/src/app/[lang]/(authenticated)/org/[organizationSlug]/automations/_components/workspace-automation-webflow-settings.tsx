@@ -281,7 +281,7 @@ export function WorkspaceAutomationWebflowSettings({
             <FormattedMessage {...connectorSettingsMessages.noWebflowCollections} />
           </Text>
         ) : (
-          <List spacing="0.75u">
+          <List spacing="1u">
             {collections.map((collection) => {
               const checked = form.webflowCollectionIds.includes(collection.id);
               return (
@@ -306,7 +306,7 @@ export function WorkspaceAutomationWebflowSettings({
             {errors.webflowCollectionIds}
           </Text>
         ) : (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...connectorSettingsMessages.webflowCollectionsHint} />
           </Text>
         )}
@@ -343,12 +343,12 @@ export function WorkspaceAutomationWebflowSettings({
             {errors.webflowSourceLocale}
           </Text>
         ) : (
-          <Text size="xsmall" tone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...connectorSettingsMessages.webflowSourceLocaleHint} />
           </Text>
         )}
         {localeMappingRows.length > 0 ? (
-          <List size="xsmall" tone="subtle" spacing="0.5u">
+          <List size="small" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
               <ListItem key={`${row.role}-${row.projectLocale}`}>
                 {row.role === "source"
@@ -399,7 +399,7 @@ export function WorkspaceAutomationWebflowSettings({
             ))}
           </SelectContent>
         </Select>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.existingWebflowTranslationsHint} />
         </Text>
       </Rows>
@@ -417,7 +417,7 @@ export function WorkspaceAutomationWebflowSettings({
             <FormattedMessage {...connectorSettingsMessages.publishPushedLocales} />
           </Text>
         </label>
-        <Text size="xsmall" tone="subtle">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.publishPushedLocalesHint} />
         </Text>
       </Rows>

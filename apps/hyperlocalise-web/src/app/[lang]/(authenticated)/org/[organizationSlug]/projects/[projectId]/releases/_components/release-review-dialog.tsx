@@ -982,7 +982,7 @@ function ReviewBody({
             aria-label={group.sourcePath ?? group.exportPath}
           >
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-              <Title tagName="h3" size="xxsmall" weight="medium" breakBehavior="all">
+              <Title tagName="h3" typographyRole="group-title" breakBehavior="all">
                 <Text tagName="span" font="mono" size="xsmall">
                   {group.sourcePath ?? group.exportPath}
                 </Text>

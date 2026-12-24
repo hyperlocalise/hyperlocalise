@@ -219,7 +219,7 @@ export function TmEntryListToolbar({
 
   return (
     <Rows spacing="1u">
-      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <SegmentedControl
           aria-label={intl.formatMessage(messages.reviewTabsLabel)}
           variant="pill"
@@ -236,7 +236,7 @@ export function TmEntryListToolbar({
           ))}
         </SegmentedControl>
 
-        <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
+        <Row spacing="1u" pushToEnd alignY="center" width="auto">
           <ExpandingSearchField
             pageSearch
             value={searchDraft}
@@ -476,7 +476,7 @@ export function TmEntryListToolbar({
       </Row>
 
       {chips.length > 0 ? (
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => {
             const label = formatChipLabel(intl, chip);
             return (

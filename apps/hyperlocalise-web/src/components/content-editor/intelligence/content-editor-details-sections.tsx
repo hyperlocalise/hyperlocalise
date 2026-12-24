@@ -172,8 +172,7 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
               minWidth="0"
               flexSize="grow"
               lineClamp={1}
-              size="xxsmall"
-              weight="medium"
+              typographyRole="group-title"
               tone="content"
             >
               {title}
@@ -194,8 +193,7 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
               minWidth="0"
               flexSize="grow"
               lineClamp={1}
-              size="xxsmall"
-              weight="medium"
+              typographyRole="group-title"
               tone="content"
             >
               {title}
@@ -245,7 +243,7 @@ export function ContentEditorDetailsCompactRow({
           {icon
             ? createElement(icon, { className: "size-3.5 shrink-0 text-muted-foreground" })
             : null}
-          <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+          <Title tagName="h3" typographyRole="group-title" tone="content">
             {title}
           </Title>
         </Row>

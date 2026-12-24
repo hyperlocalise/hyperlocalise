@@ -472,7 +472,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             <Row spacing="1u" alignY="center">
               <Tooltip whenTruncated>
                 <TooltipTrigger
-                  render={<Title tagName="h1" size="xxsmall" weight="medium" lineClamp={1} />}
+                  render={<Title tagName="h2" typographyRole="group-title" lineClamp={1} />}
                 >
                   {displayName}
                 </TooltipTrigger>

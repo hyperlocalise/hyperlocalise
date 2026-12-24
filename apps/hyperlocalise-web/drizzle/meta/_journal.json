@@ -2164,6 +2164,48 @@
       "when": 1798090424126,
       "tag": "0308_sync_change_scopes",
       "breakpoints": true
+    },
+    {
+      "idx": 309,
+      "version": "7",
+      "when": 1798090783921,
+      "tag": "0309_sync_query_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 310,
+      "version": "7",
+      "when": 1798097249366,
+      "tag": "0310_mcp_server_allowed_tools",
+      "breakpoints": true
+    },
+    {
+      "idx": 311,
+      "version": "7",
+      "when": 1798099052327,
+      "tag": "0311_content_sync_push_waiting",
+      "breakpoints": true
+    },
+    {
+      "idx": 312,
+      "version": "7",
+      "when": 1798101201537,
+      "tag": "0312_project_memory_match_penalty",
+      "breakpoints": true
+    },
+    {
+      "idx": 313,
+      "version": "7",
+      "when": 1798101860173,
+      "tag": "0313_job_task_answers",
+      "breakpoints": true
+    },
+    {
+      "idx": 314,
+      "version": "7",
+      "when": 1798102353559,
+      "tag": "0314_sweet_microchip",
+      "breakpoints": true
     }
   ]
 }

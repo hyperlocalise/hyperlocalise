@@ -79,6 +79,16 @@
             { "id": "assign.auto.different", "title": "The reviewer must differ from whoever did the step before", "who": "Reviewer" }
           ]
         },
+        {
+          "id": "assign.answer",
+          "title": "The person accepts it, and the manager sees that",
+          "who": "Translator",
+          "steps": [
+            { "id": "assign.answer.decline", "title": "Declined with a reason, and the managers are told", "who": "Translator" },
+            { "id": "assign.answer.group", "title": "Everyone in the group declines, and the managers are told", "who": "Translator" },
+            { "id": "assign.answer.auto", "title": "Declined, so the next person gets it", "who": "Translator" }
+          ]
+        },
         { "id": "assign.nobody", "title": "Left for a manager to hand out later", "who": "Manager" },
         {
           "id": "assign.agency",
@@ -190,12 +200,6 @@
           "id": "review.approve",
           "title": "Approve string by string",
           "who": "Reviewer",
-          "bugs": [
-            {
-              "ticket": "HL-2218",
-              "title": "Approving a Markdown translation replaces its own link address with the source's"
-            }
-          ],
           "steps": [
             {
               "id": "review.approve.edit",
@@ -210,6 +214,11 @@
             {
               "id": "review.approve.source",
               "title": "The source changed, and approving clears the badge",
+              "who": "Reviewer"
+            },
+            {
+              "id": "review.approve.links",
+              "title": "A Markdown translation with its own link addresses",
               "who": "Reviewer"
             }
           ]

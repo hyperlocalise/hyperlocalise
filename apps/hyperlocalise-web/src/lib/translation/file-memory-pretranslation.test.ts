@@ -42,7 +42,13 @@ afterEach(async () => {
 });
 
 async function attachMemory(
-  input: { organizationId: string; projectId: string; userId: string; priority: number },
+  input: {
+    organizationId: string;
+    projectId: string;
+    userId: string;
+    priority: number;
+    matchPenalty?: number;
+  },
   entries: Array<{ sourceText: string; targetText: string; reviewStatus?: "approved" | "pending" }>,
 ) {
   const [memory] = await db
@@ -58,6 +64,7 @@ async function attachMemory(
     projectId: input.projectId,
     memoryId: memory!.id,
     priority: input.priority,
+    matchPenalty: input.matchPenalty ?? 0,
   });
   if (entries.length > 0) {
     await db.insert(schema.memoryEntries).values(
@@ -141,6 +148,51 @@ describe("reuseFileTranslationMemoryEntries with a threshold", () => {
       sourceEntries: { save: "Save your changes" },
     });
     expect(result.prefilled).toEqual({ save: "First" });
+  });
+
+  it("takes a memory's match penalty off its scores", async () => {
+    const { organization, project, user } = await projectFixture.createStoredProjectFixture();
+    const ids = { organizationId: organization.id, projectId: project.id, userId: user.id };
+    await attachMemory({ ...ids, priority: 0, matchPenalty: 10 }, [
+      { sourceText: "Save your changes", targetText: "Old save" },
+      { sourceText: "Open the settings", targetText: "Old open" },
+      { sourceText: "Download the translated files once approved", targetText: "Old download" },
+    ]);
+    await attachMemory({ ...ids, priority: 1 }, [
+      { sourceText: "Save your changes", targetText: "Trusted save" },
+      {
+        sourceText: "Download the translated files once approved.",
+        targetText: "Trusted download",
+      },
+    ]);
+    const input = {
+      projectId: project.id,
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      sourceEntries: {
+        save: "Save your changes",
+        open: "Open the settings",
+        download: "Download the translated files once approved",
+      },
+    };
+
+    // An exact match of the memory with a penalty is no longer exact.
+    const exactOnly = await reuseFileTranslationMemoryEntries(input);
+    expect(exactOnly.prefilled).toEqual({ save: "Trusted save" });
+
+    // It scores 90, and a closer fuzzy match of the other memory wins.
+    const fuzzy = await reuseFileTranslationMemoryEntries({ ...input, memoryThreshold: 75 });
+    expect(fuzzy.prefilled).toEqual({
+      save: "Trusted save",
+      open: "Old open",
+      download: "Trusted download",
+    });
+    expect(fuzzy.scoresByKey).toMatchObject({ save: 100, open: 90 });
+    expect(fuzzy.scoresByKey.download).toBeGreaterThan(90);
+    expect(fuzzy.scoresByKey.download).toBeLessThan(100);
+
+    const strict = await reuseFileTranslationMemoryEntries({ ...input, memoryThreshold: 95 });
+    expect(Object.keys(strict.prefilled).toSorted()).toEqual(["download", "save"]);
   });
 });
 

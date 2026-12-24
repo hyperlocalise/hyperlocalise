@@ -32,7 +32,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { List, ListItem } from "@/components/ui/list";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   buildLocalisationAuditCriteria,
   groupLocalisationAuditCriteria,
@@ -186,7 +186,7 @@ function CheckGroup({
 function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) {
   return (
     <ListItem>
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Badge variant={severityVariant(finding.severity)}>
             <FormattedMessage {...severityMessage(finding.severity)} />
@@ -369,12 +369,12 @@ export function DomainAuditFindings({
   };
 
   return (
-    <Grid columns={{ base: 1, large: [{ min: "18rem", max: "2fr" }, "3fr"] }} spacing="2.5u">
+    <Grid columns={{ base: 1, large: [{ min: "18rem", max: "2fr" }, "3fr"] }} spacing="3u">
       <Card size="sm">
         <CardContent spacing="2u">
-          <TypographyH2 className="text-base">
+          <Title tagName="h2" typographyRole="card-title">
             <FormattedMessage {...messages.checksTitle} />
-          </TypographyH2>
+          </Title>
           <CheckGroup
             title={messages.groupFailed}
             criteria={groups.failed}
@@ -418,9 +418,9 @@ export function DomainAuditFindings({
             constrainChildren={false}
             width="auto"
           >
-            <TypographyH2 className="text-base">
+            <Title tagName="h2" typographyRole="card-title">
               <FormattedMessage {...messages.findingsTitle} />
-            </TypographyH2>
+            </Title>
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.findingsCount} values={{ count: total }} />
             </TypographyP>

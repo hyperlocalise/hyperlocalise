@@ -45,6 +45,7 @@ import {
   reviewPullRequest,
   setBitbucketMode,
   syncedPath,
+  waitForHeldSync,
 } from "../helpers/bitbucket-fixture";
 import {
   approveTranslation,
@@ -277,6 +278,42 @@ describe("Bitbucket sync", { timeout: FLOW_TIMEOUT_MS }, () => {
     await syncOnPush.click();
     await saveSyncSettings(page);
     expect((await readBitbucketRepository(bitbucket)).hooks).toEqual([]);
+  });
+
+  // @journey connect.bitbucket.push
+  it("syncs again after a sync that a push arrived during", async () => {
+    const world = await provisionBitbucketSync(getE2ePage(), FILES, { permission: "admin" });
+    const { page, bitbucket, project } = world;
+    await openSyncSettings(page, project);
+    await page.getByRole("switch", { name: uiText(syncMessages.syncOnPushLabel) }).click();
+    await saveSyncSettings(page);
+    const withString = (text: string) => ({
+      "locales/en.json": `{ "signOut": "Sign out", "help": "${text}" }`,
+    });
+
+    // The first sync has chosen its commit, and waits for the files, when the second push arrives.
+    await setBitbucketMode(bitbucket, "held");
+    expect(await pushToBitbucket(bitbucket, withString("Get help"))).toEqual([202]);
+    await waitForHeldSync(bitbucket);
+    expect(await pushToBitbucket(bitbucket, withString("Contact us"))).toEqual([202]);
+    const during = await readSyncRuns(page, project);
+    expect(during).toMatchObject([{ trigger: "push", status: "running" }]);
+    await setBitbucketMode(bitbucket, "normal");
+
+    expect(await waitForSync(page, project, during)).toMatchObject({
+      trigger: "push",
+      status: "succeeded",
+      pulled: { uploaded: 1 },
+    });
+    expect((await readStrings(project.projectId)).help).toEqual({
+      text: "Contact us",
+      hidden: false,
+    });
+    // One more sync, and not one after it too.
+    expect(await readSyncRuns(page, project)).toMatchObject([
+      { status: "succeeded" },
+      { id: during[0]!.id, status: "succeeded" },
+    ]);
   });
 
   // @journey connect.bitbucket.left > people.leave.sync

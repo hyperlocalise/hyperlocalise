@@ -305,7 +305,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
               aria-label={intl.formatMessage(messages.credentials)}
             >
               <Box display="grid" spacing="0.5u">
-                <Title tagName="h3" size="xxsmall" weight="medium">
+                <Title tagName="h3" typographyRole="group-title">
                   <FormattedMessage {...messages.credentials} />
                 </Title>
                 {needsKeys ? (

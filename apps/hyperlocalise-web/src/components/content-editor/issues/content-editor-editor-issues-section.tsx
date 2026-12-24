@@ -35,6 +35,8 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { withSyncedFields } from "@/lib/harmonia/synced-query-fields";
+import { useSyncedQueryList } from "@/lib/harmonia/use-synced-queries";
 
 import {
   CAT_ISSUE_GUIDANCE_OPEN_EVENT,
@@ -187,9 +189,26 @@ export function ContentEditorEditorIssuesSection({
     },
   });
 
+  const refresh = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: ["issue-sheet", organizationSlug, projectId],
+    });
+  };
+
+  // Only while the panel shows them: most people who open the editor never do.
+  const newerQuery = useSyncedQueryList({
+    projectId,
+    enabled: open && Boolean(translationKeyId),
+    onChange: () => void refresh(),
+  });
+  const { data, dataUpdatedAt } = issuesQuery;
+  const issues = useMemo(
+    () => withSyncedFields(data?.issues ?? [], newerQuery, dataUpdatedAt),
+    [data?.issues, dataUpdatedAt, newerQuery],
+  );
   const listIssues: IssueGroupedListItem[] = useMemo(
     () =>
-      (issuesQuery.data?.issues ?? []).map((issue) => ({
+      issues.map((issue) => ({
         id: issue.id,
         identifier: issue.identifier,
         projectId,
@@ -201,11 +220,9 @@ export function ContentEditorEditorIssuesSection({
         updatedAt: issue.updatedAt,
         priority: cellString(issue.values?.priority) || null,
       })),
-    [issuesQuery.data?.issues, projectId],
+    [issues, projectId],
   );
-  const openIssueCount = (issuesQuery.data?.issues ?? []).filter((issue) =>
-    isOpenIssueStatus(issue.status),
-  ).length;
+  const openIssueCount = issues.filter((issue) => isOpenIssueStatus(issue.status)).length;
 
   useEffect(() => {
     if (issuesQuery.data) {
@@ -217,12 +234,6 @@ export function ContentEditorEditorIssuesSection({
   useEffect(() => {
     return () => setCatIssueGuidanceStatus(EMPTY_CAT_ISSUE_GUIDANCE_STATUS);
   }, []);
-
-  const refresh = async () => {
-    await queryClient.invalidateQueries({
-      queryKey: ["issue-sheet", organizationSlug, projectId],
-    });
-  };
 
   const createDialog =
     canCreate && stringLink ? (
@@ -382,7 +393,6 @@ function IssuePanelHeader({
         flexSize="grow"
         lineClamp={1}
         typographyRole="card-title"
-        weight="medium"
         tone="content"
       >
         <FormattedMessage {...messages.title} />

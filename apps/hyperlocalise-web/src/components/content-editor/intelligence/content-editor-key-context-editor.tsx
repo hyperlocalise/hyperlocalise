@@ -14,6 +14,7 @@
  */
 import { Box } from "@/components/ui/layout/box";
 import { useId, useState, type ReactNode } from "react";
+import { isComposing } from "@ui-sdk/core";
 import { PencilSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -71,7 +72,7 @@ export function ContentEditorKeyContextEditor({
 
   if (!onSetContext || !segmentId) {
     return (
-      <Rows spacing="0.75u">
+      <Rows spacing="1u">
         {title}
         {children}
         {current || !emptyAction ? null : <Row spacing="0">{emptyAction}</Row>}
@@ -162,6 +163,7 @@ export function ContentEditorKeyContextEditor({
           onKeyDown={(event) => {
             // Keep the editor's own shortcuts from acting on this field's keys.
             event.stopPropagation();
+            if (isComposing(event)) return;
             if (event.key === "Escape") {
               event.preventDefault();
               cancel();
@@ -219,7 +221,7 @@ export function ContentEditorKeyContextEditor({
   }
 
   return (
-    <Rows spacing="0.75u">
+    <Rows spacing="1u">
       <div className="flex min-h-6 items-center justify-between gap-2">
         {title}
         {current ? (

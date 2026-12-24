@@ -73,7 +73,7 @@ export function KnowledgeFileSlot({
   const locked = disabled || status === "importing" || status === "imported";
 
   return (
-    <Rows spacing="0.75u">
+    <Rows spacing="1u">
       <Box
         display="flex"
         alignY="center"

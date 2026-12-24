@@ -407,7 +407,7 @@ function JobBoardCard({
           })
         : null}
 
-      <Row spacing="0.75u" alignY="center" width="auto">
+      <Row spacing="1u" alignY="center" width="auto">
         <Tooltip>
           <TooltipTrigger render={<Box tagName="span" flexSize="fixed" />}>
             <TmsProviderBrandMark
@@ -461,7 +461,7 @@ function JobBoardCard({
                 spacing="0.5u"
                 textSize="xsmall"
                 textTone="critical"
-                paddingTop="0.75u"
+                paddingTop="0.5u"
               />
             }
           >
@@ -475,7 +475,7 @@ function JobBoardCard({
       ) : null}
 
       {hasMeta ? (
-        <Box display="flex" alignY="center" spacing="0.75u" paddingTop="1.25u">
+        <Box display="flex" alignY="center" spacing="1u" paddingTop="1u">
           {localeIds.length > 0 ? <LocaleChips localeIds={localeIds} /> : null}
           {!projectId ? (
             <Text tagName="span" minWidth="0" lineClamp={1} size="xxsmall" tone="subtle">
@@ -569,11 +569,11 @@ function BoardColumn({
         alignY="center"
         spacing="1u"
         paddingX="1.5u"
-        paddingTop="1.25u"
+        paddingTop="1u"
         paddingBottom="1u"
       >
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
-        <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
+        <Title tagName="h2" lineClamp={1} typographyRole="group-title" tone="content">
           {label}
         </Title>
         <Badge intent={style.countIntent} appearance="muted" size="sm" numeric="tabular">
@@ -661,7 +661,7 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
         alignY="center"
         spacing="1u"
         paddingX="1.5u"
-        paddingTop="1.25u"
+        paddingTop="1u"
         paddingBottom="1u"
       >
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
@@ -680,7 +680,7 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
             padding="1.5u"
             display="flex"
             flexDirection="column"
-            spacing="1.25u"
+            spacing="1u"
           >
             <Skeleton height={3} width="2/5" />
             <Skeleton height={4} width="4/5" />

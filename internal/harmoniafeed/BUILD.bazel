@@ -15,6 +15,7 @@ go_library(
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/harmoniafeed",
     visibility = ["//:__subpackages__"],
     deps = [
+        "//internal/querylog",
         "//internal/servicelog",
         "//internal/valkey",
         "@com_github_jackc_pgx_v5//:pgx",

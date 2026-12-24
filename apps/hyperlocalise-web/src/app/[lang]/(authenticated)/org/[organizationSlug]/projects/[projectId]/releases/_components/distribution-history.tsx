@@ -166,7 +166,7 @@ export function DistributionHistory({
       <Box>
         <ViewToolbar variant="page">
           <Row spacing="1u" alignY="baseline" wrap="wrap" constrainChildren={false} width="auto">
-            <Title tagName="h3" size="xxsmall" weight="medium">
+            <Title tagName="h3" typographyRole="group-title">
               <FormattedMessage {...messages.historyTitle} />
             </Title>
             <TypographyP size="small" tone="subtle" aria-live="polite">

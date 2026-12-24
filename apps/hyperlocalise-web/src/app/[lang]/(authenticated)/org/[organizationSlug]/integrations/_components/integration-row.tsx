@@ -32,7 +32,7 @@ import {
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyH4, TypographyMuted } from "@/components/ui/typography";
+import { Title, TypographyMuted } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 export type IntegrationRowAction = "connect" | "manage" | "coming-soon" | "view-only" | "open";
@@ -264,7 +264,11 @@ export function CollapsibleIntegrationRow({
 }
 
 export function IntegrationCategoryLabel({ children }: { children: ReactNode }) {
-  return <TypographyH4 tagName="h2">{children}</TypographyH4>;
+  return (
+    <Title tagName="h2" typographyRole="section-title">
+      {children}
+    </Title>
+  );
 }
 
 export function IntegrationCategoryCard({ children }: { children: ReactNode }) {

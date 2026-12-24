@@ -38,6 +38,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
+import { isUnansweredTask } from "@/lib/projects/jobs/person-task";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -302,6 +303,11 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
             </Text>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <JobStatusText job={job} />
+              {context.tab === "assigned" && isUnansweredTask(job) ? (
+                <Badge intent="info" appearance="muted" size="xs">
+                  <FormattedMessage {...messages.acceptOrDecline} />
+                </Badge>
+              ) : null}
               <Text tagName="span" size="inherit" aria-hidden>
                 ·
               </Text>
@@ -763,7 +769,7 @@ function AvailableJobsCard({
               alignY="center"
               spacing="1.5u"
               paddingX="2u"
-              paddingY="1.25u"
+              paddingY="1u"
             >
               <Column alignY="center">
                 {detailHref

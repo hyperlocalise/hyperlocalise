@@ -43,7 +43,7 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text, TypographyH4 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { ViewToolbar, ViewToolbarViews } from "@/components/ui/view-toolbar";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -116,7 +116,7 @@ function PermissionSelector({
           </Grid>
         </Box>
         {scopeRows.map((row) => (
-          <Box key={row.label} border="top" paddingX="1.5u" paddingY="1.25u" textSize="small">
+          <Box key={row.label} border="top" paddingX="1.5u" paddingY="1u" textSize="small">
             <Grid columns={["fill", "4rem", "4rem"]} alignY="center">
               <Text tagName="span" size="inherit">
                 {intl.formatMessage(apiKeysPageContentMessages[row.label])}
@@ -341,9 +341,9 @@ export function ApiKeySettingsPageContent({
               />
             </ViewToolbar>
           ) : (
-            <TypographyH4 className="pb-0">
+            <Title tagName="h2" typographyRole="section-title">
               <FormattedMessage {...apiKeysPageContentMessages.activeKeysTitle} />
-            </TypographyH4>
+            </Title>
           )}
           <Box display="flex" flexSize="fixed" flexWrap="wrap" alignX="end" spacing="1u">
             {view !== "hyperlab" ? (

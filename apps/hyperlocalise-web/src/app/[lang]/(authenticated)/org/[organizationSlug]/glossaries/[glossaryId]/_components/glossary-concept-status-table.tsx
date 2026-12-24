@@ -133,7 +133,7 @@ export function GlossaryTermStatusChips({
     <Row
       role="group"
       aria-label={intl.formatMessage(messages.termStatusLabel)}
-      spacing="0.75u"
+      spacing="1u"
       alignY="center"
       wrap="wrap"
       constrainChildren={false}
@@ -283,7 +283,7 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
           return (
             <Row
               key={term.id}
-              spacing="0.75u"
+              spacing="1u"
               alignY="center"
               wrap="wrap"
               constrainChildren={false}
@@ -311,7 +311,7 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
         // The first usable term is the one to use; alternatives sit quieter below it.
         const lead = index === 0;
         return (
-          <Row key={term.id} spacing="0.75u" alignY="center" width="auto" minWidth="0">
+          <Row key={term.id} spacing="1u" alignY="center" width="auto" minWidth="0">
             {status ? (
               <TermUsageDot status={status} />
             ) : (
@@ -551,7 +551,7 @@ export function GlossaryConceptTableFooter({
       spacing="1.5u"
       border="top"
       paddingX="2u"
-      paddingY="1.25u"
+      paddingY="1u"
       textSize="small"
       textTone="subtle"
     >
@@ -559,11 +559,11 @@ export function GlossaryConceptTableFooter({
         {total > 0 ? intl.formatMessage(messages.pageRange, { from, to, total }) : null}
       </Text>
       <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
           <TermUsageDot status="preferred" />
           <FormattedMessage {...messages.statusPreferred} />
         </Box>
-        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
           <TermUsageDot status="admitted" />
           <FormattedMessage {...messages.statusAdmitted} />
         </Box>

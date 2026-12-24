@@ -95,6 +95,9 @@ func TestIntercomErrors(t *testing.T) {
 			require.Equal(t, 1, provider.count("api.au.intercom.io/me"))
 
 			rejected := cmsStatus(http.StatusForbidden, `{}`)
+			api, _ = intercomTestAPI(map[string][]cmsAnswer{intercomTestHost + "/me": rejected, "api.au.intercom.io/me": rejected})
+			requirePipesFailure(t, call(api), http.StatusUnauthorized, "intercom_unauthorized")
+
 			api, _ = intercomTestAPI(map[string][]cmsAnswer{intercomTestHelpCenters: rejected, intercomTestCollections: rejected})
 			requirePipesFailure(t, call(api), http.StatusUnauthorized, "intercom_unauthorized")
 

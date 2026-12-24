@@ -184,7 +184,7 @@ export function SemrushConnectionPanel({
       isLoading={connectionsQuery.isLoading}
       isLast={isLast}
     >
-      <Rows spacing="2.5u">
+      <Rows spacing="3u">
         {connections.length > 0 ? (
           <List spacing="1u">
             {connections.map((connection) => (
@@ -274,7 +274,7 @@ export function SemrushConnectionPanel({
                   setForm((current) => ({ ...current, apiKey: event.target.value }))
                 }
               />
-              <Text size="xsmall" tone="subtle">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...semrushConnectionPanelMessages.apiKeyHelp} />
               </Text>
             </Field>

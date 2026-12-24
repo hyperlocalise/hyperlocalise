@@ -235,6 +235,7 @@ type McpServerConnectionOption = {
   displayName: string;
   serverUrl: string;
   enabled: boolean;
+  allowedTools: string[];
 };
 type SemrushConnectionOption = {
   id: string;
@@ -770,7 +771,7 @@ function GithubRepositorySelect({
   const triggerId = useId();
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={triggerId} size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.repositoryLabel} />
       </Label>
@@ -832,7 +833,7 @@ function GitlabProjectSelect({
   const selectedValue = formGitlabProjectValue(form);
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={triggerId} size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.gitlabProjectLabel} />
       </Label>
@@ -913,7 +914,7 @@ function BitbucketRepositorySelect({
       : workspaceAutomationFormMessages.connectBitbucketForRepository;
 
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={triggerId} size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.bitbucketRepositoryLabel} />
       </Label>
@@ -2120,7 +2121,7 @@ function ContentfulTargetLocalesPicker({
   return (
     <>
       <Row
-        spacing="0.75u"
+        spacing="1u"
         wrap="wrap"
         constrainChildren={false}
         width="auto"
@@ -2632,6 +2633,9 @@ function ToolsSettings({
   const enabledMcpServerConnections = mcpServerConnections.filter(
     (connection) => connection.enabled,
   );
+  const chosenMcpServer = enabledMcpServerConnections.find(
+    (connection) => connection.id === form.mcpConnectionId,
+  );
   const enabledSemrushConnections = semrushConnections.filter(
     (connection) => connection.enabled && connection.validationStatus === "valid",
   );
@@ -3046,7 +3050,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="1.5u">
-              <Box display="grid" spacing="0.75u">
+              <Box display="grid" spacing="1u">
                 <Label size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.emailProviderLabel} />
                 </Label>
@@ -3084,7 +3088,7 @@ function ToolsSettings({
                   </SelectContent>
                 </Select>
               </Box>
-              <Box display="grid" spacing="0.75u">
+              <Box display="grid" spacing="1u">
                 <Label htmlFor="email-from" size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.emailFromLabel} />
                 </Label>
@@ -3100,7 +3104,7 @@ function ToolsSettings({
                 />
                 <FieldError size="xsmall">{errors.emailFrom}</FieldError>
               </Box>
-              <Box display="grid" spacing="0.75u">
+              <Box display="grid" spacing="1u">
                 <Label htmlFor="email-recipients" size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.recipientsLabel} />
                 </Label>
@@ -3170,7 +3174,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="1.5u">
-              <Box display="grid" spacing="0.75u">
+              <Box display="grid" spacing="1u">
                 <Label size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.connectionLabel} />
                 </Label>
@@ -3230,7 +3234,7 @@ function ToolsSettings({
                 <FieldError size="xsmall">{errors.contentfulConnectionId}</FieldError>
               </Box>
               {showContentfulEntryId ? (
-                <Box display="grid" spacing="0.75u">
+                <Box display="grid" spacing="1u">
                   <Label htmlFor="contentful-entry-id" size="xsmall" tone="subtle">
                     <FormattedMessage {...workspaceAutomationFormMessages.entryIdLabel} />
                   </Label>
@@ -3249,7 +3253,7 @@ function ToolsSettings({
                   <FieldError size="xsmall">{errors.contentfulEntryId}</FieldError>
                 </Box>
               ) : null}
-              <Box display="grid" spacing="0.75u">
+              <Box display="grid" spacing="1u">
                 <Label id={contentfulTargetLocalesFieldId} size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.targetLocalesLabel} />
                 </Label>
@@ -3812,7 +3816,7 @@ function ToolsSettings({
               />
             }
           >
-            <Box display="grid" spacing="0.75u">
+            <Box display="grid" spacing="1u">
               <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectProject} />
               </Label>
@@ -3899,7 +3903,7 @@ function ToolsSettings({
                 />
               </label>
               {!form.createNativeTmsJobUseProjectTargetLocales ? (
-                <Box display="grid" spacing="0.75u">
+                <Box display="grid" spacing="1u">
                   <Label id={createNativeTmsJobTargetLocalesFieldId} size="xsmall" tone="subtle">
                     <FormattedMessage {...workspaceAutomationFormMessages.targetLocalesLabel} />
                   </Label>
@@ -4012,7 +4016,7 @@ function ToolsSettings({
               />
             }
           >
-            <Box display="grid" spacing="0.75u">
+            <Box display="grid" spacing="1u">
               <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
@@ -4035,9 +4039,7 @@ function ToolsSettings({
                       workspaceAutomationFormMessages.selectConnection,
                     )}
                   >
-                    {enabledMcpServerConnections.find(
-                      (connection) => connection.id === form.mcpConnectionId,
-                    )?.displayName ??
+                    {chosenMcpServer?.displayName ??
                       intl.formatMessage(workspaceAutomationFormMessages.selectConnection)}
                   </SelectValue>
                 </SelectTrigger>
@@ -4054,6 +4056,11 @@ function ToolsSettings({
                 </SelectContent>
               </Select>
               <FieldError size="xsmall">{errors.mcpConnectionId}</FieldError>
+              {chosenMcpServer?.allowedTools.length === 0 ? (
+                <Text size="xsmall" tone="warn">
+                  <FormattedMessage {...workspaceAutomationFormMessages.mcpServerNoAllowedTools} />
+                </Text>
+              ) : null}
             </Box>
           </EditorRow>
         ) : null}
@@ -4082,7 +4089,7 @@ function ToolsSettings({
               />
             }
           >
-            <Box display="grid" spacing="0.75u">
+            <Box display="grid" spacing="1u">
               <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
@@ -4152,7 +4159,7 @@ function ToolsSettings({
               />
             }
           >
-            <Box display="grid" spacing="0.75u">
+            <Box display="grid" spacing="1u">
               <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
@@ -4246,7 +4253,7 @@ function ToolsSettings({
               />
             }
           >
-            <Box display="grid" spacing="0.75u">
+            <Box display="grid" spacing="1u">
               <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.webSearchProvider} />
               </Label>

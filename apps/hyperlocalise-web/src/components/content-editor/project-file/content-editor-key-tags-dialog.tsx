@@ -126,7 +126,7 @@ export function ContentEditorKeyTagsDialog({
             void save();
           }}
         >
-          <Rows spacing="0.75u">
+          <Rows spacing="1u">
             <Label htmlFor={addId}>
               <FormattedMessage {...messages.addLabel} />
             </Label>
@@ -142,7 +142,7 @@ export function ContentEditorKeyTagsDialog({
               }}
             />
           </Rows>
-          <Rows spacing="0.75u">
+          <Rows spacing="1u">
             <Label htmlFor={removeId}>
               <FormattedMessage {...messages.removeLabel} />
             </Label>

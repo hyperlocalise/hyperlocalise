@@ -80,7 +80,7 @@ export const ContentEditorDensityPrompt = observer(function ContentEditorDensity
           <FormattedMessage {...messages.promptBody} />
         </Text>
       </Column>
-      <Box display="flex" flexSize="fixed" alignY="center" spacing="0.75u">
+      <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
         <Button type="button" variant="ghost" size="sm" onClick={markSeen}>
           <FormattedMessage {...messages.promptKeep} />
         </Button>

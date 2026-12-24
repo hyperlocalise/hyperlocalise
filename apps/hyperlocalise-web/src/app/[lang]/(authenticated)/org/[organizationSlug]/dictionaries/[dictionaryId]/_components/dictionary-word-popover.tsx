@@ -131,7 +131,7 @@ export function DictionaryWordPopover({
             <Label htmlFor={switchId}>
               <FormattedMessage {...messages.matchCase} />
             </Label>
-            <Text id={helpId} size="xsmall" breakBehavior="word" tone="subtle">
+            <Text id={helpId} size="small" breakBehavior="word" tone="subtle">
               <FormattedMessage {...messages.matchCaseHelp} values={{ word: word.word }} />
             </Text>
           </Box>

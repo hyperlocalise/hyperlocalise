@@ -203,7 +203,7 @@ function AddManyForm({
           <FormattedMessage {...messages.addManyDescription} values={{ locale }} />
         </DialogDescription>
       </DialogHeader>
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor={textareaId}>
           <FormattedMessage {...messages.wordsLabel} />
         </Label>
@@ -243,7 +243,7 @@ function AddManyForm({
           >
             {summary && !pending ? (
               <>
-                <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+                <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
                   <StatusDot tone="success" size="small" />
                   {intl.formatMessage(messages.newCount, { count: intl.formatNumber(addCount) })}
                 </Box>
@@ -251,7 +251,7 @@ function AddManyForm({
                   tagName="span"
                   display="inline-flex"
                   alignY="center"
-                  spacing="0.75u"
+                  spacing="1u"
                   textTone="subtle"
                 >
                   <StatusDot size="small" />
@@ -264,7 +264,7 @@ function AddManyForm({
                     tagName="span"
                     display="inline-flex"
                     alignY="center"
-                    spacing="0.75u"
+                    spacing="1u"
                     textTone="critical"
                   >
                     <StatusDot tone="destructive" size="small" />

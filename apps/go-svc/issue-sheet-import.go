@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
+	"github.com/hyperlocalise/hyperlocalise/internal/querylog"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -174,7 +176,7 @@ func (api *issueSheetAPI) importQueries(ctx context.Context, actor issueSheetAct
 			return nil, err
 		}
 	}
-	if err := ensureIssueStarterColumns(ctx, tx, actor.organizationID, project.ID, actor.userID); err != nil {
+	if err := queries.EnsureStarterColumns(ctx, tx, actor.organizationID, project.ID, actor.userID); err != nil {
 		return nil, err
 	}
 	if err := createIssueImportColumns(ctx, tx, actor, project.ID, body, rows, result); err != nil {
@@ -442,17 +444,8 @@ func insertIssueImport(ctx context.Context, tx pgx.Tx, actor issueSheetActor, pr
 	if err != nil {
 		return err
 	}
-	var last int
-	var identifier string
-	if err := tx.QueryRow(ctx, `
-        update projects set
-            issue_number_seq = greatest(
-                issue_number_seq,
-                coalesce((select max(number) from issue_sheet_issues where project_id = $1), 0)
-            ) + $2,
-            updated_at = now()
-        where id = $1
-        returning issue_number_seq, identifier`, projectID, len(planned)).Scan(&last, &identifier); err != nil {
+	last, identifier, err := queries.ReserveNumbers(ctx, tx, projectID, len(planned))
+	if err != nil {
 		return fmt.Errorf("number imported queries: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `
@@ -496,6 +489,14 @@ func insertIssueImport(ctx context.Context, tx pgx.Tx, actor issueSheetActor, pr
         on conflict do nothing`,
 		actor.organizationID, projectID, actor.userID, string(issues)); err != nil {
 		return fmt.Errorf("watch imported queries: %w", err)
+	}
+	imported := make([]string, len(planned))
+	for i, row := range planned {
+		imported[i] = row.ID
+	}
+	log := querylog.Project{OrganizationID: actor.organizationID, ID: projectID, UserID: actor.userID}
+	if err := log.Changed(ctx, tx, querylog.Query, imported...); err != nil {
+		return err
 	}
 
 	cells := []issueImportValue{}

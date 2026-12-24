@@ -207,7 +207,7 @@ export function DistributionDelivery({
         width="auto"
       >
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <Title tagName="h3" size="xxsmall" weight="medium">
+          <Title tagName="h3" typographyRole="group-title">
             <FormattedMessage {...messages.availabilityTitle} />
           </Title>
           <Badge intent="info">
@@ -478,7 +478,7 @@ function TurnOffDialog({
         </DialogHeader>
         <Box display="grid" spacing="2u" textSize="small">
           <Box tagName="section" display="grid" spacing="0.5u">
-            <Title tagName="h3" size="xxsmall" weight="medium">
+            <Title tagName="h3" typographyRole="group-title">
               <FormattedMessage {...messages.affectedRequests} />
             </Title>
             <List spacing="0.5u">

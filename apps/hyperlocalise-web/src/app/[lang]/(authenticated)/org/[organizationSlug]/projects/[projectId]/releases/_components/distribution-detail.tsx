@@ -92,7 +92,7 @@ function Section({
   return (
     <Box tagName="section" display="grid" spacing="1.5u" aria-label={titleText}>
       <Box display="grid" spacing="0.5u">
-        <Title tagName="h3" size="xxsmall" weight="medium">
+        <Title tagName="h3" typographyRole="group-title">
           {titleText}
         </Title>
         {description ? (
@@ -186,13 +186,7 @@ export function DistributionDetail({
             width="auto"
             minWidth="0"
           >
-            <Title
-              tagName="h2"
-              minWidth="0"
-              typographyRole="section-title"
-              weight="medium"
-              breakBehavior="word"
-            >
+            <Title tagName="h2" minWidth="0" typographyRole="section-title" breakBehavior="word">
               {distribution.name}
             </Title>
             <DistributionStatusBadge status={status} />

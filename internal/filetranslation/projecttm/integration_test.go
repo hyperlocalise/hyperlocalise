@@ -2,7 +2,6 @@ package projecttm
 
 import (
 	"context"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +10,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/synctag"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
@@ -19,14 +19,7 @@ import (
 // These tests run against a migrated database: set DATABASE_URL to one created for tests.
 func integrationPool(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
-	if url == "" {
-		t.Skip("set DATABASE_URL to run project memory database tests")
-	}
-	pool, err := pgxpool.New(context.Background(), url)
-	require.NoError(t, err)
-	t.Cleanup(pool.Close)
-	return pool
+	return testenv.NewPool(t)
 }
 
 type seeded struct {
@@ -391,4 +384,38 @@ func TestMatchMemoryOutOfTimeReusesExactMatchesOnly(t *testing.T) {
 	require.True(t, result.MatchingUnavailable)
 	require.Empty(t, result.AnalysisScores)
 	require.Equal(t, map[string]string{"a": "Bonjour"}, result.Prefilled)
+}
+
+func TestMatchMemoryTakesTheMatchPenaltyOff(t *testing.T) {
+	pool := integrationPool(t)
+	s := seedProject(t, pool, map[string]string{"exact": "Save your changes", "close": "Delete this file now", "only": "Open the settings"})
+	oldMemory := uuid.NewString()
+	mustExec(t, pool, `insert into memories (id, organization_id, name) values ($1, $2, 'Old TM')`, oldMemory, s.orgID)
+	mustExec(t, pool, `insert into project_memories (organization_id, project_id, memory_id, priority, match_penalty) values ($1, $2, $3, -1, 20)`,
+		s.orgID, s.projectID, oldMemory)
+	addMemoryEntry(t, pool, oldMemory, "Save your changes", "ancien", "")
+	addMemoryEntry(t, pool, s.memoryID, "Save your changes", "actuel", "")
+	// The old memory holds the text itself, but the current one's near match beats it.
+	addMemoryEntry(t, pool, oldMemory, "Delete this file now", "ancien exact", "close")
+	addMemoryEntry(t, pool, s.memoryID, "Delete this file now!", "actuel proche", "")
+	addMemoryEntry(t, pool, oldMemory, "Open the settings", "ancien seul", "")
+
+	in := MemoryInput{
+		ProjectID: s.projectID, SourceLocale: "en-US", TargetLocale: "fr-FR", Reuse: true, Threshold: 75,
+		Entries: []SourceEntry{{"exact", "Save your changes"}, {"close", "Delete this file now"}, {"only", "Open the settings"}},
+	}
+	result, err := MatchMemory(t.Context(), pool, in)
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{"exact": "actuel", "close": "actuel proche", "only": "ancien seul"}, result.Prefilled)
+	require.Equal(t, map[string]int{"exact": 100, "close": 95, "only": 80}, result.Scores)
+	require.Equal(t, map[string]int{"exact": 100, "close": 95, "only": 80}, result.AnalysisScores, "Reports counts the lowered score")
+
+	in.Threshold = 85
+	result, err = MatchMemory(t.Context(), pool, in)
+	require.NoError(t, err)
+	require.NotContains(t, result.Prefilled, "only", "the lowered score is under the threshold")
+
+	exact, err := ExactMemoryIDs(t.Context(), pool, s.projectID)
+	require.NoError(t, err)
+	require.Equal(t, []string{s.memoryID}, exact)
 }

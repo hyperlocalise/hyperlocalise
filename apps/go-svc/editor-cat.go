@@ -45,6 +45,8 @@ type editorCatAPI struct {
 	spellChecker SpellChecker
 	// autumn gates the guideline documents in the editor's guidance. Nil hides them.
 	autumn autumnChecker
+	// queries saves the questions people ask about a string. Nil means nobody can ask here.
+	queries *issueSheetAPI
 }
 
 // roleCanFindReplace says whether the role may use find and replace. A translator changes
@@ -143,6 +145,9 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	taskRoute("GET "+cat+"/segments/{externalStringId}/target", editorScopeQuery, api.getSegmentTarget)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/variants", editorScopeQuery, api.getSegmentGroupVariants)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/comments", editorScopeQuery, api.getSegmentComments)
+	// Questions about a string, which are queries. A person here sees only the ones they asked.
+	taskRoute("GET "+cat+"/segments/{externalStringId}/questions", editorScopeQuery, api.listSegmentQuestions)
+	taskRoute("POST "+cat+"/segments/{externalStringId}/questions", editorScopeBody, api.askSegmentQuestion)
 	taskRoute("GET "+cat+"/segments/{externalStringId}/revisions", editorScopeQuery, api.listSegmentRevisions)
 	taskRoute("POST "+cat+"/segments/{externalStringId}/revisions/{revisionId}/restore", editorScopeBody, api.restoreSegmentRevision)
 	// Undo names the replace's file and language in the query; the handler also holds every
@@ -258,7 +263,7 @@ func (api *editorCatAPI) preferTaskScopeOverGrant(ctx context.Context, r *http.R
 	}
 	if checkEditorTaskScope(r, scopeRule, rawBody, scope) != nil {
 		// Not part of their task: the grants decide, and refuse it.
-		return false, nil
+		return false, nil //nolint:nilerr // not part of their task: the grants decide
 	}
 	actor.GrantScope = nil
 	actor.TaskScope = scope

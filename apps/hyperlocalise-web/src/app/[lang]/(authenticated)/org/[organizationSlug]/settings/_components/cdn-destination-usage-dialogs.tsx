@@ -78,7 +78,7 @@ function UsageList({
   const headingText = intl.formatMessage(heading);
   return (
     <Box tagName="section" display="grid" spacing="1u" aria-label={headingText}>
-      <Title tagName="h3" size="xxsmall" weight="medium">
+      <Title tagName="h3" typographyRole="group-title">
         {headingText}
       </Title>
       {help ? (

@@ -704,9 +704,7 @@ export function ContentEditorDocumentEditorPane({
                 <div className="mx-auto mb-6 max-w-[46rem] ps-14 pe-6">
                   {" "}
                   <Collapsible open={propertiesOpen} onOpenChange={setPropertiesOpen}>
-                    <CollapsibleTrigger
-                      render={<Button variant="quiet" size="xs" className="-ms-2" />}
-                    >
+                    <CollapsibleTrigger render={<Button variant="quiet" size="xs" flushStart />}>
                       <CaretDownIcon
                         data-icon="inline-start"
                         className={cn("transition-transform", !propertiesOpen && "-rotate-90")}

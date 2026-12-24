@@ -6,6 +6,7 @@
 //   Asking for the credential later gives that key back, as WorkOS does.
 // - What happens to an organization's connected account when the member who connected it leaves: its
 //   credentials are cleared, and `state_reason` says why it needs a new sign-in.
+// - `GET /data-integrations/{slug}`, which says that a provider is set up. All of them are.
 //
 // - The emulator is on port 4100, as before.
 // - Tests use the control API on plain HTTP port 4090:
@@ -25,6 +26,19 @@ const { register } = workosPlugin;
 workosPlugin.register = (context) => {
   register(context);
   const { app } = context;
+  app.get("/data-integrations/:slug", (c) => {
+    const slug = c.req.param("slug");
+    return c.json({
+      object: "data_integration",
+      id: `data_integration_${slug}`,
+      slug,
+      integration_type: slug,
+      ownership: "user",
+      enabled: true,
+      state: "valid",
+      auth_methods: ["oauth", "api_key"],
+    });
+  });
   app.put("/data-integrations/:slug/api-key", async (c) => {
     const { user_id: userId, organization_id: organizationId, secret } = await c.req.json();
     if (!userId || !secret) {

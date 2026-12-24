@@ -52,6 +52,14 @@ func (api *pipesAPI) putSanityToken(r *http.Request, actor pipesActor) (any, int
 	if fields.invalid {
 		return nil, 0, pipesFailure(http.StatusBadRequest, "sanity_api_token_required", "Paste a Sanity API token with Editor access or higher.")
 	}
+	// The token is tried before it is saved: a wrong one must not take the place of one that works.
+	if _, err := api.sanityManageList(r.Context(), token, "/projects"); err != nil {
+		var refusal *cmsRequestError
+		if errors.As(err, &refusal) && (refusal.status == http.StatusUnauthorized || refusal.status == http.StatusForbidden) {
+			return nil, 0, pipesFailure(http.StatusBadRequest, "sanity_unauthorized", "Sanity refused this API token. Check that you copied all of it and that it hasn't expired, or create a new one in Sanity Manage.")
+		}
+		return nil, 0, pipesFailure(http.StatusServiceUnavailable, "sanity_unavailable", "Sanity didn't answer, so the token wasn't saved. Try again in a few minutes.")
+	}
 	status, err := api.upsertAPIKey(r.Context(), actor, sanityPipesSlug, token)
 	if err != nil {
 		return nil, 0, cmsCredentialError(sanityPipesSlug, sanityName, http.StatusServiceUnavailable, err)
@@ -74,7 +82,7 @@ func (api *pipesAPI) sanityToken(ctx context.Context, actor pipesActor) (string,
 func sanityProviderError(err error) error {
 	var failure *cmsRequestError
 	if errors.As(err, &failure) && (failure.status == http.StatusUnauthorized || failure.status == http.StatusForbidden) {
-		return pipesFailure(http.StatusUnauthorized, "sanity_unauthorized", "Sanity rejected this access token for the connected workspace.")
+		return pipesFailure(http.StatusUnauthorized, "sanity_unauthorized", "Sanity refused the saved token. Paste a new one under Sanity in Integrations.")
 	}
 	return err
 }

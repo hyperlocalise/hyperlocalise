@@ -38,4 +38,5 @@ export const updateMcpServerConnectionBodySchema = z.object({
   bearerToken: z.string().trim().min(1).max(8192).optional(),
   headers: headerRecordSchema,
   enabled: z.boolean().optional(),
+  allowedTools: z.array(z.string().min(1).max(256)).max(1000).optional(),
 });

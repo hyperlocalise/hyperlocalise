@@ -107,7 +107,7 @@ export function CdnDestinationsPageContent({
     <SettingsPageBody width="wide" data-testid="page-storage-settings">
       <Rows spacing="4u">
         <Box tagName="nav" aria-label={intl.formatMessage(messages.breadcrumbLabel)}>
-          <List ordered direction="row" spacing="0.75u" size="small" tone="subtle">
+          <List ordered direction="row" spacing="1u" size="small" tone="subtle">
             <Box tagName="li">
               <Link
                 className="underline-offset-4 hover:text-foreground hover:underline"
@@ -145,10 +145,13 @@ export function CdnDestinationsPageContent({
             <Skeleton height={40} width="full" />
           </Box>
         ) : listQuery.isError ? (
-          <LoadError
-            title={<FormattedMessage {...messages.loadFailed} />}
-            onRetry={() => void listQuery.refetch()}
-          />
+          <>
+            <PageHeader titleVisibility="visible" title={intl.formatMessage(messages.pageTitle)} />
+            <LoadError
+              title={<FormattedMessage {...messages.loadFailed} />}
+              onRetry={() => void listQuery.refetch()}
+            />
+          </>
         ) : selected ? (
           <DestinationDetail
             key={selected.id}
@@ -264,7 +267,7 @@ function DestinationRow({
             {destination.region}
           </Text>
           <code className="truncate font-mono text-xs">{destination.publicBaseUrl}</code>
-          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <DestinationStatus destination={destination} />
             <DestinationUsageBadges destination={destination} />
           </Row>
@@ -400,7 +403,7 @@ function DestinationDetail({
         <Title tagName="h2" typographyRole="card-title">
           <FormattedMessage {...messages.usedByHeading} />
         </Title>
-        <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <DestinationUsageBadges destination={destination} />
         </Row>
         {/* The server lists the distributions only for members who can change destinations. */}

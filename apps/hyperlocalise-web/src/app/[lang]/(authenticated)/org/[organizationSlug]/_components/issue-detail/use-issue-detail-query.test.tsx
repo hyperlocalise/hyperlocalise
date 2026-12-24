@@ -26,7 +26,13 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { issueSheet: { get } }, loading: false }),
 }));
 
+const sync = vi.hoisted(() => ({ isLive: false }));
+vi.mock("@/lib/harmonia/use-synced-queries", () => ({
+  useSyncedQuery: () => ({ ...sync, queryAfter: () => undefined, repliesAfter: () => undefined }),
+}));
+
 const REFRESH_MS = 15_000;
+const LIVE_STRING_REFRESH_MS = 60_000;
 
 function openQuery() {
   const queryClient = new QueryClient({
@@ -46,6 +52,7 @@ describe("useIssueDetailQuery", () => {
   afterEach(() => {
     vi.useRealTimers();
     get.mockReset();
+    sync.isLive = false;
   });
 
   it("shows another person's change, keeps the query when a read fails, and closes a deleted one", async () => {
@@ -68,5 +75,26 @@ describe("useIssueDetailQuery", () => {
     );
     await act(() => vi.advanceTimersByTimeAsync(REFRESH_MS));
     await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+
+  it("with live sync, reads a query again only when it is about a string", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    sync.isLive = true;
+    get.mockResolvedValue({ issue: { id: "i", status: "open", translationKeyId: null } });
+    const plain = openQuery();
+    await waitFor(() => expect(plain.result.current.data).toBeDefined());
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_STRING_REFRESH_MS * 2));
+    expect(get).toHaveBeenCalledTimes(1);
+    plain.unmount();
+
+    const issue = { id: "i", status: "open", translationKeyId: "key", sourceText: "Basket" };
+    get.mockResolvedValue({ issue });
+    const linked = openQuery();
+    await waitFor(() => expect(linked.result.current.data?.sourceText).toBe("Basket"));
+    get.mockResolvedValue({ issue: { ...issue, sourceText: "Cart" } });
+    await act(() => vi.advanceTimersByTimeAsync(REFRESH_MS));
+    expect(linked.result.current.data?.sourceText).toBe("Basket");
+    await act(() => vi.advanceTimersByTimeAsync(LIVE_STRING_REFRESH_MS));
+    await waitFor(() => expect(linked.result.current.data?.sourceText).toBe("Cart"));
   });
 });

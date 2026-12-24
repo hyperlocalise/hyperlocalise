@@ -331,6 +331,16 @@ async function loadPreviousSyncState(input: {
   return row ?? null;
 }
 
+/** An item keeps its file when it is renamed in HubSpot, so its translations stay with it. */
+function resolveSourcePath(
+  previous: typeof schema.hubspotContentSyncStates.$inferSelect | null,
+  item: { projectId: string; kind: "email" | "form"; id: string; name: string },
+): string {
+  return previous?.projectId === item.projectId
+    ? previous.sourcePath
+    : buildHubspotSourcePath(item);
+}
+
 async function rememberSyncState(input: {
   organizationId: string;
   automationId: string;
@@ -461,16 +471,17 @@ async function importEmailBundle(input: {
   }
   const content = buildEmailHtmlDocument(document, { styleSettings: email.styleSettings });
   const contentHash = hashHubspotContent(content);
-  const sourcePath = buildHubspotSourcePath({
-    kind: "email",
-    id: input.emailId,
-    name: input.emailName,
-  });
   const previous = await loadPreviousSyncState({
     organizationId: input.organizationId,
     automationId: input.automation.id,
     resourceKind: "email",
     sourceId: input.emailId,
+  });
+  const sourcePath = resolveSourcePath(previous, {
+    projectId: input.projectId,
+    kind: "email",
+    id: input.emailId,
+    name: input.emailName,
   });
   const upserted = await upsertSourceFile({
     organizationId: input.organizationId,
@@ -691,16 +702,17 @@ async function importFormBundle(input: {
   }
   const content = serializeHubspotDocument(tree);
   const contentHash = hashHubspotContent(content);
-  const sourcePath = buildHubspotSourcePath({
-    kind: "form",
-    id: input.formId,
-    name: input.formName,
-  });
   const previous = await loadPreviousSyncState({
     organizationId: input.organizationId,
     automationId: input.automation.id,
     resourceKind: "form",
     sourceId: input.formId,
+  });
+  const sourcePath = resolveSourcePath(previous, {
+    projectId: input.projectId,
+    kind: "form",
+    id: input.formId,
+    name: input.formName,
   });
   const upserted = await upsertSourceFile({
     organizationId: input.organizationId,

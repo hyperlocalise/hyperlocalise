@@ -34,9 +34,11 @@ import { ooxmlFixture } from "@/lib/translation/ooxml/ooxml.fixture";
 
 import { useE2eBrowser } from "../fixtures/browser";
 import {
+  approveTranslation,
   editorRow,
   lockString,
   openSecondEditor,
+  readTranslations,
   SAVED,
   seedStringsTask,
   seedTranslations,
@@ -594,6 +596,50 @@ describe("editing Markdown and HTML files in File view", () => {
       const file = (await download(uploaded)).toString("utf8");
       for (const text of [WELCOME_FR, corrected, THANKS_FR]) expect(file).toContain(text);
       expect(file).not.toContain(TERMS_FR);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey document.paragraph.links > review.approve.links
+  it(
+    "keeps the link addresses that a Markdown translation has of its own",
+    async () => {
+      const guide = "Lisez le [guide](https://harbour.example/marees).";
+      const uploaded = await openUploadedDocument({
+        extension: ".md",
+        content: markdownDocument([
+          "Read the [guide](https://harbour.example/tides).",
+          "See the [map](https://harbour.example/map) too.",
+        ]),
+        beforeOpen: (_page, { project, segments }) =>
+          seedTranslations(project, FRENCH, {
+            [segments[0]!.key]: { text: guide, status: "needs_review" },
+            [segments[1]!.key]: draft("Voir la [carte](https://harbour.example/carte)."),
+          }),
+      });
+      const { page, segments, projectId } = uploaded;
+
+      await showView(page, "grid");
+      await approveTranslation(editorRow(page, "Read the"));
+      await vi.waitFor(async () => {
+        const translations = await readTranslations(projectId);
+        expect(translations[segments[0]!.key]).toEqual({ text: guide, status: "approved" });
+      }, SAVED);
+
+      await showView(page, "filePreview");
+      await documentOn(page, ".md").getByText("Voir la").click(UI);
+      await page.keyboard.press("End");
+      await page.keyboard.type(" Merci.");
+      await saveDocument(page);
+      const map = "Voir la [carte](https://harbour.example/carte). Merci.";
+      await vi.waitFor(async () => {
+        expect(await readTranslations(projectId)).toEqual({
+          [segments[0]!.key]: { text: guide, status: "approved" },
+          [segments[1]!.key]: draft(map),
+        });
+      }, SAVED);
+
+      expect((await download(uploaded)).toString("utf8")).toBe(markdownDocument([guide, map]));
     },
     TEST_TIMEOUT_MS,
   );
