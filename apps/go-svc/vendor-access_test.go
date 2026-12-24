@@ -1099,6 +1099,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"../../internal/contenteditor/project-access.go",
 		// Presence: a vendor sees only the people in their own vendor team.
 		"../../internal/harmoniaservice/access.go",
+		// A lost Notion page's notice leaves out localization managers who are vendors.
+		"guideline-document-sources.go",
 		"issue-sheet-issues.go",
 		"member-handlers.go", "project-access-members.go", "project-grants.go",
 		"project-job-create.go", "project-jobs.go",

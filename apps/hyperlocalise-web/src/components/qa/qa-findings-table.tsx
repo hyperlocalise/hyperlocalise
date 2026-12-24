@@ -107,6 +107,10 @@ import {
 import { QaSendToJiraMenu } from "./qa-send-to-jira-menu";
 import { QaSendToLinearMenu } from "./qa-send-to-linear-menu";
 import { QaFindingsTableStore, selectQaFindings } from "./qa-findings-table-store";
+import {
+  MessageText,
+  type MessageTextProps,
+} from "@/components/content-editor/message-format/message-text";
 import { qaDisplayText, qaExcerpt } from "./qa-display-text";
 
 export type QaFindingRow = Omit<ProjectQaFinding, "sourcePath" | "category" | "relatedTokens"> & {
@@ -633,6 +637,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     const tone = findingTone(finding);
     const tokens = finding.relatedTokens ?? [];
     const isActive = finding.id === active?.id;
+    const compared = tone !== "settled";
     // Below the check's name, the texts line up with it; beside it, they need no inset.
     const textInset = beside ? "ps-6" : "ps-6 xl:ps-0";
     const text = { tokens, tone, visibleWhitespace: showWhitespace, lineClamp: 3 } as const;
@@ -702,10 +707,19 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               </Rows>
             </Row>
             <div className={textInset}>
-              <QaText text={qaExcerpt(source, tokens)} {...text} />
+              <QaText
+                text={qaExcerpt(source, tokens)}
+                translations={compared ? [target] : undefined}
+                {...text}
+              />
             </div>
             <div className={textInset}>
-              <QaText text={qaExcerpt(target, tokens)} {...text} lang={finding.targetLocale} />
+              <QaText
+                text={qaExcerpt(target, tokens)}
+                source={compared ? source : undefined}
+                {...text}
+                lang={finding.targetLocale}
+              />
             </div>
           </Grid>
           <div className="ps-6 pt-1.5">
@@ -930,7 +944,13 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           <Text size="xsmall" weight="medium" tone="subtle">
             {intl.formatMessage(m.source)}
           </Text>
-          <QaText text={source} tokens={tokens} tone={tone} visibleWhitespace={showWhitespace} />
+          <QaText
+            text={source}
+            translations={tone === "settled" ? undefined : [target]}
+            tokens={tokens}
+            tone={tone}
+            visibleWhitespace={showWhitespace}
+          />
         </Rows>
         <Rows spacing="0.5u">
           <Text size="xsmall" weight="medium" tone="subtle">
@@ -945,6 +965,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           ) : (
             <QaText
               text={target}
+              source={tone === "settled" ? undefined : source}
               tokens={tokens}
               tone={tone}
               lang={finding.targetLocale}
@@ -1336,6 +1357,8 @@ export function QaText({
   tone = "settled",
   lang,
   lineClamp,
+  source,
+  translations,
 }: {
   text: string;
   /** The words a check named, such as a missing placeholder. They are marked in the text. */
@@ -1344,12 +1367,63 @@ export function QaText({
   tone?: FindingTone;
   lang?: string;
   lineClamp?: 3;
-}) {
+} & Pick<MessageTextProps, "source" | "translations">) {
   const intl = useIntl();
   const matchingTokens = [...new Set(tokens)].filter(Boolean).sort((a, b) => b.length - a.length);
+  const nbspLabel = intl.formatMessage(m.nbsp);
+  const markWords = (piece: string) =>
+    splitAtTokens(piece, matchingTokens).map((chunk, index) =>
+      chunk.highlight ? (
+        <mark
+          key={index}
+          className={cn(
+            "rounded-sm box-decoration-clone px-0.5 font-medium text-foreground underline decoration-2 underline-offset-4",
+            TOKEN_MARK[tone],
+          )}
+        >
+          {renderQaChars(chunk.text, visibleWhitespace, nbspLabel)}
+        </mark>
+      ) : (
+        <Text tagName="span" size="inherit" key={index}>
+          {renderQaChars(chunk.text, visibleWhitespace, nbspLabel)}
+        </Text>
+      ),
+    );
+  return (
+    <p
+      dir="auto"
+      lang={lang}
+      className={cn("text-sm whitespace-pre-wrap wrap-anywhere", lineClamp && "line-clamp-3")}
+    >
+      {text ? (
+        <MessageText
+          text={text}
+          source={source}
+          translations={translations}
+          renderText={markWords}
+          drawChip={(chip) => {
+            if (matchingTokens.includes(chip.label)) {
+              return tone === "error" ? "problem" : undefined;
+            }
+            // A word inside a plural block, or a space people asked to see, needs its own mark.
+            return visibleWhitespace || matchingTokens.some((token) => chip.label.includes(token))
+              ? "text"
+              : undefined;
+          }}
+        />
+      ) : (
+        <Text tagName="span" tone="critical" fontStyle="italic" size="inherit">
+          {intl.formatMessage(m.emptyText)}
+        </Text>
+      )}
+    </p>
+  );
+}
+
+function splitAtTokens(text: string, tokens: readonly string[]) {
   const chunks: { text: string; highlight: boolean }[] = [];
   for (let index = 0; index < text.length;) {
-    const token = matchingTokens.find((value) => text.startsWith(value, index));
+    const token = tokens.find((value) => text.startsWith(value, index));
     if (token) {
       chunks.push({ text: token, highlight: true });
       index += token.length;
@@ -1360,38 +1434,7 @@ export function QaText({
       index++;
     }
   }
-  const nbspLabel = intl.formatMessage(m.nbsp);
-  return (
-    <p
-      dir="auto"
-      lang={lang}
-      className={cn("text-sm whitespace-pre-wrap wrap-anywhere", lineClamp && "line-clamp-3")}
-    >
-      {text ? (
-        chunks.map((chunk, index) =>
-          chunk.highlight ? (
-            <mark
-              key={index}
-              className={cn(
-                "rounded-sm box-decoration-clone px-0.5 font-medium text-foreground underline decoration-2 underline-offset-4",
-                TOKEN_MARK[tone],
-              )}
-            >
-              {renderQaChars(chunk.text, visibleWhitespace, nbspLabel)}
-            </mark>
-          ) : (
-            <Text tagName="span" size="inherit" key={index}>
-              {renderQaChars(chunk.text, visibleWhitespace, nbspLabel)}
-            </Text>
-          ),
-        )
-      ) : (
-        <Text tagName="span" tone="critical" fontStyle="italic" size="inherit">
-          {intl.formatMessage(m.emptyText)}
-        </Text>
-      )}
-    </p>
-  );
+  return chunks;
 }
 
 const TOKEN_MARK: Record<FindingTone, string> = {

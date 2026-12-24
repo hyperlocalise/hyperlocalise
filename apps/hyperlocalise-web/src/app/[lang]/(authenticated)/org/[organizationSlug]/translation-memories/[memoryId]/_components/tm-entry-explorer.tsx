@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
@@ -845,7 +846,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                           openEntry(entry);
                         }}
                       >
-                        {entry.sourceText}
+                        <MessageText text={entry.sourceText} />
                       </Button>
                       {localePair ? null : (
                         <TypographyP size="xsmall" tone="subtle">
@@ -859,7 +860,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                         </TypographyP>
                       )}
                     </TableRowHeader>
-                    <TableCell overflow="anywhere">{entry.targetText}</TableCell>
+                    <TableCell overflow="anywhere">
+                      <MessageText text={entry.targetText} />
+                    </TableCell>
                     <TableCell>
                       <Rows spacing="0.25u" alignX="start">
                         <TmEntryReviewBadge status={entry.reviewStatus} />
@@ -1121,7 +1124,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                     values={{
                       sourceText: (
                         <Text tagName="span" weight="medium" size="inherit">
-                          {entry.sourceText}
+                          <MessageText text={entry.sourceText} />
                         </Text>
                       ),
                       targetText: entry.targetText,

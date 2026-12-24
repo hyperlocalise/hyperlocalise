@@ -38,21 +38,6 @@ export function requiresLowMatchConfirmation(matchPercent: number): boolean {
   return matchPercent < TM_LOW_MATCH_CONFIRM_THRESHOLD;
 }
 
-/** Colour band of a TM match: 100%, 85–99% and below 85%. */
-export type TmMatchBand = "full" | "high" | "low";
-
-export const TM_HIGH_MATCH_THRESHOLD = 85;
-
-export function tmMatchBand(matchPercent: number): TmMatchBand {
-  if (matchPercent >= 100) {
-    return "full";
-  }
-  if (matchPercent >= TM_HIGH_MATCH_THRESHOLD) {
-    return "high";
-  }
-  return "low";
-}
-
 /**
  * The match worth offering right in the grid row: a 100% or context match, never a fuzzy one.
  * Matches come best first.

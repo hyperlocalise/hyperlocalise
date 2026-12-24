@@ -984,8 +984,8 @@ export const integrationCatalogCopy = {
     overview: [
       defineMessage({
         defaultMessage:
-          "Notion support will let Hyperlocalise import style guides, glossary notes, and market guidance directly from your team's knowledge base.",
-        id: "Xbj9kdF3Ho",
+          "Link the Notion pages that hold your style guides and market guidance. Hyperlocalise uses each page as a guideline and follows every change to it.",
+        id: "zVZgI6z1bs",
         description: "Notion integration marketing overview paragraph",
       }),
       defineMessage({

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import { useId, useRef } from "react";
 import { useIntl } from "react-intl";
 
@@ -92,7 +93,7 @@ function StackedForm({
         ) : null}
       </Row>
       <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
-        {form.sourceText}
+        <MessageText text={form.sourceText} />
         {form.sourceFromOther ? (
           <Text tagName="span" size="xxsmall" tone="subtlest">
             {" "}

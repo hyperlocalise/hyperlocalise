@@ -197,6 +197,11 @@ export const inboxListMessages = defineMessages({
     id: "41BeFKAs2T",
     description: "Inbox type filter that shows decisions on proposed glossary terms",
   },
+  filterTypeGuidelines: {
+    defaultMessage: "Guidelines",
+    id: "XROfUuFIMB",
+    description: "Inbox type filter: guidelines whose linked page can't be read",
+  },
   filterTypeAutomations: {
     defaultMessage: "Automations",
     id: "LhzWJva/vO",

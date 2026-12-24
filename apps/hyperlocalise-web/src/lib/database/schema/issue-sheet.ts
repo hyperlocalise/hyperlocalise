@@ -27,6 +27,7 @@ import {
 
 import { agentRuns, workspaceAutomations } from "./agents";
 import { jobs } from "./jobs";
+import { guidelineDocuments } from "./knowledge-memory";
 import { organizations, users } from "./organizations";
 import { projectTranslationComments, projectTranslationKeys } from "./project-strings";
 import { projects } from "./projects";
@@ -486,7 +487,12 @@ export type IssueNotificationType =
    * Runs of a workflow or automation the reader made fail (subject: the workflow or automation). Sent
    * once until a run works again.
    */
-  | "run_failed";
+  | "run_failed"
+  /**
+   * A guideline's linked document can't be read any more (subject: the guideline). Sent once to the
+   * people who manage guidelines, until a check works again.
+   */
+  | "guideline_source_failed";
 
 export type IssueNotificationPayload = {
   /**
@@ -495,7 +501,7 @@ export type IssueNotificationPayload = {
    * name for approval requests and failed runs.
    */
   issueTitle: string;
-  /** Missing for glossary notifications, approval requests and failed runs: they have no project. */
+  /** Missing for glossary and guideline notifications, approval requests and failed runs. */
   projectId?: string;
   /** Glossary proposal notifications: the glossary, and the proposed term's concept and language. */
   glossaryId?: string;
@@ -519,6 +525,8 @@ export type IssueNotificationPayload = {
   queryId?: string;
   /** The Inbox conversation an approval request is answered in. */
   interactionId?: string;
+  /** `guideline_source_failed`: the guideline. Its reason is in `errorCode`. */
+  guidelineDocumentId?: string;
   /** `run_failed`: the workflow or automation, the run and what went wrong. */
   visualWorkflowId?: string;
   automationId?: string;
@@ -597,7 +605,8 @@ export const issueNotifications = pgTable(
     organizationId: uuid("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    // Null only for glossaries, approval requests and failed runs, which belong to the organization.
+    // Null only for glossaries, guidelines, approval requests and failed runs, which belong to the
+    // organization.
     projectId: text("project_id").references(() => projects.id, { onDelete: "cascade" }),
     recipientUserId: uuid("recipient_user_id")
       .notNull()
@@ -621,6 +630,9 @@ export const issueNotifications = pgTable(
       onDelete: "cascade",
     }),
     automationId: uuid("automation_id").references(() => workspaceAutomations.id, {
+      onDelete: "cascade",
+    }),
+    guidelineDocumentId: uuid("guideline_document_id").references(() => guidelineDocuments.id, {
       onDelete: "cascade",
     }),
     type: text("type").$type<IssueNotificationType>().notNull(),
@@ -654,16 +666,17 @@ export const issueNotifications = pgTable(
     index("idx_issue_notifications_translation_comment").on(table.translationCommentId),
     check(
       "issue_notifications_single_subject",
-      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}, ${table.visualWorkflowId}, ${table.automationId}) = case when ${table.type} = 'source_changed' and ${table.jobId} is null then 0 else 1 end`,
+      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}, ${table.visualWorkflowId}, ${table.automationId}, ${table.guidelineDocumentId}) = case when ${table.type} = 'source_changed' and ${table.jobId} is null then 0 else 1 end`,
     ),
     check(
       "issue_notifications_project_or_organization_subject",
-      sql`${table.projectId} is not null or ${table.glossaryId} is not null or ${table.approvalRequestId} is not null or ${table.visualWorkflowId} is not null or ${table.automationId} is not null`,
+      sql`${table.projectId} is not null or ${table.glossaryId} is not null or ${table.approvalRequestId} is not null or ${table.visualWorkflowId} is not null or ${table.automationId} is not null or ${table.guidelineDocumentId} is not null`,
     ),
     index("idx_issue_notifications_glossary").on(table.glossaryId),
     index("idx_issue_notifications_approval_request").on(table.approvalRequestId),
     index("idx_issue_notifications_visual_workflow").on(table.visualWorkflowId),
     index("idx_issue_notifications_automation").on(table.automationId),
+    index("idx_issue_notifications_guideline_document").on(table.guidelineDocumentId),
     index("idx_issue_notifications_email_digest").on(
       table.emailedAt,
       table.readAt,

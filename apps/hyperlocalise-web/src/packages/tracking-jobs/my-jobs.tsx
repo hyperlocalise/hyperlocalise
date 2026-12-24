@@ -12,9 +12,6 @@
  */
 "use client";
 
-import { DoneIcon, InProgressIcon, ProblemIcon } from "@/components/ui/app-icons";
-import { Row } from "@/components/ui/layout/row";
-import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { createElement, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import {
   CaretDownIcon,
@@ -25,57 +22,53 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { DoneIcon, InProgressIcon, ProblemIcon } from "@/components/ui/app-icons";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { DueDate } from "@/components/ui/due-date";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { EmptyScene } from "@/components/ui/empty-scene";
-import { Badge } from "@/components/ui/badge";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { Button } from "@/components/ui/button";
-import { Rows } from "@/components/ui/layout/rows";
+import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { RelativeTime } from "@/components/ui/relative-time";
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusBadge } from "@/components/ui/status-badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
-import { isUnansweredTask } from "@/lib/projects/jobs/person-task";
-import { DueDate } from "@/components/ui/due-date";
-import { RelativeTime } from "@/components/ui/relative-time";
-import { LanguageList } from "@/components/ui/language";
-import {
-  JOB_STATUS_KINDS,
-  JOB_STATUS_STYLES,
-  type JobStatusKey,
-  isJobStatus,
-} from "@/packages/tracking-jobs/job-status";
-import { useJobContentEditorHref } from "./use-tracked-jobs";
-import type { JobLinkRenderer } from "@/packages/tracking-jobs/tracked-job";
-import { compareUrgentFirst } from "@/packages/tracking-jobs/job-order";
-import { JobUrgentBadge } from "@/packages/tracking-jobs/urgent-badge";
 
-import type { MyJobsTab } from "./jobs-list-url-state";
-import {
-  formatJobKind,
-  getJobName,
-  getJobTargetLocaleIds,
-  JobSourceLabel,
-  type JobRow,
-  type JobsErrorRenderer,
-} from "./job-row";
-import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
-import { buildJobDetailHref, jobDueDate } from "./jobs-view-helpers";
+import { compareUrgentFirst } from "./job-order";
+import { isClosedJobStatus, isJobStatus, JOB_STATUS_KINDS, JOB_STATUS_STYLES } from "./job-status";
 import {
   buildMyJobsSections,
   countActiveJobs,
   countAttentionJobs,
-  isClosedJob,
   myJobRowAction,
   pickDefaultMyJobsTab,
-  stripDefaultTitleTimestamp,
   type MyJobsIntent,
   type MyJobsItem,
   type MyJobsSection,
-} from "./my-jobs-model";
-import { myJobsViewMessages as messages } from "./my-jobs-view.messages";
+  type MyJobsTab,
+  type SortableJob,
+} from "./my-jobs-sections";
+import { myJobsMessages as messages } from "./my-jobs.messages";
+import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
+import { JobUrgentBadge } from "./urgent-badge";
+
+/** A job on My jobs. */
+export type MyJob = TrackedJob &
+  SortableJob & {
+    /** What kind of work it is and the project it is in. */
+    subtitle: string;
+    /** Given to the reader, who has not said yes or no. */
+    needsAnswer: boolean;
+    /** From a connected TMS, which its row names. */
+    isFromTms: boolean;
+  };
 
 /** Long sections show this many rows, then a button for the rest. */
 const SECTION_PAGE_SIZE = 10;
@@ -116,41 +109,30 @@ const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
 };
 
 /** A colored edge on the rows that need someone, so they stand out inside their section. */
-function rowAccentClassName(job: JobRow) {
+function rowAccentClassName(job: MyJob) {
   if (job.status === "failed") return "border-s-destructive";
   if (job.status === "waiting_for_review") return "border-s-warning";
   return "border-s-transparent";
 }
 
 type RowContext = {
-  buildDetailHref: typeof buildJobDetailHref;
   intent: MyJobsIntent;
   now: number;
-  organizationSlug: string;
   renderJobLink: JobLinkRenderer;
   tab: MyJobsTab;
 };
 
-function statusKey(job: JobRow): JobStatusKey {
-  return isJobStatus(job.status) ? job.status : "other";
-}
-
-function JobStatusIcon({ job }: { job: JobRow }) {
-  const intl = useIntl();
-  const style = JOB_STATUS_STYLES[statusKey(job)];
-  const label = isJobStatus(job.status)
-    ? intl.formatMessage(getJobDisplayStatusMessage(job))
-    : job.status;
+function JobStatusIcon({ job }: { job: MyJob }) {
+  const style = JOB_STATUS_STYLES[isJobStatus(job.status) ? job.status : "other"];
 
   return createElement(style.icon, {
-    "aria-label": label,
+    "aria-label": job.statusLabel ?? job.status,
     role: "img",
     className: cn("size-4 shrink-0", style.iconClassName),
   });
 }
 
-function JobStatusText({ job }: { job: JobRow }) {
-  const intl = useIntl();
+function JobStatusText({ job }: { job: MyJob }) {
   if (!isJobStatus(job.status)) {
     return (
       <Badge intent="neutral" appearance="muted" size="xs">
@@ -160,18 +142,18 @@ function JobStatusText({ job }: { job: JobRow }) {
   }
   return (
     <StatusBadge status={JOB_STATUS_KINDS[job.status]} size="xs">
-      {intl.formatMessage(getJobDisplayStatusMessage(job))}
+      {job.statusLabel}
     </StatusBadge>
   );
 }
 
 /** When a job is due, or without a due date when it was finished or last changed. */
-function JobTime({ job, now }: { job: JobRow; now: number }) {
-  const dueDate = jobDueDate(job);
+function JobTime({ job, now }: { job: MyJob; now: number }) {
+  const { dueDate } = job;
   return (
     <span className="hidden min-w-32 shrink-0 text-end text-xs text-muted-foreground tabular-nums sm:block">
       {dueDate ? (
-        <DueDate value={dueDate} closed={isClosedJob(job)} now={now} />
+        <DueDate value={dueDate} closed={isClosedJobStatus(job.status)} now={now} />
       ) : (
         <RelativeTime value={job.completedAt ?? job.updatedAt} distant="relative" now={now} />
       )}
@@ -179,19 +161,9 @@ function JobTime({ job, now }: { job: JobRow; now: number }) {
   );
 }
 
-function jobSubtitle(job: JobRow, intl: ReturnType<typeof useIntl>) {
-  return [formatJobKind(job, intl), job.projectName].filter(Boolean).join(" · ");
-}
-
-function myJobTitle(job: JobRow, intl: ReturnType<typeof useIntl>) {
-  return stripDefaultTitleTimestamp(getJobName(job, intl));
-}
-
-function MyJobActionButton({ job, context }: { job: JobRow; context: RowContext }) {
+function MyJobActionButton({ job, context }: { job: MyJob; context: RowContext }) {
   const intl = useIntl();
-  const projectId = job.projectId;
-  const editorHref = useJobContentEditorHref(context.organizationSlug, projectId, job);
-  const detailHref = context.buildDetailHref(context.organizationSlug, projectId, job.id);
+  const { detailHref, editorHref } = job;
   const action = myJobRowAction(job, {
     tab: context.tab,
     intent: context.intent,
@@ -227,9 +199,9 @@ function TitleLink({
 }: {
   children: ReactNode;
   context: RowContext;
-  job: JobRow;
+  job: MyJob;
 }) {
-  const detailHref = context.buildDetailHref(context.organizationSlug, job.projectId, job.id);
+  const { detailHref } = job;
   if (!detailHref)
     return (
       <Box minWidth="0" paddingY="0.5u">
@@ -239,9 +211,7 @@ function TitleLink({
   return context.renderJobLink({ href: detailHref, kind: "title", children });
 }
 
-function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
-  const intl = useIntl();
-
+function MyJobRow({ context, job }: { context: RowContext; job: MyJob }) {
   return (
     <div
       className={cn(
@@ -261,12 +231,12 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
               tone="content"
               size="inherit"
             >
-              {myJobTitle(job, intl)}
+              {job.name}
             </Text>
             <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
               <JobStatusText job={job} />
               <JobUrgentBadge job={job} />
-              {context.tab === "assigned" && isUnansweredTask(job) ? (
+              {context.tab === "assigned" && job.needsAnswer ? (
                 <Badge intent="info" appearance="muted" size="xs">
                   <FormattedMessage {...messages.acceptOrDecline} />
                 </Badge>
@@ -275,23 +245,19 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
                 ·
               </Text>
               <Text tagName="span" lineClamp={1} size="inherit">
-                {jobSubtitle(job, intl)}
+                {job.subtitle}
               </Text>
             </span>
           </Box>
         </TitleLink>
       </Box>
-      {job.externalProviderKind ? (
+      {job.isFromTms ? (
         <Box flexSize="fixed" hideBelow="small">
-          <JobSourceLabel job={job} compact />
+          {job.source.label}
         </Box>
       ) : null}
       <Text tagName="span" size="xsmall" tone="subtle" hideBelow="medium">
-        <LanguageList
-          locales={getJobTargetLocaleIds(job)}
-          show="code"
-          limit={MAX_VISIBLE_LOCALES}
-        />
+        <LanguageList locales={job.locales} show="code" limit={MAX_VISIBLE_LOCALES} />
       </Text>
       <JobTime job={job} now={context.now} />
       <Column width="7.5rem" alignY="center">
@@ -303,9 +269,7 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
   );
 }
 
-function RelatedJobChildRow({ context, job }: { context: RowContext; job: JobRow }) {
-  const localeIds = getJobTargetLocaleIds(job);
-
+function RelatedJobChildRow({ context, job }: { context: RowContext; job: MyJob }) {
   return (
     <div
       className="flex items-center gap-3 py-1.5 ps-10 pe-3 text-sm hover:bg-accent-muted"
@@ -315,7 +279,7 @@ function RelatedJobChildRow({ context, job }: { context: RowContext; job: JobRow
       <Column alignY="center">
         <TitleLink context={context} job={job}>
           <Text tagName="span" display="block" lineClamp={1} tone="content" size="inherit">
-            <LanguageList locales={localeIds} show="full" />
+            <LanguageList locales={job.locales} show="full" />
           </Text>
         </TitleLink>
       </Column>
@@ -329,13 +293,13 @@ function RelatedJobChildRow({ context, job }: { context: RowContext; job: JobRow
   );
 }
 
-function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsItem }) {
+function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsItem<MyJob> }) {
   const intl = useIntl();
   const [expanded, setExpanded] = useState(false);
   const [first] = item.jobs;
   if (!first) return null;
-  const title = myJobTitle(first, intl);
-  const localeIds = [...new Set(item.jobs.flatMap((job) => getJobTargetLocaleIds(job)))];
+  const title = first.name;
+  const localeIds = [...new Set(item.jobs.flatMap((job) => job.locales))];
 
   return (
     <Box>
@@ -349,10 +313,6 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
           type="button"
           className="-mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-start hover:bg-accent-muted"
           aria-expanded={expanded}
-          aria-label={intl.formatMessage(
-            expanded ? messages.collapseRelatedAria : messages.expandRelatedAria,
-            { count: item.jobs.length, title },
-          )}
           onClick={() => setExpanded((current) => !current)}
         >
           {createElement(expanded ? CaretDownIcon : CaretRightIcon, {
@@ -378,7 +338,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
               <Text tagName="span" lineClamp={1} size="inherit">
                 {[
                   intl.formatMessage(messages.relatedJobsCount, { count: item.jobs.length }),
-                  jobSubtitle(first, intl),
+                  first.subtitle,
                 ].join(" · ")}
               </Text>
             </span>
@@ -435,7 +395,7 @@ function MyJobsSectionCard({
   section,
 }: {
   context: Omit<RowContext, "intent">;
-  section: MyJobsSection;
+  section: MyJobsSection<MyJob>;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState(COLLAPSED_BY_DEFAULT.has(section.intent));
@@ -548,22 +508,19 @@ function MyJobsNotice({ children }: { children: ReactNode }) {
 }
 
 type TabPanelProps = {
-  buildDetailHref: typeof buildJobDetailHref;
   error?: unknown;
   extraError?: unknown;
   hasFilters: boolean;
   isExtraLoading?: boolean;
   isLoading: boolean;
-  jobs: JobRow[];
+  jobs: MyJob[];
   now: number;
-  organizationSlug: string;
-  renderError: JobsErrorRenderer;
+  renderError: (error: unknown) => ReactNode;
   renderJobLink: JobLinkRenderer;
   tab: MyJobsTab;
 };
 
 function MyJobsTabPanel({
-  buildDetailHref,
   error,
   extraError,
   hasFilters,
@@ -571,7 +528,6 @@ function MyJobsTabPanel({
   isLoading,
   jobs,
   now,
-  organizationSlug,
   renderError,
   renderJobLink,
   tab,
@@ -586,7 +542,7 @@ function MyJobsTabPanel({
         paddingY="5u"
         textAlign="center"
       >
-        {renderError({ error, organizationSlug })}
+        {renderError(error)}
       </Box>
     );
   }
@@ -597,7 +553,7 @@ function MyJobsTabPanel({
   const hasOpenWork = sections.some(
     (section) => section.intent === "attention" || section.intent === "in_progress",
   );
-  const context = { buildDetailHref, now, organizationSlug, renderJobLink, tab };
+  const context = { now, renderJobLink, tab };
 
   return (
     <Rows spacing="2u">
@@ -610,7 +566,7 @@ function MyJobsTabPanel({
           paddingY="3u"
           textAlign="center"
         >
-          {renderError({ error: extraError, organizationSlug })}
+          {renderError(extraError)}
         </Box>
       ) : null}
       {isExtraLoading ? (
@@ -694,7 +650,7 @@ function AvailableJobsCard({
   jobs,
 }: {
   context: Omit<RowContext, "intent" | "tab">;
-  jobs: JobRow[];
+  jobs: MyJob[];
 }) {
   const intl = useIntl();
   return (
@@ -725,12 +681,7 @@ function AvailableJobsCard({
       </Box>
       <Rows tagName="ul" role="list" spacing="0" dividers="faint">
         {jobs.toSorted(compareUrgentFirst).map((job) => {
-          const detailHref = context.buildDetailHref(
-            context.organizationSlug,
-            job.projectId,
-            job.id,
-          );
-          const due = jobDueDate(job);
+          const { detailHref, dueDate } = job;
           return (
             <Box
               tagName="li"
@@ -755,19 +706,19 @@ function AvailableJobsCard({
                           width="auto"
                         >
                           <Text tagName="span" lineClamp={1} size="inherit">
-                            {myJobTitle(job, intl)}
+                            {job.name}
                           </Text>
                           <JobUrgentBadge job={job} />
                         </Row>
                       ),
                     })
-                  : myJobTitle(job, intl)}
+                  : job.name}
                 <Text lineClamp={1} size="xsmall" tone="subtle">
-                  {jobSubtitle(job, intl)}
-                  {due ? (
+                  {job.subtitle}
+                  {dueDate ? (
                     <>
                       {" · "}
-                      <DueDate value={due} now={context.now} />
+                      <DueDate value={dueDate} now={context.now} />
                     </>
                   ) : null}
                 </Text>
@@ -787,10 +738,9 @@ function AvailableJobsCard({
   );
 }
 
-export function MyJobsView({
+export function MyJobs({
   assignedJobs,
   availableJobs = [],
-  buildJobDetailHref: buildDetailHref = buildJobDetailHref,
   createdJobs,
   hasFilters,
   isAssignedLoading,
@@ -799,7 +749,6 @@ export function MyJobsView({
   nativeError,
   now: nowProp,
   onTabChange,
-  organizationSlug,
   renderError,
   renderJobLink,
   showCreatedTab,
@@ -807,11 +756,10 @@ export function MyJobsView({
   tmsError,
 }: {
   /** Jobs assigned to you, from Hyperlocalise and the connected TMS together. */
-  assignedJobs: JobRow[];
+  assignedJobs: MyJob[];
   /** Unclaimed tasks you may claim. */
-  availableJobs?: JobRow[];
-  buildJobDetailHref?: typeof buildJobDetailHref;
-  createdJobs: JobRow[];
+  availableJobs?: MyJob[];
+  createdJobs: MyJob[];
   hasFilters: boolean;
   isAssignedLoading: boolean;
   isCreatedLoading: boolean;
@@ -819,8 +767,7 @@ export function MyJobsView({
   nativeError?: unknown;
   now?: number;
   onTabChange?: (tab: MyJobsTab) => void;
-  organizationSlug: string;
-  renderError: JobsErrorRenderer;
+  renderError: (error: unknown) => ReactNode;
   renderJobLink: JobLinkRenderer;
   /** False for a vendor, who has only the Assigned list. */
   showCreatedTab: boolean;
@@ -844,7 +791,7 @@ export function MyJobsView({
   const activeTab: MyJobsTab = showCreatedTab
     ? (tab ?? localTab ?? defaultTab ?? "assigned")
     : "assigned";
-  const shared = { buildDetailHref, hasFilters, now, organizationSlug, renderError, renderJobLink };
+  const shared = { hasFilters, now, renderError, renderJobLink };
   const assignedPanel = (
     <MyJobsTabPanel
       {...shared}
@@ -865,7 +812,7 @@ export function MyJobsView({
       <Rows spacing="1.5u">
         {availableCard}
         <TypographyP size="small" weight="medium" tone="content">
-          <FormattedMessage {...jobsPageViewMessages.sectionAssignedToMe} />
+          <FormattedMessage {...messages.assignedTab} />
         </TypographyP>
         {assignedPanel}
       </Rows>
@@ -887,14 +834,14 @@ export function MyJobsView({
         <TabsList variant="line" aria-label={intl.formatMessage(messages.tabsAriaLabel)}>
           <TabsTrigger value="assigned">
             <TabLabel
-              label={intl.formatMessage(jobsPageViewMessages.sectionAssignedToMe)}
+              label={intl.formatMessage(messages.assignedTab)}
               activeCount={countActiveJobs(assignedJobs, now)}
               needsAttention={countAttentionJobs(assignedJobs, "assigned", now) > 0}
             />
           </TabsTrigger>
           <TabsTrigger value="created">
             <TabLabel
-              label={intl.formatMessage(jobsPageViewMessages.sectionCreatedByMe)}
+              label={intl.formatMessage(messages.createdTab)}
               activeCount={countActiveJobs(createdJobs, now)}
               needsAttention={countAttentionJobs(createdJobs, "created", now) > 0}
             />

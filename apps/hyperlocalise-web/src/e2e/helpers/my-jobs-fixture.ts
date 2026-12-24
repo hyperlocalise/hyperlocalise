@@ -15,8 +15,8 @@ import { randomUUID } from "node:crypto";
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
-import type { MyJobsIntent } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-model";
+import { myJobsMessages } from "@/packages/tracking-jobs/my-jobs.messages";
+import type { MyJobsIntent } from "@/packages/tracking-jobs/my-jobs-sections";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
 
@@ -146,10 +146,6 @@ export async function expectSections(page: Page, intents: readonly MyJobsIntent[
 
 /** A tab's name ends with its number of active jobs, when it has any. */
 export function myJobsTab(page: Page, tab: "assigned" | "created") {
-  const label = uiText(
-    tab === "assigned"
-      ? jobsPageViewMessages.sectionAssignedToMe
-      : jobsPageViewMessages.sectionCreatedByMe,
-  );
+  const label = uiText(tab === "assigned" ? myJobsMessages.assignedTab : myJobsMessages.createdTab);
   return page.getByRole("tab", { name: new RegExp(`^${label}`) });
 }

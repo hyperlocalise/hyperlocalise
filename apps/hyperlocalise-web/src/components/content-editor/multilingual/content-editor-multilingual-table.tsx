@@ -53,7 +53,7 @@ import { useContentEditorSegmentTarget } from "@/components/content-editor/proje
 import { ContentEditorNewStringsNotice } from "@/components/content-editor/queue/content-editor-new-strings-notice";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorPresenceMarker } from "@/components/content-editor/presence/content-editor-presence-marker";
-import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
+import { MessageText } from "@/components/content-editor/message-format/message-text";
 import {
   ContentEditorSegmentCheckbox,
   type ContentEditorSegmentCheckHandler,
@@ -461,7 +461,11 @@ const TranslationCell = observer(function TranslationCell({
               />
             }
           >
-            {formatInternalMarkupForDisplay(text)}
+            <MessageText
+              text={text}
+              source={segment.sourceText}
+              placeholderPatterns={segment.placeholderPatterns}
+            />
           </TooltipTrigger>
           <TooltipContent>{text}</TooltipContent>
         </Tooltip>
@@ -1059,7 +1063,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                             />
                           }
                         >
-                          {formatInternalMarkupForDisplay(segment.sourceText)}
+                          <MessageText
+                            text={segment.sourceText}
+                            placeholderPatterns={segment.placeholderPatterns}
+                          />
                         </TooltipTrigger>
                         <TooltipContent>{segment.sourceText}</TooltipContent>
                       </Tooltip>
