@@ -628,7 +628,7 @@ export function CreateJobDialog({
             label: file.sourcePath,
             storedFileId: file.storedFileId,
             fileFormat,
-            inOpenJob: OPEN_JOB_STATUSES.has(file.latestJob?.status ?? ""),
+            inOpenJob: file.inOpenJob ?? OPEN_JOB_STATUSES.has(file.latestJob?.status ?? ""),
           },
         ];
       });
