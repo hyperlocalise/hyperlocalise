@@ -80,11 +80,6 @@ export const projectFileCatMapperMessages = defineMessages({
     id: "7rANseAJ23",
     description: "Primary CAT action label when saving translations back to a TMS provider",
   },
-  approve: {
-    defaultMessage: "Approve",
-    id: "qVnuTIqV5f",
-    description: "Primary CAT action label when approving a translation in a native project",
-  },
   missingProviderFileId: {
     defaultMessage: "Cannot save translation because the provider file identifier is missing.",
     id: "xMon4OObQB",

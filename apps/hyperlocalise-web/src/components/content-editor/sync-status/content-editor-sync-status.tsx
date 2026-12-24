@@ -44,9 +44,46 @@ export const UNSYNCED_NOTICE_DELAY_MS = 1_000;
  */
 export const ContentEditorSyncStatus = observer(function ContentEditorSyncStatus() {
   const unsentEdits = useContentEditorUnsentEdits();
-  const edits = useContentEditorWorkspace().edits ?? unsentEdits;
-  return edits ? <EditsStatus edits={edits} /> : null;
+  const { edits, segments } = useContentEditorWorkspace();
+  if (edits) return <EditsStatus edits={edits} />;
+  return (
+    <>
+      {/* Without Harmonia the editor waits for each save. A failed one has a message of its own. */}
+      <StatusForScreenReaders
+        isSaving={segments.pendingWrites.size > 0}
+        hasFailed={segments.hasFailedWrite}
+      />
+      {unsentEdits ? <EditsStatus edits={unsentEdits} /> : null}
+    </>
+  );
 });
+
+/**
+ * Reads out what the header says, and that a save is done, which others see in the string's row.
+ * It is always there: a screen reader only reads what changes in a region it knows.
+ */
+function StatusForScreenReaders({
+  label = "",
+  isSaving,
+  hasFailed = false,
+}: {
+  label?: string;
+  isSaving: boolean;
+  hasFailed?: boolean;
+}) {
+  const intl = useIntl();
+  const [hasSaved, setHasSaved] = useState(false);
+  useEffect(() => {
+    if (!isSaving) return;
+    return () => setHasSaved(true);
+  }, [isSaving]);
+  const isSaved = hasSaved && !isSaving && !hasFailed;
+  return (
+    <VisuallyHidden role="status">
+      {label || (isSaved ? intl.formatMessage(messages.saved) : "")}
+    </VisuallyHidden>
+  );
+}
 
 const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEditorEditsStore }) {
   // Calls store methods: the React Compiler would cache their answers.
@@ -97,8 +134,7 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
 
   return (
     <Box data-testid="content-editor-sync-status">
-      {/* Always there, so that a change in it is read out. */}
-      <VisuallyHidden role="status">{label}</VisuallyHidden>
+      <StatusForScreenReaders label={label} isSaving={isWaiting} />
       {label ? (
         <Popover>
           <PopoverTrigger

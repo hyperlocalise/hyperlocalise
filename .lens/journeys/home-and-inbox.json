@@ -159,9 +159,7 @@
         {
           "id": "home.devices",
           "title": "Work on a phone, with the keyboard or in the dark theme",
-          "who": "Anyone",
-          "missing": "Only Releases and the editor's layout are tested this way. Files, jobs, review and settings are not.",
-          "ticket": "HL-1940"
+          "who": "Anyone"
         },
         {
           "id": "home.browsers",

@@ -185,7 +185,7 @@ export function ContentEditorVisualEditorDetailPanel({
             disabled={!hasPreviousSegment}
             aria-label={intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentAria)}
           >
-            <ArrowLeftIcon className="size-4" />
+            <ArrowLeftIcon className="size-4 rtl:rotate-180" />
           </Button>
           <Button
             variant="ghost"
@@ -194,7 +194,7 @@ export function ContentEditorVisualEditorDetailPanel({
             disabled={!hasNextSegment}
             aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}
           >
-            <ArrowRightIcon className="size-4" />
+            <ArrowRightIcon className="size-4 rtl:rotate-180" />
           </Button>
         </Box>
       </Box>

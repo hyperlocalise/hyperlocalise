@@ -217,6 +217,19 @@ function hasAssetTarget(segment: ContentEditorSegment) {
   return Boolean(segment.targetAssetUrl || segment.targetText.trim());
 }
 
+/**
+ * Whether the keyboard is in the row that is still open: in its text box, or on a button that a
+ * person reached with Tab. Not after a click on a button, so that a tap on Approve does not open a
+ * phone's or tablet's keyboard.
+ */
+function isKeyboardInOpenRow() {
+  if (typeof document === "undefined") return false;
+  const active = document.activeElement;
+  return Boolean(
+    active?.closest("[data-segment-row][data-focused]") && active.matches(":focus-visible"),
+  );
+}
+
 export const ContentEditorSideBySideRow = observer(function ContentEditorSideBySideRow({
   segment: rowSegment,
   pluralForms,
@@ -331,14 +344,16 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const workspace = useOptionalCatWorkspace();
   const openActivity = useSegmentActivityOpener();
   const [isPointerHovered, setIsPointerHovered] = useState(false);
-  // The person pressed the translation to open the row. Its input then takes the focus of the
-  // preview it replaces, so they can type, and others see them on the string. A row opened any
-  // other way, such as the first one when the file opens, leaves the focus where it is.
-  const [openedFromTarget, setOpenedFromTarget] = useState(false);
+  // The person pressed the translation to open the row, or went on to it from the row before with
+  // the keyboard. Its input then takes the focus of what it replaces, so they can type, and others
+  // see them on the string. A row opened any other way, such as the first one when the file opens,
+  // leaves the focus where it is.
+  const [opensWithFocus, setOpensWithFocus] = useState(() => isFocused && isKeyboardInOpenRow());
   const [wasFocused, setWasFocused] = useState(isFocused);
   if (wasFocused !== isFocused) {
     setWasFocused(isFocused);
-    if (!isFocused) setOpenedFromTarget(false);
+    if (!isFocused) setOpensWithFocus(false);
+    else if (isKeyboardInOpenRow()) setOpensWithFocus(true);
   }
   const resolvedPrimaryActionLabel =
     primaryActionLabel ?? intl.formatMessage(contentEditorEditorPanelMessages.approve);
@@ -1331,7 +1346,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         messageFormat={segment.messageFormat}
                         value={segment.targetText}
                         locale={segment.targetLocale}
-                        autoFocus={openedFromTarget}
+                        autoFocus={opensWithFocus}
                         onChange={onTargetChange}
                         footerActions={pluralFooterActions}
                         renderRaw={() => (
@@ -1342,7 +1357,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             messageFormat={segment.messageFormat}
                             placeholderPatterns={segment.placeholderPatterns}
                             bare
-                            autoFocus={openedFromTarget}
+                            autoFocus={opensWithFocus}
                             highlightTokens={highlightTokens}
                             highlightStatus={highlightStatus}
                             highlightWholeTerm={highlightWholeTerm}
@@ -1365,7 +1380,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                             messageFormat={segment.messageFormat}
                             value={segment.targetText}
                             locale={segment.targetLocale}
-                            autoFocus={openedFromTarget}
+                            autoFocus={opensWithFocus}
                             onChange={onTargetChange}
                             // The box matches the source card, so form lines sit level with it.
                             framed
@@ -1377,7 +1392,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                                 messageFormat={segment.messageFormat}
                                 placeholderPatterns={segment.placeholderPatterns}
                                 compact
-                                autoFocus={openedFromTarget}
+                                autoFocus={opensWithFocus}
                                 highlightTokens={highlightTokens}
                                 highlightStatus={highlightStatus}
                                 highlightWholeTerm={highlightWholeTerm}
@@ -1436,10 +1451,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               <button
                 type="button"
                 className="w-full bg-transparent text-start"
-                onFocus={() => setOpenedFromTarget(true)}
+                onFocus={() => setOpensWithFocus(true)}
                 onClick={() => {
                   // Safari does not focus a button that is clicked.
-                  setOpenedFromTarget(true);
+                  setOpensWithFocus(true);
                   onFocus();
                 }}
                 {...ROW_PREVIEW_PROPS}

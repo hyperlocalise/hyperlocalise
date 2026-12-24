@@ -19,6 +19,7 @@ import { ArrowUpRightIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { FooterLabel } from "@/components/app-shell/footer-label";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -178,19 +179,23 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
         render={
           <Button variant="secondary" size="compact" className="gap-2.25 px-2">
             <Text tagName="span" weight="semibold" tone="content" size="inherit">
-              <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
+              <FooterLabel hideBelow="small">
+                <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
+              </FooterLabel>
             </Text>
             {isLoading ? (
               <Skeleton height={1} width={14} />
             ) : meter && !hasError ? (
-              <Column tagName="span" width="3.5rem" alignY="center">
-                <AiCreditMeterBar meter={meter} size="small" />
-              </Column>
+              <Box tagName="span" display="flex" hideBelow="small">
+                <Column tagName="span" width="3.5rem" alignY="center">
+                  <AiCreditMeterBar meter={meter} size="small" />
+                </Column>
+              </Box>
             ) : null}
             {triggerValue ? (
               <span
                 className={cn(
-                  "max-w-40 truncate font-medium tabular-nums",
+                  "max-w-28 truncate font-medium tabular-nums sm:max-w-40",
                   meterTextToneClassName[tone],
                 )}
               >

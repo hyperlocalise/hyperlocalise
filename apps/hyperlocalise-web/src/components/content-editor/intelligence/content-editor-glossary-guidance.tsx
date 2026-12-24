@@ -376,7 +376,7 @@ export function ContentEditorGlossaryGuidance({
               )}
               onClick={() => setAddingConcept(null)}
             >
-              <ArrowLeftIcon className="size-3.5" />
+              <ArrowLeftIcon className="size-3.5 rtl:rotate-180" />
             </Button>
           ) : null}
           <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">

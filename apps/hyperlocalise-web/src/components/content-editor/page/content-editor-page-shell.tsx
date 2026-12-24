@@ -63,6 +63,8 @@ export const ContentEditorPageShell = observer(function ContentEditorPageShell({
     <main
       className={cn(
         "-mx-4 -my-5 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background sm:-mx-6 lg:-mx-8",
+        // At a zoom of 200% the headers fill the window: the page scrolls, so the text keeps room.
+        "max-lg:min-h-136",
         className,
       )}
     >

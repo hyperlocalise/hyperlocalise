@@ -31,6 +31,7 @@ import {
   ChatDockFooterControls,
   ChatDockPanelHost,
 } from "@/components/app-shell/chat-dock/chat-dock";
+import { FooterLabel } from "@/components/app-shell/footer-label";
 import { ChatDockErrorBoundary } from "@/components/app-shell/chat-dock/chat-dock-error-boundary";
 import { AiCreditFooterControl } from "@/components/billing/plan-usage-summary";
 import {
@@ -158,8 +159,8 @@ export function AppShellFooter({
                 <AiCreditFooterControl organizationSlug={organizationSlug} />
               </Column>
             ) : null}
-            <Column width="content">
-              <Row spacing="0.5u" alignY="center">
+            <Box minWidth="0">
+              <Row spacing="0.5u" alignY="center" alignX="end">
                 {canShowGuideline && projectId ? (
                   <Button
                     type="button"
@@ -172,7 +173,9 @@ export function AppShellFooter({
                     aria-label={intl.formatMessage(appShellFooterMessages.guidelineAriaLabel)}
                   >
                     <BookmarkIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.guidelineLabel} />
+                    <FooterLabel hideBelow="large">
+                      <FormattedMessage {...appShellFooterMessages.guidelineLabel} />
+                    </FooterLabel>
                   </Button>
                 ) : null}
                 {canShowStyleGuide && projectId ? (
@@ -187,7 +190,9 @@ export function AppShellFooter({
                     aria-label={intl.formatMessage(appShellFooterMessages.styleGuideAriaLabel)}
                   >
                     <TextTIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.styleGuideLabel} />
+                    <FooterLabel hideBelow="large">
+                      <FormattedMessage {...appShellFooterMessages.styleGuideLabel} />
+                    </FooterLabel>
                   </Button>
                 ) : null}
                 {showGlossaryGuidance ? (
@@ -199,7 +204,9 @@ export function AppShellFooter({
                     aria-busy={glossaryGuidanceStatus.isLoading}
                   >
                     <BookOpenTextIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.glossaryGuidanceLabel} />
+                    <FooterLabel hideBelow="large">
+                      <FormattedMessage {...appShellFooterMessages.glossaryGuidanceLabel} />
+                    </FooterLabel>
                     {glossaryGuidanceStatus.isLoading ? (
                       <Spinner
                         size="sm"
@@ -267,7 +274,9 @@ export function AppShellFooter({
                     )}
                   >
                     <CopyIcon data-icon="inline-start" />
-                    <FormattedMessage {...appShellFooterMessages.issueGuidanceLabel} />
+                    <FooterLabel hideBelow="large">
+                      <FormattedMessage {...appShellFooterMessages.issueGuidanceLabel} />
+                    </FooterLabel>
                     {issueGuidanceStatus.openIssueCount > 0 ? (
                       <Text
                         tagName="span"
@@ -293,10 +302,12 @@ export function AppShellFooter({
                   aria-label={intl.formatMessage(appShellFooterMessages.emailSupportAriaLabel)}
                 >
                   <HeadsetIcon data-icon="inline-start" />
-                  <FormattedMessage {...appShellFooterMessages.supportLabel} />
+                  <FooterLabel hideBelow="small">
+                    <FormattedMessage {...appShellFooterMessages.supportLabel} />
+                  </FooterLabel>
                 </Button>
               </Row>
-            </Column>
+            </Box>
           </Columns>
         </Box>
       </div>
