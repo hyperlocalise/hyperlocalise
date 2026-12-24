@@ -60,6 +60,8 @@ function typeMessage(type: string): MessageDescriptor | null {
       return messages.opened;
     case "job_available":
       return messages.available;
+    case "sent_back":
+      return messages.sentBack;
     case "job_due_soon":
       return messages.dueSoon;
     case "job_overdue":
@@ -73,7 +75,7 @@ function typeMessage(type: string): MessageDescriptor | null {
 
 /**
  * Task updates for a vendor, who has no Inbox: tasks given to them, opened, ready for review, due soon,
- * overdue or cancelled. Each opens the task's page.
+ * overdue or cancelled, and strings of their tasks sent back to them. Each opens the task's page.
  */
 export function VendorTaskNotificationsMenu({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
