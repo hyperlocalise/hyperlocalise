@@ -23,7 +23,11 @@ import {
   openRow,
   provisionEditorFixture,
 } from "../helpers/content-editor-fixture";
-import { conceptCard, openEditorTool, seedEditorGlossary } from "../helpers/editor-glossary-tm-fixture";
+import {
+  conceptCard,
+  openEditorTool,
+  seedEditorGlossary,
+} from "../helpers/editor-glossary-tm-fixture";
 import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 

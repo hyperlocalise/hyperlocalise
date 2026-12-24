@@ -96,7 +96,10 @@ describe("useSyncedLanguage", () => {
     expect(before?.lookupTerms(text)?.[0]?.target).toBe("panier");
     publish({ ...first, concepts: new Map(first.concepts) });
     expect(language.current).toBe(before);
-    publish({ ...first, ...{ concepts: rows(cart("chariot")).concepts } });
+    publish({
+      ...first,
+      concepts: rows(cart("chariot")).concepts,
+    });
     expect(language.current?.lookupTerms).not.toBe(before?.lookupTerms);
     expect(language.current?.lookupTerms(text)?.[0]?.target).toBe("chariot");
   });

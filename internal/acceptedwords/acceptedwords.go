@@ -51,7 +51,7 @@ type Resolved struct {
 func ForProject(ctx context.Context, db DB, organizationID, projectID, locale string) (Resolved, error) {
 	tag, err := language.Parse(strings.ReplaceAll(locale, "_", "-"))
 	if err != nil {
-		return Resolved{}, nil
+		return Resolved{}, nil //nolint:nilerr // a locale that is not one has no accepted words
 	}
 	rows, err := Load(ctx, db, organizationID, projectID, tag.String())
 	if err != nil {

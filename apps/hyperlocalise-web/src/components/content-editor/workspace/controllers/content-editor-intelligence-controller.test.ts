@@ -526,7 +526,8 @@ describe("ContentEditorIntelligenceController", () => {
     it("drops an answer that was still on its way when terms changed", async () => {
       const answers: ((result: ContentEditorSegmentConcordanceResult) => void)[] = [];
       const lookupSegmentConcordance = vi.fn(
-        () => new Promise<ContentEditorSegmentConcordanceResult>((resolve) => answers.push(resolve)),
+        () =>
+          new Promise<ContentEditorSegmentConcordanceResult>((resolve) => answers.push(resolve)),
       );
       const services = { lookupSegmentConcordance, lookupSyncedGlossaryTerms: synced("old") };
       const { controller, workspace } = createController(undefined, { intl, services });

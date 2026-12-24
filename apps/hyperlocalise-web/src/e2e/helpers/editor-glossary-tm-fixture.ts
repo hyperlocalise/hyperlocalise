@@ -227,9 +227,7 @@ function qaCheckText(page: Page, text: string) {
 
 /** Waits until the QA tab shows a check with this text, its label or its message. */
 export async function expectQaCheck(page: Page, text: string) {
-  await qaCheckText(page, text)
-    .first()
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await qaCheckText(page, text).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
 
 /** How many checks with this text the QA tab shows now. */

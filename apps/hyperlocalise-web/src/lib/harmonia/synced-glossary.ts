@@ -50,9 +50,7 @@ export function createGlossaryLookup(concepts: Iterable<GlossaryConcept>): Gloss
         priority: concept.priority,
         concept,
       });
-  entries.sort(
-    (a, b) => a.priority - b.priority || a.sourceTerm.localeCompare(b.sourceTerm, "en"),
-  );
+  entries.sort((a, b) => a.priority - b.priority || a.sourceTerm.localeCompare(b.sourceTerm, "en"));
 
   return (sourceText) => {
     const text = sourceText.toLowerCase();
