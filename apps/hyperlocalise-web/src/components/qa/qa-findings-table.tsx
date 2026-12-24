@@ -13,7 +13,15 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
@@ -28,9 +36,12 @@ import {
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
+import { QueriesIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
+import { useRangeSelection } from "@/hooks/use-range-selection";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -49,7 +60,6 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { OperationProgress } from "@/components/ui/operation-progress";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -525,6 +535,11 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     await refresh();
   };
   const eligibleIds = new Set(eligible.map((f) => f.id));
+  const select = useRangeSelection({
+    ids: eligible.map((f) => f.id),
+    selectedCount: selected.length,
+    onSelect: (ids, checked) => store.setManySelected(ids, checked),
+  });
   const active = findings.find((f) => f.id === activeId);
   const activeIndex = active ? findings.indexOf(active) : -1;
   const annotatingRow = findings.find((f) => f.id === store.annotatingGroupId);
@@ -627,8 +642,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         aria-current={isActive || undefined}
         className={cn(
           "relative flex items-start gap-3 px-3 py-3 hover:bg-accent-muted active:bg-accent",
-          (isActive || store.isSelected(finding.id)) &&
-            "bg-primary-muted hover:bg-primary-muted active:bg-primary-muted",
+          store.isSelected(finding.id) && "bg-primary-muted/40 hover:bg-primary-muted/40",
+          isActive && "bg-primary-muted hover:bg-primary-muted active:bg-primary-muted",
         )}
       >
         {canPromote ? (
@@ -641,7 +656,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 locale: finding.targetLocale,
                 check: qaCheckLabel(finding.checkType, intl),
               })}
-              onCheckedChange={(checked) => store.setSelected(finding.id, checked === true)}
+              onCheckedChange={(checked, { shiftKey }) =>
+                select(finding.id, checked === true, shiftKey)
+              }
             />
           </div>
         ) : null}
@@ -817,10 +834,17 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             ) : null}
             {canReviewFinding && status === "open" && !fromReviewer ? (
               <QaIgnoreMenu
-                label={intl.formatMessage(m.ignore)}
-                size="sm"
-                variant="outline"
-                disabled={review.isPending || bulkRun.isRunning}
+                trigger={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={review.isPending || bulkRun.isRunning}
+                  >
+                    {intl.formatMessage(m.ignore)}
+                    <CaretDownIcon data-icon="inline-end" />
+                  </Button>
+                }
                 onIgnore={(value) => ignoreOne(finding.id, value)}
                 onOther={() => {
                   review.reset();
@@ -1077,106 +1101,72 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     );
   };
 
-  const selectionBar =
-    canPromote && eligible.length ? (
-      <Rows spacing="1u">
-        <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
-          <Label size="xsmall" weight="medium">
-            <Checkbox
-              disabled={bulkRun.isRunning}
-              checked={
-                selected.length === 0
-                  ? false
-                  : selected.length === eligible.length
-                    ? true
-                    : "indeterminate"
-              }
-              onCheckedChange={(checked) =>
-                checked ? store.selectAll(eligible.map((f) => f.id)) : store.clearSelection()
-              }
-            />
-            {intl.formatMessage(m.selectAllOpen, { count: eligible.length })}
-          </Label>
-          {selected.length ? (
-            <>
-              <Text tagName="span" size="xsmall" weight="medium" numeric="tabular">
-                {intl.formatMessage(m.selectedCount, { count: selected.length })}
-              </Text>
-              <Row
-                spacing="1u"
-                alignY="center"
-                wrap="wrap"
-                constrainChildren={false}
-                width="auto"
-                pushToEnd
-              >
-                {promotable.length ? (
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    disabled={bulkRun.isRunning}
-                    onClick={() => void promoteMany(promotable.map((f) => f.id))}
-                  >
-                    {intl.formatMessage(m.createSelected, { count: promotable.length })}
-                  </Button>
-                ) : null}
-                {canSendToIssueTracker && sendableToLinear.length ? (
-                  <QaSendToLinearMenu
-                    organizationSlug={organizationSlug}
-                    findingIds={sendableToLinear.map((f) => f.id)}
-                    disabled={bulkRun.isRunning}
-                    onSent={(findingIds) => {
-                      store.setManySelected(findingIds, false);
-                      void refresh();
-                    }}
-                  />
-                ) : null}
-                {canSendToIssueTracker && sendableToJira.length ? (
-                  <QaSendToJiraMenu
-                    organizationSlug={organizationSlug}
-                    findingIds={sendableToJira.map((f) => f.id)}
-                    disabled={bulkRun.isRunning}
-                    onSent={(findingIds) => {
-                      store.setManySelected(findingIds, false);
-                      void refresh();
-                    }}
-                  />
-                ) : null}
-                <QaIgnoreMenu
-                  label={intl.formatMessage(m.ignoreSelected, { count: selected.length })}
-                  size="xs"
-                  disabled={bulkRun.isRunning}
-                  onIgnore={ignoreSelected}
-                  onOther={() => store.startBulkIgnore()}
-                />
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  disabled={bulkRun.isRunning}
-                  onClick={() => store.clearSelection()}
-                >
-                  {intl.formatMessage(m.clearSelection)}
-                </Button>
-              </Row>
-            </>
-          ) : null}
-        </Row>
-        {bulkRun.progress ? (
-          <OperationProgress
-            layout="inline"
-            label={intl.formatMessage(
-              bulkRun.action === "ignore" ? m.bulkIgnoring : m.bulkPromoting,
-            )}
-            {...bulkRun.progress}
-            isStopping={bulkRun.isStopping}
-            onStop={bulkRun.progress.total > BULK_REVIEW_BATCH_SIZE ? bulkRun.stop : undefined}
-          />
-        ) : null}
-        {store.isBulkIgnoring && selected.length
+  const bulkBar = canPromote ? (
+    <SelectionBar
+      count={selected.length}
+      total={eligible.length}
+      scope={hasMore ? "loaded" : "list"}
+      onSelectAll={() => store.selectAll(eligible.map((f) => f.id))}
+      onClear={() => store.clearSelection()}
+      note={
+        store.isBulkIgnoring && selected.length
           ? ignoreForm(() => ignoreSelected(store.reason))
-          : null}
-      </Rows>
-    ) : null;
+          : null
+      }
+      progress={
+        bulkRun.progress
+          ? {
+              label: intl.formatMessage(
+                bulkRun.action === "ignore" ? m.bulkIgnoring : m.bulkPromoting,
+              ),
+              ...bulkRun.progress,
+              isStopping: bulkRun.isStopping,
+              onStop: bulkRun.progress.total > BULK_REVIEW_BATCH_SIZE ? bulkRun.stop : undefined,
+            }
+          : null
+      }
+    >
+      {promotable.length ? (
+        <SelectionBarAction
+          icon={<QueriesIcon />}
+          onClick={() => void promoteMany(promotable.map((f) => f.id))}
+        >
+          {intl.formatMessage(m.createSelected, { count: promotable.length })}
+        </SelectionBarAction>
+      ) : null}
+      {canSendToIssueTracker && sendableToLinear.length ? (
+        <QaSendToLinearMenu
+          organizationSlug={organizationSlug}
+          findingIds={sendableToLinear.map((f) => f.id)}
+          disabled={bulkRun.isRunning}
+          onSent={(findingIds) => {
+            store.setManySelected(findingIds, false);
+            void refresh();
+          }}
+        />
+      ) : null}
+      {canSendToIssueTracker && sendableToJira.length ? (
+        <QaSendToJiraMenu
+          organizationSlug={organizationSlug}
+          findingIds={sendableToJira.map((f) => f.id)}
+          disabled={bulkRun.isRunning}
+          onSent={(findingIds) => {
+            store.setManySelected(findingIds, false);
+            void refresh();
+          }}
+        />
+      ) : null}
+      <QaIgnoreMenu
+        trigger={
+          <SelectionBarAction icon={<MinusCircleIcon />} tone="warning" opensMenu>
+            {intl.formatMessage(m.ignoreSelected, { count: selected.length })}
+          </SelectionBarAction>
+        }
+        onIgnore={ignoreSelected}
+        onOther={() => store.startBulkIgnore()}
+      />
+    </SelectionBar>
+  ) : null;
 
   return (
     <Rows
@@ -1198,16 +1188,22 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             aria-label={intl.formatMessage(originalMessages.listLabel)}
             className="overflow-clip rounded-xl border border-border bg-card"
           >
-            {selectionBar ? (
-              <div
-                className={cn(
-                  "border-b border-border px-3 py-2",
-                  // The actions stay in reach while people pick rows further down.
-                  selected.length ? "sticky top-0 z-20 bg-primary-muted" : "bg-muted-faint",
-                )}
-              >
-                {selectionBar}
-              </div>
+            {canPromote && eligible.length ? (
+              <Box background="faint" border="bottom" paddingX="1.5u" paddingY="1u">
+                <Label size="xsmall" weight="medium">
+                  <Checkbox
+                    disabled={bulkRun.isRunning}
+                    checked={
+                      selected.length === eligible.length ||
+                      (selected.length > 0 && "indeterminate")
+                    }
+                    onCheckedChange={(checked) =>
+                      checked ? store.selectAll(eligible.map((f) => f.id)) : store.clearSelection()
+                    }
+                  />
+                  {intl.formatMessage(m.selectAllOpen, { count: eligible.length })}
+                </Label>
+              </Box>
             ) : null}
             {groups.map(([severity, rows]) => (
               <Box key={severity} tagName="section">
@@ -1239,6 +1235,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             isLoadingMore={isLoadingMore}
             onLoadMore={onLoadMore}
           />
+          {bulkBar}
         </Rows>
         {active ? renderDetails(active) : null}
       </Grid>
@@ -1294,29 +1291,18 @@ function hasNotableWhitespace(text: string) {
 }
 
 function QaIgnoreMenu({
-  label,
-  size,
-  variant = "outline",
-  disabled,
+  trigger,
   onIgnore,
   onOther,
 }: {
-  label: string;
-  size: "xs" | "sm";
-  variant?: "outline" | "ghost";
-  disabled: boolean;
+  trigger: ReactElement;
   onIgnore: (reason: string) => void;
   onOther: () => void;
 }) {
   const intl = useIntl();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button type="button" variant={variant} size={size} disabled={disabled} />}
-      >
-        {label}
-        <CaretDownIcon data-icon="inline-end" />
-      </DropdownMenuTrigger>
+      <DropdownMenuTrigger render={trigger} />
       <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{intl.formatMessage(m.ignoreBecause)}</DropdownMenuLabel>

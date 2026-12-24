@@ -70,11 +70,6 @@ export const dictionaryWordsPanelMessages = defineMessages({
     id: "znXnyTAI7/",
     description: "How many words match the search",
   },
-  selectedCount: {
-    defaultMessage: "{count} selected",
-    id: "55tC2cTz5j",
-    description: "How many words are selected in the word table",
-  },
   selectAll: {
     defaultMessage: "Select all shown words",
     id: "BR0D4YEZJA",
@@ -104,11 +99,6 @@ export const dictionaryWordsPanelMessages = defineMessages({
     defaultMessage: "Delete",
     id: "t4/WQdT9XO",
     description: "Bulk action that removes the selected words",
-  },
-  clear: {
-    defaultMessage: "Clear",
-    id: "11ww7t3W9I",
-    description: "Clears the word selection",
   },
   wordColumn: {
     defaultMessage: "Word",

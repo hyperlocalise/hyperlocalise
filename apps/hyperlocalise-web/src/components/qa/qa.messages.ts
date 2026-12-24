@@ -587,16 +587,6 @@ export const qaMessages = defineMessages({
     description: "QA checkbox label to select every loaded open finding",
     id: "pJZlD9A8hJ",
   },
-  selectedCount: {
-    defaultMessage: "{count} selected",
-    description: "QA count of selected findings in the bulk action bar",
-    id: "1E60Au5VY0",
-  },
-  clearSelection: {
-    defaultMessage: "Clear selection",
-    description: "QA action to deselect every finding",
-    id: "epgqMIB5N1",
-  },
   ignoreBecause: {
     defaultMessage: "Ignore because",
     description: "QA ignore menu heading above preset reasons",

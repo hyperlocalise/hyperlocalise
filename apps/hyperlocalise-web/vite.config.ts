@@ -210,9 +210,20 @@ export default defineConfig({
       "hyperlocalise/group-spacing": "error",
       "hyperlocalise/no-nested-cards": "error",
       "hyperlocalise/no-hand-made-scroll-list": "error",
+      "hyperlocalise/no-hand-made-selection-bar": "error",
       "hyperlocalise/one-changed-text": "error",
     },
     overrides: [
+      {
+        files: [
+          "src/components/ui/selection-bar.messages.ts",
+          // Selecting is a mode of the editor's own toolbar.
+          "src/components/content-editor/**",
+          // Counts inside pickers, where there are no rows to act on.
+          "**/automations/_components/**",
+        ],
+        rules: { "hyperlocalise/no-hand-made-selection-bar": "off" },
+      },
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
         rules: formatjsRulesOff,
