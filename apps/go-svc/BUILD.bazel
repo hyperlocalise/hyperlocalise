@@ -550,6 +550,7 @@ go_integration_test(
         "editor-cat-visual-context-match_test.go",
         "editor-cat-visual-context-video_test.go",
         "editor-cat-visual-context_test.go",
+        "editor-cat-whole-files_test.go",
         "editor-cat_benchmark_test.go",
         "editor-cat_test.go",
         "editor-export-internal_test.go",

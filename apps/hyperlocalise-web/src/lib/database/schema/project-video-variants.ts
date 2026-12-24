@@ -11,7 +11,16 @@
  * Version 2.0 or later.
  */
 import { sql } from "drizzle-orm";
-import { index, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 import { projectTranslationProvenanceEnum, projectTranslationStatusEnum } from "./enums";
 import { externalTmsFiles, repositorySourceFiles, storedFiles } from "./files";
@@ -51,6 +60,11 @@ export const projectVideoVariants = pgTable(
       onDelete: "set null",
     }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /**
+     * The source file changed after this translation was made or approved. A database trigger clears
+     * it when the translated file changes or it is approved again.
+     */
+    sourceOutdated: boolean("source_outdated").notNull().default(false),
     metadata: jsonb("metadata")
       .$type<Record<string, unknown>>()
       .notNull()

@@ -157,6 +157,8 @@ export class NativeContentEditorCommentService extends ProjectServiceBase {
 
     const commentsByKeyId = new Map<string, ProjectFileContentEditorComment[]>();
     for (const row of rows) {
+      // Comments on a whole file have no key; the filter above never returns them.
+      if (!row.translationKeyId) continue;
       const comment = toCatComment(row);
       const existing = commentsByKeyId.get(row.translationKeyId) ?? [];
       existing.push(comment);

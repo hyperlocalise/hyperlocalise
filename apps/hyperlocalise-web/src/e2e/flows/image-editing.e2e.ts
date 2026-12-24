@@ -16,16 +16,23 @@
  */
 import { randomUUID } from "node:crypto";
 
+import { asc, eq } from "drizzle-orm";
 import type { Locator, Page, Route } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
+import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { imageViewerMessages } from "@/components/content-editor/file-view/content-editor-image-viewer.messages";
 import { multilingualImageGalleryMessages as galleryMessages } from "@/components/content-editor/multilingual/content-editor-multilingual-image-gallery.messages";
 import { multilingualMessages } from "@/components/content-editor/multilingual/content-editor-multilingual.messages";
+import {
+  contentEditorLottieContextPanelMessages as lottieMessages,
+  contentEditorSourceChangedMessages,
+} from "@/components/content-editor/shared/content-editor.messages";
 import { imageEditMessages } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit.messages";
+import { db, schema } from "@/lib/database/client";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
 
 import {
@@ -61,6 +68,12 @@ import {
   downloadTranslations,
   openFilesPage,
 } from "../helpers/project-files";
+import {
+  commentThread,
+  openPanel,
+  postCommentOnOpen,
+  replyAndResolve,
+} from "../helpers/editor-actions";
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
 import { button } from "../helpers/screenshot-fixture";
 import { uiText } from "../helpers/ui-text";
@@ -482,6 +495,97 @@ describe("translated images", () => {
   );
 
   it(
+    "sends translations back to review when the source image changes, until they are made again",
+    async () => {
+      const image = await provisionTranslatedImage("Winter sale", [GERMAN, FRENCH]);
+      const { page, project, projectId, sourcePath } = image;
+      const german = await readVariant(projectId, GERMAN);
+      const french = await readVariant(projectId, FRENCH);
+      await openContentEditor(page, project, sourcePath);
+      await approveImage(page, image, FRENCH);
+      const sourceChanged = (locale: string) =>
+        galleryCard(page, locale).getByText(uiText(contentEditorSourceChangedMessages.badge), {
+          exact: true,
+        });
+      const sendSource = (text: string) =>
+        uploadSourceFile(
+          image.secret,
+          projectId,
+          sourcePath,
+          pngWithText(text, { width: 320, height: 180, color: [38, 92, 160] }),
+          "banner.png",
+        );
+
+      await sendSource("Spring sale");
+      await vi.waitFor(
+        async () => expect(await readVariant(projectId, FRENCH)).toEqual(french),
+        IMAGE_SAVED,
+      );
+      await openGallery(page, image);
+      await sourceChanged(FRENCH).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await sourceChanged(GERMAN).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await readVariant(projectId, GERMAN)).toEqual(german);
+
+      // Approving confirms the image as it is; another image replaces what was outdated.
+      await openContentEditor(page, project, sourcePath);
+      await approveImage(page, image, FRENCH);
+      await openGallery(page, image);
+      await sourceChanged(GERMAN).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await sourceChanged(FRENCH).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      await chooseEdit(page, GERMAN, imageEditMessages.removeBackground);
+      const edited = await waitForNewImage(image, GERMAN, german.fileId);
+      await expectShown(page, GERMAN, edited.fileId);
+      await sourceChanged(GERMAN).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "keeps the comments on an image with its language, with a reply and a resolved thread",
+    async () => {
+      const image = await provisionTranslatedImage("Buy one", [GERMAN, FRENCH]);
+      const { page, project, sourcePath } = image;
+      const question = "Is the price right for France?";
+      const answer = "Yes, it is in euros";
+      await openContentEditor(page, project, sourcePath);
+      await openPanel(page, "comments");
+      await postCommentOnOpen(page, question);
+      await commentThread(page, question).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await replyAndResolve(page, question, answer);
+
+      const readComments = () =>
+        db
+          .select({
+            text: schema.projectTranslationComments.text,
+            locale: schema.projectTranslationComments.targetLocale,
+            fileId: schema.projectTranslationComments.repositorySourceFileId,
+            keyId: schema.projectTranslationComments.translationKeyId,
+            resolvedAt: schema.projectTranslationComments.resolvedAt,
+          })
+          .from(schema.projectTranslationComments)
+          .where(eq(schema.projectTranslationComments.projectId, image.projectId))
+          .orderBy(asc(schema.projectTranslationComments.createdAt));
+      const [root, reply, ...others] = await readComments();
+      expect(others).toEqual([]);
+      const place = { locale: FRENCH, fileId: expect.any(String), keyId: null };
+      expect(root).toEqual({ ...place, text: question, resolvedAt: expect.any(Date) });
+      expect(reply).toEqual({ ...place, text: answer, resolvedAt: null });
+      expect(reply!.fileId).toBe(root!.fileId);
+
+      // Read from the server again, the resolved thread is still there.
+      await openContentEditor(page, project, sourcePath);
+      await openPanel(page, "comments");
+      const thread = commentThread(page, question);
+      await button(thread, threadMessages.reopen).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      await thread.getByText(answer, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
     "keeps people the project is shared with to their own languages, and translators from approving",
     async () => {
       const image = await provisionTranslatedImage("Open daily", [GERMAN, FRENCH]);
@@ -538,8 +642,10 @@ describe("translated images", () => {
   );
 });
 
-/** A Lottie animation with one line of text. */
+/** A Lottie animation with one line of text, complete enough for the editor to play. */
 function animation(text: string) {
+  const fixed = (k: number | number[]) => ({ a: 0, k });
+  const style = { s: 20, f: "Arial", j: 0, tr: 0, lh: 24, ls: 0, fc: [0, 0, 0] };
   return {
     v: "5.9.0",
     fr: 24,
@@ -547,7 +653,32 @@ function animation(text: string) {
     op: 48,
     w: 320,
     h: 180,
-    layers: [{ ty: 5, nm: "Caption", t: { d: { k: [{ s: { t: text, s: 20 }, t: 0 }] } } }],
+    assets: [],
+    fonts: { list: [{ fName: "Arial", fFamily: "Arial", fStyle: "Regular", ascent: 75 }] },
+    layers: [
+      {
+        ty: 5,
+        nm: "Caption",
+        ind: 1,
+        sr: 1,
+        ip: 0,
+        op: 48,
+        st: 0,
+        ks: {
+          o: fixed(100),
+          r: fixed(0),
+          p: fixed([20, 90, 0]),
+          a: fixed([0, 0, 0]),
+          s: fixed([100, 100, 100]),
+        },
+        t: {
+          d: { k: [{ s: { ...style, t: text }, t: 0 }] },
+          p: {},
+          m: { g: 1, a: fixed([0, 0]) },
+          a: [],
+        },
+      },
+    ],
   };
 }
 
@@ -555,7 +686,7 @@ describe("translated animations", () => {
   useE2eBrowser();
 
   it(
-    "translates the text of a Lottie animation and leaves the rest as it was",
+    "translates the text of a Lottie animation, plays both, and leaves the rest as it was",
     async () => {
       const page = getE2ePage();
       await page.context().clearCookies();
@@ -589,6 +720,19 @@ describe("translated animations", () => {
 
       await openContentEditor(page, project, sourcePath);
       await page.getByText(text).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      // The player draws each letter by itself, and names the whole line for screen readers.
+      await openPanel(page, "visual");
+      for (const [label, shown] of [
+        [uiText(lottieMessages.sourcePreview, { locale: "en-US" }), "Tap to start"],
+        [uiText(lottieMessages.targetPreview, { locale: FRENCH }), text],
+      ]) {
+        await page
+          .getByRole("figure")
+          .filter({ hasText: label })
+          .locator(`[aria-label="${shown}"]`)
+          .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      }
+
       await openFilesPage(page, project, sourcePath);
       const { content } = await downloadTranslations(page, sourcePath, FRENCH);
       expect(JSON.parse(content.toString("utf8"))).toEqual(animation(text));
