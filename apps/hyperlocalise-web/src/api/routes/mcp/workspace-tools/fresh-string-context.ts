@@ -49,6 +49,7 @@ export function createFreshStringContextLookup(auth: ApiAuthContext): FindFreshS
       displayName: null,
       email: auth.user.email,
       forceRefresh: false,
+      projectRepositoriesOnly: true,
     });
     if (isErr(result)) {
       throw new WorkspaceToolError(result.error.code, result.error.message);
