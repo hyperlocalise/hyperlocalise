@@ -48,6 +48,24 @@ func loadDeliveryRequirement(ctx context.Context, db deliveryQuerier, organizati
 	return requirement, nil
 }
 
+// editsAnotherPersonsTranslationSQL is whether the post-edit task j checks another person's work: it
+// comes after a translate task that someone else finished, at most 10 jobs back (a job template has
+// at most 10 steps). A post-edit of AI text is not a review.
+const editsAnotherPersonsTranslationSQL = `exists (
+					with recursive earlier(id, depth) as (
+						select j.after_job_id, 1
+						union all
+						select ej.after_job_id, e.depth + 1 from jobs ej join earlier e on ej.id = e.id
+						where ej.after_job_id is not null and e.depth < 10
+					)
+					select 1 from earlier e join jobs tj on tj.id = e.id
+					where tj.kind = 'translation'
+						and tj.status = 'succeeded'
+						and tj.input_payload -> 'metadata' ->> 'workflowTaskStep' = 'translate'
+						and tj.assignee_type is distinct from 'agent'
+						and tj.owner_user_id <> j.owner_user_id
+				)`
+
 // fileVariantDeliverableSQL is whether the project may deliver the saved file w, a row of
 // project_image_variants or project_video_variants.
 func fileVariantDeliverableSQL(requirement string) string {
@@ -74,7 +92,10 @@ func fileVariantDeliverableSQL(requirement string) string {
 			and v.repository_source_file_id = w.repository_source_file_id
 			and j.kind = 'proofread'
 			and j.status = 'succeeded'
-			and coalesce(j.input_payload -> 'metadata' ->> 'workflowTaskStep', '') <> 'edit'
+			and (
+				coalesce(j.input_payload -> 'metadata' ->> 'workflowTaskStep', '') <> 'edit'
+				or `+editsAnotherPersonsTranslationSQL+`
+			)
 			and j.owner_user_id is not null
 			and j.assignee_type is distinct from 'agent'
 			and j.completed_at >= w.created_at

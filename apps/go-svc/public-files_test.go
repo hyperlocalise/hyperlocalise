@@ -340,7 +340,7 @@ func TestPublicFileUploadAndDownload(t *testing.T) {
 			req.SetPathValue("fileId", record.ID)
 			return publicFileCall(f.api, f.api.downloadStoredFile, f.admin, req)
 		}
-		review := func(minutesAgo int, step string) {
+		task := func(minutesAgo int, kind, step string, after *string) string {
 			t.Helper()
 			var owner string
 			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
@@ -349,11 +349,12 @@ func TestPublicFileUploadAndDownload(t *testing.T) {
 			t.Cleanup(func() { _, _ = f.scope.Pool.Exec(context.Background(), `delete from users where id = $1`, owner) })
 			jobID := "job_" + uuid.NewString()
 			exec(`
-                insert into jobs (id, organization_id, project_id, kind, status, owner_user_id, assignee_type, completed_at, input_payload)
-                values ($1, $2, $3, 'proofread', 'succeeded', $4, 'user', now() - make_interval(mins => $5),
-                    jsonb_build_object('targetLocales', jsonb_build_array('fr'), 'metadata', jsonb_build_object('workflowTaskStep', $6::text)))`,
-				jobID, f.scope.OrganizationID, f.scope.ProjectID, owner, minutesAgo, step)
+                insert into jobs (id, organization_id, project_id, kind, status, owner_user_id, assignee_type, completed_at, input_payload, after_job_id)
+                values ($1, $2, $3, $7::job_kind, 'succeeded', $4, 'user', now() - make_interval(mins => $5),
+                    jsonb_build_object('targetLocales', jsonb_build_array('fr'), 'metadata', jsonb_build_object('workflowTaskStep', $6::text)), $8)`,
+				jobID, f.scope.OrganizationID, f.scope.ProjectID, owner, minutesAgo, step, kind, after)
 			exec(`insert into translation_job_details (job_id, type, source_file_version_id) values ($1, 'file', $2)`, jobID, versionID)
+			return jobID
 		}
 
 		require.Equal(t, http.StatusOK, image(), "as before, whatever its review status")
@@ -368,11 +369,13 @@ func TestPublicFileUploadAndDownload(t *testing.T) {
 		require.Equal(t, http.StatusOK, image())
 
 		setRequirement("two_reviews")
-		review(30, "proofread")
-		review(25, "edit")
-		require.Equal(t, http.StatusNotFound, image(), "a post-edit task is no review")
-		review(20, "proofread")
-		require.Equal(t, http.StatusOK, image())
+		task(30, "proofread", "proofread", nil)
+		aiJob := task(28, "translation", "", nil)
+		task(25, "proofread", "edit", &aiJob)
+		require.Equal(t, http.StatusNotFound, image(), "a post-edit of AI work is no review")
+		translated := task(24, "translation", "translate", nil)
+		task(20, "proofread", "edit", &translated)
+		require.Equal(t, http.StatusOK, image(), "an edit of another person's translation is one")
 
 		exec(`update project_image_variants set reviewed_at = now() - interval '10 minutes' where stored_file_id = $1`, record.ID)
 		require.Equal(t, http.StatusNotFound, image(), "a change approved after the last review waits for one more")

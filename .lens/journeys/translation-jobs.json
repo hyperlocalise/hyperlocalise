@@ -94,6 +94,7 @@
       "id": "ai",
       "title": "AI translates",
       "steps": [
+        { "id": "ai.progress", "title": "Watch its progress, language by language", "who": "Manager" },
         { "id": "ai.done", "title": "AI finishes every language, and the next step opens", "who": "System" },
         {
           "id": "ai.partly",
@@ -189,10 +190,28 @@
           "id": "review.approve",
           "title": "Approve string by string",
           "who": "Reviewer",
+          "bugs": [
+            {
+              "ticket": "HL-2218",
+              "title": "Approving a Markdown translation replaces its own link address with the source's"
+            }
+          ],
           "steps": [
-            { "id": "review.approve.edit", "title": "Edit and approve in one step", "who": "Reviewer" },
-            { "id": "review.approve.stale", "title": "The text changed since the reviewer saw it", "who": "Reviewer" },
-            { "id": "review.approve.source", "title": "The source changed, and approving clears the badge", "who": "Reviewer" }
+            {
+              "id": "review.approve.edit",
+              "title": "Edit and approve in one step",
+              "who": "Reviewer"
+            },
+            {
+              "id": "review.approve.stale",
+              "title": "The text changed since the reviewer saw it",
+              "who": "Reviewer"
+            },
+            {
+              "id": "review.approve.source",
+              "title": "The source changed, and approving clears the badge",
+              "who": "Reviewer"
+            }
           ]
         },
         { "id": "review.refused", "title": "Other roles can't approve", "who": "Developer" },

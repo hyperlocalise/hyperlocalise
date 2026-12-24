@@ -33,6 +33,10 @@
 //   with its own tool and names every place, such as `src/cart.tsx:3`. With no place it answers "not
 //   found". A question in a query names its string in quotes. MOCK_AI_FAIL and MOCK_AI_BUSY_2 in what
 //   it is asked work as above
+// - a review of a pull request names every added line of a JSON file. One with an unclosed "{" is a
+//   high-priority finding, with its file and line, and the others are fine
+// - a request to the bot in a pull request names its string in quotes, and is answered with the
+//   places where the clone has it: "Your cart" is in `locales/en.json:3`
 // - a translated image is the source PNG with other text in it. No pixels change: the text is in a
 //   MockText chunk of the file. "Sign out" becomes "[fr-FR] Sign out", which is also what the mock
 //   reads in the image when it is asked for its text. An image without that chunk has no text. Where
@@ -710,6 +714,65 @@ function repositoryAgentReply(asked, request) {
   return { content: blocks.join("\n") };
 }
 
+/**
+ * The review of a pull request: `runGithubPullRequestReviewAgent` in the web app. Every added line
+ * of a JSON file is a key, and one whose text has an unclosed `{` is a high-priority finding.
+ */
+function reviewPullRequest(prompt) {
+  const findings = [];
+  const correct = [];
+  let file = "";
+  let line = 0;
+  for (const text of prompt.split("\n")) {
+    file = /^\+\+\+ b\/(.+)$/.exec(text)?.[1] ?? file;
+    const start = /^@@ -\S+ \+(\d+)/.exec(text)?.[1];
+    if (start) {
+      line = Number(start) - 1;
+      continue;
+    }
+    if (/^[+ ]/.test(text) && !text.startsWith("+++")) line += 1;
+    const [, key, value] = /^\+\s*"([^"]+)": "(.*)",?$/.exec(text) ?? [];
+    if (!key) continue;
+    if (/\{[^}]*$/.test(value)) {
+      findings.push(
+        `- **\`${key}\` · \`${file}:${line}\`** — The placeholder in "${value}" is not closed, so the app shows an error\n  > Recommendation: Close the placeholder`,
+      );
+    } else {
+      correct.push(`- **\`${key}\` · \`${file}\`** — "${value}"`);
+    }
+  }
+  return {
+    content: [
+      "## Translation Review Results",
+      `**Keys reviewed**: ${findings.length + correct.length}\n**Issues found**: ${findings.length} high priority / 0 medium priority / 0 low priority`,
+      `### High Priority (P0)\n\n${findings.join("\n") || "None."}`,
+      "### Medium Priority (P1)\n\nNone.",
+      "### Low Priority (P2)\n\nNone.",
+      `### Keys OK\n\n${correct.join("\n") || "None."}`,
+    ].join("\n\n"),
+  };
+}
+
+/**
+ * A request in a comment on a pull request: `runRepositoryAgentStep` in the web app. The agent looks
+ * for the string in quotes in the clone, and says where it is.
+ */
+function repositoryRequestReply(prompt, request) {
+  const text = /"([^"]+)"/.exec(prompt)?.[1];
+  const last = request.messages.at(-1);
+  if (last.role !== "tool") {
+    return text
+      ? { toolCalls: [{ name: "grep", arguments: JSON.stringify({ pattern: text }) }] }
+      : { content: "Name the string in quotes." };
+  }
+  const { success, matches = [], error } = JSON.parse(textOf(last));
+  if (!success) {
+    throw new Error(`The repository agent could not search: ${error}`);
+  }
+  const places = matches.map(({ path, line }) => `\`${path}:${line}\``).join(", ");
+  return { content: places ? `"${text}" is in ${places}.` : `"${text}" is in no file.` };
+}
+
 function stringContext(id, text, status) {
   return `<string-context id="${id}"${status ? ` status="${status}"` : ""}>\n${text}\n</string-context>`;
 }
@@ -891,6 +954,12 @@ function reply(request) {
     return request.messages.at(-1).role === "tool"
       ? { content: "The entry is translated." }
       : automationToolCall("Contentful", request);
+  }
+  if (/^Review pull request #\d+ \(/.test(prompt)) {
+    return reviewPullRequest(prompt);
+  }
+  if (system.includes("\n\nThis workflow is read-only. Gather repository context")) {
+    return repositoryRequestReply(prompt, request);
   }
   const workflowEdit = workflowEditCall(prompt, request);
   if (workflowEdit) {

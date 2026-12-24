@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useMemo, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -85,6 +85,8 @@ export function ContentEditorEditorIssuesSection({
   onOpenIssueCountChange,
   open = false,
   onOpenChange,
+  createOpen = false,
+  onCreateOpenChange,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -95,12 +97,14 @@ export function ContentEditorEditorIssuesSection({
   onOpenIssueCountChange?: (openIssueCount: number) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** The New query dialog. It opens with or without the panel. */
+  createOpen?: boolean;
+  onCreateOpenChange?: (open: boolean) => void;
 }) {
   const intl = useIntl();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const [createOpen, setCreateOpen] = useState(false);
   const requestFailed = intl.formatMessage(messages.requestFailed);
   const openIssueGuidance = useEffectEvent(() => {
     onOpenChange?.(true);
@@ -119,12 +123,6 @@ export function ContentEditorEditorIssuesSection({
       window.removeEventListener(CAT_ISSUE_GUIDANCE_OPEN_EVENT, handleOpenIssueGuidance);
     };
   }, []);
-
-  useEffect(() => {
-    if (!open) {
-      setCreateOpen(false);
-    }
-  }, [open]);
 
   // A translation key is shared across locales, so scope to the locale being
   // edited to match the segment the panel is showing.
@@ -226,8 +224,23 @@ export function ContentEditorEditorIssuesSection({
     });
   };
 
+  const createDialog =
+    canCreate && stringLink ? (
+      <IssueSheetCreateIssueDialog
+        open={createOpen}
+        onOpenChange={(next) => onCreateOpenChange?.(next)}
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        stringLink={stringLink}
+        // CAT's fixed default, independent of the project's configured default template. Still
+        // swappable or removable in the dialog before creating.
+        initialTemplateKey="tpl_context_request"
+        onCreated={refresh}
+      />
+    ) : null;
+
   if (!open) {
-    return null;
+    return createDialog;
   }
 
   if (!translationKeyId) {
@@ -260,48 +273,37 @@ export function ContentEditorEditorIssuesSection({
   }
 
   return (
-    <IssuePanelFrame
-      canCreate={canCreate && Boolean(stringLink)}
-      onCreate={() => setCreateOpen(true)}
-      onClose={() => onOpenChange?.(false)}
-    >
-      <ScrollArea height="fill">
-        <Box padding="2u">
-          <IssueGroupedList
-            organizationSlug={organizationSlug}
-            issues={listIssues}
-            showProject={false}
-            isLoading={issuesQuery.isLoading}
-            isError={issuesQuery.isError}
-            onIssueActivate={(issue) => {
-              router.push(
-                buildIssueDetailHref({
-                  organizationSlug,
-                  projectId,
-                  issueId: issue.id,
-                }),
-              );
-            }}
-            empty={<IssuesEmptyState sourceText={stringLink?.defaultTitle} />}
-            error={<FormattedMessage {...messages.loadError} />}
-          />
-        </Box>
-      </ScrollArea>
-
-      {stringLink ? (
-        <IssueSheetCreateIssueDialog
-          open={createOpen}
-          onOpenChange={setCreateOpen}
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          stringLink={stringLink}
-          // CAT's fixed default, independent of the project's configured default template. Still
-          // swappable or removable in the dialog before creating.
-          initialTemplateKey="tpl_context_request"
-          onCreated={refresh}
-        />
-      ) : null}
-    </IssuePanelFrame>
+    <>
+      <IssuePanelFrame
+        canCreate={canCreate && Boolean(stringLink)}
+        onCreate={() => onCreateOpenChange?.(true)}
+        onClose={() => onOpenChange?.(false)}
+      >
+        <ScrollArea height="fill">
+          <Box padding="2u">
+            <IssueGroupedList
+              organizationSlug={organizationSlug}
+              issues={listIssues}
+              showProject={false}
+              isLoading={issuesQuery.isLoading}
+              isError={issuesQuery.isError}
+              onIssueActivate={(issue) => {
+                router.push(
+                  buildIssueDetailHref({
+                    organizationSlug,
+                    projectId,
+                    issueId: issue.id,
+                  }),
+                );
+              }}
+              empty={<IssuesEmptyState sourceText={stringLink?.defaultTitle} />}
+              error={<FormattedMessage {...messages.loadError} />}
+            />
+          </Box>
+        </ScrollArea>
+      </IssuePanelFrame>
+      {createDialog}
+    </>
   );
 }
 

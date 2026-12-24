@@ -15,11 +15,9 @@
  * back as one merge request. docker/gitlab-mock-e2e stands in for GitLab, with real Git
  * repositories, so each test reads the files a reviewer would see.
  */
-import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectContentSyncPanelMessages as syncMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-sync-panel.messages";
-import { db, schema } from "@/lib/database/client";
 
 import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -31,21 +29,24 @@ import {
   seedTranslations,
 } from "../helpers/content-editor-fixture";
 import {
+  newestSyncRun,
+  openSyncSettings,
+  readStrings,
+  runSync,
+  setUpSync,
+  syncNowInBrowser,
+} from "../helpers/content-sync-fixture";
+import {
   commitToGitLab,
   connectGitLab,
   createGitLabProject,
   gitlabWrites,
-  newestSyncRun,
-  openSyncSettings,
   provisionGitLabSync,
   readGitLabFiles,
   readGitLabProject,
   reviewMergeRequest,
-  runSync,
   setGitLabMode,
-  setUpSync,
   syncedPath,
-  syncNowInBrowser,
 } from "../helpers/gitlab-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { translateFileAndWait } from "../helpers/project-files";
@@ -69,16 +70,6 @@ const FILES = {
 };
 const FRENCH_FILE = "locales/fr.json";
 
-/** The strings of a project, by key, and whether each is hidden. */
-async function readStrings(projectId: string) {
-  const keys = schema.projectTranslationKeys;
-  const rows = await db
-    .select({ key: keys.key, text: keys.sourceText, hidden: keys.isHidden })
-    .from(keys)
-    .where(eq(keys.projectId, projectId));
-  return Object.fromEntries(rows.map(({ key, ...string }) => [key, string]));
-}
-
 function approved(text: string) {
   return { text, status: "approved" as const };
 }
@@ -95,7 +86,7 @@ describe("GitLab sync", { timeout: FLOW_TIMEOUT_MS }, () => {
     const sourcePath = syncedPath(gitlab, "en.json");
 
     await connectGitLab(page, identity, gitlab);
-    await setUpSync(page, project, gitlab);
+    await setUpSync(page, project, { provider: "GitLab", repository: gitlab.projectPath });
     expect(await syncNowInBrowser(page, project)).toMatchObject({
       status: "succeeded",
       pulled: { uploaded: 1, skipped: 0 },

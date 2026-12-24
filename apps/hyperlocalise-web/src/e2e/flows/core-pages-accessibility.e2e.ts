@@ -366,7 +366,7 @@ describe("Core pages: keyboard", () => {
     },
   );
 
-  // @journey home.devices > files.move > jobs.done > qa.settings
+  // @journey home.devices > files.move > edit.done > qa.settings
   it(
     "gives focus back to what opened each dialog of the files, job and QA pages",
     { timeout: TEST_TIMEOUT },

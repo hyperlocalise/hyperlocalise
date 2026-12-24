@@ -1,9 +1,11 @@
-// Runs the official WorkOS emulator (https://workos.com/docs/cli/emulate) with two things it lacks:
+// Runs the official WorkOS emulator (https://workos.com/docs/cli/emulate) with three things it lacks:
 //
 // - A control that makes an invitation expire. The emulator's invitations last for days, and its
 //   API has no way to end one early without revoking it.
 // - The Pipes call that connects a provider with an API key, `PUT /data-integrations/{slug}/api-key`.
 //   Asking for the credential later gives that key back, as WorkOS does.
+// - What happens to an organization's connected account when the member who connected it leaves: its
+//   credentials are cleared, and `state_reason` says why it needs a new sign-in.
 //
 // - The emulator is on port 4100, as before.
 // - Tests use the control API on plain HTTP port 4090:
@@ -48,6 +50,43 @@ workosPlugin.register = (context) => {
   });
 };
 
+/**
+ * An organization-owned account whose member is no longer active in the organization. The emulator
+ * keeps such an account connected.
+ */
+function endAccountsOfFormerMembers(store) {
+  const { connectedAccounts, organizationMemberships } = getWorkOSStore(store);
+  const update = connectedAccounts.update.bind(connectedAccounts);
+  // A new sign-in, or new credentials, take the reason away.
+  connectedAccounts.update = (id, change) =>
+    update(id, change.state === "connected" ? { state_reason: null, ...change } : change);
+  const end = ({ user_id: userId, organization_id: organizationId }) => {
+    for (const account of connectedAccounts.findBy("organization_id", organizationId)) {
+      if (account.user_id !== null || account.established_by_user_id !== userId) continue;
+      update(account.id, {
+        state: "needs_reauthorization",
+        state_reason: "establishing_member_membership_ended",
+        access_token: null,
+        refresh_token: null,
+        token_expires_at: null,
+      });
+    }
+  };
+  const remove = organizationMemberships.delete.bind(organizationMemberships);
+  organizationMemberships.delete = (id) => {
+    const membership = organizationMemberships.get(id);
+    const removed = remove(id);
+    if (membership) end(membership);
+    return removed;
+  };
+  const change = organizationMemberships.update.bind(organizationMemberships);
+  organizationMemberships.update = (id, fields) => {
+    const membership = change(id, fields);
+    if (membership && membership.status !== "active") end(membership);
+    return membership;
+  };
+}
+
 // The same options as apps/hyperlocalise-web/scripts/start-workos-emulator.sh, plus the issuer.
 // docker-compose.e2e.yml mounts both files.
 const emulator = await createEmulator({
@@ -66,6 +105,7 @@ const emulator = await createEmulator({
   // workers and every parallel test share one key, so a busy run would stall for half a minute.
   requestsPerMinute: 1_000_000,
 });
+endAccountsOfFormerMembers(emulator.store);
 console.log(`workos-emulator: API on port ${EMULATOR_PORT}`);
 
 function send(res, status, body) {

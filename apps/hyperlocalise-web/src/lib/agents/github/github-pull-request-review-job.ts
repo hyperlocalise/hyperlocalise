@@ -10,8 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { GITHUB_AUTO_REVIEW_COMMENT_AUTOMATION_ID } from "@/lib/agents/github/github-auto-review-settings";
 import { resolveGithubPullRequestReviewBaseSha } from "@/lib/agents/github/github-pull-request-merge-base";
+import { postGithubPullRequestReviewComment } from "@/lib/agents/github/github-pull-request-review-comment";
 import { runGithubPullRequestReviewAgent } from "@/lib/agents/github/github-repository-automation-agent";
 import {
   buildCommitScopedDiffArgs,
@@ -23,12 +23,8 @@ import {
   runGitDiffInSandbox,
   disposeGithubRepositoryAutomationSandbox,
 } from "@/lib/agents/github/github-repository-automation-sandbox";
-import { upsertWorkspaceAutomationPullRequestComment } from "@/lib/agents/github/upsert-workspace-automation-pull-request-comment";
-import { createLogger } from "@/lib/log";
-import { isErr } from "@/lib/primitives/result/results";
 import type { GithubPullRequestReviewTask } from "@/lib/workflow/types";
 
-const logger = createLogger("github-pull-request-review-job");
 const MAX_DIFF_EXCERPT_CHARS = 12_000;
 
 function truncateDiff(diff: string): string {
@@ -88,23 +84,7 @@ export async function runGithubPullRequestReviewJob(
       additionalPrompt: task.additionalPrompt,
     });
 
-    const commentResult = await upsertWorkspaceAutomationPullRequestComment({
-      installationId: task.githubInstallationId,
-      repositoryFullName: task.repositoryFullName,
-      automationId: GITHUB_AUTO_REVIEW_COMMENT_AUTOMATION_ID,
-      commitSha: task.headSha,
-      pullRequestNumber: task.pullRequestNumber,
-      message: summary,
-    });
-    if (isErr(commentResult)) {
-      logger.warn(
-        { code: commentResult.error.code, pullRequestNumber: task.pullRequestNumber },
-        "failed to post github pull request review comment",
-      );
-      return { ok: false, summary };
-    }
-
-    return { ok: true, summary };
+    return { ok: await postGithubPullRequestReviewComment(task, summary), summary };
   } finally {
     try {
       await disposeGithubRepositoryAutomationSandbox(sandboxId);

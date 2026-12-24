@@ -13,6 +13,7 @@
 import { isServerQueueFilter } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
+import type { ContentEditorStringQueries } from "@/components/content-editor/intelligence/content-editor-details-section-views";
 import type { ContentEditorIntelligencePanelProps } from "@/components/content-editor/intelligence/content-editor-intelligence-panel";
 import { resolveCatLinkedIssueTranslationKeyId } from "@/components/content-editor/issues/content-editor-linked-issue-translation-key";
 import { isContentEditorAssetContentKind } from "@/components/content-editor/shared/content-editor-content-kind";
@@ -407,6 +408,7 @@ export function selectDetailsPanelProps(
     projectId: inputs.projectId,
     isLookingUpContext,
     contextLookupError: selectContextLookupError(store, segment.id),
+    stringQueries: selectStringQueries(store, segment),
     isConcordanceLoading: store.isLoadingConcordance,
     isConcordanceFailed: selectIsConcordanceFailed(store, segment.id),
     onRetryConcordance: selectReloadConcordance(store, segment.id),
@@ -460,6 +462,24 @@ export function selectDetailsPanelProps(
           onTmSegmentMutated: selectReloadConcordance(store, segment.id),
         }
       : {}),
+  };
+}
+
+/** The string's queries, for asking the team about it. Undefined where the project has none. */
+function selectStringQueries(
+  store: Workspace,
+  segment: ContentEditorSegment,
+): ContentEditorStringQueries | undefined {
+  const { organizationSlug, projectId } = readViewInputs(store);
+  if (!organizationSlug || !projectId || !selectIssueStringLink(store, segment).stringLink) {
+    return undefined;
+  }
+  return {
+    openCount: store.segments.openIssueCounts.get(segment.id) ?? 0,
+    onOpen: () => store.viewInputs.setIssuePanelOpen(true),
+    onAsk: selectWorkspacePermissions(store).canAddComment
+      ? () => store.viewInputs.setNewIssueOpen(true)
+      : undefined,
   };
 }
 
