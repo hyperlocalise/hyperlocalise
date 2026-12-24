@@ -394,7 +394,7 @@ function qaBadge(row: Locator, message: MessageDescriptor) {
   const names = Array.from({ length: 9 }, (_, index) =>
     escapeRegExp(uiText(message, { count: index + 1 })),
   );
-  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})$`) });
+  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})(?:\\s|$)`) });
 }
 
 /** The row's QA badge for blocking findings, whatever number it counts. */

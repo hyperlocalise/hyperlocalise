@@ -39,6 +39,14 @@ export function actionableFormatChecks(checks: readonly ContentEditorFormatCheck
   return checks.filter((check) => check.status !== "pass");
 }
 
+/** Errors before warnings, whichever check ran first. */
+export function errorsFirst(checks: readonly ContentEditorFormatCheck[]) {
+  return [
+    ...checks.filter((check) => check.status === "fail"),
+    ...checks.filter((check) => check.status !== "fail"),
+  ];
+}
+
 export function worstActionableFormatCheckStatus(
   checks: readonly ContentEditorFormatCheck[],
 ): "warn" | "fail" | null {

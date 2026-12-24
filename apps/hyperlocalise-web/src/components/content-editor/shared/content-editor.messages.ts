@@ -1983,9 +1983,4 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     id: "uuh4ULLgCz",
     description: "Button to apply the suggested QA replacement",
   },
-  qaIssueMore: {
-    defaultMessage: "+{count} more",
-    id: "55UxBxUnw3",
-    description: "Button showing additional QA issues and opening the full QA details",
-  },
 });

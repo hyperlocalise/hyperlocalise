@@ -75,8 +75,6 @@ export class ContentEditorWorkspaceUiStore {
   visibleSideBySideSegmentIds: string[] = [];
   /** Rendered side-by-side rows, including overscan. Used to fetch translations. */
   loadSideBySideSegmentIds: string[] = [];
-  /** Bumped when the reviewer asks to open the full QA list in the sidebar. */
-  qaDetailsRevealNonce = 0;
   /** Latest request to search the translation memory, e.g. for the selected words. */
   tmSearchRequest: { query: string; nonce: number } | null = null;
   /** Nonce of the last search request the search box has acted on. */
@@ -259,11 +257,6 @@ export class ContentEditorWorkspaceUiStore {
 
   markTmSearchRequestHandled(nonce: number) {
     this.tmSearchHandledNonce = Math.max(this.tmSearchHandledNonce, nonce);
-  }
-
-  revealQaDetails() {
-    this.openDetailsTab("qa");
-    this.qaDetailsRevealNonce += 1;
   }
 
   setExplainingGuidelineCheckId(checkId: string | null) {
