@@ -467,10 +467,12 @@ func (api *memoryAPI) runMemoryTMSImport(ctx context.Context, conn tmsConnection
 		return
 	}
 	// A TMS memory is a known origin: its entries are the provider's stored translations, so
-	// the copy keeps them approved. Existing entries are kept (add mode).
+	// the copy keeps them approved. Existing entries are kept (add mode). Crowdin names its main
+	// languages without a region, which no string of a fr-FR project would match.
 	options, _ := json.Marshal(map[string]any{
 		"maxUnits": nil, "mode": "apply",
 		"reviewStatus": memoryinterchange.REVIEW_STATUS_APPROVED, "conflictMode": memoryinterchange.IMPORT_CONFLICT_MODE_ADD,
+		"regionalLocales": true,
 	})
 	updated, err := api.pool.Exec(ctx, `update memory_import_attempts set options=$2::jsonb, status='queued', source_byte_size=$3 where id=$1 and status='upload_pending'`, attemptID, options, int32(len(export.Content)))
 	if err != nil || updated.RowsAffected() == 0 {

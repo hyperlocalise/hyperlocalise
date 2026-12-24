@@ -1,0 +1,14 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "barelocale",
+    srcs = ["barelocale.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/barelocale",
+    visibility = ["//:__subpackages__"],
+)
+
+go_test(
+    name = "barelocale_test",
+    srcs = ["barelocale_test.go"],
+    embed = [":barelocale"],
+)
