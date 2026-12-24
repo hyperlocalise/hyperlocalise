@@ -152,17 +152,35 @@ describe("loadMailchimpCopyRemoteFields", () => {
     });
   });
 
-  it("returns null when a template copy has no html", async () => {
+  it("returns null when Mailchimp cannot render a template copy", async () => {
     const client = {
       getTemplate: async () => ({ id: 44, name: "Sale [fr-FR]" }),
+      getTemplateDefaultContent: async () => ({ sections: {} }),
+      listAudiences: async () => [],
     } as unknown as MailchimpClient;
 
     await expect(
-      loadMailchimpCopyRemoteFields({
-        client,
-        resourceKind: "template",
-        copyId: "44",
-      }),
+      loadMailchimpCopyRemoteFields({ client, resourceKind: "template", copyId: "44" }),
     ).resolves.toBeNull();
+  });
+
+  it("reads the whole layout of a template that has parts to edit", async () => {
+    const page = "<div><h1>Ferry</h1><p>Bonjour</p></div>";
+    const deleted: string[] = [];
+    const client = {
+      getTemplate: async () => ({ id: 44, name: "Sale [fr-FR]" }),
+      getTemplateDefaultContent: async () => ({ sections: { greeting: "<p>Bonjour</p>" } }),
+      listAudiences: async () => [{ id: "a1", campaign_defaults: { from_email: "a@b.test" } }],
+      getAudience: async () => ({ id: "a1", campaign_defaults: { from_email: "a@b.test" } }),
+      createCampaign: async () => ({ id: "preview" }),
+      applyCampaignTemplate: async () => undefined,
+      getCampaignContent: async () => ({ html: page }),
+      deleteCampaign: async (id: string) => void deleted.push(id),
+    } as unknown as MailchimpClient;
+
+    await expect(
+      loadMailchimpCopyRemoteFields({ client, resourceKind: "template", copyId: "44" }),
+    ).resolves.toEqual({ html: page });
+    expect(deleted).toEqual(["preview"]);
   });
 });

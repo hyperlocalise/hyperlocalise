@@ -14,6 +14,7 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
 import {
@@ -119,9 +120,11 @@ export function NotificationPreferencesForm({
       ) : null}
 
       {isSaving ? (
-        <Text size="small" tone="subtle" className="py-2">
-          <FormattedMessage {...messages.saving} />
-        </Text>
+        <Box paddingY="1u">
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...messages.saving} />
+          </Text>
+        </Box>
       ) : null}
     </SettingsSection>
   );

@@ -752,7 +752,7 @@ function TableStateRow({
             {title}
           </TypographyP>
           {description ? (
-            <TypographyP size="small" tone="subtle" wrapStyle="pretty" className="max-w-lg">
+            <TypographyP maxWidth="32rem" size="small" tone="subtle" wrapStyle="pretty">
               {description}
             </TypographyP>
           ) : null}

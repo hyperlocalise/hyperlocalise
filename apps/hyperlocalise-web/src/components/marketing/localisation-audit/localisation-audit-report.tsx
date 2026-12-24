@@ -219,7 +219,7 @@ function SectionHeading({ title, subcopy }: { title: string; subcopy?: string })
     <Rows spacing="1u">
       <TypographyH2 className="pb-0">{title}</TypographyH2>
       {subcopy ? (
-        <TypographyP className="max-w-2xl" tone="subtle">
+        <TypographyP maxWidth="42rem" tone="subtle">
           {subcopy}
         </TypographyP>
       ) : null}
@@ -846,9 +846,9 @@ export function LocalisationAuditReportView({
         <section id="locales" className={sectionClassName}>
           <SectionHeading title={copy.localesHeading} />
           {detectedLocales.length === 0 ? (
-            <TypographyP className="mt-4" tone="subtle">
-              {copy.localesEmpty}
-            </TypographyP>
+            <Box paddingTop="2u">
+              <TypographyP tone="subtle">{copy.localesEmpty}</TypographyP>
+            </Box>
           ) : (
             <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {detectedLocales.map(({ locale: detected, sources }) => {

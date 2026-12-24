@@ -233,41 +233,32 @@ export function ProjectOverviewWordProgressBar({
         ]}
       />
       <Row spacing="1u" align="spaceBetween" alignY="center">
-        <Text
-          tagName="span"
-          size="xsmall"
-          tone="subtle"
-          className="inline-flex items-center gap-1.5"
-        >
-          <MeterSwatch tone="positive" />
-          <FormattedMessage
-            {...messages.compactApproved}
-            values={{ count: intl.formatNumber(totals.approved) }}
-          />
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <MeterSwatch tone="positive" />
+            <FormattedMessage
+              {...messages.compactApproved}
+              values={{ count: intl.formatNumber(totals.approved) }}
+            />
+          </Row>
         </Text>
-        <Text
-          tagName="span"
-          size="xsmall"
-          tone="subtle"
-          className="inline-flex items-center gap-1.5"
-        >
-          <MeterSwatch tone="primary" />
-          <FormattedMessage
-            {...messages.compactInReview}
-            values={{ count: intl.formatNumber(totals.awaitingReview) }}
-          />
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <MeterSwatch tone="primary" />
+            <FormattedMessage
+              {...messages.compactInReview}
+              values={{ count: intl.formatNumber(totals.awaitingReview) }}
+            />
+          </Row>
         </Text>
-        <Text
-          tagName="span"
-          size="xsmall"
-          tone="subtle"
-          className="inline-flex items-center gap-1.5"
-        >
-          <MeterSwatch tone="neutral" />
-          <FormattedMessage
-            {...messages.compactLeft}
-            values={{ count: intl.formatNumber(totals.untranslated) }}
-          />
+        <Text tagName="span" size="xsmall" tone="subtle">
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
+            <MeterSwatch tone="neutral" />
+            <FormattedMessage
+              {...messages.compactLeft}
+              values={{ count: intl.formatNumber(totals.untranslated) }}
+            />
+          </Row>
         </Text>
       </Row>
     </Rows>

@@ -325,7 +325,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
               <FormattedMessage {...messages.loadOlder} />
             </Button>
           ) : (
-            <TypographyP size="small" tone="subtle" className="self-center">
+            <TypographyP alignment="center" size="small" tone="subtle">
               <FormattedMessage {...messages.endOfActivity} />
             </TypographyP>
           )}
