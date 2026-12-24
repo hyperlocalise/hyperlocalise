@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { FormEvent, KeyboardEvent, ReactNode, Ref } from "react";
+import { useId, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { ArrowsInSimpleIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
@@ -111,6 +111,7 @@ export function FormDialog({
   onSubmit?: () => void;
   children?: ReactNode;
 }) {
+  const warningId = useId();
   const shownErrors = errors.filter((error) => error !== undefined);
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -172,7 +173,7 @@ export function FormDialog({
           ) : null}
           {failure ? <div className="shrink-0 px-5 pb-3">{failure}</div> : null}
           {warning && !expanded ? (
-            <div className="shrink-0 px-5 pb-3">
+            <div id={warningId} className="shrink-0 px-5 pb-3">
               <Alert intent="warning" size="compact" announce="polite">
                 <WarningIcon weight="fill" />
                 <AlertDescription>{warning}</AlertDescription>
@@ -212,7 +213,12 @@ export function FormDialog({
                 >
                   <FormattedMessage {...messages.cancel} />
                 </Button>
-                <Button type="submit" disabled={submitDisabled} pending={pending}>
+                <Button
+                  type="submit"
+                  aria-describedby={warning ? warningId : undefined}
+                  disabled={submitDisabled}
+                  pending={pending}
+                >
                   {submitIcon}
                   {submitLabel}
                 </Button>

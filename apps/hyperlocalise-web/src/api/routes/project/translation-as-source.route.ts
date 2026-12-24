@@ -126,6 +126,7 @@ export function createTranslationAsSourceRoutes(
         .map((candidate) => ({
           id: candidate.id,
           name: candidate.name,
+          icon: candidate.icon,
           sourceLocale: candidate.sourceLocale as string,
           keepsApprovedOnSourceChange:
             candidate.approvedTranslationsOnSourceChange !== "needs_review",

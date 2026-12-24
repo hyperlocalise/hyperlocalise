@@ -14,24 +14,14 @@
  */
 import { FileDropArea, FileRow } from "@/components/ui/file-drop-area";
 import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
-import { Textarea } from "@/components/ui/textarea";
 
 import {
   MEMORY_IMPORT_ACCEPT,
@@ -87,6 +77,7 @@ export function TranslationMemoriesPageView({
   createForm,
   onCreateFormChange,
   createErrors,
+  createFailure,
   isCreating,
   onSubmitCreateMemory,
   onCreateMemory,
@@ -122,6 +113,8 @@ export function TranslationMemoriesPageView({
   createForm: MemoryCreateForm;
   onCreateFormChange: (form: MemoryCreateForm) => void;
   createErrors: { name?: string; importFile?: string };
+  /** Why the memory could not be made, as the notice of `useFailureNotice`. */
+  createFailure?: ReactNode;
   isCreating: boolean;
   onSubmitCreateMemory: () => void;
   onCreateMemory: () => void;
@@ -294,101 +287,61 @@ export function TranslationMemoriesPageView({
         />
       )}
 
-      <Dialog open={importDialogOpen} onOpenChange={onImportDialogOpenChange}>
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...translationMemoriesPageViewMessages.importDialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...translationMemoriesPageViewMessages.importDialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <Box display="grid" spacing="2u">
-            <Field density="compact">
-              <FieldLabel>
-                <FormattedMessage {...translationMemoriesPageViewMessages.nameLabel} />
-              </FieldLabel>
-              <Input
-                value={createForm.name}
-                onChange={(event) =>
-                  onCreateFormChange({ ...createForm, name: event.target.value })
-                }
-                disabled={isCreating}
-                placeholder={intl.formatMessage(
-                  translationMemoriesPageViewMessages.namePlaceholder,
-                )}
+      <FormDialog
+        open={importDialogOpen}
+        onOpenChange={onImportDialogOpenChange}
+        title={<FormattedMessage {...translationMemoriesPageViewMessages.importDialogTitle} />}
+        description={
+          <FormattedMessage {...translationMemoriesPageViewMessages.importDialogDescription} />
+        }
+        failure={createFailure}
+        note={<FormattedMessage {...translationMemoriesPageViewMessages.importNote} />}
+        submitLabel={<FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />}
+        submitIcon={<PlusIcon data-icon="inline-start" />}
+        pending={isCreating}
+        onSubmit={onSubmitCreateMemory}
+      >
+        <FormDialogName
+          label={intl.formatMessage(translationMemoriesPageViewMessages.nameLabel)}
+          placeholder={intl.formatMessage(translationMemoriesPageViewMessages.namePlaceholder)}
+          value={createForm.name}
+          error={createErrors.name}
+          disabled={isCreating}
+          onValueChange={(name) => onCreateFormChange({ ...createForm, name })}
+        />
+        <FormDialogText
+          label={intl.formatMessage(translationMemoriesPageViewMessages.descriptionLabel)}
+          placeholder={intl.formatMessage(
+            translationMemoriesPageViewMessages.descriptionPlaceholder,
+          )}
+          value={createForm.description}
+          disabled={isCreating}
+          onValueChange={(description) => onCreateFormChange({ ...createForm, description })}
+        />
+        {createForm.importFile ? (
+          <FileRow
+            file={createForm.importFile}
+            problem={createErrors.importFile}
+            disabled={isCreating}
+            onRemove={() => onCreateFormChange(withMemoryImportFile(createForm, null))}
+          />
+        ) : (
+          <FileDropArea
+            accept={MEMORY_IMPORT_ACCEPT}
+            // Otherwise Create would make an empty memory, without the file that was refused.
+            includeRefused
+            disabled={isCreating}
+            hint={
+              <FormattedMessage
+                {...translationMemoriesPageViewMessages.importFileHint}
+                values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
               />
-              <FieldError
-                errors={createErrors.name ? [{ message: createErrors.name }] : undefined}
-              />
-            </Field>
-            <Field density="compact">
-              <FieldLabel>
-                <FormattedMessage {...translationMemoriesPageViewMessages.descriptionLabel} />
-              </FieldLabel>
-              <Textarea
-                value={createForm.description}
-                onChange={(event) =>
-                  onCreateFormChange({ ...createForm, description: event.target.value })
-                }
-                disabled={isCreating}
-                placeholder={intl.formatMessage(
-                  translationMemoriesPageViewMessages.descriptionPlaceholder,
-                )}
-              />
-            </Field>
-            <Field density="compact">
-              <FieldLabel htmlFor="create-translation-memory-file">
-                <FormattedMessage {...translationMemoriesPageViewMessages.importFileLabel} />
-              </FieldLabel>
-              {createForm.importFile ? (
-                <FileRow
-                  file={createForm.importFile}
-                  disabled={isCreating}
-                  onRemove={() => onCreateFormChange(withMemoryImportFile(createForm, null))}
-                />
-              ) : (
-                <FileDropArea
-                  id="create-translation-memory-file"
-                  accept={MEMORY_IMPORT_ACCEPT}
-                  // Otherwise Create would make an empty memory, without the file that was refused.
-                  includeRefused
-                  size="compact"
-                  disabled={isCreating}
-                  hint={
-                    <FormattedMessage
-                      {...translationMemoriesPageViewMessages.importFileHint}
-                      values={{ maxMegabytes: MEMORY_IMPORT_MAX_MEGABYTES }}
-                    />
-                  }
-                  onFiles={([file]) =>
-                    onCreateFormChange(withMemoryImportFile(createForm, file ?? null))
-                  }
-                />
-              )}
-              <FieldError
-                errors={
-                  createErrors.importFile ? [{ message: createErrors.importFile }] : undefined
-                }
-              />
-            </Field>
-          </Box>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => onImportDialogOpenChange(false)}
-              disabled={isCreating}
-            >
-              <FormattedMessage {...translationMemoriesPageViewMessages.cancel} />
-            </Button>
-            <Button onClick={onSubmitCreateMemory} pending={isCreating}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            }
+            error={createErrors.importFile}
+            onFiles={([file]) => onCreateFormChange(withMemoryImportFile(createForm, file ?? null))}
+          />
+        )}
+      </FormDialog>
     </PageShell>
   );
 }
