@@ -12,7 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { ProjectsIcon } from "@/components/ui/app-icons";
+import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -129,6 +131,7 @@ function GuidelineDocumentActions({
   organizationSlug,
   projectId,
   document,
+  linkedProjects,
   showProjectUnassign,
   onEdit,
 }: {
@@ -136,6 +139,8 @@ function GuidelineDocumentActions({
   organizationSlug: string;
   projectId?: string;
   document: GuidelineDocument;
+  /** Null when it applies to every project. */
+  linkedProjects: GuidelineLinkedProject[] | null;
   showProjectUnassign: boolean;
   onEdit: (document: GuidelineDocument) => void;
 }) {
@@ -152,7 +157,6 @@ function GuidelineDocumentActions({
   });
   const remove = useMutation({
     mutationFn: () => client.guidelines.deleteDocument(organizationSlug, document.id, projectId),
-    onError: () => toast.error(intl.formatMessage(messages.deleteFailed)),
     onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
   const unassignFromProject = useMutation({
@@ -217,7 +221,7 @@ function GuidelineDocumentActions({
       >
         <PencilSimpleIcon />
       </Button>
-      <ConfirmDialog
+      <DeleteDialog
         trigger={
           <Button
             variant="ghost"
@@ -228,17 +232,40 @@ function GuidelineDocumentActions({
             <TrashIcon />
           </Button>
         }
-        title={<FormattedMessage {...messages.deleteTitle} />}
-        description={
-          <FormattedMessage {...messages.deleteBody} values={{ title: document.title }} />
-        }
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
-        confirmLabel={<FormattedMessage {...messages.delete} />}
-        icon={TrashIcon}
-        destructive
+        title={<FormattedMessage {...messages.deleteTitle} values={{ title: document.title }} />}
+        description={<FormattedMessage {...messages.deleteBody} />}
+        confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
         pending={remove.isPending}
+        failure={
+          remove.isError ? (
+            <FailureNotice title={intl.formatMessage(messages.deleteFailed)} />
+          ) : null
+        }
+        onOpenChange={(open) => {
+          if (!open) remove.reset();
+        }}
         onConfirm={() => remove.mutate()}
-      />
+      >
+        {linkedProjects?.length === 0 ? null : (
+          <DeleteDialogAffected
+            title={
+              linkedProjects === null ? (
+                <FormattedMessage {...messages.deleteAllProjects} />
+              ) : (
+                <FormattedMessage
+                  {...messages.deleteProjects}
+                  values={{ count: linkedProjects.length }}
+                />
+              )
+            }
+            items={(linkedProjects ?? []).map(({ projectId, projectName }) => ({
+              id: projectId,
+              name: projectName,
+            }))}
+            icon={ProjectsIcon}
+          />
+        )}
+      </DeleteDialog>
     </Row>
   );
 }
@@ -472,6 +499,7 @@ export function GuidelineDocumentsSection({
             organizationSlug={organizationSlug}
             projectId={projectId}
             document={document}
+            linkedProjects={linkedProjectsFor(document)}
             showProjectUnassign={showProjectUnassign}
             onEdit={setEditingDocument}
           />

@@ -14,10 +14,10 @@
  */
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { ArrowsClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { announce } from "@ui-sdk/core";
@@ -1133,7 +1133,7 @@ export function ProjectContentSyncPanel({
 
       {saved && savedDraft ? <ProjectContentSyncRuns runs={runs} /> : null}
 
-      <ConfirmDialog
+      <DeleteDialog
         open={confirmRemove}
         onOpenChange={(open) => {
           if (!open) {
@@ -1143,12 +1143,16 @@ export function ProjectContentSyncPanel({
         }}
         title={<FormattedMessage {...messages.removeTitle} />}
         description={<FormattedMessage {...messages.removeDescription} />}
-        cancelLabel={<FormattedMessage {...messages.removeCancel} />}
         confirmLabel={<FormattedMessage {...messages.removeConfirm} />}
-        icon={TrashIcon}
-        destructive
         pending={removeMutation.isPending}
-        error={removeMutation.error?.message}
+        failure={
+          removeMutation.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.removeError)}
+              reason={removeMutation.error.message}
+            />
+          ) : null
+        }
         onConfirm={() => removeMutation.mutate()}
       />
     </Box>

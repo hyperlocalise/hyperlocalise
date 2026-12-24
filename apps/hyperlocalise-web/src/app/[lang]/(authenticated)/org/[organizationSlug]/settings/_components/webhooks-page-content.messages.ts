@@ -339,9 +339,19 @@ export const webhooksPageContentMessages = defineMessages({
     id: "c2gGM7FI2X",
     description: "Title of the dialog that confirms deleting a webhook endpoint",
   },
+  deleteAddress: {
+    defaultMessage: "This address stops getting events",
+    id: "5EbxXijydZ",
+    description: "Above the address of the webhook endpoint, in the question before deleting it",
+  },
+  deleteFailed: {
+    defaultMessage: "Couldn't delete the endpoint",
+    id: "Nv8UCcVxPu",
+    description: "In the question before deleting a webhook endpoint, when it fails",
+  },
   deleteDialogDescription: {
-    defaultMessage: "It stops receiving events at once, and its delivery history is removed.",
-    id: "7hn7lpQ8FF",
+    defaultMessage: "It stops receiving events at once, and its delivery history goes with it.",
+    id: "kCJQFWqneA",
     description: "Description of the dialog that confirms deleting a webhook endpoint",
   },
   contentEventsLabel: {

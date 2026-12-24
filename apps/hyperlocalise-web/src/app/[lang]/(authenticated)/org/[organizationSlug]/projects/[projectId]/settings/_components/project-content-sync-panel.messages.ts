@@ -151,19 +151,13 @@ export const projectContentSyncPanelMessages = defineMessages({
     description: "Title of the dialog confirming removal of the project sync settings",
   },
   removeDescription: {
-    defaultMessage:
-      "The settings and the run history are deleted. Files already in the project stay.",
-    id: "pnBGoxuR5t",
+    defaultMessage: "Its settings and run history are deleted. Files already in the project stay.",
+    id: "GI1MHVd5oz",
     description: "Description of the dialog confirming removal of the project sync settings",
   },
-  removeCancel: {
-    defaultMessage: "Cancel",
-    id: "qCA5FK7jVt",
-    description: "Cancel button in the dialog confirming removal of the project sync settings",
-  },
   removeConfirm: {
-    defaultMessage: "Remove",
-    id: "nWS380YnWC",
+    defaultMessage: "Remove sync",
+    id: "9mB6GQzTBy",
     description: "Confirm button in the dialog confirming removal of the project sync settings",
   },
   removeError: {

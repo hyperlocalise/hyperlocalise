@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import {
   InputGroup,
   InputGroupAddon,
@@ -21,7 +22,7 @@ import {
 } from "@/components/ui/input-group";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
-import { CheckIcon, CopyIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { CheckIcon, CopyIcon, PlusIcon, WebhooksLogoIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -234,8 +235,6 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
       setDeletingId(null);
       await invalidate();
     },
-    onError: (error) =>
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed))),
   });
 
   const isEmpty = endpointsQuery.isSuccess && endpoints.length === 0;
@@ -434,34 +433,37 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
 
       <SecretDialog revealed={revealedSecret} onClose={() => setRevealedSecret(null)} />
 
-      <Dialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.deleteDialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.deleteDialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDeletingId(null)}>
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={deleteEndpoint.isPending}
-              onClick={() => {
-                if (deletingId) deleteEndpoint.mutate(deletingId);
-              }}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.deleteEndpoint} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <DeleteDialog
+        open={deletingId !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setDeletingId(null);
+          deleteEndpoint.reset();
+        }}
+        title={<FormattedMessage {...messages.deleteDialogTitle} />}
+        description={<FormattedMessage {...messages.deleteDialogDescription} />}
+        confirmLabel={<FormattedMessage {...messages.deleteEndpoint} />}
+        pending={deleteEndpoint.isPending}
+        failure={
+          deleteEndpoint.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteFailed)}
+              reason={goSvcErrorMessage(deleteEndpoint.error, "")}
+            />
+          ) : null
+        }
+        onConfirm={() => {
+          if (deletingId) deleteEndpoint.mutate(deletingId);
+        }}
+      >
+        <DeleteDialogAffected
+          title={<FormattedMessage {...messages.deleteAddress} />}
+          items={endpoints
+            .filter(({ id }) => id === deletingId)
+            .map(({ id, url }) => ({ id, name: <bdi dir="ltr">{url}</bdi> }))}
+          icon={WebhooksLogoIcon}
+        />
+      </DeleteDialog>
     </SettingsPageBody>
   );
 }

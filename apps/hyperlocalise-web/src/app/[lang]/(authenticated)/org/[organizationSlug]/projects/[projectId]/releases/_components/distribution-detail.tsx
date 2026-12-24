@@ -13,9 +13,9 @@
  * Version 2.0 or later.
  */
 import { ArrowLeftIcon, GearIcon } from "@phosphor-icons/react";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -753,20 +753,26 @@ function PreviousAddresses({
       ) : null}
       {cleanUpFailure.notice}
 
-      <ConfirmDialog
+      <DeleteDialog
         open={deleting !== null}
         onOpenChange={(open) => {
           if (!open) {
             setDeleting(null);
+            deleteFiles.reset();
           }
         }}
         title={<FormattedMessage {...messages.deleteFilesTitle} />}
         description={<FormattedMessage {...messages.deleteFilesDescription} />}
-        cancelLabel={<FormattedMessage {...tabMessages.cancel} />}
         confirmLabel={<FormattedMessage {...messages.deleteFiles} />}
-        destructive
         pending={deleteFiles.isPending}
-        error={deleteFiles.error?.message}
+        failure={
+          deleteFiles.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteFilesFailed)}
+              reason={deleteFiles.error.message}
+            />
+          ) : null
+        }
         onConfirm={() => {
           if (deleting) {
             deleteFiles.mutate(deleting.id);
