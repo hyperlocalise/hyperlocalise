@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
 import * as React from "react";
 import { ArrowDownIcon, ArrowUpIcon, CaretDownIcon, CaretRightIcon } from "@phosphor-icons/react";
 
@@ -669,6 +670,37 @@ function TableGroupRow({
   );
 }
 
+/**
+ * More about the row above it, which slides open. Put a button in that row with `aria-expanded`,
+ * because the detail row has no control of its own. Not for a table that stacks on phones.
+ */
+function TableDetailRow({
+  colSpan,
+  open,
+  children,
+}: {
+  colSpan: number;
+  open: boolean;
+  children: React.ReactNode;
+}) {
+  const rowRole = useTableRole("row");
+  const cellRole = useTableRole("cell");
+  return (
+    // Closed, the row is empty and takes no height, so screen readers skip it.
+    <tr role={rowRole} data-slot="table-detail-row" aria-hidden={!open || undefined}>
+      <td role={cellRole} colSpan={colSpan} className="p-0">
+        <Collapsible open={open}>
+          <CollapsibleContent>
+            <div className="border-t border-border-faint bg-muted-faint px-(--table-cell-px) py-4">
+              {children}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </td>
+    </tr>
+  );
+}
+
 /** A full-width row that stands in for rows: first use, no results or an error. */
 function TableStateRow({
   colSpan,
@@ -759,6 +791,7 @@ export {
   Table,
   TableBody,
   TableCell,
+  TableDetailRow,
   TableGroupRow,
   TableHead,
   TableHeader,
