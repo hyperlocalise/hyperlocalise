@@ -15,16 +15,16 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "playwright";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
-import { jobsKanbanBoardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-kanban-board.messages";
 import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { jobsListToolbarMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-list-toolbar.messages";
 import {
-  getJobStatusMessage,
   getJobsStatusFilterMessage,
   jobsPageViewMessages,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
+import { jobListMessages } from "@/packages/tracking-jobs/job-list.messages";
+import { jobBoardMessages } from "@/packages/tracking-jobs/job-board.messages";
+import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
 
 import { organizationPath } from "../constants";
 import {
@@ -265,7 +265,7 @@ describe("finding jobs on the jobs list", () => {
 
     await expect(page.getByRole("tablist").count()).resolves.toBe(0);
     await expect(
-      page.getByRole("tab", { name: uiText(jobsGroupedListMessages.tms), exact: true }).count(),
+      page.getByRole("tab", { name: uiText(jobsPageViewMessages.tms), exact: true }).count(),
     ).resolves.toBe(0);
   }, 120_000);
 
@@ -277,15 +277,13 @@ describe("finding jobs on the jobs list", () => {
     const groupNames = await page
       .getByRole("button", {
         name: new RegExp(
-          `^(?:${DATE_GROUP_ORDER.map((group) => uiText(jobsGroupedListMessages[group])).join("|")}) \\d+$`,
+          `^(?:${DATE_GROUP_ORDER.map((group) => uiText(jobListMessages[group])).join("|")}) \\d+$`,
         ),
         expanded: true,
       })
       // The button ends with the number of jobs in the group.
       .evaluateAll((buttons) => buttons.map((button) => button.textContent?.replace(/\d+$/, "")));
-    expect(groupNames).toEqual(
-      DATE_GROUP_ORDER.map((group) => uiText(jobsGroupedListMessages[group])),
-    );
+    expect(groupNames).toEqual(DATE_GROUP_ORDER.map((group) => uiText(jobListMessages[group])));
 
     for (const group of DATE_GROUP_ORDER) {
       // The page's own section holds every group: the group's section is the last, innermost one.
@@ -293,7 +291,7 @@ describe("finding jobs on the jobs list", () => {
         .locator("section")
         .filter({
           has: page.getByRole("button", {
-            name: new RegExp(`^${uiText(jobsGroupedListMessages[group])} \\d+$`),
+            name: new RegExp(`^${uiText(jobListMessages[group])} \\d+$`),
             expanded: true,
           }),
         })
@@ -330,7 +328,7 @@ describe("finding jobs on the jobs list", () => {
           .click();
       }
       const column = page.getByRole("region", {
-        name: uiText(jobsKanbanBoardMessages.columnAriaLabel, {
+        name: uiText(jobBoardMessages.columnAriaLabel, {
           status: label,
           count: expected.length,
         }),

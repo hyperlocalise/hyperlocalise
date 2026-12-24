@@ -22,8 +22,8 @@ import { UrgentIcon } from "@/components/ui/app-icons";
 import { PropertyPill } from "@/components/ui/property-menu";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { urgentBadgeMessages } from "@/packages/tracking-jobs/urgent-badge.messages";
 
-import { urgentBadgeMessages } from "../../../../../jobs/_components/urgent-badge.messages";
 import type { JobDetailRecord } from "./job-detail-types";
 import { jobUrgentFieldMessages as messages } from "./job-urgent-field.messages";
 

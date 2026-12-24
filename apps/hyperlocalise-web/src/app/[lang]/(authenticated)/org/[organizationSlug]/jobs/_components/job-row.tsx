@@ -83,26 +83,6 @@ export const jobsStatusOptions = [
 
 export type JobsStatusFilter = (typeof jobsStatusOptions)[number];
 
-/**
- * `quiet` is a low-emphasis editor link for finished or background work, so the rows that need
- * someone keep the only primary buttons.
- */
-type JobLinkKind =
-  | "title"
-  | "card"
-  | "details"
-  | "content-editor"
-  | "card-content-editor"
-  | "quiet";
-
-export type JobsLinkRenderer = (props: {
-  href: string;
-  kind: JobLinkKind;
-  children: ReactNode;
-  className?: string;
-  ariaLabel?: string;
-}) => ReactNode;
-
 export type JobsErrorRenderer = (props: { error: unknown; organizationSlug: string }) => ReactNode;
 
 const jobStatusLabels = {
@@ -146,11 +126,9 @@ export function JobSourceLabel({ job, compact = false }: { job: ApiJob; compact?
   );
 }
 
-function assignees(job: ApiJob, intl?: IntlShape) {
+function assignees(job: ApiJob) {
   if (job.externalAssignedUsers?.length) return job.externalAssignedUsers.join(", ");
-  if (job.assigneeType === "agent") {
-    return intl ? intl.formatMessage(jobsPageViewMessages.assigneeAgent) : "Agent";
-  }
+  if (job.assigneeType === "agent") return "Agent";
   return "—";
 }
 

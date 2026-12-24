@@ -18,7 +18,6 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { jobDetailAssigneeFieldMessages as assigneeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { jobDetailTaskViewMessages as taskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
@@ -27,6 +26,7 @@ import { providerLiveJobDetailViewMessages as jobMessages } from "@/app/[lang]/(
 import { projectFileCatMapperMessages } from "@/components/content-editor/project-file/project-file-content-editor-mapper.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
+import { jobStatusMessages } from "@/packages/tracking-jobs/job-status.messages";
 
 import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
@@ -76,7 +76,7 @@ async function openJobsPage(page: Page, workspace: CrowdinJobsWorkspace) {
 }
 
 async function openTab(page: Page, source: "native" | "tms") {
-  const tab = page.getByRole("tab", { name: uiText(jobsGroupedListMessages[source]), exact: true });
+  const tab = page.getByRole("tab", { name: uiText(jobsPageViewMessages[source]), exact: true });
   await tab.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   // A click before the page hydrates does nothing, so click until the tab is selected.
   await vi.waitFor(async () => {
@@ -185,7 +185,7 @@ describe("TMS jobs", () => {
       await openJobsPage(page, workspace);
 
       await openTab(page, "tms");
-      const running = jobRow(page, translate.title, uiText(jobsPageViewMessages.statusRunning));
+      const running = jobRow(page, translate.title, uiText(jobStatusMessages.statusRunning));
       await shows(running);
       expect(
         await running
@@ -197,7 +197,7 @@ describe("TMS jobs", () => {
       const reviewing = jobRow(
         page,
         inReview.title,
-        uiText(jobsPageViewMessages.statusWaitingForReview),
+        uiText(jobStatusMessages.statusWaitingForReview),
       );
       await shows(reviewing);
       expect(

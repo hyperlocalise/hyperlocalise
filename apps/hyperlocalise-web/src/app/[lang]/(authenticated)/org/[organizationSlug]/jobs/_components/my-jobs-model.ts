@@ -12,16 +12,15 @@
  */
 import { getJobInputPayloadString } from "@/lib/projects/jobs/native-job-source-file-display";
 import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
-
-import { getJobName, getJobTargetLocaleIds, type JobRow } from "./job-row";
-import type { MyJobsTab } from "./jobs-list-url-state";
 import {
-  compareDueSoonestFirst,
   compareRecentFirst,
   compareUrgentFirst,
   isUrgentJob,
-  jobDueDate,
-} from "./jobs-view-helpers";
+} from "@/packages/tracking-jobs/job-order";
+
+import { getJobName, getJobTargetLocaleIds, type JobRow } from "./job-row";
+import type { MyJobsTab } from "./jobs-list-url-state";
+import { compareJobsDueSoonestFirst, jobDueDate } from "./jobs-view-helpers";
 
 /** What a job asks of the person looking at My Jobs, in the order the page shows it. */
 export const MY_JOBS_INTENTS = ["attention", "in_progress", "stale", "completed"] as const;
@@ -153,11 +152,11 @@ function sortForIntent(intent: MyJobsIntent, jobs: JobRow[]) {
     return jobs.toSorted((a, b) => {
       const aFailed = a.status === "failed" ? 0 : 1;
       const bFailed = b.status === "failed" ? 0 : 1;
-      return compareUrgentFirst(a, b) || aFailed - bFailed || compareDueSoonestFirst(a, b);
+      return compareUrgentFirst(a, b) || aFailed - bFailed || compareJobsDueSoonestFirst(a, b);
     });
   }
   if (intent === "in_progress") {
-    return jobs.toSorted((a, b) => compareUrgentFirst(a, b) || compareDueSoonestFirst(a, b));
+    return jobs.toSorted((a, b) => compareUrgentFirst(a, b) || compareJobsDueSoonestFirst(a, b));
   }
   return jobs.toSorted(compareRecentFirst);
 }
