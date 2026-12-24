@@ -52,6 +52,7 @@ import {
   CardHeader,
   CardTitle,
 } from "./card";
+import { ChartContainer, ChartLegendContent, ChartTooltipContent } from "./chart";
 import { Checkbox } from "./checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
 import {
@@ -301,6 +302,29 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a chart", () => {
+    // Recharts draws nothing in a box without a size.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(320);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(224);
+    render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error A chart takes no className */}
+        <ChartContainer data-testid="chart" config={{}} className="p-9" style={{ color: "red" }}>
+          <div>
+            {/* @ts-expect-error A chart tooltip takes no className */}
+            <ChartTooltipContent active payload={[{ name: "Tip", value: 1 }]} className="p-9" />
+            {/* @ts-expect-error A chart legend takes no className */}
+            <ChartLegendContent payload={[{ value: "Legend" }]} className="p-9" />
+          </div>
+        </ChartContainer>
+      </IntlProvider>,
+    );
+
+    expect(screen.getByText("Tip")).toBeInTheDocument();
+    expect(document.querySelector(".p-9")).toBeNull();
+    expect(screen.getByTestId("chart").style.color).toBe("");
   });
 
   it("ignores styling passed to the parts of a resizable group", () => {
