@@ -14,9 +14,10 @@ import { createServer } from "node:http";
 
 const PORT = 4280;
 const BASE = "/bot-protection/v1";
+/** In the script's answer, which the page sends back. */
+const HUMAN = "human";
 /** Any other `b` makes the page wait for the second script. */
-const ANSWER = { b: 1, v: 3, e2e: "human" };
-const CHALLENGE = `(window.V_C ??= []).push(() => (${JSON.stringify(ANSWER)}));`;
+const CHALLENGE = `(window.V_C ??= []).push(() => ({ b: 1, v: 3, e2e: "${HUMAN}" }));`;
 
 async function readJson(req) {
   const chunks = [];
@@ -29,7 +30,7 @@ async function readJson(req) {
 function isBot({ headers }) {
   const byName = new Map(headers.map(([name, value]) => [name.toLowerCase(), value]));
   return (
-    !(byName.get("x-is-human") ?? "").includes(ANSWER.e2e) ||
+    !(byName.get("x-is-human") ?? "").includes(HUMAN) ||
     (byName.get("user-agent") ?? "").includes("MOCK_BOT")
   );
 }
