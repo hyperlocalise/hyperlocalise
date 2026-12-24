@@ -648,7 +648,10 @@
                           "cli/storage/lokalise",
                           "cli/storage/phrase",
                           "cli/storage/poeditor",
-                          "cli/storage/smartling"
+                          "cli/storage/smartling",
+                          "cli/storage/tolgee",
+                          "cli/storage/transifex",
+                          "cli/storage/weblate"
                         ],
                         "root": "cli/storage/overview",
                         "directory": "accordion",
