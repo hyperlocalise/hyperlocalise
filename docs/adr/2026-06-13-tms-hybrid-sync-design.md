@@ -28,7 +28,7 @@ Provider TMS webhooks are unreliable as the primary sync mechanism:
 | Delivery gaps | Retries, ordering, missed events during downtime |
 | Verification variance | Provider-specific signature schemes and secret rotation |
 | No guarantee of completeness | A webhook tells you *something* changed, not *what* the full state is |
-| Hyperlocalise removed TMS webhook routes | `provider_webhook_*` tables were later dropped (migration 0335); no inbound handler exists |
+| Hyperlocalise removed TMS webhook routes | `provider_webhook_*` tables were later dropped (migration 0336); no inbound handler exists |
 
 Contentful webhooks are a separate, working pipeline (CMS publish → translation → writeback). They should not be conflated with TMS provider sync.
 

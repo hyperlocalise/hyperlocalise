@@ -15,20 +15,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { ViewToolbarFilterMenuUiStore, ViewToolbarViewsUiStore } from "./view-toolbar-ui-store";
 
 describe("ViewToolbarViewsUiStore", () => {
-  it("submits a trimmed new view name and closes the popover", () => {
-    const ui = new ViewToolbarViewsUiStore();
-    ui.setSaveOpen(true);
-    ui.setNewViewName("   ");
-    expect(ui.canSubmitNewView).toBe(false);
-    expect(ui.submitNewView()).toBeNull();
-    expect(ui.saveOpen).toBe(true);
-
-    ui.setNewViewName("  QA pass ");
-    expect(ui.submitNewView()).toBe("QA pass");
-    expect(ui.saveOpen).toBe(false);
-    expect(ui.newViewName).toBe("");
-  });
-
   it("returns a rename only when the name changed", () => {
     const ui = new ViewToolbarViewsUiStore();
     ui.startRename("mine", "Mine");
