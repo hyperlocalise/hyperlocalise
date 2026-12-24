@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { BellIcon, CheckIcon, GearIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -114,6 +114,11 @@ function VendorTaskEmailField({ organizationSlug }: { organizationSlug: string }
       />
     </Field>
   );
+}
+
+/** Whether the pointer did it. A key press on a button or link is a click with no count. */
+function isPointerPress(event: Event | undefined) {
+  return event instanceof MouseEvent && (event.type !== "click" || event.detail > 0);
 }
 
 function NothingHere({ message }: { message: MessageDescriptor }) {
@@ -262,6 +267,11 @@ export function InboxBell({
     }
     setOpen(nextOpen);
   };
+  /** For the links in the panel, which open a page and close it. */
+  const closeBehindLink = ({ nativeEvent }: ReactMouseEvent) => {
+    setByPointer(isPointerPress(nativeEvent));
+    setOpen(false);
+  };
   // The "Unsubscribe" link of a vendor's emails.
   useEffect(() => {
     if (audience === "vendor" && window.location.hash === VENDOR_TASK_UPDATES_HASH) {
@@ -289,9 +299,9 @@ export function InboxBell({
             audience={audience}
             now={now}
             onRead={read}
-            onOpen={() => {
+            onOpen={(event) => {
               read();
-              setOpen(false);
+              closeBehindLink(event);
             }}
           />
         );
@@ -303,8 +313,7 @@ export function InboxBell({
     <Popover
       open={open}
       onOpenChange={(nextOpen, { event }) => {
-        // A press from the keyboard is a click with no count.
-        setByPointer(event instanceof MouseEvent && event.detail > 0);
+        setByPointer(isPointerPress(event));
         show(nextOpen);
       }}
     >
@@ -436,7 +445,7 @@ export function InboxBell({
               variant="quiet"
               size="compact"
               render={<Link href={`/org/${organizationSlug}/settings/account#notifications`} />}
-              onClick={() => setOpen(false)}
+              onClick={closeBehindLink}
             >
               <GearIcon data-icon="inline-start" />
               <FormattedMessage {...messages.settings} />
@@ -445,7 +454,7 @@ export function InboxBell({
               variant="outline"
               size="compact"
               render={<Link href={`/org/${organizationSlug}/inbox`} />}
-              onClick={() => setOpen(false)}
+              onClick={closeBehindLink}
             >
               <FormattedMessage {...messages.openInbox} />
             </Button>
