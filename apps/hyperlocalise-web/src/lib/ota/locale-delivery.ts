@@ -23,8 +23,19 @@ export function normalizeOtaLocale(locale: string): string {
   return locale.trim().replaceAll("_", "-").toLowerCase();
 }
 
-function languageOf(locale: string): string {
-  return normalizeOtaLocale(locale).split("-")[0] ?? "";
+const TRADITIONAL_CHINESE_REGIONS = new Set(["tw", "hk", "mo"]);
+
+function localeParts(locale: string) {
+  const tag = normalizeOtaLocale(locale);
+  const [first = "", ...rest] = tag.split("-");
+  // Norwegian Bokmål is written as both `nb` and `no`.
+  const language = first === "nb" ? "no" : first;
+  const region = rest.find((part) => /^(?:[a-z]{2}|\d{3})$/.test(part)) ?? "";
+  let script = rest.find((part) => /^[a-z]{4}$/.test(part)) ?? "";
+  if (!script && language === "zh") {
+    script = TRADITIONAL_CHINESE_REGIONS.has(region) ? "hant" : "hans";
+  }
+  return { tag, language, script, region };
 }
 
 /**
@@ -172,18 +183,22 @@ export function resolveOtaLocale(
     return { mapping, step: "mapping", locale: mapping.target };
   }
 
-  const wanted = normalizeOtaLocale(requested);
-  const exact = languages.find((candidate) => normalizeOtaLocale(candidate) === wanted);
+  const wanted = localeParts(requested);
+  const candidates = languages.map((locale) => ({ locale, ...localeParts(locale) }));
+  const exact = candidates.find((candidate) => candidate.tag === wanted.tag);
   if (exact) {
-    return { mapping, step: "exact", locale: exact };
+    return { mapping, step: "exact", locale: exact.locale };
   }
 
-  const language = languageOf(requested);
-  const sameLanguage = languages.filter((candidate) => languageOf(candidate) === language);
-  const locale =
-    sameLanguage.find((candidate) => normalizeOtaLocale(candidate) === language) ??
-    sameLanguage.find((candidate) => normalizeOtaLocale(candidate) === `${language}-${language}`) ??
-    sameLanguage[0];
+  const sameLanguage = candidates.filter((candidate) => candidate.language === wanted.language);
+  const sameScript = sameLanguage.filter((candidate) => candidate.script === wanted.script);
+  const closest = sameScript.length > 0 ? sameScript : sameLanguage;
+  const locale = (
+    closest.find((candidate) => wanted.region !== "" && candidate.region === wanted.region) ??
+    closest.find((candidate) => !candidate.tag.includes("-")) ??
+    closest.find((candidate) => candidate.region === candidate.language) ??
+    closest[0]
+  )?.locale;
   return locale
     ? { mapping, step: "language", locale }
     : { mapping, step: "bundled", locale: null };

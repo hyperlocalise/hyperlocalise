@@ -27,7 +27,13 @@ import { err, ok, type Result } from "@/lib/primitives/result/results";
 import { safeJsonParse } from "@/lib/primitives/safeJsonParse/safeJsonParse";
 
 import { getCdnDestination } from "./destinations";
-import { androidResourceName } from "./formats";
+import {
+  androidResourceName,
+  decodeAndroidText,
+  encodeRawAndroidText,
+  isAndroidResourceFile,
+  parseAndroidStrings,
+} from "./android-strings";
 import {
   buildOtaReleaseSnapshot,
   otaSnapshotContents,
@@ -160,15 +166,6 @@ function withLeadingSlash(path: string) {
   return path.startsWith("/") ? path : `/${path}`;
 }
 
-function unescapeXml(value: string): string {
-  return value
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll("&quot;", '"')
-    .replaceAll("&apos;", "'")
-    .replaceAll("&amp;", "&");
-}
-
 function unescapeIosString(value: string): string {
   return value.replaceAll(/\\(["\\n])/g, (_match, char: string) => (char === "n" ? "\n" : char));
 }
@@ -180,12 +177,8 @@ function unescapeIosString(value: string): string {
 export function parseOtaFileEntries(format: OtaPublicFormat, body: string): Map<string, string> {
   const entries = new Map<string, string>();
   switch (format) {
-    case "android-xml": {
-      for (const match of body.matchAll(/<string name="([^"]*)">([\s\S]*?)<\/string>/g)) {
-        entries.set(unescapeXml(match[1] ?? ""), unescapeXml(match[2] ?? ""));
-      }
-      return entries;
-    }
+    case "android-xml":
+      return parseAndroidStrings(body);
     case "ios-strings": {
       for (const match of body.matchAll(/^"((?:\\.|[^"\\])*)" = "((?:\\.|[^"\\])*)";$/gm)) {
         entries.set(unescapeIosString(match[1] ?? ""), unescapeIosString(match[2] ?? ""));
@@ -409,13 +402,23 @@ export function diffOtaRelease(input: {
     const live: Map<string, string> =
       liveBody === undefined ? new Map() : parseOtaFileEntries(baselineFormat, liveBody);
 
+    // Texts of an Android file are saved as resource values, such as `Don\'t`. The live file reads
+    // back as people see it, so the new text is shown and compared the same way.
+    const isResourceValue = format === "android-xml" && isAndroidResourceFile(file.sourcePath);
+    const shownText = (text: string) =>
+      isResourceValue ? decodeAndroidText(encodeRawAndroidText(text)) : text;
+
     // Each live entry matches at most one key, shipped or excluded. An Android file keeps only
     // resource names, and two keys can share one (`a.b` and `a_b`) once the format moves away
     // from Android, so the name alone cannot say which key a live entry was. Matches are tried
     // in passes: a key whose text the live entry already has, then the exact key, then the
     // Android name. Each key is still compared on its own.
     const keyed = [
-      ...file.entries.map((entry) => ({ kind: "entry" as const, key: entry.key, entry })),
+      ...file.entries.map((entry) => ({
+        kind: "entry" as const,
+        key: entry.key,
+        entry: { ...entry, text: shownText(entry.text) },
+      })),
       ...file.excluded.map((exclusion) => ({
         kind: "excluded" as const,
         key: exclusion.key,

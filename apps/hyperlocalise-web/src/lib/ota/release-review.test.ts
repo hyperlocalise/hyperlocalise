@@ -64,7 +64,7 @@ function snapshot(
     manifest,
     files: entries.map((file) => ({
       relativePath: `/content/${file.locale}${file.exportPath}`,
-      body: serializeOtaFile(format, file.entries),
+      body: serializeOtaFile(format, file.entries, { sourcePath: file.sourcePath }),
     })),
     entries,
   };
@@ -108,6 +108,33 @@ describe("parseOtaFileEntries", () => {
 });
 
 describe("diffOtaRelease", () => {
+  it("finds no change in an Android file that is released again as it was", () => {
+    const release = snapshot(
+      "android_xml",
+      ["fr-FR"],
+      ["/strings.xml"],
+      [
+        {
+          locale: "fr-FR",
+          exportPath: "/strings.xml",
+          entries: [
+            { key: "summer", text: "L'été" },
+            { key: "escaped", text: String.raw`Aujourd\'hui` },
+            { key: "items.one", text: "%d article" },
+            { key: "items.other", text: "%d articles" },
+          ],
+        },
+      ],
+    );
+    const review = diffOtaRelease({
+      proposed: release,
+      baseline: baselineOf(release),
+      sourceLocale: "en-US",
+      hasSelection: true,
+    });
+    expect(review.changes).toEqual([]);
+  });
+
   it("treats the first release as all added and lists never-published exclusions", () => {
     const proposed = snapshot(
       "json",

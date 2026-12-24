@@ -12,6 +12,8 @@
  */
 import type { OtaDistributionFormat, OtaPublicFormat } from "@/lib/database/schema/ota";
 
+import { androidResourceName, serializeAndroidStrings } from "./android-strings";
+
 export const OTA_CACHE_CONTROL = "public, max-age=3600";
 
 export function toOtaPublicFormat(format: OtaDistributionFormat): OtaPublicFormat {
@@ -38,20 +40,6 @@ export function otaContentType(format: OtaDistributionFormat): string {
 
 export function otaManifestContentType(): string {
   return "application/json; charset=utf-8";
-}
-
-function escapeXml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&apos;");
-}
-
-/** The `<string name>` a key is written under in an Android bundle. */
-export function androidResourceName(key: string): string {
-  return key.replaceAll(/[./]/g, "_");
 }
 
 export type AndroidResourceNameCollision = {
@@ -85,24 +73,21 @@ function escapeIosString(value: string): string {
   return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replaceAll("\n", "\\n");
 }
 
+/** Where a file's entries come from: some formats save their texts and plurals in their own way. */
+export type OtaFileSource = {
+  sourcePath?: string | null;
+  /** Every visible key of the file, also those this locale leaves out. */
+  keys?: Iterable<string>;
+};
+
 export function serializeOtaFile(
   format: OtaDistributionFormat,
   entries: ReadonlyArray<{ key: string; text: string }>,
+  source: OtaFileSource = {},
 ): Buffer {
   switch (format) {
-    case "android_xml": {
-      const lines = [
-        `<?xml version="1.0" encoding="utf-8"?>`,
-        `<resources>`,
-        ...entries.map(
-          (entry) =>
-            `    <string name="${escapeXml(androidResourceName(entry.key))}">${escapeXml(entry.text)}</string>`,
-        ),
-        `</resources>`,
-        "",
-      ];
-      return Buffer.from(lines.join("\n"), "utf8");
-    }
+    case "android_xml":
+      return Buffer.from(serializeAndroidStrings(entries, source), "utf8");
     case "ios_strings": {
       if (entries.length === 0) {
         return Buffer.from("", "utf8");

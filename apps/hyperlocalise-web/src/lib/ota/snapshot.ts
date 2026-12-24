@@ -386,12 +386,14 @@ export async function buildOtaReleaseSnapshot(input: {
     }
 
     for (const file of files) {
+      const fileKeys: string[] = [];
       const entries: OtaSnapshotEntries["entries"] = [];
       const excluded: OtaSnapshotEntries["excluded"] = [];
       for (const key of visibleKeys) {
         if (key.repositorySourceFileId !== file.id) {
           continue;
         }
+        fileKeys.push(key.key);
 
         if (canonicalSource && canonicalLocale === canonicalSource) {
           // A plural form the source file lacks holds the other form's text; the source
@@ -430,7 +432,10 @@ export async function buildOtaReleaseSnapshot(input: {
 
       snapshotFiles.push({
         relativePath: `/content/${canonicalLocale}${file.exportPath}`,
-        body: serializeOtaFile(input.format, entries),
+        body: serializeOtaFile(input.format, entries, {
+          sourcePath: file.sourcePath,
+          keys: fileKeys,
+        }),
       });
       snapshotEntries.push({
         locale: canonicalLocale,
