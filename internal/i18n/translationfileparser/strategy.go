@@ -294,7 +294,7 @@ func (s *Strategy) ParseIngestEntriesWithOptions(
 	if err != nil {
 		// The entries parsed; plural forms are an annotation and the parser already
 		// read this file, so a failure here leaves them plain strings.
-		return entries, nil
+		return entries, nil //nolint:nilerr // plural forms are extra detail
 	}
 	for key, form := range plurals {
 		entry, ok := entries[key]

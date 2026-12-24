@@ -18,6 +18,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
@@ -965,6 +966,7 @@ func (s *postgresStore) sweepStaleScreenshotUploadsInBackground(ctx context.Cont
 			cancel()
 			<-screenshotSweepSlots
 		}()
+		defer background.Recover(sweepCtx, "sweep_stale_screenshots", "project_id", scope.ID)
 		s.sweepStaleScreenshotUploads(sweepCtx, actor, scope)
 	}()
 }

@@ -348,7 +348,7 @@ func runHyperlocalisePull(ctx context.Context, rt *hyperlocaliseSyncRuntime, o s
 	for i := range jobs {
 		group.Go(func() error {
 			if groupCtx.Err() != nil {
-				return nil
+				return nil //nolint:nilerr // another pull failed, and its error is the one reported
 			}
 			outcome, err := rt.pullOne(groupCtx, jobs[i], download)
 			outcomes[i] = outcome

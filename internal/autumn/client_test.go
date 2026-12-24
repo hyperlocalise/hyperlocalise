@@ -110,7 +110,7 @@ func TestCheckHTTPError(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error")
 	}
-	ae, ok := err.(*apiError)
+	ae, ok := errors.AsType[*apiError](err)
 	if !ok || ae.StatusCode != http.StatusBadGateway {
 		t.Fatalf("err = %v", err)
 	}
@@ -220,7 +220,7 @@ func TestTrackHTTPError(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error")
 	}
-	ae, ok := err.(*apiError)
+	ae, ok := errors.AsType[*apiError](err)
 	if !ok || ae.StatusCode != http.StatusTooManyRequests {
 		t.Fatalf("err = %v", err)
 	}

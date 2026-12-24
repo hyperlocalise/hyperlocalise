@@ -149,7 +149,7 @@ func (s *smartling) issues(ctx context.Context, projectID string, filter map[str
 func (s *smartling) StringComments(ctx context.Context, ref StringRef) ([]StringComment, error) {
 	hashcode, err := smartlingHashcode(ref)
 	if err != nil {
-		return []StringComment{}, nil
+		return []StringComment{}, nil //nolint:nilerr // an ID Smartling never gives out is a string without comments
 	}
 	issues, err := s.issues(ctx, ref.ProjectID, map[string]any{
 		"stringFilter": map[string]any{"hashcodes": []string{hashcode}, "localeIds": []string{ref.Locale}},

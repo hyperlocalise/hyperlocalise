@@ -114,7 +114,7 @@ func (api *qaReportAPI) limitQaRun(ctx context.Context, project nativeQaProject,
 	summary := decodeQaSummary(runs[0].SummaryRaw)
 	var quality qaQuality
 	if len(summary.Quality) == 0 || json.Unmarshal(summary.Quality, &quality) != nil {
-		return runs[0], nil
+		return runs[0], nil //nolint:nilerr // an older scan without a readable score has no breakdown
 	}
 	findings, err := loadQaScoringFindings(ctx, api.pool, run.ID)
 	if err != nil {

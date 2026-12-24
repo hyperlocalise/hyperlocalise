@@ -652,7 +652,7 @@ func newCrowdinGlossaryDownloadCmd() *cobra.Command {
 			if err != nil {
 				if tempPath != "" {
 					if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-						return fmt.Errorf("%w; also failed to remove temporary output: %v", err, removeErr)
+						return fmt.Errorf("%w; also failed to remove temporary output: %w", err, removeErr)
 					}
 				}
 				return err
@@ -660,7 +660,7 @@ func newCrowdinGlossaryDownloadCmd() *cobra.Command {
 			if outputPath != "" {
 				if err := os.Rename(tempPath, outputPath); err != nil {
 					if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-						return fmt.Errorf("replace glossary csv: %w; also failed to remove temporary output: %v", err, removeErr)
+						return fmt.Errorf("replace glossary csv: %w; also failed to remove temporary output: %w", err, removeErr)
 					}
 					return fmt.Errorf("replace glossary csv: %w", err)
 				}
@@ -740,7 +740,7 @@ func newCrowdinTranslationMemoryDownloadCmd() *cobra.Command {
 			if err != nil {
 				if tempPath != "" {
 					if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-						return fmt.Errorf("%w; also failed to remove temporary output: %v", err, removeErr)
+						return fmt.Errorf("%w; also failed to remove temporary output: %w", err, removeErr)
 					}
 				}
 				return err
@@ -748,7 +748,7 @@ func newCrowdinTranslationMemoryDownloadCmd() *cobra.Command {
 			if outputPath != "" {
 				if err := os.Rename(tempPath, outputPath); err != nil {
 					if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-						return fmt.Errorf("replace translation memory output: %w; also failed to remove temporary output: %v", err, removeErr)
+						return fmt.Errorf("replace translation memory output: %w; also failed to remove temporary output: %w", err, removeErr)
 					}
 					return fmt.Errorf("replace translation memory output: %w", err)
 				}

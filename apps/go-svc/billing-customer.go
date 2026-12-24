@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -210,7 +211,7 @@ func (api *billingAPI) openPortal(w http.ResponseWriter, r *http.Request) {
 	}
 	var body billingPortalBody
 	if r.ContentLength != 0 {
-		if err := decodeBillingJSON(r, &body); err != nil && err != io.EOF {
+		if err := decodeBillingJSON(r, &body); err != nil && !errors.Is(err, io.EOF) {
 			writeBillingError(w, r, "payload", billingFailure(400, "invalid_billing_payload", "Invalid billing payload"))
 			return
 		}

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/background"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -231,19 +232,14 @@ func (api *projectAPI) startNativeWordCountSave(ctx context.Context, projectID s
 	if len(pending) == 0 || !api.savingWordCounts.CompareAndSwap(false, true) {
 		return
 	}
-	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), nativeWordCountSaveTimeout)
-	go func() {
+	backgroundWork.Go(ctx, background.Task{
+		Name: "native_word_count_save", Timeout: nativeWordCountSaveTimeout, LogAttrs: []any{"project_id", projectID},
+	}, func(ctx context.Context) {
 		defer api.savingWordCounts.Store(false)
-		defer cancel()
-		defer func() {
-			if recovered := recover(); recovered != nil {
-				slog.ErrorContext(saveCtx, "native_word_count_save_panicked", "project_id", projectID, "panic", recovered)
-			}
-		}()
-		if err := api.saveNativeWordCounts(saveCtx, pending); err != nil {
-			slog.WarnContext(saveCtx, "native_word_count_save_failed", "project_id", projectID, "keys", len(pending), "error", err)
+		if err := api.saveNativeWordCounts(ctx, pending); err != nil {
+			slog.WarnContext(ctx, "native_word_count_save_failed", "project_id", projectID, "keys", len(pending), "error", err)
 		}
-	}()
+	})
 }
 
 func (api *projectAPI) saveNativeWordCounts(ctx context.Context, counted []nativeWordCount) error {

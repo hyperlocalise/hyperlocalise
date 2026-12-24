@@ -57,7 +57,7 @@ func publicAPIFailure(status int, code, message string) error {
 	return &publicAPIError{status: status, code: code, message: message}
 }
 
-func publicAPIInternalFailure(cause error) error {
+func publicAPIInternalFailure(cause error) *publicAPIError {
 	return &publicAPIError{status: http.StatusInternalServerError, code: "internal_error", message: "Internal server error", cause: cause}
 }
 
@@ -76,7 +76,7 @@ func (a *publicAPIAuth) writeError(w http.ResponseWriter, r *http.Request, phase
 			wwwAuthenticate: authFailure.Challenge, cause: authFailure.Cause,
 		}
 	default:
-		failure = publicAPIInternalFailure(err).(*publicAPIError)
+		failure = publicAPIInternalFailure(err)
 	}
 	logRequestFailure(r, "public_api_request_failed", phase, err, "status", failure.status, "code", failure.code)
 	if failure.wwwAuthenticate {
