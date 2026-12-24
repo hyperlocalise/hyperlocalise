@@ -195,9 +195,9 @@ export function ContentEditorCompactWorkspaceSkeleton() {
         <Skeleton shape="tile" height="full" />
       </div>
 
-      <div className="mt-3 min-h-0 flex-1 overflow-hidden">
+      <Box minHeight="0" flexSize="grow" overflow="hidden" paddingTop="1.5u">
         <ContentEditorEditorPanelSkeleton />
-      </div>
+      </Box>
     </Box>
   );
 }

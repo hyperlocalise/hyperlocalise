@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { Column } from "@/components/ui/layout/column";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
@@ -27,6 +28,7 @@ import { ButtonGroup } from "@/components/ui/button-group";
 import { useDirection } from "@/components/ui/direction";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Row } from "@/components/ui/layout/row";
+import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -530,12 +532,9 @@ function LocaleColumnHeader({
           {isSource ? intl.formatMessage(messages.source, { language }) : language}
         </VisuallyHidden>
         {isSource ? (
-          <span
-            aria-hidden
-            className="shrink-0 rounded-sm bg-muted px-1.5 py-px text-2xs font-medium tracking-wide text-muted-foreground uppercase"
-          >
+          <Badge aria-hidden variant="secondary" size="xs" capitalization="uppercase">
             {intl.formatMessage(messages.sourceTag)}
-          </span>
+          </Badge>
         ) : null}
         {progress && progressLabel ? (
           <Tooltip>
@@ -620,7 +619,7 @@ function MultilingualHelpPopover() {
         <Text size="xsmall" weight="medium" tone="subtle">
           {intl.formatMessage(messages.legendTitle)}
         </Text>
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
+        <Grid tagName="ul" columns={2} spacingX="2u" spacingY="0.75u" textSize="small">
           {LEGEND_STATUSES.map((item) => (
             <Row tagName="li" key={item.status} spacing="1u" alignY="center" width="auto">
               <span
@@ -630,7 +629,7 @@ function MultilingualHelpPopover() {
               {intl.formatMessage(item.message)}
             </Row>
           ))}
-        </ul>
+        </Grid>
       </PopoverContent>
     </Popover>
   );

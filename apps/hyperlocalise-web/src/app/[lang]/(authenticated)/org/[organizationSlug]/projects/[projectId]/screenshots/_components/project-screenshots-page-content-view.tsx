@@ -759,15 +759,18 @@ function ViewOnlyButton() {
 
 function SelectionRowSkeleton() {
   return (
-    <div
-      data-slot="screenshots-selection-skeleton"
+    <Box
+      data-testid="screenshots-selection-skeleton"
       aria-hidden="true"
-      className="flex min-h-8 items-center gap-2"
+      display="flex"
+      minHeight="control"
+      alignY="center"
+      spacing="1u"
     >
       <Skeleton shape="tile" size={4} />
       <Skeleton shape="tile" height={3.5} width={28} />
       <Skeleton shape="tile" height={3.5} width={24} align="end" />
-    </div>
+    </Box>
   );
 }
 

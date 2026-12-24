@@ -94,9 +94,10 @@ function StackedForm({
       <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
         {form.sourceText}
         {form.sourceFromOther ? (
-          <span className="ms-1.5 text-2xs text-subtle-foreground">
+          <Text tagName="span" size="xxsmall" tone="subtlest">
+            {" "}
             ({intl.formatMessage(messages.sourceFromOther, { form: form.key })})
-          </span>
+          </Text>
         ) : null}
       </Text>
       <textarea

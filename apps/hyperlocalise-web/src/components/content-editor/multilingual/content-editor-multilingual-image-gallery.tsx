@@ -129,7 +129,14 @@ function GalleryCard({
       padding="1.5u"
       shadow="resting"
     >
-      <header className="flex min-h-8 items-center justify-between gap-2">
+      <Box
+        tagName="header"
+        display="flex"
+        minHeight="control"
+        alignX="spaceBetween"
+        alignY="center"
+        spacing="1u"
+      >
         <Box minWidth="0">
           <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
             {formatLocaleDisplayName(intl, locale)}
@@ -139,7 +146,7 @@ function GalleryCard({
           </Text>
         </Box>
         {badge}
-      </header>
+      </Box>
       {children}
       {footer ? (
         <Row tagName="footer" spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
