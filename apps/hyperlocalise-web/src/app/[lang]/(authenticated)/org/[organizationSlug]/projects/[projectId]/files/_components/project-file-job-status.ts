@@ -13,8 +13,7 @@
 import type { IntlShape } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
-
-import { getJobStatusMessage } from "../../../../jobs/_components/jobs-page-view.messages";
+import { getJobStatusMessage } from "@/packages/tracking-jobs/job-status.messages";
 
 export type ProjectFileJobStatus = NonNullable<ProjectFileRecord["latestJob"]>["status"];
 

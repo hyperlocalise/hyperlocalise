@@ -29,17 +29,13 @@ import { LanguageList } from "@/components/ui/language";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { isOverviewJobKind } from "@/lib/workspace/overview-snapshot-model";
+import { JOB_STATUS_STYLES, isJobStatus } from "@/packages/tracking-jobs/job-status";
 
 import { formatOverviewJobKind } from "../../dashboard/_components/overview-titles";
 import { getJobName, getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
-import { columnStyles } from "../../jobs/_components/jobs-kanban-board";
 import { jobsPageContentMessages } from "../../jobs/_components/jobs-page-content.messages";
 import { getJobDisplayStatusMessage } from "../../jobs/_components/jobs-page-view.messages";
-import {
-  buildJobDetailHref,
-  isKanbanStatus,
-  jobDueDate,
-} from "../../jobs/_components/jobs-view-helpers";
+import { buildJobDetailHref, jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import {
   buildMyJobsSections,
   stripDefaultTitleTimestamp,
@@ -62,9 +58,9 @@ const PROVIDER_STALE_TIME_MS = 5 * 60_000;
 const VISIBLE_LOCALES = 3;
 
 function JobStatusIcon({ job, intl }: { job: JobRow; intl: IntlShape }) {
-  const style = columnStyles[isKanbanStatus(job.status) ? job.status : "other"];
+  const style = JOB_STATUS_STYLES[isJobStatus(job.status) ? job.status : "other"];
   return createElement(style.icon, {
-    "aria-label": isKanbanStatus(job.status)
+    "aria-label": isJobStatus(job.status)
       ? intl.formatMessage(getJobDisplayStatusMessage(job))
       : job.status,
     role: "img",

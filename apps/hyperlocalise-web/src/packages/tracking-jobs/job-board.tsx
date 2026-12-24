@@ -12,279 +12,85 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ProblemIcon } from "@/components/ui/app-icons";
-import { STATUS_STYLES } from "@/components/ui/status-badge";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import type { SemanticIntent } from "@/components/ui/semantic-intent";
-import { Badge } from "@/components/ui/badge";
-import { useState, type ComponentType } from "react";
-import {
-  ArrowsInLineHorizontalIcon,
-  DotsThreeCircleIcon,
-  type IconProps,
-} from "@phosphor-icons/react";
+import { useState } from "react";
+import { ArrowsInLineHorizontalIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
-import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
-import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
+import { ProblemIcon } from "@/components/ui/app-icons";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LanguageList } from "@/components/ui/language";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Skeleton } from "@/components/ui/skeleton";
-import { DueDate } from "@/components/ui/due-date";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { LanguageList } from "@/components/ui/language";
-import { formatLocaleNameList } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
-import {
-  formatJobFailureReason,
-  readJobFailureDetails,
-} from "@/lib/projects/jobs/job-failure-details";
-import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
-import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
-import { JOB_STATUS_KINDS } from "./job-status-kind";
+import { jobActionsMessages } from "./describing-jobs/job-actions.messages";
+import { JobAssignees } from "./describing-jobs/job-assignees";
+import { JobDueDate } from "./describing-jobs/job-due-date";
+import { jobBoardMessages as messages } from "./job-board.messages";
+import { sortBoardJobs } from "./job-order";
 import {
-  formatJobKind,
-  getJobName,
-  getJobTargetLocaleIds,
-  type JobRow,
-  type JobsLinkRenderer,
-} from "./job-row";
-import {
-  boardStatusColumns,
-  buildJobContentEditorHref,
-  buildJobDetailHref,
-  isKanbanStatus,
-  isTerminalBoardStatus,
-  jobDueDate,
-  sortBoardJobs,
-  type KanbanStatus,
-} from "./jobs-view-helpers";
+  isClosedJobStatus,
+  isJobStatus,
+  JOB_STATUS_STYLES,
+  JOB_STATUSES,
+  type JobStatus,
+  type JobStatusKey,
+} from "./job-status";
+import { getJobStatusMessage } from "./job-status.messages";
+import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
 import { JobUrgentBadge } from "./urgent-badge";
-import { jobsKanbanBoardMessages } from "./jobs-kanban-board.messages";
-import { getJobStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 
-export type ColumnKey = KanbanStatus | "other";
-
-type ColumnStyle = {
-  icon: ComponentType<IconProps>;
-  iconClassName: string;
-  accentClassName: string;
-  countIntent: SemanticIntent;
-};
-
-function jobStatusStyle(status: KanbanStatus) {
-  const { icon, iconClassName, intent } = STATUS_STYLES[JOB_STATUS_KINDS[status]];
-  return { icon, iconClassName, countIntent: intent };
-}
-
-/*
- * Only the columns that need a person (review, failed) get a tinted surface, so attention
- * lands there first. Every status also carries a distinct icon so color is never the only cue.
- */
-export const columnStyles: Record<ColumnKey, ColumnStyle> = {
-  queued: { ...jobStatusStyle("queued"), accentClassName: "border-t-neutral" },
-  running: { ...jobStatusStyle("running"), accentClassName: "border-t-info" },
-  waiting_for_review: {
-    ...jobStatusStyle("waiting_for_review"),
-    accentClassName: "border-t-warning",
-  },
-  failed: { ...jobStatusStyle("failed"), accentClassName: "border-t-destructive" },
-  succeeded: { ...jobStatusStyle("succeeded"), accentClassName: "border-t-success" },
-  cancelled: { ...jobStatusStyle("cancelled"), accentClassName: "border-t-neutral-border" },
-  other: {
-    icon: DotsThreeCircleIcon,
-    iconClassName: "text-subtle-foreground",
-    accentClassName: "border-t-neutral-border",
-    countIntent: "neutral",
-  },
+/** The line at the top of a column. */
+const COLUMN_ACCENTS: Record<JobStatusKey, string> = {
+  queued: "border-t-neutral",
+  running: "border-t-info",
+  waiting_for_review: "border-t-warning",
+  failed: "border-t-destructive",
+  succeeded: "border-t-success",
+  cancelled: "border-t-neutral-border",
+  other: "border-t-neutral-border",
 };
 
 const BOARD_HEIGHT_CLASS_NAME = "h-[calc(100dvh-16rem)] min-h-[28rem]";
 const COLUMN_WIDTH_CLASS_NAME = "w-76";
-const DEFAULT_COLLAPSED_COLUMNS: readonly ColumnKey[] = ["cancelled"];
+const DEFAULT_COLLAPSED_COLUMNS: readonly JobStatusKey[] = ["cancelled"];
 const CLOSED_COLUMN_VISIBLE_LIMIT = 20;
 const MAX_VISIBLE_LOCALES = 2;
-const MAX_VISIBLE_ASSIGNEES = 2;
 
 type BoardColumnData = {
-  key: ColumnKey;
-  jobs: JobRow[];
+  key: JobStatusKey;
+  jobs: TrackedJob[];
 };
 
 type CardSharedProps = {
-  buildJobDetailHref: typeof buildJobDetailHref;
   /** Jobs just created here, which flash once. */
   newJobIds?: ReadonlySet<string>;
   now?: number;
-  organizationSlug: string;
-  projectId?: string;
-  renderJobLink: JobsLinkRenderer;
+  renderJobLink: JobLinkRenderer;
+  showProject: boolean;
 };
 
-/**
- * The editor link for a job, if any. A vendor team's manager also lists the team's tasks given to
- * others, whose editor only their owner opens.
- */
-export function useJobContentEditorHref(
-  organizationSlug: string,
-  projectId: string | null | undefined,
-  job: JobRow,
-) {
-  const session = useOptionalAppShellSession();
-  if (session?.isVendor && job.ownerUserId !== session.vendorUserId) {
-    return null;
-  }
-  return buildJobContentEditorHref(organizationSlug, projectId, job);
-}
-
-export function JobRowActions({
-  buildJobDetailHref: buildDetailHref = buildJobDetailHref,
-  job,
-  organizationSlug,
-  projectId,
-  renderJobLink,
-}: {
-  buildJobDetailHref?: typeof buildJobDetailHref;
-  job: JobRow;
-  organizationSlug: string;
-  projectId?: string;
-  renderJobLink: JobsLinkRenderer;
-}) {
-  const intl = useIntl();
-  const resolvedProjectId = projectId ?? job.projectId;
-  const detailHref = buildDetailHref(organizationSlug, resolvedProjectId, job.id);
-  const contentEditorHref = useJobContentEditorHref(organizationSlug, resolvedProjectId, job);
-  const detailsLabel = intl.formatMessage(jobsKanbanBoardMessages.details);
-  const openEditorLabel = intl.formatMessage(jobsKanbanBoardMessages.openEditor);
-
-  return (
-    <Row
-      spacing="1u"
-      alignX="end"
-      alignY="center"
-      wrap="wrap"
-      constrainChildren={false}
-      width="auto"
-    >
-      {detailHref ? (
-        renderJobLink({ href: detailHref, kind: "details", children: detailsLabel })
-      ) : (
-        <Button variant="outline" size="sm" width="content" disabled>
-          {detailsLabel}
-        </Button>
-      )}
-      {contentEditorHref
-        ? renderJobLink({
-            href: contentEditorHref,
-            kind: "content-editor",
-            children: openEditorLabel,
-          })
-        : null}
-    </Row>
-  );
-}
-
-function getInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
-}
-
-/** When a job is due. A finished or cancelled job shows its date without a warning. */
-export function JobDueDate({ job, now }: { job: JobRow; now?: number }) {
-  return (
-    <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
-      <DueDate value={jobDueDate(job)} closed={isTerminalBoardStatus(job.status)} now={now} />
-    </Text>
-  );
-}
-
-export function JobAssignees({ job }: { job: JobRow }) {
-  const intl = useIntl();
-  const users = job.externalAssignedUsers ?? [];
-
-  if (users.length === 0) {
-    if (job.assigneeType !== "agent") return null;
-    return (
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Avatar
-              data-slot="avatar"
-              size="xs"
-              role="img"
-              aria-label={intl.formatMessage(jobsPageViewMessages.assigneeAgent)}
-            />
-          }
-        >
-          <AvatarFallback tone="category2">
-            <UnicornIcon className="size-[70%]" />
-          </AvatarFallback>
-        </TooltipTrigger>
-        <TooltipContent>{intl.formatMessage(jobsPageViewMessages.assigneeAgent)}</TooltipContent>
-      </Tooltip>
-    );
-  }
-
-  const visible = users.slice(0, MAX_VISIBLE_ASSIGNEES);
-  const hiddenCount = users.length - visible.length;
-
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<AvatarGroup role="img" aria-label={users.join(", ")} />}>
-        {visible.map((user) => (
-          <Avatar key={user} size="xs">
-            <AvatarFallback>{getInitials(user)}</AvatarFallback>
-          </Avatar>
-        ))}
-        {hiddenCount > 0 ? (
-          <AvatarGroupCount>
-            {intl.formatMessage(jobsKanbanBoardMessages.moreAssignees, { count: hiddenCount })}
-          </AvatarGroupCount>
-        ) : null}
-      </TooltipTrigger>
-      <TooltipContent>{users.join(", ")}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 function JobBoardCard({
-  buildJobDetailHref: buildDetailHref,
   job,
   newJobIds,
   now,
-  organizationSlug,
-  projectId,
   renderJobLink,
-}: CardSharedProps & { job: JobRow }) {
+  showProject,
+}: CardSharedProps & { job: TrackedJob }) {
   const intl = useIntl();
-  const resolvedProjectId = projectId ?? job.projectId;
-  const detailHref = buildDetailHref(organizationSlug, resolvedProjectId, job.id);
-  const contentEditorHref = useJobContentEditorHref(organizationSlug, resolvedProjectId, job);
-  const name = getJobName(job, intl);
-  const providerName = getTmsProviderBranding(job.externalProviderKind).name;
-  const openEditorLabel = intl.formatMessage(jobsKanbanBoardMessages.openEditor);
-  const failureDetails = readJobFailureDetails(job);
-  const failureSummary = [
-    failureDetails.reason ? formatJobFailureReason(failureDetails.reason) : null,
-    failureDetails.failedLocales.length > 0
-      ? intl.formatMessage(jobsPageViewMessages.unfinishedLocales, {
-          locales: formatLocaleNameList(intl, failureDetails.failedLocales),
-        })
-      : null,
-  ]
+  const { detailHref, editorHref, locales, name } = job;
+  const openEditorLabel = intl.formatMessage(jobActionsMessages.openEditor);
+  const failureSummary = [job.failureReason, job.unfinishedLocales]
     .filter((part): part is string => Boolean(part))
     .join(" · ");
-  const localeIds = getJobTargetLocaleIds(job);
-  const hasAssignees = (job.externalAssignedUsers?.length ?? 0) > 0 || job.assigneeType === "agent";
-  const hasMeta = localeIds.length > 0 || Boolean(jobDueDate(job)) || hasAssignees || !projectId;
+  const hasAssignees = job.assigneeNames.length > 0 || job.isAgent;
+  const hasMeta = locales.length > 0 || Boolean(job.dueDate) || hasAssignees || showProject;
 
   return (
     <article
@@ -300,7 +106,7 @@ function JobBoardCard({
         ? renderJobLink({
             href: detailHref,
             kind: "card",
-            ariaLabel: intl.formatMessage(jobsKanbanBoardMessages.openJob, { name }),
+            ariaLabel: intl.formatMessage(messages.openJob, { name }),
             className:
               "absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             children: null,
@@ -310,27 +116,23 @@ function JobBoardCard({
       <Row spacing="1u" alignY="center" width="auto">
         <Tooltip>
           <TooltipTrigger render={<Box tagName="span" flexSize="fixed" />}>
-            <TmsProviderBrandMark
-              providerKind={job.externalProviderKind}
-              compact
-              className="size-5 rounded-md p-0.5"
-            />
+            {job.source.mark}
           </TooltipTrigger>
-          <TooltipContent>{providerName}</TooltipContent>
+          <TooltipContent>{job.source.name}</TooltipContent>
         </Tooltip>
         <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
           <FormattedMessage
-            {...jobsKanbanBoardMessages.kindWithTaskId}
+            {...messages.kindWithTaskId}
             values={{
-              kind: formatJobKind(job, intl),
-              taskId: job.externalTaskId ?? job.id,
+              kind: job.kind,
+              taskId: job.taskId,
             }}
           />
         </Text>
         <JobUrgentBadge job={job} />
-        {contentEditorHref
+        {editorHref
           ? renderJobLink({
-              href: contentEditorHref,
+              href: editorHref,
               kind: "card-content-editor",
               ariaLabel: openEditorLabel,
               children: <VisuallyHidden>{openEditorLabel}</VisuallyHidden>,
@@ -375,20 +177,18 @@ function JobBoardCard({
 
       {hasMeta ? (
         <Box display="flex" alignY="center" spacing="1u" paddingTop="1u">
-          {localeIds.length > 0 ? (
+          {locales.length > 0 ? (
             <Text tagName="span" minWidth="0" size="xsmall" tone="subtle">
-              <LanguageList locales={localeIds} show="code" limit={MAX_VISIBLE_LOCALES} />
+              <LanguageList locales={locales} show="code" limit={MAX_VISIBLE_LOCALES} />
             </Text>
           ) : null}
-          {!projectId ? (
+          {showProject ? (
             <Text tagName="span" minWidth="0" lineClamp={1} size="xxsmall" tone="subtle">
-              {job.projectName ??
-                job.projectId ??
-                intl.formatMessage(jobsKanbanBoardMessages.workspaceFallback)}
+              {job.projectName ?? intl.formatMessage(messages.workspaceFallback)}
             </Text>
           ) : null}
           <Box tagName="span" flexSize="grow" />
-          {jobDueDate(job) ? <JobDueDate job={job} now={now} /> : null}
+          {job.dueDate ? <JobDueDate job={job} now={now} /> : null}
           <JobAssignees job={job} />
         </Box>
       ) : null}
@@ -402,12 +202,12 @@ function CollapsedColumnRail({
   label,
   onExpand,
 }: {
-  columnKey: ColumnKey;
+  columnKey: JobStatusKey;
   count: number;
   label: string;
   onExpand: () => void;
 }) {
-  const style = columnStyles[columnKey];
+  const style = JOB_STATUS_STYLES[columnKey];
   const Icon = style.icon;
 
   return (
@@ -417,7 +217,7 @@ function CollapsedColumnRail({
       aria-expanded={false}
       className={cn(
         "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border bg-muted-faint py-3 transition-colors hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
-        style.accentClassName,
+        COLUMN_ACCENTS[columnKey],
       )}
     >
       <Icon className={cn("size-4", style.iconClassName)} />
@@ -446,16 +246,16 @@ function BoardColumn({
   onExpandLimit: () => void;
 }) {
   const intl = useIntl();
-  const style = columnStyles[column.key];
+  const style = JOB_STATUS_STYLES[column.key];
   const Icon = style.icon;
-  const isClosedColumn = column.key !== "other" && isTerminalBoardStatus(column.key);
+  const isClosedColumn = isClosedJobStatus(column.key);
   const isLimited =
     isClosedColumn && !isLimitExpanded && column.jobs.length > CLOSED_COLUMN_VISIBLE_LIMIT;
   const visibleJobs = isLimited ? column.jobs.slice(0, CLOSED_COLUMN_VISIBLE_LIMIT) : column.jobs;
 
   return (
     <section
-      aria-label={intl.formatMessage(jobsKanbanBoardMessages.columnAriaLabel, {
+      aria-label={intl.formatMessage(messages.columnAriaLabel, {
         status: label,
         count: column.jobs.length,
       })}
@@ -463,7 +263,7 @@ function BoardColumn({
       className={cn(
         "group/column flex h-full shrink-0 flex-col rounded-xl border border-t-2 border-border bg-muted-faint",
         COLUMN_WIDTH_CLASS_NAME,
-        style.accentClassName,
+        COLUMN_ACCENTS[column.key],
       )}
     >
       <Box
@@ -487,7 +287,7 @@ function BoardColumn({
           variant="quiet"
           size="icon-xs"
           selfAlign="end"
-          aria-label={intl.formatMessage(jobsKanbanBoardMessages.collapseColumn, { status: label })}
+          aria-label={intl.formatMessage(messages.collapseColumn, { status: label })}
           onClick={onCollapse}
         >
           <ArrowsInLineHorizontalIcon />
@@ -507,7 +307,7 @@ function BoardColumn({
           <Empty size="compact" frame="dashed">
             <EmptyHeader>
               <EmptyDescription>
-                <FormattedMessage {...jobsKanbanBoardMessages.noJobs} />
+                <FormattedMessage {...messages.noJobs} />
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -523,7 +323,7 @@ function BoardColumn({
             onClick={onExpandLimit}
           >
             <FormattedMessage
-              {...jobsKanbanBoardMessages.showMore}
+              {...messages.showMore}
               values={{ count: column.jobs.length - CLOSED_COLUMN_VISIBLE_LIMIT }}
             />
           </Button>
@@ -533,8 +333,8 @@ function BoardColumn({
   );
 }
 
-function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; label: string }) {
-  const style = columnStyles[columnKey];
+function BoardColumnSkeleton({ columnKey, label }: { columnKey: JobStatus; label: string }) {
+  const style = JOB_STATUS_STYLES[columnKey];
   const Icon = style.icon;
 
   if (DEFAULT_COLLAPSED_COLUMNS.includes(columnKey)) {
@@ -542,7 +342,7 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
       <div
         className={cn(
           "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border bg-muted-faint py-3",
-          style.accentClassName,
+          COLUMN_ACCENTS[columnKey],
         )}
       >
         <Icon className={cn("size-4", style.iconClassName)} />
@@ -556,7 +356,7 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
       className={cn(
         "flex h-full shrink-0 flex-col rounded-xl border border-t-2 border-border bg-muted-faint",
         COLUMN_WIDTH_CLASS_NAME,
-        style.accentClassName,
+        COLUMN_ACCENTS[columnKey],
       )}
     >
       <Box
@@ -599,18 +399,18 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
   );
 }
 
-function JobsKanbanBoardSkeleton() {
+function JobBoardSkeleton() {
   const intl = useIntl();
 
   return (
     <div
       role="status"
-      className={cn("overflow-x-auto pb-2", BOARD_HEIGHT_CLASS_NAME)}
+      className={cn("overflow-hidden pb-2", BOARD_HEIGHT_CLASS_NAME)}
       aria-busy="true"
-      aria-label={intl.formatMessage(jobsKanbanBoardMessages.loadingBoardAriaLabel)}
+      aria-label={intl.formatMessage(messages.loadingBoardAriaLabel)}
     >
       <div className="flex h-full min-w-max gap-3">
-        {boardStatusColumns.map((status) => (
+        {JOB_STATUSES.map((status) => (
           <BoardColumnSkeleton
             key={status}
             columnKey={status}
@@ -622,26 +422,24 @@ function JobsKanbanBoardSkeleton() {
   );
 }
 
-function groupJobsIntoColumns(jobs: JobRow[]): BoardColumnData[] {
-  const jobsByStatus = new Map<KanbanStatus, JobRow[]>(
-    boardStatusColumns.map((status) => [status, []]),
-  );
-  const unknownStatusJobs: JobRow[] = [];
+function groupJobsIntoColumns(jobs: TrackedJob[]): BoardColumnData[] {
+  const jobsByStatus = new Map<JobStatus, TrackedJob[]>(JOB_STATUSES.map((status) => [status, []]));
+  const unknownStatusJobs: TrackedJob[] = [];
 
   for (const job of jobs) {
-    const status = job.status as string;
-    if (isKanbanStatus(status)) {
+    const { status } = job;
+    if (isJobStatus(status)) {
       jobsByStatus.get(status)?.push(job);
       continue;
     }
 
     if (process.env.NODE_ENV !== "production") {
-      console.warn(`[JobsKanbanBoard] Unknown job status "${status}" for job ${job.id}`);
+      console.warn(`[JobBoard] Unknown job status "${status}" for job ${job.id}`);
     }
     unknownStatusJobs.push(job);
   }
 
-  const columns: BoardColumnData[] = boardStatusColumns.map((status) => ({
+  const columns: BoardColumnData[] = JOB_STATUSES.map((status) => ({
     key: status,
     jobs: sortBoardJobs(status, jobsByStatus.get(status) ?? []),
   }));
@@ -663,38 +461,35 @@ function toggleInSet<T>(set: ReadonlySet<T>, value: T): ReadonlySet<T> {
   return next;
 }
 
-export function JobsKanbanBoard({
-  buildJobDetailHref: buildDetailHref = buildJobDetailHref,
+export function JobBoard({
   emptyLabel,
   isLoading,
   jobs,
   newJobIds,
   now,
-  organizationSlug,
-  projectId,
   renderJobLink,
+  showProject,
 }: {
-  buildJobDetailHref?: typeof buildJobDetailHref;
   emptyLabel: string;
   isLoading: boolean;
-  jobs: JobRow[];
+  jobs: TrackedJob[];
   /** Jobs just created here, which flash once. */
   newJobIds?: ReadonlySet<string>;
   now?: number;
-  organizationSlug: string;
-  projectId?: string;
-  renderJobLink: JobsLinkRenderer;
+  renderJobLink: JobLinkRenderer;
+  /** Say which project each job is in, for a board of several projects. */
+  showProject: boolean;
 }) {
   const intl = useIntl();
-  const [collapsedColumns, setCollapsedColumns] = useState<ReadonlySet<ColumnKey>>(
+  const [collapsedColumns, setCollapsedColumns] = useState<ReadonlySet<JobStatusKey>>(
     () => new Set(DEFAULT_COLLAPSED_COLUMNS),
   );
-  const [expandedLimitColumns, setExpandedLimitColumns] = useState<ReadonlySet<ColumnKey>>(
+  const [expandedLimitColumns, setExpandedLimitColumns] = useState<ReadonlySet<JobStatusKey>>(
     () => new Set(),
   );
 
   if (isLoading) {
-    return <JobsKanbanBoardSkeleton />;
+    return <JobBoardSkeleton />;
   }
 
   if (jobs.length === 0) {
@@ -722,7 +517,7 @@ export function JobsKanbanBoard({
         {columns.map((column) => {
           const label =
             column.key === "other"
-              ? intl.formatMessage(jobsKanbanBoardMessages.otherColumn)
+              ? intl.formatMessage(messages.otherColumn)
               : intl.formatMessage(getJobStatusMessage(column.key));
           const toggleCollapsed = () =>
             setCollapsedColumns((current) => toggleInSet(current, column.key));
@@ -749,12 +544,10 @@ export function JobsKanbanBoard({
               onExpandLimit={() =>
                 setExpandedLimitColumns((current) => toggleInSet(current, column.key))
               }
-              buildJobDetailHref={buildDetailHref}
               newJobIds={newJobIds}
               now={now}
-              organizationSlug={organizationSlug}
-              projectId={projectId}
               renderJobLink={renderJobLink}
+              showProject={showProject}
             />
           );
         })}
