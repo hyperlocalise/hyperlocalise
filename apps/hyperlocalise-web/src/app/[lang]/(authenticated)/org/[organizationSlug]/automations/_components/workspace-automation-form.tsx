@@ -57,6 +57,7 @@ import {
   siIntercom,
   siSanity,
   siStoryblok,
+  siZendesk,
   siWebflow,
   siGoogledrive,
 } from "simple-icons";
@@ -203,6 +204,8 @@ import { WorkspaceAutomationSanitySettings } from "./workspace-automation-sanity
 import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webflow-settings";
 import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
+import { WorkspaceAutomationZendeskSettings } from "./workspace-automation-zendesk-settings";
+import type { ZendeskConnectionSummary } from "@/lib/zendesk/types";
 import type { WebflowConnectionSummary } from "@/lib/webflow/types";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useScrollToFirstFieldError } from "./use-scroll-to-first-field-error";
@@ -1159,6 +1162,7 @@ function AddToolMenu({
   sanityConnected,
   webflowConnected,
   storyblokConnected,
+  zendeskConnected,
   brazeConnected,
   customerIoConnected,
   iterableConnected,
@@ -1190,6 +1194,7 @@ function AddToolMenu({
   sanityConnected: boolean;
   webflowConnected: boolean;
   storyblokConnected: boolean;
+  zendeskConnected: boolean;
   brazeConnected: boolean;
   customerIoConnected: boolean;
   iterableConnected: boolean;
@@ -1561,6 +1566,22 @@ function AddToolMenu({
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
                 </DropdownMenuHint>
               ) : !storyblokConnected ? (
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
+                </DropdownMenuHint>
+              ) : null}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={form.zendeskEnabled || !zendeskConnected}
+              onClick={() => onChange({ ...form, zendeskEnabled: true })}
+            >
+              <AutomationToolMenuIcon icon={siZendesk} />
+              <FormattedMessage {...workspaceAutomationFormMessages.syncZendeskTitle} />
+              {form.zendeskEnabled ? (
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
+                </DropdownMenuHint>
+              ) : !zendeskConnected ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
@@ -2158,6 +2179,7 @@ const SKILL_INTEGRATION_LABELS: Record<WorkspaceAutomationSkillIntegration, Mess
   sanity: workspaceAutomationFormMessages.skillIntegrationSanity,
   webflow: workspaceAutomationFormMessages.skillIntegrationWebflow,
   storyblok: workspaceAutomationFormMessages.skillIntegrationStoryblok,
+  zendesk: workspaceAutomationFormMessages.skillIntegrationZendesk,
   google_drive: workspaceAutomationFormMessages.skillIntegrationGoogleDrive,
   braze: workspaceAutomationFormMessages.skillIntegrationBraze,
   customer_io: workspaceAutomationFormMessages.skillIntegrationCustomerIo,
@@ -2208,6 +2230,8 @@ const SKILL_BRAND_ICONS: Partial<Record<WorkspaceAutomationSkillTool, SimpleIcon
   push_webflow_translations: siWebflow,
   import_storyblok_stories: siStoryblok,
   push_storyblok_translations: siStoryblok,
+  import_zendesk_articles: siZendesk,
+  push_zendesk_translations: siZendesk,
 };
 
 const SKILL_TOOL_ICONS: Partial<Record<WorkspaceAutomationSkillTool, Icon>> = {
@@ -2576,8 +2600,10 @@ function ToolsSettings({
   sanityConnected,
   webflowConnected,
   storyblokConnected,
+  zendeskConnected,
   webflowConnections,
   storyblokConnections,
+  zendeskConnections,
   brazeConnected,
   customerIoConnected,
   iterableConnected,
@@ -2616,8 +2642,10 @@ function ToolsSettings({
   sanityConnected: boolean;
   webflowConnected: boolean;
   storyblokConnected: boolean;
+  zendeskConnected: boolean;
   webflowConnections: WebflowConnectionSummary[];
   storyblokConnections: StoryblokConnectionSummary[];
+  zendeskConnections: ZendeskConnectionSummary[];
   brazeConnected: boolean;
   customerIoConnected: boolean;
   iterableConnected: boolean;
@@ -3513,6 +3541,46 @@ function ToolsSettings({
           </EditorRow>
         ) : null}
 
+        {form.zendeskEnabled ? (
+          <EditorRow
+            icon={<AutomationToolMenuIcon icon={siZendesk} />}
+            tone="external"
+            title={
+              <>
+                <Text tagName="span" size="inherit">
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncZendeskTitle} />
+                </Text>
+                {!zendeskConnected ? (
+                  <Badge variant="secondary">
+                    <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
+                  </Badge>
+                ) : null}
+              </>
+            }
+            description={intl.formatMessage(workspaceAutomationFormMessages.syncZendeskDescription)}
+            action={
+              <DeleteToolButton
+                disabled={disabled}
+                requiredBySkills={skillTools.get("import_zendesk_articles")}
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncZendesk)}
+                onClick={() => onChange({ ...form, zendeskEnabled: false })}
+              />
+            }
+          >
+            <WorkspaceAutomationZendeskSettings
+              organizationSlug={organizationSlug}
+              form={form}
+              errors={errors}
+              zendeskConnected={zendeskConnected}
+              connections={zendeskConnections}
+              projectSourceLocale={selectedProject?.sourceLocale}
+              projectTargetLocales={selectedProject?.targetLocales}
+              onChange={onChange}
+            />
+            <FieldError size="xsmall">{errors.zendesk}</FieldError>
+          </EditorRow>
+        ) : null}
+
         {form.brazeEnabled ? (
           <EditorRow
             icon={<BrazeToolIcon />}
@@ -4320,6 +4388,7 @@ function ToolsSettings({
           sanityConnected={sanityConnected}
           webflowConnected={webflowConnected}
           storyblokConnected={storyblokConnected}
+          zendeskConnected={zendeskConnected}
           brazeConnected={brazeConnected}
           customerIoConnected={customerIoConnected}
           iterableConnected={iterableConnected}
@@ -4576,6 +4645,20 @@ export function WorkspaceAutomationEditor({
     },
   });
 
+  const zendeskConnectionsQuery = useQuery({
+    queryKey: ["zendesk-connections", organizationSlug],
+    queryFn: async () => {
+      const response = await api.api.orgs[":organizationSlug"]["zendesk-connections"].$get({
+        param: { organizationSlug },
+      });
+      if (!response.ok) {
+        throw new Error("Failed to load Zendesk connections");
+      }
+      const body = await response.json();
+      return body.zendeskConnections;
+    },
+  });
+
   const mcpServerConnectionsQuery = useQuery({
     queryKey: ["mcp-server-connections", organizationSlug],
     queryFn: async () => {
@@ -4795,6 +4878,8 @@ export function WorkspaceAutomationEditor({
   const webflowConnected = webflowConnections.length > 0;
   const storyblokConnections = storyblokConnectionsQuery.data ?? [];
   const storyblokConnected = storyblokConnections.length > 0;
+  const zendeskConnections = zendeskConnectionsQuery.data ?? [];
+  const zendeskConnected = zendeskConnections.length > 0;
   const mcpServerConnections = mcpServerConnectionsQuery.data ?? [];
   const semrushConnections = semrushConnectionsQuery.data ?? [];
   const zernioConnections = zernioConnectionsQuery.data ?? [];
@@ -4829,6 +4914,7 @@ export function WorkspaceAutomationEditor({
     webflowConnectionId: webflowConnections.length === 1 ? webflowConnections[0]?.id : undefined,
     storyblokConnectionId:
       storyblokConnections.length === 1 ? storyblokConnections[0]?.id : undefined,
+    zendeskConnectionId: zendeskConnections.length === 1 ? zendeskConnections[0]?.id : undefined,
   };
   const usableSemrushConnections = semrushConnections.filter(
     (connection) => connection.enabled && connection.validationStatus === "valid",
@@ -4845,6 +4931,7 @@ export function WorkspaceAutomationEditor({
     sanity: sanityPipesQuery.isSuccess ? sanityConnected : undefined,
     webflow: webflowConnectionsQuery.isSuccess ? webflowConnected : undefined,
     storyblok: storyblokConnectionsQuery.isSuccess ? storyblokConnected : undefined,
+    zendesk: zendeskConnectionsQuery.isSuccess ? zendeskConnected : undefined,
     google_drive: googleDrivePipesQuery.isSuccess ? googleDriveConnected : undefined,
     braze: brazePipesQuery.isSuccess ? brazeConnected : undefined,
     customer_io: customerIoPipesQuery.isSuccess ? customerIoConnected : undefined,
@@ -4924,6 +5011,7 @@ export function WorkspaceAutomationEditor({
     !sanityPipesQuery.isPending &&
     !webflowConnectionsQuery.isPending &&
     !storyblokConnectionsQuery.isPending &&
+    !zendeskConnectionsQuery.isPending &&
     !brazePipesQuery.isPending &&
     !customerIoPipesQuery.isPending &&
     !iterablePipesQuery.isPending &&
@@ -5148,7 +5236,9 @@ export function WorkspaceAutomationEditor({
             webflowConnected={webflowConnected}
             webflowConnections={webflowConnections}
             storyblokConnected={storyblokConnected}
+            zendeskConnected={zendeskConnected}
             storyblokConnections={storyblokConnections}
+            zendeskConnections={zendeskConnections}
             brazeConnected={brazeConnected}
             customerIoConnected={customerIoConnected}
             iterableConnected={iterableConnected}

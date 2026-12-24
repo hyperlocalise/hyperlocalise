@@ -241,6 +241,18 @@ export const integrationCatalogEntries: IntegrationCatalogEntry[] = [
     keywords: ["Storyblok localization", "Storyblok translation", "headless CMS localization"],
   },
   {
+    slug: "zendesk",
+    category: "cms",
+    status: "available",
+    type: "partner",
+    marketing: false,
+    workspace: true,
+    iconKey: "zendesk",
+    websiteUrl: "https://www.zendesk.com",
+    docsUrl: "https://hyperlocalise.dev/platform/connections/zendesk",
+    relatedSlugs: ["intercom", "contentful", "webflow"],
+  },
+  {
     slug: "sanity",
     category: "cms",
     status: "available",

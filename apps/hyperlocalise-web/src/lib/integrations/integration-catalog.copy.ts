@@ -1601,6 +1601,18 @@ export const integrationCatalogCopy = {
       description: "Storyblok integration marketing page meta description",
     }),
   },
+  zendesk: {
+    name: defineMessage({
+      defaultMessage: "Zendesk",
+      id: "iau4sOgBqc",
+      description: "Zendesk integration name on the integrations page",
+    }),
+    tagline: defineMessage({
+      defaultMessage: "Localise the articles, sections and categories of a Zendesk help center.",
+      id: "Qe/5BQ7wBi",
+      description: "Zendesk integration description on the integrations page",
+    }),
+  },
   sanity: {
     name: defineMessage({
       defaultMessage: "Sanity",

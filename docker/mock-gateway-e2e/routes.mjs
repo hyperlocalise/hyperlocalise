@@ -51,6 +51,10 @@ export const ROUTES = {
   "api.intercom.io": "http://intercom-mock:4271",
   "api.eu.intercom.io": "http://intercom-mock:4271",
   "api.au.intercom.io": "http://intercom-mock:4271",
+  // Zendesk has a host for each account and each brand. Tests have these, and nobody uses the third.
+  "harbour-e2e.zendesk.com": "http://zendesk-mock:4361",
+  "harbour-shop-e2e.zendesk.com": "http://zendesk-mock:4361",
+  "vacant-e2e.zendesk.com": "http://zendesk-mock:4361",
   "zernio.com": null,
   // Vercel BotID, which decides whether a visitor is a bot. Nothing else of Vercel's API has a mock.
   "api.vercel.com": "http://botid-mock:4280",

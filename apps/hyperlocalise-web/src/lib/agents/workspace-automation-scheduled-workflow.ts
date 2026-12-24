@@ -32,6 +32,7 @@ import {
   hasWorkspaceAutomationSanityTool,
   hasWorkspaceAutomationWebflowTool,
   hasWorkspaceAutomationStoryblokTool,
+  hasWorkspaceAutomationZendeskTool,
   hasWorkspaceAutomationListIssuesTool,
   hasWorkspaceAutomationWebSearchTool,
   type WorkspaceAutomationToolConfig,
@@ -51,6 +52,7 @@ export function hasWorkspaceAutomationScheduledWorkflow(
     hasWorkspaceAutomationSanityTool(toolConfig) ||
     hasWorkspaceAutomationWebflowTool(toolConfig) ||
     hasWorkspaceAutomationStoryblokTool(toolConfig) ||
+    hasWorkspaceAutomationZendeskTool(toolConfig) ||
     hasWorkspaceAutomationGoogleDriveTool(toolConfig) ||
     hasWorkspaceAutomationBrazeTool(toolConfig) ||
     hasWorkspaceAutomationBrazeCampaignsTool(toolConfig) ||

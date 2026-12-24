@@ -195,6 +195,9 @@ export const automationEditorDisconnectedMswHandlers = [
   http.get("*/v1/orgs/:organizationSlug/storyblok-connections", () =>
     HttpResponse.json({ storyblokConnections: [] }),
   ),
+  http.get("*/api/orgs/:organizationSlug/zendesk-connections", () =>
+    HttpResponse.json({ zendeskConnections: [] }),
+  ),
   http.get("/api/orgs/:organizationSlug/gitlab/connection", () =>
     HttpResponse.json({ gitlabConnection: null }),
   ),
