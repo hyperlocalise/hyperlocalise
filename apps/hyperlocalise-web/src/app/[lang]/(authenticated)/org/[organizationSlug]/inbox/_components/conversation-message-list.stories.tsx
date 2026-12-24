@@ -53,7 +53,7 @@ export const Default: Story = {
       "Can you localize the hero section for French and German?",
     );
     await expect(userMessage).toBeInTheDocument();
-    await expect(userMessage.closest(".bg-primary-solid")).toBeInTheDocument();
+    await expect(userMessage.closest('[data-slot="message-bubble"]')).toBeInTheDocument();
     await expect(
       canvas.getByText(
         "I'll start by extracting the hero strings and creating translation jobs for French and German.",
