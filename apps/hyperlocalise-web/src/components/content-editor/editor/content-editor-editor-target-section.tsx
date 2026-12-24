@@ -30,6 +30,8 @@ import {
   contentEditorEditorPanelMessages,
   contentEditorLockedStringMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { ContentEditorShowChangesButton } from "@/components/content-editor/changes/content-editor-translation-changes-actions";
+import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
@@ -97,32 +99,35 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
             <FormattedMessage {...contentEditorLockedStringMessages.lockedBanner} />
           </Box>
         ) : null}
-        {canEditTarget ? (
-          <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-            <Button
-              variant="ghost"
-              size="xs"
+        <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <ContentEditorShowChangesButton segment={segment} />
+          {canEditTarget ? (
+            <>
+              <Button
+                variant="ghost"
+                size="xs"
 
-              onClick={onCopySource}
-              disabled={isLoading}
-            >
-              <CopyIcon className="size-3" aria-hidden />
-              <FormattedMessage {...contentEditorEditorPanelMessages.copySource} />
-              <ContentEditorShortcutHint shortcut="copySource" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="xs"
+                onClick={onCopySource}
+                disabled={isLoading}
+              >
+                <CopyIcon className="size-3" aria-hidden />
+                <FormattedMessage {...contentEditorEditorPanelMessages.copySource} />
+                <ContentEditorShortcutHint shortcut="copySource" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
 
-              onClick={onClearTarget}
-              disabled={isLoading || segment.targetText.length === 0}
-            >
-              <EraserIcon className="size-3" aria-hidden />
-              <FormattedMessage {...contentEditorEditorPanelMessages.clearTarget} />
-              <ContentEditorShortcutHint shortcut="clearTarget" />
-            </Button>
-          </Row>
-        ) : null}
+                onClick={onClearTarget}
+                disabled={isLoading || segment.targetText.length === 0}
+              >
+                <EraserIcon className="size-3" aria-hidden />
+                <FormattedMessage {...contentEditorEditorPanelMessages.clearTarget} />
+                <ContentEditorShortcutHint shortcut="clearTarget" />
+              </Button>
+            </>
+          ) : null}
+        </Row>
       </Row>
       {isLoading ? (
         <Skeleton width="full" height={36} />
@@ -166,6 +171,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
       {isPluralSource || pluralForms ? null : (
         <ContentEditorIcuStructureSummary blocks={sourceMessageAnalysis.icuBlocks} />
       )}
+      {isLoading ? null : <ContentEditorTranslationChangesSection segment={segment} />}
     </Rows>
   );
 });

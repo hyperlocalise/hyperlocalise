@@ -304,6 +304,11 @@
             }
           ]
         },
+        {
+          "id": "editor.changes",
+          "title": "See what changed in a translation since its earlier text",
+          "who": "Reviewer"
+        },
         { "id": "editor.undo", "title": "Undo, or go back to an older version", "who": "Manager" },
         { "id": "editor.history", "title": "See who changed what in the file", "who": "Reviewer" }
       ]

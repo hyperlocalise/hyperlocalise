@@ -124,6 +124,7 @@ import type {
 } from "@/components/content-editor/shared/types";
 import type { ContentEditorDensity } from "@/components/content-editor/workspace/content-editor-density";
 
+import { ContentEditorTranslationChangesSection } from "@/components/content-editor/changes/content-editor-translation-changes-section";
 import { ContentEditorSideBySideAiSuggestion } from "./content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideTmSuggestion } from "./content-editor-side-by-side-tm-suggestion";
 import { glossarySourceTermsToHighlight } from "@/components/content-editor/intelligence/content-editor-glossary-checks";
@@ -977,6 +978,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     </Rows>
   );
 
+  // Identical strings whose translations differ show a text box each, with nothing to compare.
+  // Compact keeps its row height: the Activity panel shows the changes.
+  const changes =
+    isFocused && !isCompact && !isAssetSegment && !isTargetLoading && !hasTranslationVariants ? (
+      <ContentEditorTranslationChangesSection segment={segment} />
+    ) : null;
+  // Comfortable shows it right under the text box, above the suggestions and Approve.
+  const showChangesUnderEditor = !pluralForms && canEdit && !isLockedTextTarget;
+
   return (
     <div
       className={cn(
@@ -1436,6 +1446,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           blocks={sourceMessageAnalysis.icuBlocks}
                         />
                       ) : null}
+                      {changes}
                       {bestTmMatch && onUseTmMatch ? (
                         <ContentEditorSideBySideTmSuggestion
                           key={`${segment.id}:${bestTmMatch.id}`}
@@ -1566,6 +1577,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 )}
               </button>
             )}
+            {changes && !showChangesUnderEditor ? changes : null}
             {!showQaBelow ? null : !isFormatChecksLoading && qaIssues.length > 0 ? (
               <ContentEditorSideBySideQaLines formatChecks={formatChecks} onActivate={openQa} />
             ) : (
