@@ -31,8 +31,8 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     description: "Shown when the saved versions of a translation fail to load",
   },
   retry: {
-    defaultMessage: "Retry",
-    id: "Q+YXRpX0lR",
+    defaultMessage: "Try again",
+    id: "Hfpw6YOOhT",
     description: "Button that loads the saved versions of a translation again",
   },
   empty: {

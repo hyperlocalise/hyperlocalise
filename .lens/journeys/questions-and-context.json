@@ -254,23 +254,17 @@
             {
               "id": "query.screenshot.cli",
               "title": "The CLI sends a folder of screenshots",
-              "who": "Developer",
-              "missing": "No test.",
-              "ticket": "HL-2029"
+              "who": "Developer"
             },
             {
               "id": "query.screenshot.api",
               "title": "The public API sends one",
-              "who": "Developer",
-              "missing": "No test.",
-              "ticket": "HL-2029"
+              "who": "Developer"
             },
             {
               "id": "query.screenshot.figma",
               "title": "A Figma frame is attached to strings",
-              "who": "Developer",
-              "missing": "No test.",
-              "ticket": "HL-2029"
+              "who": "Developer"
             }
           ]
         }

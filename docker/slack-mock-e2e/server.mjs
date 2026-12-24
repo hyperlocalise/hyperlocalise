@@ -15,14 +15,21 @@
 // - A bot posts only to channels it is in, since the app does not ask for `chat:write.public`. The
 //   emulator lets it post to every public channel.
 // - A method nobody knows gets `unknown_method`, as from Slack, and a log line.
+// - Slack that is busy, on demand: see below.
+// - Events only from the channels that the bot is in.
 //
 // Test controls, on the same port:
 //
 //   POST /_e2e/workspaces                    { name, people: [{ name, email }], channels: ["name"] }
 //                                            makes a Slack workspace, where everyone is in each
 //                                            channel and the app is in none. Answers its ids, and a
-//                                            token to act as each person
+//                                            token to act as each person. A person with `outsider`
+//                                            is from another Slack workspace. A channel can also be
+//                                            { name, isPrivate }, and one with an outsider is shared
 //   GET  /_e2e/workspaces/{teamId}/channels  its channels, with members and Slack Connect invitations
+//   POST /_e2e/workspaces/{teamId}/busy      { messages: 2 }: the app's next messages are turned away
+//                                            with 429, to be sent again after a second. GET says
+//                                            how many are left
 import { randomBytes, randomUUID } from "node:crypto";
 import { createServer as createHttpServer } from "node:http";
 
@@ -60,7 +67,7 @@ const HOST_SCOPES = [
   "groups:write",
 ];
 
-/** teamId -> { app, store, connectInvites } */
+/** teamId -> { app, store, connectInvites, busy } */
 const workspaces = new Map();
 
 const slackId = (prefix) => `${prefix}${randomBytes(5).toString("hex").toUpperCase()}`;
@@ -118,6 +125,10 @@ function createWorkspace({ teamId = slackId("T"), name, people = [], channels = 
       name: person.name,
       real_name: person.name,
       email: person.email,
+      // Slack does not give the app the email of someone from another workspace.
+      ...(person.outsider
+        ? { team_id: slackId("T"), is_stranger: true, profile: { email: null } }
+        : {}),
     })),
   });
   for (const person of members) {
@@ -126,14 +137,18 @@ function createWorkspace({ teamId = slackId("T"), name, people = [], channels = 
     person.id = person.id ?? user.user_id;
   }
   seedFromConfig(store, SLACK_URL, {
-    channels: channels.map((channel) => ({ name: channel })),
+    channels: channels.map((channel) => ({
+      name: channel.name ?? channel,
+      is_private: channel.isPrivate === true,
+      is_ext_shared: people.some(({ outsider }) => outsider),
+    })),
     oauth_apps: [SLACK_APP],
     tokens: members.map((person) => ({ token: person.token, type: "user", user_id: person.id })),
     signing_secret: SIGNING_SECRET,
     // As in Slack, a call without its scope fails, and so does a token nobody issued.
     strict_scopes: true,
   });
-  const workspace = { app, store, connectInvites };
+  const workspace = { app, store, connectInvites, busy: 0 };
   workspaces.set(teamId, workspace);
   return {
     workspace,
@@ -151,7 +166,17 @@ function createWorkspace({ teamId = slackId("T"), name, people = [], channels = 
 }
 
 function createCustomerWorkspace(input) {
-  const { webhooks, details } = createWorkspace(input);
+  const { workspace, webhooks, details } = createWorkspace(input);
+  // Slack tells an app only about the channels its bot is in. The emulator tells it about all.
+  const dispatch = webhooks.dispatch.bind(webhooks);
+  webhooks.dispatch = async (type, action, payload, ...rest) => {
+    const channel = getSlackStore(workspace.store).channels.findOneBy(
+      "channel_id",
+      payload.event?.channel ?? "",
+    );
+    if (channel && !channel.members.includes(details.botUserId)) return;
+    await dispatch(type, action, payload, ...rest);
+  };
   webhooks.register({ url: EVENTS_URL, events: APP_EVENTS, active: true, owner: "slack" });
   return details;
 }
@@ -225,16 +250,21 @@ function findWorkspace(request, url, body) {
   if (upload) return workspaceWith("fileUploadSessions", "file_id", upload[1]);
   // The fonts of the emulator's pages.
   if (url.pathname.startsWith("/_emulate/")) return workspaces.get(HOST_TEAM_ID);
-  const token = /^Bearer (.+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
-  return workspaceWith("tokens", "token", token);
+  return workspaceWith("tokens", "token", tokenOf(request));
 }
+
+const tokenOf = (request) =>
+  /^Bearer (.+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+
+/** Whether the app itself calls, not a person. */
+const isApp = ({ store }, request) =>
+  getSlackStore(store).tokens.findOneBy("token", tokenOf(request))?.token_type === "bot";
 
 /** Whether this call posts a bot's message to a channel that the bot is not in. */
 function postsFromOutside({ store }, request, url, body) {
   if (url.pathname !== "/api/chat.postMessage") return false;
   const slack = getSlackStore(store);
-  const value = /^Bearer (.+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
-  const token = slack.tokens.findOneBy("token", value);
+  const token = slack.tokens.findOneBy("token", tokenOf(request));
   if (token?.token_type !== "bot") return false;
   const text = body.toString("utf8");
   const channelId = request.headers.get("content-type")?.startsWith("application/json")
@@ -258,6 +288,13 @@ async function handleSlack(request, url, body) {
   }
 
   if (postsFromOutside(workspace, request, url, body)) return slackError("not_in_channel");
+  if (workspace.busy > 0 && url.pathname === "/api/chat.postMessage" && isApp(workspace, request)) {
+    workspace.busy -= 1;
+    return Response.json(
+      { ok: false, error: "ratelimited" },
+      { status: 429, headers: { "retry-after": "1" } },
+    );
+  }
 
   let forwarded = new Request(url, {
     method: request.method,
@@ -289,10 +326,14 @@ function handleControl(request, url, body) {
       status: 201,
     });
   }
-  const teamId = /^\/_e2e\/workspaces\/([^/]+)\/channels$/.exec(url.pathname)?.[1];
+  const [, teamId, control] = /^\/_e2e\/workspaces\/([^/]+)\/(\w+)$/.exec(url.pathname) ?? [];
   const workspace = workspaces.get(teamId);
-  if (request.method === "GET" && workspace) {
+  if (request.method === "GET" && workspace && control === "channels") {
     return Response.json({ channels: listChannels(workspace) });
+  }
+  if (workspace && control === "busy") {
+    if (request.method === "POST") workspace.busy = JSON.parse(body.toString("utf8")).messages;
+    return Response.json({ busy: workspace.busy });
   }
   return Response.json({ error: "not_found" }, { status: 404 });
 }

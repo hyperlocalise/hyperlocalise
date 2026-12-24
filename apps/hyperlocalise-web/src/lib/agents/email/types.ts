@@ -10,8 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Message } from "chat";
-
 export type EmailAgentIntentKind = "translate" | "check" | "keyword_research" | "unknown";
 
 export type EmailBotState = {
@@ -30,9 +28,18 @@ export type RawEmailMessage = {
   messageId?: string;
   to?: string[];
   headers?: Record<string, string>;
-  attachments?: Array<{ id: string; filename: string | null; contentType: string }>;
+  attachments?: EmailAttachment[];
 };
 
+export type EmailAttachment = {
+  id: string;
+  filename: string | null;
+  contentType: string;
+  /** The email that holds it, when that is not the one the request started with. */
+  emailId?: string;
+};
+
+/** A request that waits for the sender's answer. It is stored as JSON, so it holds no file contents. */
 export type PendingEmailAgentTask = {
   kind: "translate";
   requestId: string;
@@ -41,10 +48,10 @@ export type PendingEmailAgentTask = {
   originalMessageId: string;
   emailId: string;
   inboundEmailAddress: string;
-  attachments: Array<{ id: string; filename: string | null; contentType: string }>;
-  imageAttachments?: Message["attachments"];
-  imageMessage?: Message;
-  imageRaw?: Pick<RawEmailMessage, "emailId" | "subject" | "messageId">;
+  attachments: EmailAttachment[];
+  imageAttachments?: EmailAttachment[];
+  /** What the sender wrote next to the images. */
+  imageMessageText?: string;
   sourceLocale: string | null;
   targetLocale: string | null;
   instructions: string | null;

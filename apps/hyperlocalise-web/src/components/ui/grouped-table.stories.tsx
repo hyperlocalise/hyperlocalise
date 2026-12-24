@@ -140,7 +140,7 @@ export const Failed: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Legal")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Retry" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
     await expect(refetch).toHaveBeenCalled();
   },
 };

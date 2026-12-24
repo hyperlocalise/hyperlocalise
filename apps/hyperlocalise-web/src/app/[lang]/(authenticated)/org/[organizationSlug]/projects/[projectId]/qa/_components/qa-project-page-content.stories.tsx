@@ -257,7 +257,7 @@ export const LoadError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Retry to see the current state."),
+          canvas.getByText("Could not load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
@@ -275,7 +275,7 @@ export const FindingsError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Retry to see the current state."),
+          canvas.getByText("Could not load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
@@ -500,7 +500,7 @@ export const RunError: Story = {
     await expect(await canvas.findByRole("button", { name: "Run QA check" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: "Run QA check" }));
     await expect(await canvas.findByText("Could not start the QA scan.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };
 

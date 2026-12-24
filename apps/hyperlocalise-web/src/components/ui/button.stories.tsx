@@ -152,7 +152,7 @@ export const AsLink: Story = {
 export const InText: Story = {
   render: () => (
     <Text tone="subtle">
-      Push failed. <Button variant="link">Retry</Button> or{" "}
+      Push failed. <Button variant="link">Try again</Button> or{" "}
       <Button size="xs" variant="link">
         view details
       </Button>

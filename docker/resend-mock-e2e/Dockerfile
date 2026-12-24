@@ -1,7 +1,10 @@
-# The e2e stack's stand-in for Resend: https://github.com/vercel-labs/emulate. It keeps the emails in
-# memory and sends none.
+# The e2e stack's stand-in for Resend: Vercel's emulator (https://github.com/vercel-labs/emulate),
+# with the additions in server.mjs. The emulator's version is in package.json.
 FROM node:24-alpine
-RUN npm install --global --no-audit --no-fund emulate@0.15.0
+WORKDIR /app
+COPY docker/resend-mock-e2e/package.json docker/resend-mock-e2e/package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY docker/resend-mock-e2e/server.mjs ./
 USER node
 EXPOSE 4080
-CMD ["emulate", "start", "--service", "resend", "--port", "4080", "--host", "0.0.0.0"]
+CMD ["node", "/app/server.mjs"]
