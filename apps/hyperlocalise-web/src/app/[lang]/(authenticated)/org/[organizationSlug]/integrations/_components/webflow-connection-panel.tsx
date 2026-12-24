@@ -45,6 +45,9 @@ import type { WebflowDiscoveryResult } from "@/lib/webflow/types";
 
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { webflowConnectionPanelMessages } from "./webflow-connection-panel.messages";
 
@@ -81,6 +84,7 @@ export function WebflowConnectionPanel({
   const { client, loading: sessionLoading } = useGoSvcClient();
   const displayNameId = useId();
   const siteTokenId = useId();
+  const [disconnecting, setDisconnecting] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [displayName, setDisplayName] = useState("Webflow");
   const [siteToken, setSiteToken] = useState("");
@@ -206,18 +210,16 @@ export function WebflowConnectionPanel({
       }
       try {
         await client.cms.deleteWebflowConnection(organizationSlug, connection.id);
-      } catch {
-        throw new Error(intl.formatMessage(webflowConnectionPanelMessages.deleteFailed));
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, ""), { cause: error });
       }
     },
     onSuccess: async () => {
+      setDisconnecting(false);
       setDiscovery(null);
       setCollectionIds([]);
       await queryClient.invalidateQueries({ queryKey: ["webflow-connections", organizationSlug] });
       done.show(intl.formatMessage(doneMarkMessages.disconnected));
-    },
-    onError: (error) => {
-      failure.show(intl.formatMessage(webflowConnectionPanelMessages.deleteFailed), error);
     },
   });
 
@@ -435,13 +437,26 @@ export function WebflowConnectionPanel({
               type="button"
               variant="outline"
               disabled={disabled || sessionLoading || deleteMutation.isPending}
-              onClick={() => deleteMutation.mutate()}
+              onClick={() => setDisconnecting(true)}
             >
               <FormattedMessage {...webflowConnectionPanelMessages.disconnect} />
             </Button>
           ) : null}
         </Row>
       </Box>
+      <ConnectionDisconnectDialog
+        name={disconnecting ? (connection?.displayName ?? null) : null}
+        service="Webflow"
+        description={<FormattedMessage {...webflowConnectionPanelMessages.disconnectBody} />}
+        warning={<FormattedMessage {...webflowConnectionPanelMessages.disconnectWarning} />}
+        pending={deleteMutation.isPending}
+        error={deleteMutation.error}
+        onClose={() => {
+          setDisconnecting(false);
+          deleteMutation.reset();
+        }}
+        onConfirm={() => deleteMutation.mutate()}
+      />
     </CollapsibleIntegrationRow>
   );
 }

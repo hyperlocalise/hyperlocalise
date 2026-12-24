@@ -56,11 +56,6 @@ export const jobTemplatesPageContentMessages = defineMessages({
     id: "T7e6tdlFAg",
     description: "Error shown when saving a job template fails",
   },
-  nameTaken: {
-    defaultMessage: "Another job template already has this name.",
-    id: "lLCAPaErIg",
-    description: "Error shown when a job template name is already used",
-  },
   archiveFailed: {
     defaultMessage: "Couldn't archive the job template.",
     id: "sHr1VV4PEo",

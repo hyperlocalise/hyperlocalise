@@ -24,7 +24,6 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useRemovedRow } from "@/hooks/use-removed-row";
@@ -76,6 +75,7 @@ export function JobTemplatesPageContent({
 }) {
   const intl = useIntl();
   const archiveFailure = useFailureNotice();
+  const saveFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const showArchivedId = useId();
@@ -98,8 +98,7 @@ export function JobTemplatesPageContent({
     },
   });
 
-  const assigneeOptionsQuery = useJobTemplateAssigneeOptions(organizationSlug, dialog !== null);
-  const assigneeOptions = assigneeOptionsQuery.data ?? { people: [], teams: [] };
+  const assigneeOptions = useJobTemplateAssigneeOptions(organizationSlug, dialog !== null);
 
   const removed = useRemovedRow(templatesQuery.data ?? NO_TEMPLATES, templateKey);
 
@@ -115,6 +114,7 @@ export function JobTemplatesPageContent({
   }
 
   const saveTemplate = useMutation({
+    onMutate: saveFailure.clear,
     mutationFn: async ({
       body,
       template,
@@ -149,11 +149,10 @@ export function JobTemplatesPageContent({
           return;
         }
       }
-      toast.error(
-        code === "job_template_name_taken"
-          ? intl.formatMessage(messages.nameTaken)
-          : goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)),
-      );
+      // The dialog says so under the name.
+      if (code === "job_template_name_taken") return;
+      const title = intl.formatMessage(messages.saveFailed);
+      saveFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
@@ -202,6 +201,16 @@ export function JobTemplatesPageContent({
       ),
   });
 
+  const nameTaken =
+    saveTemplate.error instanceof GoSvcClientError &&
+    saveTemplate.error.code === "job_template_name_taken";
+
+  function openDialog(next: DialogState) {
+    saveTemplate.reset();
+    saveFailure.clear();
+    setDialog(next);
+  }
+
   const initialValues = useMemo(
     () =>
       dialog && dialog.mode !== "create"
@@ -233,7 +242,7 @@ export function JobTemplatesPageContent({
               </Label>
             </Row>
             {canManage ? (
-              <Button type="button" onClick={() => setDialog({ mode: "create" })}>
+              <Button type="button" onClick={() => openDialog({ mode: "create" })}>
                 <PlusIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.addButton} />
               </Button>
@@ -346,7 +355,7 @@ export function JobTemplatesPageContent({
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setDialog({ mode: "edit", template })}
+                          onClick={() => openDialog({ mode: "edit", template })}
                         >
                           <PencilSimpleIcon data-icon="inline-start" />
                           <FormattedMessage {...messages.edit} />
@@ -356,7 +365,7 @@ export function JobTemplatesPageContent({
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setDialog({ mode: "view", template })}
+                          onClick={() => openDialog({ mode: "view", template })}
                         >
                           <EyeIcon data-icon="inline-start" />
                           <FormattedMessage {...messages.view} />
@@ -403,6 +412,8 @@ export function JobTemplatesPageContent({
         assigneeOptions={assigneeOptions}
         isSaving={saveTemplate.isPending}
         conflict={dialog?.mode === "edit" && Boolean(dialog.conflict)}
+        takenName={nameTaken ? saveTemplate.variables?.body.name : null}
+        failure={saveFailure.notice}
         onOpenChange={(open) => {
           if (!open) setDialog(null);
         }}
