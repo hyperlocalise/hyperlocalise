@@ -36,9 +36,4 @@ export const qaBreakdownMessages = defineMessages({
     id: "Ns/jUAvkaD",
     description: "Note under the QA breakdown: its counts cover findings of every review status",
   },
-  others: {
-    defaultMessage: "{count} more",
-    id: "UXD/crS73Z",
-    description: "QA overview: the grey part of a split bar that sums the smaller rows",
-  },
 });

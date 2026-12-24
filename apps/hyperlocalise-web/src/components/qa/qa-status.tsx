@@ -387,23 +387,19 @@ export function QaRunStatus({
         `${locale}: ${checks.map((check) => intl.formatMessage(check === "spelling" ? m.spelling : m.check)).join(", ")}`,
     )
     .join("; ");
+  const { summary } = report;
+  const hasNotes =
+    skipped ||
+    summary.guidelineCheckHaltCode ||
+    summary.guidelineChecksIncomplete ||
+    summary.estimationIncomplete ||
+    summary.uncheckedSegmentCount ||
+    summary.carryIncomplete ||
+    summary.scoreUnavailable ||
+    !summary.checkVersion;
+  if (!hasNotes) return null;
   return (
     <Rows spacing="1u" role="status">
-      <Text size="small" numeric="tabular">
-        {[
-          intl.formatMessage(m.summarySegments, { count: report.segmentCount }),
-          report.completedAt
-            ? intl.formatMessage(m.lastChecked, {
-                date: intl.formatDate(report.completedAt, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                }),
-              })
-            : null,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </Text>
       {skipped ? (
         <QaNotice intent="warning" message={intl.formatMessage(m.skipped, { checks: skipped })} />
       ) : null}

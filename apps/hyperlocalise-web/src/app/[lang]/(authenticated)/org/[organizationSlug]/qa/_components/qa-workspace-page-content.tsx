@@ -13,9 +13,10 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
+import { cn } from "@/lib/primitives/cn";
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
-import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 import { LoadError } from "@/components/ui/load-error";
@@ -147,6 +148,8 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
     ],
     enabled: reportsQuery.isSuccess,
     initialPageParam: 0,
+    // A filter keeps the old rows, dimmed, until the new ones arrive, so the page doesn't flash.
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) =>
       api.listFindings({
         param: { organizationSlug },
@@ -237,7 +240,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
         titleVisibility="visible"
         icon={SealCheckIcon}
         title={intl.formatMessage(messages.title)}
-        description={intl.formatMessage(m.workspaceHelp)}
+        description={intl.formatMessage(messages.pageDescription)}
         actions={
           !reportsQuery.isPending && hasCompletedScan ? (
             <QaExportMenu
@@ -377,22 +380,32 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                 />
               ) : null}
               {findings.length ? (
-                <QaFindingsTable
-                  key={`${projectId}-${locale}-${checkType}-${severity}-${status}`}
-                  organizationSlug={organizationSlug}
-                  findings={findings}
-                  total={findingsQuery.data?.pages[0]?.total ?? 0}
-                  shownCount={findings.length}
-                  canPromote={canPromoteFindings}
-                  canSendToLinear={canSendToLinear}
-                  promoteScope="workspace"
-                  lastCompletedByProject={lastCompletedByProject}
-                  hasMore={findingsQuery.hasNextPage}
-                  isLoadingMore={findingsQuery.isFetchingNextPage}
-                  onLoadMore={() => {
-                    void findingsQuery.fetchNextPage();
-                  }}
-                />
+                <div
+                  aria-busy={findingsQuery.isPlaceholderData || undefined}
+                  className={cn(
+                    "fade-in-on-mount",
+                    // A quick answer never dims the list; a slow one does.
+                    findingsQuery.isPlaceholderData && "opacity-60 delay-150",
+                  )}
+                >
+                  <QaFindingsTable
+                    showsOpenOnly={status === "open"}
+                    key={`${projectId}-${locale}-${checkType}-${severity}-${status}`}
+                    organizationSlug={organizationSlug}
+                    findings={findings}
+                    total={findingsQuery.data?.pages[0]?.total ?? 0}
+                    shownCount={findings.length}
+                    canPromote={canPromoteFindings}
+                    canSendToLinear={canSendToLinear}
+                    promoteScope="workspace"
+                    lastCompletedByProject={lastCompletedByProject}
+                    hasMore={findingsQuery.hasNextPage}
+                    isLoadingMore={findingsQuery.isFetchingNextPage}
+                    onLoadMore={() => {
+                      void findingsQuery.fetchNextPage();
+                    }}
+                  />
+                </div>
               ) : null}
             </Rows>
           </Grid>

@@ -25,6 +25,8 @@ import { Meter, type MeterSegment } from "@/components/ui/meter";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
+import { cn } from "@/lib/primitives/cn";
+
 import { qaBreakdownMessages as messages } from "./qa-breakdown.messages";
 import { qaMessages as m } from "./qa.messages";
 
@@ -48,11 +50,10 @@ export type QaBreakdownRow = {
 export function QaBreakdownRail({ note, children }: { note?: boolean; children: ReactNode }) {
   const intl = useIntl();
   return (
-    <Box
-      tagName="aside"
-      hideBelow="large"
-      minWidth="0"
+    // Stays beside a long list, and scrolls by itself when it is taller than the page.
+    <aside
       aria-label={intl.formatMessage(messages.label)}
+      className="sticky top-4 max-h-[calc(100dvh-9rem)] min-w-0 overflow-y-auto overscroll-contain [scrollbar-width:thin] max-lg:hidden"
     >
       <Rows spacing="3u">
         {children}
@@ -64,7 +65,7 @@ export function QaBreakdownRail({ note, children }: { note?: boolean; children: 
           </Box>
         ) : null}
       </Rows>
-    </Box>
+    </aside>
   );
 }
 
@@ -112,13 +113,17 @@ export function QaBreakdown({
             <ListItem key={row.id}>
               {onSelect ? (
                 <Button
-                  variant={selected ? "secondary" : "ghost"}
+                  variant="ghost"
                   size="sm"
                   width="full"
                   align="start"
                   aria-pressed={selected}
                   onClick={() => onSelect(row.id)}
-                  className="h-auto px-2 py-1.5 font-normal whitespace-normal"
+                  className={cn(
+                    "h-auto px-2 py-1.5 font-normal whitespace-normal",
+                    // The same wash as the selected view above the list.
+                    selected && "bg-primary-muted hover:bg-primary-muted",
+                  )}
                 >
                   {content}
                 </Button>

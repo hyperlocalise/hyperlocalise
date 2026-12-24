@@ -14,24 +14,20 @@
  */
 import Image from "next/image";
 import type { ReactNode } from "react";
-import { WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { Meter } from "@/components/ui/meter";
 import { StatGroupSkeleton } from "@/components/ui/stat";
 import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
-import { qaBreakdownMessages as messages } from "./qa-breakdown.messages";
-import type { QaBreakdownRow } from "./qa-breakdown";
 import { qaOverviewMessages } from "./qa-overview.messages";
 
 const QA_MESH_SRC = "/images/mesh/mesh-gradient-1784864145512.jpg";
-const MAX_PARTS = 4;
 
 /** The page's figures on the same colour wash as Overview. */
 export function QaMeshTray({
@@ -58,22 +54,17 @@ export function QaMeshTray({
         priority
       />
       <Box position="relative">
-        {isLoading ? <StatGroupSkeleton variant="cards" charts count={4} /> : children}
+        {isLoading ? (
+          <StatGroupSkeleton variant="cards" charts count={4} />
+        ) : (
+          <div className="fade-in-on-mount">{children}</div>
+        )}
       </Box>
     </section>
   );
 }
 
-type PartTone =
-  | "critical"
-  | "warning"
-  | "positive"
-  | "neutral"
-  | "active"
-  | "one"
-  | "two"
-  | "three"
-  | "four";
+type PartTone = "critical" | "warning" | "positive" | "neutral" | "active";
 
 const PART_COLORS: Record<PartTone, string> = {
   critical: "bg-destructive-solid",
@@ -81,40 +72,9 @@ const PART_COLORS: Record<PartTone, string> = {
   positive: "bg-success-solid",
   active: "bg-primary-solid",
   neutral: "bg-muted-foreground/30",
-  one: "bg-chart-1",
-  two: "bg-chart-3",
-  three: "bg-chart-4",
-  four: "bg-chart-5",
 };
 
-const SERIES: readonly PartTone[] = ["one", "two", "three", "four"];
-
 export type QaPart = { id: string; label: string; count: number; tone: PartTone };
-
-/** The largest rows as parts of one bar, with the rest as one grey part. */
-export function useQaParts(rows: readonly QaBreakdownRow[]): QaPart[] {
-  const intl = useIntl();
-  const shown = rows.length > MAX_PARTS + 1 ? rows.slice(0, MAX_PARTS) : rows.slice(0, 5);
-  const rest = rows.slice(shown.length);
-  return [
-    ...shown.map((row, index) => ({
-      id: row.id,
-      label: row.label,
-      count: row.count,
-      tone: SERIES[index] ?? ("neutral" as const),
-    })),
-    ...(rest.length
-      ? [
-          {
-            id: "",
-            label: intl.formatMessage(messages.others, { count: rest.length }),
-            count: rest.reduce((sum, row) => sum + row.count, 0),
-            tone: "neutral" as const,
-          },
-        ]
-      : []),
-  ];
-}
 
 /** One bar split into parts, with their names and counts below. A name filters the findings. */
 export function QaSplitBar({
@@ -136,7 +96,7 @@ export function QaSplitBar({
           <span
             key={part.id}
             className={cn(
-              "h-full min-w-1",
+              "h-full min-w-1 transition-[flex-grow] duration-progress ease-out-quint motion-reduce:transition-none",
               PART_COLORS[part.tone],
               hasSelection && part.id !== selectedId && "opacity-35",
             )}
@@ -186,81 +146,6 @@ export function QaSplitBar({
   );
 }
 
-/** A white card on the colour wash: a title, an optional figure, and a graph. */
-export function QaGraphCard({
-  title,
-  value,
-  children,
-}: {
-  title: string;
-  value?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      aria-label={title}
-      className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-border"
-    >
-      <Text size="xsmall" weight="medium" tone="subtle">
-        {title}
-      </Text>
-      {value}
-      {children}
-    </section>
-  );
-}
-
-export function QaGraphCards({ children }: { children: ReactNode }) {
-  return (
-    <Grid columns={{ base: 1, small: 2, extraLarge: 4 }} spacing="1.5u">
-      {children}
-    </Grid>
-  );
-}
-
-/** Errors in red and warnings in amber, as large figures beside each other. */
-export function QaSeverityFigures({
-  errors,
-  warnings,
-  errorsNote,
-  warningsNote,
-}: {
-  errors: number;
-  warnings: number;
-  errorsNote?: ReactNode;
-  warningsNote?: ReactNode;
-}) {
-  const intl = useIntl();
-  return (
-    <Row spacing="3u" alignY="start">
-      {(
-        [
-          [errors, "critical", WarningCircleIcon, qaOverviewMessages.errorsMetric, errorsNote],
-          [warnings, "warn", WarningIcon, qaOverviewMessages.warningsMetric, warningsNote],
-        ] as const
-      ).map(([count, tone, Icon, label, note]) => (
-        <Rows key={tone} spacing="0.25u" minWidth="0">
-          <Text tagName="span" size="xlarge" weight="semibold" tone={tone} numeric="tabular">
-            {intl.formatNumber(count)}
-          </Text>
-          <Text tagName="span" size="xsmall" weight="medium" tone="content">
-            <Icon
-              aria-hidden
-              weight="fill"
-              className={cn(
-                "me-1 inline size-3.5 align-text-bottom",
-                tone === "critical" ? "text-destructive" : "text-warning",
-              )}
-            />
-            {intl.formatMessage(label)}
-          </Text>
-          {note}
-        </Rows>
-      ))}
-    </Row>
-  );
-}
-
 /** The three rows with most of something, as small bars on one scale. */
 export function QaTopBars({
   rows,
@@ -287,12 +172,11 @@ export function QaTopBars({
               {intl.formatNumber(row.count)}
             </Text>
           </Row>
-          <span aria-hidden className="block h-1.5 rounded-full bg-muted">
-            <span
-              className={cn("block h-full rounded-full", PART_COLORS[tone])}
-              style={{ width: `${(row.count / max) * 100}%` }}
-            />
-          </span>
+          <Meter
+            segments={[{ value: row.count, tone: tone === "active" ? "primary" : tone }]}
+            max={max}
+            size="small"
+          />
         </Rows>
       ))}
     </Rows>

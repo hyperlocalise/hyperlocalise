@@ -349,7 +349,8 @@ export const qaSettingsDialogMessages = defineMessages({
     description: "One-line help for the estimated quality QA check",
   },
   findingsInScan: {
-    defaultMessage: "{count, plural, one {# finding} other {# findings}} in this scan", id: 'fD7Ir9HJQX',
+    defaultMessage: "{count, plural, one {# finding} other {# findings}} in this scan",
+    id: "fD7Ir9HJQX",
     description: "QA settings: how many findings a check has in the scan shown on the page",
   },
 });

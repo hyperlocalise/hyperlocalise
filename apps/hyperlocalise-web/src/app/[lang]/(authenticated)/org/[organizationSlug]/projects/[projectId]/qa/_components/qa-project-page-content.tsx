@@ -12,11 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { cn } from "@/lib/primitives/cn";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { ClockCounterClockwiseIcon, SealCheckIcon, GearIcon } from "@phosphor-icons/react";
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 import { LoadError } from "@/components/ui/load-error";
@@ -171,6 +178,8 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     ],
     enabled: Boolean(report && report.status === "succeeded"),
     initialPageParam: 0,
+    // A filter keeps the old rows, dimmed, until the new ones arrive, so the page doesn't flash.
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) =>
       api.getRun({
         param: { ...param, runId: report!.id },
@@ -461,23 +470,33 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                     />
                   ) : null}
                   {findings.length ? (
-                    <QaFindingsTable
-                      key={`${report.id}-${locale}-${checkType}-${severity}-${status}`}
-                      organizationSlug={organizationSlug}
-                      projectId={projectId}
-                      findings={findings}
-                      total={detail.data?.pages[0]?.total ?? 0}
-                      shownCount={findings.length}
-                      canPromote={canReview}
-                      canSendToLinear={canSendToLinear}
-                      promoteScope="project"
-                      onOpenCheckSetting={(check) => pageStore.openSettings(check)}
-                      hasMore={detail.hasNextPage}
-                      isLoadingMore={detail.isFetchingNextPage}
-                      onLoadMore={() => {
-                        void detail.fetchNextPage();
-                      }}
-                    />
+                    <div
+                      aria-busy={detail.isPlaceholderData || undefined}
+                      className={cn(
+                        "fade-in-on-mount",
+                        // A quick answer never dims the list; a slow one does.
+                        detail.isPlaceholderData && "opacity-60 delay-150",
+                      )}
+                    >
+                      <QaFindingsTable
+                        showsOpenOnly={status === "open"}
+                        key={`${report.id}-${locale}-${checkType}-${severity}-${status}`}
+                        organizationSlug={organizationSlug}
+                        projectId={projectId}
+                        findings={findings}
+                        total={detail.data?.pages[0]?.total ?? 0}
+                        shownCount={findings.length}
+                        canPromote={canReview}
+                        canSendToLinear={canSendToLinear}
+                        promoteScope="project"
+                        onOpenCheckSetting={(check) => pageStore.openSettings(check)}
+                        hasMore={detail.hasNextPage}
+                        isLoadingMore={detail.isFetchingNextPage}
+                        onLoadMore={() => {
+                          void detail.fetchNextPage();
+                        }}
+                      />
+                    </div>
                   ) : null}
                   <Text size="xsmall" tone="subtle">
                     {intl.formatMessage(m.snapshot)}

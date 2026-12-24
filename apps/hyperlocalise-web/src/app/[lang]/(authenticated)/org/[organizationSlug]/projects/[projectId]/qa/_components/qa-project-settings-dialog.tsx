@@ -189,7 +189,7 @@ function localeName(locale: string, intl: IntlShape) {
 
 /** Selected levels carry the same colors as findings: amber warnings, red blocking. */
 const LEVEL_SELECTED_CLASS: Record<QaCheckLevelChoice, string> = {
-  off: "bg-muted text-foreground",
+  off: "border-foreground/40 bg-muted text-foreground",
   warning: "border-warning-border bg-warning-muted text-warning hover:bg-warning-muted-hover",
   error:
     "border-destructive-border bg-destructive-muted text-destructive hover:bg-destructive-muted-hover",

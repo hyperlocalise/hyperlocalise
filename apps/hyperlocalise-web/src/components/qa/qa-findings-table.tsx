@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
@@ -52,6 +52,8 @@ import { OperationProgress } from "@/components/ui/operation-progress";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
+import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
@@ -83,10 +85,16 @@ import { qaMessages as m } from "./qa.messages";
 import { qaFindingsTableMessages as originalMessages } from "./qa-findings-table.messages";
 import { GuidelinePassage } from "./guideline-passage";
 import { QaNotice } from "./qa-status";
-import { QaCheckSettingCard, QaFindingPanel } from "./qa-finding-panel";
+import {
+  QaCheckSettingCard,
+  QA_NEXT_KEY,
+  QA_PREVIOUS_KEY,
+  QaFindingPanel,
+  useHasRoomForPanel,
+} from "./qa-finding-panel";
 import { QaSendToLinearMenu } from "./qa-send-to-linear-menu";
 import { QaFindingsTableStore, selectQaFindings } from "./qa-findings-table-store";
-import { qaDisplayText, qaExcerpt, qaFileName } from "./qa-display-text";
+import { qaDisplayText, qaExcerpt } from "./qa-display-text";
 
 export type QaFindingRow = Omit<ProjectQaFinding, "sourcePath" | "category" | "relatedTokens"> & {
   projectName?: string;
@@ -166,13 +174,6 @@ function segmentId(finding: QaFindingRow) {
  */
 export function buildQaSegments(findings: readonly QaFindingRow[]): QaFindingRow[][] {
   return [...Map.groupBy(findings, segmentId).values()];
-}
-
-/** The finding a collapsed row leads with: open before reviewed, then errors before warnings. */
-function leadFinding(rows: readonly QaFindingRow[]) {
-  const rank = (f: QaFindingRow) =>
-    ((f.status ?? "open") === "open" ? 0 : 2) + (isErrorFinding(f) ? 0 : 1);
-  return rows.reduce((best, f) => (rank(f) < rank(best) ? f : best), rows[0]!);
 }
 
 /** A finding's state at a glance: fixed, ignored, an error or a warning, with the unicorn if AI found it. */
@@ -276,6 +277,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   isLoadingMore,
   onLoadMore,
   onPromoted,
+  showsOpenOnly = false,
 }: {
   organizationSlug: string;
   findings: QaFindingRow[];
@@ -287,6 +289,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   promoteScope: "workspace" | "project";
   projectId?: string;
   lastCompletedByProject?: Record<string, string | null>;
+  /** True while the list shows only open findings, so an ignored one leaves it. */
+  showsOpenOnly?: boolean;
   /** Opens the settings at one check. Without it the panel links to the project's QA page. */
   onOpenCheckSetting?: (checkType: string) => void;
   hasMore?: boolean;
@@ -299,6 +303,16 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   const queryClient = useQueryClient();
   const [store] = useState(() => new QaFindingsTableStore());
   const [activeId, setActiveId] = useState<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const anchorRef = useRef<{ id: string; top: number } | null>(null);
+  // Only the pointer gets motion. Keys show their result at once.
+  const byPointerRef = useRef(false);
+  const [panelGlides, setPanelGlides] = useState(false);
+  /** Folds ignored rows away before the list reloads without them. */
+  const foldRows = async (ids: readonly string[]) => {
+    if (!showsOpenOnly || !byPointerRef.current) return () => {};
+    return foldAway(ids.map((id) => rowElement(listRef.current, id)));
+  };
   const { eligible, selected, promotable } = selectQaFindings(findings, store.selectedIds);
   async function refresh() {
     await Promise.all(
@@ -392,9 +406,26 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       reason?: string;
     }) =>
       client.qaReport.findings.review(organizationSlug, id, { status, reason: reviewReason ?? "" }),
-    onSuccess: async () => {
+    onSuccess: async (_, { id, status }) => {
       store.closeIgnore();
+      if (status !== "ignored") {
+        await refresh();
+        return;
+      }
+      toast.success(intl.formatMessage(originalMessages.findingIgnored), {
+        action: {
+          label: intl.formatMessage(mqmMessages.undoRemove),
+          onClick: () => review.mutate({ id, status: "open" }),
+        },
+      });
+      const unfold = await foldRows([id]);
+      // The finding leaves the open list, so the details go on to the next one.
+      if (showsOpenOnly && id === activeId) {
+        const index = findings.findIndex((f) => f.id === id);
+        setActiveId((findings[index + 1] ?? findings[index - 1])?.id ?? null);
+      }
       await refresh();
+      unfold();
     },
   });
   const bulkRun = useBulkRun<"ignore" | "promote">();
@@ -418,7 +449,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       stopped: (counts) => intl.formatMessage(m.bulkIgnoreStopped, counts),
       onRetry: (failed) => void ignoreMany(failed, reviewReason),
     });
+    const unfold = await foldRows(result.succeeded);
     await refresh();
+    unfold();
   };
   const ignoreSelected = (reviewReason: string) =>
     void ignoreMany(
@@ -498,11 +531,71 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   const activeIndex = active ? findings.indexOf(active) : -1;
   const annotatingRow = findings.find((f) => f.id === store.annotatingGroupId);
   const selection = useQaMqmSpanSelection(annotatingRow?.targetText ?? "", Boolean(annotatingRow));
-  const openFinding = (id: string | null) => {
+  // Below this width the details slide over the page, and the list keeps its columns.
+  const beside = useHasRoomForPanel() && Boolean(active);
+  const openFinding = (id: string | null, how: "press" | "step" = "press") => {
     store.closeMqmForms();
     store.closeIgnore();
+    const pressedRow = how === "press" ? rowElement(listRef.current, id ?? activeId) : null;
+    anchorRef.current = pressedRow
+      ? { id: (id ?? activeId)!, top: pressedRow.getBoundingClientRect().top }
+      : null;
+    setPanelGlides(how === "press" && byPointerRef.current && !beside);
     setActiveId(id);
+    // Closing leaves the keyboard where the finding is.
+    if (!id)
+      pressedRow
+        ?.querySelector<HTMLElement>("button[aria-expanded]")
+        ?.focus({ preventScroll: true });
   };
+  const step = (by: -1 | 1) => {
+    const next = findings[activeIndex === -1 ? 0 : activeIndex + by];
+    if (next) openFinding(next.id, "step");
+  };
+  // Opening the details changes every row's height. The pressed row stays under the pointer, and
+  // stepping through the list only scrolls when the next row is out of view.
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    anchorRef.current = null;
+    if (!anchor) {
+      if (activeId) rowElement(listRef.current, activeId)?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    const row = rowElement(listRef.current, anchor.id);
+    const moved = row ? row.getBoundingClientRect().top - anchor.top : 0;
+    if (row && moved) scrollParent(row).scrollTop += moved;
+  }, [activeId]);
+  useShortcutGroup({
+    id: "qa-findings",
+    label: intl.formatMessage(m.findings),
+    priority: SHORTCUT_PRIORITY.page,
+    shortcuts: [
+      {
+        id: "next",
+        label: intl.formatMessage(originalMessages.nextFinding),
+        keys: QA_NEXT_KEY,
+        repeat: true,
+        run: () => step(1),
+      },
+      {
+        id: "previous",
+        label: intl.formatMessage(originalMessages.previousFinding),
+        keys: QA_PREVIOUS_KEY,
+        repeat: true,
+        run: () => step(-1),
+      },
+      ...(active
+        ? [
+            {
+              id: "close",
+              label: intl.formatMessage(originalMessages.closeDetails),
+              keys: "esc",
+              run: () => openFinding(null),
+            },
+          ]
+        : []),
+    ],
+  });
   // The server sends errors first, so this keeps its order and each page adds rows at the end.
   const groups = [...Map.groupBy(findings, (f) => (isErrorFinding(f) ? "error" : "warning"))];
 
@@ -526,16 +619,18 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     const tokens = finding.relatedTokens ?? [];
     const isActive = finding.id === active?.id;
     // Below the check's name, the texts line up with it; beside it, they need no inset.
-    const textInset = active ? "ps-6" : "ps-6 xl:ps-0";
+    const textInset = beside ? "ps-6" : "ps-6 xl:ps-0";
     const text = { tokens, tone, visibleWhitespace: showWhitespace, lineClamp: 3 } as const;
     return (
       <div
         key={finding.id}
         role="listitem"
+        data-finding={finding.id}
         aria-current={isActive || undefined}
         className={cn(
-          "relative flex items-start gap-3 px-3 py-3 transition-colors hover:bg-accent-muted",
-          (isActive || store.isSelected(finding.id)) && "bg-primary-muted hover:bg-primary-muted",
+          "relative flex items-start gap-3 px-3 py-3 hover:bg-accent-muted active:bg-accent",
+          (isActive || store.isSelected(finding.id)) &&
+            "bg-primary-muted hover:bg-primary-muted active:bg-primary-muted",
         )}
       >
         {canPromote ? (
@@ -554,7 +649,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         ) : null}
         <Box flexSize="fill">
           <Grid
-            columns={active ? 1 : { base: 1, extraLarge: ["fill", "fill", "fill"] }}
+            columns={beside ? 1 : { base: 1, extraLarge: ["fill", "fill", "fill"] }}
             spacing="2.5u"
             spacingY="0.75u"
             alignY="start"
@@ -658,7 +753,10 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         icon={<FindingIcon finding={finding} />}
         tone={tone}
         position={{ index: activeIndex, count: findings.length }}
-        onMove={(step) => openFinding(findings[activeIndex + step]?.id ?? finding.id)}
+        findingId={finding.id}
+        beside={beside}
+        glides={panelGlides}
+        onMove={step}
         onClose={() => openFinding(null)}
         footer={
           <>
@@ -1015,24 +1113,30 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     ) : null;
 
   return (
-    <Rows spacing="1.5u">
+    <Rows
+      spacing="1.5u"
+      onPointerDownCapture={() => {
+        byPointerRef.current = true;
+      }}
+      onKeyDownCapture={() => {
+        byPointerRef.current = false;
+      }}
+    >
       {review.isError ? <QaNotice message={intl.formatMessage(m.reviewError)} /> : null}
-      <Grid
-        columns={active ? { base: 1, large: ["fill", "23rem"] } : 1}
-        spacing="2u"
-        alignY="start"
-      >
+      <Grid columns={beside ? ["fill", "23rem"] : 1} spacing="2u" alignY="start">
         <Rows spacing="1.5u" minWidth="0">
-          <Box overflow="hidden" borderRadius="panel" border="standard" background="surface">
+          {/* Clipped, not hidden: hidden would stop the bar below from sticking. */}
+          <div ref={listRef} className="overflow-clip rounded-xl border border-border bg-card">
             {selectionBar ? (
-              <Box
-                border="bottom"
-                paddingX="1.5u"
-                paddingY="1u"
-                background={selected.length ? "primary" : "faint"}
+              <div
+                className={cn(
+                  "border-b border-border px-3 py-2",
+                  // The actions stay in reach while people pick rows further down.
+                  selected.length ? "sticky top-0 z-20 bg-primary-muted" : "bg-muted-faint",
+                )}
               >
                 {selectionBar}
-              </Box>
+              </div>
             ) : null}
             {groups.map(([severity, rows]) => (
               <Box key={severity} tagName="section">
@@ -1056,7 +1160,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 </Box>
               </Box>
             ))}
-          </Box>
+          </div>
           <QaListFooter
             shownCount={shownCount}
             total={total}
@@ -1070,6 +1174,45 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     </Rows>
   );
 });
+
+/** The list's row for a finding. */
+function rowElement(list: HTMLElement | null, id: string | null) {
+  return id ? (list?.querySelector(`[data-finding="${CSS.escape(id)}"]`) ?? null) : null;
+}
+
+/**
+ * Fades rows out and closes the gap they leave. They stay folded until the returned function runs,
+ * which gives them back if the list still has them.
+ */
+async function foldAway(rows: readonly (Element | null)[]) {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const animations = rows.flatMap((row) => {
+    if (!row) return [];
+    const from = { height: `${row.getBoundingClientRect().height}px`, opacity: 1 };
+    const to = { height: "0px", paddingBlock: "0px", opacity: 0 };
+    return [
+      row.animate(still ? [{ opacity: 1 }, { opacity: 0 }] : [from, to].map(clip), {
+        duration: FOLD_MS,
+        easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+        fill: "forwards",
+      }),
+    ];
+  });
+  await Promise.allSettled(animations.map((animation) => animation.finished));
+  return () => animations.forEach((animation) => animation.cancel());
+}
+
+const clip = (frame: Keyframe): Keyframe => ({ ...frame, overflow: "clip" });
+/** `--duration-move` and `--ease-out-quint`, which the animation API can't read from CSS. */
+const FOLD_MS = 200;
+
+/** The element that scrolls the row: the app's page area, or the document. */
+function scrollParent(row: Element): Element {
+  for (let node = row.parentElement; node; node = node.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(node).overflowY)) return node;
+  }
+  return document.scrollingElement ?? document.documentElement;
+}
 
 const BULK_REVIEW_BATCH_SIZE = 100;
 const IGNORE_REASONS = [m.ignoreFalsePositive, m.ignoreIntentional, m.ignoreBrandTerm];

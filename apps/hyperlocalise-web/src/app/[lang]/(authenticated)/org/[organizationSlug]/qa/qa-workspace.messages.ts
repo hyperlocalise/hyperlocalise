@@ -209,7 +209,12 @@ export const qaWorkspaceMessages = defineMessages({
     description: "Workspace QA overview card title for findings per project",
   },
   projectSettings: {
-    defaultMessage: "Settings", id: '6oSsdpcnnj',
+    defaultMessage: "Settings",
+    id: "6oSsdpcnnj",
     description: "Workspace QA projects table: opens the project's QA settings",
+  },
+  pageDescription: {
+    defaultMessage: "Errors and warnings from the latest completed scan of every project.", id: 'X0T/6J6KZV',
+    description: "Workspace QA page description under its title",
   },
 });

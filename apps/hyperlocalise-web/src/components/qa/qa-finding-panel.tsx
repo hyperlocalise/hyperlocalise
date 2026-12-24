@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CaretDownIcon, CaretUpIcon, GearIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -24,7 +24,11 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
+import { cn } from "@/lib/primitives/cn";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -38,32 +42,97 @@ import type { TranslationQaCheckType } from "@/lib/qa/types";
 
 import { qaFindingsTableMessages as messages } from "./qa-findings-table.messages";
 
-/** One finding in full, beside the list. */
-export function QaFindingPanel({
-  title,
-  icon,
-  tone,
-  position,
-  onMove,
-  onClose,
-  footer,
-  children,
-}: {
+export const QA_NEXT_KEY = "j";
+export const QA_PREVIOUS_KEY = "k";
+
+const PANEL_QUERY = "(min-width: 64rem)";
+
+function subscribeToPanelQuery(onChange: () => void) {
+  const query = window.matchMedia(PANEL_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** Whether the details fit beside the list. */
+export function useHasRoomForPanel() {
+  return useSyncExternalStore(
+    subscribeToPanelQuery,
+    () => window.matchMedia(PANEL_QUERY).matches,
+    () => true,
+  );
+}
+
+type QaFindingPanelProps = {
+  /** Each finding starts at the top of the panel. */
+  findingId: string;
   title: string;
   icon: ReactNode;
   tone: "error" | "warning" | "settled";
   position: { index: number; count: number };
+  /** False where the details slide over the page instead. */
+  beside: boolean;
+  /** Slides in when the pointer opened it. Later findings replace the content at once. */
+  glides: boolean;
   onMove: (step: -1 | 1) => void;
   onClose: () => void;
   footer: ReactNode;
   children: ReactNode;
-}) {
+};
+
+/**
+ * One finding in full, beside the list, or in a sheet where there is no room. Beside the list it
+ * slides in once; moving to another finding replaces the content at once, since people go through
+ * dozens in a row.
+ */
+export function QaFindingPanel(props: QaFindingPanelProps) {
   const intl = useIntl();
+  const { beside, onClose, title } = props;
+  if (!beside) {
+    return (
+      <Sheet open side="bottom" onOpenChange={(open) => (open ? undefined : onClose())}>
+        <SheetContent showCloseButton={false}>
+          <SheetTitle visuallyHidden>{title}</SheetTitle>
+          <PanelContent {...props} />
+        </SheetContent>
+      </Sheet>
+    );
+  }
   return (
     <aside
       aria-label={intl.formatMessage(messages.detailsLabel)}
-      className="sticky top-20 flex max-h-[calc(100dvh-6rem)] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card max-lg:order-first"
+      className={cn(
+        "sticky top-4 flex max-h-[calc(100dvh-9rem)] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card",
+        props.glides &&
+          "transition-[opacity,translate] duration-enter ease-out-quint starting:opacity-0 motion-safe:starting:translate-x-3 motion-safe:rtl:starting:-translate-x-3",
+      )}
     >
+      <PanelContent {...props} />
+    </aside>
+  );
+}
+
+function PanelContent({
+  findingId,
+  title,
+  icon,
+  tone,
+  position,
+  beside,
+  onMove,
+  onClose,
+  footer,
+  children,
+}: QaFindingPanelProps) {
+  const intl = useIntl();
+  const actions = (
+    <Box paddingX="1.5u" paddingY="1u">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+        {footer}
+      </Row>
+    </Box>
+  );
+  return (
+    <>
       <Box border="bottom" paddingX="1.5u" paddingY="1u">
         <Row spacing="1u" alignY="center">
           {icon}
@@ -84,44 +153,72 @@ export function QaFindingPanel({
             })}
           </Text>
           <Box display="flex" flexSize="fixed">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              disabled={position.index === 0}
-              aria-label={intl.formatMessage(messages.previousFinding)}
+            <PanelButton
+              label={intl.formatMessage(messages.previousFinding)}
+              keys={QA_PREVIOUS_KEY}
+              disabled={position.index <= 0}
               onClick={() => onMove(-1)}
             >
               <CaretUpIcon />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
+            </PanelButton>
+            <PanelButton
+              label={intl.formatMessage(messages.nextFinding)}
+              keys={QA_NEXT_KEY}
               disabled={position.index === position.count - 1}
-              aria-label={intl.formatMessage(messages.nextFinding)}
               onClick={() => onMove(1)}
             >
               <CaretDownIcon />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={intl.formatMessage(messages.closeDetails)}
-              onClick={onClose}
-            >
+            </PanelButton>
+            <PanelButton label={intl.formatMessage(messages.closeDetails)} onClick={onClose}>
               <XIcon />
-            </Button>
+            </PanelButton>
           </Box>
         </Row>
       </Box>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      {/* Beside the list the panel can run past the fold, so its actions come first. In the sheet
+          they stay at the bottom, near the thumb. */}
+      {beside ? <Box border="bottom">{actions}</Box> : null}
+      <div key={findingId} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
         <Rows spacing="2u">{children}</Rows>
       </div>
-      <Box border="top" paddingX="1.5u" paddingY="1u">
-        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-          {footer}
-        </Row>
-      </Box>
-    </aside>
+      {beside ? null : <Box border="top">{actions}</Box>}
+    </>
+  );
+}
+
+function PanelButton({
+  label,
+  keys,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  keys?: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            disabled={disabled}
+            aria-label={label}
+            onClick={onClick}
+          />
+        }
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>
+        {label}
+        {keys ? <Shortcut keys={keys} /> : null}
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
