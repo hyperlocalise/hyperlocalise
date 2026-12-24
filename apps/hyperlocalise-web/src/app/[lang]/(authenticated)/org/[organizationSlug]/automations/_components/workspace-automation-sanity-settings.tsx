@@ -750,7 +750,6 @@ export function WorkspaceAutomationSanitySettings({
           >
             <ComboboxChips
               id="sanity-document-types"
-              className="w-full"
               aria-invalid={Boolean(errors.sanityDocumentTypes) || undefined}
             >
               <ComboboxValue>

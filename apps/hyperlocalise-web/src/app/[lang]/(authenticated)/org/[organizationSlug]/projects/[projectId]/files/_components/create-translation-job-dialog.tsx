@@ -165,7 +165,7 @@ function TargetLocalesField({
         itemToKeywords={(option) => [option.searchValue]}
         disabled={disabled}
       >
-        <ComboboxChips className="max-h-28 w-full overflow-y-auto">
+        <ComboboxChips maxHeight="small">
           <ComboboxValue>
             {selectedOptions.map((option) => (
               <Tooltip key={option.id}>

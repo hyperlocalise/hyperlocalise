@@ -43,6 +43,16 @@ import {
 } from "./card";
 import { Checkbox } from "./checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
+import {
+  Combobox,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+} from "./combobox";
 import { Input } from "./input";
 import {
   InputGroup,
@@ -201,6 +211,50 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a combobox", () => {
+    const locale = { code: "fr", name: "French" };
+    render(
+      <Combobox
+        items={[locale]}
+        itemToValue={(item) => item.code}
+        itemToLabel={(item) => item.name}
+        multiple
+        defaultValue={[locale]}
+        defaultOpen
+      >
+        {/* @ts-expect-error Combobox chips take no className */}
+        <ComboboxChips data-testid="chips" className="p-9">
+          {/* @ts-expect-error A combobox chip takes no className */}
+          <ComboboxChip data-testid="chip" value={locale} removeLabel="Remove" className="p-9">
+            French
+          </ComboboxChip>
+          {/* @ts-expect-error A combobox chips input takes no className */}
+          <ComboboxChipsInput aria-label="Locales" className="p-9" />
+        </ComboboxChips>
+        {/* @ts-expect-error Combobox content takes no className */}
+        <ComboboxContent data-testid="content" className="p-9">
+          {/* @ts-expect-error An empty state takes no className */}
+          <ComboboxEmpty data-testid="empty" className="p-9">
+            Nothing found
+          </ComboboxEmpty>
+          <ComboboxList>
+            {(item: typeof locale) => (
+              // @ts-expect-error A combobox item takes no className
+              <ComboboxItem data-testid="item" key={item.code} value={item} className="p-9">
+                {item.name}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    for (const id of ["chips", "chip", "content", "empty", "item"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByRole("combobox", { name: "Locales" })).not.toHaveClass("p-9");
   });
 
   it("ignores styling passed to a toggle group and its items", () => {
