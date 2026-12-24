@@ -40,6 +40,7 @@ import { InboxGlossaryProposalPanel } from "./glossary-proposal-notification";
 import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
 import {
   InboxJobNotificationPanel,
+  InboxRunFailedNotificationPanel,
   InboxSourceChangedNotificationPanel,
   InboxStringCommentNotificationPanel,
 } from "./inbox-subject-notification-panels";
@@ -225,6 +226,11 @@ export function InboxPageView({
                   />
                 ) : selectedNotification.payload.interactionId ? (
                   <InboxApprovalPanel
+                    notification={selectedNotification}
+                    organizationSlug={organizationSlug}
+                  />
+                ) : selectedNotification.type === "run_failed" ? (
+                  <InboxRunFailedNotificationPanel
                     notification={selectedNotification}
                     organizationSlug={organizationSlug}
                   />

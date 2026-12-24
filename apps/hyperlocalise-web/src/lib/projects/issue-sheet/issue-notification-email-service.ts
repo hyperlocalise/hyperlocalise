@@ -39,6 +39,7 @@ import { createIssueNotificationEmailQueue } from "@/workflows/adapters";
 
 import { AGENT_DISPLAY_NAME } from "./issue-comment-agent";
 import { findAvailableTask } from "@/lib/projects/jobs/task-audience";
+import { recipientIsOperator } from "@/lib/notifications/workspace-operators";
 import { recipientMayDecideApproval } from "@/lib/visual-workflows/human-approval-notifications";
 
 import { taskNotificationPath } from "./task-notification-path";
@@ -61,7 +62,7 @@ type NotificationEmailRow = {
   id: string;
   organizationId: string;
   organizationSlug: string | null;
-  /** Null for glossary notifications and approval requests, which belong to no project. */
+  /** Null for glossary notifications, approval requests and failed runs, which have no project. */
   projectId: string | null;
   glossaryId: string | null;
   approvalRequestId: string | null;
@@ -81,6 +82,7 @@ type NotificationEmailRow = {
     targetLocale?: string | null;
     errorsChange?: number;
     stringCount?: number;
+    visualWorkflowId?: string;
     dueAt?: string | null;
     previousDueAt?: string | null;
     urgent?: boolean;
@@ -169,6 +171,7 @@ function subjectKind(row: NotificationEmailRow): EmailNotificationSubjectKind {
   if (row.glossaryId) return "glossary";
   if (row.approvalRequestId) return "approval";
   if (row.type === "source_changed") return "strings";
+  if (row.type === "run_failed") return "run";
   return "qa";
 }
 
@@ -189,6 +192,8 @@ function subjectLabel(row: NotificationEmailRow, kind: EmailNotificationSubjectK
       return "Glossary";
     case "approval":
       return "Approval";
+    case "run":
+      return row.payload.visualWorkflowId ? "Workflow" : "Automation";
   }
 }
 
@@ -209,6 +214,8 @@ function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubje
       return `glossary:${row.id}`;
     case "approval":
       return `approval:${row.approvalRequestId}`;
+    case "run":
+      return `run:${row.id}`;
   }
 }
 
@@ -469,6 +476,7 @@ export class IssueNotificationEmailService {
             { approvalRequestId: row.approvalRequestId, recipientUserId: row.recipientUserId },
             database,
           ))) ||
+        (row.type === "run_failed" && (await recipientIsOperator(row, database))) ||
         (row.projectId !== null &&
           (await userHasIssueProjectAccess({
             organizationId: row.organizationId,

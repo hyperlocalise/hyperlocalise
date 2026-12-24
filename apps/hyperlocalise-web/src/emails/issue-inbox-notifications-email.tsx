@@ -36,7 +36,8 @@ export type EmailNotificationSubjectKind =
   | "string"
   | "strings"
   | "glossary"
-  | "approval";
+  | "approval"
+  | "run";
 
 export type EmailNotificationItem = {
   id: string;
@@ -156,6 +157,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "waits for your approval:";
     case "approval_due_soon":
       return "still waits for your approval:";
+    case "run_failed":
+      return "failed:";
     default:
       return assertNever(type);
   }
@@ -289,6 +292,9 @@ function eventSummary(item: EmailNotificationItem): string | null {
   if (isJobNotification(item)) return jobNotificationSummary(item);
   if (item.type === "source_changed") return sourceChangedSummary(item);
   if (isApprovalNotification(item)) return approvalNotificationSummary(item);
+  if (item.type === "run_failed") {
+    return "The latest run failed. Open it to see why. You will not hear of more failures until a run works again.";
+  }
   return null;
 }
 

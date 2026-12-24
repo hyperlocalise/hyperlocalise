@@ -82,6 +82,16 @@ export const visualWorkflowRuns = pgTable(
     index("idx_visual_workflow_runs_parent").on(table.parentRunId),
     index("idx_visual_workflow_runs_trace").on(table.organizationId, table.traceId),
     index("idx_visual_workflow_runs_org_status").on(table.organizationId, table.status),
+    /**
+     * The sweep that tells people of failed runs looks for recent ones in every workspace. It wants
+     * "failed" and "needs_attention", but a migration run from scratch is one transaction, where an
+     * index can't name a value that an earlier migration added to the enum.
+     */
+    index("idx_visual_workflow_runs_failed")
+      .on(table.updatedAt)
+      .where(
+        sql`${table.status} not in ('queued', 'running', 'succeeded', 'cancelled', 'skipped')`,
+      ),
     uniqueIndex("idx_visual_workflow_runs_idempotency_key")
       .on(table.organizationId, table.visualWorkflowId, table.idempotencyKey)
       .where(sql`${table.idempotencyKey} IS NOT NULL`),

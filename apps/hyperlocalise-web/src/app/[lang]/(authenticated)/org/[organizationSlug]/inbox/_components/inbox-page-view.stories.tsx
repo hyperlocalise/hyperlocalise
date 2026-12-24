@@ -24,6 +24,7 @@ import {
   createStreamedAssistantMessage,
   currentUserFixture,
   issueNotificationsFixture,
+  runFailedNotificationFixture,
   sourceChangedNotificationFixture,
   taskNotificationsFixture,
   linkedJobsFixture,
@@ -336,6 +337,27 @@ export const TaskNotificationSelected: Story = {
     await expect(within(panel).getByRole("link", { name: "Open task" })).toBeInTheDocument();
     await expect(within(panel).getByRole("heading", { name: "History" })).toBeInTheDocument();
     await expect(within(panel).getAllByRole("listitem")).toHaveLength(4);
+  },
+};
+
+export const RunFailedNotificationSelected: Story = {
+  args: {
+    conversations: [],
+    notifications: [runFailedNotificationFixture, ...taskNotificationsFixture],
+    unreadNotificationCount: 4,
+    selection: { kind: "notification", id: runFailedNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: runFailedNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  play: async ({ canvas }) => {
+    const { visualWorkflowId, runId } = runFailedNotificationFixture.payload;
+    await expect(await canvas.findByText(/the access token has expired/)).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Open run" })).toHaveAttribute(
+      "href",
+      `/org/acme/automations/visual-workflows/${visualWorkflowId}?run=${runId}`,
+    );
   },
 };
 

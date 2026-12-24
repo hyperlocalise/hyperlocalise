@@ -22,7 +22,10 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
-import { NeedsReviewIcon } from "@/components/ui/app-icons";
+import { FailedIcon, NeedsReviewIcon } from "@/components/ui/app-icons";
+import { Alert } from "@/components/ui/alert";
+import { inboxBellMessages } from "@/components/app-shell/inbox-bell/inbox-bell.messages";
+import { failedRunPath } from "@/lib/notifications/failed-run-path";
 import { List, ListItem } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -301,6 +304,57 @@ export function InboxJobNotificationPanel({
               })}
             </List>
           </div>
+        ) : null}
+      </Box>
+    </Box>
+  );
+}
+
+/** Runs of a workflow or automation the reader made fail. */
+export function InboxRunFailedNotificationPanel({
+  notification,
+  organizationSlug,
+}: {
+  notification: InboxIssueNotification;
+  organizationSlug: string;
+}) {
+  const intl = useIntl();
+  const { payload } = notification;
+  const runHref = failedRunPath(organizationSlug, payload);
+
+  return (
+    <Box
+      tagName="section"
+      aria-label={intl.formatMessage(messages.runFailedPanelLabel)}
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="scrollY"
+      paddingX="3u"
+      paddingY="2u"
+    >
+      <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
+        <PanelHeader notification={notification} icon={<FailedIcon className="size-4" />} />
+        <Text size="small" wrapStyle="pretty">
+          {intl.formatMessage(
+            payload.visualWorkflowId
+              ? messages.workflowRunFailedPanel
+              : messages.automationRunFailedPanel,
+          )}
+        </Text>
+        {payload.errorMessage ? (
+          <Alert announce="static" intent="destructive" size="compact">
+            <Text size="small" breakBehavior="anywhere">
+              <bdi>{payload.errorMessage}</bdi>
+            </Text>
+          </Alert>
+        ) : null}
+        {runHref ? (
+          <Button render={<Link href={runHref} />} size="sm" variant="outline" width="content">
+            {intl.formatMessage(inboxBellMessages.openRun)}
+          </Button>
         ) : null}
       </Box>
     </Box>

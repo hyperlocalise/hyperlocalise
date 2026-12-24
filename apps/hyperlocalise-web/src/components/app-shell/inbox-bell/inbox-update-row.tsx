@@ -50,6 +50,7 @@ import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Text } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
+import { failedRunPath } from "@/lib/notifications/failed-run-path";
 import { taskNotificationPath } from "@/lib/projects/issue-sheet/task-notification-path";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 
@@ -77,6 +78,7 @@ const KINDS: Record<InboxUpdateKind, KindLook> = {
   sourceChanged: { label: messages.sourceChanged, icon: NeedsReviewIcon, tone: "warning" },
   late: { label: messages.overdue, icon: OverdueIcon, tone: "destructive" },
   failed: { label: messages.failed, icon: FailedIcon, tone: "destructive" },
+  runFailed: { label: messages.runFailed, icon: FailedIcon, tone: "destructive" },
   restarted: { label: messages.restarted, icon: PlayIcon, tone: "subtle" },
   dueSoon: { label: messages.dueSoon, icon: CalendarBlankIcon, tone: "warning" },
   dueLater: { label: messages.dueRemoved, icon: CalendarBlankIcon, tone: "subtle" },
@@ -348,15 +350,21 @@ export function InboxUpdateRow({
     audience === "member"
       ? `/org/${organizationSlug}/inbox/notifications/${notification.id}`
       : taskHref;
-  // Members get a shortcut only to a string that waits for its fix.
+  // Members get a shortcut only to a string that waits for its fix, and to a failed run.
   const actionHref =
-    audience === "vendor" || kind === "sentBack" || kind === "sourceChanged" ? taskHref : null;
+    kind === "runFailed"
+      ? failedRunPath(organizationSlug, payload)
+      : audience === "vendor" || kind === "sentBack" || kind === "sourceChanged"
+        ? taskHref
+        : null;
   const action =
     kind === "sentBack"
       ? messages.fix
-      : aboutString || kind === "sourceChanged"
-        ? messages.openString
-        : messages.openTask;
+      : kind === "runFailed"
+        ? messages.openRun
+        : aboutString || kind === "sourceChanged"
+          ? messages.openString
+          : messages.openTask;
 
   return (
     <ListItem>

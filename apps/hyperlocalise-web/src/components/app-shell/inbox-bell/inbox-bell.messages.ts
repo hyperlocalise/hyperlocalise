@@ -394,6 +394,17 @@ export const inboxBellMessages = defineMessages({
     description:
       "Inbox update: a job the reader started, such as an AI translation, ended with an error",
   },
+  runFailed: {
+    defaultMessage: "The latest run failed",
+    id: "ZJ5xv+BMj6",
+    description:
+      "Inbox update: the newest run of a workflow or automation the reader made ended with an error; its name is shown above",
+  },
+  openRun: {
+    defaultMessage: "Open run",
+    id: "9EgagFMfsG",
+    description: "Button on an Inbox update about a failed workflow run: opens the run",
+  },
   restarted: {
     defaultMessage: "Failed, started again since",
     id: "4lyOxHLyeO",

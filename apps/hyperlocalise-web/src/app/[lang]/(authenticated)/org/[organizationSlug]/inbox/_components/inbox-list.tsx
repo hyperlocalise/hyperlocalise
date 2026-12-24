@@ -232,6 +232,8 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxListMessages.filterTypeGlossary);
     case "approvals":
       return intl.formatMessage(inboxListMessages.filterTypeApprovals);
+    case "automations":
+      return intl.formatMessage(inboxListMessages.filterTypeAutomations);
     default:
       return assertNever(type);
   }
@@ -515,6 +517,8 @@ export function notificationPreviewText(
     case "approval_requested":
     case "approval_due_soon":
       return approvalSummary(notification, intl);
+    case "run_failed":
+      return intl.formatMessage(inboxBellMessages.runFailed);
     default:
       if (isStringComment(notification)) {
         return notificationSecondaryText(

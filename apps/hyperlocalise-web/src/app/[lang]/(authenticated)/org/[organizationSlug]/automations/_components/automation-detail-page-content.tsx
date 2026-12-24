@@ -70,7 +70,10 @@ import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-ap
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { parseWorkspaceAutomationEditorTab } from "@/lib/navigation/workspace-automation-editor-tab";
+import {
+  AUTOMATION_RUN_QUERY,
+  parseWorkspaceAutomationEditorTab,
+} from "@/lib/navigation/workspace-automation-editor-tab";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import {
   describeWorkspaceAutomationDiscard,
@@ -142,6 +145,7 @@ export function AutomationDetailPageContent({
   const intl = useIntl();
   const searchParams = useSearchParams();
   const initialEditorTab = parseWorkspaceAutomationEditorTab(searchParams.get("tab")) ?? undefined;
+  const openRunId = searchParams.get(AUTOMATION_RUN_QUERY) ?? undefined;
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const automationsBasePath = buildAutomationsPath(organizationSlug, { projectId });
@@ -767,6 +771,7 @@ export function AutomationDetailPageContent({
         onAssistantWorkingChange={setAssistantWorking}
         onChange={history.change}
         runHistory={recentRuns}
+        openRunId={openRunId}
         runHistoryRefreshing={automationQuery.isFetching && !automationQuery.isLoading}
         onRefreshRunHistory={() => {
           void automationQuery.refetch();
