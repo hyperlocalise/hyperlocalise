@@ -550,6 +550,19 @@ export const ChangeCheckSetting: Story = {
 };
 
 /** A scan that ends while the page is open shows its results without a reload. */
+export const SearchFindings: Story = {
+  play: async ({ canvas }) => {
+    const search = await canvas.findByRole("searchbox", { name: "Search findings" });
+    await expect(await canvas.findByText("checkout.pay_now")).toBeInTheDocument();
+    await userEvent.type(search, "pay_now");
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 finding"));
+    // Escape empties the field, which brings every finding back at once.
+    await userEvent.keyboard("{Escape}");
+    await expect(search).toHaveValue("");
+    await waitFor(() => expect(canvas.getByRole("status")).not.toHaveTextContent("1 finding"));
+  },
+};
+
 export const ScanFinishes: Story = {
   parameters: { msw: { handlers: qaProjectFinishingMswHandlers() } },
   play: async ({ canvas }) => {

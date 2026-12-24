@@ -28,6 +28,8 @@ type WorkspaceFindingsQuery = PageQuery & {
   checkType?: string;
   severity?: string;
   status?: string;
+  /** Text in the key, source, translation or message. */
+  search?: string;
 };
 
 type QaReportResponse<T> = Omit<Response, "json"> & { json(): Promise<T> };
@@ -253,6 +255,8 @@ export function createProjectQaReportClient(goSvcClient: GoSvcClient) {
         checkType?: string;
         severity?: string;
         status?: string;
+        /** Text in the key, source, translation or message. */
+        search?: string;
       };
     }) =>
       goSvcClient.qaReport.project.get(param.organizationSlug, param.projectId, param.runId, {
@@ -261,6 +265,7 @@ export function createProjectQaReportClient(goSvcClient: GoSvcClient) {
         ...(query.checkType ? { checkType: query.checkType } : {}),
         ...(query.severity ? { severity: query.severity } : {}),
         ...(query.status ? { status: query.status } : {}),
+        ...(query.search ? { search: query.search } : {}),
       }) as Promise<{
         report: ProjectQaReport;
         findings: ProjectQaFinding[];
@@ -328,6 +333,7 @@ export function createWorkspaceQaReportClient(goSvcClient: GoSvcClient) {
         ...(query.checkType ? { checkType: query.checkType } : {}),
         ...(query.severity ? { severity: query.severity } : {}),
         ...(query.status ? { status: query.status } : {}),
+        ...(query.search ? { search: query.search } : {}),
       }) as Promise<{
         findings: WorkspaceQaFinding[];
         total: number;
