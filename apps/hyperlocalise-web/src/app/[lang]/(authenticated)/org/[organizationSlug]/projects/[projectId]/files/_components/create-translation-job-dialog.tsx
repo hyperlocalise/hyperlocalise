@@ -21,7 +21,6 @@ import {
   SlidersHorizontalIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { LocalesMenu } from "@/components/locale-menu/locales-menu";
@@ -59,7 +58,8 @@ type CreateTranslationJobDialogProps = {
   sourceLocale: string;
   targetLocales: string[];
   branch?: string | null;
-  onCreated?: (jobId: string) => void;
+  /** Called once a job is created, with the words to show where people started it. */
+  onCreated?: (label: string) => void;
 };
 
 export function CreateTranslationJobDialog({
@@ -162,9 +162,8 @@ export function CreateTranslationJobDialog({
         }),
         queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] }),
       ]);
-      toast.success(intl.formatMessage(messages.createSuccess));
-      onCreated?.(jobId);
       onOpenChange(false);
+      onCreated?.(intl.formatMessage(messages.createSuccess));
     },
     onError: (error) => failure.show(intl.formatMessage(messages.createFailed), error),
   });

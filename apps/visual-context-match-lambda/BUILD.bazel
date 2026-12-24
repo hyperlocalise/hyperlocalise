@@ -14,6 +14,8 @@ go_library(
         "matcher.go",
         "repository.go",
         "textract.go",
+        "video.go",
+        "video-repository.go",
         "worker.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/visual-context-match-lambda",
@@ -37,6 +39,7 @@ go_library(
         "@com_github_jackc_pgx_v5//:pgx",
         "@com_github_jackc_pgx_v5//pgxpool",
         "@org_golang_x_image//webp",
+        "@org_golang_x_sync//errgroup",
     ],
 )
 
@@ -54,6 +57,7 @@ go_integration_test(
         "main_test.go",
         "matcher_test.go",
         "repository_test.go",
+        "video_test.go",
         "worker_test.go",
     ],
     embed = [":visual-context-match-lambda_lib"],

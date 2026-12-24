@@ -205,11 +205,6 @@ export const projectFileImportSettingsDialogMessages = defineMessages({
     id: "3CM6N52dnW",
     description: "Error when import filters fail to save",
   },
-  saveSuccess: {
-    defaultMessage: "Import filters saved. The file is being re-read.",
-    id: "bl3sCCu5tP",
-    description: "Success toast after saving import filters",
-  },
   cancel: {
     defaultMessage: "Cancel",
     id: "z3GhOmYfP8",

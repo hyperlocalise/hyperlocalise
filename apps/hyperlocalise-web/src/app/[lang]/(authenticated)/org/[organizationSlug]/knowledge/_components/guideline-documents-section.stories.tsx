@@ -12,6 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 
+import { expect, screen, waitFor, within } from "storybook/test";
 import { guidelineListWidthDecorator } from "./guideline-story-decorators";
 import { GuidelineDocumentsSection } from "./guideline-documents-section";
 import {
@@ -86,6 +87,29 @@ export const Ready: Story = {
         }),
       ],
     },
+  },
+};
+
+/** The question names the projects that stop using the guideline. */
+export const DeleteUsedGuideline: Story = {
+  args: { organizationSlug, canUpdate: true },
+  parameters: {
+    msw: {
+      handlers: [
+        ...createGuidelineAssignmentMswHandlers({
+          assignedDocuments: [{ documentId: "doc-tone", projectIds: ["project_1", "project_2"] }],
+        }),
+        ...createGuidelineDocumentsMswHandlers({ documents: populatedDocuments() }),
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await canvas.findByText("Tone for French");
+    const row = canvas.getByText("Tone for French").closest("tr")!;
+    await userEvent.click(within(row).getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete Tone for French?" });
+    await waitFor(() => expect(dialog).toBeVisible());
+    await expect(await within(dialog).findByText("2 projects stop using it")).toBeInTheDocument();
   },
 };
 

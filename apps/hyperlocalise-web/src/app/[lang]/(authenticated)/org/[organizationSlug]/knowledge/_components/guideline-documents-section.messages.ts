@@ -148,14 +148,32 @@ export const guidelineDocumentsSectionMessages = defineMessages({
     id: "ZrgfPj1ehM",
     description: "Button to edit a guideline document",
   },
+  deleteAllProjects: {
+    defaultMessage: "Every project stops using it",
+    id: "U1i9IiEgSI",
+    description:
+      "In the question before deleting a guideline document that applies to every project",
+  },
+  deleteProjects: {
+    defaultMessage:
+      "{count, plural, one {# project stops using it} other {# projects stop using it}}",
+    id: "ygJru+Fj9d",
+    description:
+      "Above the names of the projects, in the question before deleting a guideline document",
+  },
+  deleteConfirm: {
+    defaultMessage: "Delete guideline",
+    id: "hOJ0/Rmnbp",
+    description: "Button that confirms deleting a guideline document",
+  },
   deleteTitle: {
-    defaultMessage: "Delete this guideline?",
-    id: "7I6/WHswGm",
+    defaultMessage: "Delete {title}?",
+    id: "376birkjzC",
     description: "Title of the dialog confirming deletion of a guideline document",
   },
   deleteBody: {
-    defaultMessage: "{title} will no longer be used for guideline checks.",
-    id: "WASARqpuMh",
+    defaultMessage: "It is no longer used for guideline checks.",
+    id: "fImYc8ozkq",
     description: "Body of the dialog confirming deletion of a guideline document",
   },
   cancel: {

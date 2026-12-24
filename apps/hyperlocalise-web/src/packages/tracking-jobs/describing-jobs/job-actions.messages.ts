@@ -10,16 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { StatusKind } from "@/components/ui/status-badge";
+import { defineMessages } from "react-intl";
 
-import type { KanbanStatus } from "./jobs-view-helpers";
-
-/** What each job status means, for `StatusBadge` and `StatusMark`. */
-export const JOB_STATUS_KINDS = {
-  queued: "queued",
-  running: "running",
-  waiting_for_review: "waiting",
-  failed: "failed",
-  succeeded: "done",
-  cancelled: "stopped",
-} as const satisfies Record<KanbanStatus, StatusKind>;
+export const jobActionsMessages = defineMessages({
+  details: {
+    defaultMessage: "Details",
+    id: "TotmChYda4",
+    description: "Button or link to open the job detail page",
+  },
+  openEditor: {
+    defaultMessage: "Open Editor",
+    id: "r1LA5pAcBV",
+    description: "Button or link to open the job Content Editor",
+  },
+});

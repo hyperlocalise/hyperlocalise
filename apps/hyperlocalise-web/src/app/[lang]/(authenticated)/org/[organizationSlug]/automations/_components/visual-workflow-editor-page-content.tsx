@@ -293,11 +293,7 @@ export function VisualWorkflowEditorPageContent({
         open={deleteDialogOpen}
         workflowName={workflow.name}
         isDeleting={deleteMutation.isPending}
-        error={
-          deleteMutation.isError ? (
-            <FormattedMessage {...visualWorkflowsPageMessages.deleteFailed} />
-          ) : null
-        }
+        failed={deleteMutation.isError}
         onOpenChange={(open) => {
           setDeleteDialogOpen(open);
           if (!open) {

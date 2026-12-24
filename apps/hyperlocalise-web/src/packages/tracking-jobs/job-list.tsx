@@ -12,47 +12,35 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ProblemIcon } from "@/components/ui/app-icons";
-import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
-import { Column } from "@/components/ui/layout/column";
-import { Badge } from "@/components/ui/badge";
-import { StatusBadge, StatusMark } from "@/components/ui/status-badge";
 import { createElement, useEffect, useMemo, useState } from "react";
-import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ProblemIcon } from "@/components/ui/app-icons";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Box } from "@/components/ui/layout/box";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyP } from "@/components/ui/typography";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { LanguageList } from "@/components/ui/language";
-import { formatLocaleNameList } from "@/lib/i18n/locale-display-names.messages";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatusBadge, StatusMark } from "@/components/ui/status-badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { useRangeSelection } from "@/hooks/use-range-selection";
 import { cn } from "@/lib/primitives/cn";
-import {
-  formatJobFailureReason,
-  readJobFailureDetails,
-} from "@/lib/projects/jobs/job-failure-details";
 
-import { JOB_STATUS_KINDS } from "./job-status-kind";
-import { JobAssignees, JobDueDate, JobRowActions } from "./jobs-kanban-board";
-import { jobsGroupedListMessages as messages } from "./jobs-grouped-list.messages";
-import {
-  formatJobKind,
-  getJobTargetLocaleIds,
-  getJobName,
-  JobSourceLabel,
-  type JobRow,
-  type JobsLinkRenderer,
-} from "./job-row";
-import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
-import { buildJobDetailHref, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
+import { JobActions } from "./describing-jobs/job-actions";
+import { JobAssignees } from "./describing-jobs/job-assignees";
+import { JobDueDate } from "./describing-jobs/job-due-date";
+import { jobListMessages as messages } from "./job-list.messages";
+import { isJobStatus, JOB_STATUS_KINDS } from "./job-status";
+import type { JobLinkRenderer, TrackedJob } from "./tracked-job";
 import { JobUrgentBadge } from "./urgent-badge";
 
 /** Ticks for bulk actions; the list shows checkboxes only when it is given one. */
-export type JobsListSelection = {
+export type JobListSelection = {
   isSelected: (jobId: string) => boolean;
   count: number;
   onSetMany: (jobIds: readonly string[], selected: boolean) => void;
@@ -71,7 +59,7 @@ function useListTime(now?: number) {
   return now ?? clock;
 }
 
-function groupJobsByDate(jobs: JobRow[], now: number, timeZone?: string) {
+function groupJobsByDate(jobs: TrackedJob[], now: number, timeZone?: string) {
   const calendar = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
@@ -86,7 +74,7 @@ function groupJobsByDate(jobs: JobRow[], now: number, timeZone?: string) {
     return Date.UTC(value("year"), value("month") - 1, value("day")) / 86_400_000;
   }
   const today = dayNumber(now);
-  const groups = new Map<DateGroup, JobRow[]>();
+  const groups = new Map<DateGroup, TrackedJob[]>();
   const sorted = jobs
     .map((job) => {
       const time = Date.parse(job.updatedAt);
@@ -119,9 +107,9 @@ function GroupSelectCheckbox({
   label,
   selection,
 }: {
-  jobs: JobRow[];
+  jobs: TrackedJob[];
   label: string;
-  selection: JobsListSelection;
+  selection: JobListSelection;
 }) {
   const intl = useIntl();
   const selectedCount = jobs.filter((job) => selection.isSelected(job.id)).length;
@@ -177,31 +165,22 @@ function DateGroupHeader({
   );
 }
 
-function jobFailureSummary(job: JobRow, intl: ReturnType<typeof useIntl>) {
+function jobFailureSummary(job: TrackedJob) {
   if (job.status !== "failed" && job.status !== "succeeded") return "";
-  const details = readJobFailureDetails(job);
-  return [
-    job.status === "failed" && details.reason ? formatJobFailureReason(details.reason) : null,
-    details.failedLocales.length > 0
-      ? intl.formatMessage(jobsPageViewMessages.unfinishedLocales, {
-          locales: formatLocaleNameList(intl, details.failedLocales),
-        })
-      : null,
-  ]
+  return [job.status === "failed" ? job.failureReason : null, job.unfinishedLocales]
     .filter((part): part is string => Boolean(part))
     .join(" · ");
 }
 
-function JobListItemTitle({ job }: { job: JobRow }) {
-  const intl = useIntl();
-  const locales = getJobTargetLocaleIds(job);
-  const failureSummary = jobFailureSummary(job, intl);
+function JobListItemTitle({ job }: { job: TrackedJob }) {
+  const { locales } = job;
+  const failureSummary = jobFailureSummary(job);
 
   return (
     <Box tagName="span" minWidth="0">
       <Row tagName="span" spacing="0.5u" alignY="center" constrainChildren={false} width="auto">
         <Text tagName="span" lineClamp={1} weight="medium" tone="content" size="inherit">
-          {getJobName(job, intl)}
+          {job.name}
         </Text>
         <JobUrgentBadge job={job} />
       </Row>
@@ -215,10 +194,10 @@ function JobListItemTitle({ job }: { job: JobRow }) {
           tone="subtle"
         >
           <FormattedMessage
-            {...jobsPageViewMessages.kindWithTaskId}
+            {...messages.kindWithTaskId}
             values={{
-              kind: formatJobKind(job, intl),
-              taskId: job.externalTaskId ?? job.id,
+              kind: job.kind,
+              taskId: job.taskId,
             }}
           />
           {locales.length ? (
@@ -249,11 +228,10 @@ function JobListItemTitle({ job }: { job: JobRow }) {
 }
 
 /** The status with its name, or only its circle where the row is too narrow for both. */
-function JobRowStatus({ job }: { job: JobRow }) {
+function JobRowStatus({ job }: { job: TrackedJob }) {
   const intl = useIntl();
-  const isKnown = isKanbanStatus(job.status);
-  const kind = isKnown ? JOB_STATUS_KINDS[job.status] : "queued";
-  const label = intl.formatMessage(isKnown ? getJobDisplayStatusMessage(job) : messages.otherGroup);
+  const kind = isJobStatus(job.status) ? JOB_STATUS_KINDS[job.status] : "queued";
+  const label = job.statusLabel ?? intl.formatMessage(messages.otherGroup);
   return (
     <>
       <Tooltip>
@@ -272,36 +250,28 @@ function JobRowStatus({ job }: { job: JobRow }) {
 }
 
 function JobListRow({
-  buildDetailHref,
   isNew,
   job,
   now,
-  organizationSlug,
-  projectId,
   renderJobLink,
   selection,
   onSelect,
   showProject,
   showTime,
 }: {
-  buildDetailHref: typeof buildJobDetailHref;
   /** Just created: it flashes once. */
   isNew: boolean;
-  job: JobRow;
+  job: TrackedJob;
   now: number;
-  organizationSlug: string;
-  projectId?: string;
-  renderJobLink: JobsLinkRenderer;
-  selection?: JobsListSelection;
+  renderJobLink: JobLinkRenderer;
+  selection?: JobListSelection;
   /** With `shiftKey`, every job from the last one ticked takes the same state. */
   onSelect: (jobId: string, selected: boolean, shiftKey: boolean) => void;
   showProject: boolean;
   showTime: boolean;
 }) {
   const intl = useIntl();
-  const detailHref = buildDetailHref(organizationSlug, projectId ?? job.projectId, job.id);
   const updated = new Date(job.updatedAt);
-  const dueDate = jobDueDate(job);
   const isSelected = selection?.isSelected(job.id) ?? false;
 
   return (
@@ -317,14 +287,14 @@ function JobListRow({
         <Checkbox
           checked={isSelected}
           disabled={selection.disabled}
-          aria-label={intl.formatMessage(messages.selectJobAria, { name: getJobName(job, intl) })}
+          aria-label={intl.formatMessage(messages.selectJobAria, { name: job.name })}
           onCheckedChange={(checked, { shiftKey }) => onSelect(job.id, checked === true, shiftKey)}
         />
       ) : null}
       <Column minWidth="8rem" alignY="center">
-        {detailHref ? (
+        {job.detailHref ? (
           renderJobLink({
-            href: detailHref,
+            href: job.detailHref,
             kind: "title",
             children: <JobListItemTitle job={job} />,
           })
@@ -338,16 +308,16 @@ function JobListRow({
       {showProject ? (
         <div className="hidden w-36 min-w-0 @5xl:block">
           <TypographyP lineClamp={1} size="small">
-            {job.projectName ??
-              job.projectId ??
-              intl.formatMessage(jobsPageViewMessages.workspaceFallback)}
+            {job.projectName ?? intl.formatMessage(messages.workspaceFallback)}
           </TypographyP>
-          <JobSourceLabel job={job} compact />
+          {job.source.label}
         </div>
       ) : null}
-      {job.externalAssignedUsers?.length ? <JobAssignees job={job} /> : null}
-      <span className={cn("shrink-0 justify-end @5xl:flex @5xl:w-32", dueDate ? "flex" : "hidden")}>
-        {dueDate ? <JobDueDate job={job} now={now} /> : null}
+      {job.assigneeNames.length > 0 ? <JobAssignees job={job} /> : null}
+      <span
+        className={cn("shrink-0 justify-end @5xl:flex @5xl:w-32", job.dueDate ? "flex" : "hidden")}
+      >
+        {job.dueDate ? <JobDueDate job={job} now={now} /> : null}
       </span>
       <Column
         tagName="span"
@@ -382,41 +352,32 @@ function JobListRow({
         )}
       </Column>
       <Box pushToEnd flexSize="fixed">
-        <JobRowActions
-          buildJobDetailHref={buildDetailHref}
-          job={job}
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          renderJobLink={renderJobLink}
-        />
+        <JobActions job={job} renderJobLink={renderJobLink} />
       </Box>
     </div>
   );
 }
 
-export function JobsGroupedList({
-  buildJobDetailHref: buildDetailHref = buildJobDetailHref,
+export function JobList({
   emptyLabel,
   isLoading,
   jobs,
   newJobIds,
   now,
-  organizationSlug,
-  projectId,
   renderJobLink,
   selection,
+  showProject,
 }: {
-  buildJobDetailHref?: typeof buildJobDetailHref;
   emptyLabel: string;
   isLoading: boolean;
-  jobs: JobRow[];
+  jobs: TrackedJob[];
   /** Jobs just created here, which flash once. */
   newJobIds?: ReadonlySet<string>;
   now?: number;
-  organizationSlug: string;
-  projectId?: string;
-  renderJobLink: JobsLinkRenderer;
-  selection?: JobsListSelection;
+  renderJobLink: JobLinkRenderer;
+  selection?: JobListSelection;
+  /** Say which project each job is in, for a list of several projects. */
+  showProject: boolean;
 }) {
   const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
@@ -425,7 +386,6 @@ export function JobsGroupedList({
     () => groupJobsByDate(jobs, clock, intl.timeZone),
     [jobs, clock, intl.timeZone],
   );
-  const showProject = !projectId;
   const select = useRangeSelection({
     // Jobs in a closed group are out of sight, so a range skips them.
     ids: groups.flatMap((group) => (collapsed[group.date] ? [] : group.jobs.map((job) => job.id))),
@@ -509,13 +469,10 @@ export function JobsGroupedList({
                   {group.jobs.map((job) => (
                     <JobListRow
                       key={job.id}
-                      buildDetailHref={buildDetailHref}
                       isNew={newJobIds?.has(job.id) ?? false}
                       job={job}
                       now={clock}
                       showTime={group.date === "today" || group.date === "yesterday"}
-                      organizationSlug={organizationSlug}
-                      projectId={projectId}
                       renderJobLink={renderJobLink}
                       selection={selection}
                       onSelect={select}

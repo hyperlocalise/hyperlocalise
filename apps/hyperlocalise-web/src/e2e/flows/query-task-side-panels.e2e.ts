@@ -25,12 +25,12 @@ import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[o
 import { issueDetailPanelMessages as panel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
 import { issueExternalLinkRowMessages as linkMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-external-link-row.messages";
 import { issueRelationshipKindMessages as kinds } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-relationship-kind.messages";
-import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
 import { issueDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/[issueId]/_components/issue-detail-page-content.messages";
 import { issueSheetSharedMessages as shared } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-shared.messages";
 import { jobDetailAssigneeFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { nativeJobDueDateFieldMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-due-date-field.messages";
 import { db, schema } from "@/lib/database/client";
+import { jobListMessages } from "@/packages/tracking-jobs/job-list.messages";
 
 import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath } from "../constants";
@@ -322,7 +322,7 @@ describe("the side panels of queries and tasks", () => {
 
       await openJobsList(page, project.organizationSlug);
       const select = page.getByRole("checkbox", {
-        name: uiText(jobsGroupedListMessages.selectJobAria, { name: task!.title }),
+        name: uiText(jobListMessages.selectJobAria, { name: task!.title }),
         exact: true,
       });
       await select.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

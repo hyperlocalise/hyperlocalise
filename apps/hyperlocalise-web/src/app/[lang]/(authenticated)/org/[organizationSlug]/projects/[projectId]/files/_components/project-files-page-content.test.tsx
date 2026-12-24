@@ -108,11 +108,15 @@ vi.mock("./project-files-tree-panel", () => ({
     contentEditorOpenHint,
     headerActions,
     fileActions,
+    uploadedMark,
+    doneLabelAt,
   }: {
     onActivateFile?: (sourcePath: string) => void;
     onLoadedFilesChange?: (files: (typeof enUsFile)[]) => void;
     contentEditorOpenHint?: string | null;
     headerActions?: ReactNode;
+    uploadedMark?: ReactNode;
+    doneLabelAt?: (sourcePath: string) => string | null;
     fileActions?: {
       onDownloadFile?: (file: typeof pricingFile) => void;
       onTranslateFile?: (file: typeof pricingFile) => void;
@@ -126,6 +130,8 @@ vi.mock("./project-files-tree-panel", () => ({
     return (
       <div>
         {headerActions}
+        {uploadedMark}
+        <output aria-label="Result on en.json">{doneLabelAt?.("en.json")}</output>
         {contentEditorOpenHint ? <p>{contentEditorOpenHint}</p> : null}
         <button type="button" onDoubleClick={() => onActivateFile?.("en-US.json")}>
           en-US.json
@@ -629,6 +635,23 @@ describe("ProjectFilesPageContent uploads", () => {
     expect(screen.getByText("en.json")).toBeInTheDocument();
     expect(screen.queryByText("home.json")).not.toBeInTheDocument();
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ["project-files"] });
+    expect(screen.getByText("File uploaded")).toBeInTheDocument();
+    expect(screen.getByText("Couldn't upload en.json: offline")).toBeInTheDocument();
+  });
+
+  it("says on the row that one file uploaded, and at the list's title that several did", async () => {
+    await act(async () => {
+      await uploadMutation.succeed(await uploadMutation.run({ ...variables, files: [en] }));
+    });
+    expect(screen.getByRole("status", { name: "Result on en.json" })).toHaveTextContent(
+      "File uploaded",
+    );
+
+    await act(async () => {
+      await uploadMutation.succeed(await uploadMutation.run(variables));
+    });
+    expect(screen.getByRole("status", { name: "Result on en.json" })).toBeEmptyDOMElement();
+    expect(screen.getByText("2 files uploaded")).toBeInTheDocument();
   });
 
   it("starts no translation import for a file that did not upload", async () => {

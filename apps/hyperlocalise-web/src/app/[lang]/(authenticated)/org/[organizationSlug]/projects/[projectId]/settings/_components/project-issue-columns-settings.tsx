@@ -14,10 +14,10 @@
  */
 import { useDoneMark } from "@/components/ui/done-mark";
 import { doneMarkMessages } from "@/components/ui/done-mark.messages";
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { createElement, type FormEvent, useMemo, useState } from "react";
 import {
   CaretDownIcon,
@@ -219,9 +219,6 @@ export function ProjectIssueColumnsSettings({
       setDeleteColumn(null);
       removedColumn.remove(column, intl.formatMessage(doneMarkMessages.removed));
       await invalidateColumns();
-    },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.toastError));
     },
   });
 
@@ -715,24 +712,28 @@ export function ProjectIssueColumnsSettings({
         </DialogContent>
       </Dialog>
 
-      <ConfirmDialog
+      <DeleteDialog
         open={deleteColumn !== null}
         onOpenChange={(open) => {
           if (!open) {
             setDeleteColumn(null);
+            removeColumn.reset();
           }
         }}
-        title={<FormattedMessage {...messages.deleteTitle} />}
-        description={
-          deleteColumn
-            ? intl.formatMessage(messages.deleteDescription, { label: deleteColumn.label })
-            : null
+        title={
+          <FormattedMessage {...messages.deleteTitle} values={{ label: deleteColumn?.label }} />
         }
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
-        confirmLabel={<FormattedMessage {...messages.delete} />}
-        icon={TrashIcon}
-        destructive
+        description={<FormattedMessage {...messages.deleteDescription} />}
+        confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
         pending={removeColumn.isPending}
+        failure={
+          removeColumn.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.deleteFailed)}
+              reason={removeColumn.error.message}
+            />
+          ) : null
+        }
         onConfirm={() => {
           if (deleteColumn) {
             removeColumn.mutate(deleteColumn);

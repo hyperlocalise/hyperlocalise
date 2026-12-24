@@ -604,8 +604,8 @@ describe("team membership", () => {
       await page
         .getByRole("menuitem", { name: uiText(teamsPageViewMessages.deleteTeamMenu) })
         .click();
-      const dialog = page.getByRole("dialog", {
-        name: uiText(teamsPageViewMessages.deleteTeamTitle),
+      const dialog = page.getByRole("alertdialog", {
+        name: uiText(teamsPageViewMessages.deleteTeamTitle, { teamName: empty.name }),
       });
       await dialog.waitFor({ state: "visible" });
       await dialog

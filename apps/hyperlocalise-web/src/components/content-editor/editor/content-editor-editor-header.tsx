@@ -110,6 +110,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
       <Row spacing="0.5u" alignY="center" width="auto">
         {canEditTranslations && onToggleLocked ? (
           <ContentEditorSegmentLockToggle
+            segmentId={segment.id}
             isLocked={Boolean(segment.isLocked)}
             onToggle={onToggleLocked}
             disabled={isNavigationBlocked}

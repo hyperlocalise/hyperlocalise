@@ -72,4 +72,14 @@ export const contentEditorSegmentEditsMessages = defineMessages({
     id: "Fs+5+VkN/9",
     description: "Toast after a segment was joined with the next one",
   },
+  splitFailed: {
+    defaultMessage: "Couldn't split the segment",
+    id: "jgx7WL3yyZ",
+    description: "In the split dialog, when the segment was not split. The reason follows",
+  },
+  joinFailed: {
+    defaultMessage: "Couldn't join the segments",
+    id: "0cM7H6h+zh",
+    description: "Under a segment that was not joined with the next one. The reason follows",
+  },
 });

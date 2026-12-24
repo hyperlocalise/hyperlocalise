@@ -193,11 +193,10 @@ describe("TranslationMemoriesPageContent", () => {
     await waitFor(() => expect(screen.getByDisplayValue("product")).toBeInTheDocument());
     fireEvent.click(within(dialog).getByRole("button", { name: "Create memory" }));
 
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        "Couldn't upload the file, so no memory was created. Try again.",
-      ),
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      "Couldn't upload the file, so no memory was created. Try again.",
     );
+    expect(screen.getByDisplayValue("product")).toBeInTheDocument();
     expect(mocks.createImportUpload).toHaveBeenCalledWith(
       "acme",
       "memory-1",

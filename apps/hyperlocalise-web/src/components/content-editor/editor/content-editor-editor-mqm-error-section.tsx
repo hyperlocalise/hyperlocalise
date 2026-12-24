@@ -16,6 +16,7 @@ import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { HighlighterIcon } from "@phosphor-icons/react";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { QaMqmErrorForm, type QaMqmFormValues } from "@/components/qa/qa-mqm-error-form";
 import { qaMqmMessages } from "@/components/qa/qa-mqm.messages";
@@ -28,7 +29,7 @@ import { contentEditorMqmErrorSectionMessages as m } from "./content-editor-edit
 /**
  * Lets a reviewer mark an MQM error on the open translation, including one every QA check
  * passed. The error joins the project's latest scored scan. `onSubmit` rejects to keep the
- * form open; the caller reports the failure.
+ * form open, with the reason under it.
  */
 export function ContentEditorEditorMqmErrorSection({
   targetText,
@@ -39,15 +40,17 @@ export function ContentEditorEditorMqmErrorSection({
 }) {
   const intl = useIntl();
   const [open, setOpen] = useState(false);
+  const failure = useFailureNotice();
   const [pending, setPending] = useState(false);
 
   async function submit(values: QaMqmFormValues) {
     setPending(true);
+    failure.clear();
     try {
       await onSubmit(values);
       setOpen(false);
-    } catch {
-      // The caller already told the reviewer why; the form stays open to try again.
+    } catch (error) {
+      failure.show(intl.formatMessage(m.failed), error);
     } finally {
       setPending(false);
     }
@@ -64,7 +67,10 @@ export function ContentEditorEditorMqmErrorSection({
           targetText={targetText}
           pending={pending}
           onSubmit={(values) => void submit(values)}
-          onCancel={() => setOpen(false)}
+          onCancel={() => {
+            failure.clear();
+            setOpen(false);
+          }}
         />
       ) : (
         <Box
@@ -87,6 +93,7 @@ export function ContentEditorEditorMqmErrorSection({
           </Button>
         </Box>
       )}
+      {failure.notice}
     </Rows>
   );
 }

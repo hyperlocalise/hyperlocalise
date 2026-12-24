@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import { useCallback, useEffect, useEffectEvent, type MutableRefObject } from "react";
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -107,8 +108,6 @@ function isUnreachable(error: unknown) {
     (typeof navigator !== "undefined" && navigator.onLine === false)
   );
 }
-
-const TRANSLATION_CHANGED_TOAST_ID = "content-editor-translation-changed";
 
 /** The newer file a refused save names, or `undefined` when it was refused for another reason. */
 async function readStaleFileSrc(response: Response): Promise<string | null | undefined> {
@@ -396,6 +395,8 @@ export function useContentEditorMutations(input: {
   liveSync?: ContentEditorLiveSync | null;
   /** Shows a refused save where there is no live sync to do it. */
   refusedSaves?: ContentEditorRefusedSaves;
+  /** Shows under its string what a save or comment was refused for. */
+  failures: ContentEditorFailures;
   /** The server has approved a translation, which can be some time after it was sent. */
   onApprovalSynced?: () => void;
 }) {
@@ -496,6 +497,22 @@ export function useContentEditorMutations(input: {
       })
       .catch(() => undefined);
 
+  /**
+   * Says under a string why its save was refused, unless its field already shows the newer text
+   * next to the person's own.
+   */
+  const showChangedMeanwhile = (
+    { externalStringId, targetLocale }: { externalStringId: string; targetLocale: string },
+    reason: string,
+  ) => {
+    const conflicts = (liveSync ? liveSync.edits : input.refusedSaves)?.conflicts;
+    if (conflicts?.noticeOn([externalStringId], targetLocale)) return;
+    input.failures.showOnString(externalStringId, {
+      title: intl.formatMessage(useContentEditorMutationsMessages.failedToSaveTranslation),
+      reason,
+    });
+  };
+
   /** Finishes an edit once the server has answered, however long ago the editor sent it. */
   const settleLiveEdit = useEffectEvent((settled: ContentEditorSettledEdit) => {
     const { edit, segmentId, sourcePath, targetLocale } = settled;
@@ -503,12 +520,16 @@ export function useContentEditorMutations(input: {
     const { organizationSlug, projectId } = input;
     if ("rejection" in settled) {
       if (settled.isAwaited) return;
-      const message = rejectionMessage(intl, settled.rejection);
-      if (settled.rejection.reason === RejectReason.CONFLICT) {
-        toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
-      } else {
-        toast.error(message);
-      }
+      // The conflict notice in its field already says that someone else changed the text.
+      if (liveSync?.edits.conflicts.noticeOn([segmentId], targetLocale)) return;
+      input.failures.showOnString(segmentId, {
+        title: intl.formatMessage(
+          intent.case === "addComment"
+            ? useContentEditorMutationsMessages.failedToPostComment
+            : useContentEditorMutationsMessages.failedToSaveTranslation,
+        ),
+        reason: rejectionMessage(intl, settled.rejection),
+      });
       return;
     }
     queueSync.noteRowsChanged([segmentId]);
@@ -649,8 +670,7 @@ export function useContentEditorMutations(input: {
         const message = intl.formatMessage(
           useContentEditorMutationsMessages.translationChangedSinceLoaded,
         );
-        // One toast however many rows a bulk approve finds changed.
-        toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
+        showChangedMeanwhile(cell, message);
         return new ContentEditorStaleTranslationError(message);
       };
       const saveLive = async () => {
@@ -685,7 +705,7 @@ export function useContentEditorMutations(input: {
           if (!(error instanceof ContentEditorRejectedSaveError)) throw error;
           const message = rejectionMessage(intl, error.rejection);
           if (error.rejection.reason !== RejectReason.CONFLICT) throw new Error(message);
-          toast.warning(message, { id: TRANSLATION_CHANGED_TOAST_ID });
+          showChangedMeanwhile(cell, message);
           throw new ContentEditorStaleTranslationError(message);
         }
       };
@@ -778,6 +798,7 @@ export function useContentEditorMutations(input: {
     // A save that writes every occurrence of a grouped row settles the row's summary: show that
     // at once, so Approve is not held back by a divergence the save just resolved.
     onMutate: (variables): RowMutationContext => {
+      input.failures.clearString(variables.externalStringId);
       const mutation = groupSettleMutation(variables, {
         text: variables.text,
         isApproved: Boolean(variables.approve),

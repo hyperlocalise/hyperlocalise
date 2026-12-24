@@ -20,6 +20,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
@@ -175,6 +176,7 @@ function ProjectFileContentEditorPageContentInner({
   canHideFiles?: boolean;
 }) {
   const intl = useIntl();
+  const hideFailure = useFailureNotice();
   const router = useRouter();
   const pageNavigationGuardRef = useRef<ContentEditorPageNavigationGuardRef["current"]>(null);
   const queryClient = useQueryClient();
@@ -638,14 +640,15 @@ function ProjectFileContentEditorPageContentInner({
     ? CONTENT_EDITOR_ALL_FILES_SOURCE_PATH
     : (sourcePath as string);
   const handleSetFileHidden = async (fileSourcePath: string, hidden: boolean) => {
+    hideFailure.clear();
     try {
       await goSvcClient.project.setFileHidden(organizationSlug, projectId, {
         sourcePath: fileSourcePath,
         isHidden: hidden,
         branch,
       });
-    } catch {
-      toast.error(intl.formatMessage(messages.setFileHiddenFailed));
+    } catch (error) {
+      hideFailure.show(intl.formatMessage(messages.setFileHiddenFailed), error);
       return;
     }
     await queryClient.invalidateQueries({
@@ -880,6 +883,15 @@ function ProjectFileContentEditorPageContentInner({
       }
       banners={
         <>
+          {hideFailure.notice ? (
+            <Box
+              flexSize="fixed"
+              paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+              paddingY="1u"
+            >
+              {hideFailure.notice}
+            </Box>
+          ) : null}
           {repositoryBanner}
           {localeFallbackMessage ? (
             <Box

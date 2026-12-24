@@ -331,6 +331,19 @@ export const SavedViews: Story = {
   },
 };
 
+/** Choosing a file starts the import, and the changes are reviewed on the next page. */
+export const ImportDialog: Story = {
+  parameters: createDetailStoryParameters({ memory: memoryFixture }),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "More translation memory actions" }),
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Import" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await expect(dialog.getByRole("button", { name: "Choose file" })).toBeInTheDocument();
+  },
+};
+
 export const ExportDialog: Story = {
   parameters: createDetailStoryParameters({ memory: memoryFixture }),
   play: async ({ canvas }) => {
@@ -354,10 +367,10 @@ export const ExportDialog: Story = {
     ).toBeInTheDocument();
     // A locale that is not in the list can be typed.
     await userEvent.click(dialog.getByRole("button", { name: /^Target locale:/ }));
-    await userEvent.keyboard("sw-ke");
-    await userEvent.click(await screen.findByRole("option", { name: "Use sw-KE" }));
+    await userEvent.keyboard("sw-ug");
+    await userEvent.click(await screen.findByRole("option", { name: "Use sw-UG" }));
     await expect(
-      dialog.getByRole("button", { name: "Target locale: Swahili (Kenya)" }),
+      dialog.getByRole("button", { name: "Target locale: Swahili (Uganda)" }),
     ).toBeInTheDocument();
   },
 };
