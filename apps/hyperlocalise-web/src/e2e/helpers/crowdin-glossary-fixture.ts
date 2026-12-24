@@ -26,7 +26,14 @@ export const CROWDIN_MOCK_CONTROL_URL = process.env.E2E_CROWDIN_MOCK_URL ?? "htt
 /** The Crowdin API base URL a seeded connection saves. Only the stack resolves this host. */
 export const CROWDIN_MOCK_BASE_URL = "https://api.crowdin-mock.test/api/v2";
 
-export type CrowdinMockMode = "normal" | "empty" | "fail" | "export-fail" | "export-forbidden";
+export type CrowdinMockMode =
+  | "normal"
+  | "empty"
+  | "fail"
+  | "unauthorized"
+  | "read-only"
+  | "export-fail"
+  | "export-forbidden";
 
 export type CrowdinMockTranslation = {
   id: number;
@@ -73,6 +80,8 @@ export type CrowdinMockProject = {
   approvals?: { id: number; translationId: number }[];
   members?: CrowdinMockMember[];
   tasks?: CrowdinMockTask[];
+  /** How often the app has to ask before a pre-translation is finished. Once when left out. */
+  preTranslationPolls?: number;
 };
 
 export type CrowdinMockTerm = {
@@ -317,6 +326,15 @@ export async function loadCrowdinAccount(token: string, data: CrowdinMockData) {
  */
 export async function setCrowdinMode(token: string, mode: CrowdinMockMode) {
   await control("PUT", `/connections/${encodeURIComponent(token)}/mode`, { mode });
+}
+
+/** Moves tasks on, as the people who work on them in Crowdin do. */
+export async function setCrowdinTaskStatus(
+  token: string,
+  ids: readonly number[],
+  status: CrowdinMockTask["status"],
+) {
+  await control("PUT", `/connections/${encodeURIComponent(token)}/tasks`, { ids, status });
 }
 
 /** Every Crowdin API request the app made with this token, oldest first. */

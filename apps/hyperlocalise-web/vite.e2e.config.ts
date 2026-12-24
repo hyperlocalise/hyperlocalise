@@ -72,7 +72,11 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/visual-workflow-reviews.e2e.ts",
   // Run the same jobs: runs that wait for a translation job, and runs on a schedule.
   "src/e2e/flows/visual-workflow-jobs.e2e.ts",
+  // Goes on with waiting runs through the same scheduled job.
+  "src/e2e/flows/visual-workflow-crowdin.e2e.ts",
   "src/e2e/flows/visual-workflow-starts.e2e.ts",
+  // Runs the global job that starts every workspace's scheduled automations.
+  "src/e2e/flows/automation-setup.e2e.ts",
   // Run the same jobs: runs on a schedule, and runs that wait for an approval.
   "src/e2e/flows/visual-workflow-review-sharing.e2e.ts",
   "src/e2e/flows/medical-device-review.e2e.ts",

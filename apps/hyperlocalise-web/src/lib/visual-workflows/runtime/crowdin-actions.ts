@@ -13,7 +13,11 @@
 import { and, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
-import { CrowdinApiClient, CrowdinApiError } from "@/lib/providers/adapters/crowdin/crowdin-api";
+import {
+  CrowdinApiClient,
+  CrowdinApiError,
+  extractCrowdinApiErrorSummary,
+} from "@/lib/providers/adapters/crowdin/crowdin-api";
 import type { VisualCrowdinPreTranslateMethod, VisualCrowdinTaskType } from "../schema/types";
 import type { VisualWorkflowNodeExecutionResult } from "./execution-result";
 import { parseWorkflowDueAt, parseWorkflowList } from "./localization-actions";
@@ -105,7 +109,8 @@ async function openCrowdinSession(
   };
 }
 
-function crowdinFailure(error: unknown): VisualWorkflowNodeExecutionResult {
+/** What a step says when Crowdin refuses its request. */
+export function crowdinFailure(error: unknown): VisualWorkflowNodeExecutionResult {
   if (error instanceof CrowdinApiError) {
     if (error.status === 401) {
       return failure(
@@ -119,7 +124,15 @@ function crowdinFailure(error: unknown): VisualWorkflowNodeExecutionResult {
     if (error.status === 404) {
       return failure("crowdin_not_found", "Crowdin did not find the project, file, or task.");
     }
-    return failure("crowdin_request_failed", error.message);
+    // Crowdin says what is wrong with the request, such as a language the project doesn't have.
+    const summary = extractCrowdinApiErrorSummary(error.responseBody);
+    const reason = summary?.errors?.find((entry) => entry.message)?.message ?? summary?.message;
+    return failure(
+      "crowdin_request_failed",
+      reason
+        ? `Crowdin refused the request (HTTP ${error.status}): ${reason.trim().replace(/[.!]+$/, "")}.`
+        : error.message,
+    );
   }
   return failure("crowdin_request_failed", "The request to Crowdin did not finish.");
 }

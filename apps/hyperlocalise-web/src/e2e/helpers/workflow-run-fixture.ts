@@ -43,13 +43,17 @@ export async function provisionWorkflowWorkspace(projectName: string) {
     );
     const url = await readWebhookUrl(page, project, id);
     let runs = 0;
-    const run = async (body: Record<string, unknown> = {}) => {
+    /** Starts a run without waiting for its end, for one that waits for something itself. */
+    const start = async (body: Record<string, unknown> = {}) => {
       expect(await sendWebhook(url, JSON.stringify(body))).toMatchObject({ status: 202 });
       runs += 1;
+    };
+    const run = async (body: Record<string, unknown> = {}) => {
+      await start(body);
       const { id: runId, status, error } = await waitForWorkflowRuns(id, runs);
       return { runId, status, error, steps: await readStepRuns(runId) };
     };
-    return { id, run };
+    return { id, start, run };
   };
   return { page, owner, project, publish };
 }
