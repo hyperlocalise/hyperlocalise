@@ -651,7 +651,11 @@ export async function runScopedMachineTranslateAction(
           branchName: branchOf(work),
           jobQueue,
         });
-        if (!result.ok) return failure(result.code, result.message);
+        if (!result.ok) {
+          // Nothing to translate until a person approves the source text.
+          if (result.code === SOURCE_REVIEW_PENDING_CODE) continue;
+          return failure(result.code, result.message);
+        }
         jobs.push({ jobId: result.jobId, languages: unit.languages, fileCount });
         continue;
       }

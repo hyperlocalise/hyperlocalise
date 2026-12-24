@@ -2449,6 +2449,7 @@ async function createMcpServerForRequest(
 
           case "organization_job_budget_exceeded":
           case "usage_event_reservation_failed":
+          case "source_review_pending":
             return mcpToolError(errorCode, jobError.message);
 
           case "translation_job_queue_unavailable":

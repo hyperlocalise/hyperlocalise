@@ -1147,11 +1147,16 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 		if err != nil {
 			return nil, 0, err
 		}
-		if tag.RowsAffected() > 0 && *req.SourceReviewRequired {
+		if tag.RowsAffected() > 0 {
 			if err := synctag.Tag(ctx, tx, synctag.UserOrSystem(actor.userID)); err != nil {
 				return nil, 0, err
 			}
-			if err := sourcereview.ApproveTranslated(ctx, tx, projectID); err != nil {
+			if *req.SourceReviewRequired {
+				if err := sourcereview.ApproveTranslated(ctx, tx, projectID); err != nil {
+					return nil, 0, err
+				}
+			}
+			if err := sourcereview.NotifyEditors(ctx, tx, projectID); err != nil {
 				return nil, 0, err
 			}
 		}

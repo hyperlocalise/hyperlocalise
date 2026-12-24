@@ -537,14 +537,21 @@ export const contentEditorSourceReviewMessages = defineMessages({
     description:
       "Confirmation after approving source text. The count leaves out strings that were already approved",
   },
+  changedMeanwhile: {
+    defaultMessage:
+      "{count, plural, one {# string wasn't approved, because its source text just changed. Read it again.} other {# strings weren't approved, because their source text just changed. Read them again.}}",
+    id: "FK+k4AqZ2v",
+    description:
+      "Warning after approving source text when someone changed it before the approval arrived, so those strings still wait",
+  },
   undo: {
     defaultMessage: "Undo",
     id: "el0hWjLI/0",
     description: "Button in the confirmation that takes back the approval of source text",
   },
   failed: {
-    defaultMessage: "Could not save the source review. Try again.",
-    id: "DunXSjv4hh",
+    defaultMessage: "Couldn't save the source review. Try again.",
+    id: "Of7ZJJo6iI",
     description: "Error when approving source text, or taking the approval back, fails",
   },
 });

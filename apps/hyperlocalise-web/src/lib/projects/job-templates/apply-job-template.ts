@@ -37,6 +37,11 @@ import {
 import { memberCoversTaskLocales } from "@/lib/projects/jobs/task-audience";
 import { openTasksWaitingFor } from "@/lib/projects/jobs/waiting-task";
 import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
+import {
   assertOrganizationCanCreatePersonTasksInTransaction,
   checkOrganizationCanCreateJobs,
   OrganizationJobBudgetExceededError,
@@ -232,6 +237,23 @@ export async function applyJobTemplate(
       });
     }
     prepared.push(result.value);
+  }
+
+  if (expanded.value.aiHead) {
+    for (const sourceFileId of sourceFileIds) {
+      const waits = await isFileAwaitingSourceReview({
+        projectId: input.body.projectId,
+        storedFileId: sourceFileId,
+        branchName: input.body.branch,
+      });
+      if (waits) {
+        return err({
+          code: SOURCE_REVIEW_PENDING_CODE,
+          message: SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+          details: { sourceFileId },
+        });
+      }
+    }
   }
 
   // Check the hourly rate for the whole apply before making anything, AI jobs included, so a

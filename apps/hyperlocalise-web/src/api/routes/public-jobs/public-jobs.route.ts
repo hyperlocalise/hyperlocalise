@@ -41,6 +41,11 @@ import { forwardPublicRequestToGoSvc } from "@/api/go-svc-public-forward";
 import { invalidPublicBodyResponse } from "@/api/unknown-fields";
 import { targetLocaleLimitMessage } from "@/api/routes/project/job.schema";
 import { rejectIfAiFeaturesUnavailable } from "@/api/billing/ai-features-response";
+import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import { withoutCallerTranslationModel } from "@/lib/translation/translation-model-choice";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs, updateJobs } from "@/lib/job-change-events/job-writes";
@@ -633,6 +638,21 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
 
             if (inferredFileFormat !== payload.fileInput.fileFormat) {
               return sourceFileFormatMismatchResponse(c, inferredFileFormat);
+            }
+
+            if (
+              !isPersonTask &&
+              (await isFileAwaitingSourceReview({
+                projectId: payload.projectId,
+                storedFileId: payload.fileInput.sourceFileId,
+                branchName: payload.fileInput.branch,
+              }))
+            ) {
+              return conflictResponse(
+                c,
+                SOURCE_REVIEW_PENDING_CODE,
+                SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+              );
             }
 
             if (taskStep && !title) {

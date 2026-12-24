@@ -1022,23 +1022,35 @@ export class GoSvcCatApi {
 
   /**
    * Approves strings' source text, or sends it back to review, in projects that review source text
-   * before translation. `group` covers every copy of the one merged row given.
+   * before translation. An approval names the text that was read for each string, and strings whose
+   * text has changed since are left out and answered in `changedIds`. `group` covers every copy of
+   * the one merged row given. Taking approvals back names them by the `approvedAt` they were
+   * answered with, so any other approval stays.
    */
   setSourceApproved(
     organizationSlug: string,
     projectId: string,
-    body: {
-      sourcePath: string;
-      externalStringIds: string[];
-      isApproved: boolean;
-      group?: { sourcePath: string; sourcePaths?: string[] };
-    },
+    body: { sourcePath: string; externalStringIds: string[] } & (
+      | {
+          isApproved: true;
+          sourceTexts: string[];
+          group?: { sourcePath: string; sourcePaths?: string[] };
+        }
+      | { isApproved: false; approvedAt: string }
+    ),
     options: GoSvcRequestOptions = {},
   ) {
-    return this.request.json<{ updatedCount: number; isApproved: boolean }>(
-      catPath(organizationSlug, projectId, "strings", "source-approved"),
-      { method: "POST", body, ...options },
-    );
+    return this.request.json<{
+      updatedCount: number;
+      updatedIds: string[];
+      changedIds: string[];
+      isApproved: boolean;
+      approvedAt: string | null;
+    }>(catPath(organizationSlug, projectId, "strings", "source-approved"), {
+      method: "POST",
+      body,
+      ...options,
+    });
   }
 
   setMaxLength(

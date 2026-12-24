@@ -851,7 +851,8 @@ export function ProjectFileContentEditorWorkspace({
     treatAsVideo,
     setStringsHidden,
     setStringsLocked,
-    setSourceApproved,
+    approveSourceText,
+    undoSourceApproval,
     isSavingSourceReview,
     setMaxLength,
     isSavingMaxLength,
@@ -1815,41 +1816,61 @@ export function ProjectFileContentEditorWorkspace({
             ? error.message
             : intl.formatMessage(contentEditorSourceReviewMessages.failed),
         );
-      // Only these were waiting, so only these go back.
-      const waiting = new Set(
-        contentEditorFile?.segments.flatMap((segment) =>
-          segment.sourceReviewPending ? [segment.externalStringId] : [],
-        ),
-      );
-      const approvedIds = segmentIds.filter((id) => waiting.has(id));
       try {
-        const { updatedCount } = await setSourceApproved({
+        const { approvals, changedIds } = await approveSourceText({
           externalStringIds: segmentIds,
-          isApproved: true,
           onProgress,
         });
-        toast.success(
-          intl.formatMessage(contentEditorSourceReviewMessages.approved, { count: updatedCount }),
-          approvedIds.length > 0
+        const count = approvals.reduce(
+          (total, approval) => total + approval.externalStringIds.length,
+          0,
+        );
+        const undo =
+          approvals.length > 0
             ? {
                 action: {
                   label: intl.formatMessage(contentEditorSourceReviewMessages.undo),
                   onClick: () =>
-                    void setSourceApproved({
-                      externalStringIds: approvedIds,
-                      isApproved: false,
-                    }).catch(failed),
+                    void undoSourceApproval({ rowIds: segmentIds, approvals }).catch(failed),
                 },
               }
-            : undefined,
+            : undefined;
+        if (changedIds.length > 0) {
+          toast.warning(
+            intl.formatMessage(contentEditorSourceReviewMessages.changedMeanwhile, {
+              count: changedIds.length,
+            }),
+            {
+              description:
+                count > 0
+                  ? intl.formatMessage(contentEditorSourceReviewMessages.approved, { count })
+                  : undefined,
+              ...undo,
+            },
+          );
+          return;
+        }
+        toast.success(
+          intl.formatMessage(contentEditorSourceReviewMessages.approved, { count }),
+          undo,
         );
       } catch (error) {
         failed(error);
         throw error;
       }
     },
-    [contentEditorFile, intl, setSourceApproved],
+    [approveSourceText, intl, undoSourceApproval],
   );
+  // Someone turned the review on while this editor was open: its strings say so before the setting.
+  const reviewStartedMeanwhile =
+    editorBehavior?.sourceReviewRequired === false &&
+    Boolean(contentEditorFile?.segments.some((segment) => segment.sourceReviewPending));
+  useEffect(() => {
+    if (!reviewStartedMeanwhile) return;
+    void queryClient.invalidateQueries({
+      queryKey: ["project-content-editor-behavior", organizationSlug, projectId],
+    });
+  }, [organizationSlug, projectId, queryClient, reviewStartedMeanwhile]);
   const canReviewSource = Boolean(
     editorBehavior?.sourceReviewRequired &&
     editorBehavior.canReviewSource &&

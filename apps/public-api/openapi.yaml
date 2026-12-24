@@ -3277,7 +3277,8 @@ paths:
         reserves its usage and starts it, so it returns `queued` and moves on to `running` and
         `succeeded` (poll `GET /v1/jobs/{jobId}` or register a webhook). Its errors are that
         route's, passed through, and `503 job_queue_unavailable` when the job cannot be queued.
-        An archived project returns `409 project_archived`.
+        An archived project returns `409 project_archived`. AI translation of a file whose source text
+        all waits for review returns `409 source_review_pending`.
         Upload a file job's source with `POST /v1/files` first. A `file` job with
         `fileInput.step` is a task for a person on that file instead: it starts as
         `waiting_for_review`, or as `queued` when `fileInput.after` names a job of the same project

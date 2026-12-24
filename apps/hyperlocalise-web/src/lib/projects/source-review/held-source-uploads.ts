@@ -29,6 +29,7 @@ const versions = schema.repositorySourceFileVersions;
 const files = schema.repositorySourceFiles;
 const keys = schema.projectTranslationKeys;
 
+/** Batches a sweep releases: every file of a batch starts its one run, however many they are. */
 const RELEASE_BATCH_LIMIT = 50;
 
 /** SQL for whether the file of a row of `repository_source_file_versions` has strings waiting. */
@@ -75,10 +76,33 @@ export type HeldSourceUploadSweepResult = { released: number; failed: number };
 export async function sweepHeldSourceUploads(input?: {
   /** For tests, which share a database: only this organization's uploads. */
   organizationId?: string;
+  /** Batches to release, not files. */
   limit?: number;
   queue?: VisualWorkflowExecutionQueue;
 }): Promise<HeldSourceUploadSweepResult> {
+  const isReady = and(
+    isNotNull(versions.sourceReviewHold),
+    sql`not ${versionFileAwaitsSourceReviewSql()}`,
+    input?.organizationId ? eq(versions.organizationId, input.organizationId) : undefined,
+  );
+  // Files stored by one sync or upload start one run together, as they do without a hold.
+  const batchId = sql<string>`coalesce(${versions.workflowRunId}, ${versions.id}::text)`;
+  const targetAutomationId = sql<string>`coalesce(${versions.sourceReviewHold}->>'targetAutomationId', '')`;
+  const oldest = db.$with("oldest_batches").as(
+    db
+      .select({
+        projectId: versions.projectId,
+        batchId: batchId.as("batch_id"),
+        targetAutomationId: targetAutomationId.as("target_automation_id"),
+      })
+      .from(versions)
+      .where(isReady)
+      .groupBy(versions.projectId, batchId, targetAutomationId)
+      .orderBy(sql`min(${versions.createdAt})`, batchId)
+      .limit(input?.limit ?? RELEASE_BATCH_LIMIT),
+  );
   const ready = await db
+    .with(oldest)
     .select({
       id: versions.id,
       organizationId: versions.organizationId,
@@ -92,18 +116,18 @@ export async function sweepHeldSourceUploads(input?: {
     })
     .from(versions)
     .innerJoin(files, eq(files.id, versions.repositorySourceFileId))
-    .where(
+    .innerJoin(
+      oldest,
       and(
-        isNotNull(versions.sourceReviewHold),
-        sql`not ${versionFileAwaitsSourceReviewSql()}`,
-        input?.organizationId ? eq(versions.organizationId, input.organizationId) : undefined,
+        eq(oldest.projectId, versions.projectId),
+        eq(oldest.batchId, batchId),
+        eq(oldest.targetAutomationId, targetAutomationId),
       ),
     )
-    .orderBy(asc(versions.createdAt), asc(versions.id))
-    .limit(input?.limit ?? RELEASE_BATCH_LIMIT);
+    .where(isReady)
+    .orderBy(asc(versions.createdAt), asc(versions.id));
 
   const result: HeldSourceUploadSweepResult = { released: 0, failed: 0 };
-  // Files stored by one sync or upload start one run together, as they do without a hold.
   const batches = new Map<string, typeof ready>();
   for (const version of ready) {
     const batch = JSON.stringify([

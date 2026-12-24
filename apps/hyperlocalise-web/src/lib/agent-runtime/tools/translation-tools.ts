@@ -28,6 +28,11 @@ import {
 } from "@/api/routes/project/job.schema";
 import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
+import {
   inferSupportedFileTranslationFileFormat,
   supportedFileTranslationFileFormats,
 } from "@/lib/translation/file-formats";
@@ -96,7 +101,8 @@ type JobCreationError =
   | { code: "job_insert_failed"; message: string }
   | { code: "job_idempotency_conflict"; message: string }
   | { code: "organization_job_budget_exceeded"; message: string }
-  | { code: "usage_event_reservation_failed"; message: string };
+  | { code: "usage_event_reservation_failed"; message: string }
+  | { code: typeof SOURCE_REVIEW_PENDING_CODE; message: string };
 
 export type TranslationJobError =
   | { code: "translation_job_permission_denied"; message: string }
@@ -619,6 +625,20 @@ async function createTranslationJobRecord(
       const budgetResult = await assertAgentOrganizationJobBudget(tx, ctx.organizationId);
       if (isErr(budgetResult)) {
         rollbackJobCreation(budgetResult.error);
+      }
+
+      if (
+        preparedInput.sourceFileId &&
+        ctx.projectId &&
+        (await isFileAwaitingSourceReview(
+          { projectId: ctx.projectId, storedFileId: preparedInput.sourceFileId },
+          tx,
+        ))
+      ) {
+        rollbackJobCreation({
+          code: SOURCE_REVIEW_PENDING_CODE,
+          message: SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+        });
       }
 
       const sourceFileVersion = preparedInput.sourceFileId

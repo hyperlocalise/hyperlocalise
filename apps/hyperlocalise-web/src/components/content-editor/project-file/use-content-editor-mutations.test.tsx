@@ -1622,57 +1622,117 @@ describe("useContentEditorMutations optimistic queue rows", () => {
     );
   });
 
-  it("approves source text in one request, and a merged row's copies in its own", async () => {
-    const setSourceApproved = vi.fn(async (_org, _project, body) => ({
-      updatedCount: body.group ? 3 : body.externalStringIds.length,
-      isApproved: true,
-    }));
-    const goSvcClient = { cat: { setSourceApproved } } as unknown as GoSvcClient;
+  describe("source review", () => {
     const groupScope = { sourcePath: contentEditorApiTestContext.sourcePath };
-    const { result } = renderCatMutations(
-      nativeFileWith([
-        createCatSegment({ sourceReviewPending: true }),
-        createCatSegment({ externalStringId: "segment-2", sourceReviewPending: true }),
-        createCatSegment({
-          externalStringId: "segment-3",
-          occurrenceCount: 3,
-          sourceReviewPending: true,
-        }),
-      ]),
-      goSvcClient,
-      undefined,
-      undefined,
-      groupScope,
-    );
 
-    let saved: { updatedCount: number } | undefined;
-    await act(async () => {
-      saved = await result.current.setSourceApproved({
-        externalStringIds: ["segment-1", "segment-2", "segment-3"],
-        isApproved: true,
+    function renderReview(
+      answer: (body: { externalStringIds: string[]; group?: unknown }) => object,
+    ) {
+      const setSourceApproved = vi.fn(async (_org, _project, body) => answer(body));
+      const goSvcClient = { cat: { setSourceApproved } } as unknown as GoSvcClient;
+      const { result } = renderCatMutations(
+        nativeFileWith([
+          createCatSegment({ sourceText: "Checkout", sourceReviewPending: true }),
+          createCatSegment({
+            externalStringId: "segment-2",
+            sourceText: "Pay",
+            sourceReviewPending: true,
+          }),
+          createCatSegment({
+            externalStringId: "segment-3",
+            sourceText: "Save",
+            occurrenceCount: 3,
+            sourceReviewPending: true,
+          }),
+        ]),
+        goSvcClient,
+        undefined,
+        undefined,
+        groupScope,
+      );
+      return { result, bodies: () => setSourceApproved.mock.calls.map((call) => call[2]) };
+    }
+
+    it("approves the text on screen in one request, and a merged row's copies in its own", async () => {
+      const { result, bodies } = renderReview((body) => ({
+        updatedIds: body.group ? ["segment-3", "copy-1"] : body.externalStringIds,
+        changedIds: [],
+        approvedAt: body.group ? "second" : "first",
+      }));
+
+      let saved: unknown;
+      await act(async () => {
+        saved = await result.current.approveSourceText({
+          externalStringIds: ["segment-1", "segment-2", "segment-3"],
+        });
       });
+
+      expect(saved).toEqual({
+        approvals: [
+          { externalStringIds: ["segment-1", "segment-2"], approvedAt: "first" },
+          { externalStringIds: ["segment-3", "copy-1"], approvedAt: "second" },
+        ],
+        changedIds: [],
+      });
+      expect(bodies()).toEqual([
+        {
+          sourcePath: groupScope.sourcePath,
+          externalStringIds: ["segment-1", "segment-2"],
+          sourceTexts: ["Checkout", "Pay"],
+          isApproved: true,
+        },
+        {
+          sourcePath: groupScope.sourcePath,
+          externalStringIds: ["segment-3"],
+          sourceTexts: ["Save"],
+          isApproved: true,
+          group: groupScope,
+        },
+      ]);
+      expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
+        kind: "set_source_review",
+        segmentIds: ["segment-1", "segment-2", "segment-3"],
+        isPending: false,
+      });
+      expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
     });
 
-    expect(saved?.updatedCount).toBe(5);
-    expect(setSourceApproved.mock.calls.map((call) => call[2])).toEqual([
-      {
-        sourcePath: groupScope.sourcePath,
-        externalStringIds: ["segment-1", "segment-2"],
-        isApproved: true,
-      },
-      {
-        sourcePath: groupScope.sourcePath,
-        externalStringIds: ["segment-3"],
-        isApproved: true,
-        group: groupScope,
-      },
-    ]);
-    expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
-      kind: "set_source_review",
-      segmentIds: ["segment-1", "segment-2", "segment-3"],
-      isPending: false,
+    it("reads the rows again when a text changed before the approval arrived", async () => {
+      const { result } = renderReview(() => ({
+        updatedIds: ["segment-1"],
+        changedIds: ["segment-2"],
+        approvedAt: "first",
+      }));
+      await act(async () => {
+        await result.current.approveSourceText({ externalStringIds: ["segment-1", "segment-2"] });
+      });
+      expect(queueSyncFake.rowMutations[0]!.confirm).not.toHaveBeenCalled();
+      expect(queueSyncFake.rowMutations[0]!.reject).toHaveBeenCalledTimes(1);
+      expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-1", "segment-2"]);
     });
-    expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
+
+    it("takes back only the approvals it is given, copies included", async () => {
+      const { result, bodies } = renderReview(() => ({
+        updatedIds: ["segment-3", "copy-1"],
+        changedIds: [],
+        approvedAt: null,
+      }));
+      await act(async () => {
+        await result.current.undoSourceApproval({
+          rowIds: ["segment-3"],
+          approvals: [{ externalStringIds: ["segment-3", "copy-1"], approvedAt: "second" }],
+        });
+      });
+      expect(bodies()).toEqual([
+        {
+          sourcePath: groupScope.sourcePath,
+          externalStringIds: ["segment-3", "copy-1"],
+          isApproved: false,
+          approvedAt: "second",
+        },
+      ]);
+      expect(queueSyncFake.sync.refreshRows).toHaveBeenCalledWith(["segment-3"]);
+    });
   });
 
   it("drops a source text the server refuses and reads nothing", async () => {

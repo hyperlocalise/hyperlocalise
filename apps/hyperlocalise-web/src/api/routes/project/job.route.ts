@@ -11,6 +11,11 @@
  * Version 2.0 or later.
  */
 import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
+import {
+  isFileAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
 import { modelSettings } from "@/lib/providers/model-preferences";
 import {
   translationModelMetadata,
@@ -579,6 +584,20 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
             : undefined;
 
         if (jobKind === "translation") {
+          if (
+            !isTranslateTask &&
+            (await isFileAwaitingSourceReview({
+              projectId: params.projectId,
+              storedFileId: payload.fileInput.sourceFileId,
+              branchName: payload.fileInput.branch,
+            }))
+          ) {
+            return conflictResponse(
+              c,
+              SOURCE_REVIEW_PENDING_CODE,
+              SOURCE_REVIEW_PENDING_FILE_MESSAGE,
+            );
+          }
           const excelTargetCheck = await checkExcelTargetColumns({
             organizationId: c.var.auth.organization.localOrganizationId,
             projectId: params.projectId,

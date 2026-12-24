@@ -1253,6 +1253,9 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		if err := attachGroupSummaries(r.Context(), tx, actor.OrganizationID, project.ID, segments, copies, query.targetLocale); err != nil {
 			return nil, 0, err
 		}
+		if err := attachGroupSourceReview(r.Context(), tx, project.ID, segments, copies); err != nil {
+			return nil, 0, err
+		}
 	} else {
 		attachRepetitionCounts(segments, copies)
 	}
@@ -1519,6 +1522,33 @@ func attachGroupSummaries(ctx context.Context, tx pgx.Tx, organizationID, projec
 			status = editorCatGroupStatus(s.translated, s.approved, occurrences)
 		}
 		segments[i].GroupStatus = &status
+	}
+	return nil
+}
+
+// attachGroupSourceReview marks a grouped row as waiting for its source text to be approved when any
+// of its copies waits, not only the one it shows: a string added to a group that was approved before.
+func attachGroupSourceReview(ctx context.Context, tx pgx.Tx, projectID string, segments []editorCatSegment, copies map[string][]editorCatCopy) error {
+	var ids []string
+	for _, segment := range segments {
+		for _, item := range copies[segment.ExternalStringID] {
+			if item.id != segment.ExternalStringID {
+				ids = append(ids, item.id)
+			}
+		}
+	}
+	waiting, err := sourcereview.Awaiting(ctx, tx, projectID, ids)
+	if err != nil {
+		return err
+	}
+	pending := true
+	for i, segment := range segments {
+		for _, item := range copies[segment.ExternalStringID] {
+			if waiting[canonicalEditorCatID(item.id)] {
+				segments[i].SourceReviewPending = &pending
+				break
+			}
+		}
 	}
 	return nil
 }

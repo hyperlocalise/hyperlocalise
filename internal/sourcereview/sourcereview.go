@@ -30,11 +30,26 @@ type DB interface {
 
 // UnapprovedSQL is a SQL predicate, true when the key aliased `alias` has source text a person
 // could approve and nobody has. It does not look at the project's setting. Hidden strings, blank
-// ones, plural forms that only target languages have, and the callout marks the editor leaves out
-// never need it.
+// ones, plural forms that only target languages have, the callout marks the editor leaves out, and
+// images and videos never need it.
 func UnapprovedSQL(alias string) string {
-	return `(` + alias + `.source_approved_at is null and not ` + alias + `.is_hidden and not ` + alias + `.plural_target_only
-            and btrim(` + alias + `.source_text) not in ('', ':::') and btrim(` + alias + `.source_text) not like ':::callout%')`
+	return `(` + alias + `.source_approved_at is null and ` + reviewableSQL(alias) + `)`
+}
+
+func reviewableSQL(alias string) string {
+	return `(not ` + alias + `.is_hidden and not ` + alias + `.plural_target_only
+            and btrim(` + alias + `.source_text) not in ('', ':::') and btrim(` + alias + `.source_text) not like ':::callout%'
+            and not ` + MediaSQL(alias) + `)`
+}
+
+// MediaSQL is a SQL predicate, true when the key aliased `alias` is an image or a video: it says so,
+// or its source text is the address of one. The addresses are those the editor shows as media
+// (looksLikeEditorCatImageURL and looksLikeEditorCatVideoURL in go-svc).
+func MediaSQL(alias string) string {
+	text := `trim(` + alias + `.source_text)`
+	path := `split_part(split_part(lower(regexp_replace(` + text + `, '^https?://[^/?#]+', '', 'i')), '?', 1), '#', 1)`
+	return `(coalesce(` + alias + `.metadata->>'contentKind', '') in ('image_url','video_url')
+            or ((` + text + ` like 'http://%' or ` + text + ` like 'https://%') and ` + path + ` ~ '\.(png|jpe?g|webp|mp4)$'))`
 }
 
 // AwaitsSQL is a SQL predicate, true when the key aliased `alias` waits for its source text to be
@@ -64,6 +79,18 @@ func Awaiting(ctx context.Context, db DB, projectID string, keyIDs []string) (ma
 		waiting[id] = true
 	}
 	return waiting, nil
+}
+
+// NotifyEditors makes open editors read the project's strings again, after its setting changed:
+// which strings wait is worked out from the setting, so no row of theirs says that it changed.
+func NotifyEditors(ctx context.Context, tx pgx.Tx, projectID string) error {
+	if _, err := tx.Exec(ctx, `
+        insert into sync_changes (organization_id, project_id, entity_kind, operation_id)
+        select organization_id, id, 'reset', nullif(current_setting('sync.operation_id', true), '')
+        from projects where id = $1`, projectID); err != nil {
+		return fmt.Errorf("tell editors that the source review setting changed: %w", err)
+	}
+	return nil
 }
 
 // ApproveTranslated approves the source text of every string of a project that has a translation,

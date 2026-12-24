@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
@@ -29,6 +30,46 @@ func sourceApprover(t *testing.T, scope *testenv.Scope, keyID string) string {
         select case when source_approved_at is null then 'waits' else coalesce(source_approved_by_user_id::text, 'nobody named') end
         from project_translation_keys where id=$1`, keyID).Scan(&approver))
 	return approver
+}
+
+// sourceApproval is what the service answers to an approval, or to taking one back.
+type sourceApproval struct {
+	UpdatedIDs []string `json:"updatedIds"`
+	ChangedIDs []string `json:"changedIds"`
+	ApprovedAt string   `json:"approvedAt"`
+}
+
+func postSourceApproval(t *testing.T, api *editorCatAPI, scope *testenv.Scope, payload map[string]any) sourceApproval {
+	t.Helper()
+	body, err := json.Marshal(payload)
+	require.NoError(t, err)
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/strings/source-approved"), string(body))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var answer sourceApproval
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &answer))
+	return answer
+}
+
+// approveReadSource approves strings of a.json whose text was read as given, by id. groupPath covers
+// the copies of the one string too.
+func approveReadSource(t *testing.T, api *editorCatAPI, scope *testenv.Scope, groupPath string, read map[string]string) sourceApproval {
+	t.Helper()
+	ids, texts := []string{}, []string{}
+	for id, text := range read {
+		ids, texts = append(ids, id), append(texts, text)
+	}
+	payload := map[string]any{"sourcePath": "a.json", "externalStringIds": ids, "sourceTexts": texts, "isApproved": true}
+	if groupPath != "" {
+		payload["group"] = map[string]any{"sourcePath": groupPath}
+	}
+	return postSourceApproval(t, api, scope, payload)
+}
+
+func takeBackSourceApproval(t *testing.T, api *editorCatAPI, scope *testenv.Scope, approval sourceApproval) sourceApproval {
+	t.Helper()
+	return postSourceApproval(t, api, scope, map[string]any{
+		"sourcePath": "a.json", "externalStringIds": approval.UpdatedIDs, "isApproved": false, "approvedAt": approval.ApprovedAt,
+	})
 }
 
 func TestSourceReviewHoldsTranslationUntilApproved(t *testing.T) {
@@ -58,11 +99,8 @@ func TestSourceReviewHoldsTranslationUntilApproved(t *testing.T) {
 			`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","text":"Bonjour","approve":`+approve+`}`)
 		return rec.Code, rec.Body.String()
 	}
-	approve := func(isApproved string) string {
-		rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/strings/source-approved"),
-			`{"sourcePath":"a.json","externalStringIds":["`+keyID+`"],"isApproved":`+isApproved+`}`)
-		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-		return rec.Body.String()
+	approve := func() sourceApproval {
+		return approveReadSource(t, api, scope, "", map[string]string{keyID: "Hello"})
 	}
 
 	// The blank string has nothing to review.
@@ -73,8 +111,9 @@ func TestSourceReviewHoldsTranslationUntilApproved(t *testing.T) {
 	require.Equal(t, http.StatusConflict, code)
 	require.Contains(t, body, `"source_review_pending"`)
 
-	require.Contains(t, approve("true"), `"updatedCount":1`)
-	require.Contains(t, approve("true"), `"updatedCount":0`)
+	approval := approve()
+	require.Equal(t, []string{keyID}, approval.UpdatedIDs)
+	require.Empty(t, approve().UpdatedIDs)
 	require.Equal(t, scope.UserID, sourceApprover(t, scope, keyID))
 	_, total = queue("source_review")
 	require.Zero(t, total)
@@ -82,7 +121,7 @@ func TestSourceReviewHoldsTranslationUntilApproved(t *testing.T) {
 	require.Equal(t, http.StatusOK, code, body)
 
 	// Sent back to review, the translation stays but cannot be approved.
-	require.Contains(t, approve("false"), `"updatedCount":1`)
+	require.Equal(t, []string{keyID}, takeBackSourceApproval(t, api, scope, approval).UpdatedIDs)
 	rec := editorCatRequestScope(api, scope, http.MethodPatch, editorCatPathFor(scope, "/files/detail/cat/translations/status"),
 		`{"sourcePath":"a.json","targetLocale":"fr","externalStringId":"`+keyID+`","status":"approved"}`)
 	require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
@@ -94,7 +133,7 @@ func TestSourceReviewHoldsTranslationUntilApproved(t *testing.T) {
 	code, body = save("true")
 	require.Equal(t, http.StatusOK, code, body)
 	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/strings/source-approved"),
-		`{"sourcePath":"a.json","externalStringIds":["`+keyID+`"],"isApproved":true}`)
+		`{"sourcePath":"a.json","externalStringIds":["`+keyID+`"],"sourceTexts":["Hello"],"isApproved":true}`)
 	require.Equal(t, http.StatusConflict, rec.Code)
 	require.Contains(t, rec.Body.String(), `"source_review_off"`)
 }
@@ -139,11 +178,88 @@ func TestSourceReviewApprovesCopiesOfAGroup(t *testing.T) {
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select array_agg(translation_key_id::text) from project_translations where project_id=$1`, scope.ProjectID).Scan(&translated))
 	require.Equal(t, []string{first}, translated)
 
-	rec = editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/strings/source-approved"),
-		`{"sourcePath":"a.json","externalStringIds":["`+first+`"],"isApproved":true,"group":{"sourcePath":"a.json"}}`)
-	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	// The merged row shows the approved copy, and says that another one waits.
+	pending := func() bool {
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?sourcePath=a.json&targetLocale=fr&grouped=true&search=Save"), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue struct {
+				Segments []struct {
+					ID      string `json:"externalStringId"`
+					Pending bool   `json:"sourceReviewPending"`
+				} `json:"segments"`
+			}
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.Len(t, body.ContentEditorQueue.Segments, 1, rec.Body.String())
+		require.Equal(t, first, body.ContentEditorQueue.Segments[0].ID)
+		return body.ContentEditorQueue.Segments[0].Pending
+	}
+	require.True(t, pending())
+
+	approval := approveReadSource(t, api, scope, "a.json", map[string]string{first: "Save"})
+	require.Equal(t, []string{second}, approval.UpdatedIDs)
 	require.Equal(t, scope.UserID, sourceApprover(t, scope, second))
 	require.Equal(t, "waits", sourceApprover(t, scope, other))
+	require.False(t, pending())
+
+	// Undo takes back that approval only: the copy approved before it stays approved.
+	require.Equal(t, []string{second}, takeBackSourceApproval(t, api, scope, sourceApproval{
+		UpdatedIDs: []string{first, second}, ApprovedAt: approval.ApprovedAt,
+	}).UpdatedIDs)
+	require.Equal(t, scope.UserID, sourceApprover(t, scope, first))
+	require.Equal(t, "waits", sourceApprover(t, scope, second))
+}
+
+func TestSourceReviewApprovesOnlyTheTextThatWasRead(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	requireSourceReview(t, scope)
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	same := mustEditorCatKey(t, scope, fileID, "same", "Save\n")
+	changed := mustEditorCatKey(t, scope, fileID, "changed", "Delete it all")
+
+	approval := approveReadSource(t, api, scope, "", map[string]string{same: "Save", changed: "Delete it"})
+	require.Equal(t, []string{same}, approval.UpdatedIDs)
+	require.Equal(t, []string{changed}, approval.ChangedIDs)
+	require.Equal(t, "waits", sourceApprover(t, scope, changed))
+
+	// The text that was read must be named.
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/strings/source-approved"),
+		`{"sourcePath":"a.json","externalStringIds":["`+changed+`"],"isApproved":true}`)
+	require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+}
+
+func TestSourceReviewUndoKeepsALaterApproval(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "admin")
+	requireSourceReview(t, scope)
+	keyID := mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "a.json"), "hello", "Hello")
+	first := approveReadSource(t, api, scope, "", map[string]string{keyID: "Hello"})
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set source_text='Hello there' where id=$1`, keyID)
+	require.NoError(t, err)
+	approveReadSource(t, api, scope, "", map[string]string{keyID: "Hello there"})
+
+	require.Empty(t, takeBackSourceApproval(t, api, scope, first).UpdatedIDs)
+	require.Equal(t, scope.UserID, sourceApprover(t, scope, keyID))
+}
+
+func TestSourceReviewLeavesImagesAndVideosOut(t *testing.T) {
+	_, scope := editorCatTestAPI(t, "admin")
+	requireSourceReview(t, scope)
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	text := mustEditorCatKey(t, scope, fileID, "text", "See https://example.com/a.png")
+	ids := []string{text}
+	for name, source := range map[string]string{
+		"image": "https://example.com/a.PNG?width=2", "video": "http://example.com/clip.mp4#t=1",
+	} {
+		ids = append(ids, mustEditorCatKey(t, scope, fileID, name, source))
+	}
+	marked := mustEditorCatKey(t, scope, fileID, "marked", "/media/hero")
+	_, err := scope.Pool.Exec(t.Context(), `update project_translation_keys set metadata='{"contentKind":"image_url"}' where id=$1`, marked)
+	require.NoError(t, err)
+
+	waiting, err := sourcereview.Awaiting(t.Context(), scope.Pool, scope.ProjectID, append(ids, marked))
+	require.NoError(t, err)
+	require.Equal(t, map[string]bool{text: true}, waiting)
 }
 
 func TestSourceReviewNeedsARoleThatMayEditSourceText(t *testing.T) {
@@ -151,7 +267,7 @@ func TestSourceReviewNeedsARoleThatMayEditSourceText(t *testing.T) {
 	requireSourceReview(t, scope)
 	keyID := mustEditorCatKey(t, scope, mustEditorCatSourceFile(t, scope, "a.json"), "hello", "Hello")
 	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/strings/source-approved"),
-		`{"sourcePath":"a.json","externalStringIds":["`+keyID+`"],"isApproved":true}`)
+		`{"sourcePath":"a.json","externalStringIds":["`+keyID+`"],"sourceTexts":["Hello"],"isApproved":true}`)
 	require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
 }
 
@@ -197,6 +313,14 @@ func TestSourceReviewTurnedOnApprovesWhatIsTranslated(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"sourceReviewRequired":true`)
 	require.Contains(t, rec.Body.String(), `"canReviewSource":true`)
+	// Open editors read the strings again, whichever way the setting goes.
+	resets := func() (count int) {
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+            select count(*)::int from sync_changes
+            where project_id=$1 and branch_name is null and entity_kind='reset' and reset_family='editor'`, scope.ProjectID).Scan(&count))
+		return count
+	}
+	require.Equal(t, 1, resets())
 	require.Equal(t, "nobody named", sourceApprover(t, scope, translated))
 	require.Equal(t, "waits", sourceApprover(t, scope, fresh))
 	// "hello" has French, and no other language is asked for: only the waiting string is left.
@@ -208,6 +332,12 @@ func TestSourceReviewTurnedOnApprovesWhatIsTranslated(t *testing.T) {
 	require.Equal(t, map[string]any{"required": true, "waitingCount": 1.0, "blocksTranslation": true, "canReview": true}, read())
 	setTargets(`["fr","de"]`)
 	require.Equal(t, map[string]any{"required": true, "waitingCount": 1.0, "blocksTranslation": false, "canReview": true}, read())
+
+	for range 2 {
+		rec = projectMutationRequest(api, scope, http.MethodPatch, project+"/content-editor-behavior", map[string]any{"sourceReviewRequired": false})
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, 2, resets())
+	}
 }
 
 func TestSourceReviewRefusesAJobWithNothingApproved(t *testing.T) {

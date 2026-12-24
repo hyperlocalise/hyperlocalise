@@ -189,6 +189,33 @@ function chunkItems<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
+/** Strings one approval of source text changed, and its time, which taking it back has to name. */
+export type SourceApproval = { externalStringIds: string[]; approvedAt: string };
+
+/** go-svc takes 2 MB in a request, and a character is at most a few bytes of it. */
+const MAX_SOURCE_TEXT_BATCH_LENGTH = 300_000;
+
+/** Batches of strings sent with their source text, small enough for one request. */
+function chunkBySourceText<T extends { sourceText: string }>(rows: T[]): T[][] {
+  const chunks: T[][] = [];
+  let length = 0;
+  for (const row of rows) {
+    const last = chunks.at(-1);
+    length += row.sourceText.length;
+    if (
+      last &&
+      last.length < maxNativeContentEditorHiddenStringBatch &&
+      length <= MAX_SOURCE_TEXT_BATCH_LENGTH
+    ) {
+      last.push(row);
+    } else {
+      chunks.push([row]);
+      length = row.sourceText.length;
+    }
+  }
+  return chunks;
+}
+
 /** Counts rows as their batches are saved. One batch has no steps, so it reports nothing. */
 function batchProgress(chunks: string[][], onProgress?: ContentEditorBulkProgressListener) {
   const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
@@ -412,6 +439,11 @@ export function useContentEditorMutations(input: {
     context?.handle.reject();
     void queueSync.refreshRows([...new Set(segmentIds)]).catch(() => undefined);
   };
+  /** The project overview says how many strings wait. */
+  const refreshSourceReviewCount = () =>
+    void queryClient.invalidateQueries({
+      queryKey: projectSourceReviewQueryKey(input.organizationSlug, input.projectId),
+    });
   /** The settled summary of a grouped row after a save that wrote all of its occurrences. */
   const groupSettleMutation = (
     variables: {
@@ -1624,10 +1656,9 @@ export function useContentEditorMutations(input: {
 
   // Approving source text goes to go-svc, for native projects only. A merged row stands for
   // several strings, so it is sent on its own and covers all of its copies.
-  const sourceReviewMutation = useMutation({
+  const approveSourceMutation = useMutation({
     mutationFn: async (mutationInput: {
       externalStringIds: string[];
-      isApproved: boolean;
       onProgress?: ContentEditorBulkProgressListener;
     }) => {
       const fallback = intl.formatMessage(contentEditorSourceReviewMessages.failed);
@@ -1635,27 +1666,35 @@ export function useContentEditorMutations(input: {
       if (!cat) {
         throw new Error(fallback);
       }
-      const uniqueIds = [...new Set(mutationInput.externalStringIds)];
       const rows = new Map(
         input.contentEditorFile?.segments.map((segment) => [segment.externalStringId, segment]),
       );
-      const isMerged = (id: string) =>
-        resolveGroupSave(input.groupScope, rows.get(id), undefined) !== null;
+      // An approval is of the text on screen, so a string that is not there cannot be approved.
+      const read = [...new Set(mutationInput.externalStringIds)].flatMap((id) => {
+        const row = rows.get(id);
+        return row
+          ? [
+              {
+                id,
+                sourceText: row.sourceText,
+                group: resolveGroupSave(input.groupScope, row, undefined),
+              },
+            ]
+          : [];
+      });
       const chunks = [
-        ...chunkItems(
-          uniqueIds.filter((id) => !isMerged(id)),
-          maxNativeContentEditorHiddenStringBatch,
-        ),
-        ...uniqueIds.filter(isMerged).map((id) => [id]),
+        ...chunkBySourceText(read.filter((row) => !row.group)),
+        ...read.filter((row) => row.group).map((row) => [row]),
       ];
-      const recordBatch = batchProgress(chunks, mutationInput.onProgress);
-      let updatedCount = 0;
-      for (const externalStringIds of chunks) {
-        const group = resolveGroupSave(
-          input.groupScope,
-          rows.get(externalStringIds[0]!),
-          undefined,
-        );
+      const recordBatch = batchProgress(
+        chunks.map((chunk) => chunk.map((row) => row.id)),
+        mutationInput.onProgress,
+      );
+      const approvals: SourceApproval[] = [];
+      const changedIds: string[] = [];
+      for (const chunk of chunks) {
+        const externalStringIds = chunk.map((row) => row.id);
+        const group = chunk[0]!.group;
         try {
           const saved = await cat.setSourceApproved(
             input.organizationSlug,
@@ -1663,33 +1702,77 @@ export function useContentEditorMutations(input: {
             {
               sourcePath: input.sourcePath,
               externalStringIds,
-              isApproved: mutationInput.isApproved,
+              sourceTexts: chunk.map((row) => row.sourceText),
+              isApproved: true,
               ...(group ? { group } : {}),
             },
             catOptions,
           );
-          updatedCount += saved.updatedCount;
+          if (saved.approvedAt) {
+            approvals.push({ externalStringIds: saved.updatedIds, approvedAt: saved.approvedAt });
+          }
+          changedIds.push(...saved.changedIds);
         } catch (error) {
           throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
         }
         recordBatch(externalStringIds);
       }
-      return { updatedCount };
+      return { approvals, changedIds };
     },
     onMutate: (variables): RowMutationContext =>
       beginRowMutation({
         kind: "set_source_review",
         segmentIds: [...new Set(variables.externalStringIds)],
-        isPending: !variables.isApproved,
+        isPending: false,
       }),
     onError: (_error, variables, context) => {
       settleFailedBatch(context, variables.externalStringIds);
     },
-    onSuccess: (_result, _variables, context) => {
-      context?.handle.confirm();
-      void queryClient.invalidateQueries({
-        queryKey: projectSourceReviewQueryKey(input.organizationSlug, input.projectId),
-      });
+    onSuccess: ({ changedIds }, variables, context) => {
+      if (changedIds.length > 0) {
+        // Some rows show a text that is no longer there: read them again, still waiting.
+        settleFailedBatch(context, variables.externalStringIds);
+      } else {
+        context?.handle.confirm();
+      }
+      refreshSourceReviewCount();
+    },
+  });
+
+  const undoSourceApprovalMutation = useMutation({
+    mutationFn: async (mutationInput: { rowIds: string[]; approvals: SourceApproval[] }) => {
+      const fallback = intl.formatMessage(contentEditorSourceReviewMessages.failed);
+      const cat = input.goSvcClient?.cat;
+      if (!cat) {
+        throw new Error(fallback);
+      }
+      for (const approval of mutationInput.approvals) {
+        for (const externalStringIds of chunkItems(
+          approval.externalStringIds,
+          maxNativeContentEditorHiddenStringBatch,
+        )) {
+          try {
+            await cat.setSourceApproved(
+              input.organizationSlug,
+              input.projectId,
+              {
+                sourcePath: input.sourcePath,
+                externalStringIds,
+                isApproved: false,
+                approvedAt: approval.approvedAt,
+              },
+              catOptions,
+            );
+          } catch (error) {
+            throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+          }
+        }
+      }
+    },
+    // Someone else may have approved a string since, so the server says which wait again.
+    onSettled: async (_result, _error, { rowIds }) => {
+      refreshSourceReviewCount();
+      await queueSync.refreshRows(rowIds).catch(() => undefined);
     },
   });
 
@@ -2111,8 +2194,9 @@ export function useContentEditorMutations(input: {
     treatAsVideo: treatAsVideoMutation.mutateAsync,
     setStringsHidden: hiddenStringsMutation.mutateAsync,
     setStringsLocked: lockedStringsMutation.mutateAsync,
-    setSourceApproved: sourceReviewMutation.mutateAsync,
-    isSavingSourceReview: sourceReviewMutation.isPending,
+    approveSourceText: approveSourceMutation.mutateAsync,
+    undoSourceApproval: undoSourceApprovalMutation.mutateAsync,
+    isSavingSourceReview: approveSourceMutation.isPending || undoSourceApprovalMutation.isPending,
     setMaxLength: maxLengthMutation.mutateAsync,
     isSavingMaxLength: maxLengthMutation.isPending,
     setSourceText: sourceTextMutation.mutateAsync,

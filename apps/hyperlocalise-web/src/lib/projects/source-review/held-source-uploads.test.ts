@@ -127,7 +127,7 @@ async function seedScope() {
         .where(eq(schema.projectTranslationKeys.id, keyId)),
     hold: (sourceFileVersionId: string) =>
       holdSourceUploadForReview({ organizationId, sourceFileVersionId }),
-    sweep: () => sweepHeldSourceUploads({ organizationId, queue }),
+    sweep: (limit?: number) => sweepHeldSourceUploads({ organizationId, queue, limit }),
     counts: async () => ({ file: await runs(perFile), batch: await runs(perBatch) }),
   };
 }
@@ -161,6 +161,24 @@ describe("held source uploads", () => {
 
     expect(await scope.sweep()).toEqual({ released: 2, failed: 0 });
     expect(await scope.counts()).toEqual({ file: 2, batch: 1 });
+  });
+
+  it("releases every file of a sync at once, however many a sweep may take", async () => {
+    const scope = await seedScope();
+    const workflowRunId = `sync-${randomUUID()}`;
+    for (const path of ["locales/a.json", "locales/b.json", "locales/c.json"]) {
+      const upload = await scope.upload(path, { workflowRunId });
+      await scope.hold(upload.versionId);
+      await scope.approve(upload.keyId);
+    }
+    const later = await scope.upload("locales/later.json");
+    await scope.hold(later.versionId);
+    await scope.approve(later.keyId);
+
+    expect(await scope.sweep(1)).toEqual({ released: 3, failed: 0 });
+    expect(await scope.counts()).toEqual({ file: 3, batch: 1 });
+    expect(await scope.sweep(1)).toEqual({ released: 1, failed: 0 });
+    expect(await scope.counts()).toEqual({ file: 4, batch: 2 });
   });
 
   it("leaves a waiting file out of its sync's run, also before it is on hold", async () => {

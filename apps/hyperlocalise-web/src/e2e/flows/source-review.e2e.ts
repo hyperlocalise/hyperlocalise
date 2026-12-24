@@ -141,10 +141,18 @@ describe("source text reviewed before it is translated", () => {
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await rowTextBox(title).count()).toBe(0);
 
-      await title
-        .getByRole("button", { name: uiText(reviewMessages.approve), exact: true })
-        .click();
-      await toast(page, 1).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      const approve = title.getByRole("button", {
+        name: uiText(reviewMessages.approve),
+        exact: true,
+      });
+      await approve.click();
+      await toast(page, 1)
+        .getByRole("button", { name: uiText(reviewMessages.undo), exact: true })
+        .click({ timeout: UI_TIMEOUT_MS });
+      await approve.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect((await readSource(project.projectId)).title!.approved).toBe(false);
+      await approve.click();
+      await toast(page, 1).first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       await saveDraft(page, title, "Votre panier");
 
       // A correction approves the text it leaves.
