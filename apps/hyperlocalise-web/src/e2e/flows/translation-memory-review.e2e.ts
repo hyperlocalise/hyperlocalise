@@ -17,7 +17,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -961,6 +961,139 @@ describe("translation memory entries", () => {
         reviewStatus: "pending",
         version: 3,
       });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.edit.restore
+  it(
+    "HL-1637: restores an earlier version as a new draft, keeps the versions between, and refuses it on an old version",
+    async () => {
+      const page = getE2ePage();
+      const { identity, slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Basket", targetText: "Panier" },
+      ]);
+      const { userId } = await localIds(identity);
+      const entryId = entryIds[0]!;
+      const auth = await openMemoryPage(page, slug, memory.id);
+      const entryUrl = goSvcOrgUrl(
+        auth,
+        slug,
+        "translation-memories",
+        memory.id,
+        "entries",
+        entryId,
+      );
+      const save = async (expectedVersion: number, targetText: string) => {
+        const saved = await callGoSvc(auth, "PATCH", entryUrl, { expectedVersion, targetText });
+        expect(saved.status).toBe(200);
+      };
+      await save(1, "Corbeille");
+
+      const details = await openEntryDetails(page, "Basket");
+      const restoreFirst = details
+        .getByRole("listitem")
+        .filter({ hasText: uiText(detailMessages.eventCreated) })
+        .getByRole("button", { name: uiText(detailMessages.restoreVersion), exact: true });
+      await restoreFirst.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await details.locator("del").allInnerTexts()).toEqual(["Panier"]);
+      expect(await details.locator("ins").allInnerTexts()).toEqual(["Corbeille"]);
+
+      // Someone else saves first, so nothing is restored.
+      await save(2, "Sac");
+      await restoreFirst.click();
+      await details
+        .getByText(uiText(detailMessages.staleConflict), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect((await snapshotEntries(memory.id))[entryId]).toMatchObject({
+        targetText: "Sac",
+        reviewStatus: "approved",
+        version: 3,
+      });
+
+      await details
+        .getByRole("button", { name: uiText(detailMessages.loadLatest), exact: true })
+        .click();
+      await restoreFirst.click({ timeout: UI_TIMEOUT_MS });
+      await waitForToast(page, uiText(detailMessages.restored));
+      expect((await snapshotEntries(memory.id))[entryId]).toMatchObject({
+        targetText: "Panier",
+        reviewStatus: "pending",
+        version: 4,
+        modifiedByUserId: userId,
+      });
+      const versions = await db
+        .select({
+          version: schema.memoryEntryVersions.version,
+          targetText: schema.memoryEntryVersions.targetText,
+        })
+        .from(schema.memoryEntryVersions)
+        .where(eq(schema.memoryEntryVersions.memoryEntryId, entryId))
+        .orderBy(schema.memoryEntryVersions.version);
+      expect(versions).toEqual([
+        { version: 1, targetText: "Panier" },
+        { version: 2, targetText: "Corbeille" },
+        { version: 3, targetText: "Sac" },
+      ]);
+      await details
+        .getByText(uiText(detailMessages.eventRestored, { version: 1 }), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.tidy.unused
+  it(
+    "HL-1637: shows how often entries were suggested, and filters those that nobody was offered for six months",
+    async () => {
+      const page = getE2ePage();
+      const { slug, memory, entryIds } = await signInWithMemory(page, [
+        { sourceText: "Often used", targetText: "Souvent" },
+        { sourceText: "Used long ago", targetText: "Jadis" },
+        { sourceText: "Never used", targetText: "Jamais" },
+        // Added a moment ago, so it has not had six months to be used.
+        { sourceText: "New entry", targetText: "Nouveau" },
+      ]);
+      const monthsAgo = (months: number) => {
+        const date = new Date();
+        date.setMonth(date.getMonth() - months);
+        return date;
+      };
+      await db
+        .update(schema.memoryEntries)
+        .set({ createdAt: monthsAgo(12) })
+        .where(inArray(schema.memoryEntries.id, entryIds.slice(0, 3)));
+      await db.insert(schema.memoryEntryUsage).values([
+        {
+          memoryEntryId: entryIds[0]!,
+          suggestedCount: 128,
+          firstSuggestedAt: monthsAgo(8),
+          lastSuggestedAt: new Date(),
+        },
+        {
+          memoryEntryId: entryIds[1]!,
+          suggestedCount: 7,
+          firstSuggestedAt: monthsAgo(8),
+          lastSuggestedAt: monthsAgo(7),
+        },
+      ]);
+
+      await openMemoryPage(page, slug, memory.id);
+      await entryRow(page, "Often used")
+        .getByText("128", { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      const details = await openEntryDetails(page, "Often used");
+      await details
+        .getByText(uiText(detailMessages.usageCount, { count: 128 }))
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await page.keyboard.press("Escape");
+      await details.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+
+      await chooseListFilter(page, listMessages.usageLabel, uiText(listMessages.neverSuggested));
+      await entryButton(page, "Often used").waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      await entryButton(page, "Used long ago").waitFor({ state: "visible" });
+      await entryButton(page, "Never used").waitFor({ state: "visible" });
+      expect(await entryButton(page, "New entry").count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );

@@ -519,6 +519,43 @@ describe("TmEntryExplorer", () => {
     });
   });
 
+  it("counts suggestions, and offers the unused filter only once six months are known", async () => {
+    const user = userEvent.setup();
+    const page = {
+      ...createPage([{ ...createEntry(), suggestedCount: 1280 }]),
+      usage: {
+        countedSince: "2020-01-01T00:00:00.000Z",
+        unusedKnownFrom: "2999-07-01T00:00:00.000Z",
+      },
+    };
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(page));
+    const { unmount } = renderExplorer();
+
+    expect(await screen.findByRole("columnheader", { name: "Used" })).toBeInTheDocument();
+    expect(screen.getByText("1,280")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Usage" }));
+    expect(await screen.findByText(/works from .*Suggestions are counted since/)).toBeVisible();
+    expect(
+      screen.queryByRole("menuitemradio", { name: "Never suggested in the last 6 months" }),
+    ).not.toBeInTheDocument();
+    unmount();
+
+    page.usage.unusedKnownFrom = "2020-07-01T00:00:00.000Z";
+    renderExplorer();
+    await screen.findByRole("columnheader", { name: "Used" });
+    await user.click(screen.getByRole("button", { name: "Filter" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Usage" }));
+    await user.click(
+      await screen.findByRole("menuitemradio", { name: "Never suggested in the last 6 months" }),
+    );
+    await waitFor(() => {
+      expect(JSON.stringify(apiMocks.listEntries.mock.lastCall)).toContain(
+        '"neverSuggested":"true"',
+      );
+    });
+  });
+
   it("filters to drafts from the review views", async () => {
     const user = userEvent.setup();
     apiMocks.getReviewSummary.mockResolvedValue({

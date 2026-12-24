@@ -19,10 +19,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, FormattedNumber, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
-import type { MemoryEntryRecord } from "@/api/routes/memory/memory.schema";
+import type { MemoryEntryRecord, MemoryProjectRecord } from "@/api/routes/memory/memory.schema";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -183,6 +183,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   organizationSlug,
   memoryId,
   localeCoverage,
+  projects,
   entryCount,
   canEdit,
   canReview = false,
@@ -195,6 +196,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   organizationSlug: string;
   memoryId: string;
   localeCoverage: string[];
+  /** The projects that use the memory, to name the one an entry came from. */
+  projects?: MemoryProjectRecord[];
   /** Every entry in the memory, for "N matches of M entries". */
   entryCount?: number | null;
   canEdit: boolean;
@@ -333,6 +336,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   }, [memoryId, entriesQuery.dataUpdatedAt]);
 
   const entries = entriesQuery.data?.memoryEntries ?? [];
+  const usage = entriesQuery.data?.usage;
   const total = entriesQuery.data?.total ?? 0;
   const hasMore = entriesQuery.data?.pagination.hasMore ?? Boolean(entriesQuery.data?.nextCursor);
   const selectedEntry = entries.find((entry) => entry.id === state.entry) ?? null;
@@ -623,6 +627,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         onStateChange={updateState}
         onClearFilters={clearFilters}
         reviewCounts={{ pending: pendingDraftCount, rejected: rejectedCount }}
+        usage={usage}
       />
 
       {canSelectEntries && (selectionCount > 0 || reviewRun) ? (
@@ -899,6 +904,11 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   {" "}
                   <FormattedMessage {...messages.reviewColumn} />
                 </TableHead>
+                {usage ? (
+                  <TableHead width="compact" numeric>
+                    <FormattedMessage {...messages.usedColumn} />
+                  </TableHead>
+                ) : null}
                 <TableHead width="icon" hideLabel>
                   <FormattedMessage {...messages.actionsColumn} />
                 </TableHead>
@@ -970,6 +980,11 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                         </TypographyP>
                       </Rows>
                     </TableCell>
+                    {usage ? (
+                      <TableCell numeric>
+                        <FormattedNumber value={entry.suggestedCount ?? 0} />
+                      </TableCell>
+                    ) : null}
                     <TableCell align="end" onClick={(event) => event.stopPropagation()}>
                       {canEdit ? (
                         <DropdownMenu>
@@ -1230,6 +1245,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         memoryId={memoryId}
         entryId={state.entry ?? null}
         localeCoverage={localeCoverage}
+        projects={projects}
         canEdit={canEdit}
         canReview={canReview}
         open={Boolean(state.entry)}

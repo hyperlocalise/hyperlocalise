@@ -13,8 +13,10 @@
 import { delay, http, HttpResponse } from "msw";
 
 import type {
+  MemoryEntryAuditEventRecord,
   MemoryEntryDetailResponse,
   MemoryEntryRecord,
+  MemoryEntryUsageInfo,
   MemoryProjectRecord,
   MemoryRecord,
 } from "@/api/routes/memory/memory.schema";
@@ -22,7 +24,11 @@ import type { MemoryEntryReplaceRequest } from "@/lib/go-svc/go-svc-client.types
 import type { ProjectRecord } from "@/api/routes/project/project.schema";
 import type { MemorySaveProjectsBody } from "@/lib/go-svc/go-svc-client.types";
 
-function createEntryDetail(entry: MemoryEntryRecord): MemoryEntryDetailResponse {
+function createEntryDetail(
+  entry: MemoryEntryRecord,
+  usage?: MemoryEntryUsageInfo,
+  history?: MemoryEntryAuditEventRecord[],
+): MemoryEntryDetailResponse {
   const emptyActor = {
     userId: null,
     displayName: null,
@@ -32,6 +38,7 @@ function createEntryDetail(entry: MemoryEntryRecord): MemoryEntryDetailResponse 
 
   return {
     memoryEntry: entry,
+    usage,
     provenance: {
       origin: entry.provenance,
       provider: null,
@@ -49,7 +56,7 @@ function createEntryDetail(entry: MemoryEntryRecord): MemoryEntryDetailResponse 
       providerSupplied: { ...emptyActor, source: "provider" },
     },
     variants: [],
-    auditEvents: [
+    auditEvents: history ?? [
       {
         id: `${entry.id}:created`,
         eventType: "created",
@@ -74,6 +81,8 @@ export function createTranslationMemoryDetailMswHandlers({
   entries,
   attachedProjects = [],
   projects = [],
+  usage,
+  history,
   memoryLoading = false,
   memoryMissing = false,
   entriesLoading = false,
@@ -82,6 +91,9 @@ export function createTranslationMemoryDetailMswHandlers({
   entries: MemoryEntryRecord[];
   attachedProjects?: MemoryProjectRecord[];
   projects?: Array<Pick<ProjectRecord, "id" | "name">>;
+  usage?: MemoryEntryUsageInfo;
+  /** The change history of every entry. */
+  history?: MemoryEntryAuditEventRecord[];
   memoryLoading?: boolean;
   memoryMissing?: boolean;
   entriesLoading?: boolean;
@@ -178,6 +190,7 @@ export function createTranslationMemoryDetailMswHandlers({
       }
       return HttpResponse.json({
         memoryEntries: currentEntries,
+        usage,
         nextCursor: null,
         total: currentEntries.length,
         pagination: {
@@ -194,7 +207,7 @@ export function createTranslationMemoryDetailMswHandlers({
         if (!entry) {
           return HttpResponse.json({ error: "memory_entry_not_found" }, { status: 404 });
         }
-        return HttpResponse.json(createEntryDetail(entry));
+        return HttpResponse.json(createEntryDetail(entry, usage, history));
       },
     ),
     http.patch(
@@ -217,7 +230,7 @@ export function createTranslationMemoryDetailMswHandlers({
           updatedAt: new Date().toISOString(),
         };
         currentEntries = currentEntries.map((item) => (item.id === updated.id ? updated : item));
-        return HttpResponse.json(createEntryDetail(updated));
+        return HttpResponse.json(createEntryDetail(updated, usage, history));
       },
     ),
     http.post(

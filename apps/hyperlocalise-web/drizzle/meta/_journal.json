@@ -2332,6 +2332,20 @@
       "when": 1798118950327,
       "tag": "0332_ai_switch",
       "breakpoints": true
+    },
+    {
+      "idx": 333,
+      "version": "7",
+      "when": 1798119688149,
+      "tag": "0333_memory_entry_versions_usage",
+      "breakpoints": true
+    },
+    {
+      "idx": 334,
+      "version": "7",
+      "when": 1798119693178,
+      "tag": "0334_memory_entry_versions_trigger",
+      "breakpoints": true
     }
   ]
 }
