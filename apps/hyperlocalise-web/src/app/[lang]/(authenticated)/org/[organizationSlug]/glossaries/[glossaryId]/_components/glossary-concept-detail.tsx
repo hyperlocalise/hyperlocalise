@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { SearchField } from "@/components/ui/search-field";
 import { StatusDot } from "@/components/ui/status-dot";
 import { Grid } from "@/components/ui/layout/grid";
@@ -240,6 +241,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
   canManageGlossaries: boolean;
 }) {
   const intl = useIntl();
+  const saveFailure = useFailureNotice();
   const router = useOrgRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -352,6 +354,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
       queryKey: ["glossary-concept", organizationSlug, glossaryId, conceptId],
     });
   const saveConcept = useMutation({
+    onMutate: saveFailure.clear,
     mutationFn: async () => {
       if (!store.sourceTermText.trim()) {
         throw new Error(intl.formatMessage(messages.saveConceptFailed));
@@ -399,7 +402,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         ),
       );
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => saveFailure.show(intl.formatMessage(messages.saveConceptFailed), error),
   });
 
   const deleteConcept = useMutation({
@@ -418,7 +421,6 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
       leaveTo(glossaryHref);
       toast.success(intl.formatMessage(messages.conceptDeleted));
     },
-    onError: (error) => toast.error(error.message),
   });
 
   const matchingDefaults = {
@@ -526,6 +528,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
           </>
         }
       />
+      {saveFailure.notice}
       <Box
         tagName="section"
         display="grid"
@@ -1183,6 +1186,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                           </SelectContent>
                                         </Select>
                                       ) : (
+                                        // oxlint-disable-next-line hyperlocalise/status-badge -- How a term may be used, not how far work is.
                                         <Badge
                                           intent={GLOSSARY_TERM_STATUS_INTENTS[term.status]}
                                           appearance="muted"
@@ -1623,6 +1627,10 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
               icon={TrashIcon}
               destructive
               pending={deleteConcept.isPending}
+              error={deleteConcept.error?.message}
+              onOpenChange={(open) => {
+                if (!open) deleteConcept.reset();
+              }}
               onConfirm={() => deleteConcept.mutate(conceptId)}
             />
           </Box>

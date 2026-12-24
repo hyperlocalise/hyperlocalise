@@ -10,13 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, isNull, sql, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
 import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
 
-import { listOperators } from "./workspace-operators";
+import { insertNotifications } from "./insert-notifications";
+import { listOperatorsByOrganization, type Operators } from "./workspace-operators";
 
 const logger = createLogger("run-failure-notifications");
 
@@ -109,8 +110,7 @@ function laterSuccess(kind: Kind, subject: SQL, after: SQL): SQL {
 }
 
 /** The maker, or the workspace's admins once the maker can no longer open the workflow. */
-async function listRecipients(database: DatabaseClient, run: FailedRun): Promise<string[]> {
-  const operators = await listOperators(database, run.organizationId);
+function recipientsOf(run: FailedRun, operators: Operators): string[] {
   if (run.authorUserId && operators.some(({ userId }) => userId === run.authorUserId)) {
     return [run.authorUserId];
   }
@@ -123,51 +123,71 @@ function subjectColumn(kind: Kind) {
     : schema.issueNotifications.visualWorkflowId;
 }
 
-/** Adds a notification, unless the person was already told since the workflow last worked. */
-async function notifyFailedRun(
+/**
+ * Adds the notifications of one workspace's failed runs of one kind, except for people who were
+ * already told since the workflow last worked.
+ */
+async function notifyFailedRuns(
   database: DatabaseClient,
-  run: FailedRun,
-  recipientUserId: string,
+  kind: Kind,
+  runs: FailedRun[],
+  operators: Operators,
   now: Date,
 ): Promise<string[]> {
+  const wanted = runs.flatMap((run) =>
+    recipientsOf(run, operators).map((recipientUserId) => ({ run, recipientUserId })),
+  );
+  if (wanted.length === 0) return [];
+
   const notifications = schema.issueNotifications;
-  const [told] = await database
-    .select({ id: notifications.id })
+  const column = subjectColumn(kind);
+  const told = await database
+    .select({ recipientUserId: notifications.recipientUserId, subjectId: column })
     .from(notifications)
     .where(
       and(
-        eq(notifications.recipientUserId, recipientUserId),
         eq(notifications.type, "run_failed"),
-        eq(subjectColumn(run.kind), run.subjectId),
-        sql`not exists (${laterSuccess(run.kind, sql`${subjectColumn(run.kind)}`, runStartedAt(run.kind))})`,
+        inArray(
+          column,
+          runs.map(({ subjectId }) => subjectId),
+        ),
+        sql`not exists (${laterSuccess(kind, sql`${column}`, runStartedAt(kind))})`,
       ),
-    )
-    .limit(1);
-  if (told) return [];
+    );
+  const toldKeys = new Set(
+    told.map(({ recipientUserId, subjectId }) => `${subjectId}:${recipientUserId}`),
+  );
 
-  const subject =
-    run.kind === "automation"
-      ? { automationId: run.subjectId }
-      : { visualWorkflowId: run.subjectId };
-  const inserted = await database
-    .insert(notifications)
-    .values({
-      organizationId: run.organizationId,
-      recipientUserId,
-      ...subject,
-      type: "run_failed",
-      dedupeKey: `run_failed:${run.runId}`,
-      payload: {
-        issueTitle: run.name,
-        ...subject,
-        runId: run.runId,
-        ...(run.error ? { errorMessage: run.error.slice(0, MAX_ERROR_LENGTH) } : {}),
-      },
-      createdAt: now,
-    })
-    .onConflictDoNothing({ target: [notifications.recipientUserId, notifications.dedupeKey] })
-    .returning({ id: notifications.id });
-  return inserted.map(({ id }) => id);
+  return insertNotifications(
+    database,
+    wanted
+      .filter(({ run, recipientUserId }) => !toldKeys.has(`${run.subjectId}:${recipientUserId}`))
+      .map(({ run, recipientUserId }) => {
+        const subject =
+          kind === "automation"
+            ? { automationId: run.subjectId }
+            : { visualWorkflowId: run.subjectId };
+        return {
+          organizationId: run.organizationId,
+          recipientUserId,
+          ...subject,
+          type: "run_failed" as const,
+          dedupeKey: `run_failed:${run.runId}`,
+          payload: {
+            issueTitle: run.name,
+            ...subject,
+            runId: run.runId,
+            ...(run.error ? { errorMessage: excerptOf(run.error) } : {}),
+          },
+          createdAt: now,
+        };
+      }),
+  );
+}
+
+/** The start of the message. Postgres refuses an emoji cut in half, so what is left of it goes. */
+function excerptOf(error: string): string {
+  return error.slice(0, MAX_ERROR_LENGTH).replace(/[\uD800-\uDBFF]$/, "");
 }
 
 /** When the run a notification is about started, or when it was sent if the run is gone. */
@@ -212,16 +232,19 @@ export async function runFailedRunSweep(input?: {
 
   for (const kind of ["automation", "workflow"] as const) {
     await markRecoveredRead(database, kind, now);
-    for (const run of await listFailedRuns(database, kind, since)) {
-      failing += 1;
+    const failedRuns = await listFailedRuns(database, kind, since);
+    if (failedRuns.length === 0) continue;
+    failing += failedRuns.length;
+    const byOrganization = Map.groupBy(failedRuns, ({ organizationId }) => organizationId);
+    const operators = await listOperatorsByOrganization(database, [...byOrganization.keys()]);
+    for (const [organizationId, runs] of byOrganization) {
       try {
-        for (const userId of await listRecipients(database, run)) {
-          notificationIds.push(...(await notifyFailedRun(database, run, userId, now)));
-        }
+        const people = operators.get(organizationId) ?? [];
+        notificationIds.push(...(await notifyFailedRuns(database, kind, runs, people, now)));
       } catch (error) {
         logger.warn(
-          { runId: run.runId, error: error instanceof Error ? error.name : "unknown" },
-          "failed run notification failed",
+          { organizationId, kind, error: error instanceof Error ? error.name : "unknown" },
+          "failed run notifications failed",
         );
       }
     }

@@ -649,14 +649,21 @@ export async function openKeyTaskDialog(page: Page, sourceTexts: readonly string
   return dialog;
 }
 
-/** Sets the open task dialog to have AI translate the strings. */
-export async function chooseAiTranslation(dialog: Locator) {
+/** Has AI also replace the translations that are not approved yet. */
+export async function replaceUnapproved(dialog: Locator) {
   await dialog
-    .getByRole("combobox", { name: uiText(contentEditorKeyTaskDialogMessages.taskType) })
+    .getByRole("combobox", { name: uiText(contentEditorKeyTaskDialogMessages.translateWhich) })
     .click();
   await dialog
     .page()
-    .getByRole("option", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
+    .getByRole("option", { name: uiText(contentEditorKeyTaskDialogMessages.overwriteUnapproved) })
+    .click();
+}
+
+/** Sets the open task dialog to have AI translate the strings. */
+export async function chooseAiTranslation(dialog: Locator) {
+  await dialog
+    .getByRole("radio", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
     .click();
 }
 

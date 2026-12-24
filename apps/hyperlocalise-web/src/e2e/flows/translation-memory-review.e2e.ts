@@ -18,7 +18,7 @@
 import { randomUUID } from "node:crypto";
 
 import { eq, inArray, sql } from "drizzle-orm";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { tmAddEntryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-add-entry-dialog.messages";
@@ -84,7 +84,10 @@ import {
   snapshotEntries,
   textField,
 } from "../helpers/translation-memory-fixture";
+import { pickViewIcon, savedView, saveViewButton, viewForm } from "../helpers/saved-views";
 import { selectAllRows, selectionBar } from "../helpers/selection-bar";
+import { chooseProperty } from "../helpers/property-menu";
+import { deleteDialog } from "../helpers/delete-dialog";
 import { uiText } from "../helpers/ui-text";
 import { enableWorkspaceFlag } from "../helpers/workspace-flags";
 
@@ -133,6 +136,12 @@ async function waitForToast(page: Page, text: string) {
     .filter({ hasText: text })
     .first()
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+}
+
+/** The words marked as removed (`del`) or added (`ins`), without the label for screen readers. */
+async function changedWords(scope: Locator, mark: "del" | "ins") {
+  const marked = await scope.locator(mark).allInnerTexts();
+  return marked.map((text) => text.split("\n").at(-1));
 }
 
 /** Ticks entries in the list. */
@@ -239,8 +248,8 @@ describe("translation memory entries", () => {
         page.getByRole("button", { name: addEntry, exact: true }).first(),
         uiText(pageMessages.addEntryDialogTitle),
       );
-      await chooseLocale(dialog, uiText(pageMessages.sourceLocaleLabel), "en-US");
-      await chooseLocale(dialog, uiText(pageMessages.targetLocaleLabel), "fr-FR");
+      await chooseProperty(dialog, uiText(pageMessages.sourceLocaleLabel), "en-US");
+      await chooseProperty(dialog, uiText(pageMessages.targetLocaleLabel), "fr-FR");
       await textField(dialog, uiText(pageMessages.sourceTextLabel)).fill(sourceText);
       await textField(dialog, uiText(pageMessages.targetTextLabel)).fill(targetText);
       await dialog.getByRole("button", { name: addEntry, exact: true }).click();
@@ -302,8 +311,9 @@ describe("translation memory entries", () => {
         .getByText(uiText(placeholderMessages.allMatch, { count: 1 }), { exact: true })
         .waitFor({ state: "visible" });
       await textField(dialog, uiText(tmAddEntryDialogMessages.keyLabel)).fill("home.greeting");
-      await dialog
-        .getByRole("radio", { name: uiText(listMessages.reviewPending), exact: true })
+      await dialog.getByRole("combobox", { name: uiText(stateMessages.label) }).click();
+      await page
+        .getByRole("option", { name: uiText(listMessages.reviewPending), exact: true })
         .click();
       await dialog.getByRole("button", { name: addEntry, exact: true }).click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
@@ -701,7 +711,9 @@ describe("translation memory entries", () => {
         total: 1,
       });
       let dialog = await openReplace();
-      await dialog.getByText("sac vide", { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
+      await dialog.locator("ins").first().waitFor({ timeout: UI_TIMEOUT_MS });
+      expect(await changedWords(dialog, "del")).toEqual(["Panier"]);
+      expect(await changedWords(dialog, "ins")).toEqual(["sac"]);
       expect(await snapshotEntries(memory.id), "finding changes nothing").toEqual(before);
       await dialog.getByRole("button", { name: replaceIn(1), exact: true }).click();
       await waitForToast(page, uiText(replaceMessages.replaced, { count: 1 }));
@@ -761,9 +773,9 @@ describe("translation memory entries", () => {
         await dialog
           .getByRole("button", { name: uiText(replaceMessages.find), exact: true })
           .click();
-        for (const text of ["Open Nova", "Ouvrir Nova"]) {
-          await dialog.getByText(text, { exact: true }).waitFor({ timeout: UI_TIMEOUT_MS });
-        }
+        await dialog.locator("ins").first().waitFor({ timeout: UI_TIMEOUT_MS });
+        // Both texts of the two French entries without a placeholder.
+        expect(await changedWords(dialog, "ins")).toEqual(["Nova", "Nova", "Nova", "Nova"]);
         await dialog
           .getByText(uiText(replaceMessages.previewSkippedMarkup, { count: 1 }), { exact: true })
           .waitFor({ state: "visible" });
@@ -921,7 +933,7 @@ describe("translation memory entries", () => {
       expect(other.status).toBe(200);
       await button(uiText(detailMessages.save)).click();
       await details
-        .getByText(uiText(detailMessages.staleConflict), { exact: true })
+        .getByText(uiText(detailMessages.staleConflict))
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect((await snapshotEntries(memory.id))[entryId]).toMatchObject({
         targetText: "Sauvegarder",
@@ -980,14 +992,14 @@ describe("translation memory entries", () => {
         .filter({ hasText: uiText(detailMessages.eventCreated) })
         .getByRole("button", { name: uiText(detailMessages.restoreVersion), exact: true });
       await restoreFirst.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      expect(await details.locator("del").allInnerTexts()).toEqual(["Panier"]);
-      expect(await details.locator("ins").allInnerTexts()).toEqual(["Corbeille"]);
+      expect(await changedWords(details, "del")).toEqual(["Panier"]);
+      expect(await changedWords(details, "ins")).toEqual(["Corbeille"]);
 
       // Someone else saves first, so nothing is restored.
       await save(2, "Sac");
       await restoreFirst.click();
       await details
-        .getByText(uiText(detailMessages.staleConflict), { exact: true })
+        .getByText(uiText(detailMessages.staleConflict))
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect((await snapshotEntries(memory.id))[entryId]).toMatchObject({
         targetText: "Sac",
@@ -1078,6 +1090,57 @@ describe("translation memory entries", () => {
       await entryButton(page, "Used long ago").waitFor({ state: "visible" });
       await entryButton(page, "Never used").waitFor({ state: "visible" });
       expect(await entryButton(page, "New entry").count()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey tm.tidy.save
+  it(
+    "saves a review state, a search and a language as a view, and opens it in another memory",
+    async () => {
+      const page = getE2ePage();
+      const german = { targetLocale: "de-DE", reviewStatus: "pending" } as const;
+      const { slug, organizationId, memory } = await signInWithMemory(page, [
+        { sourceText: "Invoice draft", targetText: "Facture", reviewStatus: "pending" },
+        { sourceText: "Invoice approved", targetText: "Facture" },
+        { sourceText: "Invoice German", targetText: "Rechnung", ...german },
+        { sourceText: "Receipt draft", targetText: "Reçu", reviewStatus: "pending" },
+      ]);
+      await openMemoryPage(page, slug, memory.id);
+      await waitForShownCount(page, { shown: 4, total: 4 });
+      const searchLabel = uiText(listMessages.searchLabel);
+      await page.getByRole("button", { name: searchLabel, exact: true }).click();
+      await page.getByRole("searchbox", { name: searchLabel, exact: true }).fill("Invoice");
+      await waitForShownCount(page, { shown: 3, total: 3 });
+      await chooseListFilter(
+        page,
+        listMessages.targetLocaleLabel,
+        formatLocaleOptionLabel({ formatMessage: (message) => uiText(message) }, "fr-FR"),
+      );
+      await openReviewView(page, uiText(listMessages.reviewTabDrafts, { count: 3 }), {
+        shown: 1,
+        total: 1,
+      });
+
+      await saveViewButton(page).click();
+      const newView = viewForm(page);
+      await newView.name.fill("French invoices");
+      await pickViewIcon(page, { icon: "translate", color: "Periwinkle" });
+      await newView.create.click();
+      await savedView(page, "French invoices", { open: true }).waitFor();
+
+      const other = await seedMemory(organizationId);
+      await seedEntries(other.id, [
+        { sourceText: "Invoice total", targetText: "Total", reviewStatus: "pending" },
+        { sourceText: "Invoice number", targetText: "Rechnungsnummer", ...german },
+        { sourceText: "Invoice date", targetText: "Date" },
+      ]);
+      await openMemoryPage(page, slug, other.id);
+      await waitForShownCount(page, { shown: 3, total: 3 });
+      await savedView(page, "French invoices").click();
+      await savedView(page, "French invoices", { open: true }).waitFor();
+      await waitForShownCount(page, { shown: 1, total: 1 });
+      await entryButton(page, "Invoice total").waitFor({ state: "visible" });
     },
     TEST_TIMEOUT_MS,
   );
@@ -1259,20 +1322,15 @@ describe("translation memory entries", () => {
 
       await openMemoryPage(page, slug, memory.id);
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.deleteMemory));
-      const dialog = page.getByRole("alertdialog", {
-        name: uiText(deleteMemoryDialogMessages.title, { memoryName: memory.name }),
-        exact: true,
+      const { dialog, name, confirm } = deleteDialog(page, {
+        title: uiText(deleteMemoryDialogMessages.title, { memoryName: memory.name }),
+        confirm: uiText(deleteMemoryDialogMessages.confirm),
       });
       await dialog
         .getByText(project.projectName, { exact: true })
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await textField(
-        dialog,
-        uiText(deleteMemoryDialogMessages.confirmNameLabel, { memoryName: memory.name }),
-      ).fill(memory.name);
-      await dialog
-        .getByRole("button", { name: uiText(deleteMemoryDialogMessages.confirm), exact: true })
-        .click({ timeout: UI_TIMEOUT_MS });
+      await name.fill(memory.name);
+      await confirm.click({ timeout: UI_TIMEOUT_MS });
       await page.waitForURL((url) => url.pathname.endsWith("/translation-memories"), {
         timeout: UI_TIMEOUT_MS,
       });

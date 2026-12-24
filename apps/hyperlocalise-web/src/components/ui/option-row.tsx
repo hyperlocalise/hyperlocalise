@@ -12,15 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, type ReactNode } from "react";
+import { useId, type ComponentProps, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { FieldError } from "@/components/ui/field";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { propertyMenuMessages } from "@/components/ui/property-menu.messages";
 import { PropertyPill } from "@/components/ui/property-menu";
 import {
@@ -39,12 +42,18 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 export function OptionRow({
   label,
   help,
+  error,
   children,
 }: {
   label: ReactNode;
   /** What the value that is chosen means. */
   help?: ReactNode;
-  /** An `OptionSelect`, `OptionMultiSelect`, `PropertyMenu showCaret` or `Switch`. */
+  /** What is wrong with the value, in red below it. */
+  error?: string | null;
+  /**
+   * An `OptionSelect`, `OptionMultiSelect`, `OptionCheckbox`, `OptionInput` or
+   * `PropertyMenu showCaret`.
+   */
   children: ReactNode;
 }) {
   const labelId = useId();
@@ -58,10 +67,9 @@ export function OptionRow({
         {label}
       </span>
       <div className="min-w-0">
-        {/* A value has 8px of its own, which this takes back. A switch has none. */}
-        <div className="-ms-2 flex min-h-7 flex-wrap items-center gap-x-1 has-[>[role=switch]]:ms-0">
-          {children}
-        </div>
+        {/* A value has 8px of its own, which this takes back. */}
+        <div className="-ms-2 flex min-h-7 flex-wrap items-center gap-x-1">{children}</div>
+        {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
         {help ? <p className="text-xs text-pretty text-muted-foreground">{help}</p> : null}
       </div>
     </div>
@@ -190,5 +198,72 @@ export function OptionMultiSelect<T extends string>({
         ))}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Turns one thing on or off in an `OptionRow`. `children` says what happens when it is ticked. */
+export function OptionCheckbox({
+  checked,
+  disabled,
+  onCheckedChange,
+  children,
+}: {
+  checked: boolean;
+  disabled?: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <span className="flex min-w-0 items-start gap-2 ps-2">
+      <Checkbox
+        id={id}
+        align="text"
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={(next) => onCheckedChange(next === true)}
+      />
+      <label htmlFor={id} className="min-w-0 text-pretty wrap-anywhere">
+        {children}
+      </label>
+    </span>
+  );
+}
+
+/** A short value to type in an `OptionRow`, such as an amount. The row shows its `error`. */
+export function OptionInput({
+  label,
+  value,
+  icon,
+  width = "small",
+  invalid = false,
+  onValueChange,
+  ...props
+}: Pick<
+  ComponentProps<typeof InputGroupInput>,
+  "placeholder" | "disabled" | "maxLength" | "inputMode" | "autoFocus"
+> & {
+  /** Names it for screen readers, most often as the row does. */
+  label: string;
+  value: string;
+  /** Stands before the text, such as a currency. */
+  icon?: ReactNode;
+  width?: "small" | "full";
+  invalid?: boolean;
+  onValueChange: (value: string) => void;
+}) {
+  return (
+    <div className="w-full py-0.5 ps-2">
+      <InputGroup width={width} disabled={props.disabled}>
+        {icon ? <InputGroupAddon>{icon}</InputGroupAddon> : null}
+        <InputGroupInput
+          {...props}
+          aria-label={label}
+          aria-invalid={invalid || undefined}
+          value={value}
+          onChange={(event) => onValueChange(event.target.value)}
+        />
+      </InputGroup>
+    </div>
   );
 }

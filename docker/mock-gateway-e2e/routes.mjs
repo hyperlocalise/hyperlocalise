@@ -32,6 +32,9 @@ export const ROUTES = {
   "api.smartling.com": "http://smartling-mock:4181",
   // Phrase TMS, with its OAuth server.
   "cloud.memsource.com": "http://phrase-mock:4201",
+  // Phrase Strings, which only the hl command line calls.
+  "api.phrase.com": "http://phrase-mock:4202",
+  "api.poeditor.com": "http://poeditor-mock:4381",
   "slack.com": "http://slack-mock:4120",
   "api.github.com": "http://github-mock:4140",
   // Where the `git` in a sandbox clones and pushes.
@@ -65,7 +68,7 @@ export const ROUTES = {
   // Where Mailchimp says which data center an account is in, and the one that tests have.
   "login.mailchimp.com": "http://mailchimp-mock:4341",
   "us21.api.mailchimp.com": "http://mailchimp-mock:4341",
-  "api.notion.com": "http://notion-mock:4371",
+  "api.notion.com": "http://notion-mock:4391",
   // Zendesk has a host for each account and each brand. Tests have these, and nobody uses the third.
   "harbour-e2e.zendesk.com": "http://zendesk-mock:4371",
   "harbour-shop-e2e.zendesk.com": "http://zendesk-mock:4371",
@@ -88,3 +91,17 @@ export const ROUTES = {
  */
 export const WEBSITE_DOMAIN = "website-mock.test";
 export const WEBSITE_MOCK = "http://website-mock:4301";
+
+/**
+ * The AI providers that ai-mock answers for itself, over HTTPS. Only the proxy leads there: the
+ * services of the stack find it by name. Keep these the same as PROVIDER_HOSTS in
+ * docker/ai-mock-e2e/server.mjs.
+ */
+export const AI_PROVIDER_HOSTS = [
+  "api.openai.com",
+  "api.anthropic.com",
+  "generativelanguage.googleapis.com",
+  "api.groq.com",
+  "api.mistral.ai",
+];
+export const AI_PROVIDER_MOCK = { host: "ai-mock", port: 443 };

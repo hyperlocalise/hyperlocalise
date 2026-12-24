@@ -212,8 +212,8 @@ function ActionsRow({ children }: { children: ReactNode }) {
 
 const ATTENTION_ICON = {
   failed: { Icon: FailedIcon, tone: "destructive" },
-  "retry-queued": { Icon: QueuedIcon, tone: "primary" },
-  review: { Icon: NeedsReviewIcon, tone: "primary" },
+  "retry-queued": { Icon: QueuedIcon, tone: "subtle" },
+  review: { Icon: NeedsReviewIcon, tone: "warning" },
   qa: { Icon: QaIcon, tone: "warning" },
 } as const;
 

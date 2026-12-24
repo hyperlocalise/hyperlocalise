@@ -415,7 +415,7 @@ describe("a CSV that Excel saved in Windows-1252", () => {
       });
       await dialog.waitFor({ state: "visible" });
       const filename = `${FRENCH}.csv`;
-      await dialog.locator('input[type="file"]').setInputFiles({
+      await dialog.locator('input[type="file"]:not([webkitdirectory])').setInputFiles({
         name: filename,
         mimeType: "text/csv",
         buffer: windows1252Csv([

@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { http, HttpResponse } from "msw";
-import { expect, fn, screen, within } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { type JobRow } from "./job-row";
 import { JobsPageStore } from "./jobs-page-store";
@@ -470,6 +470,31 @@ export const SelectedRows: Story = {
   },
 };
 
+/** The question names every job that goes, with its languages, and says which ones stay. */
+export const DeleteSelected: Story = {
+  ...SelectedRows,
+  args: {
+    ...SelectedRows.args,
+    nativeJobs: ["de-DE", "fr-FR", "ja-JP", "vi-VN"].map((locale, index) =>
+      nativeFileJob(`job_selected_${locale}`, locale, {
+        status: index === 2 ? "running" : "succeeded",
+        completedAt: null,
+      }),
+    ),
+  },
+  play: async ({ canvas, userEvent }) => {
+    for (const box of await canvas.findAllByRole("checkbox", { name: /^Select (?!all)/ })) {
+      if (box.getAttribute("aria-checked") !== "true") await userEvent.click(box);
+    }
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await userEvent.click(bar.getByRole("button", { name: "Delete" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete 3 jobs?" });
+    await expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
+    await expect(within(dialog).getByText(/^1 job stays/)).toBeInTheDocument();
+    await waitFor(() => expect(dialog).toBeVisible());
+  },
+};
+
 /** Nothing changed, so the rows stay selected and the bar says why. */
 export const SelectedRowsNotUpdated: Story = {
   ...SelectedRows,
@@ -494,5 +519,36 @@ export const SelectedRowsNotUpdated: Story = {
     await expect(await bar.findByRole("alert")).toHaveTextContent(
       "Couldn't update the selected jobs",
     );
+  },
+};
+
+/** Two jobs changed and one could not: the bar says so, and the one left stays selected. */
+export const SelectedRowsPartlyUpdated: Story = {
+  ...SelectedRows,
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("*/v1/orgs/:organizationSlug/jobs/bulk", async ({ request }) => {
+          const { jobIds } = (await request.json()) as { jobIds: string[] };
+          return HttpResponse.json({
+            jobs: jobIds.map((id, index) =>
+              index === 0
+                ? { id, outcome: "failed", error: "job_action_unavailable" }
+                : { id, outcome: "updated" },
+            ),
+          });
+        }),
+      ],
+    },
+  },
+  play: async (context) => {
+    await SelectedRows.play?.(context);
+    const { canvas, userEvent } = context;
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await userEvent.click(bar.getByRole("button", { name: "Urgent" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Mark as urgent" }));
+    await waitFor(() => expect(bar.getByText("2 jobs updated")).toBeVisible());
+    await expect(bar.getByText(/couldn't take this change and is still selected/)).toBeVisible();
+    await expect(bar.getByText("1 selected")).toBeVisible();
   },
 };

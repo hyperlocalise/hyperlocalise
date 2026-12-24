@@ -34,8 +34,8 @@ export function rendersPages(script: string) {
 }
 
 /**
- * Runs the website audit's own script for a mock sandbox, in this container. The image has no
- * browser, so page-reader.cjs takes Playwright's place and reads each page without running it.
+ * Runs the website audit's own script for a mock sandbox, in this container. page-reader.cjs takes
+ * Playwright's place: it reads each page without running it, and draws it only to measure its layout.
  */
 export async function renderPages({ exec }: CommandHandlerContext): Promise<CommandResponse> {
   if (!exec) {

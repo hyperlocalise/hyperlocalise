@@ -17,7 +17,7 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
-import { Text } from "@/components/ui/typography";
+import { DueDate } from "@/components/ui/due-date";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import { projectDueDateMessages as messages } from "./project-due-date.messages";
@@ -28,23 +28,9 @@ const FIRST_DAY = "2000-01-01";
 
 type DueProject = Pick<ProjectListRow, "dueAt" | "openJobCount">;
 
-/** A project is late once its due date has passed and it still has open jobs. */
-export function isProjectOverdue(project: DueProject, now: number = Date.now()) {
-  return Boolean(project.dueAt) && Date.parse(project.dueAt!) < now && project.openJobCount > 0;
-}
-
-/** When a project is due, as text. Nothing without a date. */
-export function ProjectDueDateText({ project }: { project: DueProject }) {
-  const intl = useIntl();
-  if (!project.dueAt) return null;
-  const overdue = isProjectOverdue(project);
-  return (
-    <Text tagName="span" size="inherit" tone={overdue ? "critical" : undefined}>
-      {intl.formatMessage(overdue ? messages.overdue : messages.due, {
-        date: intl.formatDate(project.dueAt, { dateStyle: "medium" }),
-      })}
-    </Text>
-  );
+/** When a project is due. It only warns while it still has open jobs. */
+export function ProjectDueDate({ project }: { project: DueProject }) {
+  return <DueDate value={project.dueAt} closed={project.openJobCount === 0} />;
 }
 
 /** A project's due date as text, which opens a calendar. */
@@ -69,8 +55,14 @@ export function ProjectDueDateButton({
       onValueChange={(day) => onChange(day ? endOfCalendarDay(day, timeZone) : null)}
       trigger={<Button type="button" variant="quiet" size="sm" />}
     >
-      <CalendarBlankIcon className="size-3.5" data-icon="inline-start" />
-      {project.dueAt ? <ProjectDueDateText project={project} /> : intl.formatMessage(messages.set)}
+      {project.dueAt ? (
+        <DueDate value={project.dueAt} closed={project.openJobCount === 0} showTooltip={false} />
+      ) : (
+        <>
+          <CalendarBlankIcon className="size-3.5" data-icon="inline-start" />
+          {intl.formatMessage(messages.set)}
+        </>
+      )}
     </DatePickerButton>
   );
 }

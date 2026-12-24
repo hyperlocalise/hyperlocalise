@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, within, type userEvent } from "storybook/test";
 
 import { QaFindingsTable, type QaFindingRow } from "./qa-findings-table";
@@ -113,5 +114,27 @@ export const IgnoreForAnotherReason: Story = {
     const items = await within(canvasElement.ownerDocument.body).findAllByRole("menuitem");
     await userEvent.click(items.at(-1)!);
     await expect(await bar.findByRole("textbox")).toBeInTheDocument();
+  },
+};
+
+/** The reason is in the finding's details, under the button that was pressed. */
+export const FindingNotIgnored: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.all("*/qa-reports/findings/*", () =>
+          HttpResponse.json({ error: "forbidden", message: "Forbidden" }, { status: 403 }),
+        ),
+      ],
+    },
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Spelling checkout\.pay/ }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Ignore" }));
+    const items = await within(canvasElement.ownerDocument.body).findAllByRole("menuitem");
+    await userEvent.click(items[0]!);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't update this finding",
+    );
   },
 };

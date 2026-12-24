@@ -25,6 +25,7 @@ import type { SeededString } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createBranch } from "../helpers/project-branches";
 import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "../helpers/public-api";
+import { propertyField } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 import {
   downloadZip,
@@ -346,10 +347,11 @@ describe("downloading translations as a zip", () => {
       });
       await submit.click();
 
-      await toast(page, uiText(downloadTranslationsDialogMessages.buildEmpty)).waitFor({
-        state: "visible",
-        timeout: BACKGROUND_WORK.timeout,
-      });
+      // The notice's title has no full stop.
+      await dialog
+        .getByRole("alert")
+        .filter({ hasText: uiText(downloadTranslationsDialogMessages.buildEmpty).slice(0, -1) })
+        .waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
       // The dialog stays open so the person can change the options.
       expect(await dialog.isVisible()).toBe(true);
       expect(downloaded).toBe(false);
@@ -455,7 +457,7 @@ describe("downloading translations as a zip", () => {
 
       const { files, build } = await downloadZip(page, project, {
         sourcePaths: [HOME, markdown],
-        locale: uiText(downloadTranslationsDialogMessages.pseudo),
+        locale: "en-XC",
       });
 
       expect(build.skipped).toEqual([]);
@@ -514,16 +516,16 @@ describe("downloading translations as a zip", () => {
         locale: FRENCH,
       });
 
-      const choices = [FRENCH, uiText(downloadTranslationsDialogMessages.pseudo)];
-      for (const name of choices) {
-        await dialog.getByRole("radio", { name, exact: true }).waitFor({ state: "visible" });
+      await propertyField(
+        dialog,
+        uiText(downloadTranslationsDialogMessages.targetLocaleLabel),
+      ).click();
+      const choices = page.getByRole("option");
+      for (const name of [FRENCH, "en-XA", "en-XB", "en-XC", "en-XD"]) {
+        await choices.filter({ hasText: name }).first().waitFor({ state: "visible" });
       }
-      expect(await dialog.getByRole("radio").count()).toBe(choices.length);
-      expect(
-        await dialog
-          .getByRole("radio", { name: uiText(downloadTranslationsDialogMessages.allLocales) })
-          .count(),
-      ).toBe(0);
+      // With one language there is no choice for all of them.
+      expect(await choices.count()).toBe(5);
     },
     TEST_TIMEOUT_MS,
   );

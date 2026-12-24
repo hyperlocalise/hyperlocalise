@@ -42,7 +42,7 @@ const meta = {
     onClearUploads: fn(),
     onOpenBindings: fn(),
     onOpenVideo: fn(),
-    onDelete: fn(async () => true),
+    onDelete: fn(async () => {}),
     isDeleting: false,
   },
 } satisfies Meta<typeof ProjectCapturesSectionView>;

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { FormEvent, KeyboardEvent, ReactNode } from "react";
+import type { FormEvent, KeyboardEvent, ReactNode, Ref } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { ArrowsInSimpleIcon, WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
@@ -46,19 +46,23 @@ export function FormDialog({
   onOpenChange,
   title,
   description,
+  showDescription = false,
   size = "xl",
+  top,
   properties,
   errors = [],
   failure,
   warning,
   progress,
   note,
+  otherAction,
   expanded,
   submitLabel,
   submitIcon,
   submitDisabled = false,
   pending = false,
   cancelWhilePending = false,
+  closeOnly,
   onSubmit,
   children,
 }: {
@@ -67,7 +71,11 @@ export function FormDialog({
   title: ReactNode;
   /** Read out, not shown. What people have to know goes in a field's help text or in `note`. */
   description: ReactNode;
+  /** For one line that people need before they choose, such as "Nothing is published". */
+  showDescription?: boolean;
   size?: DialogSize;
+  /** Stays in place above the part that scrolls, such as the search field of a list. */
+  top?: ReactNode;
   /** One line of `PropertyMenu`s above the buttons, up to about five. Use `OptionRow`s for more. */
   properties?: ReactNode;
   /** What is wrong with `properties`. The name shows its own error. */
@@ -80,26 +88,34 @@ export function FormDialog({
   progress?: ReactNode;
   /** What will happen, or what is still missing, beside the buttons: "About 1,284 entries". */
   note?: ReactNode;
+  /** A second thing to do, as a `Button` at the start of the footer, such as Print or Delete. */
+  otherAction?: ReactNode;
   /**
    * Set while one long text has the dialog to itself. The dialog is larger, and its other fields,
    * which are `children`, have to be hidden. Escape and the button go back, and nothing is lost.
    */
   expanded?: { title: ReactNode; backLabel: ReactNode; onBack: () => void };
-  submitLabel: ReactNode;
+  /** Left out with `closeOnly`. */
+  submitLabel?: ReactNode;
   submitIcon?: ReactNode;
   submitDisabled?: boolean;
   /** Shows that it is on its way, and stops a second submit. */
   pending?: boolean;
   /** Cancel stops what is on its way. */
   cancelWhilePending?: boolean;
-  onSubmit: () => void;
+  /**
+   * The words of the only button, which closes the dialog: "Done" once it shows how the work went,
+   * or "Close" when nothing can be sent.
+   */
+  closeOnly?: ReactNode;
+  onSubmit?: () => void;
   children?: ReactNode;
 }) {
   const shownErrors = errors.filter((error) => error !== undefined);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!submitDisabled && !pending && !expanded) onSubmit();
+    if (!submitDisabled && !pending && !expanded && !closeOnly) onSubmit?.();
   }
 
   function submitFromKeyboard(event: KeyboardEvent<HTMLFormElement>) {
@@ -134,8 +150,11 @@ export function FormDialog({
         >
           <DialogHeader inset="compact">
             <DialogTitle variant="label">{expanded?.title ?? title}</DialogTitle>
-            <DialogDescription visuallyHidden>{description}</DialogDescription>
+            <DialogDescription visuallyHidden={!showDescription}>{description}</DialogDescription>
           </DialogHeader>
+          {top && !expanded ? (
+            <div className="flex shrink-0 flex-col gap-2 px-5 pt-1 pb-2">{top}</div>
+          ) : null}
           <ScrollArea overscroll="contain" height="fill">
             <div className="flex flex-col gap-2 px-5 pt-1 pb-4">{children}</div>
           </ScrollArea>
@@ -166,6 +185,7 @@ export function FormDialog({
           ) : null}
           {progress ? <div className="shrink-0 px-5 pb-3">{progress}</div> : null}
           <DialogFooter inset="compact" divider layout="row" wrap>
+            {otherAction && !expanded ? <div className="me-auto">{otherAction}</div> : null}
             <div
               role="status"
               // On phones it goes above the buttons instead of into a narrow column beside them.
@@ -177,6 +197,11 @@ export function FormDialog({
               <Button variant="outline" onClick={expanded.onBack}>
                 <ArrowsInSimpleIcon data-icon="inline-start" />
                 {expanded.backLabel}
+              </Button>
+            ) : closeOnly ? (
+              // It takes the place of the button that was just pressed, so it takes the focus too.
+              <Button autoFocus variant="outline" onClick={() => onOpenChange(false)}>
+                {closeOnly}
               </Button>
             ) : (
               <>
@@ -269,5 +294,51 @@ export function FormDialogText({
       </div>
       <FieldError errors={error ? [{ message: error }] : undefined} />
     </Field>
+  );
+}
+
+/**
+ * One side of a pair of texts in a `FormDialog`, such as a source and its translation: what it is
+ * in `heading`, most often a `LocaleMenu`, over its text. Put two in a `Grid`.
+ */
+export function FormDialogTextFrame({
+  heading,
+  label,
+  error,
+  help,
+  value,
+  ref,
+  onValueChange,
+  ...props
+}: FormDialogTextProps & {
+  heading: ReactNode;
+  help?: ReactNode;
+  /** The locale of the text, so that it reads in its direction and is spelled right. */
+  lang?: string;
+  dir?: "ltr" | "rtl";
+  autoFocus?: boolean;
+  ref?: Ref<HTMLTextAreaElement>;
+}) {
+  return (
+    <div className="flex h-full min-w-0 flex-col rounded-lg border border-border transition-colors focus-within:border-ring">
+      {/* A value has 8px of its own, so its icon lines up with the text below. */}
+      <div className="flex min-w-0 px-1 pt-1.5">{heading}</div>
+      {help ? <p className="px-3 text-xs text-pretty text-muted-foreground">{help}</p> : null}
+      <Field density="compact">
+        <FieldLabel visuallyHidden>{label}</FieldLabel>
+        <Textarea
+          {...props}
+          ref={ref}
+          variant="bare"
+          value={value}
+          onChange={(event) => onValueChange(event.target.value)}
+        />
+        {error ? (
+          <div className="px-3 pb-2">
+            <FieldError errors={[{ message: error }]} />
+          </div>
+        ) : null}
+      </Field>
+    </div>
   );
 }

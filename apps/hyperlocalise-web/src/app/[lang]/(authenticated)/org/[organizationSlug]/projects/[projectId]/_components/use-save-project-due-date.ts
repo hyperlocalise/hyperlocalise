@@ -14,6 +14,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import type { FailureNoticeState } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -22,11 +23,16 @@ import { nativeProjectsQueryKey } from "../../_components/projects-page-queries"
 import { translationProjectQueryKey } from "./project-page-shell";
 
 /** Saves when the whole project is due. Open jobs due on its old date move along on the server. */
-export function useSaveProjectDueDate(organizationSlug: string, projectId: string) {
+export function useSaveProjectDueDate(
+  organizationSlug: string,
+  projectId: string,
+  failure: FailureNoticeState,
+) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   return useMutation({
+    onMutate: failure.clear,
     mutationFn: async (dueAt: string | null) => {
       try {
         return await client.project.update(organizationSlug, projectId, { dueAt });
@@ -50,6 +56,6 @@ export function useSaveProjectDueDate(organizationSlug: string, projectId: strin
         queryKey: translationProjectQueryKey(organizationSlug, projectId),
       });
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 }

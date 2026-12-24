@@ -12,11 +12,11 @@
  */
 "use client";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Alert } from "@/components/ui/alert";
 import { DownloadSimpleIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
-import { FormattedMessage } from "react-intl";
-import { toast } from "sonner";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -220,26 +220,33 @@ const DOWNLOAD_RELEASE_MS = 40_000;
  * then saved, so a report that go-svc refuses or cannot finish in time says so instead.
  */
 export function DownloadCsvButton({ download }: { download: () => Promise<GoSvcDownload> }) {
+  const intl = useIntl();
+  const failure = useFailureNotice();
   const [pending, setPending] = useState(false);
   const run = async () => {
+    failure.clear();
     setPending(true);
     try {
       saveReportDownload(await download());
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error));
+      failure.show(intl.formatMessage(messages.downloadFailed), error);
     } finally {
       setPending(false);
     }
   };
   return (
-    <Button variant="ghost" size="sm" pending={pending} onClick={() => void run()}>
-      <DownloadSimpleIcon
-        data-icon="inline-start"
-        aria-hidden
-        className="size-3.5 text-muted-foreground"
-      />
-      <FormattedMessage {...messages.downloadCsv} />
-    </Button>
+    <>
+      <Button variant="ghost" size="sm" pending={pending} onClick={() => void run()}>
+        <DownloadSimpleIcon
+          data-icon="inline-start"
+          aria-hidden
+          className="size-3.5 text-muted-foreground"
+        />
+        <FormattedMessage {...messages.downloadCsv} />
+      </Button>
+      {/* As wide as the row of actions, so it goes on a line under them. */}
+      {failure.notice ? <Box width="full">{failure.notice}</Box> : null}
+    </>
   );
 }
 

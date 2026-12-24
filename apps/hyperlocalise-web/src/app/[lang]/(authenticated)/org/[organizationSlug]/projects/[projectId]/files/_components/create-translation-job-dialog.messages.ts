@@ -21,9 +21,10 @@ export const createTranslationJobDialogMessages = defineMessages({
     description: "Title of the create translation job dialog",
   },
   description: {
-    defaultMessage: "Queue an AI translation agent for {path}.",
-    id: "A1hnwLDiLO",
-    description: "Description of the create translation job dialog, with the source file path",
+    defaultMessage: "The agent translates the file in the background.",
+    id: "BVjZQ82b0l",
+    description:
+      "Description of the dialog that has the agent translate a file, for screen readers",
   },
   thisFile: {
     defaultMessage: "this file",
@@ -35,45 +36,10 @@ export const createTranslationJobDialogMessages = defineMessages({
     id: "/hT2cIKUSb",
     description: "Hint when the project has no target locales configured for agent translation",
   },
-  sourceLocaleLabel: {
-    defaultMessage: "Source locale",
-    id: "3SLTb8lWnJ",
-    description: "Label for the project source locale in the create translation job dialog",
-  },
   targetLocalesLabel: {
     defaultMessage: "Target locales",
     id: "05cAoYwBUA",
     description: "Label for the target locale multi-select in the create translation job dialog",
-  },
-  searchLocales: {
-    defaultMessage: "Search locales…",
-    id: "qkPZNDSLGU",
-    description: "Search placeholder for the target locale multi-select",
-  },
-  selectAll: {
-    defaultMessage: "Select all",
-    id: "QNHryjPIoo",
-    description: "Select every project target locale in the create translation job dialog",
-  },
-  clear: {
-    defaultMessage: "Clear",
-    id: "ewsaDXY90W",
-    description: "Clear every selected target locale in the create translation job dialog",
-  },
-  noMatchingLocales: {
-    defaultMessage: "No matching locales.",
-    id: "yRdJTRKT7s",
-    description: "Empty state when locale search matches no project target locales",
-  },
-  removeLocale: {
-    defaultMessage: "Remove {locale}",
-    id: "Oipi2K2qqU",
-    description: "Accessible label for removing a selected target locale chip",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "v1ru55p+vf",
-    description: "Cancel button in the create translation job dialog footer",
   },
   submit: {
     defaultMessage: "Translate with agent",
@@ -91,14 +57,15 @@ export const createTranslationJobDialogMessages = defineMessages({
     description: "Validation error when the source file format cannot be translated",
   },
   localesRequired: {
-    defaultMessage: "Select at least one target locale.",
-    id: "8kFDR1/eiv",
-    description: "Validation error when creating a translation job without target locales",
+    defaultMessage: "Choose at least one target locale.",
+    id: "8i4Xfa3zt6",
+    description: "Beside the buttons while no target locale is chosen",
   },
   forceUntranslated: {
-    defaultMessage: "Force translate untranslated strings",
-    id: "Jf8jVutxI7",
-    description: "Checkbox to ignore translation memory and send untranslated strings to the agent",
+    defaultMessage: "Skip it",
+    id: "UXmgQMLXn6",
+    description:
+      "Pre-translation option: ignore translation memory and send untranslated strings to the agent",
   },
   forceUntranslatedDescription: {
     defaultMessage:
@@ -107,9 +74,9 @@ export const createTranslationJobDialogMessages = defineMessages({
     description: "Explains the force-translate untranslated strings option",
   },
   pretranslationOverride: {
-    defaultMessage: "Change pre-translation for this job",
-    id: "OmdeTkR4uP",
-    description: "Checkbox that lets one job use its own pre-translation settings",
+    defaultMessage: "Change for this job",
+    id: "95NcJxuXig",
+    description: "Pre-translation option: this job uses its own settings",
   },
   pretranslationOverrideDescription: {
     defaultMessage: "Starts from the project's settings. Changes apply to this job only.",
@@ -125,5 +92,42 @@ export const createTranslationJobDialogMessages = defineMessages({
     defaultMessage: "Translation agent is running",
     id: "Q5whbwkMF+",
     description: "Toast when a translation agent job is created successfully",
+  },
+  fileLabel: {
+    defaultMessage: "File",
+    id: "vWC9c6TzC9",
+    description: "Label for the file that the agent translates",
+  },
+  localesPlaceholder: {
+    defaultMessage: "Add target locales",
+    id: "otYahoryyL",
+    description: "Shown while no target locale is chosen",
+  },
+  modelLabel: {
+    defaultMessage: "Model",
+    id: "iiSEGPR6U0",
+    description: "Label for the model that translates the file",
+  },
+  pretranslationLabel: {
+    defaultMessage: "Pre-translation",
+    id: "z+lWLOuz8J",
+    description:
+      "Label for whether translation memory fills strings before the agent translates the rest",
+  },
+  pretranslationProject: {
+    defaultMessage: "Project settings",
+    id: "zFiAbee3ki",
+    description: "Pre-translation option: use the settings of the project",
+  },
+  pretranslationProjectHelp: {
+    defaultMessage:
+      "Translation memory fills what it can, as set in the project. The agent translates the rest.",
+    id: "qkqKM6QkMc",
+    description: "Explains the pre-translation option that uses the settings of the project",
+  },
+  close: {
+    defaultMessage: "Close",
+    id: "xMzkJJkJFn",
+    description: "Closes the dialog when the file can't be translated",
   },
 });

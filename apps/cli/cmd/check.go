@@ -1171,7 +1171,8 @@ func collectCheckFindings(ctx context.Context, index *checkConfigIndex, enabledC
 		return checkReport{}, checkContextError(ctx, err)
 	}
 
-	var findings []checkFinding
+	// Not nil: reports without findings have an empty list in JSON.
+	findings := []checkFinding{}
 	var qaSegments []qavalidate.Segment
 	var qaLocations []cloudQALocation
 	for _, result := range results {

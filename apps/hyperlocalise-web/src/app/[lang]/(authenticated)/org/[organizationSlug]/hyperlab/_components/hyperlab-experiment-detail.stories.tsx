@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect } from "storybook/test";
 
 import {
@@ -89,5 +90,24 @@ export const Toggle: Story = {
     await expect(canvas.queryByText("How traffic is split")).not.toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Add version" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+  },
+};
+
+/** Each flag says under its own row that its change was not saved. */
+export const FlagChangeNotSaved: Story = {
+  parameters: {
+    ...AbTest.parameters,
+    msw: {
+      handlers: [
+        http.put("*/v1/orgs/:organizationSlug/hyperlab/assignments/:assignmentId", () =>
+          HttpResponse.json({ error: "internal_error" }, { status: 500 }),
+        ),
+        ...hyperlabPopulatedMswHandlers,
+      ],
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findAllByRole("switch"))[0]!);
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save the change");
   },
 };

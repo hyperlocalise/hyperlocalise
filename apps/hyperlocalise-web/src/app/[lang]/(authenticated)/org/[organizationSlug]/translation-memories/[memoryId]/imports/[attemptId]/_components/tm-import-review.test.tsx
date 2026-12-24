@@ -128,6 +128,17 @@ describe("the steps of an import", () => {
     });
   });
 
+  it("says on the step why the preview or the import did not start", async () => {
+    mocks.queueImport.mockRejectedValueOnce(new Error("This memory is archived"));
+    renderAttempt(previewedImportAttempt());
+    fireEvent.click(await screen.findByRole("button", { name: "Preview import" }));
+
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't start the preview");
+    expect(failure).toHaveTextContent("This memory is archived");
+    expect(screen.getByRole("button", { name: "Preview import" })).toBeEnabled();
+  });
+
   it("goes back to the languages with the earlier choices", async () => {
     renderAttempt(mapped({ reviewStatus: "approved" }));
     fireEvent.click(await screen.findByRole("button", { name: "Back to languages" }));

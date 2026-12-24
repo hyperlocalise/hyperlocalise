@@ -19,6 +19,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { ApiResponseError } from "@/lib/api-error";
 import { visualWorkflowDefinitionsEqual } from "@/lib/visual-workflows/editor/visual-workflow-definition-equality";
 import type { VisualWorkflowTestSetup } from "@/lib/visual-workflows/editor/visual-workflow-test-data";
 import { parseVisualWorkflowV3Definition } from "@/lib/visual-workflows/schema/definition-migration";
@@ -84,6 +85,7 @@ vi.mock("./visual-workflow-editor/visual-workflow-editor", () => ({
     initialTestSetup,
     onUnsavedChangesChange,
     onSave,
+    actionsFailure,
     onDelete,
   }: {
     initialName: string;
@@ -93,6 +95,7 @@ vi.mock("./visual-workflow-editor/visual-workflow-editor", () => ({
     initialTestSetup: VisualWorkflowTestSetup;
     onUnsavedChangesChange: (hasUnsavedChanges: boolean) => void;
     onSave: (definition: VisualWorkflowV3Definition, testSetup: VisualWorkflowTestSetup) => void;
+    actionsFailure?: ReactNode;
     onDelete: () => void;
   }) => {
     const [name, setName] = useState(initialName);
@@ -117,6 +120,7 @@ vi.mock("./visual-workflow-editor/visual-workflow-editor", () => ({
         <button type="button" onClick={onDelete}>
           Delete workflow
         </button>
+        {actionsFailure}
       </div>
     );
   },
@@ -290,6 +294,50 @@ describe("VisualWorkflowEditorPageContent leave guard", () => {
       expect(mocks.publishWorkflowVersion).toHaveBeenCalledWith("acme", "workflow-1", 2),
     );
     expect(updateVisualWorkflow).toHaveBeenCalledOnce();
+  });
+
+  it("offers to reload when someone else changed the workflow", async () => {
+    const user = userEvent.setup();
+    const { api, updateVisualWorkflow } = createApi();
+    updateVisualWorkflow.mockRejectedValueOnce(
+      new ApiResponseError("Conflict", { code: "version_conflict", status: 409 }),
+    );
+    renderPage(api);
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Couldn't save the workflow");
+    expect(notice).toHaveTextContent("This workflow was changed somewhere else.");
+    expect(within(notice).getByRole("button", { name: "Reload" })).toBeInTheDocument();
+  });
+
+  it("says that a live workflow was not published, until people save again", async () => {
+    const user = userEvent.setup();
+    const { api } = createApi();
+    mocks.publishWorkflowVersion.mockRejectedValueOnce(
+      new ApiResponseError("Invalid", { code: "invalid_graph", status: 422 }),
+    );
+    renderPage(api, undefined, undefined, "active");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const notice = await screen.findByRole("alert");
+    expect(notice).toHaveTextContent("Couldn't publish the workflow");
+    expect(notice).toHaveTextContent("Fix the issues in the workflow before publishing.");
+
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("keeps the question open when the workflow was not deleted", async () => {
+    const user = userEvent.setup();
+    const { api, deleteVisualWorkflow } = createApi();
+    deleteVisualWorkflow.mockRejectedValueOnce(new Error("Server error"));
+    renderPage(api);
+
+    await user.click(screen.getByRole("button", { name: "Delete workflow" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: /delete/i }));
+    expect(await within(dialog).findByText(/Couldn't delete this workflow/)).toBeInTheDocument();
   });
 
   it("goes to the workflow list after deleting without asking", async () => {

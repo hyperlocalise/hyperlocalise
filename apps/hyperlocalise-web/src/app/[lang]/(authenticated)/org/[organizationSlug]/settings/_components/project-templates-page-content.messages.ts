@@ -106,19 +106,9 @@ export const projectTemplatesPageContentMessages = defineMessages({
     id: "Y1aLi3HRj0",
     description: "Error when a project template fails to save",
   },
-  saved: {
-    defaultMessage: "Template saved",
-    id: "jHX1Qm2V+z",
-    description: "Toast after a project template is saved",
-  },
   deleteFailed: {
     defaultMessage: "Couldn't delete the template.",
     id: "OrGcDJRddH",
     description: "Error when a project template fails to delete",
-  },
-  deleted: {
-    defaultMessage: "Template deleted",
-    id: "Ik7I5xaCpn",
-    description: "Toast after a project template is deleted",
   },
 });

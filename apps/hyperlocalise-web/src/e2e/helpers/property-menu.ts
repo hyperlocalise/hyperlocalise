@@ -39,3 +39,24 @@ export async function toggleProperties(dialog: Locator, name: string, texts: rea
   await page.keyboard.press("Escape");
   await page.getByRole("option").first().waitFor({ state: "hidden" });
 }
+
+/** Makes a field hold exactly these of the rows, by a part of each row such as "fr-FR". */
+export async function setProperties(
+  dialog: Locator,
+  name: string,
+  all: readonly string[],
+  wanted: readonly string[],
+) {
+  const page = dialog.page();
+  await propertyField(dialog, name).click();
+  await page.getByRole("option").first().waitFor();
+  for (const text of all) {
+    const option = page.getByRole("option").filter({ hasText: text });
+    if ((await option.count()) === 0) continue;
+    const checked = String(wanted.includes(text));
+    if ((await option.getAttribute("aria-checked")) !== checked) await option.click();
+    await expect.poll(() => option.getAttribute("aria-checked")).toBe(checked);
+  }
+  await page.keyboard.press("Escape");
+  await page.getByRole("option").first().waitFor({ state: "hidden" });
+}

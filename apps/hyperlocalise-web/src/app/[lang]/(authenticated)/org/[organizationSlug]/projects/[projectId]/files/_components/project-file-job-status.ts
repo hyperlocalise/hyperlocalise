@@ -28,16 +28,6 @@ const JOB_STATUS_COLORS: Record<ProjectFileJobStatus, string | undefined> = {
   cancelled: undefined,
 };
 
-/** The same colors for a `Badge`. */
-export const JOB_STATUS_INTENTS = {
-  queued: "neutral",
-  running: "info",
-  waiting_for_review: "warning",
-  succeeded: "success",
-  failed: "destructive",
-  cancelled: "neutral",
-} as const satisfies Record<ProjectFileJobStatus, string>;
-
 /** A file's latest job status, in the words and color the Jobs page uses. */
 export function projectFileJobStatusMark(
   status: ProjectFileJobStatus,

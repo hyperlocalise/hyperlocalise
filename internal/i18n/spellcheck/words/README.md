@@ -5,6 +5,10 @@ of that locale lacks. A file named after a language, such as `es.txt`, is for al
 of its locales. Spell check accepts the words in the editor, the QA scan and the
 CLI.
 
+A locale that [uses another region's dictionary](../DICTIONARIES.md#locales-that-use-another-regions-dictionary)
+can have a file for the words of its region, such as `fr-CA.txt`. The other region
+does not accept those.
+
 - Write one word per line, under a `#` heading.
 - Use the standard spelling. Leave out a common misspelling, even when it is
   frequent: Malay "didalam" (correct: "di dalam") must stay flagged.
@@ -12,6 +16,7 @@ CLI.
   and a word that is in the source text is accepted already.
 - Write a word in lower case, unless it always has capitals. A lower-case word
   is accepted with capitals too.
+- `sr.txt` has each word in Cyrillic and in Latin letters.
 - List each form of a word that inflects: only Korean, Malay and Indonesian
   endings are found by a rule.
 - Korean: write the word without a particle. Spell check accepts it with every

@@ -100,25 +100,10 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "vch5agnkDa",
     description: "Rejected review status for a translation memory entry",
   },
-  originManual: {
-    defaultMessage: "Manual",
-    id: "EcDz2IQknb",
-    description: "Manual origin for a translation memory entry",
-  },
-  originImport: {
-    defaultMessage: "Import",
-    id: "biOvOrRTZF",
-    description: "Import origin for a translation memory entry",
-  },
   originSync: {
     defaultMessage: "Sync",
     id: "gBuKJZ8SD6",
     description: "Sync origin for a translation memory entry",
-  },
-  originFileJob: {
-    defaultMessage: "Translation job",
-    id: "IrifQRmlhp",
-    description: "Origin for entries written by a file translation job",
   },
   originApprovedJob: {
     defaultMessage: "Approved project",

@@ -26,6 +26,8 @@ import type {
 } from "@/api/routes/memory/memory.schema";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
+
 import { TmEntryExplorer } from "./tm-entry-explorer";
 
 const navigation = vi.hoisted(() => ({
@@ -44,6 +46,7 @@ const apiMocks = vi.hoisted(() => ({
   getAttempt: vi.fn(),
   downloadUrl: vi.fn(),
   save: vi.fn(),
+  savedViews: [] as SavedViewRecord[],
 }));
 
 vi.mock("@/lib/go-svc/save-go-svc-download", () => ({ saveGoSvcDownload: apiMocks.save }));
@@ -57,6 +60,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
           members: [{ userId: "user_ada", displayName: "Ada Lovelace", status: "active" }],
         }),
       },
+      savedView: { list: async () => apiMocks.savedViews },
       memory: {
         entries: {
           list: (...args: unknown[]) => apiMocks.listEntries(...args),
@@ -214,7 +218,37 @@ describe("TmEntryExplorer", () => {
       reviewSummary: { pending: 0, rejected: 0, sameAsSource: 0 },
     });
     apiMocks.getEntry.mockImplementation(async () => createDetail(createEntry()));
+    apiMocks.savedViews = [];
     sessionStorage.clear();
+  });
+
+  it("opens a saved view with its search, from the first page", async () => {
+    const user = userEvent.setup();
+    navigation.search = "search=invoice&cursor=cursor-2";
+    apiMocks.savedViews = [
+      {
+        id: "view_1",
+        list: "translation-memory-entries",
+        projectId: null,
+        name: "Checkout drafts",
+        description: "",
+        icon: null,
+        state: { search: "checkout", reviewStatus: "pending" },
+        createdAt: "2026-12-24T00:00:00Z",
+        updatedAt: "2026-12-24T00:00:00Z",
+      },
+    ];
+    apiMocks.listEntries.mockResolvedValue(jsonResponse(createPage([createEntry()])));
+
+    renderExplorer();
+    await user.click(await screen.findByRole("button", { name: "Checkout drafts" }));
+
+    await waitFor(() => {
+      const query = apiMocks.listEntries.mock.lastCall?.[2];
+      expect(query).toMatchObject({ search: "checkout", reviewStatus: "pending" });
+      expect(query).not.toHaveProperty("cursor");
+    });
+    expect(screen.getByRole("searchbox")).toHaveValue("checkout");
   });
 
   it("shows a loading state before entries arrive", async () => {
@@ -671,6 +705,75 @@ describe("TmEntryExplorer", () => {
         entryIds: [draft.id],
       });
     });
+  });
+
+  it("says in the bar why a review failed, and keeps the selection", async () => {
+    const user = userEvent.setup();
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(createPage([createEntry({ reviewStatus: "pending", sourceText: "Save" })])),
+    );
+    apiMocks.bulkReview.mockRejectedValue(new Error("Only reviewers can approve"));
+    renderExplorer({ canReview: true });
+
+    await user.click(await screen.findByRole("checkbox", { name: "Select entry Save" }));
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't update the selected entries");
+    expect(failure).toHaveTextContent("Only reviewers can approve");
+    expect(screen.getByText("1 selected")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps the delete dialog open and says why nothing was deleted", async () => {
+    const user = userEvent.setup();
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(createPage([createEntry({ sourceText: "Save" })])),
+    );
+    apiMocks.bulkDelete.mockRejectedValue(new Error("This memory is locked"));
+    renderExplorer({ canBulkDelete: true });
+
+    await user.click(await screen.findByRole("checkbox", { name: "Select entry Save" }));
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Delete 1 entry?" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete 1 entry" }));
+
+    const failure = await within(dialog).findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't delete the selected entries");
+    expect(failure).toHaveTextContent("This memory is locked");
+    expect(within(dialog).getByRole("button", { name: "Delete 1 entry" })).toBeEnabled();
+  });
+
+  it("says above the list how far a review got before it failed", async () => {
+    const user = userEvent.setup();
+    navigation.search = "reviewStatus=pending";
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(
+        createPage([createEntry({ reviewStatus: "pending" })], {
+          total: 5000,
+          nextCursor: "cursor-2",
+          pagination: { limit: 50, returned: 1, hasMore: true },
+        }),
+      ),
+    );
+    apiMocks.bulkReview
+      .mockResolvedValueOnce({ bulkReview: { updated: 2000, hasMore: true } })
+      .mockRejectedValueOnce(new Error("Connection lost"));
+    renderExplorer({ canReview: true });
+    await screen.findByText("Checkout");
+    await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
+    await user.click(screen.getByRole("button", { name: "Select all 5,000" }));
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+
+    const failure = await screen.findByRole("alert");
+    expect(failure).toHaveTextContent("Couldn't update the selected entries");
+    expect(failure).toHaveTextContent(
+      "2,000 entries were updated before this failed: Connection lost",
+    );
+    // The selection is gone, and the notice stays.
+    expect(screen.queryByText("5,000 selected")).not.toBeInTheDocument();
   });
 
   it("applies a bulk action to every matching entry after Select all matching", async () => {

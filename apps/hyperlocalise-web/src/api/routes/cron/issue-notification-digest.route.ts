@@ -12,6 +12,7 @@
  */
 import { Hono } from "hono";
 
+import { apiErrorResponse } from "@/api/response.schema";
 import { verifyCronRequest } from "@/api/routes/cron/cron-auth";
 import { createLogger } from "@/lib/log";
 import { issueNotificationEmailService } from "@/lib/projects/issue-sheet/issue-notification-email-service";
@@ -25,6 +26,54 @@ import { runGlossaryProposalSweep } from "@/lib/notifications/glossary-proposal-
 import { runFailedRunSweep } from "@/lib/notifications/run-failure-notifications";
 
 const logger = createLogger("cron-issue-notification-digest");
+/**
+ * How long the digest waits for one sweep. All of them together stay a minute inside the 300 s
+ * function limit (`maxDuration` in the API catch-all route), so the digest is always sent.
+ */
+const SWEEP_TIMEOUT_MS = 40_000;
+
+const SWEEPS = {
+  dueReminders: () => runJobDueReminderSweep(),
+  unclaimedReminders: () => runUnclaimedTaskSweep(),
+  approvalReminders: () => runApprovalReminderSweep(),
+  sourceChanges: () => runSourceChangeSweep(),
+  failedRuns: () => runFailedRunSweep(),
+  glossaryProposals: () => runGlossaryProposalSweep(),
+};
+
+/** Rejects when the sweep fails or takes too long. A slow one goes on, for the next digest. */
+async function withinTimeout<T>(sweep: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new DOMException("The sweep took too long", "TimeoutError")),
+      SWEEP_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([sweep, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Runs the sweeps one after another. One that fails does not stop the others or the digest. */
+async function runSweeps() {
+  const results: Record<string, unknown> = {};
+  const failedSweeps: string[] = [];
+  for (const [name, sweep] of Object.entries(SWEEPS)) {
+    try {
+      results[name] = await withinTimeout<unknown>(sweep());
+    } catch (error) {
+      failedSweeps.push(name);
+      logger.error(
+        { sweep: name, error: error instanceof Error ? error.name : "unknown" },
+        "notification sweep failed",
+      );
+    }
+  }
+  return { results, failedSweeps };
+}
 
 export function createIssueNotificationDigestRoutes() {
   return new Hono().get("/", async (c) => {
@@ -49,22 +98,21 @@ export function createIssueNotificationDigestRoutes() {
     }
 
     // Reminders first so they can go out in this tick's digest.
-    const dueReminders = await runJobDueReminderSweep();
-    const unclaimedReminders = await runUnclaimedTaskSweep();
-    const approvalReminders = await runApprovalReminderSweep();
-    const sourceChanges = await runSourceChangeSweep();
-    const failedRuns = await runFailedRunSweep();
-    const glossaryProposals = await runGlossaryProposalSweep();
+    const sweeps = await runSweeps();
     const digest = await issueNotificationEmailService.runDigestTick();
-    const results = {
-      ...digest,
-      dueReminders,
-      unclaimedReminders,
-      approvalReminders,
-      sourceChanges,
-      failedRuns,
-      glossaryProposals,
-    };
+    const results = { ...digest, ...sweeps.results };
+    if (sweeps.failedSweeps.length > 0 || digest.recipientsFailed > 0) {
+      // What worked was sent, but the run still shows as failed among the cron jobs.
+      const details = { failedSweeps: sweeps.failedSweeps, results };
+      logger.warn(details, "cron tick completed with failures");
+      return apiErrorResponse(
+        c,
+        500,
+        "issue_notification_digest_incomplete",
+        "Some reminders or digest emails failed; the others were sent",
+        details,
+      );
+    }
     logger.info(results, "cron tick completed");
     return c.json({ results }, 200);
   });

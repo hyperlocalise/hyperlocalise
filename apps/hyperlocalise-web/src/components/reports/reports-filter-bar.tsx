@@ -286,6 +286,7 @@ function TaskPicker({
   value,
   onChange,
   placeholder,
+  hideLabel,
   width = "md",
 }: {
   organizationSlug: string;
@@ -293,6 +294,8 @@ function TaskPicker({
   value: string | null;
   onChange: (jobId: string | null) => void;
   placeholder: string;
+  /** In a dialog's row, which already says what the field is. */
+  hideLabel?: boolean;
   width?: FieldWidth;
 }) {
   const intl = useIntl();
@@ -313,7 +316,9 @@ function TaskPicker({
   const text = intl.formatMessage(messages.task);
   return (
     <Field width={width}>
-      <FieldLabel htmlFor={id}>{text}</FieldLabel>
+      <FieldLabel htmlFor={id} visuallyHidden={hideLabel}>
+        {text}
+      </FieldLabel>
       <Combobox<ReportTask>
         items={search.tasks}
         value={selected}

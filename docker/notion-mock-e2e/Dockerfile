@@ -3,6 +3,6 @@
 FROM node:24-alpine
 COPY docker/notion-mock-e2e/server.mjs /app/server.mjs
 USER node
-# 4371: the API. 4370: the test controls.
-EXPOSE 4370 4371
+# 4391: the API. 4390: the test controls.
+EXPOSE 4390 4391
 CMD ["node", "/app/server.mjs"]

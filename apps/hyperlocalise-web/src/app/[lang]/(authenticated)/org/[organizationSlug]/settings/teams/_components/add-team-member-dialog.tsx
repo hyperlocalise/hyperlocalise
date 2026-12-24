@@ -12,196 +12,189 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import type { TeamRole } from "@/lib/teams/team.schema";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import { OptionRow } from "@/components/ui/option-row";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { PickList, PickRow } from "@/components/ui/pick-row";
+import { SearchField } from "@/components/ui/search-field";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { runBulk } from "@/lib/primitives/run-bulk/run-bulk";
+import type { TeamRole } from "@/lib/teams/team.schema";
 
-import { addTeamMemberDialogMessages } from "./add-team-member-dialog.messages";
+import { TeamRoleSelect } from "../../_components/role-selects";
+
+import { addTeamMemberDialogMessages as messages } from "./add-team-member-dialog.messages";
 import type { OrganizationMemberDirectoryEntry } from "./teams-api";
-import { getTeamRoleDescription, getTeamRoleLabel } from "./teams-settings-view-model";
+import { getTeamRoleDescription } from "./teams-settings-view-model";
 
-const teamRoles: TeamRole[] = ["member", "manager"];
-
+/** Adds people of the workspace to a team, several at once. */
 export function AddTeamMemberDialog({
   open,
   assignableMembers,
-  isSaving,
+  isLoading = false,
+  loadError = null,
   isVendorTeam = false,
   onOpenChange,
-  onSubmit,
+  onRetry,
+  onAdd,
+  onAdded,
 }: {
   open: boolean;
   assignableMembers: OrganizationMemberDirectoryEntry[];
-  isSaving: boolean;
+  /** The people of the workspace are on their way. */
+  isLoading?: boolean;
+  loadError?: string | null;
   /** A vendor team: the person will see only their tasks and leave their other teams. */
   isVendorTeam?: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (input: { workosUserId: string; role: TeamRole }) => void;
+  onRetry?: () => void;
+  onAdd: (input: { workosUserId: string; role: TeamRole }) => Promise<unknown>;
+  /** Some people were added, also when others weren't. */
+  onAdded: (workosUserIds: string[]) => void;
 }) {
   const intl = useIntl();
-  const [workosUserId, setWorkosUserId] = useState("");
+  const failure = useFailureNotice();
+  const [chosenIds, setChosenIds] = useState<readonly string[]>([]);
   const [role, setRole] = useState<TeamRole>("member");
-  const memberId = useId();
-  const selectedMemberEmail = assignableMembers.find(
-    (member) => member.workosUserId === workosUserId,
-  )?.email;
+  const [search, setSearch] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      setWorkosUserId(assignableMembers[0]?.workosUserId ?? "");
-      setRole("member");
-    }
-  }, [assignableMembers, open]);
+    if (!open) return;
+    setChosenIds([]);
+    setRole("member");
+    setSearch("");
+    failure.clear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only opening starts over
+  }, [open]);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!workosUserId) {
+  const query = search.trim().toLowerCase();
+  const found = assignableMembers.filter(({ email }) => email.toLowerCase().includes(query));
+  // Someone who joined the team meanwhile is not in the list any more.
+  const chosen = assignableMembers.filter(({ workosUserId }) => chosenIds.includes(workosUserId));
+  const roleLabel = intl.formatMessage(messages.roleLabel);
+  const everyoneIsOnTeam = !isLoading && !loadError && assignableMembers.length === 0;
+
+  async function add() {
+    failure.clear();
+    setIsSaving(true);
+    const result = await runBulk({
+      items: chosen.map(({ workosUserId }) => workosUserId),
+      run: ([workosUserId]) => onAdd({ workosUserId: workosUserId!, role }),
+    });
+    setIsSaving(false);
+    if (result.succeeded.length > 0) onAdded(result.succeeded);
+    if (result.failed.length === 0) {
+      onOpenChange(false);
       return;
     }
-
-    onSubmit({ workosUserId, role });
+    setChosenIds(result.failed);
+    failure.show(
+      intl.formatMessage(messages.failed, { count: result.failed.length }),
+      result.firstError,
+    );
   }
 
   return (
-    <Dialog
+    <FormDialog
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!nextOpen && isSaving) {
-          return;
-        }
-
-        onOpenChange(nextOpen);
+        if (!isSaving) onOpenChange(nextOpen);
       }}
-    >
-      <DialogContent>
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...addTeamMemberDialogMessages.title} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage
-                {...(isVendorTeam
-                  ? addTeamMemberDialogMessages.vendorDescription
-                  : addTeamMemberDialogMessages.description)}
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      top={
+        everyoneIsOnTeam ? null : (
+          <SearchField
+            value={search}
+            onValueChange={setSearch}
+            label={intl.formatMessage(messages.search)}
+            placeholder={intl.formatMessage(messages.search)}
+          />
+        )
+      }
+      properties={
+        everyoneIsOnTeam ? null : (
+          <Box paddingX="1u" width="full">
+            <OptionRow label={roleLabel} help={getTeamRoleDescription(role, intl, isVendorTeam)}>
+              <TeamRoleSelect
+                label={roleLabel}
+                value={role}
+                isVendorTeam={isVendorTeam}
+                disabled={isSaving}
+                onValueChange={setRole}
               />
-            </DialogDescription>
-          </DialogHeader>
-
-          {assignableMembers.length === 0 ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...addTeamMemberDialogMessages.everyoneAlreadyOnTeam} />
-            </Text>
-          ) : (
-            <>
-              <Field>
-                <FieldLabel htmlFor={memberId}>
-                  <FormattedMessage {...addTeamMemberDialogMessages.memberLabel} />
-                </FieldLabel>
-                <Select
-                  value={workosUserId || null}
-                  onValueChange={(value) => {
-                    if (value) {
-                      setWorkosUserId(value);
-                    }
-                  }}
-                  disabled={isSaving}
-                >
-                  <SelectTrigger id={memberId}>
-                    <SelectValue
-                      placeholder={intl.formatMessage(
-                        addTeamMemberDialogMessages.selectMemberPlaceholder,
-                      )}
-                    >
-                      {selectedMemberEmail}
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {assignableMembers.map((member) => (
-                      <SelectItem
-                        key={member.workosUserId}
-                        value={member.workosUserId}
-                        label={member.email}
-                      >
-                        {member.email}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              <Field>
-                <FieldLabel>
-                  <FormattedMessage {...addTeamMemberDialogMessages.roleLabel} />
-                </FieldLabel>
-                <Select
-                  value={role}
-                  onValueChange={(value) => setRole(value as TeamRole)}
-                  disabled={isSaving}
-                >
-                  <SelectTrigger>
-                    <SelectValue>{getTeamRoleLabel(role, intl)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {teamRoles.map((teamRole) => (
-                      <SelectItem
-                        key={teamRole}
-                        value={teamRole}
-                        label={getTeamRoleLabel(teamRole, intl)}
-                      >
-                        {getTeamRoleLabel(teamRole, intl)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldDescription>
-                  {getTeamRoleDescription(role, intl, isVendorTeam)}
-                </FieldDescription>
-              </Field>
-            </>
-          )}
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
+            </OptionRow>
+          </Box>
+        )
+      }
+      warning={
+        isVendorTeam && !everyoneIsOnTeam ? (
+          <FormattedMessage {...messages.vendorDescription} />
+        ) : null
+      }
+      failure={failure.notice}
+      note={
+        chosen.length > 1 ? (
+          <FormattedMessage {...messages.people} values={{ count: chosen.length }} />
+        ) : null
+      }
+      submitLabel={<FormattedMessage {...messages.addMember} values={{ count: chosen.length }} />}
+      submitIcon={<PlusIcon data-icon="inline-start" />}
+      submitDisabled={chosen.length === 0}
+      pending={isSaving}
+      onSubmit={() => void add()}
+    >
+      {isLoading ? (
+        <SkeletonRows />
+      ) : loadError ? (
+        <LoadError title={loadError} onRetry={onRetry} size="compact" frame="none" />
+      ) : everyoneIsOnTeam || found.length === 0 ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage
+            {...(everyoneIsOnTeam ? messages.everyoneAlreadyOnTeam : messages.nobodyFound)}
+          />
+        </Text>
+      ) : (
+        <PickList label={intl.formatMessage(messages.memberLabel)}>
+          {found.map(({ workosUserId, email }) => (
+            <PickRow
+              key={workosUserId}
+              checked={chosenIds.includes(workosUserId)}
               disabled={isSaving}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...addTeamMemberDialogMessages.cancel} />
-            </Button>
-            <Button
-              type="submit"
-              pending={isSaving}
-              pendingLabel={<FormattedMessage {...addTeamMemberDialogMessages.adding} />}
-              disabled={assignableMembers.length === 0}
-            >
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...addTeamMemberDialogMessages.addMember} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+              onCheckedChange={(checked) =>
+                setChosenIds((current) =>
+                  checked
+                    ? [...current, workosUserId]
+                    : current.filter((id) => id !== workosUserId),
+                )
+              }
+              leading={<PersonAvatar userId={workosUserId} name={email} size="xs" />}
+              title={<MiddleCutText>{email}</MiddleCutText>}
+            />
+          ))}
+        </PickList>
+      )}
+    </FormDialog>
+  );
+}
+
+function SkeletonRows() {
+  return (
+    <Rows spacing="1u">
+      <Skeleton shape="control" width="full" height={7} />
+      <Skeleton shape="control" width="full" height={7} />
+      <Skeleton shape="control" width="full" height={7} />
+    </Rows>
   );
 }

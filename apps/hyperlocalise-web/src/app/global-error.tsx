@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { ErrorRecovery } from "@/components/error-recovery/error-recovery";
+import { routeRetry } from "@/components/error-recovery/route-retry";
 import { useCaptureRouteError } from "@/lib/analytics/use-capture-route-error";
 
 import "./globals.css";
@@ -38,7 +39,7 @@ export default function GlobalError({ error, unstable_retry }: GlobalErrorProps)
           dashboardLabel="Go to dashboard"
           supportLabel="Contact support"
           dashboardHref="/dashboard"
-          retry={unstable_retry}
+          retry={routeRetry(error, unstable_retry)}
           fullPage
         />
       </body>

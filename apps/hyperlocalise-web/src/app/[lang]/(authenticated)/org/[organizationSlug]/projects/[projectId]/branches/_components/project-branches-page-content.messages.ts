@@ -98,8 +98,8 @@ export const projectBranchesPageContentMessages = defineMessages({
   },
   deleteDescription: {
     defaultMessage:
-      "This deletes the branch with its files, strings, translations and screenshots. Other branches stay as they are. You can't undo this.",
-    id: "pvs+Cv+z9s",
+      "Its files, strings, translations and screenshots go with it. Other branches stay as they are.",
+    id: "Z8QsQrGdXV",
     description: "Body of the dialog that confirms deleting a version branch",
   },
   confirmDelete: {
@@ -220,5 +220,32 @@ export const projectBranchesPageContentMessages = defineMessages({
     defaultMessage: "Version branches are available on native projects.",
     id: "bJhCJCWUxf",
     description: "Message when opening branches on a connected TMS project",
+  },
+  createFailed: {
+    defaultMessage: "Couldn't create the branch",
+    id: "2hSLY/rjoV",
+    description: "Title of the message under the form when a project branch was not created",
+  },
+  protectFailed: {
+    defaultMessage: "Couldn't change the protection",
+    id: "dchNi2EEKt",
+    description:
+      "Title of the message in a branch row when protecting it or taking its protection away failed",
+  },
+  syncFailed: {
+    defaultMessage: "Couldn't sync the branch",
+    id: "ON0wbYd2Fu",
+    description:
+      "Shown in the sync confirmation when a project branch was not synced from its parent",
+  },
+  mergeFailed: {
+    defaultMessage: "Couldn't merge the branch",
+    id: "gv5yhpVaj8",
+    description: "Title of the message in the merge dialog when a project branch was not merged",
+  },
+  deleteFailed: {
+    defaultMessage: "Couldn't delete the branch",
+    id: "c0bdMrobd9",
+    description: "Shown in the delete confirmation when a project branch was not deleted",
   },
 });

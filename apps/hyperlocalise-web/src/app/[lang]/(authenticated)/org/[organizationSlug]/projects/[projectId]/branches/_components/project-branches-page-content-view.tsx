@@ -12,8 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useId } from "react";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
+import { useId, type ReactNode } from "react";
 import { GitMergeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -67,16 +70,20 @@ export function ProjectBranchesPageContentView({
   onBaseBranchNameChange,
   onCreate,
   isCreating,
+  createFailure,
   onProtectChange,
+  protectFailure,
   onSync,
   syncBranch,
   onCloseSync,
   onConfirmSync,
+  syncError,
   isSyncing,
   onDelete,
   deleteBranch,
   onCloseDelete,
   onConfirmDelete,
+  deleteError,
   isDeleting,
   mergeBranch,
   mergeStrategy,
@@ -85,6 +92,7 @@ export function ProjectBranchesPageContentView({
   onCloseMerge,
   onConfirmMerge,
   isMerging,
+  mergeFailure,
   isMergePreviewLoading,
   previewCounts,
   propagateRemovals,
@@ -104,13 +112,18 @@ export function ProjectBranchesPageContentView({
   onBaseBranchNameChange: (value: string) => void;
   onCreate: () => void;
   isCreating: boolean;
+  /** Shown under the form. */
+  createFailure?: ReactNode;
   onProtectChange: (input: { name: string; isProtected: boolean }) => void;
+  /** Shown in the row of the branch whose protection was not changed. */
+  protectFailure?: { branchName: string; notice: ReactNode };
   /** Opens the sync confirmation for a branch. */
   onSync: (branchName: string) => void;
   /** The branch whose sync is being confirmed. */
   syncBranch: string | null;
   onCloseSync: () => void;
   onConfirmSync: () => void;
+  syncError?: string;
   isSyncing: boolean;
   /** Opens the delete confirmation for a branch. */
   onDelete: (branchName: string) => void;
@@ -118,6 +131,7 @@ export function ProjectBranchesPageContentView({
   deleteBranch: string | null;
   onCloseDelete: () => void;
   onConfirmDelete: () => void;
+  deleteError?: string;
   isDeleting: boolean;
   mergeBranch: ProjectBranchRecord | null;
   mergeStrategy: "use_branch" | "use_base";
@@ -126,6 +140,8 @@ export function ProjectBranchesPageContentView({
   onCloseMerge: () => void;
   onConfirmMerge: () => void;
   isMerging: boolean;
+  /** Shown above the buttons of the merge dialog. */
+  mergeFailure?: ReactNode;
   isMergePreviewLoading: boolean;
   previewCounts: ProjectBranchMergePreviewCounts;
   /** Hide on the parent the strings this branch removed. */
@@ -158,58 +174,64 @@ export function ProjectBranchesPageContentView({
       ) : (
         <Box display="grid" spacing="3u">
           {canManage ? (
-            <form
-              className="grid gap-3 rounded-lg border border-border bg-card p-4 md:grid-cols-[1fr_1fr_12rem_auto] md:items-end"
-              onSubmit={(event) => {
-                event.preventDefault();
-                onCreate();
-              }}
-            >
-              <label className="grid gap-1.5">
-                <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
-                  <FormattedMessage {...messages.nameLabel} />
-                </Text>
-                <Input
-                  value={name}
-                  onChange={(event) => onNameChange(event.target.value)}
-                  required
-                  maxLength={128}
-                />
-              </label>
-              <label className="grid gap-1.5">
-                <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
-                  <FormattedMessage {...messages.titleLabel} />
-                </Text>
-                <Input value={title} onChange={(event) => onTitleChange(event.target.value)} />
-              </label>
-              <Box display="grid" spacing="1u">
-                <label htmlFor={baseBranchId} className="text-xs font-medium text-muted-foreground">
-                  <FormattedMessage {...messages.baseLabel} />
+            <Rows spacing="1u">
+              <form
+                className="grid gap-3 rounded-lg border border-border bg-card p-4 md:grid-cols-[1fr_1fr_12rem_auto] md:items-end"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  onCreate();
+                }}
+              >
+                <label className="grid gap-1.5">
+                  <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
+                    <FormattedMessage {...messages.nameLabel} />
+                  </Text>
+                  <Input
+                    value={name}
+                    onChange={(event) => onNameChange(event.target.value)}
+                    required
+                    maxLength={128}
+                  />
                 </label>
-                <Select
-                  value={baseBranchName}
-                  onValueChange={(value) => {
-                    if (value) {
-                      onBaseBranchNameChange(value);
-                    }
-                  }}
-                >
-                  <SelectTrigger id={baseBranchId}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {activeBranches.map((branch) => (
-                      <SelectItem key={branch.id} value={branch.name}>
-                        {branch.title?.trim() || branch.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Box>
-              <Button type="submit" pending={isCreating} disabled={name.trim().length === 0}>
-                <FormattedMessage {...messages.createAction} />
-              </Button>
-            </form>
+                <label className="grid gap-1.5">
+                  <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
+                    <FormattedMessage {...messages.titleLabel} />
+                  </Text>
+                  <Input value={title} onChange={(event) => onTitleChange(event.target.value)} />
+                </label>
+                <Box display="grid" spacing="1u">
+                  <label
+                    htmlFor={baseBranchId}
+                    className="text-xs font-medium text-muted-foreground"
+                  >
+                    <FormattedMessage {...messages.baseLabel} />
+                  </label>
+                  <Select
+                    value={baseBranchName}
+                    onValueChange={(value) => {
+                      if (value) {
+                        onBaseBranchNameChange(value);
+                      }
+                    }}
+                  >
+                    <SelectTrigger id={baseBranchId}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {activeBranches.map((branch) => (
+                        <SelectItem key={branch.id} value={branch.name}>
+                          {branch.title?.trim() || branch.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Box>
+                <Button type="submit" pending={isCreating} disabled={name.trim().length === 0}>
+                  <FormattedMessage {...messages.createAction} />
+                </Button>
+              </form>
+              {createFailure}
+            </Rows>
           ) : null}
 
           {branches.length === 0 ? (
@@ -325,6 +347,9 @@ export function ProjectBranchesPageContentView({
                       </Row>
                     ) : null}
                   </Box>
+                  {protectFailure?.branchName === branch.name && protectFailure.notice ? (
+                    <Box paddingTop="1u">{protectFailure.notice}</Box>
+                  ) : null}
                 </ListItem>
               ))}
             </List>
@@ -388,6 +413,7 @@ export function ProjectBranchesPageContentView({
               </SelectItem>
             </SelectContent>
           </Select>
+          {mergeFailure}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onCloseMerge}>
               <FormattedMessage {...messages.cancel} />
@@ -404,36 +430,30 @@ export function ProjectBranchesPageContentView({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={Boolean(syncBranch)} onOpenChange={(open) => !open && onCloseSync()}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...messages.syncTitle} values={{ name: syncBranch ?? "" }} />
-            </DialogTitle>
-          </DialogHeader>
-          <TypographyP size="small">
-            <FormattedMessage {...messages.syncDescription} />
-          </TypographyP>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onCloseSync}>
-              <FormattedMessage {...messages.cancel} />
-            </Button>
-            <Button type="button" onClick={onConfirmSync} disabled={isSyncing}>
-              <FormattedMessage {...messages.confirmSync} />
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
       <ConfirmDialog
+        open={Boolean(syncBranch)}
+        onOpenChange={(open) => !open && onCloseSync()}
+        title={<FormattedMessage {...messages.syncTitle} values={{ name: syncBranch ?? "" }} />}
+        description={<FormattedMessage {...messages.syncDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.confirmSync} />}
+        pending={isSyncing}
+        error={syncError}
+        onConfirm={onConfirmSync}
+      />
+
+      <DeleteDialog
         open={Boolean(deleteBranch)}
         onOpenChange={(open) => !open && onCloseDelete()}
         title={<FormattedMessage {...messages.deleteTitle} values={{ name: deleteBranch ?? "" }} />}
         description={<FormattedMessage {...messages.deleteDescription} />}
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
         confirmLabel={<FormattedMessage {...messages.confirmDelete} />}
-        destructive
         pending={isDeleting}
+        failure={
+          deleteError ? (
+            <FailureNotice title={intl.formatMessage(messages.deleteFailed)} reason={deleteError} />
+          ) : null
+        }
         onConfirm={onConfirmDelete}
       />
     </ProjectPageShell>

@@ -190,6 +190,7 @@ function JobsCollection({
   emptyLabel,
   isLoading,
   jobs,
+  newJobIds,
   now,
   organizationSlug,
   projectId,
@@ -201,6 +202,7 @@ function JobsCollection({
   emptyLabel: string;
   isLoading: boolean;
   jobs: JobRow[];
+  newJobIds?: ReadonlySet<string>;
   now?: number;
   organizationSlug: string;
   projectId?: string;
@@ -215,6 +217,7 @@ function JobsCollection({
         emptyLabel={emptyLabel}
         isLoading={isLoading}
         jobs={jobs}
+        newJobIds={newJobIds}
         now={now}
         organizationSlug={organizationSlug}
         projectId={projectId}
@@ -229,6 +232,7 @@ function JobsCollection({
       emptyLabel={emptyLabel}
       isLoading={isLoading}
       jobs={jobs}
+      newJobIds={newJobIds}
       now={now}
       organizationSlug={organizationSlug}
       projectId={projectId}
@@ -285,6 +289,7 @@ function JobsResourceSection({
   isFiltered,
   isLoading,
   jobs,
+  newJobIds,
   now,
   organizationSlug,
   projectId,
@@ -303,6 +308,7 @@ function JobsResourceSection({
   isFiltered: boolean;
   isLoading: boolean;
   jobs: JobRow[];
+  newJobIds?: ReadonlySet<string>;
   now?: number;
   organizationSlug: string;
   projectId?: string;
@@ -357,6 +363,7 @@ function JobsResourceSection({
           emptyLabel={intl.formatMessage(jobsPageViewMessages.noMatches)}
           isLoading={isLoading}
           jobs={jobs}
+          newJobIds={newJobIds}
           now={now}
           organizationSlug={organizationSlug}
           projectId={projectId}
@@ -385,6 +392,7 @@ export const JobsPageView = observer(function JobsPageView({
   isTmsLoading = false,
   nativeError,
   nativeJobs,
+  newJobIds,
   now,
   onClearFilters,
   onSearchDraftChange,
@@ -421,6 +429,8 @@ export const JobsPageView = observer(function JobsPageView({
   isTmsLoading?: boolean;
   nativeError?: unknown;
   nativeJobs: JobRow[];
+  /** Jobs just created here, which flash once. */
+  newJobIds?: ReadonlySet<string>;
   now?: number;
   onClearFilters?: () => void;
   onSearchDraftChange?: (value: string) => void;
@@ -590,6 +600,7 @@ export const JobsPageView = observer(function JobsPageView({
       error={nativeError}
       isLoading={isNativeLoading}
       jobs={visibleNativeJobs}
+      newJobIds={newJobIds}
       now={now}
       organizationSlug={organizationSlug}
       projectId={projectId}
@@ -602,7 +613,7 @@ export const JobsPageView = observer(function JobsPageView({
           <JobsBulkActionBar
             organizationSlug={organizationSlug}
             selectedJobIds={pageStore.selectedJobIds}
-            jobCount={visibleNativeJobIds.length}
+            jobs={visibleNativeJobs}
             onSelectAll={() => pageStore.setJobsSelected(visibleNativeJobIds, true)}
             onClearSelection={() => pageStore.clearSelectedJobs()}
             onJobsSettled={(changedJobIds) => pageStore.setJobsSelected(changedJobIds, false)}
@@ -621,6 +632,7 @@ export const JobsPageView = observer(function JobsPageView({
       error={tmsError}
       isLoading={isTmsLoading}
       jobs={visibleTmsJobs}
+      newJobIds={newJobIds}
       now={now}
       organizationSlug={organizationSlug}
       projectId={projectId}

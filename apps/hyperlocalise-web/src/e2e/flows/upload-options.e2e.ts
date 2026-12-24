@@ -15,11 +15,13 @@ import type { Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { projectFileImportSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-file-import-settings-dialog.messages";
 import { projectFilesPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-page-content.messages";
 import { projectContentEditorBehaviorMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-editor-behavior-settings.messages";
 import { db, schema } from "@/lib/database/client";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import {
   getE2ePage,
@@ -227,10 +229,7 @@ async function chooseSourceChangeSetting(
       ? projectContentEditorBehaviorMessages.sourceChangeStayApproved
       : projectContentEditorBehaviorMessages.sourceChangeNeedsReview;
   await page.getByRole("option", { name: uiText(label), exact: true }).click();
-  await page
-    .locator("[data-sonner-toast]")
-    .filter({ hasText: uiText(projectContentEditorBehaviorMessages.saved) })
-    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  await waitForDone(page, doneMarkMessages.saved);
   expect(await readSourceChangeSetting(project.projectId)).toBe(choice);
 }
 

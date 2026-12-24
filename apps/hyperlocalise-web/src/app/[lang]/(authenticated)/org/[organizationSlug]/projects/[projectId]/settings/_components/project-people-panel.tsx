@@ -32,6 +32,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -69,6 +70,8 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { Language } from "@/components/ui/language";
 
 import {
@@ -94,6 +97,11 @@ const ROLE_DESCRIPTIONS = {
   reviewer: messages.roleReviewerDescription,
   manager: messages.roleManagerDescription,
 } as const satisfies Record<ProjectGrantRole, typeof messages.roleViewer>;
+
+/** Where "Saved" shows after the owning team's languages changed; grants use their own ID. */
+const OWNING_TEAM = "owning-team";
+const NO_GRANTS: ProjectGrant[] = [];
+const grantKey = (grant: ProjectGrant) => grant.id;
 
 type PrincipalKind = "team" | "user";
 
@@ -205,13 +213,15 @@ export function ProjectPeoplePanel({
     ]);
   }
 
+  const done = useDoneMark();
+  const removedGrant = useRemovedRow(grantsQuery.data?.grants ?? NO_GRANTS, grantKey);
   const saveOwningTeamLocales = useMutation({
     mutationFn: (locales: string[]) =>
       client.projectGrant.updateOwningTeamLocales(organizationSlug, projectId, locales),
     onSuccess: async () => {
       setIsEditingOwningTeamLocales(false);
       await invalidateAccess();
-      toast.success(intl.formatMessage(messages.owningTeamLanguagesSaved));
+      done.show(intl.formatMessage(doneMarkMessages.saved), OWNING_TEAM);
     },
     onError: (error) => {
       toast.error(
@@ -236,10 +246,13 @@ export function ProjectPeoplePanel({
           : { workosUserId: input.principalId, role: input.role, locales: input.locales },
       );
     },
-    onSuccess: async () => {
+    onSuccess: async (saved, input) => {
       setDialogGrant(null);
       await invalidateAccess();
-      toast.success(intl.formatMessage(messages.saved));
+      done.show(
+        intl.formatMessage(input.grantId ? doneMarkMessages.saved : doneMarkMessages.added),
+        saved.grant.id,
+      );
     },
     onError: (error) => {
       toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)));
@@ -249,10 +262,10 @@ export function ProjectPeoplePanel({
   const removeGrant = useMutation({
     mutationFn: (grant: ProjectGrant) =>
       client.projectGrant.delete(organizationSlug, projectId, grant.id),
-    onSuccess: async () => {
+    onSuccess: async (_data, grant) => {
       setRemovingGrant(null);
+      removedGrant.remove(grant, intl.formatMessage(doneMarkMessages.removed));
       await invalidateAccess();
-      toast.success(intl.formatMessage(messages.removed));
     },
     onError: (error) => {
       toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.removeFailed)));
@@ -355,6 +368,7 @@ export function ProjectPeoplePanel({
                     textTone="subtle"
                     width="auto"
                   >
+                    {done.markAt(OWNING_TEAM)}
                     <GrantLocales locales={data.owningTeamLocales} intl={intl} />
                     <Button
                       type="button"
@@ -377,17 +391,27 @@ export function ProjectPeoplePanel({
               <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
                 <FormattedMessage {...messages.sharedWithLabel} />
               </Text>
-              {data.grants.length === 0 ? (
+              {removedGrant.rows.length === 0 ? (
                 <Text size="small" tone="subtle">
                   <FormattedMessage {...messages.empty} />
                 </Text>
               ) : (
                 <List variant="divided" density="compact" frame="outline">
-                  {data.grants.map((grant) => (
-                    <ListItem key={grant.id}>
-                      <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+                  {removedGrant.rows.map((grant) => (
+                    <ListItem
+                      key={grant.id}
+                      flash={done.labelAt(grant.id) === intl.formatMessage(doneMarkMessages.added)}
+                    >
+                      {/* On a phone the buttons go under the text instead of over it. */}
+                      <Box display="flex" spacing="1.5u" alignY="center" collapseBelow="small">
                         <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
-                          <Row spacing="1u" alignY="center" width="auto">
+                          <Row
+                            spacing="1u"
+                            alignY="center"
+                            wrap="wrap"
+                            constrainChildren={false}
+                            width="auto"
+                          >
                             <Text tagName="span" lineClamp={1} size="small" weight="medium">
                               {grantPrincipalName(grant)}
                             </Text>
@@ -398,6 +422,7 @@ export function ProjectPeoplePanel({
                                   : messages.personBadge)}
                               />
                             </Badge>
+                            {removedGrant.markAt(grant.id) ?? done.markAt(grant.id)}
                           </Row>
                           <Row
                             spacing="0.5u"
@@ -417,25 +442,29 @@ export function ProjectPeoplePanel({
                             <GrantLocales locales={grant.locales} intl={intl} />
                           </Row>
                         </Box>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDialogGrant(grant)}
-                        >
-                          <PencilSimpleIcon />
-                          <FormattedMessage {...messages.edit} />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setRemovingGrant(grant)}
-                        >
-                          <TrashIcon />
-                          <FormattedMessage {...messages.remove} />
-                        </Button>
-                      </Row>
+                        {removedGrant.markAt(grant.id) ? null : (
+                          <Row spacing="1u" alignY="center" width="auto">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setDialogGrant(grant)}
+                            >
+                              <PencilSimpleIcon />
+                              <FormattedMessage {...messages.edit} />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setRemovingGrant(grant)}
+                            >
+                              <TrashIcon />
+                              <FormattedMessage {...messages.remove} />
+                            </Button>
+                          </Row>
+                        )}
+                      </Box>
                     </ListItem>
                   ))}
                 </List>

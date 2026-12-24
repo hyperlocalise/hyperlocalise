@@ -85,18 +85,14 @@ export const projectTranslationMemoriesMessages = defineMessages({
   },
   promoted: {
     defaultMessage: "{count, plural, one {Promoted # entry} other {Promoted # entries}}",
-    id: "NCjbr+SMLY",
-    description: "Toast after promoting approved translations into a Master translation memory",
+    id: "l5n8gXsJ0P",
+    description:
+      "Shown for two seconds beside the Promote now button after approved translations were promoted into a Master translation memory",
   },
   promoteFailed: {
     defaultMessage: "Couldn't promote the approved translations.",
     id: "FO+A5wVcoc",
     description: "Error when promoting approved translations fails",
-  },
-  updated: {
-    defaultMessage: "Translation memory updated",
-    id: "1tT+1QsOqA",
-    description: "Toast after changing how a project uses a translation memory",
   },
   updateFailed: {
     defaultMessage: "Couldn't update the translation memory.",

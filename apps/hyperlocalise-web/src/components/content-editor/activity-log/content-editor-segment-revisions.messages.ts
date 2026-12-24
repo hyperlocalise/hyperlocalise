@@ -55,35 +55,16 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     id: "3UkcudWLuJ",
     description: "Shown in place of the text of a version that has no translation",
   },
-  byHuman: {
-    defaultMessage: "Human",
-    id: "KPMvXBlGyG",
-    description: "Badge on a version a person saved",
-  },
-  byAi: {
-    defaultMessage: "AI",
-    id: "0hgPMmB3pR",
-    description: "Badge on a version an AI agent saved",
-  },
   byApiKey: {
-    defaultMessage: "API key",
-    id: "0XdWtvKU5+",
-    description: "Badge on a change made with an API key",
+    defaultMessage: "{name} (API key)",
+    id: "xn+0bSgHXR",
+    description:
+      "Who made a change, when it was made with an API key. {name} is the key's owner, or the key's name",
   },
   byJob: {
     defaultMessage: "Translation job",
-    id: "SaAhfbpg4G",
-    description: "Badge on a version a translation job wrote",
-  },
-  byImport: {
-    defaultMessage: "Import",
-    id: "Byx9p4Jzwx",
-    description: "Badge on a version written by a translation file import",
-  },
-  bySystem: {
-    defaultMessage: "System",
-    id: "7oD6FrbZ/1",
-    description: "Badge on a version written by an automatic process",
+    id: "Sz3disOfEg",
+    description: "Who saved a version: a translation job",
   },
   restoredLabel: {
     defaultMessage: "Restored from an earlier version",
@@ -120,6 +101,12 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     defaultMessage: "This string is locked, so it can't be restored.",
     id: "IiGIsIulPY",
     description: "Toast when a restore is refused because the string is locked",
+  },
+  restoreSourceReview: {
+    defaultMessage:
+      "The source text waits for review. You can restore a version once it's approved.",
+    id: "ZcuqNyX91R",
+    description: "Toast when a restore is refused because the source text is not approved yet",
   },
   restoreFailed: {
     defaultMessage: "Couldn't restore the version.",
@@ -159,8 +146,8 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
   },
   undoSkipped: {
     defaultMessage:
-      "{count, plural, one {# string was left as it is because it changed or is locked.} other {# strings were left as they are because they changed or are locked.}}",
-    id: "GKZwvqmB92",
+      "{count, plural, one {# string was left as it is because it changed, is locked or waits for source review.} other {# strings were left as they are because they changed, are locked or wait for source review.}}",
+    id: "hQCRN1Wnk2",
     description: "Second line of the undo toast, with how many strings were not reverted",
   },
   undoTooLarge: {
@@ -174,8 +161,9 @@ export const contentEditorSegmentRevisionsMessages = defineMessages({
     description: "Toast when undoing an operation fails",
   },
   originHint: {
-    defaultMessage: "Whether a machine or a person wrote this version's text",
-    id: "BbkM1vD0OG",
-    description: "Tooltip on the origin badge of a translation revision",
+    defaultMessage: "Who wrote this version's text",
+    id: "3NrP0LUpMJ",
+    description:
+      "Tooltip on the icon and word that say who wrote a version's text, such as AI or Person",
   },
 });

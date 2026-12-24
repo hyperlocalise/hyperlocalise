@@ -35,7 +35,7 @@ import {
   contentEditorViewMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages as queueMessages } from "@/components/content-editor/shared/content-editor.messages";
-import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
+import { writtenByMessages } from "@/components/ui/written-by.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -476,7 +476,7 @@ function quickFilterCases(jobId: string): QuickFilterCase[] {
       qualifier: "import",
       pick: {
         category: queueMessages.filterMachineTranslated,
-        option: uiText(contentEditorQueueFilterQualifierMessages.import),
+        option: uiText(writtenByMessages.import),
       },
     },
     {
@@ -490,7 +490,7 @@ function quickFilterCases(jobId: string): QuickFilterCase[] {
       qualifier: "memory",
       pick: {
         category: queueMessages.filterOrigin,
-        option: uiText(translationOriginMessages.memory),
+        option: uiText(writtenByMessages.memory),
       },
     },
     {
@@ -640,7 +640,7 @@ describe("quick filters, search, sort and links in the editor", () => {
 
       const origin: MenuPick = {
         category: queueMessages.filterOrigin,
-        option: uiText(translationOriginMessages.human),
+        option: uiText(writtenByMessages.person),
       };
       await expectShown(
         page,

@@ -6,10 +6,10 @@
 // It is written from Notion's documentation, and has not been compared with a real workspace.
 //
 // - docker/mock-gateway-e2e answers at the real https://api.notion.com and passes each call on to port
-//   4371.
+//   4391.
 // - A connection reaches only the pages of its own account, so tests never see each other's. The
 //   WorkOS emulator makes the access token, so a test gives it here after it connected the account.
-// - Tests use the control API on plain HTTP port 4370. An account is what one person shared with the
+// - Tests use the control API on plain HTTP port 4390. An account is what one person shared with the
 //   app; `id` is any name a test chooses:
 //     PUT    /accounts/{id}               { token, pages: [page] }, back to "normal"
 //     PUT    /accounts/{id}/mode          { "mode": "normal" | "fail" | "revoked" }
@@ -25,8 +25,8 @@
 // - Any other call gets an error and a log line.
 import { createServer } from "node:http";
 
-const API_PORT = 4371;
-const CONTROL_PORT = 4370;
+const API_PORT = 4391;
+const CONTROL_PORT = 4390;
 const API_VERSION = "2026-12-01";
 const MODES = new Set(["normal", "fail", "revoked"]);
 

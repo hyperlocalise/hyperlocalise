@@ -12,20 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { memo } from "react";
-import { TrashIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 
 import type { DictionaryStatus } from "../../_components/dictionary-status";
 import { dictionaryDeleteDialogMessages as messages } from "./dictionary-delete-dialog.messages";
@@ -44,6 +35,8 @@ type DeleteDialogContentProps = {
   projects: DictionaryDeleteProjects;
   archiving: boolean;
   deleting: boolean;
+  /** The `notice` of `useFailureNotice`, shown above the buttons. */
+  failure?: ReactNode;
   onArchive: () => void;
   onDelete: () => void;
 };
@@ -55,81 +48,49 @@ type DeleteDialogContentProps = {
 export function DictionaryDeleteDialog({
   open,
   onOpenChange,
-  ...content
+  dictionaryName,
+  wordCount,
+  status,
+  projects,
+  archiving,
+  deleting,
+  failure,
+  onArchive,
+  onDelete,
 }: DeleteDialogContentProps & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const pending = content.archiving || content.deleting;
   return (
-    <AlertDialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <AlertDialogContent>
-        <DeleteDialogBody {...content} open={open} />
-      </AlertDialogContent>
-    </AlertDialog>
+    <DeleteDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!archiving) onOpenChange(next);
+      }}
+      title={<FormattedMessage {...messages.title} values={{ dictionaryName }} />}
+      description={
+        <>
+          <FormattedMessage {...messages.deletes} values={{ count: wordCount }} />{" "}
+          {wordCount > 0 ? (
+            <SpellcheckImpact status={status} projects={projects} wordCount={wordCount} />
+          ) : null}
+        </>
+      }
+      confirmLabel={<FormattedMessage {...messages.confirm} />}
+      confirmDisabled={archiving}
+      pending={deleting}
+      otherAction={
+        status === "archived" ? null : (
+          <Button variant="ghost" pending={archiving} disabled={deleting} onClick={onArchive}>
+            <FormattedMessage {...messages.archiveInstead} />
+          </Button>
+        )
+      }
+      failure={failure}
+      onConfirm={onDelete}
+    />
   );
 }
-
-/** Keeps what it last showed while the dialog fades out, after the dictionary has changed. */
-const DeleteDialogBody = memo(
-  function DeleteDialogBody({
-    dictionaryName,
-    wordCount,
-    status,
-    projects,
-    archiving,
-    deleting,
-    onArchive,
-    onDelete,
-  }: DeleteDialogContentProps & { open: boolean }) {
-    const pending = archiving || deleting;
-    return (
-      <>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...messages.title} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <FormattedMessage {...messages.deletes} values={{ dictionaryName, count: wordCount }} />{" "}
-            {wordCount > 0 ? (
-              <>
-                <SpellcheckImpact status={status} projects={projects} wordCount={wordCount} />{" "}
-              </>
-            ) : null}
-            <FormattedMessage {...messages.permanent} />
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          {status === "archived" ? null : (
-            <AlertDialogAction
-              type="button"
-              variant="ghost"
-              pending={archiving}
-              disabled={pending}
-              onClick={onArchive}
-            >
-              <FormattedMessage {...messages.archiveInstead} />
-            </AlertDialogAction>
-          )}
-          <AlertDialogCancel disabled={pending}>
-            <FormattedMessage {...messages.cancel} />
-          </AlertDialogCancel>
-          <AlertDialogAction
-            type="button"
-            variant="destructive"
-            pending={deleting}
-            disabled={pending}
-            onClick={onDelete}
-          >
-            <TrashIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.confirm} />
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </>
-    );
-  },
-  (_, next) => !next.open,
-);
 
 /** What spellcheck does once the words are gone. Only an active dictionary is in use. */
 function SpellcheckImpact({

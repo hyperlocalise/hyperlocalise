@@ -68,6 +68,7 @@ export async function openFileSetting(
   await dialog
     .getByRole("checkbox")
     .or(dialog.getByRole("textbox"))
+    .or(dialog.getByRole("combobox"))
     .first()
     .waitFor({ state: "visible", timeout: DIALOG_TIMEOUT_MS });
   return dialog;
@@ -79,6 +80,18 @@ export function saveSettingButton(dialog: Locator, setting: FileSetting) {
     name: uiText(FILE_SETTINGS[setting].messages.save),
     exact: true,
   });
+}
+
+/** Chooses how long strings are split in the open segmentation dialog. */
+export async function chooseSplit(dialog: Locator, option: MessageDescriptor) {
+  await dialog
+    .getByRole("combobox", { name: uiText(projectFileSegmentationDialogMessages.rulesLabel) })
+    .click();
+  // The row goes on with a line that explains it.
+  await dialog
+    .page()
+    .getByRole("option", { name: uiText(option) })
+    .click();
 }
 
 /** Saves a file setting's dialog and waits for the app to say so. */

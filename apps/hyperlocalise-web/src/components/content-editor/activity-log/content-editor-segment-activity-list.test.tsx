@@ -95,7 +95,7 @@ describe("ContentEditorSegmentActivityList", () => {
 
     const change = screen.getByLabelText("Change");
     expect(change.querySelector("ins")).toHaveTextContent("le");
-    expect(screen.getByText("Human")).toBeInTheDocument();
+    expect(screen.getByText("Person")).toBeInTheDocument();
   });
 
   it("labels each kind and filters to one", async () => {

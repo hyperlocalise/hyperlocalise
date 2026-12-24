@@ -25,7 +25,13 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { MiddleCutText } from "@/components/ui/middle-cut-text";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  type PopoverWidth,
+} from "@/components/ui/popover";
 import { propertyMenuMessages as messages } from "@/components/ui/property-menu.messages";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -82,6 +88,8 @@ export function PropertyPill({
 export type PropertyMenuOption = {
   value: string;
   label: string;
+  /** Shortens a long label in the middle, for file paths, which often differ at the end. */
+  cutLabel?: "middle";
   /** Also found by these. */
   keywords?: readonly string[];
   icon?: ReactNode;
@@ -134,6 +142,7 @@ export function PropertyMenu({
   onSelectAll,
   onClear,
   showCaret = false,
+  width = "sm",
   optionFromSearch,
   emptyMessage,
   error,
@@ -164,6 +173,8 @@ export function PropertyMenu({
   /** Adds a row that empties the field. Leave it out while nothing is chosen. */
   onClear?: () => void;
   showCaret?: boolean;
+  /** How wide the list is. File paths need `2xl`. */
+  width?: PopoverWidth;
   /** A row for what is typed, such as a locale that the list doesn't have. */
   optionFromSearch?: (query: string) => PropertyMenuOption | null;
   /** Says why there is nothing to choose, when that is so before anything is typed. */
@@ -238,7 +249,7 @@ export function PropertyMenu({
       ) : (
         trigger
       )}
-      <PopoverContent align="start" width="sm" padding="0" sideOffset={4}>
+      <PopoverContent align="start" width={width} padding="0" sideOffset={4}>
         <Command onKeyDownCapture={chooseByNumber} query={query} onQueryChange={setQuery}>
           <CommandInput
             placeholder={searchPlaceholder}
@@ -286,7 +297,11 @@ export function PropertyMenu({
                       >
                         {option.icon}
                         <span className="min-w-0">
-                          <span className="block truncate">{option.label}</span>
+                          {option.cutLabel === "middle" ? (
+                            <MiddleCutText>{option.label}</MiddleCutText>
+                          ) : (
+                            <span className="block truncate">{option.label}</span>
+                          )}
                           {option.description ? (
                             <span className="block truncate text-xs text-muted-foreground">
                               {option.description}

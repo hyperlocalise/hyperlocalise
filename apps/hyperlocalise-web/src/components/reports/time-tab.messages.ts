@@ -128,35 +128,15 @@ export const timeTabMessages = defineMessages({
     defaultMessage: "Date",
     description: "Label of the date the work was done",
   },
-  hours: {
-    id: "AdNDYojW5A",
-    defaultMessage: "Hours",
-    description: "Label of the hours field",
-  },
-  minutes: {
-    id: "PGHBaJsXHq",
-    defaultMessage: "Minutes",
-    description: "Label of the minutes field",
-  },
   note: {
     id: "WeOIzTovo9",
     defaultMessage: "Note",
     description: "Label of the optional note",
   },
-  cancel: {
-    id: "Qo+4S7AuZj",
-    defaultMessage: "Cancel",
-    description: "Button that closes the dialog without saving",
-  },
   save: {
     id: "XgEDOt4cQC",
     defaultMessage: "Log time",
     description: "Button that saves the logged time",
-  },
-  saving: {
-    id: "YIv/dr38bc",
-    defaultMessage: "Saving…",
-    description: "Button text while logged time is saved",
   },
   saved: {
     id: "/+Kr0bkslO",
@@ -173,14 +153,34 @@ export const timeTabMessages = defineMessages({
     defaultMessage: "Choose a language.",
     description: "Error when no language is chosen",
   },
-  durationInvalid: {
-    id: "H2mYTcpmxu",
-    defaultMessage: "Enter between 1 minute and 24 hours.",
-    description: "Error when the time is out of range",
-  },
   nativeTaskRequired: {
     id: "FdGIEFoVOm",
     defaultMessage: "Time can only be logged on tasks created in Hyperlocalise.",
     description: "Error when time is logged on a task from a connected TMS",
+  },
+  time: {
+    defaultMessage: "Time",
+    id: "mVal7joDa0",
+    description: "Label of the time spent in the Log time dialog, typed such as 1h 30m",
+  },
+  today: {
+    defaultMessage: "Today",
+    id: "Nea29p/RwK",
+    description: "Value of the date in the Log time dialog when it is today",
+  },
+  timeInvalid: {
+    defaultMessage: "Enter a time up to 24 hours, such as 1h 30m or 45m.",
+    id: "B0inPkWHrv",
+    description: "Error when the time in the Log time dialog can't be read. Keep 1h 30m and 45m",
+  },
+  notePlaceholder: {
+    defaultMessage: "Add a note…",
+    id: "yjUDTFf6tY",
+    description: "Placeholder of the note in the Log time dialog",
+  },
+  saveFailed: {
+    defaultMessage: "Couldn't log the time",
+    id: "SbCz6zez3T",
+    description: "Title of the notice when time could not be logged",
   },
 });

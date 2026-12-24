@@ -179,10 +179,16 @@ export const distributionDeliveryMessages = defineMessages({
     description: "Toast after changing a language that is not live",
   },
   purgeFailed: {
+    defaultMessage: "Couldn't clear the CDN cache",
+    id: "BFKp4GjY3S",
+    description:
+      "Title of the message above the languages when the cache was not cleared after an availability change",
+  },
+  purgeFailedReason: {
     defaultMessage:
-      "Saved, but the CDN cache was not cleared. Apps may get the previous languages for up to an hour.",
-    id: "yF3eG1WSDb",
-    description: "Toast when clearing the cache failed after an availability change",
+      "Your change is saved, but apps may get the previous languages for up to an hour.",
+    id: "mg62WKvGcr",
+    description: "What it means that the CDN cache was not cleared after an availability change",
   },
   undo: {
     defaultMessage: "Undo",

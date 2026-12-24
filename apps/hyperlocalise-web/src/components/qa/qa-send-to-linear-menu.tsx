@@ -14,6 +14,7 @@
 
 import { useIntl } from "react-intl";
 
+import type { IssueTrackerMenuFailure } from "@/components/issue-tracker/use-issue-tracker-menu";
 import { LinearTeamMenu } from "@/components/linear/linear-team-menu";
 import { linearTeamMenuMessages } from "@/components/linear/linear-team-menu.messages";
 import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
@@ -30,11 +31,14 @@ export function QaSendToLinearMenu({
   organizationSlug,
   findingIds,
   disabled,
+  failure,
   onSent,
 }: {
   organizationSlug: string;
   findingIds: readonly string[];
   disabled: boolean;
+  /** Shows why nothing was sent. */
+  failure: IssueTrackerMenuFailure;
   /** Called with the findings that got an issue. The others stay selected, to send again. */
   onSent: (findingIds: string[]) => void;
 }) {
@@ -59,6 +63,7 @@ export function QaSendToLinearMenu({
           ? intl.formatMessage(messages.tooMany, { max: LINEAR_QA_FINDING_ISSUES_MAX })
           : undefined
       }
+      failure={failure}
       onSend={send}
       trigger={({ sending }) => (
         <SelectionBarAction

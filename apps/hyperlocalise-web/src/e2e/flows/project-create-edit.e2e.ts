@@ -15,6 +15,7 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueSheetCreateIssueDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
 import { issueSheetPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-page-content.messages";
 import { projectSettingsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-settings-page-content.messages";
@@ -33,6 +34,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl, organizationPath, organizationProjectsPath } from "../constants";
 import {
   getE2ePage,
@@ -54,6 +56,7 @@ import {
   provisionNativeProjectFixture,
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import { expectAsksBeforeLeaving } from "../helpers/leave-guard";
 import { chooseMenuItem, localIds, seedGlossary } from "../helpers/library-fixture";
 import { openMembersPage, orgRequest } from "../helpers/members";
 import { chooseProperty, propertyField, toggleProperties } from "../helpers/property-menu";
@@ -216,7 +219,7 @@ async function saveIdentifier(page: Page, project: NativeProjectFixture, identif
   );
   expect(answer).toEqual({ status: 200, error: undefined });
   // Until the page says so, leaving it asks first.
-  await waitForToast(page, uiText(projectSettingsPageContentMessages.generalSaved));
+  await waitForDone(page, doneMarkMessages.saved);
 }
 
 /** Opens a project by its link in the list and waits for its page to show the name. */
@@ -393,6 +396,30 @@ describe("creating, editing and finding projects", () => {
       expect(await identifierField(page).inputValue()).toBe("SHOP2");
       await openProjects(page, slug);
       await openProjectFromList(page, name);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey project.edit.leave
+  it(
+    "asks before the settings are left with changes that are not saved",
+    async () => {
+      const { page, identity } = await signInNewAdmin();
+      const project = await provisionNativeProjectFixture(identity, "Leave settings E2E");
+      await saveIdentifier(page, project, "KEPT");
+      await identifierField(page).fill("LOST");
+      await expectAsksBeforeLeaving(
+        page,
+        page.getByRole("link", { name: uiText(projectsPageContentMessages.pageTitle) }).first(),
+        async () => expect(await identifierField(page).inputValue()).toBe("LOST"),
+      );
+      await projectLink(page, project.projectName).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
+      expect(await readProject(project.projectId)).toMatchObject({ identifier: "KEPT" });
+      await openSettings(page, project, "general");
+      expect(await identifierField(page).inputValue()).toBe("KEPT");
     },
     TEST_TIMEOUT_MS,
   );
@@ -830,8 +857,8 @@ describe("creating, editing and finding projects", () => {
       await projectsTable(page)
         .getByRole("row")
         .filter({ hasText: project.projectName })
-        .getByText(uiText(projectsTableMessages.overdue))
-        .waitFor({ state: "attached", timeout: UI_TIMEOUT_MS });
+        .locator('[data-slot="due-date"][data-urgency="overdue"]')
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,
   );

@@ -53,6 +53,7 @@ const meta = {
     organizationSlug: "acme",
     findingIds: ["f1"],
     disabled: false,
+    failure: { show: fn(), clear: fn() },
     onSent: fn(),
   },
 } satisfies Meta<typeof QaSendToLinearMenu>;

@@ -25,35 +25,26 @@ export const membersPageContentMessages = defineMessages({
     id: "A9XWTLMYaY",
     description: "Error when inviting a workspace member fails",
   },
-  invitationSentToast: {
+  invitationSent: {
     defaultMessage: "Invitation sent",
-    id: "ph90oK4r7v",
-    description: "Success toast after inviting a workspace member",
+    id: "T1HKIKXN4I",
+    description:
+      "Shown for two seconds beside a new person after they were invited to the workspace",
   },
   updateRoleFailed: {
     defaultMessage: "Couldn't update the role",
     id: "UlPKHypwNb",
     description: "Error when updating a member’s role fails",
   },
-  roleUpdatedToast: {
-    defaultMessage: "Role updated",
-    id: "3c3ZHFWngv",
-    description: "Success toast after updating a member’s role",
-  },
   removeFailed: {
     defaultMessage: "Couldn't remove the member",
     id: "TOqIl6FTDg",
     description: "Error when removing a workspace member fails",
   },
-  invitationRevokedToast: {
+  invitationRevoked: {
     defaultMessage: "Invitation revoked",
-    id: "/bDXY5b2qg",
-    description: "Success toast after revoking a pending invitation",
-  },
-  memberRemovedToast: {
-    defaultMessage: "Member removed",
-    id: "VLSdATui0m",
-    description: "Success toast after removing a workspace member",
+    id: "zSNe09JWtH",
+    description: "Shown for two seconds beside a person whose invitation was revoked",
   },
   pageTitle: {
     defaultMessage: "Members",
@@ -223,11 +214,6 @@ export const membersPageContentMessages = defineMessages({
     id: "5Ftr9lj7RM",
     description: "Confirm button to update a workspace member’s role",
   },
-  updatingRole: {
-    defaultMessage: "Updating...",
-    id: "6TDcwIX1nJ",
-    description: "Submit button label while a member role is being updated",
-  },
   revokeInvitationMenu: {
     defaultMessage: "Revoke invitation...",
     id: "LeQu4ZEOkJ",
@@ -265,16 +251,6 @@ export const membersPageContentMessages = defineMessages({
     id: "VzdHtrwQej",
     description: "Description of the invite member dialog",
   },
-  emailLabel: {
-    defaultMessage: "Email",
-    id: "XbggbCCLjJ",
-    description: "Label for the invite member email field",
-  },
-  emailPlaceholder: {
-    defaultMessage: "name@company.com",
-    id: "6IYfhafec6",
-    description: "Placeholder for the invite member email field",
-  },
   roleLabel: {
     defaultMessage: "Role",
     id: "rcANTRobpQ",
@@ -305,11 +281,6 @@ export const membersPageContentMessages = defineMessages({
     defaultMessage: "Cancel",
     id: "R1l6Bs+7Ss",
     description: "Cancel button in members dialogs",
-  },
-  sendInvitation: {
-    defaultMessage: "Send invitation",
-    id: "a/rFdmsZ+t",
-    description: "Submit button to send a workspace invitation",
   },
   revokeDialogDescription: {
     defaultMessage: "{email} will no longer be able to accept this workspace invitation.",

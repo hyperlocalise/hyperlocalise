@@ -3,6 +3,7 @@
 package main
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -34,7 +35,9 @@ func scanPageCorpus(tb testing.TB) map[string][]qavalidate.Segment {
 	homeAssistant := openQualityArchive(tb, filepath.Join(dir, "home-assistant.whl"))
 	django := openQualityArchive(tb, filepath.Join(dir, "django.whl"))
 
-	locales := spellcheck.LoadRegistry().SupportedLocales()
+	// The locales with a dictionary of their own.
+	locales := append(slices.Collect(maps.Keys(qualityLocales)), "en-US")
+	slices.Sort(locales)
 	segments := make(map[string][]qavalidate.Segment, len(locales))
 	for _, locale := range locales {
 		names := qualityLocales[locale]
@@ -120,7 +123,7 @@ func takeSuggestions(report qavalidate.Report) [][]string {
 // Run it with "make bench-spellcheck".
 func BenchmarkSpellcheckScanPage(b *testing.B) {
 	segments := scanPageCorpus(b)
-	locales := spellcheck.LoadRegistry().SupportedLocales()
+	locales := slices.Sorted(maps.Keys(segments))
 	page := func(locales ...string) []qavalidate.Segment {
 		var checked []qavalidate.Segment
 		for _, locale := range locales {

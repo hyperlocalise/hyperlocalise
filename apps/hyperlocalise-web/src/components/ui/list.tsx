@@ -169,12 +169,20 @@ function List({
   );
 }
 
-function ListItem(props: ListElementProps<"li">) {
+export type ListItemProps = ListElementProps<"li"> & {
+  /** Flashes once to point out the item, such as one just created. For a divided list. */
+  flash?: boolean;
+};
+
+function ListItem({ flash = false, ...props }: ListItemProps) {
   return (
     <li
       {...props}
       data-slot="list-item"
-      className="min-w-0 px-(--list-item-px) py-(--list-item-py)"
+      className={cn(
+        "min-w-0 px-(--list-item-px) py-(--list-item-py)",
+        flash && "animate-suggestion-flash motion-reduce:animate-none",
+      )}
     />
   );
 }

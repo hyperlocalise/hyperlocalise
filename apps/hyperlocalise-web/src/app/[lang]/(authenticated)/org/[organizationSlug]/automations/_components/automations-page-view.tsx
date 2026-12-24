@@ -31,7 +31,7 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -104,6 +104,12 @@ const STATUS_MESSAGES: Record<AutomationListStatus, MessageDescriptor> = {
   active: automationsPageViewMessages.statusActive,
   paused: automationsPageViewMessages.statusPaused,
   draft: automationsPageViewMessages.statusDraft,
+};
+
+const STATUS_KINDS: Record<AutomationListStatus, StatusKind> = {
+  active: "done",
+  paused: "stopped",
+  draft: "queued",
 };
 
 type AutomationFilterField = "type" | "project";
@@ -335,13 +341,9 @@ function AutomationProjectCell({
 
 function AutomationStatusBadge({ status }: { status: AutomationListStatus }) {
   return (
-    <Badge
-      variant="secondary"
-      intent={status === "active" ? "success" : undefined}
-      appearance={status === "active" ? "muted" : undefined}
-    >
+    <StatusBadge status={STATUS_KINDS[status]}>
       <FormattedMessage {...STATUS_MESSAGES[status]} />
-    </Badge>
+    </StatusBadge>
   );
 }
 

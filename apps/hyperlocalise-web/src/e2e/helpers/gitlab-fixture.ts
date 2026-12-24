@@ -204,8 +204,18 @@ export async function provisionGitLabSync(
   {
     schedule = "manual",
     pathTemplate = PATH_TEMPLATE,
+    syncConfig,
     ...options
-  }: { scopes?: string[]; schedule?: SyncSchedule; pathTemplate?: string } = {},
+  }: {
+    scopes?: string[];
+    schedule?: SyncSchedule;
+    pathTemplate?: string;
+    /** What to do with translations the repository already has. By default they stay there. */
+    syncConfig?: {
+      importExistingTranslations: boolean;
+      existingTranslationStatus: "approved" | "needs_review";
+    };
+  } = {},
 ): Promise<GitLabSyncWorld> {
   const identity = await loginAsAdmin(page);
   const project = await provisionNativeProjectFixture(identity, "GitLab sync");
@@ -225,6 +235,7 @@ export async function provisionGitLabSync(
         providerFolder: REPOSITORY_FOLDER,
         projectFolder: `gitlab/${gitlab.projectPath}`,
         pathTemplate,
+        ...syncConfig,
       },
     },
   });

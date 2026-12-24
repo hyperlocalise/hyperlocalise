@@ -67,6 +67,11 @@
               "id": "tm.settings.roles",
               "title": "Who may change the settings",
               "who": "Translator"
+            },
+            {
+              "id": "tm.settings.leave",
+              "title": "Leave with unsaved changes",
+              "who": "Manager"
             }
           ]
         },
@@ -314,6 +319,11 @@
             {
               "id": "tm.tidy.unused",
               "title": "Find entries nobody was offered for six months",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.tidy.save",
+              "title": "Save the filters as a view, and open it in another memory",
               "who": "Manager"
             }
           ]

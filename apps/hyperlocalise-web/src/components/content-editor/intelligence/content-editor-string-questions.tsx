@@ -18,8 +18,7 @@ import { isComposing } from "@ui-sdk/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { IssueStatusIcon } from "@/components/issue-status-icon/issue-status-icon";
-import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -169,18 +168,18 @@ function isUnavailable(error: unknown) {
 }
 
 function questionStatus(question: CatSegmentQuestion): {
-  badge: "success" | "warning" | "secondary";
+  kind: StatusKind;
   message: (typeof messages)[keyof typeof messages];
 } {
   switch (question.status) {
     case "resolved":
-      return { badge: "success", message: messages.statusResolved };
+      return { kind: "done", message: messages.statusResolved };
     case "wont_fix":
-      return { badge: "secondary", message: messages.statusClosed };
+      return { kind: "stopped", message: messages.statusClosed };
     default:
       return question.answers.length > 0
-        ? { badge: "success", message: messages.statusAnswered }
-        : { badge: "warning", message: messages.statusWaiting };
+        ? { kind: "done", message: messages.statusAnswered }
+        : { kind: "waiting", message: messages.statusWaiting };
   }
 }
 
@@ -203,14 +202,13 @@ function Question({ question }: { question: CatSegmentQuestion }) {
               constrainChildren={false}
             >
               <Box display="flex" alignY="center" spacing="0.5u">
-                <IssueStatusIcon status={question.status} />
                 <Text tagName="span" font="mono" size="xsmall" numeric="tabular">
                   {question.identifier}
                 </Text>
               </Box>
-              <Badge variant={status.badge}>
+              <StatusBadge status={status.kind}>
                 <FormattedMessage {...status.message} />
-              </Badge>
+              </StatusBadge>
             </Row>
             <Text size="small" weight="medium" breakBehavior="anywhere" preserveWhitespace>
               {question.text}

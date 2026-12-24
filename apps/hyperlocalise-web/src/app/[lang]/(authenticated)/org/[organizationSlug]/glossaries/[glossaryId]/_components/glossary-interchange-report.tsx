@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +32,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 
 import { GlossaryImportReview } from "./glossary-import-review";
+import { GlossaryRunStatusBadge } from "./glossary-interchange-history";
 import { glossaryInterchangeHistoryMessages as messages } from "./glossary-interchange-history.messages";
 import { formatGlossaryInterchangeRunName } from "./glossary-interchange-run-name";
 
@@ -55,6 +56,7 @@ export function GlossaryInterchangeReport({
   runId: string;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const { client, loading } = useGoSvcClient();
   const queryClient = useQueryClient();
   const [downloadPending, setDownloadPending] = useState(false);
@@ -90,6 +92,7 @@ export function GlossaryInterchangeReport({
   const download = async (backup = false) => {
     if (!run) return;
     setDownloadPending(true);
+    failure.clear();
     try {
       const file = backup
         ? await client.glossary.importBackup(organizationSlug, glossaryId, runId)
@@ -109,7 +112,7 @@ export function GlossaryInterchangeReport({
       anchor.click();
       URL.revokeObjectURL(url);
     } catch {
-      toast.error(intl.formatMessage(messages.downloadFailed));
+      failure.show(intl.formatMessage(messages.downloadFailed));
     } finally {
       setDownloadPending(false);
     }
@@ -205,17 +208,7 @@ export function GlossaryInterchangeReport({
       >
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Badge variant="outline">{run.format.toUpperCase()}</Badge>
-          <Badge
-            variant={
-              run.status === "failed"
-                ? "destructive"
-                : run.status === "completed"
-                  ? "success"
-                  : "secondary"
-            }
-          >
-            {run.status}
-          </Badge>
+          <GlossaryRunStatusBadge status={run.status} />
         </Row>
         <Text>{run.errorMessage ?? run.sourceFilename ?? run.resultFilename ?? ""}</Text>
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
@@ -235,6 +228,7 @@ export function GlossaryInterchangeReport({
             </Button>
           ) : null}
         </Row>
+        {failure.notice}
       </Box>
       <Box tagName="section" display="grid" spacing="1.5u">
         <Text weight="medium">

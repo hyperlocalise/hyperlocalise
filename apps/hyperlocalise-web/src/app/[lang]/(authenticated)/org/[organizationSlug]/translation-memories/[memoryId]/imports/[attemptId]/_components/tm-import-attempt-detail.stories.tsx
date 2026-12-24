@@ -95,6 +95,26 @@ export const BackToLanguages: Story = {
   },
 };
 
+export const ImportNotStarted: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.post("*/entries/import*", () =>
+          HttpResponse.json(
+            { error: "conflict", message: "Another import into this memory is still running." },
+            { status: 409 },
+          ),
+        ),
+        ...ReviewChanges.parameters!.msw.handlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Import entries" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't queue the import");
+  },
+};
+
 export const PartlyImported: Story = {
   parameters: { msw: { handlers: handlers(finishedImportAttempt()) } },
   play: async ({ canvas }) => {

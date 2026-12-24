@@ -15,7 +15,9 @@ import { expect, fn, userEvent, screen } from "storybook/test";
 
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 
-import { MembersPageView } from "./members-page-view";
+import { DoneMark, type DoneMarkState } from "@/components/ui/done-mark";
+
+import { memberPlace, MembersPageView } from "./members-page-view";
 import type { MembersListMember } from "./members-settings-view-model";
 
 function createMember(overrides: Partial<MembersListMember> = {}): MembersListMember {
@@ -78,8 +80,6 @@ const meta = {
     isLoading: false,
     loadError: null,
     isInviteOpen: false,
-    inviteEmail: "",
-    inviteRole: "member",
     inviteTeams: [
       {
         id: "team-default",
@@ -104,20 +104,16 @@ const meta = {
         updatedAt: "2026-01-01T00:00:00.000Z",
       },
     ],
-    inviteTeamId: "team-default",
-    inviteRequiresTeam: true,
+    defaultInviteTeamId: "team-default",
     isLoadingTeams: false,
     teamsLoadError: null,
-    isInviting: false,
     removingMember: null,
     isRemoving: false,
     editingMember: null,
     isUpdatingRole: false,
     onInviteOpenChange: fn(),
-    onInviteEmailChange: fn(),
-    onInviteRoleChange: fn(),
-    onInviteTeamIdChange: fn(),
-    onInviteSubmit: fn(),
+    onInvite: fn(async () => {}),
+    onInvited: fn(),
     onRemovingMemberChange: fn(),
     onRemoveMember: fn(),
     onEditingMemberChange: fn(),
@@ -187,5 +183,41 @@ export const WithProjectAccess: Story = {
     await expect(canvas.getByText("All projects")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: /Show what Mina Chen can see$/ }));
     await expect(args.projectAccess?.onOpen).toHaveBeenCalledWith(mina);
+  },
+};
+
+const marks: Record<string, string> = {
+  [memberPlace("ines@example.com")]: "Invitation sent",
+  [memberPlace(mina.email, "role")]: "Saved",
+};
+const done: DoneMarkState = {
+  show: fn(),
+  labelAt: (place) => marks[place ?? ""] ?? null,
+  markAt: (place) => (marks[place ?? ""] ? <DoneMark>{marks[place ?? ""]}</DoneMark> : null),
+};
+
+/** What each change says in its own row. Real ones show one at a time and go after two seconds. */
+export const AfterChanges: Story = {
+  args: {
+    members: [
+      currentUser,
+      { ...mina, role: "localization_manager" },
+      createMember({
+        workosUserId: "user_004",
+        email: "ines@example.com",
+        displayName: "Inês Vasconcelos de Albuquerque e Meneses",
+        role: "translator",
+        status: "invited",
+      }),
+      otto,
+    ],
+    done,
+    removedMarkAt: (email) => (email === otto.email ? <DoneMark>Removed</DoneMark> : null),
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("rowheader", { name: /Otto Park Removed/ })).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: "Actions for Otto Park" }),
+    ).not.toBeInTheDocument();
   },
 };

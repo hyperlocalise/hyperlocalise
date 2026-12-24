@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { ArrowLeftIcon, GearIcon } from "@phosphor-icons/react";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
@@ -24,6 +25,7 @@ import { toast } from "sonner";
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import {} from "@/components/ui/status-badge";
 import { Button } from "@/components/ui/button";
 import { CopyField } from "@/components/ui/copy-button";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
@@ -539,14 +541,17 @@ function TranslationReadiness({
                   constrainChildren={false}
                   width="auto"
                 >
-                  <Badge intent={locale.publishedEntries > 0 ? "success" : "neutral"}>
+                  <Badge
+                    intent={locale.publishedEntries > 0 ? "success" : "neutral"}
+                    appearance="muted"
+                  >
                     <FormattedMessage
                       {...messages.approvedCount}
                       values={{ count: locale.publishedEntries }}
                     />
                   </Badge>
                   {needReview > 0 ? (
-                    <Badge intent="warning">
+                    <Badge intent="warning" appearance="muted">
                       <FormattedMessage
                         {...messages.needReviewCount}
                         values={{ count: needReview }}
@@ -554,7 +559,7 @@ function TranslationReadiness({
                     </Badge>
                   ) : null}
                   {missing > 0 ? (
-                    <Badge intent="warning">
+                    <Badge intent="warning" appearance="muted">
                       <FormattedMessage {...messages.missingCount} values={{ count: missing }} />
                     </Badge>
                   ) : null}
@@ -617,6 +622,7 @@ function PreviousAddresses({
   onChanged: () => Promise<void>;
 }) {
   const intl = useIntl();
+  const cleanUpFailure = useFailureNotice();
   const [deleting, setDeleting] = useState<OtaRetiredLocationView | null>(null);
   const locations = distribution.retiredLocations ?? [];
   const param = { ...scope, distributionId: distribution.id };
@@ -638,6 +644,7 @@ function PreviousAddresses({
     },
   });
   const cleanUp = useMutation({
+    onMutate: cleanUpFailure.clear,
     mutationFn: async () => {
       const response = await requireOk(
         await distributionsApi()[":distributionId"].cleanup.$post({ param }),
@@ -647,13 +654,17 @@ function PreviousAddresses({
     },
     onSuccess: async (cleanup) => {
       if (cleanup === "incomplete") {
-        toast.warning(intl.formatMessage(messages.cleanupIncomplete));
+        cleanUpFailure.show(intl.formatMessage(messages.cleanupIncomplete));
       } else {
         toast.success(intl.formatMessage(messages.filesDeleted));
       }
       await onChanged();
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) =>
+      cleanUpFailure.show(
+        intl.formatMessage(messages.cleanUpFailed),
+        error.message === actionFailed ? undefined : error,
+      ),
   });
   // Rotating or revoking deletes the old files; what is left is a failure to try again.
   const canCleanUp = locations.some(
@@ -698,7 +709,7 @@ function PreviousAddresses({
                     />
                   </Badge>
                 ) : (
-                  <Badge intent="warning">
+                  <Badge intent="warning" appearance="muted">
                     <FormattedMessage
                       {...(location.reason === "moved" ? messages.stillServed : messages.leftOver)}
                     />
@@ -740,6 +751,7 @@ function PreviousAddresses({
           <FormattedMessage {...messages.cleanUp} />
         </Button>
       ) : null}
+      {cleanUpFailure.notice}
 
       <ConfirmDialog
         open={deleting !== null}

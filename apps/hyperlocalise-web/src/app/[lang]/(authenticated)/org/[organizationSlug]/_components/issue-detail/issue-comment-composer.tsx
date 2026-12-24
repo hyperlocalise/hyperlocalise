@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 
+import { useIssueCommentDraft } from "./issue-comment-draft";
 import { issueCommentMessages as messages } from "./issue-comment.messages";
 import { useIssueDetailGuardedNavigate } from "./issue-detail-navigation-guard";
 import { useIssueDetailLinkScope } from "./issue-detail-link-scope";
@@ -76,7 +77,15 @@ export function IssueCommentComposer({
   const { user } = useAuth();
   const navigateGuarded = useIssueDetailGuardedNavigate();
   const detailScope = useIssueDetailLinkScope();
-  const [value, setValue] = useState("");
+  const {
+    text: value,
+    setText: setValue,
+    restored,
+  } = useIssueCommentDraft({
+    userId: user?.id,
+    issueId,
+    parentId,
+  });
   const [editorKey, setEditorKey] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -127,7 +136,7 @@ export function IssueCommentComposer({
     } finally {
       setIsSubmitting(false);
     }
-  }, [disabled, isSubmitting, onSubmit, parentId, value]);
+  }, [disabled, isSubmitting, onSubmit, parentId, setValue, value]);
 
   const placeholder = replyToName
     ? intl.formatMessage(messages.replyPlaceholder, { name: replyToName })
@@ -146,7 +155,7 @@ export function IssueCommentComposer({
         </Avatar>
         <Box minWidth="0" flexSize="grow">
           <MarkdownEditor
-            key={editorKey}
+            key={`${restored}:${editorKey}`}
             value={value}
             onChange={setValue}
             disabled={disabled || isSubmitting}
@@ -196,7 +205,7 @@ export function IssueCommentComposer({
     >
       <div className="px-3.5 pt-3 pb-1.5">
         <MarkdownEditor
-          key={editorKey}
+          key={`${restored}:${editorKey}`}
           value={value}
           onChange={setValue}
           disabled={disabled || isSubmitting}

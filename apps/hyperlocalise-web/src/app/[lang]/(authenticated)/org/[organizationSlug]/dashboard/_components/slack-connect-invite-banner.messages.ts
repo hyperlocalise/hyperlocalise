@@ -56,8 +56,8 @@ export const slackConnectInviteBannerMessages = defineMessages({
     description: "Toast after a Slack Connect invite is sent",
   },
   requestFailed: {
-    defaultMessage: "Couldn't send a Slack invite. Try again in a moment.",
-    id: "gnQEg2b5Yg",
+    defaultMessage: "Couldn't send a Slack invite",
+    id: "z+xOb3OXKK",
     description: "Toast when a Slack Connect invite request fails",
   },
   rateLimited: {

@@ -22,6 +22,12 @@
             },
             { "id": "flow.build.try", "title": "Try it with test data", "who": "Manager" },
             {
+              "id": "flow.build.past",
+              "title": "Try it with a past sync or upload",
+              "who": "Manager",
+              "missing": "No test."
+            },
+            {
               "id": "flow.build.undo",
               "title": "Undo, and leave without saving",
               "who": "Manager"
@@ -264,6 +270,24 @@
               "id": "flow.chat.public",
               "title": "A visitor asks on the public chat page",
               "who": "Anyone"
+            },
+            {
+              "id": "flow.chat.media",
+              "title": "Ask for an image or a short video in another language",
+              "who": "Manager",
+              "missing": "No test in the app. The same request for an image in Slack is tested."
+            },
+            {
+              "id": "flow.chat.code",
+              "title": "Choose a repository, and ask how the code uses a string",
+              "who": "Developer",
+              "missing": "No test."
+            },
+            {
+              "id": "flow.chat.several",
+              "title": "Have several chats at once, and open an older one",
+              "who": "Anyone",
+              "missing": "No test."
             }
           ]
         }

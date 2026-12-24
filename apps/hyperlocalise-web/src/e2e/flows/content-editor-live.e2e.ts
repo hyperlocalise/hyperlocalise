@@ -143,7 +143,7 @@ const savedCopies = (page: Page) =>
 describe("two people in one file, live", () => {
   useE2eBrowser();
 
-  // @journey editor.live
+  // @journey editor.live > editor.live.same > editor.live.gone > editor.live.new > editor.live.none > editor.clash > editor.offline > editor.offline.refused > editor.offline.once > editor.offline.copy > editor.offline.signout > editor.offline.off
   it(
     "keeps both up to date, loses no text, and lets them choose when they collide",
     async () => {

@@ -241,16 +241,6 @@ export async function fetchContentEditorBrazeIngestCandidates(input: {
   return details.filter((entry): entry is ContentEditorBrazeIngestCandidate => entry != null);
 }
 
-export function defaultSelectedBrazePushSourcePaths(
-  items: readonly ContentEditorBrazePushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorBrazePushItems(input: {
   organizationSlug: string;
   automationId: string;

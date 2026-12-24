@@ -59,11 +59,6 @@ export const projectPeoplePanelMessages = defineMessages({
     id: "l4STwhw9iJ",
     description: "Description of the dialog that limits the owning team to some languages",
   },
-  owningTeamLanguagesSaved: {
-    defaultMessage: "Owning team languages saved",
-    id: "OiacPJCkyo",
-    description: "Toast after saving the owning team's languages",
-  },
   owningTeamLanguagesSaveFailed: {
     defaultMessage: "Couldn't save the owning team's languages.",
     id: "t/eHY/AtVQ",
@@ -171,20 +166,10 @@ export const projectPeoplePanelMessages = defineMessages({
     id: "qz9XeGmw0N",
     description: "Cancel button",
   },
-  removed: {
-    defaultMessage: "Access removed",
-    id: "hM8Whu7T/h",
-    description: "Toast after removing a grant",
-  },
   removeFailed: {
     defaultMessage: "Couldn't remove access.",
     id: "KTx6AdIcoS",
     description: "Error removing a grant",
-  },
-  saved: {
-    defaultMessage: "Access saved",
-    id: "UJICuo8Z1/",
-    description: "Toast after saving a grant",
   },
   saveFailed: {
     defaultMessage: "Couldn't save access.",

@@ -42,11 +42,6 @@ export const brazePushUiMessages = defineMessages({
       "Choose which mapped templates to write as locale-suffixed Braze copies. This does not change the source or publish.",
     description: "Description of the Braze template picker dialog",
   },
-  pushPolicyLabel: {
-    id: "4XH7iM6vvN",
-    defaultMessage: "Push policy",
-    description: "Label for the selected automation Braze overwrite rule",
-  },
   pushPolicyOverwrite: {
     id: "bw1KuJJnSd",
     defaultMessage: "Overwrite Braze copies when the remote copy is newer.",
@@ -57,30 +52,10 @@ export const brazePushUiMessages = defineMessages({
     defaultMessage: "Keep Braze copies that teammates edited after the last push.",
     description: "Explains the selected automation keeps newer Braze copies",
   },
-  automationLabel: {
-    id: "FnAFjBOuRk",
-    defaultMessage: "Automation",
-    description: "Label for choosing which Braze automation to push with",
-  },
-  searchItemsPlaceholder: {
-    id: "eg1vE4iGCz",
-    defaultMessage: "Search templates",
-    description: "Placeholder for filtering mapped Braze templates",
-  },
   searchItemsLabel: {
     id: "k0hm/w7zMc",
     defaultMessage: "Search templates",
     description: "Accessible label for the Braze template search field",
-  },
-  selectAllItems: {
-    id: "RIwi4j2nfJ",
-    defaultMessage: "Select all",
-    description: "Select every mapped Braze template in the push dialog",
-  },
-  clearItemSelection: {
-    id: "mAUk8+MP8l",
-    defaultMessage: "Clear",
-    description: "Clear the Braze template selection",
   },
   loadingItems: {
     id: "hTDYqJqQym",
@@ -101,16 +76,6 @@ export const brazePushUiMessages = defineMessages({
     id: "D2gUlNzO0G",
     defaultMessage: "No matching templates",
     description: "Empty state when template search matches nothing",
-  },
-  lastPushFailed: {
-    id: "8KWdpo1+b6",
-    defaultMessage: "Last push failed",
-    description: "Hint that the previous Braze push for this template failed",
-  },
-  cancelItemSelection: {
-    id: "3+pjmT77Xm",
-    defaultMessage: "Cancel",
-    description: "Cancel the Braze template picker",
   },
   pushSelectedItems: {
     id: "fut6xXSrSN",

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import type { StatusKind } from "@/components/ui/status-badge";
 import type { UIMessage } from "ai";
 import type { IntlShape } from "react-intl";
 
@@ -141,7 +141,7 @@ export function getStatusLabel(status: Conversation["status"], intl: IntlShape) 
   }
 }
 
-export const conversationStatusIntents = {
-  active: "success",
-  archived: "neutral",
-} as const satisfies Record<Conversation["status"], SemanticIntent>;
+export const CONVERSATION_STATUS_KINDS = {
+  active: "done",
+  archived: "stopped",
+} as const satisfies Record<Conversation["status"], StatusKind>;

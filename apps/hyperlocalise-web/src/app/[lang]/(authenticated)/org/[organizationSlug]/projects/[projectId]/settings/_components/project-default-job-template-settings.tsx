@@ -15,8 +15,9 @@
 import { StackIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -41,6 +42,7 @@ export function ProjectDefaultJobTemplateSettings({
 }) {
   const intl = useIntl();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const jobTemplatesQuery = useJobTemplateOptions(organizationSlug, {
@@ -60,11 +62,11 @@ export function ProjectDefaultJobTemplateSettings({
         });
       }
     },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
         queryKey: translationProjectQueryKey(organizationSlug, projectId),
       });
-      toast.success(intl.formatMessage(messages.saved));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
     },
     onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
@@ -89,6 +91,7 @@ export function ProjectDefaultJobTemplateSettings({
       />
       <DefaultJobTemplateSelect
         value={value}
+        done={done.markAt()}
         options={jobTemplatesQuery.data ?? []}
         disabled={save.isPending || jobTemplatesQuery.isPending}
         error={jobTemplatesQuery.isError ? jobTemplatesQuery.error.message : undefined}

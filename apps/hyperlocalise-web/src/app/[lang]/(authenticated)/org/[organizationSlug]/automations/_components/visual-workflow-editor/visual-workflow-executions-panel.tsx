@@ -18,7 +18,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -28,22 +27,9 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { WorkflowRunDetails } from "./workflow-run-details";
 
+import { AutomationRunStatusBadge } from "../automation-run-status-badge";
 import type { VisualWorkflowsApi } from "../visual-workflows-api";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
-
-function runStatusVariant(status: string) {
-  switch (status) {
-    case "succeeded":
-      return "default" as const;
-    case "failed":
-      return "destructive" as const;
-    case "running":
-    case "queued":
-      return "secondary" as const;
-    default:
-      return "outline" as const;
-  }
-}
 
 export function VisualWorkflowExecutionsPanel({
   organizationSlug,
@@ -143,7 +129,7 @@ export function VisualWorkflowExecutionsPanel({
                               minute: "2-digit",
                             })}
                           </Text>
-                          <Badge variant={runStatusVariant(run.status)}>{run.status}</Badge>
+                          <AutomationRunStatusBadge status={run.status} />
                         </Row>
                         <Text tagName="span" size="small">
                           {run.triggerSource}
@@ -178,9 +164,7 @@ export function VisualWorkflowExecutionsPanel({
                 }}
               />
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                <Badge variant={runStatusVariant(selectedRunQuery.data.status)}>
-                  {selectedRunQuery.data.status}
-                </Badge>
+                <AutomationRunStatusBadge status={selectedRunQuery.data.status} />
                 <Text tagName="span" size="small" tone="subtle">
                   {selectedRunQuery.data.triggerSource} ·{" "}
                   {selectedRunQuery.data.mode ?? intl.formatMessage(messages.runModeLive)} · v
@@ -242,9 +226,7 @@ export function VisualWorkflowExecutionsPanel({
                             ) : null}
                           </td>
                           <td className="px-3 py-2">
-                            <Badge variant={runStatusVariant(nodeRun.status)}>
-                              {nodeRun.status}
-                            </Badge>
+                            <AutomationRunStatusBadge status={nodeRun.status} />
                             <details className="mt-2">
                               <summary>
                                 {nodeRun.nodeId} · {nodeRun.iteration ?? -1} ·{" "}
@@ -295,7 +277,7 @@ export function VisualWorkflowExecutionsPanel({
                   {(selectedRunQuery.data.childRuns ?? []).map((childRun) => (
                     <details key={childRun.id} className="rounded-md border border-border p-3">
                       <summary className="flex cursor-pointer items-center gap-2 text-sm">
-                        <Badge variant={runStatusVariant(childRun.status)}>{childRun.status}</Badge>
+                        <AutomationRunStatusBadge status={childRun.status} />
                         <Text tagName="span" font="mono" size="xsmall">
                           {childRun.parentNodeId}
                         </Text>

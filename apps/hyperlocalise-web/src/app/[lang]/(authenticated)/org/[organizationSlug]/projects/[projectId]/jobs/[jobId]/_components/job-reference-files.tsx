@@ -17,16 +17,20 @@ import { DownloadSimpleIcon, PaperclipIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { useFailureNotice } from "@/components/ui/failure-notice";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { FilePickerButton, FileRow } from "@/components/ui/file-drop-area";
 import { formatFileSize } from "@/components/ui/format-file-size";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Section } from "@/components/ui/section";
+import { Row } from "@/components/ui/layout/row";
 import { OperationProgress } from "@/components/ui/operation-progress";
+import { operationProgressMessages } from "@/components/ui/operation-progress.messages";
 import { PersonAvatar } from "@/components/ui/person-avatar";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GoSvcJobReferenceFile } from "@/lib/go-svc/go-svc-job-api";
@@ -39,7 +43,7 @@ import {
   JOB_REFERENCE_FILES_MAX,
   jobReferenceFilesQueryKey,
 } from "./job-reference-files-upload";
-import { useAddReferenceFiles } from "./use-add-reference-files";
+import { addReferenceFilesProblem, useAddReferenceFiles } from "./use-add-reference-files";
 
 /**
  * The files that go with a job for people to read, such as a brief. Anyone who may open the job's
@@ -58,6 +62,8 @@ export function JobReferenceFiles({
 }) {
   const intl = useIntl();
   const downloadFailure = useFailureNotice();
+  const addFailure = useFailureNotice();
+  const done = useDoneMark();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const [removing, setRemoving] = useState<GoSvcJobReferenceFile | null>(null);
@@ -68,6 +74,18 @@ export function JobReferenceFiles({
     queryFn: async () => (await goSvcClient.job.listReferenceFiles(organizationSlug, jobId)).files,
   });
   const addFiles = useAddReferenceFiles(organizationSlug, projectId);
+  const add = async (picked: File[]) => {
+    addFailure.clear();
+    const result = await addFiles.add(picked, [jobId]);
+    if (result.failed.length > 0) {
+      addFailure.show(addReferenceFilesProblem(intl, result), undefined, {
+        label: intl.formatMessage(operationProgressMessages.retryFailed),
+        onClick: () => void add(result.failed),
+      });
+    } else if (result.succeeded.length > 0) {
+      done.show(intl.formatMessage(doneMarkMessages.added));
+    }
+  };
 
   const download = useMutation({
     onMutate: downloadFailure.clear,
@@ -105,7 +123,7 @@ export function JobReferenceFiles({
         maxFiles={room}
         maxSize={JOB_REFERENCE_FILE_MAX_BYTES}
         disabled={addFiles.isRunning}
-        onFiles={(picked) => void addFiles.add(picked, [jobId])}
+        onFiles={(picked) => void add(picked)}
       >
         <PaperclipIcon data-icon="inline-start" />
         <FormattedMessage {...messages.add} />
@@ -131,10 +149,11 @@ export function JobReferenceFiles({
     />
   ) : null;
   if (files.length === 0) {
-    return progress ? (
+    return progress || addFailure.notice ? (
       <Rows spacing="1u">
         {addButton}
         {progress}
+        {addFailure.notice}
       </Rows>
     ) : (
       addButton
@@ -145,10 +164,16 @@ export function JobReferenceFiles({
     <Section
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
-      actions={addButton}
+      actions={
+        <Row spacing="1u" alignY="center" width="auto">
+          {done.markAt()}
+          {addButton}
+        </Row>
+      }
     >
       <Rows spacing="1u">
         {progress}
+        {addFailure.notice}
         {files.map((file) => (
           <Rows key={file.id} spacing="0.5u">
             <FileRow
@@ -182,7 +207,7 @@ export function JobReferenceFiles({
           </Rows>
         ))}
       </Rows>
-      <ConfirmDialog
+      <DeleteDialog
         open={removing !== null}
         onOpenChange={(open) => {
           if (open) return;
@@ -191,17 +216,15 @@ export function JobReferenceFiles({
         }}
         title={<FormattedMessage {...messages.removeTitle} values={{ name: removing?.filename }} />}
         description={<FormattedMessage {...messages.removeDescription} />}
-        cancelLabel={<FormattedMessage {...messages.cancel} />}
         confirmLabel={<FormattedMessage {...messages.removeConfirm} />}
-        destructive
         pending={remove.isPending}
-        error={
-          remove.error
-            ? goSvcErrorMessage(
-                remove.error,
-                intl.formatMessage(messages.removeFailed, { name: removing?.filename }),
-              )
-            : undefined
+        failure={
+          remove.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.removeFailed, { name: removing?.filename })}
+              reason={goSvcErrorMessage(remove.error, "")}
+            />
+          ) : null
         }
         onConfirm={() => {
           if (removing) remove.mutate(removing);

@@ -23,8 +23,6 @@ import { ProjectPlaceholderPatternsSettings } from "./project-placeholder-patter
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
   put: vi.fn(),
-  toastSuccess: vi.fn(),
-  toastError: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -41,10 +39,6 @@ vi.mock("@/lib/api-client-instance", () => ({
       },
     },
   },
-}));
-
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
 function jsonResponse(body: unknown, status = 200) {
@@ -97,7 +91,7 @@ describe("ProjectPlaceholderPatternsSettings", () => {
         json: { placeholderPatterns: ["\\[\\[\\w+\\]\\]", "⟦[A-Z]+\\d+⟧"] },
       });
     });
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("Custom placeholder patterns saved.");
+    await waitFor(() => expect(save).toHaveTextContent("Saved"));
   });
 
   it("blocks saving invalid patterns", async () => {

@@ -135,9 +135,9 @@ export const KeyRejected: Story = {
   play: async ({ canvas }) => {
     await openDialog(canvas);
     await submitKey("wrong");
-    await waitFor(() => expect(screen.getByText(/Couldn’t validate this key/)).toBeVisible());
+    await waitFor(() => expect(screen.getByText(/Couldn't validate this key/)).toBeVisible());
     await userEvent.type(screen.getByLabelText("API key"), "x");
-    await expect(screen.queryByText(/Couldn’t validate this key/)).not.toBeInTheDocument();
+    await expect(screen.queryByText(/Couldn't validate this key/)).not.toBeInTheDocument();
   },
 };
 
@@ -169,11 +169,11 @@ export const DisconnectFailed: Story = {
     await userEvent.click(await screen.findByRole("button", { name: "Disconnect" }));
     await expect(await screen.findByText("Disconnect OpenAI?")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Disconnect" }));
-    await waitFor(() => expect(screen.getByText(/Couldn’t disconnect/)).toBeVisible());
+    await waitFor(() => expect(screen.getByText(/Couldn't disconnect/)).toBeVisible());
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await userEvent.click(await screen.findByRole("button", { name: "Replace key" }));
     await expect(await screen.findByLabelText("API key")).toBeInTheDocument();
-    await expect(screen.queryByText(/Couldn’t validate this key/)).not.toBeInTheDocument();
+    await expect(screen.queryByText(/Couldn't validate this key/)).not.toBeInTheDocument();
   },
 };
 

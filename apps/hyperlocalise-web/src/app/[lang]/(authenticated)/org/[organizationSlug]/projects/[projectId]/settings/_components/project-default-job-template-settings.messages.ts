@@ -26,11 +26,6 @@ export const projectDefaultJobTemplateSettingsMessages = defineMessages({
     id: "FJu61ros36",
     description: "Description of the project settings section for the default job template",
   },
-  saved: {
-    defaultMessage: "Default job template saved.",
-    id: "lEzBBtwy5y",
-    description: "Toast shown after the project's default job template is saved",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the default job template.",
     id: "DfGI/vhg8X",

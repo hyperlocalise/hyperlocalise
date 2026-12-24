@@ -14,7 +14,7 @@
  */
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Column } from "@/components/ui/layout/column";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { CaretDownIcon, TranslateIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -77,6 +77,7 @@ export function DictionaryWordsPanel({
   onBulkDelete,
   onBulkMove,
   bulkPending,
+  bulkFailure,
   hasMore,
   loadingMore,
   pageSize,
@@ -113,6 +114,8 @@ export function DictionaryWordsPanel({
   onBulkMove: (wordIds: string[], locale: string) => Promise<void>;
   /** The bulk action that is running, with how many words it covers. */
   bulkPending: { action: "delete" | "move"; count: number } | null;
+  /** The `notice` of `useFailureNotice`, shown in the bar for selected words. */
+  bulkFailure?: ReactNode;
   hasMore: boolean;
   loadingMore: boolean;
   pageSize: number;
@@ -146,7 +149,7 @@ export function DictionaryWordsPanel({
     try {
       await action();
     } catch {
-      // The toast has said why. The words stay selected to try again.
+      // The bar says why. The words stay selected to try again.
       return;
     }
     clearSelection();
@@ -497,6 +500,7 @@ export function DictionaryWordsPanel({
           scope={hasMore ? "loaded" : "list"}
           onSelectAll={selectAll}
           onClear={clearSelection}
+          failure={bulkFailure}
           progress={
             bulkPending
               ? {

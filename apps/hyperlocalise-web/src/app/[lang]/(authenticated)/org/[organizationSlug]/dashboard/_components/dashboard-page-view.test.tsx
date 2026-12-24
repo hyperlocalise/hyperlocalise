@@ -213,7 +213,7 @@ describe("DashboardPageView states", () => {
     expect(screen.getByText("3 items need your attention across 2 projects.")).toBeInTheDocument();
     const section = within(screen.getByRole("region", { name: "Needs your attention" }));
     expect(section.getByText("Sync blocked")).toBeInTheDocument();
-    expect(section.getByText("2 days overdue")).toBeInTheDocument();
+    expect(section.getByText(/^Overdue, /)).toBeInTheDocument();
     expect(section.getByText(/No assignee/)).toBeInTheDocument();
     expect(section.getByText(/Sofia Ruiz/)).toBeInTheDocument();
     expect(section.getByRole("link", { name: /^Assign: Checkout/ })).toHaveAttribute(

@@ -14,8 +14,9 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { AiSwitch } from "@/components/ai-switch/ai-switch";
 import { aiSwitchMessages as messages } from "@/components/ai-switch/ai-switch.messages";
@@ -35,6 +36,7 @@ export function WorkspaceAiSwitch({
   canUpdateWorkspace: boolean;
 }) {
   const intl = useIntl();
+  const done = useDoneMark();
   const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
@@ -51,7 +53,7 @@ export function WorkspaceAiSwitch({
     onSuccess: async (aiDisabled) => {
       queryClient.setQueryData(queryKey, aiDisabled);
       appShell?.setAiDisabled(aiDisabled);
-      toast.success(intl.formatMessage(aiDisabled ? messages.switchedOff : messages.switchedOn));
+      done.show(intl.formatMessage(doneMarkMessages.saved));
       // Every project's setting says which wider switch has AI off, so all of them changed.
       await queryClient.invalidateQueries({
         queryKey: ["project-content-editor-behavior", organizationSlug],
@@ -71,6 +73,7 @@ export function WorkspaceAiSwitch({
           aiDisabled={workspaceQuery.data}
           canChange={canUpdateWorkspace}
           isSaving={update.isPending}
+          done={done.markAt()}
           failure={failure.notice}
           onChange={(aiDisabled) => update.mutate(aiDisabled)}
         />

@@ -29,6 +29,8 @@ import {
   UsersIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { CancelledIcon } from "@/components/ui/app-icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -41,7 +43,7 @@ import { formatModelName } from "@/lib/models/format-model-name";
 import { livePollInterval, useProjectStatusChanges } from "@/lib/harmonia/use-project-status";
 import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -81,7 +83,10 @@ import {
 
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
-import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
+import {
+  buildJobDetailHref,
+  isTerminalBoardStatus,
+} from "../../../../../jobs/_components/jobs-view-helpers";
 import { urgentBadgeMessages } from "../../../../../jobs/_components/urgent-badge.messages";
 
 import { isJobStatusActive } from "./build-job-activity";
@@ -240,6 +245,10 @@ export function NativeJobDetailContent({
   const intl = useIntl();
   // Under the header's buttons, or in the confirmation that is open.
   const failure = useFailureNotice();
+  const done = useDoneMark();
+  // The header's buttons and the status menu in the side panel do the same things.
+  const actedIn = useRef<"header" | "status">("header");
+  const showActionDone = (label: string) => done.show(label, actedIn.current);
   const [dialogFailure, setDialogFailure] = useState<string>();
   const clearFailures = () => {
     failure.clear();
@@ -326,7 +335,7 @@ export function NativeJobDetailContent({
     onSuccess: async (updatedJob) => {
       queryClient.setQueryData(jobQueryKey, updatedJob);
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-      toast.success(intl.formatMessage(messages.jobQueuedForRetry));
+      showActionDone(intl.formatMessage(messages.jobQueuedForRetry));
     },
     onError: async (error) => {
       failure.show(intl.formatMessage(messages.failedToRetryJob), error);
@@ -354,7 +363,7 @@ export function NativeJobDetailContent({
       queryClient.setQueryData(jobQueryKey, updatedJob);
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
       setMarkFailedDialogOpen(false);
-      toast.success(intl.formatMessage(messages.jobMarkedAsFailed));
+      showActionDone(intl.formatMessage(messages.jobMarkedAsFailed));
     },
     onError: async (error) => {
       showDialogFailure(intl.formatMessage(messages.failedToMarkJobFailed), error, () =>
@@ -382,7 +391,7 @@ export function NativeJobDetailContent({
       queryClient.setQueryData(jobQueryKey, { ...updatedJob, laterOpenJobCount: 0 });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
       setCancelDialogOpen(false);
-      toast.success(
+      showActionDone(
         cancelledLaterJobIds.length > 0
           ? intl.formatMessage(messages.cancelledWithLaterSteps, {
               count: cancelledLaterJobIds.length,
@@ -413,15 +422,15 @@ export function NativeJobDetailContent({
     onSuccess: async ({ job: updatedJob, requeuedLaterJobIds = [] }) => {
       queryClient.setQueryData(jobQueryKey, updatedJob);
       setReopenDialogOpen(false);
-      toast.success(
+      await queryClient.invalidateQueries({ queryKey: jobQueryKey });
+      await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      showActionDone(
         requeuedLaterJobIds.length > 0
           ? intl.formatMessage(messages.taskReopenedWithLaterSteps, {
               count: requeuedLaterJobIds.length,
             })
           : intl.formatMessage(messages.taskReopened),
       );
-      await queryClient.invalidateQueries({ queryKey: jobQueryKey });
-      await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
     },
     onError: async (error) => {
       showDialogFailure(intl.formatMessage(messages.failedToReopenTask), error, () =>
@@ -484,7 +493,7 @@ export function NativeJobDetailContent({
       setMarkDoneDialogOpen(false);
       // The task's Report tab shows its fee and pricing lock, which marking done changes.
       await queryClient.invalidateQueries({ queryKey: reportsQueryKey(organizationSlug) });
-      toast.success(intl.formatMessage(messages.taskMarkedDone));
+      showActionDone(intl.formatMessage(messages.taskMarkedDone));
     },
     onError: async (error) => {
       if (error instanceof UntranslatedStringsBlockMarkDoneError) {
@@ -506,10 +515,13 @@ export function NativeJobDetailContent({
     },
   });
 
+  // Someone who gives a task back may not be able to open it any more.
+  const gaveBack = useRef(false);
   const taskNoLongerOpen = jobQuery.error instanceof TaskNoLongerOpenError;
   useEffect(() => {
     if (taskNoLongerOpen) {
-      toast.info(intl.formatMessage(messages.taskNoLongerYours));
+      if (gaveBack.current) toast.success(intl.formatMessage(messages.taskReleased));
+      else toast.info(intl.formatMessage(messages.taskNoLongerYours));
       router.replace(myJobsHref);
     }
   }, [intl, myJobsHref, router, taskNoLongerOpen]);
@@ -531,6 +543,7 @@ export function NativeJobDetailContent({
           await goSvcClient.job.claim(organizationSlug, jobId);
         } else {
           await goSvcClient.job.release(organizationSlug, jobId);
+          gaveBack.current = true;
         }
       } catch (error) {
         if (error instanceof GoSvcClientError && error.status === 409) {
@@ -553,11 +566,11 @@ export function NativeJobDetailContent({
       return action;
     },
     onSuccess: async (action) => {
-      toast.success(
-        intl.formatMessage(action === "claim" ? messages.taskClaimed : messages.taskReleased),
-      );
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+      showActionDone(
+        intl.formatMessage(action === "claim" ? messages.taskClaimed : messages.taskReleased),
+      );
       router.refresh();
     },
     onError: async (error, action) => {
@@ -679,6 +692,7 @@ export function NativeJobDetailContent({
             organizationSlug={organizationSlug}
             jobId={jobId}
             dueAt={job.dueAt}
+            closed={isTerminalBoardStatus(job.status)}
             queryKey={jobQueryKey}
             disabled={propertyEditDisabled}
           />
@@ -759,6 +773,7 @@ export function NativeJobDetailContent({
                     <FormattedMessage {...messages.editTaskAudience} />
                   </Button>
                 ) : null}
+                {done.markAt("audience")}
               </Row>
             ),
           },
@@ -950,7 +965,14 @@ export function NativeJobDetailContent({
   const mayAssign = canHandOutTask || (isNativeEditable && !taskOwnerOnly);
   const panelProperties = {
     statusLabel: job ? intl.formatMessage(getJobDisplayStatusMessage(job)) : "",
-    statusActions,
+    statusActions: statusActions.map((action) => ({
+      ...action,
+      onSelect: () => {
+        actedIn.current = "status";
+        action.onSelect();
+      },
+    })),
+    statusDone: done.markAt("status"),
     assignee:
       job?.assigneeType === "agent" && !mayAssign
         ? {
@@ -997,7 +1019,15 @@ export function NativeJobDetailContent({
   // One filled button per status: Retry on a failed job, the editor otherwise.
   // Destructive and rare actions sit in the overflow menu.
   const headerActions = job ? (
-    <>
+    <Box
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1u"
+      onClickCapture={() => {
+        actedIn.current = "header";
+      }}
+    >
       {job.externalUrl ? (
         <Button
           render={
@@ -1035,10 +1065,18 @@ export function NativeJobDetailContent({
             await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
             if (answer === "declined" && taskOwnerOnly) {
               // The task was all they could see of the project, so the page ends here.
+              toast.success(intl.formatMessage(taskAnswerMessages.declined));
               router.replace(myJobsHref);
               return;
             }
             await queryClient.invalidateQueries({ queryKey: jobQueryKey });
+            if (answer !== "refused") {
+              showActionDone(
+                intl.formatMessage(
+                  answer === "accepted" ? taskAnswerMessages.accepted : taskAnswerMessages.declined,
+                ),
+              );
+            }
             router.refresh();
           }}
         />
@@ -1126,7 +1164,7 @@ export function NativeJobDetailContent({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : null}
-    </>
+    </Box>
   ) : null;
 
   return (
@@ -1135,6 +1173,7 @@ export function NativeJobDetailContent({
         jobId={jobId}
         organizationSlug={organizationSlug}
         projectId={projectId}
+        headerDone={done.markAt("header")}
         headerNotice={retryInNotice ? null : failure.notice}
         title={
           <JobDetailEditableTitle
@@ -1173,7 +1212,7 @@ export function NativeJobDetailContent({
         canEditDescription={isNativeEditable}
         renderDescriptionField={
           isNativeEditable
-            ? ({ description: fieldDescription, editable, startEditing, onCancel }) => (
+            ? ({ description: fieldDescription, editable, startEditing, onCancel, onSaved }) => (
                 <NativeJobDescriptionField
                   organizationSlug={organizationSlug}
                   jobId={jobId}
@@ -1182,6 +1221,7 @@ export function NativeJobDetailContent({
                   queryKey={jobQueryKey}
                   startEditing={startEditing}
                   onCancel={onCancel}
+                  onSaved={onSaved}
                 />
               )
             : description.trim().length > 0
@@ -1308,6 +1348,7 @@ export function NativeJobDetailContent({
             audience: job.audience ?? [],
           }}
           queryKey={jobQueryKey}
+          onSaved={() => done.show(intl.formatMessage(doneMarkMessages.saved), "audience")}
         />
       ) : null}
 

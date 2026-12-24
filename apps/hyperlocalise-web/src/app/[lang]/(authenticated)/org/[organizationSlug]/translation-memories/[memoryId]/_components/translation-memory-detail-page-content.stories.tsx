@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, screen, userEvent, within } from "storybook/test";
 
 import type {
@@ -20,6 +21,8 @@ import type {
   MemoryProjectRecord,
   MemoryRecord,
 } from "@/api/routes/memory/memory.schema";
+
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
 
 import { createTranslationMemoryDetailMswHandlers } from "./translation-memory-detail-page-content-msw-handlers";
 import { TranslationMemoryDetailPageContent } from "./translation-memory-detail-page-content";
@@ -197,6 +200,7 @@ function createDetailStoryParameters(input: {
   search?: Record<string, string>;
   usage?: MemoryEntryUsageInfo;
   history?: MemoryEntryAuditEventRecord[];
+  savedViews?: SavedViewRecord[];
 }) {
   return {
     msw: {
@@ -210,6 +214,7 @@ function createDetailStoryParameters(input: {
         memoryLoading: input.memoryLoading,
         memoryMissing: input.memoryMissing,
         entriesLoading: input.entriesLoading,
+        savedViews: input.savedViews,
       }),
     },
     nextjs: {
@@ -274,13 +279,55 @@ export const FilteredEntries: Story = {
   }),
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByRole("button", { name: "Origin: Manual. Change" }),
+      await canvas.findByRole("button", { name: "Origin: Person. Change" }),
     ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "Filter 2" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "Creator" }));
     await expect(
       await screen.findByRole("menuitemradio", { name: "Ada Lovelace" }),
     ).toBeInTheDocument();
+  },
+};
+
+const savedView = {
+  list: "translation-memory-entries",
+  projectId: null,
+  description: "",
+  createdAt: fixedNow,
+  updatedAt: fixedNow,
+};
+
+/** The person's views sit above the review states, and hold one, the search and the filters. */
+export const SavedViews: Story = {
+  parameters: createDetailStoryParameters({
+    memory: memoryFixture,
+    savedViews: [
+      {
+        ...savedView,
+        id: "view_french",
+        name: "French drafts",
+        icon: { type: "icon", name: "translate", color: "periwinkle" },
+        state: { reviewStatus: "pending", targetLocale: "fr-FR" },
+      },
+      {
+        ...savedView,
+        id: "view_import",
+        name: "Import of another memory",
+        icon: null,
+        state: {
+          importBatchId: "22222222-2222-4222-8222-222222222222",
+          memoryId: "99999999-9999-4999-8999-999999999999",
+        },
+      },
+    ],
+  }),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "French drafts" }));
+    await expect(
+      await canvas.findByRole("button", { name: "French drafts", pressed: true }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("radio", { name: /^Drafts/ })).toBeChecked();
+    await expect(canvas.queryByRole("button", { name: "Import of another memory" })).toBeNull();
   },
 };
 
@@ -327,10 +374,15 @@ export const AddEntry: Story = {
       "<b>Hi {{name}</b>, you have {{count} files",
     );
     const target = dialog.getByRole("textbox", { name: "Target text" });
-    await userEvent.type(target, "<b>Bonjour {{name}</b>, vous avez fichiers");
-    await userEvent.type(dialog.getByRole("textbox", { name: "Key (optional)" }), "home.greeting");
-    await userEvent.click(dialog.getByRole("radio", { name: "Draft" }));
+    await userEvent.type(target, "<b>مرحبًا {{name}</b>، لديك ملفات");
+    await userEvent.type(dialog.getByRole("textbox", { name: "Key" }), "home.greeting");
+    await userEvent.click(dialog.getByRole("combobox", { name: "Review state" }));
+    await userEvent.click(await screen.findByRole("option", { name: "Draft" }));
     await expect(dialog.getByRole("button", { name: "Insert {count}" })).toBeEnabled();
+    await userEvent.click(dialog.getByRole("button", { name: /^Target locale:/ }));
+    await userEvent.type(await screen.findByRole("combobox", { name: /Search/ }), "ar-AE");
+    await userEvent.click(await screen.findByRole("option", { name: /ar-AE/ }));
+    await expect(target).toHaveAttribute("dir", "rtl");
     await expect(dialog.getByRole("button", { name: "Add entry" })).toBeEnabled();
   },
 };
@@ -373,6 +425,65 @@ export const DeleteSelected: Story = {
   },
 };
 
+const selectedFailureParameters = createDetailStoryParameters({ memory: memoryFixture });
+
+/** The entries stay selected, so people can try again from the same bar. */
+export const SelectedNotApproved: Story = {
+  parameters: {
+    ...selectedFailureParameters,
+    msw: {
+      handlers: [
+        http.post("*/entries/bulk-review", () =>
+          HttpResponse.json(
+            { error: "forbidden", message: "Ask a reviewer of this memory to approve them." },
+            { status: 403 },
+          ),
+        ),
+        ...selectedFailureParameters.msw.handlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      (await canvas.findAllByRole("checkbox", { name: "Select all visible entries" }))[0]!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Approve" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't update the selected entries",
+    );
+    await expect(canvas.getByText("2 selected")).toBeInTheDocument();
+  },
+};
+
+/** The dialog stays open with the reason. */
+export const SelectedNotDeleted: Story = {
+  parameters: {
+    ...selectedFailureParameters,
+    msw: {
+      handlers: [
+        http.post("*/entries/bulk-delete", () =>
+          HttpResponse.json(
+            { error: "conflict", message: "An import into this memory is still running." },
+            { status: 409 },
+          ),
+        ),
+        ...selectedFailureParameters.msw.handlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      (await canvas.findAllByRole("checkbox", { name: "Select all visible entries" }))[0]!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
+    const dialog = within(await screen.findByRole("alertdialog", { name: "Delete 2 entries?" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Delete 2 entries" }));
+    await expect(await dialog.findByRole("alert")).toHaveTextContent(
+      "Couldn't delete the selected entries",
+    );
+  },
+};
+
 export const ExportSelected: Story = {
   parameters: createDetailStoryParameters({ memory: memoryFixture }),
   play: async ({ canvas }) => {
@@ -410,7 +521,8 @@ export const FindAndReplace: Story = {
     await userEvent.type(dialog.getByLabelText("Replace with"), "Nova");
     await userEvent.click(dialog.getByRole("button", { name: "Both" }));
     await userEvent.click(dialog.getByRole("button", { name: "Find" }));
-    await expect(await dialog.findByText("Votre compte Nova est vide")).toBeInTheDocument();
+    // The new name is marked in both texts of the first entry, and in the second translation.
+    await expect(await dialog.findAllByRole("insertion")).toHaveLength(3);
     await expect(dialog.getByRole("button", { name: "Replace in 2 entries" })).toBeEnabled();
   },
 };

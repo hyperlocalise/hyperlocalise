@@ -12,6 +12,8 @@
  */
 import { delay, http, HttpResponse } from "msw";
 
+import type { SavedViewRecord } from "@/lib/go-svc/go-svc-saved-view-api";
+
 import type { AiUsageReport, ReportEmail } from "@/lib/go-svc/go-svc-reports-api";
 
 import {
@@ -36,6 +38,7 @@ type ReportsHandlerOptions = {
   /** Task searches and lookups are refused as busy, which is not asked for again by itself. */
   tasksBusy?: boolean;
   aiUsage?: AiUsageReport;
+  savedViews?: SavedViewRecord[];
 };
 
 const GET_ENDPOINTS: ReportsEndpoint[] = [
@@ -61,12 +64,14 @@ export function createReportsMswHandlers({
   failing = [],
   tasksBusy = false,
   aiUsage,
+  savedViews = [],
 }: ReportsHandlerOptions = {}) {
   const bodies = {
     ...reportsResponseBodies(settings),
     ...(aiUsage ? { "ai-usage": { aiUsage } } : {}),
   };
   return [
+    http.get("*/v1/orgs/:organizationSlug/saved-views", () => HttpResponse.json({ savedViews })),
     http.get("*/v1/orgs/:organizationSlug/members", () =>
       HttpResponse.json({ members: reportsMembers }),
     ),

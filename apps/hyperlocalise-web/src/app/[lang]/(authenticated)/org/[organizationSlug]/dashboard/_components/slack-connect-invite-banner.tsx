@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { IconTile } from "@/components/ui/icon-tile";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -60,6 +62,7 @@ export function SlackConnectInviteBannerView({
   canManage = true,
   isRequesting = false,
   isDismissing = false,
+  failure,
   onDismiss,
   onRequest,
 }: {
@@ -67,6 +70,8 @@ export function SlackConnectInviteBannerView({
   canManage?: boolean;
   isRequesting?: boolean;
   isDismissing?: boolean;
+  /** Says that a button did not work, under the buttons. */
+  failure?: ReactNode;
   onDismiss: () => void;
   onRequest: () => void;
 }) {
@@ -112,6 +117,7 @@ export function SlackConnectInviteBannerView({
           </Button>
         </Row>
       ) : null}
+      {failure}
     </div>
   );
 }
@@ -126,13 +132,18 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
     queryFn: () => fetchSlackConnectInvite(organizationSlug),
   });
 
+  const failure = useFailureNotice();
   const requestMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const response = await api.api.orgs[":organizationSlug"]["slack-connect"].$post({
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw await readApiResponseError(response, "Couldn't request Slack invite");
+        throw await readApiResponseError(
+          response,
+          intl.formatMessage(slackConnectInviteBannerMessages.requestFailed),
+        );
       }
       const body = await response.json();
       return body.slackConnect as SlackConnectInviteState;
@@ -142,17 +153,17 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
       toast.success(intl.formatMessage(slackConnectInviteBannerMessages.requestSuccess));
     },
     onError: (error) => {
-      toast.error(
-        intl.formatMessage(
-          isApiResponseErrorCode(error, "slack_connect_rate_limited")
-            ? slackConnectInviteBannerMessages.rateLimited
-            : slackConnectInviteBannerMessages.requestFailed,
-        ),
+      failure.show(
+        intl.formatMessage(slackConnectInviteBannerMessages.requestFailed),
+        isApiResponseErrorCode(error, "slack_connect_rate_limited")
+          ? intl.formatMessage(slackConnectInviteBannerMessages.rateLimited)
+          : error,
       );
     },
   });
 
   const dismissMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const response = await api.api.orgs[":organizationSlug"]["slack-connect"].$patch({
         param: { organizationSlug },
@@ -168,7 +179,7 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
       queryClient.setQueryData(queryKey, slackConnect);
     },
     onError: () => {
-      toast.error(intl.formatMessage(slackConnectInviteBannerMessages.dismissFailed));
+      failure.show(intl.formatMessage(slackConnectInviteBannerMessages.dismissFailed));
     },
   });
 
@@ -206,6 +217,7 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
       canManage={slackConnect.canManage}
       isRequesting={requestMutation.isPending}
       isDismissing={dismissMutation.isPending}
+      failure={failure.notice}
       onDismiss={() => {
         dismissMutation.mutate();
       }}

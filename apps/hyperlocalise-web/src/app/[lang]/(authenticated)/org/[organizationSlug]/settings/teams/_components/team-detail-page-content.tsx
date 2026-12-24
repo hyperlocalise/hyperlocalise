@@ -16,6 +16,9 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { aiSwitchMessages } from "@/components/ai-switch/ai-switch.messages";
@@ -25,7 +28,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { TeamRole } from "@/lib/teams/team.schema";
 import { createTeamsApi, type TeamMemberRow, type TeamsApi } from "./teams-api";
 import { toUpdateTeamPayload } from "./team-form";
-import { TeamDetailPageView } from "./team-detail-page-view";
+import { TeamDetailPageView, teamMemberPlace } from "./team-detail-page-view";
 import { teamDetailPageContentMessages } from "./team-detail-page-content.messages";
 
 function teamQueryKey(organizationSlug: string, teamId: string) {
@@ -35,6 +38,9 @@ function teamQueryKey(organizationSlug: string, teamId: string) {
 function memberDirectoryQueryKey(organizationSlug: string) {
   return ["workspace-team-member-directory", organizationSlug] as const;
 }
+
+const NO_MEMBERS: TeamMemberRow[] = [];
+const memberKey = (member: TeamMemberRow) => member.workosUserId;
 
 export function TeamDetailPageContent({
   organizationSlug,
@@ -103,6 +109,11 @@ export function TeamDetailPageContent({
     ]);
   };
 
+  const done = useDoneMark();
+  const removed = useRemovedRow(teamQuery.data?.members ?? NO_MEMBERS, memberKey);
+  // The rows, so that a removed member stays in the list while it says so.
+  const team = teamQuery.data && { ...teamQuery.data, members: removed.rows };
+
   const teamFailure = useFailureNotice();
   const updateTeam = useMutation({
     onMutate: teamFailure.clear,
@@ -111,7 +122,7 @@ export function TeamDetailPageContent({
     onSuccess: async () => {
       setIsEditOpen(false);
       await invalidateTeam();
-      toast.success(intl.formatMessage(teamDetailPageContentMessages.teamUpdated));
+      done.show(intl.formatMessage(doneMarkMessages.saved), "team");
     },
     onError: (error) => {
       const title = intl.formatMessage(teamDetailPageContentMessages.updateFailed);
@@ -123,7 +134,7 @@ export function TeamDetailPageContent({
     onMutate: aiSwitchFailure.clear,
     mutationFn: (aiDisabled: boolean) =>
       activeTeamsApi.updateTeam(organizationSlug, teamId, { aiDisabled }),
-    onSuccess: async (team) => {
+    onSuccess: async () => {
       await Promise.all([
         invalidateTeam(),
         // The team's projects say which wider switch has AI off.
@@ -131,11 +142,7 @@ export function TeamDetailPageContent({
           queryKey: ["project-content-editor-behavior", organizationSlug],
         }),
       ]);
-      toast.success(
-        intl.formatMessage(
-          team.aiDisabled ? aiSwitchMessages.switchedOff : aiSwitchMessages.switchedOn,
-        ),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.saved), "ai");
     },
     onError: (error) => {
       const title = intl.formatMessage(aiSwitchMessages.saveFailed);
@@ -143,46 +150,43 @@ export function TeamDetailPageContent({
     },
   });
 
-  const addMember = useMutation({
-    mutationFn: (input: { workosUserId: string; role: TeamRole }) =>
-      activeTeamsApi.addTeamMember(organizationSlug, teamId, input),
-    onSuccess: async () => {
-      setIsAddMemberOpen(false);
-      await invalidateTeam();
-      toast.success(intl.formatMessage(teamDetailPageContentMessages.memberAdded));
-    },
-    onError: (error) => {
-      toast.error(
+  const addMember = async (input: { workosUserId: string; role: TeamRole }) => {
+    try {
+      await activeTeamsApi.addTeamMember(organizationSlug, teamId, input);
+    } catch (error) {
+      throw new Error(
         goSvcErrorMessage(error, intl.formatMessage(teamDetailPageContentMessages.addMemberFailed)),
+        { cause: error },
       );
-    },
-  });
+    }
+  };
 
+  const roleFailure = useFailureNotice();
   const updateMemberRole = useMutation({
+    onMutate: roleFailure.clear,
     mutationFn: (input: { workosUserId: string; role: TeamRole }) =>
       activeTeamsApi.addTeamMember(organizationSlug, teamId, input),
-    onSuccess: async () => {
+    onSuccess: async (_data, { workosUserId }) => {
       setEditingMember(null);
       await invalidateTeam();
-      toast.success(intl.formatMessage(teamDetailPageContentMessages.roleUpdated));
+      done.show(intl.formatMessage(doneMarkMessages.saved), teamMemberPlace(workosUserId, "role"));
     },
     onError: (error) => {
-      toast.error(
-        goSvcErrorMessage(
-          error,
-          intl.formatMessage(teamDetailPageContentMessages.roleUpdateFailed),
-        ),
-      );
+      const title = intl.formatMessage(teamDetailPageContentMessages.roleUpdateFailed);
+      roleFailure.show(title, goSvcErrorMessage(error, title));
     },
   });
 
   const removeMember = useMutation({
     mutationFn: (workosUserId: string) =>
       activeTeamsApi.removeTeamMember(organizationSlug, teamId, workosUserId),
-    onSuccess: async () => {
+    onSuccess: async (_data, workosUserId) => {
+      const member = teamQuery.data?.members.find((item) => memberKey(item) === workosUserId);
+      if (member) {
+        removed.remove(member, intl.formatMessage(doneMarkMessages.removed));
+      }
       setRemovingMember(null);
       await invalidateTeam();
-      toast.success(intl.formatMessage(teamDetailPageContentMessages.memberRemoved));
     },
     onError: (error) => {
       toast.error(
@@ -197,17 +201,21 @@ export function TeamDetailPageContent({
   return (
     <TeamDetailPageView
       organizationSlug={organizationSlug}
-      team={teamQuery.data}
+      team={team}
+      done={done}
+      removedMarkAt={removed.markAt}
       canManageTeams={canManageTeams}
       currentUserWorkosId={currentUserWorkosId}
       memberDirectory={memberDirectoryQuery.data ?? []}
       isLoading={teamQuery.isLoading}
       error={teamQuery.error}
       isAddMemberOpen={isAddMemberOpen}
-      isAddingMember={addMember.isPending}
+      isLoadingDirectory={memberDirectoryQuery.isLoading}
+      directoryError={memberDirectoryQuery.error?.message ?? null}
       isEditOpen={isEditOpen}
       isSavingTeam={updateTeam.isPending}
       teamFailure={teamFailure.notice}
+      roleFailure={roleFailure.notice}
       isRemovingMember={removeMember.isPending}
       isUpdatingMemberRole={updateMemberRole.isPending}
       editingMember={editingMember}
@@ -217,10 +225,21 @@ export function TeamDetailPageContent({
         teamFailure.clear();
         setIsEditOpen(open);
       }}
-      onAddMember={(input) => addMember.mutate(input)}
+      onAddMember={addMember}
+      onMembersAdded={async (workosUserIds) => {
+        await invalidateTeam();
+        done.show(
+          intl.formatMessage(doneMarkMessages.added),
+          workosUserIds.map((workosUserId) => teamMemberPlace(workosUserId)),
+        );
+      }}
+      onRetryDirectory={() => void memberDirectoryQuery.refetch()}
       onUpdateTeam={(values) => updateTeam.mutate(values)}
       onUpdateMemberRole={(input) => updateMemberRole.mutate(input)}
-      onEditingMemberChange={setEditingMember}
+      onEditingMemberChange={(member) => {
+        roleFailure.clear();
+        setEditingMember(member);
+      }}
       onRemoveMember={(workosUserId) => removeMember.mutate(workosUserId)}
       onRemovingMemberChange={setRemovingMember}
       workspaceAiDisabled={appShell?.workspaceFeatureFlags.aiDisabled ?? false}

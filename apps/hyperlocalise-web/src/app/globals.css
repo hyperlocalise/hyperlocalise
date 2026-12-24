@@ -1017,6 +1017,43 @@ html {
   }
 }
 
+@keyframes done-mark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes done-mark-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes done-mark-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* A `DoneMark` that goes by itself. The second animation ends when the mark is taken away, after
+   the time that `useDoneMark` puts in `--done-mark-shown`. */
+@utility done-mark-motion {
+  animation: done-mark-in var(--duration-enter) var(--ease-out-quint);
+  &[data-leaves] {
+    animation:
+      done-mark-in var(--duration-enter) var(--ease-out-quint),
+      done-mark-out var(--duration-exit) var(--ease-out-quint)
+        calc(var(--done-mark-shown) - var(--duration-exit)) forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: done-mark-fade;
+    &[data-leaves] {
+      animation-name: done-mark-fade, done-mark-out;
+    }
+  }
+}
+
 /* Holds a blue highlight, then fades to the element's own colours. */
 @keyframes suggestion-flash {
   0%,

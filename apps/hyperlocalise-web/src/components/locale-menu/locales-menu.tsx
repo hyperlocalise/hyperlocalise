@@ -15,6 +15,7 @@
 import { TranslateIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { LanguageFlag } from "@/components/ui/language";
 import { NameSummary } from "@/components/ui/name-summary";
 import { PropertyMenu, type PropertyMenuOption } from "@/components/ui/property-menu";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -35,6 +36,7 @@ export function LocalesMenu({
   locales,
   onValueChange,
   emptyMessage,
+  showCaret,
   disabled,
 }: {
   /** What the locales are for, such as "Target locales". */
@@ -49,6 +51,8 @@ export function LocalesMenu({
   onValueChange: (locales: string[]) => void;
   /** Says why there is no locale to choose. */
   emptyMessage?: string;
+  /** For a value in an `OptionRow`. */
+  showCaret?: boolean;
   disabled?: boolean;
 }) {
   const intl = useIntl();
@@ -66,6 +70,7 @@ export function LocalesMenu({
       return {
         value: locale,
         label: formatLocaleDisplayName(intl, locale),
+        icon: <LanguageFlag locale={locale} />,
         keywords: [locale],
         detail: locale,
         checked,
@@ -81,6 +86,7 @@ export function LocalesMenu({
     return {
       value: `other:${locale}`,
       label: intl.formatMessage(messages.addCode, { locale }),
+      icon: <LanguageFlag locale={locale} />,
       keywords: [query],
       onSelect: () => onValueChange([...value, locale]),
     };
@@ -91,6 +97,7 @@ export function LocalesMenu({
   return (
     <PropertyMenu
       multiple
+      showCaret={showCaret}
       name={name}
       icon={<TranslateIcon />}
       empty={value.length === 0}
@@ -98,7 +105,12 @@ export function LocalesMenu({
         allChosen ? (
           intl.formatMessage(messages.all, { count: codes.length })
         ) : value.length > 0 ? (
-          <NameSummary names={value.map((locale) => formatLocaleDisplayName(intl, locale))} />
+          <NameSummary
+            names={value.map((locale) => formatLocaleDisplayName(intl, locale))}
+            icons={value.map((locale) => (
+              <LanguageFlag key={locale} locale={locale} />
+            ))}
+          />
         ) : (
           placeholder
         )

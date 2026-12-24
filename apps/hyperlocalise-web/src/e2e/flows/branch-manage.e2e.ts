@@ -29,7 +29,12 @@ import {
   signInMember,
   type SeededString,
 } from "../helpers/content-editor-fixture";
-import { openFileSetting, readFileSettings, saveSettingButton } from "../helpers/file-settings";
+import {
+  openFileSetting,
+  readFileSettings,
+  saveSettingButton,
+  chooseSplit,
+} from "../helpers/file-settings";
 import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
 import {
   provisionNativeProjectFixture,
@@ -341,9 +346,7 @@ describe("protecting version branches", () => {
         "segmentation",
         branchName,
       );
-      await segmentation
-        .getByRole("checkbox", { name: uiText(segmentationMessages.enableLabel), exact: true })
-        .check();
+      await chooseSplit(segmentation, segmentationMessages.templateDefault);
       await expectRefused(page, { method: "PATCH", path: "/files/segmentation" }, refusal, () =>
         saveSettingButton(segmentation, "segmentation").click(),
       );
@@ -354,7 +357,9 @@ describe("protecting version branches", () => {
         "placeholderFormat",
         branchName,
       );
-      await format.getByLabel(uiText(formatMessages.formatLabel), { exact: true }).click();
+      await format
+        .getByRole("combobox", { name: uiText(formatMessages.formatLabel), exact: true })
+        .click();
       await page
         .getByRole("option", { name: uiText(formatMessages.formatIcu), exact: true })
         .click();

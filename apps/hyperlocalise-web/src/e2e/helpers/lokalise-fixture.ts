@@ -58,6 +58,8 @@ export type LokaliseAccount = {
   clientSecret: string;
   user: { id: number; email: string; name: string };
   projects: LokaliseProject[];
+  /** The person's own API token, which `hl lokalise` uses. */
+  apiToken?: string;
   /** How long an access token lasts. An hour when left out. */
   accessTokenSeconds?: number;
 };

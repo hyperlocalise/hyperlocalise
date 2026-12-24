@@ -33,6 +33,7 @@ import {
   openContentEditorWithAuth,
   openRow,
   provisionEditorFixture,
+  readTranslations,
   signInMember,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
@@ -217,6 +218,50 @@ describe("HTML previews", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.html.fit
+  it(
+    "says while typing whether the translation still fits where the screen shows it",
+    async () => {
+      const { page, project, file } = await provision();
+      await openScreenshotsPage(page, project);
+      await upload(
+        page,
+        await previewBundle({
+          ...CHECKOUT,
+          nodes: [PAY_NODE],
+          // A button that is wide enough for the source text and cuts what is longer.
+          editHtml: (html) =>
+            html.replace(
+              '<p data-hl-node="pay"',
+              '<p style="width: 100px; overflow: hidden; white-space: nowrap; font: 16px sans-serif" data-hl-node="pay"',
+            ),
+        }),
+      );
+      const viewport = "320×480";
+      await openContentEditor(page, project, file.sourcePath);
+      const { preview, frame } = await openPreview(page, PAY.sourceText);
+      const says = (message: MessageDescriptor) =>
+        preview
+          .getByText(uiText(message, { count: 1, title: CHECKOUT.title, viewport }), {
+            exact: true,
+          })
+          .waitFor({ timeout: UI_TIMEOUT_MS });
+
+      const row = editorRow(page, PAY.sourceText);
+      const long = "Payer votre commande maintenant";
+      await typeTranslation(page, row, long);
+      await expectNodeText(frame, "pay", long);
+      await says(previewMessages.layoutClipped);
+
+      await typeTranslation(page, row, "Payer");
+      await expectNodeText(frame, "pay", "Payer");
+      await says(previewMessages.layoutFits);
+      // Nobody had to save to find out.
+      expect(await readTranslations(project.projectId)).not.toHaveProperty(PAY.key);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
   // @journey query.screenshot.html > query.screenshot.html.replace
   it(
     "replaces a screen with a new revision, and deletes it",
@@ -252,7 +297,7 @@ describe("HTML previews", () => {
 
       await openScreenshotsPage(page, project);
       await chooseCardAction(page, card, messages.delete);
-      const dialog = page.getByRole("alertdialog", { name: uiText(messages.deleteTitle) });
+      const dialog = page.getByRole("alertdialog", { name: uiPattern(messages.deleteTitle) });
       await button(dialog, messages.deleteConfirm).click({ timeout: UI_TIMEOUT_MS });
       await toast(page, uiPattern(messages.deleted)).waitFor({ timeout: UI_TIMEOUT_MS });
       await card.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });

@@ -37,7 +37,7 @@ import {
 } from "@/lib/projects/jobs/job-failure-details";
 
 import { JOB_STATUS_KINDS } from "./job-status-kind";
-import { DueChip, JobAssignees, JobRowActions } from "./jobs-kanban-board";
+import { JobAssignees, JobDueDate, JobRowActions } from "./jobs-kanban-board";
 import { jobsGroupedListMessages as messages } from "./jobs-grouped-list.messages";
 import {
   formatJobKind,
@@ -273,6 +273,7 @@ function JobRowStatus({ job }: { job: JobRow }) {
 
 function JobListRow({
   buildDetailHref,
+  isNew,
   job,
   now,
   organizationSlug,
@@ -284,6 +285,8 @@ function JobListRow({
   showTime,
 }: {
   buildDetailHref: typeof buildJobDetailHref;
+  /** Just created: it flashes once. */
+  isNew: boolean;
   job: JobRow;
   now: number;
   organizationSlug: string;
@@ -306,6 +309,7 @@ function JobListRow({
       className={cn(
         "flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm",
         isSelected ? "bg-primary-muted/40" : "hover:bg-accent-muted",
+        isNew && "animate-suggestion-flash motion-reduce:animate-none",
       )}
       data-selected={isSelected || undefined}
     >
@@ -342,13 +346,8 @@ function JobListRow({
         </div>
       ) : null}
       {job.externalAssignedUsers?.length ? <JobAssignees job={job} /> : null}
-      <span
-        className={cn(
-          "shrink-0 justify-end tabular-nums @5xl:flex @5xl:w-24",
-          dueDate ? "flex" : "hidden",
-        )}
-      >
-        {dueDate ? <DueChip job={job} now={now} /> : null}
+      <span className={cn("shrink-0 justify-end @5xl:flex @5xl:w-32", dueDate ? "flex" : "hidden")}>
+        {dueDate ? <JobDueDate job={job} now={now} /> : null}
       </span>
       <Column
         tagName="span"
@@ -400,6 +399,7 @@ export function JobsGroupedList({
   emptyLabel,
   isLoading,
   jobs,
+  newJobIds,
   now,
   organizationSlug,
   projectId,
@@ -410,6 +410,8 @@ export function JobsGroupedList({
   emptyLabel: string;
   isLoading: boolean;
   jobs: JobRow[];
+  /** Jobs just created here, which flash once. */
+  newJobIds?: ReadonlySet<string>;
   now?: number;
   organizationSlug: string;
   projectId?: string;
@@ -508,6 +510,7 @@ export function JobsGroupedList({
                     <JobListRow
                       key={job.id}
                       buildDetailHref={buildDetailHref}
+                      isNew={newJobIds?.has(job.id) ?? false}
                       job={job}
                       now={clock}
                       showTime={group.date === "today" || group.date === "yesterday"}

@@ -13,7 +13,8 @@
  * Version 2.0 or later.
  */
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DeleteDialog } from "@/components/ui/delete-dialog";
+import { FailureNotice } from "@/components/ui/failure-notice";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -36,7 +37,6 @@ import { ProviderLiveJobDetailView } from "./provider-live-job-detail-view";
 import { providerLiveJobDetailContentMessages as messages } from "./provider-live-job-detail-content.messages";
 import { TmsLiveJobFilesSection } from "./tms/tms-live-job-files-section";
 import { buildJobsListHref } from "./job-detail-types";
-import { TrashIcon } from "@phosphor-icons/react";
 
 function errorStatus(error: unknown) {
   return error instanceof GoSvcClientError ? (error.status ?? 0) : 0;
@@ -132,13 +132,14 @@ export function ProviderLiveJobDetailContent({
         onDelete={canDeleteJob ? () => setDeleteDialogOpen(true) : undefined}
         isDeleting={deleteJob.isPending}
         showComments={showComments}
-        renderDescriptionField={({ description, editable }) => (
+        renderDescriptionField={({ description, editable, onSaved }) => (
           <ProviderJobDescriptionField
             organizationSlug={organizationSlug}
             encodedJobId={jobId}
             description={description}
             editable={editable}
             queryKey={jobQueryKey}
+            onSaved={onSaved}
           />
         )}
         renderFilesSection={({
@@ -161,20 +162,33 @@ export function ProviderLiveJobDetailContent({
         )}
       />
 
-      <ConfirmDialog
+      <DeleteDialog
         open={deleteDialogOpen}
         onOpenChange={(open) => {
           setDeleteDialogOpen(open);
           if (!open) deleteJob.reset();
         }}
-        title={<FormattedMessage {...messages.deleteCrowdinTaskTitle} />}
+        title={
+          jobQuery.data?.externalTitle ? (
+            <FormattedMessage
+              {...messages.deleteNamedCrowdinTaskTitle}
+              values={{ name: jobQuery.data.externalTitle }}
+            />
+          ) : (
+            <FormattedMessage {...messages.deleteCrowdinTaskTitle} />
+          )
+        }
         description={<FormattedMessage {...messages.deleteCrowdinTaskDescription} />}
-        cancelLabel={<FormattedMessage {...messages.keepTask} />}
         confirmLabel={<FormattedMessage {...messages.deleteTask} />}
-        icon={TrashIcon}
-        destructive
         pending={deleteJob.isPending}
-        error={deleteJob.error?.message}
+        failure={
+          deleteJob.error ? (
+            <FailureNotice
+              title={intl.formatMessage(messages.failedToDeleteJobFallback)}
+              reason={deleteJob.error.message}
+            />
+          ) : null
+        }
         onConfirm={() => deleteJob.mutate()}
       />
     </>

@@ -78,19 +78,14 @@ export const jobReferenceFilesMessages = defineMessages({
     description: "Title of the dialog that confirms removing a reference file from a job",
   },
   removeDescription: {
-    defaultMessage: "It's removed from every step of this job. You can't undo this.",
-    id: "zIWA2UOkMP",
+    defaultMessage: "It's removed from every step of this job.",
+    id: "m72hR5PU8p",
     description: "Text of the dialog that confirms removing a reference file from a job",
   },
   removeConfirm: {
     defaultMessage: "Remove file",
     id: "ULbw4vbSFq",
     description: "Button that confirms removing a reference file from a job",
-  },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "JdvmgT8lUQ",
-    description: "Button that closes the dialog and keeps the reference file",
   },
   notAttached: {
     defaultMessage:
@@ -101,28 +96,24 @@ export const jobReferenceFilesMessages = defineMessages({
   },
   added: {
     defaultMessage: "{count, plural, one {Reference file added} other {# reference files added}}",
-    id: "1GceDZJe9e",
-    description: "Toast after reference files were added to a job",
+    id: "8un0BCQWDz",
+    description: "Toast after New job could not add some reference files, and trying again worked",
   },
   addedSome: {
     defaultMessage: "{succeeded} of {total} reference files added.",
-    id: "3SlJpMZ5JU",
-    description: "Toast when some reference files were not added. A Try again button follows",
+    id: "O8kNsE+89g",
+    description: "Title when some reference files were not added. A Try again button follows",
   },
   addedNone: {
     defaultMessage:
       "Couldn't add {count, plural, one {the reference file} other {# reference files}}.",
-    id: "jdHFOoiZJ8",
-    description: "Toast when no reference file was added. A Try again button follows",
-  },
-  addStopped: {
-    defaultMessage: "Stopped. {succeeded} of {total} reference files added.",
-    id: "93/nUXn/Nz",
-    description: "Toast after the person stops adding reference files part way",
+    id: "a9EnHQWI66",
+    description: "Title when no reference file was added. A Try again button follows",
   },
   uploadStopped: {
     defaultMessage: "Stopped. No jobs were created.",
-    id: "03pVSV+psv",
-    description: "Toast after the person stops while New job still uploads the reference files",
+    id: "F842Drpamv",
+    description:
+      "In the footer of New job, after the person stops while it still uploads the reference files",
   },
 });

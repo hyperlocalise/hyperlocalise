@@ -190,16 +190,6 @@ export function zendeskItemTitleFromSourcePath(sourcePath: string): string {
   return filename.replace(/\.(?:html|json)$/i, "") || sourcePath;
 }
 
-export function defaultSelectedZendeskPushSourcePaths(
-  items: readonly ZendeskPushItem[],
-  sourcePath: string | null | undefined,
-) {
-  if (!sourcePath || !items.some((item) => item.sourcePath === sourcePath)) {
-    return [];
-  }
-  return [sourcePath];
-}
-
 export async function fetchContentEditorZendeskPushItems(input: {
   organizationSlug: string;
   automationId: string;

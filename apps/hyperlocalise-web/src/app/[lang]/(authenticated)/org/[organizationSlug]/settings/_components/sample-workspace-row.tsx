@@ -24,9 +24,12 @@ import { sampleWorkspaceSectionMessages as messages } from "./sample-workspace-s
 
 export function SampleWorkspaceRow({
   action,
+  done,
   children,
 }: {
   action: ReactNode;
+  /** The `markAt()` of `useDoneMark`, shown beside the button. */
+  done?: ReactNode;
   children?: ReactNode;
 }) {
   const intl = useIntl();
@@ -36,6 +39,7 @@ export function SampleWorkspaceRow({
         label={intl.formatMessage(messages.rowLabel)}
         description={intl.formatMessage(messages.rowDescription)}
       >
+        {done}
         {action}
       </SettingsItem>
       {children}

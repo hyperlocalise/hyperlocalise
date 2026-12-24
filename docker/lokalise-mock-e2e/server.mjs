@@ -6,13 +6,14 @@
 //   with a JSON file for each asked language.
 // - The OAuth sign-in: the page where a person agrees, and the tokens for the code it hands out.
 //   Lokalise is asked for a new access token with the refresh token.
+// - For `hl lokalise`, a person's own API token, project branches and glossary terms.
 //
 // - docker/mock-gateway-e2e answers at the real https://app.lokalise.com and
 //   https://api.lokalise.com, and passes each call on to port 4211. The app has no setting for the
 //   first, so tests use the real names.
 // - Tests use the control API on plain HTTP port 4210. An account is a person in Lokalise with one
 //   OAuth app; `id` is any name a test chooses:
-//     PUT    /accounts/{id}           load { clientId, clientSecret, user, projects,
+//     PUT    /accounts/{id}           load { clientId, clientSecret, user, projects, apiToken,
 //                                     accessTokenSeconds }, back to "normal"
 //     PUT    /accounts/{id}/mode      { "mode": "normal" | "fail" | "revoked" }
 //     PUT    /accounts/{id}/translations  { projectId, keyId, languageIso, translation }: a change
@@ -27,7 +28,8 @@
 // - The browser is outside the stack, so tests send the sign-in page to
 //   http://localhost:4210/oauth2/auth with `account` added. It agrees at once.
 // - Tokens hold the scopes the app asked for, and calls on files, processes and new tasks answer 403
-//   without theirs.
+//   without theirs. A person's own API token can do everything.
+// - A branch starts as a copy of its project. Calls name it as `{projectId}:{branch}`.
 // - A call that is not listed here gets 404 and is logged and recorded.
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -341,10 +343,12 @@ function neededScope(method, path) {
 }
 
 /** Reads an uploaded file into keys. A key the project has keeps its translations. */
-function importFile(project, { data, filename, lang_iso: iso }) {
+function importFile(project, { data, filename, lang_iso: iso, distinguish_by_file: byFile }) {
   const strings = JSON.parse(Buffer.from(data, "base64").toString("utf8"));
   for (const [name, text] of Object.entries(strings)) {
-    let key = project.keys.find((item) => item.name === name && item.file === filename);
+    let key = project.keys.find(
+      (item) => item.name === name && (!byFile || item.file === filename),
+    );
     if (!key) {
       key = {
         id: nextId++,
@@ -414,11 +418,13 @@ function zip(files) {
 }
 
 function downloadFiles(project, body, res) {
+  const { filter_filenames: filenames, bundle_structure: structure = "%LANG_ISO%.%FORMAT%" } = body;
   const files = body.filter_langs.map((iso) => {
     const strings = project.keys
-      .filter((key) => body.filter_filenames.includes(key.file) && key.translations[iso]?.text)
+      .filter((key) => (!filenames || filenames.includes(key.file)) && key.translations[iso]?.text)
       .map((key) => [key.name, key.translations[iso].text]);
-    return [`${iso}.json`, JSON.stringify(Object.fromEntries(strings))];
+    const name = structure.replace("%LANG_ISO%", iso).replace("%FORMAT%", body.format ?? "json");
+    return [name, JSON.stringify(Object.fromEntries(strings))];
   });
   const path = `/bundles/${randomUUID()}.zip`;
   bundles.set(path, zip(files));
@@ -460,6 +466,49 @@ function createTask(project, body, res) {
   return send(res, 200, { project_id: project.id, task: taskResource(project, task) });
 }
 
+// ---- Branches and glossaries --------------------------------------------------------------------
+
+function branchResource({ id, name }) {
+  return {
+    branch_id: id,
+    name,
+    created_at: CHANGED_AT,
+    created_at_timestamp: CHANGED_AT_TIMESTAMP,
+    created_by: 1,
+    created_by_email: "e2e@lokalise-mock.test",
+  };
+}
+
+function createBranch(project, { name }, res) {
+  if (!name || project.branches.some((branch) => branch.name === name)) {
+    return lokaliseError(res, 400, "Invalid `name` parameter");
+  }
+  const copy = { ...project, id: `${project.id}:${name}`, keys: structuredClone(project.keys) };
+  const branch = { id: nextId++, name, project: { ...copy, processes: [], branches: [] } };
+  project.branches.push(branch);
+  return send(res, 200, { project_id: project.id, branch: branchResource(branch) });
+}
+
+function deleteBranch(project, id, res) {
+  const index = project.branches.findIndex((branch) => String(branch.id) === id);
+  if (index < 0) return lokaliseError(res, 404, "Not Found");
+  project.branches.splice(index, 1);
+  return send(res, 200, { project_id: project.id, branch_deleted: true });
+}
+
+function addGlossaryTerms(project, { terms }, res) {
+  const added = terms.map((term) => ({
+    ...term,
+    id: nextId++,
+    tags: term.tags ?? [],
+    translations: (term.translations ?? []).map((translation) => ({ id: nextId++, ...translation })),
+    createdAt: CHANGED_AT,
+    updatedAt: CHANGED_AT,
+  }));
+  project.glossary.push(...added);
+  return send(res, 200, { data: added, errors: [] });
+}
+
 /** Answers a call below `/projects/{id}`. `path` is the rest, such as `/keys`. */
 function routeProject(account, project, method, path, query, body, res) {
   const inProject = { project_id: project.id };
@@ -499,8 +548,20 @@ function routeProject(account, project, method, path, query, body, res) {
     case "GET /screenshots":
       return sendPage(res, [], query, path.slice(1), inProject);
     case "GET /glossary-terms":
-      return send(res, 200, { data: [], meta: { count: 0, limit: 500, cursor: null } });
+      return send(res, 200, {
+        data: project.glossary,
+        meta: { count: project.glossary.length, limit: 500, cursor: null },
+      });
+    case "POST /glossary-terms":
+      return addGlossaryTerms(project, body, res);
+    case "GET /branches":
+      return sendPage(res, project.branches.map(branchResource), query, "branches", inProject);
+    case "POST /branches":
+      return createBranch(project, body, res);
   }
+
+  const branchId = method === "DELETE" && path.match(/^\/branches\/(\d+)$/)?.[1];
+  if (branchId) return deleteBranch(project, branchId, res);
 
   const [, kind, id] = (method === "GET" && path.match(/^\/(processes|tasks)\/([^/]+)$/)) || [];
   if (kind === "processes") return readProcess(project, id, res);
@@ -545,7 +606,11 @@ async function handleApi(req, res) {
 
   const token = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
   const used = grants.get(token);
-  const account = used?.kind === "access" ? accounts.get(used.accountId) : undefined;
+  // A person's own API token comes in a header of its own.
+  const apiToken = req.headers["x-api-token"];
+  const account = apiToken
+    ? [...accounts.values()].find((item) => item.apiToken === apiToken)
+    : used?.kind === "access" && accounts.get(used.accountId);
   if (!account) return lokaliseError(res, 401, "Invalid `X-Api-Token` header");
 
   const path = url.pathname.slice(API_PREFIX.length);
@@ -557,7 +622,7 @@ async function handleApi(req, res) {
   if (account.mode === "fail") return lokaliseError(res, 503, "Service Unavailable");
 
   const scope = neededScope(req.method, path);
-  if (scope && !used.scopes?.split(/[ +]/).includes(scope)) {
+  if (scope && !apiToken && !used.scopes?.split(/[ +]/).includes(scope)) {
     return lokaliseError(res, 403, `Token does not have the ${scope} scope`);
   }
 
@@ -567,7 +632,11 @@ async function handleApi(req, res) {
   const match = path.match(/^\/projects\/([^/]+)(\/.*)?$/);
   if (!match) return noRoute(req.method, path, res);
   const id = decodeURIComponent(match[1]);
-  const project = account.projects.find((item) => item.id === id);
+  const [projectId, branchName] = id.split(":");
+  const main = account.projects.find((item) => item.id === projectId);
+  const project = branchName
+    ? main?.branches.find((branch) => branch.name === branchName)?.project
+    : main;
   if (!project) return lokaliseError(res, 404, "Not Found");
   return routeProject(account, project, req.method, match[2] ?? "", url.searchParams, body, res);
 }
@@ -593,11 +662,14 @@ async function handleControl(req, res) {
       clientId: body.clientId,
       clientSecret: body.clientSecret,
       user: body.user,
+      apiToken: body.apiToken,
       accessTokenSeconds: body.accessTokenSeconds ?? 3600,
       projects: (body.projects ?? []).map((project) => ({
         ...project,
         comments: [],
         processes: [],
+        branches: [],
+        glossary: project.glossary ?? [],
         tasks: project.tasks ?? [],
         keys: (project.keys ?? []).map((key) => ({
           ...key,

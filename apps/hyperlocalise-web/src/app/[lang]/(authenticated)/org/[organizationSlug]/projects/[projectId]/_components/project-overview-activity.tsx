@@ -66,7 +66,7 @@ function activityTone(kind: ProjectOverviewJobKind): ActivityTone {
     case "failed":
       return { Icon: FailedIcon, tone: "destructive" };
     case "review":
-      return { Icon: NeedsReviewIcon, tone: "primary" };
+      return { Icon: NeedsReviewIcon, tone: "warning" };
     case "running":
       return { Icon: InProgressIcon, tone: "primary" };
     case "queued":

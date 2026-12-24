@@ -42,6 +42,7 @@ import {
   openFilesPage,
   readSourceFiles,
 } from "../helpers/project-files";
+import { deleteDialog } from "../helpers/delete-dialog";
 import { uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 180_000;
@@ -69,18 +70,12 @@ async function openDeleteDialog(page: Page, project: NativeProjectFixture) {
   await waitForSettledPage(page);
   await page.getByRole("button", { name: actionsFor(project) }).click();
   await page.getByRole("menuitem", { name: uiText(projectsTableMessages.deleteProject) }).click();
-  const dialog = page.getByRole("alertdialog", { name: uiText(deleteProjectDialogMessages.title) });
+  const { dialog, name, confirm } = deleteDialog(page, {
+    title: uiText(deleteProjectDialogMessages.title, { projectName: project.projectName }),
+    confirm: uiText(deleteProjectDialogMessages.delete),
+  });
   await dialog.waitFor({ state: "visible" });
-  return {
-    dialog,
-    nameInput: dialog.getByRole("textbox", {
-      name: uiText(deleteProjectDialogMessages.confirmNameAriaLabel),
-    }),
-    deleteButton: dialog.getByRole("button", {
-      name: uiText(deleteProjectDialogMessages.delete),
-      exact: true,
-    }),
-  };
+  return { dialog, nameInput: name, deleteButton: confirm };
 }
 
 /** The status the server answers the next delete of this project, or of something in it, with. */

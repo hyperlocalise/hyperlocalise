@@ -12,15 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { type FormEvent, useEffect, useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import {
-  CheckIcon,
-  DotsThreeIcon,
-  PaperPlaneRightIcon,
-  PlusIcon,
-  UserMinusIcon,
-} from "@phosphor-icons/react";
+import { DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -46,15 +40,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -77,6 +63,8 @@ import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 
+import { ChangeRoleDialog } from "./change-role-dialog";
+import { InviteMemberDialog, type InviteMemberInput } from "./invite-member-dialog";
 import { membersPageContentMessages } from "./members-page-content.messages";
 import {
   getMembershipStatusLabel,
@@ -85,6 +73,7 @@ import {
   type MembersListMember,
   type MembersSettingsIntl,
 } from "./members-settings-view-model";
+import { WorkspaceRoleSelect } from "./role-selects";
 
 function MemberAvatar({
   displayName,
@@ -100,24 +89,6 @@ function MemberAvatar({
       {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
       <AvatarFallback identity={identity}>{identityInitials(displayName)}</AvatarFallback>
     </Avatar>
-  );
-}
-
-function RoleSelectItem({
-  role,
-  intl,
-}: {
-  role: OrganizationMembershipRole;
-  intl: MembersSettingsIntl;
-}) {
-  return (
-    <SelectItem
-      value={role}
-      label={getRoleLabel(role, intl)}
-      description={getRoleDescription(role, intl)}
-    >
-      {getRoleLabel(role, intl)}
-    </SelectItem>
   );
 }
 
@@ -444,110 +415,16 @@ function MemberRowActions({
   );
 }
 
-function ChangeMemberRoleDialog({
-  member,
-  assignableRoles,
-  isSaving,
-  onOpenChange,
-  onSubmit,
-}: {
-  member: MembersListMember | null;
-  assignableRoles: OrganizationMembershipRole[];
-  isSaving: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSubmit: (input: { workosUserId: string; role: OrganizationMembershipRole }) => void;
-}) {
-  const intl = useIntl();
-  const [role, setRole] = useState<OrganizationMembershipRole>(member?.role ?? "member");
-
-  useEffect(() => {
-    if (member) {
-      setRole(member.role);
-    }
-  }, [member]);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!member || role === member.role) {
-      return;
-    }
-
-    onSubmit({ workosUserId: member.workosUserId, role });
-  }
-
-  return (
-    <Dialog
-      open={member !== null}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen && isSaving) {
-          return;
-        }
-
-        onOpenChange(nextOpen);
-      }}
-    >
-      <DialogContent>
-        <form onSubmit={handleSubmit} className="grid gap-4">
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...membersPageContentMessages.changeRoleTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              {member
-                ? intl.formatMessage(membersPageContentMessages.changeRoleDescription, {
-                    name: member.displayName,
-                  })
-                : ""}
-            </DialogDescription>
-          </DialogHeader>
-          <Field>
-            <FieldLabel>
-              <FormattedMessage {...membersPageContentMessages.roleLabel} />
-            </FieldLabel>
-            <Select
-              value={role}
-              onValueChange={(value) => setRole(value as OrganizationMembershipRole)}
-              disabled={isSaving}
-            >
-              <SelectTrigger>
-                <SelectValue>{getRoleLabel(role, intl)}</SelectValue>
-              </SelectTrigger>
-              <SelectContent width="content">
-                {assignableRoles.map((assignableRole) => (
-                  <RoleSelectItem key={assignableRole} role={assignableRole} intl={intl} />
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldDescription>{getRoleDescription(role, intl)}</FieldDescription>
-          </Field>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSaving}
-              onClick={() => onOpenChange(false)}
-            >
-              <FormattedMessage {...membersPageContentMessages.cancel} />
-            </Button>
-            <Button
-              type="submit"
-              pending={isSaving}
-              pendingLabel={<FormattedMessage {...membersPageContentMessages.updatingRole} />}
-              disabled={!member || role === member.role}
-            >
-              <CheckIcon data-icon="inline-start" />
-              <FormattedMessage {...membersPageContentMessages.updateRole} />
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
+/** Where a `DoneMark` shows in the list: beside a member's name, or beside their role. */
+export function memberPlace(email: string, part: "name" | "role" = "name") {
+  return `${part}:${email.toLowerCase()}`;
 }
 
 export function MembersPageView({
   organizationSlug,
   members,
+  done,
+  removedMarkAt,
   assignableRoles,
   canInvite,
   lastActive = null,
@@ -555,23 +432,18 @@ export function MembersPageView({
   isLoading,
   loadError,
   isInviteOpen,
-  inviteEmail,
-  inviteRole,
   inviteTeams,
-  inviteTeamId,
-  inviteRequiresTeam,
+  defaultInviteTeamId,
   isLoadingTeams,
   teamsLoadError,
-  isInviting,
   removingMember,
   isRemoving,
   editingMember,
   isUpdatingRole,
+  roleFailure,
   onInviteOpenChange,
-  onInviteEmailChange,
-  onInviteRoleChange,
-  onInviteTeamIdChange,
-  onInviteSubmit,
+  onInvite,
+  onInvited,
   onRemovingMemberChange,
   onRemoveMember,
   onEditingMemberChange,
@@ -580,6 +452,10 @@ export function MembersPageView({
 }: {
   organizationSlug: string;
   members: MembersListMember[];
+  /** What just worked, by `memberPlace`. */
+  done?: DoneMarkState;
+  /** The `markAt` of `useRemovedRow`, by email. */
+  removedMarkAt?: (email: string) => ReactNode;
   assignableRoles: OrganizationMembershipRole[];
   canInvite: boolean;
   /** Null hides the column: only people who manage members see it. */
@@ -589,23 +465,20 @@ export function MembersPageView({
   isLoading: boolean;
   loadError: string | null;
   isInviteOpen: boolean;
-  inviteEmail: string;
-  inviteRole: OrganizationMembershipRole;
   inviteTeams: TeamSummaryRow[];
-  inviteTeamId: string;
-  inviteRequiresTeam: boolean;
+  /** The team that is chosen when the dialog opens. */
+  defaultInviteTeamId: string;
   isLoadingTeams: boolean;
   teamsLoadError: string | null;
-  isInviting: boolean;
   removingMember: MembersListMember | null;
   isRemoving: boolean;
   editingMember: MembersListMember | null;
   isUpdatingRole: boolean;
+  /** Why the role of `editingMember` couldn't change. */
+  roleFailure?: ReactNode;
   onInviteOpenChange: (open: boolean) => void;
-  onInviteEmailChange: (email: string) => void;
-  onInviteRoleChange: (role: OrganizationMembershipRole) => void;
-  onInviteTeamIdChange: (teamId: string) => void;
-  onInviteSubmit: (event: React.SyntheticEvent) => void;
+  onInvite: (input: InviteMemberInput) => Promise<unknown>;
+  onInvited: (emails: string[]) => void;
   onRemovingMemberChange: (member: MembersListMember | null) => void;
   onRemoveMember: (workosUserId: string) => void;
   onEditingMemberChange: (member: MembersListMember | null) => void;
@@ -614,6 +487,7 @@ export function MembersPageView({
   onLeaveWorkspace?: () => void;
 }) {
   const intl = useIntl();
+  const roleLabel = intl.formatMessage(membersPageContentMessages.roleLabel);
   const [selectedRole, setSelectedRole] = useState<OrganizationMembershipRole | "all">("all");
   const roleOptions = Array.from(new Set(members.map((member) => member.role))).sort(
     (left, right) => getRoleLabel(left, intl).localeCompare(getRoleLabel(right, intl), intl.locale),
@@ -623,7 +497,13 @@ export function MembersPageView({
   const filteredMembers =
     activeRoleFilter === "all"
       ? members
-      : members.filter((member) => member.role === activeRoleFilter);
+      : members.filter(
+          (member) =>
+            member.role === activeRoleFilter ||
+            // A new member or role can fall outside the filter. Show it while it says so.
+            done?.markAt(memberPlace(member.email)) ||
+            done?.markAt(memberPlace(member.email, "role")),
+        );
 
   return (
     <PageShell data-testid="page-members">
@@ -648,7 +528,6 @@ export function MembersPageView({
                   type="button"
                   onClick={() => onInviteOpenChange(true)}
                   width="full-on-mobile"
-                  disabled={isInviting}
                 >
                   <PlusIcon />
                   <FormattedMessage {...membersPageContentMessages.inviteMember} />
@@ -737,9 +616,13 @@ export function MembersPageView({
               <TableBody>
                 {filteredMembers.map((member) => {
                   const status = member.status ?? "active";
+                  const removedMark = removedMarkAt?.(member.email);
 
                   return (
-                    <TableRow key={member.email}>
+                    <TableRow
+                      key={member.email}
+                      flash={Boolean(done?.markAt(memberPlace(member.email)))}
+                    >
                       <TableRowHeader>
                         <Row spacing="1.5u" alignY="center" minWidth="0">
                           <MemberAvatar
@@ -748,15 +631,24 @@ export function MembersPageView({
                             identity={member.workosUserId}
                           />
                           <Rows spacing="0.5u" minWidth="0">
-                            <Text lineClamp={1} size="small" weight="medium" tone="content">
-                              {member.displayName}
-                              {member.isCurrentUser ? (
-                                <>
-                                  {" · "}
-                                  <FormattedMessage {...membersPageContentMessages.youBadge} />
-                                </>
-                              ) : null}
-                            </Text>
+                            <Row
+                              spacing="1u"
+                              spacingY="0.5u"
+                              alignY="center"
+                              wrap="wrap"
+                              constrainChildren={false}
+                            >
+                              <Text lineClamp={1} size="small" weight="medium" tone="content">
+                                {member.displayName}
+                                {member.isCurrentUser ? (
+                                  <>
+                                    {" · "}
+                                    <FormattedMessage {...membersPageContentMessages.youBadge} />
+                                  </>
+                                ) : null}
+                              </Text>
+                              {removedMark ?? done?.markAt(memberPlace(member.email))}
+                            </Row>
                             <Text lineClamp={1} size="small" tone="subtle">
                               {member.email}
                             </Text>
@@ -773,7 +665,16 @@ export function MembersPageView({
                       <TableCell
                         label={<FormattedMessage {...membersPageContentMessages.columnRole} />}
                       >
-                        <RoleText role={member.role} intl={intl} />
+                        <Row
+                          spacing="1u"
+                          spacingY="0.5u"
+                          alignY="center"
+                          wrap="wrap"
+                          constrainChildren={false}
+                        >
+                          <RoleText role={member.role} intl={intl} />
+                          {done?.markAt(memberPlace(member.email, "role"))}
+                        </Row>
                       </TableCell>
 
                       {projectAccess ? (
@@ -800,16 +701,18 @@ export function MembersPageView({
                       ) : null}
 
                       <TableCell align="end">
-                        <MemberRowActions
-                          organizationSlug={organizationSlug}
-                          member={member}
-                          canUpdateRole={member.canUpdateRole === true}
-                          canRemove={member.canRemove === true}
-                          isBusy={isRemoving || isUpdatingRole}
-                          onChangeRole={onEditingMemberChange}
-                          onRemove={onRemovingMemberChange}
-                          onLeave={member.isCurrentUser ? onLeaveWorkspace : undefined}
-                        />
+                        {removedMark ? null : (
+                          <MemberRowActions
+                            organizationSlug={organizationSlug}
+                            member={member}
+                            canUpdateRole={member.canUpdateRole === true}
+                            canRemove={member.canRemove === true}
+                            isBusy={isRemoving || isUpdatingRole}
+                            onChangeRole={onEditingMemberChange}
+                            onRemove={onRemovingMemberChange}
+                            onLeave={member.isCurrentUser ? onLeaveWorkspace : undefined}
+                          />
+                        )}
                       </TableCell>
                     </TableRow>
                   );
@@ -820,121 +723,52 @@ export function MembersPageView({
         )}
       </Box>
 
-      <Dialog open={isInviteOpen} onOpenChange={onInviteOpenChange}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              <FormattedMessage {...membersPageContentMessages.inviteDialogTitle} />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...membersPageContentMessages.inviteDialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={onInviteSubmit} className="grid gap-4">
-            <Field>
-              <FieldLabel>
-                <FormattedMessage {...membersPageContentMessages.emailLabel} />
-              </FieldLabel>
-              <Input
-                type="email"
-                value={inviteEmail}
-                onChange={(e) => onInviteEmailChange(e.target.value)}
-                placeholder={intl.formatMessage(membersPageContentMessages.emailPlaceholder)}
-                required
-              />
-            </Field>
-            <Field>
-              <FieldLabel>
-                <FormattedMessage {...membersPageContentMessages.roleLabel} />
-              </FieldLabel>
-              <Select
-                value={inviteRole}
-                onValueChange={(value) => onInviteRoleChange(value as OrganizationMembershipRole)}
-              >
-                <SelectTrigger>
-                  <SelectValue>{getRoleLabel(inviteRole, intl)}</SelectValue>
-                </SelectTrigger>
-                <SelectContent width="content">
-                  {assignableRoles.map((role) => (
-                    <RoleSelectItem key={role} role={role} intl={intl} />
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldDescription>{getRoleDescription(inviteRole, intl)}</FieldDescription>
-            </Field>
-            {inviteRequiresTeam ? (
-              <Field>
-                <FieldLabel>
-                  <FormattedMessage {...membersPageContentMessages.teamLabel} />
-                </FieldLabel>
-                {teamsLoadError ? (
-                  <Text tone="critical" size="small">
-                    {teamsLoadError}
-                  </Text>
-                ) : inviteTeams.length === 0 && !isLoadingTeams ? (
-                  <Text size="small" tone="subtle">
-                    <FormattedMessage {...membersPageContentMessages.teamEmptyFallback} />
-                  </Text>
-                ) : (
-                  <Select
-                    value={inviteTeamId}
-                    onValueChange={(value) => {
-                      if (value) {
-                        onInviteTeamIdChange(value);
-                      }
-                    }}
-                    disabled={isInviting || isLoadingTeams}
-                  >
-                    <SelectTrigger>
-                      <SelectValue>
-                        {inviteTeams.find((team) => team.id === inviteTeamId)?.name ??
-                          intl.formatMessage(membersPageContentMessages.loading)}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {inviteTeams.map((team) => (
-                        <SelectItem key={team.id} value={team.id} label={team.name}>
-                          {team.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-                {inviteTeams.length > 0 ? (
-                  <FieldDescription>
-                    <FormattedMessage {...membersPageContentMessages.teamDescription} />
-                  </FieldDescription>
-                ) : null}
-              </Field>
-            ) : null}
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onInviteOpenChange(false)}>
-                <FormattedMessage {...membersPageContentMessages.cancel} />
-              </Button>
-              <Button
-                type="submit"
-                disabled={
-                  isInviting || (inviteRequiresTeam && (isLoadingTeams || Boolean(teamsLoadError)))
-                }
-              >
-                <PaperPlaneRightIcon data-icon="inline-start" />
-                <FormattedMessage {...membersPageContentMessages.sendInvitation} />
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      <ChangeMemberRoleDialog
-        member={editingMember}
+      <InviteMemberDialog
+        open={isInviteOpen}
         assignableRoles={assignableRoles}
+        teams={inviteTeams}
+        defaultTeamId={defaultInviteTeamId}
+        isLoadingTeams={isLoadingTeams}
+        teamsLoadError={teamsLoadError}
+        onOpenChange={onInviteOpenChange}
+        onInvite={onInvite}
+        onInvited={onInvited}
+      />
+
+      <ChangeRoleDialog<OrganizationMembershipRole>
+        person={
+          editingMember
+            ? {
+                name: editingMember.displayName,
+                userId: editingMember.workosUserId,
+                avatarUrl: editingMember.avatarUrl,
+              }
+            : null
+        }
+        email={editingMember?.email}
+        role={editingMember?.role ?? "member"}
+        title={<FormattedMessage {...membersPageContentMessages.changeRoleTitle} />}
+        description={intl.formatMessage(membersPageContentMessages.changeRoleDescription, {
+          name: editingMember?.displayName ?? "",
+        })}
+        roleLabel={roleLabel}
+        roleHelp={(role) => getRoleDescription(role, intl)}
+        roleSelect={(props) => (
+          <WorkspaceRoleSelect {...props} label={roleLabel} roles={assignableRoles} />
+        )}
+        submitLabel={<FormattedMessage {...membersPageContentMessages.updateRole} />}
         isSaving={isUpdatingRole}
+        failure={roleFailure}
         onOpenChange={(open) => {
           if (!open) {
             onEditingMemberChange(null);
           }
         }}
-        onSubmit={onUpdateRole}
+        onSubmit={(role) => {
+          if (editingMember) {
+            onUpdateRole({ workosUserId: editingMember.workosUserId, role });
+          }
+        }}
       />
 
       <Dialog

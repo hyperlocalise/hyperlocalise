@@ -19,7 +19,6 @@ import { useContentEditorTaskScope } from "@/components/content-editor/shared/co
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -39,7 +38,7 @@ import {
   activityFilterQuery,
   type ActivityFilters,
 } from "./content-editor-activity-filters";
-import { revisionAuthorMessage, SegmentRevisions } from "./content-editor-segment-revisions";
+import { RevisionActor, SegmentRevisions, VersionStatus } from "./content-editor-segment-revisions";
 import { contentEditorSegmentRevisionsMessages as revisionMessages } from "./content-editor-segment-revisions.messages";
 
 type Scope = {
@@ -62,7 +61,7 @@ type Activity = {
   id: string;
   eventType: string;
   createdAt: string;
-  actor: { displayName: string; kind: CatRevisionActorKind };
+  actor: { displayName: string; kind: CatRevisionActorKind; userId?: string | null };
   payload: Record<string, unknown>;
 };
 const ActivityContext = createContext<((selection: Selection) => void) | null>(null);
@@ -316,15 +315,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 constrainChildren={false}
                 textWeight="medium"
               >
-                <Badge variant={event.actor.kind === "user" ? "secondary" : "outline"}>
-                  <FormattedMessage
-                    {...revisionAuthorMessage({
-                      actor: event.actor,
-                      provenance: event.actor.kind === "agent" ? "agent" : "manual",
-                    })}
-                  />
-                </Badge>
-                {event.actor.displayName} · {action(event.eventType)}
+                <RevisionActor actor={event.actor} /> · {action(event.eventType)}
               </Row>
               {typeof event.payload.restoredFromRevisionId === "string" ? (
                 <Text size="xsmall" tone="subtle">
@@ -390,7 +381,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                   </Row>
                   <ActivityTranslationPreview scope={scope} entry={entry} />
                   {typeof entry.payload.nextStatus === "string" ? (
-                    <Text size="xsmall">{entry.payload.nextStatus}</Text>
+                    <VersionStatus status={entry.payload.nextStatus} />
                   ) : null}
                 </Box>
               ))}

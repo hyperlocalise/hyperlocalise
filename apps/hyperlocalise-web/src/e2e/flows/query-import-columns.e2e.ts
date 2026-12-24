@@ -17,6 +17,7 @@ import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { issueAssigneePickerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker.messages";
 import { issueSheetCreateIssueDialogMessages as createMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog.messages";
 import { issueSheetImportDialogMessages as importMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-import-dialog.messages";
@@ -26,6 +27,7 @@ import { projectIssueColumnsSettingsMessages as columnMessages } from "@/app/[la
 import { projectIssueTemplatesPanelMessages as templateMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-issue-templates-panel.messages";
 import { issueSheetTemplateMessages } from "@/lib/projects/issue-sheet/issue-sheet-templates.messages";
 
+import { waitForDone } from "../helpers/done-mark";
 import { organizationPath } from "../constants";
 import { openPage, useE2eBrowser, waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -43,6 +45,7 @@ import {
   saveQuery,
   signInWithProject,
 } from "../helpers/query-fixture";
+import { chooseProperty, propertyField } from "../helpers/property-menu";
 import { uiText } from "../helpers/ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -99,17 +102,11 @@ async function chooseCsv(page: Page, project: NativeProjectFixture, rows: readon
   return dialog;
 }
 
-/** The select that says what a column of the file becomes. */
-function mappingOf(dialog: Locator, header: string) {
-  return dialog
-    .getByRole("row")
-    .filter({ has: dialog.page().getByRole("rowheader", { name: header, exact: true }) })
-    .getByRole("combobox")
-    .first();
-}
+/** The menu that says what a column of the file becomes. */
+const mappingName = (column: string) => uiText(importMessages.mappingFor, { column });
 
 async function expectMapping(dialog: Locator, header: string, label: string) {
-  await mappingOf(dialog, header)
+  await propertyField(dialog, mappingName(header))
     .getByText(label, { exact: true })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
 }
@@ -124,17 +121,20 @@ async function preview(page: Page, dialog: Locator) {
 
 async function expectPreview(
   dialog: Locator,
-  counts: { rows: number; created: number; duplicates: number; invalid: number },
+  counts: { created: number; duplicates: number; invalid: number },
 ) {
   for (const [message, count] of [
-    [importMessages.rowsBadge, counts.rows],
     [importMessages.toImportBadge, counts.created],
     [importMessages.duplicatesSkippedBadge, counts.duplicates],
     [importMessages.invalidSkippedBadge, counts.invalid],
   ] as const) {
-    await dialog
-      .getByText(uiText(message, { count }), { exact: true })
-      .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    const line = dialog.getByText(uiText(message, { count }), { exact: true });
+    // Only what happened has a line, but nothing to import is worth saying.
+    if (count > 0 || message === importMessages.toImportBadge) {
+      await line.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+    } else {
+      expect(await line.count()).toBe(0);
+    }
   }
 }
 
@@ -146,7 +146,9 @@ async function runImport(page: Page, dialog: Locator, count: number) {
       .click(),
   );
   expect(response.status()).toBe(201);
-  await expectToast(page, uiText(importMessages.importSuccess, { count }));
+  await dialog
+    .getByText(uiText(importMessages.importSuccess, { count }), { exact: true })
+    .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   return ((await response.json()) as ImportAnswer).import;
 }
 
@@ -306,9 +308,9 @@ describe("query import, columns and templates", () => {
         "Where it happens",
         uiText(importMessages.createMapping, { label: "Where it happens" }),
       );
-      await chooseOption(
-        page,
-        mappingOf(dialog, "Where it happens"),
+      await chooseProperty(
+        dialog,
+        mappingName("Where it happens"),
         uiText(importMessages.systemFieldDescription),
       );
       await expectMapping(
@@ -318,7 +320,7 @@ describe("query import, columns and templates", () => {
       );
 
       const previewed = await preview(page, dialog);
-      await expectPreview(dialog, { rows: 5, created: 2, duplicates: 1, invalid: 2 });
+      await expectPreview(dialog, { created: 2, duplicates: 1, invalid: 2 });
       for (const [row, message] of [
         [3, "Title is required"],
         [5, "Unknown status: Parked"],
@@ -395,7 +397,7 @@ describe("query import, columns and templates", () => {
 
       dialog = await chooseCsv(page, project, rows);
       await preview(page, dialog);
-      await expectPreview(dialog, { rows: 2, created: 0, duplicates: 2, invalid: 0 });
+      await expectPreview(dialog, { created: 0, duplicates: 2, invalid: 0 });
       const nothing = uiText(importMessages.importIssues, { count: 0 });
       expect(await dialog.getByRole("button", { name: nothing, exact: true }).isDisabled()).toBe(
         true,
@@ -404,7 +406,7 @@ describe("query import, columns and templates", () => {
 
       dialog = await chooseCsv(page, project, [...rows, "Banner is empty,QX-12"]);
       await preview(page, dialog);
-      await expectPreview(dialog, { rows: 3, created: 1, duplicates: 2, invalid: 0 });
+      await expectPreview(dialog, { created: 1, duplicates: 2, invalid: 0 });
       expect(await runImport(page, dialog, 1)).toMatchObject({ created: 1, skippedDuplicates: 2 });
       const second = await readBoard(project.projectId);
       expect(second.queries.slice(0, 2)).toEqual(first.queries);
@@ -427,8 +429,10 @@ describe("query import, columns and templates", () => {
 
       const broken = ["Title", "Footer link is wrong", '"Header link is wrong', "Icon is missing"];
       const dialog = await chooseCsv(page, project, broken);
-      await expectToast(page, uiText(importMessages.parseFileFailed));
-      expect(await button(dialog, importMessages.previewImport).count()).toBe(0);
+      await dialog
+        .getByText(uiText(importMessages.parseFileFailed), { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      expect(await button(dialog, importMessages.previewImport).isDisabled()).toBe(true);
 
       for (const content of [broken.join("\n"), "\n\n"]) {
         const answer = await requestAs(
@@ -499,7 +503,7 @@ describe("query import, columns and templates", () => {
         button(columnRow(reordering, "Contact"), columnMessages.moveUp).click(),
       );
       expect(moved.ok()).toBe(true);
-      await expectToast(page, uiText(columnMessages.toastReordered));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const columns = await readColumns(project.projectId);
       expect(columns.map(({ key }) => key)).toEqual([
@@ -561,7 +565,7 @@ describe("query import, columns and templates", () => {
         button(settings, templateMessages.saveButton).click(),
       );
       expect(saved.status()).toBe(200);
-      await expectToast(page, uiText(templateMessages.saveSuccess));
+      await waitForDone(page, doneMarkMessages.saved);
 
       const dialog = await openNewQuery(page, project, template);
       await expectAssignee(dialog, translator.displayName);

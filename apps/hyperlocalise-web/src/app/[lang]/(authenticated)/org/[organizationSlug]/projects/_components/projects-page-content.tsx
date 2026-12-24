@@ -306,9 +306,6 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       pageStore.setDeleteProject(null);
       toast.success(intl.formatMessage(projectsPageContentMessages.projectDeleted));
     },
-    onError: (error) => {
-      toast.error(error.message);
-    },
   });
 
   const nativeProjects = nativeProjectsQuery.data ?? EMPTY_PROJECTS;
@@ -679,9 +676,11 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       <DeleteProjectDialog
         project={pageStore.deleteProject}
         isDeleting={deleteProjectMutation.isPending}
+        error={deleteProjectMutation.error?.message}
         onOpenChange={(open) => {
-          if (!open && !deleteProjectMutation.isPending) {
+          if (!open) {
             pageStore.setDeleteProject(null);
+            deleteProjectMutation.reset();
           }
         }}
         onDelete={deleteProjectMutation.mutate}

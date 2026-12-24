@@ -23,8 +23,9 @@ import {
 } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import { Badge } from "@/components/ui/badge";
@@ -185,10 +186,12 @@ function DetailRow({ label, value }: { label: string; value: ReactNode }) {
 
 function ProjectSettingsSectionSave({
   isSaving,
+  done,
   disabled,
   ariaLabel,
 }: {
   isSaving: boolean;
+  done: ReactNode;
   disabled: boolean;
   ariaLabel: string;
 }) {
@@ -198,6 +201,7 @@ function ProjectSettingsSectionSave({
         type="submit"
         size="sm"
         pending={isSaving}
+        done={done}
         pendingLabel={<FormattedMessage {...projectSettingsPageContentMessages.saving} />}
         disabled={disabled}
         aria-label={ariaLabel}
@@ -355,6 +359,7 @@ export function ProjectSettingsPageContent({
 
   const iconFailure = useFailureNotice();
   const failure = useFailureNotice();
+  const done = useDoneMark();
   const [failedSection, setFailedSection] = useState<ProjectSettingsSection | null>(null);
   const updateProject = useMutation({
     mutationFn: async ({
@@ -413,15 +418,7 @@ export function ProjectSettingsPageContent({
         }),
         queryClient.invalidateQueries({ queryKey: projectsQueryKey(organizationSlug) }),
       ]);
-      toast.success(
-        intl.formatMessage(
-          section === "general"
-            ? projectSettingsPageContentMessages.generalSaved
-            : section === "styleGuide"
-              ? projectSettingsPageContentMessages.styleGuideSaved
-              : projectSettingsPageContentMessages.localesSaved,
-        ),
-      );
+      done.show(intl.formatMessage(doneMarkMessages.saved), section);
     } catch (error) {
       setFailedSection(section);
       failure.show(intl.formatMessage(projectSettingsPageContentMessages.saveFailed), error);
@@ -679,6 +676,7 @@ export function ProjectSettingsPageContent({
                   </Field>
                   <ProjectSettingsSectionSave
                     isSaving={isSavingSection("general")}
+                    done={done.labelAt("general")}
                     disabled={!generalDirty}
                     ariaLabel={intl.formatMessage(
                       projectSettingsPageContentMessages.saveGeneralSettings,
@@ -747,6 +745,7 @@ export function ProjectSettingsPageContent({
                 </Field>
                 <ProjectSettingsSectionSave
                   isSaving={isSavingSection("styleGuide")}
+                  done={done.labelAt("styleGuide")}
                   disabled={!styleGuideDirty}
                   ariaLabel={intl.formatMessage(
                     projectSettingsPageContentMessages.saveStyleGuideSettings,
@@ -820,6 +819,7 @@ export function ProjectSettingsPageContent({
                     />
                     <ProjectSettingsSectionSave
                       isSaving={isSavingSection("locales")}
+                      done={done.labelAt("locales")}
                       disabled={!localesDirty}
                       ariaLabel={intl.formatMessage(
                         projectSettingsPageContentMessages.saveLocalesSettings,

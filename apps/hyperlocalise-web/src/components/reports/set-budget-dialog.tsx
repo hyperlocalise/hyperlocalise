@@ -12,28 +12,28 @@
  */
 "use client";
 
-import { useEffect, useRef, useId, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  CurrencyDollarIcon,
+  FloppyDiskIcon,
+  ProhibitIcon,
+  ReceiptIcon,
+} from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { ProjectsIcon } from "@/components/ui/app-icons";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
 import { Box } from "@/components/ui/layout/box";
+import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { PropertyMenu } from "@/components/ui/property-menu";
+import { resolveProjectIcon } from "@/packages/choosing-project-icons/project-icon";
+import { ProjectIconTile } from "@/packages/choosing-project-icons/project-icon-tile";
 
 import { budgetsTabMessages as messages } from "./budgets-tab.messages";
-import { ReportSelect } from "./reports-filter-bar";
 import { ReportLoadFailed } from "./report-section";
 import { isRefusedRead, useBudgets, useSetBudget, type ReportSettings } from "./reports-queries";
-import { FloppyDiskIcon } from "@phosphor-icons/react";
 
 const USD = /^\d{1,12}(\.\d{1,8})?$/;
 const NONE = "__none__";
@@ -59,10 +59,11 @@ export function SetBudgetDialog({
   const [projectId, setProjectId] = useState(chosenProjectId ?? "");
   const [amount, setAmount] = useState("");
   const [rateCard, setRateCard] = useState(NONE);
-  const [error, setError] = useState<string | null>(null);
-  const amountId = useId();
+  const [errors, setErrors] = useState<{ project?: string; amount?: string }>({});
+  const saveFailure = useFailureNotice();
 
   function chooseProject(id: string) {
+    setErrors({});
     setProjectId(id);
     const current = existing(id);
     setAmount(current ? String(Number(current.budgetUsd)) : "");
@@ -84,10 +85,19 @@ export function SetBudgetDialog({
   const ready = upToDate || filled.current;
   const kept = Boolean(budgets.data) && budgets.isError && !isRefusedRead(budgets.error);
 
+  const project = settings.projects.find(({ id }) => id === projectId);
+  const projectIcon = (id: string) => (
+    <ProjectIconTile icon={resolveProjectIcon(null, id)} size="2xs" />
+  );
+
   async function save() {
-    setError(null);
-    if (!projectId) return setError(intl.formatMessage(messages.projectRequired));
-    if (!USD.test(amount.trim())) return setError(intl.formatMessage(messages.amountInvalid));
+    saveFailure.clear();
+    const wrong = {
+      project: projectId ? undefined : intl.formatMessage(messages.projectRequired),
+      amount: USD.test(amount.trim()) ? undefined : intl.formatMessage(messages.amountInvalid),
+    };
+    setErrors(wrong);
+    if (wrong.project || wrong.amount) return;
     try {
       await setBudget.mutateAsync({
         projectId,
@@ -96,72 +106,95 @@ export function SetBudgetDialog({
       });
       toast.success(intl.formatMessage(messages.saved));
       onClose();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+    } catch (cause) {
+      saveFailure.show(intl.formatMessage(messages.saveFailed), cause);
     }
   }
 
+  const disabled = !ready || setBudget.isPending;
+  const projectLabel = intl.formatMessage(messages.project);
+  const amountLabel = intl.formatMessage(messages.amount);
+  const rateCardLabel = intl.formatMessage(messages.rateCard);
+
   return (
-    <Dialog open onOpenChange={(open) => (open || setBudget.isPending ? null : onClose())}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{intl.formatMessage(messages.dialogTitle)}</DialogTitle>
-          <DialogDescription>{intl.formatMessage(messages.dialogDescription)}</DialogDescription>
-        </DialogHeader>
-        <Box display="grid" spacing="2u">
-          <ReportSelect
-            width="full"
-            label={intl.formatMessage(messages.project)}
-            placeholder={intl.formatMessage(messages.chooseProject)}
-            value={projectId}
-            options={settings.projects.map((project) => ({
-              value: project.id,
-              label: project.name,
-            }))}
-            onChange={chooseProject}
-            disabled={!ready}
-          />
-          <Field>
-            <FieldLabel htmlFor={amountId}>{intl.formatMessage(messages.amount)}</FieldLabel>
-            <Input
-              id={amountId}
-              inputMode="decimal"
-              disabled={!ready}
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-            />
-          </Field>
-          <ReportSelect
-            width="full"
-            label={intl.formatMessage(messages.rateCard)}
-            value={rateCard}
-            options={[
-              { value: NONE, label: intl.formatMessage(messages.noRateCard) },
-              ...settings.rateCardNames.map((name) => ({ value: name, label: name })),
+    <FormDialog
+      open
+      onOpenChange={(open) => (open || setBudget.isPending ? null : onClose())}
+      title={intl.formatMessage(messages.dialogTitle)}
+      description={intl.formatMessage(messages.dialogDescription)}
+      submitLabel={intl.formatMessage(messages.save)}
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      submitDisabled={!ready}
+      pending={setBudget.isPending}
+      failure={
+        budgets.isError ? (
+          <ReportLoadFailed error={budgets.error} kept={kept} retry={budgets.refetch} />
+        ) : (
+          saveFailure.notice
+        )
+      }
+      onSubmit={() => void save()}
+    >
+      <Box>
+        <OptionRow label={projectLabel} error={errors.project}>
+          <PropertyMenu
+            showCaret
+            name={projectLabel}
+            icon={project ? projectIcon(project.id) : <ProjectsIcon />}
+            empty={!project}
+            value={project?.name ?? intl.formatMessage(messages.chooseProject)}
+            searchPlaceholder={intl.formatMessage(messages.searchProjects)}
+            disabled={disabled}
+            groups={[
+              {
+                id: "projects",
+                options: settings.projects.map(({ id, name }) => ({
+                  value: id,
+                  label: name,
+                  icon: projectIcon(id),
+                  checked: id === projectId,
+                  onSelect: () => chooseProject(id),
+                })),
+              },
             ]}
-            onChange={setRateCard}
-            disabled={!ready}
           />
-          {budgets.isError ? (
-            <ReportLoadFailed error={budgets.error} kept={kept} retry={budgets.refetch} />
-          ) : null}
-          {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-        </Box>
-        <DialogFooter>
-          <Button variant="outline" disabled={setBudget.isPending} onClick={onClose}>
-            {intl.formatMessage(messages.cancel)}
-          </Button>
-          <Button
-            pending={setBudget.isPending}
-            pendingLabel={intl.formatMessage(messages.saving)}
-            disabled={!ready}
-            onClick={() => void save()}
-          >
-            <FloppyDiskIcon data-icon="inline-start" />
-            {intl.formatMessage(messages.save)}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </OptionRow>
+        <OptionRow
+          label={amountLabel}
+          error={errors.amount}
+          help={intl.formatMessage(messages.amountHelp)}
+        >
+          <OptionInput
+            label={amountLabel}
+            icon={<CurrencyDollarIcon />}
+            inputMode="decimal"
+            value={amount}
+            invalid={Boolean(errors.amount)}
+            disabled={disabled}
+            onValueChange={setAmount}
+          />
+        </OptionRow>
+        <OptionRow label={rateCardLabel} help={intl.formatMessage(messages.rateCardHelp)}>
+          <OptionSelect
+            label={rateCardLabel}
+            value={rateCard}
+            disabled={disabled}
+            onValueChange={setRateCard}
+            options={[
+              {
+                value: NONE,
+                label: intl.formatMessage(messages.noRateCard),
+                icon: <ProhibitIcon aria-hidden className="size-4 text-muted-foreground" />,
+              },
+              ...settings.rateCardNames.map((name) => ({
+                value: name,
+                label: name,
+                icon: <ReceiptIcon aria-hidden className="size-4 text-primary" />,
+              })),
+            ]}
+          />
+        </OptionRow>
+      </Box>
+    </FormDialog>
   );
 }

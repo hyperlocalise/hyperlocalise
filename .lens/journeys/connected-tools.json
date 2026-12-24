@@ -112,6 +112,11 @@
           ]
         },
         {
+          "id": "connect.existing",
+          "title": "Take in the translations that the repository already has",
+          "who": "Manager"
+        },
+        {
           "id": "connect.schedule.remove",
           "title": "Remove a sync, and keep the files",
           "who": "Developer"
@@ -474,8 +479,7 @@
             {
               "id": "connect.figma.variables",
               "title": "Translate Figma variables",
-              "who": "Manager",
-              "missing": "No journey test. Only its parts are tested on their own."
+              "who": "Manager"
             }
           ]
         },

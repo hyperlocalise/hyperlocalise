@@ -334,3 +334,18 @@ export const MentionListKeyboard: Story = {
     await walkMenuWithArrowKeys("[data-markdown-mention-menu]");
   },
 };
+
+/** An image that did not upload says so under the text. */
+export const ImageNotUploaded: Story = {
+  args: { images: { upload: () => Promise.reject(new Error("offline")) } },
+  play: async ({ canvas }) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.items.add(new File(["image"], "launch-banner.png", { type: "image/png" }));
+    (await canvas.findByRole("textbox", { name: "Markdown editor" })).dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+    );
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "Couldn't upload launch-banner.png",
+    );
+  },
+};

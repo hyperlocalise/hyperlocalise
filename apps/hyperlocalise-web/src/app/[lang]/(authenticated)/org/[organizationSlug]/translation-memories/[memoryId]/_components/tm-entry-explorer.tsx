@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -76,6 +77,7 @@ import { tmEntryExplorerMessages as messages } from "./tm-entry-explorer.message
 import { TM_ENTRY_DETAIL_QUERY_KEY } from "./tm-entry-detail";
 import { TmEntryDetailSheet } from "./tm-entry-detail-sheet";
 import { TmEntryListToolbar } from "./tm-entry-list-toolbar";
+import { TmEntrySavedViews } from "./tm-entry-saved-views";
 import {
   buildTmEntryLocaleOptions,
   canGoToPreviousTmEntryPage,
@@ -106,6 +108,7 @@ import {
   type TmEntryBulkTarget,
 } from "./tm-entry-review";
 import { TmExportSelectionDialog, type TmExportSelection } from "./tm-export-selection-dialog";
+import { TmEntryOrigin } from "./tm-entry-origin";
 import { TmEntryReviewBadge } from "./tm-entry-review-state";
 import { useTmEntryListUrlState } from "./use-tm-entry-list-url-state";
 import { TranslationMemoryDetailStore } from "../store/translation-memory-detail-store";
@@ -113,21 +116,6 @@ import { useOptionalTranslationMemoryDetailStore } from "../store/translation-me
 
 // How many selected entries the delete dialog lists before summarising the rest.
 const DELETE_PREVIEW_LIMIT = 3;
-
-function originLabel(intl: IntlShape, provenance: MemoryEntryRecord["provenance"]) {
-  switch (provenance) {
-    case "file_job":
-      return intl.formatMessage(messages.originFileJob);
-    case "approved_job":
-      return intl.formatMessage(messages.originApprovedJob);
-    case "import":
-      return intl.formatMessage(messages.originImport);
-    case "sync":
-      return intl.formatMessage(messages.originSync);
-    default:
-      return intl.formatMessage(messages.originManual);
-  }
-}
 
 /**
  * The one locale pair every visible entry shares, so the column headers can name
@@ -214,22 +202,26 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   canReview?: boolean;
   canBulkDelete?: boolean;
   canExport?: boolean;
-  onDeleteEntry?: (entryId: string) => void;
+  /** Rejects with the reason, which the confirmation then shows. */
+  onDeleteEntry?: (entryId: string) => Promise<unknown>;
   isDeleting?: boolean;
   emptyActions?: ReactNode;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const { state, searchDraft, setSearchDraft, updateState, clearFilters } =
+  const { state, searchDraft, setSearchDraft, updateState, clearFilters, openView } =
     useTmEntryListUrlState();
   const pageStore = useOptionalTranslationMemoryDetailStore();
+  const bulkFailure = useFailureNotice();
+  const deleteFailure = useFailureNotice();
+  const [entryDeleteError, setEntryDeleteError] = useState<string | null>(null);
   const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
   const [exportSelection, setExportSelection] = useState<TmExportSelection | null>(null);
   // Progress of a "select all matching" action, which runs one batch per request.
   const [bulkDone, setBulkDone] = useState(0);
   const [bulkStopping, setBulkStopping] = useState(false);
-  // The same count for the toast, which runs outside the render that started the action.
+  // The same count for the message afterwards, which runs outside the render that started the action.
   const bulkDoneRef = useRef(0);
   const bulkAbortRef = useRef<AbortController | null>(null);
   const [localStore] = useState(() => new TranslationMemoryDetailStore());
@@ -392,7 +384,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     }
   };
 
-  const invalidateMemoryEntries = async () => {
+  const refreshMemoryEntries = async () => {
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: [TM_ENTRY_SEARCH_QUERY_KEY, organizationSlug, memoryId],
@@ -408,6 +400,10 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         queryKey: translationMemoryQueryKey(organizationSlug, memoryId),
       }),
     ]);
+  };
+
+  const invalidateMemoryEntries = async () => {
+    await refreshMemoryEntries();
     store.clearSelection();
   };
 
@@ -430,6 +426,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   };
 
   const bulkReview = useMutation({
+    onMutate: bulkFailure.clear,
     mutationFn: ({ reviewStatus, target }: TmEntryReviewRun) =>
       bulkReviewTmEntries({
         client: goSvcClient,
@@ -454,13 +451,15 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     },
     onError: async (error) => {
       const count = bulkDoneRef.current;
+      const title = intl.formatMessage(messages.bulkReviewFailed);
       if (count === 0) {
-        toast.error(error.message);
+        bulkFailure.show(title, error);
         return;
       }
       // Batches that finished before the error stay reviewed, so refresh the list.
       await invalidateMemoryEntries();
-      toast.error(
+      bulkFailure.show(
+        title,
         intl.formatMessage(messages.bulkReviewInterrupted, { count, reason: error.message }),
       );
     },
@@ -470,6 +469,10 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   });
 
   const bulkDelete = useMutation({
+    onMutate: () => {
+      bulkFailure.clear();
+      deleteFailure.clear();
+    },
     mutationFn: (target: TmEntryBulkTarget) =>
       bulkDeleteTmEntries({
         client: goSvcClient,
@@ -494,15 +497,21 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       );
     },
     onError: async (error) => {
+      const count = bulkDoneRef.current;
+      const title = intl.formatMessage(messages.bulkDeleteFailed);
+      if (count === 0) {
+        // Another person may have changed these entries, so read them again for the next try.
+        await refreshMemoryEntries();
+        deleteFailure.show(title, error);
+        return;
+      }
       // Batches that finished before the error stay deleted, so refresh the list.
       await invalidateMemoryEntries();
       store.setConfirmBulkDeleteOpen(false);
       store.clearCleanupRequest();
-      const count = bulkDoneRef.current;
-      toast.error(
-        count > 0
-          ? intl.formatMessage(messages.bulkDeleteInterrupted, { count, reason: error.message })
-          : error.message,
+      bulkFailure.show(
+        title,
+        intl.formatMessage(messages.bulkDeleteInterrupted, { count, reason: error.message }),
       );
     },
     onSettled: () => {
@@ -638,6 +647,13 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         </Box>
       </Row>
 
+      <TmEntrySavedViews
+        organizationSlug={organizationSlug}
+        memoryId={memoryId}
+        state={state}
+        onOpen={openView}
+      />
+
       <TmEntryListToolbar
         organizationSlug={organizationSlug}
         state={state}
@@ -658,6 +674,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           {cursorNotice}
         </TypographyP>
       ) : null}
+      {/* An action that stops half way ends the selection, and with it the bar that shows this. */}
+      {selectionCount === 0 ? bulkFailure.notice : null}
 
       {entriesQuery.isLoading ? (
         <Table
@@ -845,9 +863,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                     <TableCell>
                       <Rows spacing="0.25u" alignX="start">
                         <TmEntryReviewBadge status={entry.reviewStatus} />
-                        <TypographyP size="xsmall" tone="subtle">
-                          {originLabel(intl, entry.provenance)}
-                        </TypographyP>
+                        <Text tagName="span" size="xsmall">
+                          <TmEntryOrigin origin={entry.provenance} />
+                        </Text>
                       </Rows>
                     </TableCell>
                     {usage ? (
@@ -947,8 +965,12 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             store.setVisibleSelection(visibleEntryIds, true);
             if (total > entries.length) store.selectAllMatching();
           }}
-          onClear={() => store.clearSelection()}
+          onClear={() => {
+            store.clearSelection();
+            bulkFailure.clear();
+          }}
           busy={bulkBusy}
+          failure={bulkFailure.notice}
           progress={
             reviewRun
               ? {
@@ -1016,7 +1038,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       <ConfirmDialog
         open={entryToDelete !== null}
         onOpenChange={(open) => {
-          if (!open) setEntryToDelete(null);
+          if (open) return;
+          setEntryToDelete(null);
+          setEntryDeleteError(null);
         }}
         title={<FormattedMessage {...messages.confirmEntryDeleteTitle} />}
         description={<FormattedMessage {...messages.confirmEntryDeleteBody} />}
@@ -1025,9 +1049,14 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         icon={TrashIcon}
         destructive
         pending={isDeleting}
+        error={entryDeleteError}
         onConfirm={() => {
-          if (entryToDelete) onDeleteEntry?.(entryToDelete);
-          setEntryToDelete(null);
+          if (!entryToDelete || !onDeleteEntry) return;
+          setEntryDeleteError(null);
+          onDeleteEntry(entryToDelete).then(
+            () => setEntryToDelete(null),
+            (error: Error) => setEntryDeleteError(error.message),
+          );
         }}
       />
 
@@ -1040,6 +1069,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
           }
           store.setConfirmBulkDeleteOpen(false);
           store.clearCleanupRequest();
+          deleteFailure.clear();
         }}
       >
         <AlertDialogContent>
@@ -1148,6 +1178,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               </TypographyP>
             </Box>
           ) : null}
+          {deleteFailure.notice}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={bulkDelete.isPending}>
               <FormattedMessage {...messages.cancelBulkDelete} />

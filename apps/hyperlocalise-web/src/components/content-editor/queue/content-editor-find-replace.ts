@@ -152,5 +152,5 @@ export function replaceableContentEditorMatchIds(preview: CatReplacePreviewRespo
 }
 
 export function countContentEditorReplaceSkipped(skipped: CatReplaceSkipped): number {
-  return skipped.locked + skipped.hidden + skipped.approved + skipped.qa;
+  return Object.values(skipped).reduce((sum, count) => sum + count, 0);
 }

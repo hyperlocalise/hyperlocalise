@@ -209,6 +209,7 @@ export function AutomationsCreatePageView({
   workflowAccess,
   creatingWorkflow = false,
   creatingTemplateId = null,
+  createFailure,
   onCreateWorkflow,
   renderAutomationLink = defaultRenderAutomationLink,
 }: {
@@ -221,6 +222,8 @@ export function AutomationsCreatePageView({
   /** The template a workflow is being created from, while it is. */
   creatingTemplateId?: VisualWorkflowTemplateId | null;
   /** Starts a blank workflow, or one from a template. */
+  /** Says why no workflow was created, under the card of `creatingTemplateId`. */
+  createFailure?: ReactNode;
   onCreateWorkflow: (templateId?: VisualWorkflowTemplateId) => void;
   renderAutomationLink?: AutomationsLinkRenderer;
 }) {
@@ -306,13 +309,16 @@ export function AutomationsCreatePageView({
               ),
             })}
             {workflowAccess === "hidden" ? null : (
-              <WorkflowCard
-                access={workflowAccess}
-                organizationSlug={organizationSlug}
-                creating={creatingWorkflow && creatingTemplateId === null}
-                disabled={creatingWorkflow}
-                onCreate={onCreateWorkflow}
-              />
+              <Rows spacing="1u">
+                <WorkflowCard
+                  access={workflowAccess}
+                  organizationSlug={organizationSlug}
+                  creating={creatingWorkflow && creatingTemplateId === null}
+                  disabled={creatingWorkflow}
+                  onCreate={onCreateWorkflow}
+                />
+                {creatingTemplateId === null ? createFailure : null}
+              </Rows>
             )}
           </Grid>
         </Section>
@@ -355,6 +361,9 @@ export function AutomationsCreatePageView({
                   access={workflowAccess}
                   organizationSlug={organizationSlug}
                   creatingTemplateId={creatingWorkflow ? creatingTemplateId : null}
+                  failure={
+                    createFailure ? { templateId: creatingTemplateId, notice: createFailure } : null
+                  }
                   disabled={creatingWorkflow}
                   onCreate={onCreateWorkflow}
                 />

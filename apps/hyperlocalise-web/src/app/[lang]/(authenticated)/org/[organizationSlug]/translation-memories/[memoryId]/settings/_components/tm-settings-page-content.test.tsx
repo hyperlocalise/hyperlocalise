@@ -129,6 +129,7 @@ describe("TmSettingsPageContent", () => {
       expect(updateSettingsMock).toHaveBeenCalledWith("acme", "memory-1", { localeFallbacks: [] }),
     );
     await waitFor(() => expect(saveButton().disabled).toBe(false));
+    expect(screen.getByRole("alert").textContent).toContain("Couldn't save the memory settings");
     expect(screen.queryByRole("button", { name: "Remove rule" })).toBeNull();
   });
 

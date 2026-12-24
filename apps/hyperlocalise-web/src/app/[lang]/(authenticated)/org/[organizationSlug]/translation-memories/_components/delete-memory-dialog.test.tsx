@@ -86,7 +86,7 @@ describe("DeleteMemoryDialog", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Website")).toBeInTheDocument();
     expect(screen.getByText("Help Center")).toBeInTheDocument();
-    expect(screen.getByText(/its 3,480 entries/)).toBeInTheDocument();
+    expect(screen.getByText(/Its 3,480 entries are deleted too/)).toBeInTheDocument();
 
     await user.type(await nameField(), "product ui{Enter}");
     expect(confirmButton()).toBeDisabled();

@@ -23,7 +23,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { StatusDot } from "@/components/ui/status-dot";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { useMemo, useState, type ReactNode } from "react";
 import {
   CaretDownIcon,
@@ -139,20 +139,21 @@ function actionLabel(action: LanguageRowAction, mode: LanguagesMode, intl: IntlS
   }
 }
 
-function statusTone(status: LanguageStatus) {
+function languageStatusKind(status: LanguageStatus): StatusKind {
   switch (status.kind) {
     case "failed":
-      return { dot: "destructive" as const, text: "critical" as const };
-    case "retry-queued":
+      return "failed";
     case "translating":
+      return "running";
     case "review-job":
     case "needs-review":
-      return { dot: "primary" as const, text: "info" as const };
+      return "waiting";
     case "approved":
-      return { dot: "success" as const, text: "positive" as const };
+      return "done";
+    case "retry-queued":
     case "not-started":
     case "words-left":
-      return { dot: "neutral" as const, text: "subtle" as const };
+      return "queued";
     default:
       return assertNever(status);
   }
@@ -321,7 +322,6 @@ function LanguageRow({
 }) {
   const intl = useIntl();
   const { row, status } = model;
-  const tone = statusTone(status);
   const action = languageRowAction(status, row.locale, mode);
   const checked = selecting?.selected.has(row.locale) ?? false;
   const canExpand = Boolean(details) && !selecting;
@@ -388,10 +388,9 @@ function LanguageRow({
           <FormattedMessage {...messages.percent} values={{ percent: row.approvalProgress }} />
         </TableCell>
         <TableCell overflow="nowrap">
-          <Row tagName="span" spacing="1u" alignY="center" width="auto" textTone={tone.text}>
-            <StatusDot tone={tone.dot} size="small" />
+          <StatusBadge status={languageStatusKind(status)}>
             {languageStatusLabel(status, mode, intl)}
-          </Row>
+          </StatusBadge>
         </TableCell>
         <TableCell align="end">
           <button
@@ -425,7 +424,6 @@ function MobileLanguageRow({
   selecting: SelectionProps | null;
 }) {
   const intl = useIntl();
-  const tone = statusTone(model.status);
   const checked = selecting?.selected.has(model.row.locale) ?? false;
   const body = (
     <>
@@ -442,9 +440,9 @@ function MobileLanguageRow({
           <Text tagName="span" weight="medium" lineClamp={1}>
             {model.label}
           </Text>
-          <Text tagName="span" size="xsmall" weight="medium" flexSize="fixed" tone={tone.text}>
+          <StatusBadge status={languageStatusKind(model.status)} size="xs">
             {languageStatusLabel(model.status, mode, intl)}
-          </Text>
+          </StatusBadge>
         </Row>
         <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
           <FormattedMessage

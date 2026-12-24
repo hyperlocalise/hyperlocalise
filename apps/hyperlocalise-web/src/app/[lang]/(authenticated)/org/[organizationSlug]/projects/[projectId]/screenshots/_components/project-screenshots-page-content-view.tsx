@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DoneIcon, FailedIcon, ProjectFilesIcon } from "@/components/ui/app-icons";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { ProjectFilesIcon, ScreenshotsIcon } from "@/components/ui/app-icons";
 import { Grid } from "@/components/ui/layout/grid";
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
 import { Rows } from "@/components/ui/layout/rows";
@@ -34,17 +35,9 @@ import {
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { DeleteDialog, DeleteDialogAffected } from "@/components/ui/delete-dialog";
 import { Badge } from "@/components/ui/badge";
+import { StatusBadge, type StatusKind } from "@/components/ui/status-badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { SelectionBar, SelectionBarAction } from "@/components/ui/selection-bar";
@@ -172,6 +165,8 @@ export type ProjectScreenshotsPageContentViewProps = {
   onOffsetChange: (offset: number) => void;
   query: ProjectScreenshotsQueryState;
   onQueryChange: (query: Partial<ProjectScreenshotsQueryState>) => void;
+  /** The person's saved views, above the search and filters. */
+  savedViews?: ReactNode;
   files: string[];
   /** Match status of runs this page knows are going, by screenshot id. */
   matchStatusById: Record<string, ProjectScreenshotMatchStatus>;
@@ -191,8 +186,10 @@ export type ProjectScreenshotsPageContentViewProps = {
   onDownload: (screenshotIds: string[]) => void;
   /** How many screenshots the zip being prepared holds; 0 when there is none. */
   downloadingCount: number;
-  /** Resolves true once saved; the dialog stays open after a failure. */
-  onRename: (screenshotId: string, name: string) => Promise<boolean>;
+  /** Shown in the bar for the selected screenshots. */
+  downloadFailure?: ReactNode;
+  /** Rejects with the reason when the name was not saved; the dialog stays open. */
+  onRename: (screenshotId: string, name: string) => Promise<void>;
   isRenaming: boolean;
   onDelete: (screenshotIds: string[]) => Promise<void>;
 };
@@ -213,6 +210,13 @@ function sourceLabel(source: ProjectScreenshotSource, intl: IntlShape) {
       return intl.formatMessage(messages.sourceCapture);
   }
 }
+
+const UPLOAD_STATUS_KINDS = {
+  queued: "queued",
+  uploading: "running",
+  done: "done",
+  failed: "failed",
+} as const satisfies Record<ProjectScreenshotUploadRow["status"], StatusKind>;
 
 function uploadStatusLabel(row: ProjectScreenshotUploadRow, intl: IntlShape) {
   switch (row.status) {
@@ -257,6 +261,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
     onOffsetChange,
     query,
     onQueryChange,
+    savedViews,
     files,
     matchStatusById,
     selectedIds,
@@ -273,6 +278,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
     bulkRun,
     onDownload,
     downloadingCount,
+    downloadFailure,
     onRename,
     isRenaming,
     onDelete,
@@ -417,7 +423,10 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
         </Empty>
       ) : (
         <>
-          <Toolbar query={query} onQueryChange={onQueryChange} files={files} />
+          <Rows spacing="1.5u">
+            {savedViews}
+            <Toolbar query={query} onQueryChange={onQueryChange} files={files} />
+          </Rows>
 
           {!isError && screenshots.length > 0 ? (
             <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-2 text-sm">
@@ -540,6 +549,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           <SelectionBar
             count={selectedIds.size}
             total={screenshots.length}
+            failure={downloadFailure}
             scope={total > screenshots.length ? "page" : "list"}
             allSelected={allOnPageSelected}
             onSelectAll={() => setSelected(pageIds, true)}
@@ -625,84 +635,77 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           initialName={screenshotName(renameTarget, intl)}
           isSaving={isRenaming}
           onCancel={() => setRenameTarget(null)}
-          onSave={(name) => {
-            void onRename(renameTarget.id, name).then((saved) => {
-              if (saved) setRenameTarget(null);
-            });
+          onSave={async (name) => {
+            await onRename(renameTarget.id, name);
+            setRenameTarget(null);
           }}
         />
       ) : null}
 
-      <AlertDialog
+      <DeleteDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
-          if (!open && !isDeleting) setDeleteTarget(null);
+          if (!open) setDeleteTarget(null);
+        }}
+        title={
+          <FormattedMessage
+            {...messages.deleteTitle}
+            values={{ count: deleteTarget?.length ?? 0 }}
+          />
+        }
+        description={
+          <FormattedMessage
+            {...messages.deleteDescription}
+            values={{
+              bindings: (deleteTarget ?? []).reduce(
+                (sum, screenshot) =>
+                  sum + screenshot.manualBindingsCount + screenshot.autoBindingsCount,
+                0,
+              ),
+            }}
+          />
+        }
+        confirmLabel={
+          <FormattedMessage
+            {...messages.deleteConfirm}
+            values={{ count: deleteTarget?.length ?? 0 }}
+          />
+        }
+        pending={isDeleting}
+        onConfirm={() => {
+          const target = deleteTarget ?? [];
+          void onDelete(target.map((screenshot) => screenshot.id)).finally(() =>
+            setDeleteTarget(null),
+          );
         }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage
-                {...messages.deleteTitle}
-                values={{ count: deleteTarget?.length ?? 0 }}
-              />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...messages.deleteDescription}
-                values={{
-                  bindings: (deleteTarget ?? []).reduce(
-                    (sum, screenshot) =>
-                      sum + screenshot.manualBindingsCount + screenshot.autoBindingsCount,
-                    0,
-                  ),
-                }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <List variant="divided" density="compact" size="small" maxHeight="small">
-            {deleteTarget?.map((screenshot) => (
-              <ListItem key={screenshot.id}>
-                <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
-                  <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-                    {screenshotName(screenshot, intl)}
-                  </Text>
-                  <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
-                    <FormattedMessage
-                      {...messages.bindingCount}
-                      values={{
-                        count: screenshot.manualBindingsCount + screenshot.autoBindingsCount,
-                      }}
-                    />
-                  </Text>
-                </Row>
-              </ListItem>
-            ))}
-          </List>
-          {isDeleting ? (
-            bulkProgress ? (
-              <OperationProgress layout="block" {...bulkProgress} />
-            ) : null
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={() => {
-                const target = deleteTarget ?? [];
-                void onDelete(target.map((screenshot) => screenshot.id)).finally(() =>
-                  setDeleteTarget(null),
-                );
-              }}
-            >
-              <FormattedMessage {...messages.deleteConfirm} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <DeleteDialogAffected
+          title={
+            <FormattedMessage
+              {...messages.deleteList}
+              values={{ count: deleteTarget?.length ?? 0 }}
+            />
+          }
+          items={(deleteTarget ?? []).map((screenshot) => ({
+            id: screenshot.id,
+            name: (
+              <>
+                <bdi>{screenshotName(screenshot, intl)}</bdi>
+                <Text tagName="span" display="block" size="xsmall" tone="subtle">
+                  <FormattedMessage
+                    {...messages.bindingCount}
+                    values={{
+                      count: screenshot.manualBindingsCount + screenshot.autoBindingsCount,
+                    }}
+                  />
+                </Text>
+              </>
+            ),
+          }))}
+          icon={ScreenshotsIcon}
+        />
+        {isDeleting && bulkProgress ? <OperationProgress layout="block" {...bulkProgress} /> : null}
+      </DeleteDialog>
     </ProjectPageShell>
   );
 }
@@ -939,24 +942,11 @@ function UploadQueue({
                   </Text>
                 ) : null}
               </Box>
-              <Badge
-                variant={
-                  row.status === "failed"
-                    ? "destructive"
-                    : row.status === "done"
-                      ? "success"
-                      : row.status === "uploading"
-                        ? "default"
-                        : "secondary"
-                }
-              >
-                {row.status === "uploading" ? <Spinner /> : null}
-                {row.status === "done" ? <DoneIcon /> : null}
-                {row.status === "failed" ? <FailedIcon /> : null}
+              <StatusBadge status={UPLOAD_STATUS_KINDS[row.status]}>
                 {row.status === "failed"
                   ? intl.formatMessage(messages.uploadFailed)
                   : uploadStatusLabel(row, intl)}
-              </Badge>
+              </StatusBadge>
             </Box>
           </ListItem>
         ))}
@@ -1335,9 +1325,10 @@ function RenameDialog({
   initialName: string;
   isSaving: boolean;
   onCancel: () => void;
-  onSave: (name: string) => void;
+  onSave: (name: string) => Promise<void>;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const [name, setName] = useState(initialName);
   const trimmed = name.trim();
 
@@ -1353,7 +1344,11 @@ function RenameDialog({
           className="flex flex-col gap-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (trimmed) onSave(trimmed);
+            if (!trimmed) return;
+            failure.clear();
+            onSave(trimmed).catch((error: unknown) =>
+              failure.show(intl.formatMessage(messages.renameFailed), error),
+            );
           }}
         >
           <DialogHeader>
@@ -1368,6 +1363,7 @@ function RenameDialog({
             onChange={(event) => setName(event.target.value)}
             aria-label={intl.formatMessage(messages.renameLabel)}
           />
+          {failure.notice}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onCancel}>
               <FormattedMessage {...messages.cancel} />
