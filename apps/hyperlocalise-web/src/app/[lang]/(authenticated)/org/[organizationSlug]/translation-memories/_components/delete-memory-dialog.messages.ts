@@ -16,15 +16,64 @@ import { defineMessages } from "react-intl";
 
 export const deleteMemoryDialogMessages = defineMessages({
   title: {
-    defaultMessage: "Delete this translation memory?",
-    id: "mTFS3bx9ZS",
+    defaultMessage: "Delete {memoryName}?",
+    id: "6qqMRa1JqL",
     description: "Title of the dialog that confirms deleting a translation memory",
   },
   description: {
     defaultMessage:
-      "{memoryName} and its {count, plural, one {# entry} other {# entries}} will be deleted, and projects will stop using it. This cannot be undone.",
-    id: "YDCJe/+V44",
+      "This permanently deletes {count, plural, =0 {the memory, which has no entries} one {the memory and its # entry} other {the memory and its # entries}}. This can't be undone.",
+    id: "FBaxPR3jcQ",
     description: "Body of the dialog that confirms deleting a translation memory",
+  },
+  affectedProjects: {
+    defaultMessage:
+      "{count, plural, one {# project} other {# projects}} will stop getting matches from it",
+    id: "YvXT1VEkVc",
+    description:
+      "Title above the projects that use a translation memory, in the dialog that deletes it",
+  },
+  translationsStay: {
+    defaultMessage: "Translations already in those projects stay as they are.",
+    id: "i6UI07pTte",
+    description:
+      "Reassurance below the projects that use a translation memory, in the dialog that deletes it",
+  },
+  noProjects: {
+    defaultMessage: "No project uses this memory.",
+    id: "5svnVh7VM0",
+    description:
+      "Shown in the dialog that deletes a translation memory when no project is attached to it",
+  },
+  projectsFailed: {
+    defaultMessage: "The projects that use this memory didn't load",
+    id: "vA2Rbn527n",
+    description:
+      "Error in the dialog that deletes a translation memory. It cannot be deleted until its projects are shown",
+  },
+  projectsLoading: {
+    defaultMessage: "Loading the projects that use this memory",
+    id: "ULUlU+47Yi",
+    description:
+      "Screen reader label while the dialog that deletes a translation memory loads its projects",
+  },
+  exportHint: {
+    defaultMessage: "Want a copy? Export it before you delete it.",
+    id: "nJrwOIdAwj",
+    description:
+      "Suggests exporting a translation memory before deleting it. Next to the Export first link",
+  },
+  exportFirst: {
+    defaultMessage: "Export first",
+    id: "n4LMOA8f+a",
+    description:
+      "Link in the delete translation memory dialog that opens the export instead of deleting",
+  },
+  confirmNameLabel: {
+    defaultMessage: "Type {memoryName} to confirm",
+    id: "Igd4z25Una",
+    description:
+      "Label of the field where the name of a translation memory is typed to allow its deletion",
   },
   cancel: {
     defaultMessage: "Cancel",
@@ -35,6 +84,11 @@ export const deleteMemoryDialogMessages = defineMessages({
     defaultMessage: "Delete memory",
     id: "6sDobY6Zph",
     description: "Button that permanently deletes a translation memory",
+  },
+  deleting: {
+    defaultMessage: "Deleting...",
+    id: "M/cBz27kEF",
+    description: "Button label while a translation memory is deleted",
   },
   deleted: {
     defaultMessage: "Translation memory deleted",

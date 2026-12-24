@@ -797,9 +797,16 @@ describe("translation memory entries", () => {
       await openMemoryPage(page, slug, memory.id);
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.deleteMemory));
       const dialog = page.getByRole("alertdialog", {
-        name: uiText(deleteMemoryDialogMessages.title),
+        name: uiText(deleteMemoryDialogMessages.title, { memoryName: memory.name }),
         exact: true,
       });
+      await dialog
+        .getByText(project.projectName, { exact: true })
+        .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+      await textField(
+        dialog,
+        uiText(deleteMemoryDialogMessages.confirmNameLabel, { memoryName: memory.name }),
+      ).fill(memory.name);
       await dialog
         .getByRole("button", { name: uiText(deleteMemoryDialogMessages.confirm), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });

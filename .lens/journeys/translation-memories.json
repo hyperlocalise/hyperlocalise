@@ -65,7 +65,19 @@
         {
           "id": "tm.delete",
           "title": "Delete a memory that a project uses",
-          "who": "Manager"
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.delete.stopped",
+              "title": "Cancel, or export a copy first",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.delete.failed",
+              "title": "Deleting fails, and is tried again",
+              "who": "Manager"
+            }
+          ]
         }
       ]
     },
