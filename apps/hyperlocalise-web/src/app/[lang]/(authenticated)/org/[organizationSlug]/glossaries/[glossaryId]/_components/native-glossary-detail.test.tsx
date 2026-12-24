@@ -55,6 +55,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
         projects: { list: async () => ({ projects: [] }) },
       },
       member: { list: async () => ({ members: [] }) },
+      savedView: { list: async () => [] },
     },
   }),
 }));

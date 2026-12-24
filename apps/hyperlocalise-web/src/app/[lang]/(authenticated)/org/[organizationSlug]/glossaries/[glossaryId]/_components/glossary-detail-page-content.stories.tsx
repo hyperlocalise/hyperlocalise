@@ -652,6 +652,49 @@ export const TermStatuses: Story = {
   },
 };
 
+const savedView = {
+  list: "glossary-concepts",
+  projectId: null,
+  description: "",
+  createdAt: "2026-12-24T00:00:00Z",
+  updatedAt: "2026-12-24T00:00:00Z",
+};
+
+/** The person's views sit above the term statuses, and hold a status, the search and the filters. */
+export const SavedViews: Story = {
+  parameters: {
+    ...ConceptList.parameters,
+    msw: {
+      handlers: createGlossaryDetailMswHandlers({
+        glossary: glossaryFixture,
+        concepts: conceptsFixture,
+        savedViews: [
+          {
+            ...savedView,
+            id: "view_replace",
+            name: "Terms to replace",
+            icon: { type: "icon", name: "warning", color: "butter" },
+            state: { usageStatus: "deprecated" },
+          },
+          // This glossary has no Welsh, so its view doesn't show.
+          { ...savedView, id: "view_welsh", name: "Welsh", icon: null, state: { locale: "cy" } },
+        ],
+      }),
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Terms to replace" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Terms to replace", pressed: true }),
+    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Deprecated/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(canvas.queryByRole("button", { name: "Welsh" })).toBeNull();
+  },
+};
+
 export const LoadingConceptList: Story = {
   parameters: {
     msw: {
