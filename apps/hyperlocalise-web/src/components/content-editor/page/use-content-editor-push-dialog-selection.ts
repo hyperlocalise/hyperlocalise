@@ -42,16 +42,18 @@ export function useContentEditorPushDialogSelection<T extends { sourcePath: stri
     if (!input.open || !items) {
       return;
     }
-    setSelectedSourcePaths((current) => {
-      if (resetSelectionRef.current) {
-        resetSelectionRef.current = false;
-        return input.defaultSelectedSourcePaths(items, input.sourcePath);
-      }
-      return nextPushDialogSelection(
-        current,
-        items.map((item) => item.sourcePath),
-      );
-    });
+    // Read outside the updater: React may run an updater twice, and the second run would find the
+    // reset already done and tick nothing.
+    const reset = resetSelectionRef.current;
+    resetSelectionRef.current = false;
+    setSelectedSourcePaths((current) =>
+      reset
+        ? input.defaultSelectedSourcePaths(items, input.sourcePath)
+        : nextPushDialogSelection(
+            current,
+            items.map((item) => item.sourcePath),
+          ),
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the fields it reads are listed
   }, [
     input.open,

@@ -96,6 +96,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/send-back.e2e.ts",
   // Runs the same job, and pauses the file translation workers.
   "src/e2e/flows/translation-job-numbers.e2e.ts",
+  // Runs the check for changed Drive files, which starts every workspace's due automations.
+  "src/e2e/flows/google-drive.e2e.ts",
 ];
 
 const e2eWorkers = parsePositiveInt(process.env.E2E_WORKERS, 4);

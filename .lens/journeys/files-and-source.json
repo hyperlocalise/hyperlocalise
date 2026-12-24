@@ -51,8 +51,36 @@
           "id": "files.drive",
           "title": "Bring files from Google Drive, and save them back",
           "who": "Manager",
-          "missing": "No test connects Google Drive.",
-          "ticket": "HL-2023"
+          "steps": [
+            {
+              "id": "files.drive.connect",
+              "title": "Connect a drive, choose folders and files, and disconnect it"
+            },
+            {
+              "id": "files.drive.automation",
+              "title": "Make an automation that watches a folder"
+            },
+            {
+              "id": "files.drive.import",
+              "title": "New files arrive in the project and are translated, and the run says which were left out"
+            },
+            {
+              "id": "files.drive.push",
+              "title": "Push approved translations from the editor to Drive"
+            },
+            {
+              "id": "files.drive.changes",
+              "title": "A file changed in Drive: only its new strings are translated, and the next push updates the same Drive file"
+            },
+            {
+              "id": "files.drive.moves",
+              "title": "Files with one name, renamed files, and files in the trash or deleted"
+            },
+            {
+              "id": "files.drive.access",
+              "title": "Access to the drive is lost, and comes back after a new connection"
+            }
+          ]
         },
         {
           "id": "files.video",

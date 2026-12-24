@@ -97,6 +97,7 @@ function formatTriggerSource(intl: IntlShape, triggerSource: string) {
     scheduled: workspaceAutomationFormMessages.triggerSourceScheduled,
     github: workspaceAutomationFormMessages.triggerSourceGithub,
     contentful: workspaceAutomationFormMessages.triggerSourceContentful,
+    google_drive: workspaceAutomationFormMessages.triggerSourceGoogleDrive,
     source_upload: workspaceAutomationFormMessages.triggerSourceSourceUpload,
     web_chat: workspaceAutomationFormMessages.triggerSourceWebChat,
   } as const;
