@@ -94,4 +94,22 @@ describe("issue inbox notifications email strings sent back", () => {
       expect(html).toContain("Use the formal greeting.");
     },
   );
+
+  it("says a query was answered, with the answer", async () => {
+    const item = qaItem({
+      type: "query_answered",
+      subjectKind: "job",
+      issueLabel: "Query",
+      issueTitle: "Is this a greeting?",
+      actorName: "Riley Reviewer",
+      excerpt: "Yes, on the home page.",
+    });
+    const html = await render(IssueInboxNotificationsEmail(props([item])));
+    expect(html).toContain("answered your query");
+    expect(html).not.toContain("the issue");
+    expect(html).toContain("Yes, on the home page.");
+    expect(issueInboxNotificationsPlainText(props([item]))).toContain(
+      "Query Is this a greeting?\n- Riley Reviewer answered your query\n",
+    );
+  });
 });

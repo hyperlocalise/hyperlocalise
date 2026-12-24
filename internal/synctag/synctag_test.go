@@ -2,6 +2,7 @@ package synctag
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -16,7 +17,7 @@ func (r *recorder) Exec(_ context.Context, _ string, args ...any) (pgconn.Comman
 
 func TestTagRejectsInvalidActors(t *testing.T) {
 	for _, tags := range []Tags{{}, {ActorKind: "robot"}, {ActorKind: User}} {
-		if err := Tag(t.Context(), &recorder{}, tags); err != ErrInvalidTags {
+		if err := Tag(t.Context(), &recorder{}, tags); !errors.Is(err, ErrInvalidTags) {
 			t.Fatalf("Tag(%+v) = %v, want ErrInvalidTags", tags, err)
 		}
 	}

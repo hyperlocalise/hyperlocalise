@@ -13,12 +13,6 @@
           "id": "qa.check",
           "title": "Each check finds its mistake, in the editor and in a scan",
           "who": "Translator",
-          "bugs": [
-            {
-              "ticket": "HL-1979",
-              "title": "QA reports one empty or only-spaces translation as two or three problems"
-            }
-          ],
           "steps": [
             {
               "id": "qa.check.language",

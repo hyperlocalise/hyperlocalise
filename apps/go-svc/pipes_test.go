@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -125,14 +126,18 @@ func (s *stubPipesAccounts) DeleteOrganizationConnectedAccount(_ context.Context
 }
 
 type stubDriveHTTP struct {
-	status   int
-	body     string
-	err      error
+	status int
+	body   string
+	err    error
+	// Folder details are fetched several at a time.
+	mu       sync.Mutex
 	lastAuth string
 }
 
 func (s *stubDriveHTTP) Do(req *http.Request) (*http.Response, error) {
+	s.mu.Lock()
 	s.lastAuth = req.Header.Get("Authorization")
+	s.mu.Unlock()
 	if s.err != nil {
 		return nil, s.err
 	}

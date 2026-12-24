@@ -64,12 +64,6 @@
           "id": "connect.gitlab",
           "title": "Sync with GitLab",
           "who": "Developer",
-          "bugs": [
-            {
-              "ticket": "HL-1194",
-              "title": "GitLab and Bitbucket delivery reopens an empty pull request every run for .xls files"
-            }
-          ],
           "steps": [
             {
               "id": "connect.gitlab.changes",
@@ -91,13 +85,7 @@
             {
               "id": "connect.bitbucket.push",
               "title": "A push starts a sync, and a forged one does not",
-              "who": "System",
-              "bugs": [
-                {
-                  "ticket": "HL-2235",
-                  "title": "A push to Bitbucket during a running sync is not synced until the next push"
-                }
-              ]
+              "who": "System"
             },
             {
               "id": "connect.bitbucket.left",

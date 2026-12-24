@@ -758,7 +758,7 @@ func newLokaliseGlossaryDownloadCmd() *cobra.Command {
 			if err != nil {
 				if tempPath != "" {
 					if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-						return fmt.Errorf("%w; also failed to remove temporary output: %v", err, removeErr)
+						return fmt.Errorf("%w; also failed to remove temporary output: %w", err, removeErr)
 					}
 				}
 				return err
@@ -766,7 +766,7 @@ func newLokaliseGlossaryDownloadCmd() *cobra.Command {
 			if outputPath != "" && outputPath != "-" {
 				if err := os.Rename(tempPath, outputPath); err != nil {
 					if removeErr := os.Remove(tempPath); removeErr != nil && !os.IsNotExist(removeErr) {
-						return fmt.Errorf("replace glossary csv: %w; also failed to remove temporary output: %v", err, removeErr)
+						return fmt.Errorf("replace glossary csv: %w; also failed to remove temporary output: %w", err, removeErr)
 					}
 					return fmt.Errorf("replace glossary csv: %w", err)
 				}

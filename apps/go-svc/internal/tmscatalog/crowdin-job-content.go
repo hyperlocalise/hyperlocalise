@@ -21,7 +21,7 @@ func (c *crowdin) JobContent(ctx context.Context, projectID, jobID string) (*Job
 	project, projectErr := crowdinIntID(projectID, "project id")
 	id, taskErr := crowdinIntID(jobID, "taskId")
 	if projectErr != nil || taskErr != nil {
-		return nil, nil
+		return nil, nil //nolint:nilerr // an ID Crowdin never gives out is a job that does not exist
 	}
 	task, err := crowdinGet[crowdinTask](ctx, c, "/projects/"+strconv.Itoa(project)+"/tasks/"+strconv.Itoa(id))
 	if notFound(err) {

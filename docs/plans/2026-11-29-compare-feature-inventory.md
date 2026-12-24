@@ -162,7 +162,7 @@ Internal working doc for reviewing the `/compare` pages. It is not published.
 | Run on top of another TMS | ✅ Crowdin, Lokalise, Phrase, Smartling | ❌ | ❌ | ❌ |
 | Bring your own LLM keys | ✅ 11+ providers | ✅ via apps | ✅ BYO engine | ✅ AI Hub |
 | OTA delivery | ✅ web JS SDK, your own S3 | ✅ iOS and Android | ✅ mobile and web (Strings) | ❌ |
-| Signed job webhooks | ✅ | ✅ | ✅ | ❌ |
+| Signed job webhooks | ✅ | ✅ | ✅ | ✅ |
 | MCP server for coding agents | ✅ | ✅ agent skills | ✅ | ✅ |
 | File formats | 39 (CLI), plus Office and PDF | 50 | 50+ | not stated |
 | Human translation services | ❌ bring your own | 🧩 vendor marketplace | 🧩 partners | 🛎 4,000+ linguists |
@@ -226,7 +226,7 @@ Internal working doc for reviewing the `/compare` pages. It is not published.
 - Phrase's "compliance rules" are unnamed. We have domain presets plus checks against your own policies.
 
 **Against Smartling specifically**
-- No branches, webhooks or OTA found at Smartling. We have all three.
+- No branches or OTA found at Smartling. We have both. Smartling has [signed webhooks](https://help.smartling.com/en-us/articles/16966098-smartling-webhooks-technical-reference).
 - Smartling's culture and SEO work is a human service. Ours is self-serve tooling.
 - Smartling keeps TM for 180 days on Core. Check our retention so we can say ours is unlimited.
 
@@ -271,7 +271,7 @@ The pages today have nine table rows and mostly talk about "translation, creativ
 5. **Competitor "❌" cells:** spot-check each one we put on a page, especially:
    - Crowdin custom QA, webhooks on non-Enterprise plans.
    - Phrase "compliance rules".
-   - Smartling branches, webhooks, OTA.
+   - Smartling branches, OTA.
 6. **Crowdin's language count:** its own pages say both 150+ and 300+.
 
 ## Sources (read 2026-11-29)

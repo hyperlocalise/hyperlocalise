@@ -59,6 +59,7 @@ go_test(
     embed = [":segmentvalidate"],
     deps = [
         "//internal/i18n/segmentedit",
+        "//internal/i18n/translationfileparser",
         "@com_github_stretchr_testify//require",
     ],
 )

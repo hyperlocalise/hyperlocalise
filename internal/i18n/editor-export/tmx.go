@@ -3,6 +3,7 @@ package editor_export
 import (
 	"bytes"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -184,7 +185,7 @@ func ParseTMX(body []byte) ([]Row, error) {
 	var state tmxParseState
 	for {
 		token, err := decoder.Token()
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {

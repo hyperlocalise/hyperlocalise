@@ -60,7 +60,7 @@ func extractDOCX(data []byte, maxBytes int64) (string, error) {
 	}
 	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrMalformed, err)
+		return "", fmt.Errorf("%w: %w", ErrMalformed, err)
 	}
 	var body *zip.File
 	for _, file := range archive.File {
@@ -79,7 +79,7 @@ func extractDOCX(data []byte, maxBytes int64) (string, error) {
 	}
 	rc, err := body.Open()
 	if err != nil {
-		return "", fmt.Errorf("%w: %v", ErrMalformed, err)
+		return "", fmt.Errorf("%w: %w", ErrMalformed, err)
 	}
 	defer func() { _ = rc.Close() }()
 	// The declared size is attacker-controlled, so the stream is bounded too.
@@ -101,7 +101,7 @@ func docxText(r io.Reader) (string, error) {
 			return b.String(), nil
 		}
 		if err != nil {
-			return "", fmt.Errorf("%w: %v", ErrMalformed, err)
+			return "", fmt.Errorf("%w: %w", ErrMalformed, err)
 		}
 		switch t := token.(type) {
 		case xml.StartElement:

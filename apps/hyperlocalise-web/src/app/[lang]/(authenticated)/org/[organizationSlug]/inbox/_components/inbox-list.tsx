@@ -239,6 +239,8 @@ function inboxTypeFilterLabel(type: InboxTypeFilter, intl: IntlShape): string {
       return intl.formatMessage(inboxNotificationsMessages.jobOverdueType);
     case "sent_back":
       return intl.formatMessage(inboxNotificationsMessages.sentBackType);
+    case "query_answered":
+      return intl.formatMessage(inboxNotificationsMessages.queryAnsweredType);
     case "glossary_proposal_approved":
       return intl.formatMessage(inboxNotificationsMessages.glossaryProposalApprovedType);
     case "glossary_proposal_rejected":
@@ -470,6 +472,11 @@ export function notificationPreviewText(
           actor: actorName,
           key: notification.payload.issueTitle,
         }),
+      );
+    case "query_answered":
+      return notificationSecondaryText(
+        notification.payload.commentExcerpt,
+        intl.formatMessage(inboxNotificationsMessages.queryAnswered, { actor: actorName }),
       );
     case "glossary_proposal_approved":
     case "glossary_proposal_rejected":

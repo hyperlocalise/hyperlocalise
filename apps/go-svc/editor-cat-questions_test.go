@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/queries"
 	"github.com/stretchr/testify/require"
 )
 
@@ -150,4 +151,111 @@ func TestSegmentQuestionTitle(t *testing.T) {
 	long := segmentQuestionTitle(strings.Repeat("ü", 300))
 	require.Len(t, []rune(long), segmentQuestionTitleRunes)
 	require.True(t, strings.HasSuffix(long, "…"))
+}
+
+// askAndAnswer has the fixture's person ask a query about the string, and the author answer it.
+func (f taskFixture) askAndAnswer(t *testing.T, author string) (queryID, replyID string) {
+	t.Helper()
+	rec := f.ask(t, f.path, "fr", f.keyID, "Is this a greeting?")
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	var created struct {
+		Question segmentQuestion `json:"question"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &created))
+	return created.Question.ID, f.answer(t, created.Question.ID, author)
+}
+
+func (f taskFixture) answer(t *testing.T, queryID, author string) string {
+	t.Helper()
+	id, err := queries.Rules{Pool: f.scope.Pool}.AddReply(t.Context(),
+		queries.Actor{UserID: author, OrganizationID: f.scope.OrganizationID, Role: "admin"},
+		f.scope.ProjectID, queryID, queries.NewReply{Body: "Yes, on the **home** page."})
+	require.NoError(t, err)
+	return id
+}
+
+// notifications is what the fixture's person, in the role, reads in their Inbox.
+func (f taskFixture) notifications(t *testing.T, role string) (list []map[string]any, body string) {
+	t.Helper()
+	api := &notificationsAPI{pool: f.scope.Pool, membership: f.scope.Membership(role)}
+	actor, err := api.actor(t.Context(), AuthClaims{UserID: f.scope.WorkOSUserID}, f.scope.Slug)
+	require.NoError(t, err)
+	value, _, err := api.listNotificationsHandler(httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil), actor)
+	require.NoError(t, err)
+	encoded, err := json.Marshal(value)
+	require.NoError(t, err)
+	var out struct {
+		Notifications []map[string]any `json:"notifications"`
+	}
+	require.NoError(t, json.Unmarshal(encoded, &out))
+	return out.Notifications, string(encoded)
+}
+
+func TestVendorIsToldOfAnAnswer(t *testing.T) {
+	f := newQuestionFixture(t, vendorRole)
+	taskID := f.mustTask(t, taskSeed{})
+	other := f.mustOtherMember(t)
+	queryID, replyID := f.askAndAnswer(t, other)
+
+	list, body := f.notifications(t, "reviewer")
+	require.Len(t, list, 1)
+	require.Equal(t, "query_answered", list[0]["type"])
+	require.Equal(t, taskID, list[0]["jobId"])
+	require.Nil(t, list[0]["issueId"])
+	require.Equal(t, map[string]any{
+		"issueTitle": "Is this a greeting?", "projectId": f.scope.ProjectID, "queryId": queryID,
+		"commentId": replyID, "commentExcerpt": "Yes, on the home page.",
+		"translationKeyId": f.keyID, "targetLocale": "fr",
+	}, list[0]["payload"])
+	require.NotContains(t, body, "@example.test", "a member's email address")
+
+	// Each answer is its own update.
+	f.answer(t, queryID, other)
+	list, _ = f.notifications(t, "reviewer")
+	require.Len(t, list, 2)
+}
+
+func TestVendorIsNotToldOfAnAnswer(t *testing.T) {
+	count := func(t *testing.T, f taskFixture) (n int) {
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+            select count(*) from issue_notifications where organization_id = $1 and type = 'query_answered'`,
+			f.scope.OrganizationID).Scan(&n))
+		return n
+	}
+	for name, change := range map[string]string{
+		"the task has ended":         `update jobs set status = 'succeeded' where project_id = $1`,
+		"the task is someone else's": `update jobs set owner_user_id = null where project_id = $1`,
+		"the task lost the language": `update jobs set input_payload = jsonb_set(input_payload, '{targetLocales}', '["de"]') where project_id = $1`,
+		"they left the workspace": `update organization_memberships set workos_membership_id = ''
+            where user_id = (select reporter_user_id from issue_sheet_issues where project_id = $1)`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newQuestionFixture(t, vendorRole)
+			f.mustTask(t, taskSeed{})
+			other := f.mustOtherMember(t)
+			queryID, _ := f.askAndAnswer(t, other)
+			require.Equal(t, 1, count(t, f))
+			_, err := f.scope.Pool.Exec(t.Context(), change, f.scope.ProjectID)
+			require.NoError(t, err)
+			f.answer(t, queryID, other)
+			require.Equal(t, 1, count(t, f))
+		})
+	}
+
+	t.Run("they wrote the reply", func(t *testing.T) {
+		f := newQuestionFixture(t, vendorRole)
+		f.mustTask(t, taskSeed{})
+		f.askAndAnswer(t, f.scope.UserID)
+		require.Zero(t, count(t, f))
+	})
+
+	t.Run("someone on the project's team gets the usual notification", func(t *testing.T) {
+		f := newQuestionFixture(t, "admin")
+		other := f.mustOtherMember(t)
+		f.askAndAnswer(t, other)
+		require.Zero(t, count(t, f))
+		list, _ := f.notifications(t, "admin")
+		require.Len(t, list, 1)
+		require.Equal(t, "comment", list[0]["type"])
+	})
 }

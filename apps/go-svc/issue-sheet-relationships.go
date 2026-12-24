@@ -219,7 +219,7 @@ func (api *issueSheetAPI) createRelationship(ctx context.Context, actor issueShe
 		actor.organizationID, relationshipProjectID, storedIssueID, storedRelatedID, storedKind, actor.userID,
 	).Scan(&relationshipID, &createdAt)
 	if err != nil {
-		if strings.Contains(err.Error(), "duplicate") || strings.Contains(err.Error(), "unique") {
+		if isUniqueViolation(err) {
 			return nil, 0, issueSheetFailure(409, "relationship_already_exists", "This relationship already exists")
 		}
 		return nil, 0, err
