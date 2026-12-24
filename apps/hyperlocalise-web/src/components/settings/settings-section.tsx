@@ -10,12 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Text, Title } from "@/components/ui/typography";
-import { Rows } from "@/components/ui/layout/rows";
 import type { ReactNode } from "react";
 
-import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Section } from "@/components/ui/section";
 
+/** A `Section` of `SettingsItem` rows, which bring their own lines and padding. */
 export function SettingsSection({
   title,
   description,
@@ -26,22 +26,8 @@ export function SettingsSection({
   children: ReactNode;
 }) {
   return (
-    <Box tagName="section" width="full" display="flex" flexDirection="column">
-      <Box paddingBottom="1.5u">
-        <Rows spacing="0.5u">
-          <Title tagName="h2" typographyRole="card-title" lineHeight="snug" tone="content">
-            {title}
-          </Title>
-          {description ? (
-            <Text size="small" tone="subtle">
-              {description}
-            </Text>
-          ) : null}
-        </Rows>
-      </Box>
-      <Box display="flex" width="full" flexDirection="column">
-        {children}
-      </Box>
-    </Box>
+    <Section title={title} description={description}>
+      <Rows spacing="0">{children}</Rows>
+    </Section>
   );
 }

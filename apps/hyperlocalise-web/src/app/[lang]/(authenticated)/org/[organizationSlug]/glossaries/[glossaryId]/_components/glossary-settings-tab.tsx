@@ -14,7 +14,7 @@
  */
 import { RemovableChip } from "@/components/ui/removable-chip";
 import { Rows } from "@/components/ui/layout/rows";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -32,7 +32,9 @@ import {
 } from "@/components/ui/command";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
-import { Text, Title } from "@/components/ui/typography";
+import { Section } from "@/components/ui/section";
+import { Separator } from "@/components/ui/separator";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import type { GlossaryRecord } from "@/lib/glossary/glossary-api.schema";
@@ -90,13 +92,16 @@ export function GlossarySettingsTab({
 
   return (
     <Box maxWidth="article">
-      <Rows spacing="0" dividers>
+      <Rows spacing="4u">
         {canManage ? null : (
-          <Box tagName="p" paddingBottom="2u" textSize="small" textTone="subtle">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.readOnly} />
-          </Box>
+          </Text>
         )}
-        <SettingsSection title={messages.matchingTitle} description={messages.matchingDescription}>
+        <Section
+          title={<FormattedMessage {...messages.matchingTitle} />}
+          description={<FormattedMessage {...messages.matchingDescription} />}
+        >
           <SettingSwitch
             label={messages.wordForms}
             help={messages.wordFormsHelp}
@@ -111,9 +116,13 @@ export function GlossarySettingsTab({
             disabled={disabled}
             onChange={(defaultCaseSensitive) => update.mutate({ defaultCaseSensitive })}
           />
-        </SettingsSection>
-        <SettingsSection title={messages.requiredTitle} description={messages.requiredDescription}>
-          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+        </Section>
+        <Separator />
+        <Section
+          title={<FormattedMessage {...messages.requiredTitle} />}
+          description={<FormattedMessage {...messages.requiredDescription} />}
+        >
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             {settings.requiredLocales.length === 0 ? (
               <Text tagName="span" size="small" tone="subtle">
                 <FormattedMessage {...messages.requiredEmpty} />
@@ -176,8 +185,9 @@ export function GlossarySettingsTab({
               />
             </Row>
           ) : null}
-        </SettingsSection>
-        <SettingsSection title={messages.proposalsTitle}>
+        </Section>
+        <Separator />
+        <Section title={<FormattedMessage {...messages.proposalsTitle} />}>
           <SettingSwitch
             label={messages.allowProposals}
             help={messages.allowProposalsHelp}
@@ -185,8 +195,12 @@ export function GlossarySettingsTab({
             disabled={disabled}
             onChange={(allowProposals) => update.mutate({ allowProposals })}
           />
-        </SettingsSection>
-        <SettingsSection title={messages.priorityTitle} description={messages.priorityDescription}>
+        </Section>
+        <Separator />
+        <Section
+          title={<FormattedMessage {...messages.priorityTitle} />}
+          description={<FormattedMessage {...messages.priorityDescription} />}
+        >
           {projects.length > 0 ? (
             <List variant="divided" density="compact" frame="outline" size="small">
               {projects.map((project) => (
@@ -212,36 +226,9 @@ export function GlossarySettingsTab({
               <FormattedMessage {...projectMessages.manage} />
             </Button>
           ) : null}
-        </SettingsSection>
+        </Section>
       </Rows>
     </Box>
-  );
-}
-
-function SettingsSection({
-  title,
-  description,
-  children,
-}: {
-  title: MessageDescriptor;
-  description?: MessageDescriptor;
-  children: ReactNode;
-}) {
-  const headingId = useId();
-  return (
-    <section aria-labelledby={headingId} className="grid gap-4 py-6 first:pt-0">
-      <Box display="grid" spacing="0.25u">
-        <Title tagName="h2" id={headingId} size="xxsmall">
-          <FormattedMessage {...title} />
-        </Title>
-        {description ? (
-          <Text size="small" wrapStyle="pretty" tone="subtle">
-            <FormattedMessage {...description} />
-          </Text>
-        ) : null}
-      </Box>
-      {children}
-    </section>
   );
 }
 
