@@ -72,7 +72,10 @@ vi.mock("@/lib/memory/translation-memory-query", () => ({
   }),
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 vi.mock("@/components/app-shell/org-nav-link", () => ({
   OrgNavLink: ({ children, href }: { children: ReactNode; href: string }) => (
     <a href={href}>{children}</a>
@@ -81,12 +84,12 @@ vi.mock("@/components/app-shell/org-nav-link", () => ({
 vi.mock("./tm-entry-explorer", () => ({ TmEntryExplorer: () => null }));
 vi.mock("./tm-import-export-panel", () => ({ TmImportExportPanel: () => null }));
 vi.mock("./tm-import-history", () => ({
-  TmImportHistory: () => null,
+  TmImportHistory: ({ open }: { open: boolean }) => (open ? <p>Import history is open</p> : null),
   tmImportAttemptsQueryKey: () => ["imports"],
 }));
 
-/** Opens the memory's Assigned projects dialog, with a freshly loaded memories list in the cache. */
-async function openProjects() {
+/** Renders the page, with a freshly loaded memories list in the cache. */
+function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: {
       mutations: { retry: false },
@@ -101,6 +104,12 @@ async function openProjects() {
       </IntlProvider>
     </QueryClientProvider>,
   );
+  return queryClient;
+}
+
+/** Opens the memory's Assigned projects dialog. */
+async function openProjects() {
+  const queryClient = renderPage();
   fireEvent.click(await screen.findByRole("button", { name: /^Used by/ }));
   await screen.findByRole("dialog", { name: "Assigned projects" });
   return () => queryClient.getQueryState(LIST_QUERY_KEY)?.isInvalidated;
@@ -139,5 +148,14 @@ describe("TranslationMemoryDetailPageContent projects", () => {
     await waitFor(() => expect(screen.queryByRole("link", { name: "Docs" })).toBeNull());
     expect(detachMock).toHaveBeenCalledOnce();
     expect(isListInvalidated()).toBe(true);
+  });
+});
+
+describe("TranslationMemoryDetailPageContent links from the library", () => {
+  it("opens the dialog the address asks for, and takes the request out of the address", async () => {
+    window.history.replaceState(null, "", "/memory-1?open=import-history&search=hello");
+    renderPage();
+    expect(await screen.findByText("Import history is open")).toBeInTheDocument();
+    expect(window.location.search).toBe("?search=hello");
   });
 });

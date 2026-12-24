@@ -49,6 +49,7 @@ export class TranslationMemoryDetailStore {
   importHistoryOpen = false;
   findReplaceOpen = false;
   deleteMemoryOpen = false;
+  detailsOpen = false;
   selectedEntryIds: string[] = [];
   // True when the user chose every entry matching the filters, not only this page.
   allMatchingSelected = false;
@@ -116,6 +117,10 @@ export class TranslationMemoryDetailStore {
 
   setDeleteMemoryOpen(open: boolean) {
     this.deleteMemoryOpen = open;
+  }
+
+  setDetailsOpen(open: boolean) {
+    this.detailsOpen = open;
   }
 
   setSelectedEntryIds(selectedEntryIds: string[]) {

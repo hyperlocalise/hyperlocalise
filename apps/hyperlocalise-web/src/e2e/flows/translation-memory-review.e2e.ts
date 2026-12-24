@@ -25,6 +25,7 @@ import { tmEntryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organiz
 import { tmEntryExplorerMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-entry-explorer.messages";
 import { tmFindReplaceMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-find-replace.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
+import { deleteMemoryDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/_components/delete-memory-dialog.messages";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG } from "@/lib/flags/workos-flag-entities";
@@ -725,6 +726,7 @@ describe("translation memory entries", () => {
       const menuItem = (name: string) => page.getByRole("menuitem", { name, exact: true });
       await menuItem(uiText(pageMessages.exportAction)).waitFor({ state: "visible" });
       for (const message of [
+        pageMessages.editDetails,
         pageMessages.importAction,
         listMessages.cleanupLabel,
         pageMessages.deleteMemory,
@@ -795,11 +797,11 @@ describe("translation memory entries", () => {
       await openMemoryPage(page, slug, memory.id);
       await chooseMenuItem(page, memoryMenuButton(page), uiText(pageMessages.deleteMemory));
       const dialog = page.getByRole("alertdialog", {
-        name: uiText(pageMessages.confirmDeleteMemoryTitle),
+        name: uiText(deleteMemoryDialogMessages.title),
         exact: true,
       });
       await dialog
-        .getByRole("button", { name: uiText(pageMessages.deleteMemory), exact: true })
+        .getByRole("button", { name: uiText(deleteMemoryDialogMessages.confirm), exact: true })
         .click({ timeout: UI_TIMEOUT_MS });
       await page.waitForURL((url) => url.pathname.endsWith("/translation-memories"), {
         timeout: UI_TIMEOUT_MS,

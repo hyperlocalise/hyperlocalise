@@ -15,7 +15,6 @@
 import { Grid } from "@/components/ui/layout/grid";
 import { List } from "@/components/ui/list";
 import { PageHeader } from "@/components/ui/page-header";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useMemo, useRef } from "react";
 import { observer } from "mobx-react-lite";
 import { useRouter } from "next/navigation";
@@ -27,6 +26,7 @@ import {
   DownloadSimpleIcon,
   FolderSimpleIcon,
   MagnifyingGlassIcon,
+  PencilSimpleIcon,
   PlusIcon,
   TrashIcon,
   UploadSimpleIcon,
@@ -79,6 +79,9 @@ import {
   translationMemoryQueryKey,
 } from "@/lib/memory/translation-memory-query";
 
+import { DeleteMemoryDialog } from "../../_components/delete-memory-dialog";
+import { MemoryDetailsDialog } from "../../_components/memory-details-dialog";
+import { useOpenMemoryDialogFromUrl } from "../../_components/memory-page-dialog-url";
 import { TmEntryCleanupSubmenu } from "./tm-entry-cleanup-menu";
 import { TmEntryExplorer } from "./tm-entry-explorer";
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
@@ -311,28 +314,6 @@ const TranslationMemoryDetailPageContentView = observer(
       onError: (error) => toast.error(error.message),
     });
 
-    const deleteMemory = useMutation({
-      mutationFn: async () => {
-        try {
-          await goSvcClient.memory.delete(organizationSlug, memoryId);
-        } catch (error) {
-          throw new Error(
-            goSvcErrorMessage(error, intl.formatMessage(messages.deleteMemoryFailed)),
-            { cause: error },
-          );
-        }
-      },
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({
-          queryKey: ["translation-memories", organizationSlug],
-        });
-        toast.success(intl.formatMessage(messages.memoryDeleted));
-        pageStore.setDeleteMemoryOpen(false);
-        router.push(`/org/${organizationSlug}/translation-memories`);
-      },
-      onError: (error) => toast.error(error.message),
-    });
-
     const memory = memoryQuery.data;
     const isLiveProviderMemory = Boolean(parseLiveProviderMemoryId(memoryId));
     const canEdit = memory?.capabilities?.edit.allowed ?? false;
@@ -348,6 +329,14 @@ const TranslationMemoryDetailPageContentView = observer(
     );
     const availableProjects = (projectsQuery.data ?? []).filter(
       (project) => !attachedProjectIds.has(project.id),
+    );
+
+    useOpenMemoryDialogFromUrl(
+      (dialog) => {
+        if (dialog === "import-history") pageStore.setImportHistoryOpen(true);
+        else exportActionRef.current?.();
+      },
+      { ready: Boolean(memory) },
     );
 
     if (memoryQuery.isLoading) {
@@ -474,6 +463,12 @@ const TranslationMemoryDetailPageContentView = observer(
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" minWidth="xs">
                     {canEdit ? (
+                      <DropdownMenuItem onClick={() => pageStore.setDetailsOpen(true)}>
+                        <PencilSimpleIcon className="size-4" />
+                        <FormattedMessage {...messages.editDetails} />
+                      </DropdownMenuItem>
+                    ) : null}
+                    {canEdit ? (
                       <>
                         <DropdownMenuItem onClick={() => importActionRef.current?.()}>
                           <UploadSimpleIcon className="size-4" />
@@ -518,7 +513,6 @@ const TranslationMemoryDetailPageContentView = observer(
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           variant="destructive"
-                          disabled={deleteMemory.isPending}
                           onClick={() => pageStore.setDeleteMemoryOpen(true)}
                         >
                           <TrashIcon className="size-4" />
@@ -671,24 +665,22 @@ const TranslationMemoryDetailPageContentView = observer(
           </DialogContent>
         </Dialog>
 
-        <ConfirmDialog
-          open={pageStore.deleteMemoryOpen}
-          onOpenChange={(open) => {
-            pageStore.setDeleteMemoryOpen(open);
-          }}
-          title={<FormattedMessage {...messages.confirmDeleteMemoryTitle} />}
-          description={
-            <FormattedMessage
-              {...messages.confirmDeleteMemoryDescription}
-              values={{ memoryName: memory.name, count: memory.segmentCount ?? 0 }}
-            />
+        <MemoryDetailsDialog
+          organizationSlug={organizationSlug}
+          memory={
+            pageStore.detailsOpen ? { ...memory, sourceLocales: memory.sourceLocales ?? [] } : null
           }
-          cancelLabel={<FormattedMessage {...messages.cancelDeleteMemory} />}
-          confirmLabel={<FormattedMessage {...messages.deleteMemory} />}
-          icon={TrashIcon}
-          destructive
-          pending={deleteMemory.isPending}
-          onConfirm={() => deleteMemory.mutate()}
+          onClose={() => pageStore.setDetailsOpen(false)}
+        />
+        <DeleteMemoryDialog
+          organizationSlug={organizationSlug}
+          memory={
+            pageStore.deleteMemoryOpen
+              ? { id: memory.id, name: memory.name, entryCount: memory.segmentCount ?? 0 }
+              : null
+          }
+          onClose={() => pageStore.setDeleteMemoryOpen(false)}
+          onDeleted={() => router.push(`/org/${organizationSlug}/translation-memories`)}
         />
 
         <Dialog open={projectsOpen} onOpenChange={(open) => pageStore.setProjectsOpen(open)}>

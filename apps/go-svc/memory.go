@@ -278,17 +278,20 @@ func nativeMemoryCapabilities(actor memoryActor, status string) memoryCapabiliti
 }
 
 type memoryRecord struct {
-	ID                   string             `json:"id"`
-	OrganizationID       string             `json:"organizationId"`
-	CreatedByUserID      *string            `json:"createdByUserId"`
-	Name                 string             `json:"name"`
-	Description          string             `json:"description"`
-	Status               string             `json:"status"`
-	Source               string             `json:"source"`
-	ExternalProviderKind *string            `json:"externalProviderKind"`
-	ExternalProjectID    *string            `json:"externalProjectId"`
-	ExternalMemoryID     *string            `json:"externalMemoryId"`
-	LocaleCoverage       []string           `json:"localeCoverage"`
+	ID                   string   `json:"id"`
+	OrganizationID       string   `json:"organizationId"`
+	CreatedByUserID      *string  `json:"createdByUserId"`
+	Name                 string   `json:"name"`
+	Description          string   `json:"description"`
+	Status               string   `json:"status"`
+	Source               string   `json:"source"`
+	ExternalProviderKind *string  `json:"externalProviderKind"`
+	ExternalProjectID    *string  `json:"externalProjectId"`
+	ExternalMemoryID     *string  `json:"externalMemoryId"`
+	LocaleCoverage       []string `json:"localeCoverage"`
+	// SourceLocales are the languages a native memory's entries are translated from. It is empty
+	// without entries, and for memories of a TMS, which only report the languages they cover.
+	SourceLocales        []string           `json:"sourceLocales"`
 	SegmentCount         *int               `json:"segmentCount"`
 	SyncState            *string            `json:"syncState"`
 	CapabilityMode       *string            `json:"capabilityMode"`
@@ -323,6 +326,7 @@ func scanMemory(row pgx.Row, actor memoryActor) (memoryRecord, error) {
 		return m, err
 	}
 	m.LocaleCoverage = []string{}
+	m.SourceLocales = []string{}
 	if len(coverage) > 0 {
 		_ = json.Unmarshal(coverage, &m.LocaleCoverage)
 	}

@@ -108,6 +108,8 @@ export function TranslationMemoriesPageView({
   isCreating,
   onSubmitCreateMemory,
   onImportMemory,
+  onRenameMemory,
+  onDeleteMemory,
 }: {
   organizationSlug: string;
   nativeMemories: MemoryListRow[];
@@ -153,9 +155,14 @@ export function TranslationMemoriesPageView({
   isCreating: boolean;
   onSubmitCreateMemory: () => void;
   onImportMemory: () => void;
+  onRenameMemory: (memory: MemoryListRow) => void;
+  onDeleteMemory: (memory: MemoryListRow) => void;
 }) {
   const intl = useIntl();
-  const columns = useTranslationMemoriesTableColumns(organizationSlug);
+  const columns = useTranslationMemoriesTableColumns(organizationSlug, {
+    onRename: onRenameMemory,
+    onDelete: onDeleteMemory,
+  });
   const liveProjectSelectionRequired = useLiveProviderMemories && !selectedExternalProjectId;
   const showNativeSection = sourceFilter === "all" || sourceFilter === "native";
   const showExternalSection = sourceFilter === "all" || sourceFilter === "external_tms";

@@ -1,0 +1,135 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+// @vitest-environment happy-dom
+
+import { useState } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { IntlProvider } from "react-intl";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { MemoryDetailsDialog, type MemoryDetails } from "./memory-details-dialog";
+
+const { updateMock } = vi.hoisted(() => ({ updateMock: vi.fn() }));
+
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: { memory: { update: updateMock } }, loading: false }),
+}));
+
+const LIST_KEY = ["translation-memories", "acme", "native", "all"];
+const MEMORY_KEY = ["translation-memory", "acme", "memory-1"];
+
+function renderDialog(overrides: Partial<MemoryDetails> = {}) {
+  const queryClient = new QueryClient();
+  queryClient.setQueryData(LIST_KEY, {});
+  queryClient.setQueryData(MEMORY_KEY, {});
+  const memory: MemoryDetails = {
+    id: "memory-1",
+    name: "Product UI",
+    description: "Web app",
+    sourceLocales: ["en-US"],
+    ...overrides,
+  };
+  function Page() {
+    const [open, setOpen] = useState(true);
+    return (
+      <MemoryDetailsDialog
+        organizationSlug="acme"
+        memory={open ? { ...memory } : null}
+        onClose={() => setOpen(false)}
+      />
+    );
+  }
+  render(
+    <QueryClientProvider client={queryClient}>
+      <IntlProvider locale="en" messages={{}}>
+        <Page />
+      </IntlProvider>
+    </QueryClientProvider>,
+  );
+  return { queryClient, user: userEvent.setup() };
+}
+
+const field = (name: RegExp) => screen.findByRole("textbox", { name });
+const save = () => screen.getByRole("button", { name: "Save changes" });
+
+describe("MemoryDetailsDialog", () => {
+  beforeEach(() => {
+    updateMock.mockReset().mockResolvedValue({ memory: {} });
+  });
+
+  it("saves only what changed, then refreshes the library and the memory", async () => {
+    const { queryClient, user } = renderDialog();
+    const name = await field(/^Name/);
+    await user.clear(name);
+    await user.type(name, " Product UI strings ");
+    await user.click(save());
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(updateMock).toHaveBeenCalledWith("acme", "memory-1", { name: "Product UI strings" });
+    expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(true);
+    expect(queryClient.getQueryState(MEMORY_KEY)?.isInvalidated).toBe(true);
+  });
+
+  it("counts the description, refuses one that is too long, and refuses an empty name", async () => {
+    const { user } = renderDialog();
+    expect(screen.getByText("7 / 280")).toBeInTheDocument();
+    const description = await field(/^Description/);
+    await user.clear(description);
+    await user.click(description);
+    await user.paste("x".repeat(281));
+    expect(screen.getByText("281 / 280")).toBeInTheDocument();
+    await user.click(save());
+    expect(screen.getByText("Use 280 characters or fewer.")).toBeInTheDocument();
+
+    await user.clear(description);
+    await user.clear(await field(/^Name/));
+    await user.click(save());
+    expect(screen.getByText("Enter a name.")).toBeInTheDocument();
+    expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("lets a memory with a long description from before the limit be renamed", async () => {
+    const { user } = renderDialog({ description: "x".repeat(400) });
+    await user.type(await field(/^Name/), " 2");
+    await user.click(save());
+    await waitFor(() =>
+      expect(updateMock).toHaveBeenCalledWith("acme", "memory-1", { name: "Product UI 2" }),
+    );
+  });
+
+  it("keeps the dialog and what was typed when saving fails", async () => {
+    updateMock.mockRejectedValue(new Error("offline"));
+    const { user } = renderDialog();
+    await user.type(await field(/^Name/), " 2");
+    await user.click(save());
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(await field(/^Name/)).toHaveValue("Product UI 2");
+  });
+
+  it("locks the source locale and explains why", async () => {
+    renderDialog();
+    const locale = await field(/^Source locale/);
+    expect(locale).toHaveValue("English (United States) (en-US)");
+    expect(locale).toHaveAttribute("readonly");
+    expect(locale).toHaveAccessibleDescription(/can't change after entries are added/);
+  });
+
+  it("says how a memory without entries gets its source locale", async () => {
+    renderDialog({ sourceLocales: [] });
+    const locale = await field(/^Source locale/);
+    expect(locale).toHaveValue("Not set yet");
+    expect(locale).toHaveAccessibleDescription(/first entries set the source locale/);
+  });
+});

@@ -13,6 +13,7 @@
 import { createIntl } from "react-intl";
 
 import type { MemoryRecord } from "@/api/routes/memory/memory.schema";
+import type { MemoryCapabilities } from "@/lib/memory/memory-capabilities";
 
 import { buildProjectIdByExternalKey, mapMemoryToListRow, type MemoryListRow } from "./memory-list";
 
@@ -26,6 +27,24 @@ const projectMap = buildProjectIdByExternalKey([
     externalProjectId: "phrase-project-9",
   },
 ]);
+
+/** What go-svc lets a manager do with a workspace memory, or without `write`, what a reader may do. */
+export function memoryCapabilities({ write = true } = {}): MemoryCapabilities {
+  const allowed = { allowed: true, reason: null };
+  const changes = write ? allowed : ({ allowed: false, reason: "read_only" } as const);
+  return {
+    read: allowed,
+    search: allowed,
+    export: allowed,
+    edit: changes,
+    review: changes,
+    import: changes,
+    bulk_mutation: changes,
+    archive: changes,
+    restore: changes,
+    delete: changes,
+  };
+}
 
 function createApiMemory(overrides: Partial<MemoryRecord> = {}): MemoryRecord {
   return {
@@ -50,6 +69,8 @@ function createApiMemory(overrides: Partial<MemoryRecord> = {}): MemoryRecord {
     lastSyncErrorMessage: null,
     createdAt: fixedNow,
     updatedAt: fixedNow,
+    sourceLocales: ["en-US"],
+    capabilities: memoryCapabilities({ write: overrides.source !== "external_tms" }),
     ...overrides,
   };
 }

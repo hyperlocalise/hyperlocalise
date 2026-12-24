@@ -10,9 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable } from "mobx";
+import { makeAutoObservable, observableRef } from "mobx";
 
 import { suggestedMemoryNameFromFilename } from "@/lib/memory/decode-import-file";
+
+import type { MemoryListRow } from "../_components/memory-list";
 
 export type MemoryCreateForm = {
   name: string;
@@ -60,6 +62,10 @@ export class TranslationMemoriesPageStore {
   createDialogOpen = false;
   createForm: MemoryCreateForm = emptyMemoryCreateForm();
   createErrors: MemoryCreateErrors = {};
+  /** The memory whose name and description are being edited. */
+  editingMemory: MemoryListRow | null = null;
+  /** The memory waiting for its deletion to be confirmed. */
+  deletingMemory: MemoryListRow | null = null;
 
   constructor({ filters }: { filters?: MemoryAddressFilters } = {}) {
     if (filters) {
@@ -67,7 +73,11 @@ export class TranslationMemoriesPageStore {
       this.providerFilter = filters.providerFilter;
       this.syncFilter = filters.syncFilter;
     }
-    makeAutoObservable(this, {}, { autoBind: true });
+    makeAutoObservable(
+      this,
+      { editingMemory: observableRef, deletingMemory: observableRef },
+      { autoBind: true },
+    );
   }
 
   /** Lists read live from a provider have no sync state, so they ignore that filter. */
@@ -155,6 +165,14 @@ export class TranslationMemoriesPageStore {
 
   setCreateErrors(errors: MemoryCreateErrors) {
     this.createErrors = errors;
+  }
+
+  setEditingMemory(memory: MemoryListRow | null) {
+    this.editingMemory = memory;
+  }
+
+  setDeletingMemory(memory: MemoryListRow | null) {
+    this.deletingMemory = memory;
   }
 
   resetCreateDialog() {
