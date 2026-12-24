@@ -104,9 +104,8 @@
             },
             {
               "id": "query.work.leave",
-              "title": "Leave with a reply that is not sent",
-              "who": "Translator",
-              "missing": "No test."
+              "title": "Leave with a reply that is not sent, and find it again",
+              "who": "Translator"
             },
             { "id": "query.work.panel", "title": "Change it beside the list", "who": "Manager" },
             { "id": "query.work.many", "title": "Change several at once", "who": "Manager" },
