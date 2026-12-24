@@ -98,6 +98,8 @@ function view(input: {
     jobs: new Map(),
     scans: new Map(),
     imports: new Map(),
+    queries: new Map(),
+    queryReplies: new Map(),
     pending: [],
   };
 }
@@ -228,6 +230,9 @@ describe("ContentEditorLiveSync", () => {
         userName: "Me",
         setFocus,
         subscribeToStatus: () => () => {},
+        subscribeToQueries: () => () => {},
+        canEditQueries: () => false,
+        editQueries: async () => "",
         edit,
         dismiss,
         watchEdits: (listener) => {

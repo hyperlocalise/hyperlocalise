@@ -89,7 +89,6 @@ var (
 	recordEditorCatRevision                  = contenteditor.RecordRevision
 	rejectProtectedEditorCatKeys             = contenteditor.RejectProtectedKeys
 	requireTranslatorTaskKeys                = contenteditor.RequireTranslatorTaskKeys
-	resolveAccessibleRecipients              = contenteditor.ResolveAccessibleRecipients
 	resolveOrganizationActorAllowingVendorIf = contenteditor.ResolveOrganizationActorAllowingVendorIf
 	runEditorCatQaCheck                      = contenteditor.RunQaCheck
 	startImmediateNotificationEmails         = contenteditor.StartImmediateNotificationEmails

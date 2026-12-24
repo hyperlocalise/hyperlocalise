@@ -1,0 +1,41 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "queries",
+    srcs = [
+        "notify.go",
+        "project.go",
+        "queries.go",
+        "replies.go",
+        "save.go",
+        "values.go",
+    ],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/queries",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/contenteditor",
+        "//internal/querylog",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+    ],
+)
+
+go_test(
+    name = "queries_test",
+    srcs = ["queries_test.go"],
+    embed = [":queries"],
+    deps = [
+        "//internal/contenteditor",
+        "@com_github_stretchr_testify//require",
+    ],
+)
+
+# vendor-access_test.go in go-svc scans these files for vendor access checks.
+filegroup(
+    name = "sources",
+    srcs = glob(
+        ["*.go"],
+        exclude = ["*_test.go"],
+    ),
+    visibility = ["//apps/go-svc:__pkg__"],
+)

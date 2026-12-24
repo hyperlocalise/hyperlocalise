@@ -29,7 +29,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/compone
 import { editText } from "@/lib/harmonia/replica";
 import { cn } from "@/lib/primitives/cn";
 
-import { rejectionMessage } from "../project-file/live-sync/content-editor-rejection-message";
+import { refusedEditMessage } from "../project-file/live-sync/content-editor-rejection-message";
 import type { ContentEditorEditsStore } from "../project-file/live-sync/content-editor-edits-store";
 import { useContentEditorUnsentEdits } from "../project-file/live-sync/use-content-editor-unsent-edits";
 import { useContentEditorWorkspace } from "../workspace/content-editor-workspace-context";
@@ -95,9 +95,7 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
     ...edits.refused.map((edit) => ({
       id: edit.mutation.mutationId,
       text: editText(edit) ?? "",
-      reason: edit.isUnsent
-        ? intl.formatMessage(messages.unsent)
-        : rejectionMessage(intl, edit.rejection),
+      reason: edit.isUnsent ? intl.formatMessage(messages.unsent) : refusedEditMessage(intl, edit),
       dismiss: () => edits.discard(edit),
     })),
     ...edits.conflicts.deletedWithText.map(({ notice, text }) => ({

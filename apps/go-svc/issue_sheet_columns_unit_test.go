@@ -95,7 +95,9 @@ func TestIssueSheetCreateUpdateDeleteColumn(t *testing.T) {
 
 	deletePool := &scriptPool{steps: []dbStep{
 		{op: opQueryRow, scan: []any{"custom_note", "custom"}},
+		{op: opBegin},
 		{op: opExec, tag: pgconn.NewCommandTag("DELETE 1")},
+		{op: opExec, tag: pgconn.NewCommandTag("INSERT 0 1")}, // tells live clients
 	}}
 	api.pool = deletePool
 	_, status, err = api.deleteColumn(context.Background(), actor, project, columnID)

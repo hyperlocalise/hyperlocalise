@@ -97,12 +97,16 @@ func run(ctx context.Context) error {
 	database := dbtrace.Wrap(pool)
 	authorizer := harmoniaservice.Authorizer{Pool: database, Membership: membership}
 	statuses := harmoniaservice.NewStatusWatcher(pool)
+	queriesAllowed, err := queriesPlanCheck(settings)
+	if err != nil {
+		return fmt.Errorf("configure billing: %w", err)
+	}
 	gateway, err := harmoniagateway.New(harmoniagateway.Config{
 		Authenticator:                   harmoniaservice.Authenticator{Verifier: publicauth.NewAccessTokenVerifierFromEnv(), DB: database},
 		Authorizer:                      authorizer,
 		Store:                           harmoniaservice.Store{Pool: database},
-		Scopes:                          harmoniaservice.Scopes(authorizer, statuses),
-		Mutator:                         harmoniaservice.Mutator{Pool: database, Membership: membership, Notify: feed.Notify},
+		Scopes:                          harmoniaservice.Scopes(authorizer, statuses, queriesAllowed),
+		Mutator:                         harmoniaservice.Mutator{Pool: database, Membership: membership, Notify: feed.Notify, QueriesAllowed: queriesAllowed},
 		Feed:                            harmoniagateway.FromFeed(feed),
 		Presence:                        presence,
 		People:                          harmoniaservice.People{DB: database},

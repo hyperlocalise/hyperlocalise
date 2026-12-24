@@ -1,0 +1,2 @@
+ALTER TABLE "sync_changes" DROP CONSTRAINT "sync_changes_entity_kind_check";--> statement-breakpoint
+ALTER TABLE "sync_changes" ADD CONSTRAINT "sync_changes_entity_kind_check" CHECK ("sync_changes"."entity_kind" IN ('translation', 'translation_key', 'translation_comment', 'segment_lock', 'query', 'query_reply', 'reset'));

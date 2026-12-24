@@ -20,7 +20,7 @@
  * in test-results/e2e/content-editor-live/.
  */
 import { eq } from "drizzle-orm";
-import type { Locator, Page, WebSocketRoute } from "playwright";
+import type { Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -67,6 +67,7 @@ import {
 } from "../helpers/content-editor-fixture";
 import { applyLayoutPreset } from "../helpers/document-fixture";
 import { commentThread, openPanel, postComment, replyAndResolve } from "../helpers/editor-actions";
+import { controlConnection } from "../helpers/harmonia-connection";
 import { createApiKey, publicApiJson } from "../helpers/public-api";
 import { uiPattern, uiText } from "../helpers/ui-text";
 import { disableWorkspaceFlag, enableWorkspaceFlag } from "../helpers/workspace-flags";
@@ -138,50 +139,6 @@ const savedCopies = (page: Page) =>
       lists: await count("content-editor", "queues"),
     };
   });
-
-/**
- * Stands between a page and the gateway, so that a step can cut the connection or lose the
- * server's answers. Going offline alone does not close a socket that is already open.
- */
-async function controlConnection(page: Page) {
-  const sockets = new Set<WebSocketRoute>();
-  let isDown = false;
-  let losesAnswers = false;
-  await page.routeWebSocket(/\/v1\/harmonia\/connect/, (socket) => {
-    if (isDown) {
-      void socket.close();
-      return;
-    }
-    const server = socket.connectToServer();
-    sockets.add(socket);
-    server.onMessage((message) => {
-      if (!losesAnswers) socket.send(message);
-    });
-  });
-  const drop = async () => {
-    const open = [...sockets];
-    sockets.clear();
-    await Promise.all(open.map((socket) => socket.close()));
-  };
-  return {
-    async down() {
-      isDown = true;
-      await page.context().setOffline(true);
-      await drop();
-    },
-    async up() {
-      isDown = false;
-      await page.context().setOffline(false);
-    },
-    loseAnswers() {
-      losesAnswers = true;
-    },
-    async reconnect() {
-      losesAnswers = false;
-      await drop();
-    },
-  };
-}
 
 describe("two people in one file, live", () => {
   useE2eBrowser();
