@@ -1,7 +1,9 @@
-// Runs the official WorkOS emulator (https://workos.com/docs/cli/emulate) with three things it lacks:
+// Runs the official WorkOS emulator (https://workos.com/docs/cli/emulate) with what it lacks:
 //
 // - A control that makes an invitation expire. The emulator's invitations last for days, and its
 //   API has no way to end one early without revoking it.
+// - A control that makes an organization require single sign-on, and one that switches a connection
+//   to its identity provider off or on. WorkOS has both in its dashboard only.
 // - The Pipes call that connects a provider with an API key, `PUT /data-integrations/{slug}/api-key`.
 //   Asking for the credential later gives that key back, as WorkOS does.
 // - What happens to an organization's connected account when the member who connected it leaves: its
@@ -10,7 +12,11 @@
 //
 // - The emulator is on port 4100, as before.
 // - Tests use the control API on plain HTTP port 4090:
-//     POST /invitations/{id}/expire   the invitation ended a minute ago
+//     POST /invitations/{id}/expire           the invitation ended a minute ago
+//     POST /organizations/{id}/require-sso    members with an email address at a verified domain of
+//                                             the organization must sign in through its connection
+//     POST /connections/{id}/deactivate       the identity provider can't be used
+//     POST /connections/{id}/activate         it can be used again
 //   Like WorkOS, the emulator works out an invitation's state from that time when it is read.
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -127,19 +133,28 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+/** What each control changes: the collection, by its name in the path, and the new fields. */
+const CONTROLS = {
+  "invitations/expire": () => ({ expires_at: new Date(Date.now() - 60_000).toISOString() }),
+  "organizations/require-sso": () => ({ require_sso: true }),
+  "connections/deactivate": () => ({ state: "inactive" }),
+  "connections/activate": () => ({ state: "active" }),
+};
+
 createServer((req, res) => {
   const { pathname } = new URL(req.url, "http://localhost");
   if (pathname === "/health") return send(res, 200, { status: "ok" });
 
-  const id = /^\/invitations\/([^/]+)\/expire$/.exec(pathname)?.[1];
-  if (!id) return send(res, 404, { error: "not_found" });
+  const [, collection, id, action] = /^\/([^/]+)\/([^/]+)\/([^/]+)$/.exec(pathname) ?? [];
+  const change = CONTROLS[`${collection}/${action}`];
+  if (!change) return send(res, 404, { error: "not_found" });
   if (req.method !== "POST") return send(res, 405, { error: "method_not_allowed" });
 
-  const { invitations } = getWorkOSStore(emulator.store);
-  if (!invitations.get(id)) return send(res, 404, { error: "invitation_not_found" });
-  const expiresAt = new Date(Date.now() - 60_000).toISOString();
-  invitations.update(id, { expires_at: expiresAt });
-  return send(res, 200, { id, expires_at: expiresAt });
+  const records = getWorkOSStore(emulator.store)[collection];
+  if (!records.get(id)) return send(res, 404, { error: `${collection}_not_found` });
+  const fields = change();
+  records.update(id, fields);
+  return send(res, 200, { id, ...fields });
 }).listen(CONTROL_PORT, () =>
   console.log(`workos-emulator: control on http://localhost:${CONTROL_PORT}`),
 );

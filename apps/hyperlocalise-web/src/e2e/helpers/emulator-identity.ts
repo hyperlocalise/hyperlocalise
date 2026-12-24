@@ -68,12 +68,14 @@ export async function provisionEmulatorIdentity(input: {
   mode: "admin" | "onboarding";
   role?: OrganizationMembershipRole;
   name?: PersonName;
+  /** Their company's domain, for a test of what depends on it. */
+  emailDomain?: string;
 }): Promise<EmulatorIdentity> {
   await assertEmulatorReady();
 
   const workos = createEmulatorWorkosClient();
   const suffix = randomUUID().slice(0, 8);
-  const email = `e2e-${suffix}@example.test`;
+  const email = `e2e-${suffix}@${input.emailDomain ?? "example.test"}`;
   const password = `e2e-password-${suffix}`;
   const { firstName, lastName } = input.name ?? {
     firstName: "E2E",

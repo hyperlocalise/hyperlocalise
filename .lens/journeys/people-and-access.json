@@ -18,8 +18,7 @@
             {
               "id": "people.signin.sso",
               "title": "Sign in through the company's own sign-in service",
-              "who": "Anyone",
-              "missing": "No test."
+              "who": "Anyone"
             }
           ]
         },
