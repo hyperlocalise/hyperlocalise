@@ -4078,7 +4078,9 @@ paths:
       summary: List accessible glossaries
       description: >-
         Requires `glossaries:read`. Organization glossaries are visible to every member; team
-        glossaries to their team and to teams of projects they are attached to.
+        glossaries to their team and to teams of projects they are attached to. When those
+        projects limit your teams to some languages, `locales`, the terms and the export hold only
+        the source language and those languages.
       parameters:
         - $ref: "#/components/parameters/Limit25"
         - $ref: "#/components/parameters/Offset"
@@ -4328,7 +4330,10 @@ paths:
       operationId: getGlossaryImportReport
       tags: [Glossaries]
       summary: Get a glossary import's status and diagnostics
-      description: Requires `glossaries:read`. Poll until `status` is `completed` or `failed`.
+      description: >-
+        Requires `glossaries:read`. Poll until `status` is `completed` or `failed`. `errorMessage`
+        and `diagnostics` can quote any language of the file, so they are empty when you can read
+        only some languages of the glossary.
       responses:
         "200":
           description: The import run.
@@ -4397,7 +4402,10 @@ paths:
       operationId: listTranslationMemoryEntries
       tags: [Translation memories]
       summary: List translation memory entries
-      description: Requires `translation-memories:read`. `search` matches source or target text.
+      description: >-
+        Requires `translation-memories:read`. `search` matches source or target text. When the
+        memory's projects limit your teams to some languages, only entries in those target
+        languages are returned, here and in the export.
       parameters:
         - $ref: "#/components/parameters/MemoryId"
         - name: sourceLocale

@@ -328,12 +328,12 @@ func glossaryLanguages(g glossaryRecord) []glossaryLanguage {
 // Team glossaries stay hidden from their creator unless that user is on the
 // glossary team or can see an attached project. Authorship alone is not access.
 func glossaryAccessPredicate(alias string, org, user, manager int) string {
-	return glossaryAccessPredicateFor(alias, org, user, manager, projectGrantAccessSQL("p.id", "$"+itoa(user), "$"+itoa(org)))
+	return glossaryAccessPredicateFor(alias, org, user, manager, linkedProjectAccessSQL(org, user))
 }
 
-// glossaryAccessPredicateFor is glossaryAccessPredicate with grantSQL deciding which project
-// access grants on a linked project p count.
-func glossaryAccessPredicateFor(alias string, org, user, manager int, grantSQL string) string {
+// glossaryAccessPredicateFor is glossaryAccessPredicate with projectSQL deciding which linked
+// projects p open the glossary.
+func glossaryAccessPredicateFor(alias string, org, user, manager int, projectSQL string) string {
 	o, u, m := itoa(org), itoa(user), itoa(manager)
 	return alias + `.organization_id=$` + o + ` and ($` + m +
 		` or ` + alias + `.control_level='org'` +
@@ -341,9 +341,7 @@ func glossaryAccessPredicateFor(alias string, org, user, manager int, grantSQL s
 		` and t.organization_id=$` + o + ` and t.id=` + alias + `.team_id)` +
 		` or exists(select 1 from project_glossaries pg join projects p on p.id=pg.project_id where pg.glossary_id=` + alias + `.id and pg.organization_id=$` + o +
 		` and p.organization_id=$` + o +
-		` and (exists(select 1 from team_memberships m join teams t on t.id=m.team_id where m.user_id=$` + u +
-		` and t.organization_id=$` + o + ` and (t.id=p.team_id or (p.team_id is null and t.slug='default')))` +
-		` or ` + grantSQL + `)))`
+		` and ` + projectSQL + `))`
 }
 
 func itoa(n int) string {

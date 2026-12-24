@@ -49,7 +49,7 @@ import {
   buildProjectLinkedGlossaryWhere,
   canAccessGlossary,
   canAccessProject,
-  glossaryTermsWithinGrantsWhere,
+  glossaryReadsLocaleWhere,
   ownedProjectWhere,
   resolveCallerProjectAccessLevel,
 } from "@/api/auth/team-access";
@@ -175,8 +175,9 @@ import { getOwnedGlossary, isGlossaryManageAllowed } from "@/lib/glossary/glossa
 import { getGlossaryProduct } from "@/lib/glossary/glossary-provider";
 import { GlossaryValidationError } from "@/lib/glossary/glossary";
 import {
-  toolCanAccessGlossary,
+  toolCanReadGlossaryLocale,
   toolCanAccessMemory,
+  toolCanReadMemoryLocale,
   toolCanAccessProject,
 } from "@/lib/tools/tool-access";
 import { mcpCreateGlossaryConceptInputSchema } from "./mcp-create-glossary-concept.schema";
@@ -980,6 +981,11 @@ function mcpToolContext(apiAuth: ApiAuthContext): ToolContext {
     includeProjectGrants: true,
     db,
   };
+}
+
+/** For a project the person can open: whether this language of it is closed to them. */
+async function cannotReadProjectLocale(ctx: ToolContext, projectId: string, locale: string) {
+  return !(await toolCanAccessProject({ ...ctx, projectGrantLocale: locale }, projectId));
 }
 
 function mcpIdempotentJobId(organizationId: string, projectId: string, idempotencyKey: string) {
@@ -2038,7 +2044,6 @@ async function createMcpServerForRequest(
           content: [{ type: "text", text: JSON.stringify({ entries: [] }, null, 2) }],
         };
       }
-      const readsEveryLanguage = Boolean(await canAccessGlossary(apiAuth, glossaryId));
 
       const rows = await db
         .select({
@@ -2052,6 +2057,7 @@ async function createMcpServerForRequest(
           forbidden: schema.glossaryTerms.forbidden,
         })
         .from(schema.glossaryTerms)
+        .innerJoin(schema.glossaries, eq(schema.glossaries.id, schema.glossaryTerms.glossaryId))
         .where(
           and(
             eq(schema.glossaryTerms.glossaryId, glossaryId),
@@ -2063,7 +2069,10 @@ async function createMcpServerForRequest(
               isNull(schema.glossaryTerms.proposalSource),
             ),
             isNull(schema.glossaryTerms.archivedAt),
-            readsEveryLanguage ? undefined : glossaryTermsWithinGrantsWhere(apiAuth),
+            or(
+              eq(schema.glossaryTerms.locale, schema.glossaries.sourceLocale),
+              glossaryReadsLocaleWhere(apiAuth, schema.glossaryTerms.locale),
+            ),
           ),
         )
         .orderBy(schema.glossaryTerms.term)
@@ -2097,9 +2106,6 @@ async function createMcpServerForRequest(
     },
     async ({ sourceText, sourceLocale, targetLocale, projectId, glossaryId, limit }) => {
       const ctx = mcpToolContext(apiAuth);
-      // The same person, with only the shares that cover the language they ask for.
-      const localeCtx = { ...ctx, projectGrantLocale: targetLocale };
-
       if (glossaryId) {
         if (!isQueryableNativeGlossaryId(glossaryId)) {
           return mcpToolError("glossary_not_found", "Glossary not found or inaccessible");
@@ -2110,19 +2116,12 @@ async function createMcpServerForRequest(
         if (!glossary) {
           return mcpToolError("glossary_not_found", "Glossary not found or inaccessible");
         }
-        if (!(await toolCanAccessGlossary(localeCtx, glossaryId))) {
+        if (!(await toolCanReadGlossaryLocale(ctx, glossaryId, targetLocale))) {
           return mcpLocaleReadForbidden();
         }
       }
-      if (
-        projectId &&
-        (await toolCanAccessProject(ctx, projectId)) &&
-        !(await toolCanAccessProject(localeCtx, projectId))
-      ) {
-        return mcpLocaleReadForbidden();
-      }
 
-      const result = await queryGlossaryTerms(localeCtx, {
+      const result = await queryGlossaryTerms(ctx, {
         sourceText,
         sourceLocale,
         targetLocale,
@@ -2130,6 +2129,14 @@ async function createMcpServerForRequest(
         glossaryId,
         limit,
       });
+      if (
+        projectId &&
+        result.terms.length === 0 &&
+        (await toolCanAccessProject(ctx, projectId)) &&
+        (await cannotReadProjectLocale(ctx, projectId, targetLocale))
+      ) {
+        return mcpLocaleReadForbidden();
+      }
 
       return {
         content: [
@@ -2951,14 +2958,8 @@ async function createMcpServerForRequest(
     async ({ sourceText, sourceLocale, targetLocale, projectId, memoryId, limit }) => {
       const ctx = mcpToolContext(apiAuth);
 
-      // The same person, with only the shares that cover the language they ask for.
-      const localeCtx = { ...ctx, projectGrantLocale: targetLocale };
-
       if (projectId && !(await toolCanAccessProject(ctx, projectId))) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
-      }
-      if (projectId && !(await toolCanAccessProject(localeCtx, projectId))) {
-        return mcpLocaleReadForbidden();
       }
 
       if (memoryId) {
@@ -2968,7 +2969,7 @@ async function createMcpServerForRequest(
         ) {
           return mcpToolError("memory_not_found", "Translation memory not found or inaccessible");
         }
-        if (!(await toolCanAccessMemory(localeCtx, memoryId))) {
+        if (!(await toolCanReadMemoryLocale(ctx, memoryId, targetLocale))) {
           return mcpLocaleReadForbidden();
         }
       }
@@ -2991,7 +2992,7 @@ async function createMcpServerForRequest(
         }
       }
 
-      const result = await queryTranslationMemoryMatches(localeCtx, {
+      const result = await queryTranslationMemoryMatches(ctx, {
         sourceText,
         sourceLocale,
         targetLocale,
@@ -2999,6 +3000,13 @@ async function createMcpServerForRequest(
         memoryId,
         limit,
       });
+      if (
+        projectId &&
+        result.matches.length === 0 &&
+        (await cannotReadProjectLocale(ctx, projectId, targetLocale))
+      ) {
+        return mcpLocaleReadForbidden();
+      }
 
       return {
         content: [
@@ -3103,7 +3111,7 @@ async function createMcpServerForRequest(
       if (
         projectId &&
         targetLocale &&
-        !(await toolCanAccessProject({ ...ctx, projectGrantLocale: targetLocale }, projectId))
+        (await cannotReadProjectLocale(ctx, projectId, targetLocale))
       ) {
         return mcpLocaleReadForbidden();
       }

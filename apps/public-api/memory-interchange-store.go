@@ -95,6 +95,7 @@ func (s *postgresStore) exportMemoryEntries(ctx context.Context, actor principal
 	}
 	sqlQuery, args := memoryinterchange.ExportQuery(memory.ID, memoryinterchange.ExportFilter{
 		SourceLocale: query.SourceLocale, TargetLocale: query.TargetLocale, ReviewStatus: query.ReviewStatus,
+		TargetLocales: memory.readLocales,
 	})
 	rows, err := s.pool.Query(ctx, sqlQuery, args...)
 	if err != nil {

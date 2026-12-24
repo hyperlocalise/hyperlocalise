@@ -370,13 +370,13 @@ func memoryCapabilitiesFor(actor memoryActor, m memoryRecord) memoryCapabilities
 }
 
 func memoryAccessPredicate(alias string, org, user, manager int) string {
-	return memoryAccessPredicateFor(alias, org, user, manager, projectGrantAccessSQL("p.id", "$"+strconv.Itoa(user), "$"+strconv.Itoa(org)))
+	return memoryAccessPredicateFor(alias, org, user, manager, linkedProjectAccessSQL(org, user))
 }
 
-// memoryAccessPredicateFor is memoryAccessPredicate with grantSQL deciding which project access
-// grants on a linked project p count.
-func memoryAccessPredicateFor(alias string, org, user, manager int, grantSQL string) string {
-	o, u, m := strconv.Itoa(org), strconv.Itoa(user), strconv.Itoa(manager)
+// memoryAccessPredicateFor is memoryAccessPredicate with projectSQL deciding which linked projects
+// p open the memory.
+func memoryAccessPredicateFor(alias string, org, user, manager int, projectSQL string) string {
+	o, m := strconv.Itoa(org), strconv.Itoa(manager)
 	// Unattached memories are org libraries: every member can read them, and
 	// write routes return forbidden. Attachment limits visibility to managers
 	// and members of a project team.
@@ -384,9 +384,7 @@ func memoryAccessPredicateFor(alias string, org, user, manager int, grantSQL str
 		` or not exists(select 1 from project_memories pm0 where pm0.memory_id=` + alias + `.id and pm0.organization_id=$` + o + `)` +
 		` or exists(select 1 from project_memories pm join projects p on p.id=pm.project_id where pm.memory_id=` + alias + `.id and pm.organization_id=$` + o +
 		` and p.organization_id=$` + o +
-		` and (exists(select 1 from team_memberships tm join teams t on t.id=tm.team_id where tm.user_id=$` + u +
-		` and t.organization_id=$` + o + ` and (t.id=p.team_id or (p.team_id is null and t.slug='default')))` +
-		` or ` + grantSQL + `)))`
+		` and ` + projectSQL + `))`
 }
 
 func ownedMemory(ctx context.Context, db dictionaryDB, actor memoryActor, id string) (memoryRecord, error) {
