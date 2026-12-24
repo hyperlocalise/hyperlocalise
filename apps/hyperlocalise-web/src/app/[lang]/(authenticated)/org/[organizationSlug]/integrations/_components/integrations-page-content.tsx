@@ -1015,6 +1015,10 @@ export function IntegrationsPageContent({
                   lastWebhookSecret={lastContentfulWebhookSecret}
                   isSaving={saveContentfulConnection.isPending}
                   organizationSlug={organizationSlug}
+                  onDisconnected={() => {
+                    setExpandedContentful(false);
+                    setLastContentfulWebhookSecret("");
+                  }}
                   onSave={() => {
                     const accessToken = contentfulForm.accessToken.trim();
                     const existingConnection = contentfulConnections?.[0];
