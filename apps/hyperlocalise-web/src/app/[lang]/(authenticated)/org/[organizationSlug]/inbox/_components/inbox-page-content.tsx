@@ -352,7 +352,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
       );
       const failed = results.filter((succeeded) => !succeeded).length;
       if (failed > 0) {
-        throw new Error(`Could not mark ${failed} of ${notificationIds.length} notifications read`);
+        throw new Error(`Couldn't mark ${failed} of ${notificationIds.length} notifications read`);
       }
     },
     // Refresh even after a failure: the requests that succeeded have changed what is unread.

@@ -96,8 +96,8 @@ export const projectFileMessageFormatDialogMessages = defineMessages({
       "Help text when the file uses the project's custom placeholder patterns and the project has none",
   },
   loadFailed: {
-    defaultMessage: "Could not load placeholder format.",
-    id: "iaUn+Dn3Pk",
+    defaultMessage: "Couldn't load the placeholder format.",
+    id: "EDlm3YIWCv",
     description: "Error when loading per-file placeholder format fails",
   },
   retry: {
@@ -106,8 +106,8 @@ export const projectFileMessageFormatDialogMessages = defineMessages({
     description: "Retry button after placeholder format failed to load",
   },
   saveFailed: {
-    defaultMessage: "Could not save placeholder format.",
-    id: "LFyUVsCgBE",
+    defaultMessage: "Couldn't save the placeholder format.",
+    id: "7ulqAud2t+",
     description: "Error when saving per-file placeholder format fails",
   },
   saveSuccess: {

@@ -38,8 +38,8 @@ export const projectRepositoriesPanelMessages = defineMessages({
   },
   repositoriesUnavailable: {
     defaultMessage:
-      "Repositories couldn't be loaded. Check your GitHub, GitLab or Bitbucket connection.",
-    id: "nqfLsE5dAN",
+      "Couldn't load repositories. Check your GitHub, GitLab or Bitbucket connection.",
+    id: "XAzjRR3Siq",
     description: "Repository picker message when connected repositories failed to load",
   },
   noMoreRepositories: {
@@ -48,13 +48,13 @@ export const projectRepositoriesPanelMessages = defineMessages({
     description: "Repository picker message when every connected repository is already linked",
   },
   loadFailed: {
-    defaultMessage: "Code repositories couldn't be loaded.",
-    id: "Zih4JSsZQU",
+    defaultMessage: "Couldn't load code repositories.",
+    id: "cEN/PMAilQ",
     description: "Error shown when the project's code repositories failed to load",
   },
   saveFailed: {
-    defaultMessage: "Code repositories couldn't be saved.",
-    id: "/LDSK/IFaK",
+    defaultMessage: "Couldn't save code repositories.",
+    id: "Bi7IG3drE/",
     description: "Error toast when saving the project's code repositories failed",
   },
   saved: {

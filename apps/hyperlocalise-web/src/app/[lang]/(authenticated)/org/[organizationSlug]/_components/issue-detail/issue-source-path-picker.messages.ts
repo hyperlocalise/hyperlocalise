@@ -46,8 +46,8 @@ export const issueSourcePathPickerMessages = defineMessages({
     description: "Accessible label for the source path picker trigger",
   },
   loadError: {
-    defaultMessage: "Could not load files.",
-    id: "dwwAnbuf/E",
+    defaultMessage: "Couldn't load files.",
+    id: "PDoQ/mXLgn",
     description: "Error when the source path file list fails to load",
   },
 });

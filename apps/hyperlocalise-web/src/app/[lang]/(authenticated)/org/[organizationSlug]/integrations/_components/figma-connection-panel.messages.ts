@@ -72,13 +72,13 @@ export const figmaConnectionPanelMessages = defineMessages({
     description: "Regenerate Figma connection token button",
   },
   fetchFailed: {
-    defaultMessage: "Failed to load Figma connections.",
-    id: "PqA9E3tXEb",
+    defaultMessage: "Couldn't load Figma connections.",
+    id: "kfJeBfoh4z",
     description: "Error when Figma connections cannot be loaded",
   },
   saveFailed: {
-    defaultMessage: "Failed to save Figma connection.",
-    id: "iaKQFI88/f",
+    defaultMessage: "Couldn't save the Figma connection.",
+    id: "bONKkEGUt2",
     description: "Error when Figma connection save fails",
   },
   saveSucceeded: {
@@ -87,8 +87,8 @@ export const figmaConnectionPanelMessages = defineMessages({
     description: "Toast when Figma connection is saved",
   },
   deleteFailed: {
-    defaultMessage: "Failed to delete Figma connection.",
-    id: "zIdwJ1idG9",
+    defaultMessage: "Couldn't delete the Figma connection.",
+    id: "G/b8gmo4Cz",
     description: "Error when Figma connection delete fails",
   },
   deleteSucceeded: {
@@ -97,8 +97,8 @@ export const figmaConnectionPanelMessages = defineMessages({
     description: "Toast when Figma connection is deleted",
   },
   regenerateFailed: {
-    defaultMessage: "Failed to regenerate the Figma connection token.",
-    id: "GbD3NV3O9z",
+    defaultMessage: "Couldn't regenerate the Figma connection token.",
+    id: "tCIJpBgSFA",
     description: "Error when Figma token regeneration fails",
   },
   tokenDialogTitle: {
@@ -168,8 +168,8 @@ export const figmaConnectionPanelMessages = defineMessages({
     description: "Toast when a Figma claim is authorized",
   },
   authorizeFailed: {
-    defaultMessage: "Failed to authorize the Figma app.",
-    id: "py0C/2fMk8",
+    defaultMessage: "Couldn't authorize the Figma app.",
+    id: "RUMXnHVmL4",
     description: "Error when Figma claim authorization fails",
   },
   claimPageTitle: {

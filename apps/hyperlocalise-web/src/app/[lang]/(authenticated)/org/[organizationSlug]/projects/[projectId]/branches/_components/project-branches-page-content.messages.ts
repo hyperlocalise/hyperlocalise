@@ -207,8 +207,8 @@ export const projectBranchesPageContentMessages = defineMessages({
     description: "Toast after deleting a version branch",
   },
   loadFailed: {
-    defaultMessage: "Could not load branches.",
-    id: "GXW9eoJ4Xx",
+    defaultMessage: "Couldn't load branches.",
+    id: "6LMwEDjuvB",
     description: "Error when version branches fail to load",
   },
   empty: {

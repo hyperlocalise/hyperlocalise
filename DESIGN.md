@@ -173,6 +173,15 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`job-failure-notice.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.tsx) and [`content-editor-format-checks.tsx`](apps/hyperlocalise-web/src/components/content-editor/editor/content-editor-format-checks.tsx).
   <!-- 2026-12-24: "The error is too muted", which replaces the neutral card approved on 2026-12-23 -->
 
+- **A failure message starts with "Couldn't" and what was not done: "Couldn't save the glossary". Then it says why, when we know, and what to do about it. Never "Could not", "Failed to" or "Unable to". When something else did work, say that first: "The file was saved, but its edits couldn't be written back to segments".**
+  Why: a message that always starts the same way is recognized before it is read, and the reason and the fix are what people need next.
+  Lint: `hyperlocalise/failure-message-opening`.
+  <!-- 2026-12-24: "any more components design languages we should consider", then "Work on all 5 separately" about the five proposed -->
+
+- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`Alert`](apps/hyperlocalise-web/src/components/ui/alert.tsx) with `intent="destructive"`). It stays until people try again or close it. A toast is for a success, for Undo, and for a failure whose place on the page is gone.**
+  Why: a toast leaves before a translator deep in a string has looked up, and takes the reason with it.
+  <!-- 2026-12-24: same request -->
+
 - **In the content editor, show everything a translator needs to decide without a click: QA results, glossary terms and definitions, TM matches, context. What they read is dark text, and what they press for every string ("Use", "Fix") looks like a button.**
   Why: translators have these panels open all day, and a hidden or faint detail costs them time on every string.
   Example: [`content-editor-glossary-guidance.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-glossary-guidance.tsx).
@@ -184,6 +193,10 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Why: a dialog of fifteen selects hides the list it changes, and people had to read every field to find one.
 - **Active filters show in one row above the list ([`ViewToolbarExtensionActiveFilters`](apps/hyperlocalise-web/src/components/ui/view-toolbar-connected.tsx)), as field, match and value. Each part can be changed in place, and `+ Filter` and Clear end the row. Show the result count there unless the list already shows it.**
   Why: people see what narrows the list at a glance and correct it without starting over.
+- **A dialog has one main thing and one action, as [`FormDialog`](apps/hyperlocalise-web/src/components/ui/form-dialog.tsx). Something new starts with its name, then its properties in one line above the buttons. Options are rows of a name and a value ([`OptionRow`](apps/hyperlocalise-web/src/components/ui/option-row.tsx)). Errors are red under their field, amber is for warnings only, and the note beside the buttons says what will happen.**
+  Why: a column of labelled boxes gives every field the same weight, and people had to read all of them to find the one they came for.
+  Example: [`create-glossary-dialog.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/_components/create-glossary-dialog.tsx).
+  <!-- 2026-12-24: "lots of dialog too clutter, hard to read as localisation manager", with New query as the good example -->
 - **A list with filters lets people save them as a view, on the left of `ViewToolbar`. Use the [`saving-views`](apps/hyperlocalise-web/src/packages/saving-views/README.md) package for it, never storage of the list's own. Save view shows only when there is something new to save, and a view whose filters changed gets a dashed border, a dot and Update.**
   Why: people come back to the same few filters every day, and saving should work the same way in every list.
   <!-- 2026-12-24: "we should make saving views more generic to support other type of filters in many places" -->

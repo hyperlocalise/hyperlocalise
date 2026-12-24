@@ -126,8 +126,8 @@ export const workspaceAutomationFormMessages = defineMessages({
     description: "Dropdown label for the project selector",
   },
   unableToLoadProjects: {
-    defaultMessage: "Unable to load projects",
-    id: "/RotSbukS0",
+    defaultMessage: "Couldn't load projects",
+    id: "yGREuQNSfI",
     description: "Error item when projects fail to load in the selector",
   },
   noProjectsFound: {
@@ -871,8 +871,8 @@ export const workspaceAutomationFormMessages = defineMessages({
     description: "Error when conversations.info does not resolve the channel ID",
   },
   slackChannelVerifyFailed: {
-    defaultMessage: "Unable to verify this channel right now. Try again.",
-    id: "ZM4eC/SiqK",
+    defaultMessage: "Couldn't verify this channel. Try again.",
+    id: "tK+W4vt8wF",
     description: "Error when Slack channel verification fails unexpectedly",
   },
   privateChannelSuffix: {
@@ -1402,8 +1402,8 @@ export const workspaceAutomationFormMessages = defineMessages({
     description: "Empty state for automation knowledge files",
   },
   knowledgeFilesLoadError: {
-    defaultMessage: "Unable to load knowledge files.",
-    id: "7kmubPDYMq",
+    defaultMessage: "Couldn't load knowledge files.",
+    id: "lScaFQPgBG",
     description: "Error when knowledge files fail to load",
   },
   knowledgeFileUploaded: {
@@ -1412,8 +1412,8 @@ export const workspaceAutomationFormMessages = defineMessages({
     description: "Toast after a knowledge file is uploaded",
   },
   knowledgeFileUploadError: {
-    defaultMessage: "Unable to upload that file right now.",
-    id: "u8VX6gbiee",
+    defaultMessage: "Couldn't upload that file.",
+    id: "Y2Vb5VhngB",
     description: "Toast when knowledge file upload fails",
   },
   knowledgeFileTooLarge: {
@@ -1432,8 +1432,8 @@ export const workspaceAutomationFormMessages = defineMessages({
     description: "Toast when the knowledge file count limit is reached",
   },
   knowledgeFileDeleteError: {
-    defaultMessage: "Unable to remove that file right now.",
-    id: "IiCBKnKoOo",
+    defaultMessage: "Couldn't remove that file.",
+    id: "9LHuZzcjZw",
     description: "Toast when deleting a knowledge file fails",
   },
   removeKnowledgeFile: {

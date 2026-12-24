@@ -56,8 +56,8 @@ export const tmImportAttemptDetailMessages = defineMessages({
     description: "Missing or unauthorized import report explanation",
   },
   errorTitle: {
-    defaultMessage: "Import report could not be loaded",
-    id: "hCTmjlrQ7f",
+    defaultMessage: "Couldn't load the import report",
+    id: "mVZrLbbwZQ",
     description: "Retryable import report error title",
   },
   errorDescription: {
@@ -109,8 +109,8 @@ export const tmImportAttemptDetailMessages = defineMessages({
     description: "Next steps after a partially successful translation memory import",
   },
   importEntriesFailed: {
-    defaultMessage: "Import could not be queued.",
-    id: "a0hmPusRk9",
+    defaultMessage: "Couldn't queue the import.",
+    id: "+dYxumBf2P",
     description: "Error when confirming a translation memory import from preview",
   },
   overview: {

@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const hubspotConnectionPanelMessages = defineMessages({
   loadErrorDescription: {
-    defaultMessage: "Unable to load the HubSpot connection right now.",
-    id: "9mI5GoWd3Q",
+    defaultMessage: "Couldn't load the HubSpot connection.",
+    id: "ESd/kwInDT",
     description: "HubSpot integration row description when connection status fails to load",
   },
   authorizeUrlFailedToast: {
-    defaultMessage: "Could not start HubSpot authorization.",
-    id: "tKEC9A/nAh",
+    defaultMessage: "Couldn't start HubSpot authorization.",
+    id: "UtpX6fPjyb",
     description: "Toast when HubSpot OAuth URL request fails",
   },
   popupBlockedToast: {
@@ -46,8 +46,8 @@ export const hubspotConnectionPanelMessages = defineMessages({
     description: "Toast after HubSpot is disconnected",
   },
   disconnectFailed: {
-    defaultMessage: "Could not disconnect HubSpot",
-    id: "hqDIbv77j2",
+    defaultMessage: "Couldn't disconnect HubSpot",
+    id: "ni7PX04QIi",
     description: "Toast when disconnecting HubSpot fails",
   },
 });

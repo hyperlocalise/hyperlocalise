@@ -117,8 +117,8 @@ export const createTranslationJobDialogMessages = defineMessages({
     description: "Explains the per-job pre-translation override",
   },
   createFailed: {
-    defaultMessage: "Failed to create translation job",
-    id: "c5EgJTB1mI",
+    defaultMessage: "Couldn't create the translation job",
+    id: "rnBZqVK72H",
     description: "Fallback error when creating a translation job fails",
   },
   createSuccess: {

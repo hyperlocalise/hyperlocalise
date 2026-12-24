@@ -26,8 +26,8 @@ export const projectFilesTreePanelMessages = defineMessages({
     description: "Short loading status under the project files tree panel title",
   },
   couldNotLoad: {
-    defaultMessage: "Could not load files",
-    id: "jgZ/X83sNj",
+    defaultMessage: "Couldn't load files",
+    id: "6D93qcY2Es",
     description: "Status under the project files tree panel title when loading fails",
   },
   fileCount: {
@@ -56,8 +56,8 @@ export const projectFilesTreePanelMessages = defineMessages({
     description: "Button label while the next page of project files is loading",
   },
   loadFailed: {
-    defaultMessage: "Failed to load project files",
-    id: "i2cbaLeWDA",
+    defaultMessage: "Couldn't load project files",
+    id: "M133H4wuii",
     description: "Fallback API error when the project files list fails to load",
   },
 });

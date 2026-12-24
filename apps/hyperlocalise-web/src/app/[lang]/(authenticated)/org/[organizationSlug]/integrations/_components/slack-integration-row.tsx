@@ -50,7 +50,7 @@ function useSlackAgentState(organizationSlug: string) {
       });
 
       if (!res.ok) {
-        throw new Error("Failed to load Slack agent settings");
+        throw new Error("Couldn't load Slack agent settings");
       }
 
       const data = await res.json();
@@ -69,7 +69,7 @@ function useSlackInstallUrl(organizationSlug: string) {
 
       if (!res.ok) {
         const error = await res.json().catch(() => ({ error: "install_url_failed" }));
-        throw new Error("error" in error ? String(error.error) : "Failed to get Slack install URL");
+        throw new Error("error" in error ? String(error.error) : "Couldn't get Slack install URL");
       }
 
       const data = await res.json();
@@ -91,7 +91,7 @@ function useUpdateSlackAgentState(organizationSlug: string, intl: IntlShape) {
 
       if (!res.ok) {
         const error = await res.json().catch(() => ({ error: "update_failed" }));
-        throw new Error("error" in error ? String(error.error) : "Failed to update Slack agent");
+        throw new Error("error" in error ? String(error.error) : "Couldn't update Slack agent");
       }
 
       const data = await res.json();
@@ -157,7 +157,7 @@ export function SlackIntegrationRow({
 
       toast.error(intl.formatMessage(slackIntegrationRowMessages.installUrlFailedToast));
     } catch (installError) {
-      toast.error(installError instanceof Error ? installError.message : "Unable to connect Slack");
+      toast.error(installError instanceof Error ? installError.message : "Couldn't connect Slack");
     }
   }, [getInstallUrl, intl]);
 

@@ -125,7 +125,7 @@ export const LoadError: Story = {
     error: new Error("The automations API returned a 500."),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Automations failed to load.")).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't load automations.")).toBeInTheDocument();
   },
 };
 

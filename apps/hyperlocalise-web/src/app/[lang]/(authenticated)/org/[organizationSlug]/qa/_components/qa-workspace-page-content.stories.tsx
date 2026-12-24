@@ -207,7 +207,7 @@ export const LoadError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Try again to see the current state."),
+          canvas.getByText("Couldn't load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
@@ -225,7 +225,7 @@ export const FindingsError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Try again to see the current state."),
+          canvas.getByText("Couldn't load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );

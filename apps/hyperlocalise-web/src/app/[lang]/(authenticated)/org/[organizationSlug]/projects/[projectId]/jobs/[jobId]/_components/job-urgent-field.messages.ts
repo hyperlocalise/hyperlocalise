@@ -46,8 +46,8 @@ export const jobUrgentFieldMessages = defineMessages({
     description: "Toast after taking the urgent mark off a job, or a file in a job",
   },
   saveFailed: {
-    defaultMessage: "Could not change the urgent mark",
-    id: "WL+HiBejgB",
+    defaultMessage: "Couldn't change the urgent mark",
+    id: "puEXGKViku",
     description: "Error toast when marking a job or file as urgent, or taking the mark off, failed",
   },
   alreadyClosed: {

@@ -241,7 +241,7 @@ describe("StoryblokConnectionPanel", () => {
 
   it.each([
     [limitReached, limitReached.message],
-    [noMessage, "Could not load Storyblok spaces for this token."],
+    [noMessage, "Couldn't load Storyblok spaces for this token."],
   ])("says why spaces do not load (%#)", async (error, message) => {
     mocks.discover.mockRejectedValue(error);
     const user = await openConnected();
@@ -259,7 +259,7 @@ describe("StoryblokConnectionPanel", () => {
     mocks.create.mockRejectedValue(noMessage);
     await connectWithToken();
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not save the Storyblok connection."),
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't save the Storyblok connection."),
     );
   });
 
@@ -277,7 +277,7 @@ describe("StoryblokConnectionPanel", () => {
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not remove the Storyblok connection."),
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't remove the Storyblok connection."),
     );
   });
 });

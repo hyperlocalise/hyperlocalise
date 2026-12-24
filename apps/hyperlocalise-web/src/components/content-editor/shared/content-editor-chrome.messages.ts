@@ -202,8 +202,8 @@ export const contentEditorImportDialogMessages = defineMessages({
     description: "Starts the bilingual file import",
   },
   importFailed: {
-    defaultMessage: "Could not import the bilingual file.",
-    id: "57vdPa03Kj",
+    defaultMessage: "Couldn't import the bilingual file.",
+    id: "B3+L2GKTUb",
     description: "Toast when bilingual import fails",
   },
   noneImported: {
@@ -449,8 +449,8 @@ export const contentEditorSegmentActionsMessages = defineMessages({
     description: "Toast after copying a link to a string",
   },
   linkCopyFailed: {
-    defaultMessage: "Could not copy link",
-    id: "99GL6BjW2r",
+    defaultMessage: "Couldn't copy the link",
+    id: "S2D08C1/V7",
     description: "Toast when copying a link to a string fails",
   },
   activity: {

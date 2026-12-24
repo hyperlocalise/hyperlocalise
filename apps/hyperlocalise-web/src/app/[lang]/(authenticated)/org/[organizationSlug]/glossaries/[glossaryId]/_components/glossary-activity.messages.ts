@@ -437,8 +437,8 @@ export const glossaryActivityMessages = defineMessages({
     description: "Button that downloads the filtered activity as a CSV file",
   },
   exportFailed: {
-    defaultMessage: "Unable to export the activity log",
-    id: "DjDnOfNWYS",
+    defaultMessage: "Couldn't export the activity log",
+    id: "JpMLKukvDQ",
     description: "Toast when the activity log could not be downloaded",
   },
   noMatches: {

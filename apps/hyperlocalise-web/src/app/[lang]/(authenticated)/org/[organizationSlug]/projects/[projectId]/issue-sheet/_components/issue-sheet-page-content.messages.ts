@@ -91,8 +91,8 @@ export const issueSheetPageContentMessages = defineMessages({
     description: "Loading state shown while Issue Sheet rows are fetching",
   },
   loadIssuesError: {
-    defaultMessage: "Queries could not be loaded.",
-    id: "PfMYbXS/4p",
+    defaultMessage: "Couldn't load queries.",
+    id: "sPGd7YAya9",
     description: "Error state when Queries rows fail to load",
   },
   openInContentEditor: {

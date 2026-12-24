@@ -469,7 +469,7 @@ describe("DictionaryDetailPageContent", () => {
     await user.click(within(dialog).getByRole("button", { name: "Import words" }));
 
     await waitFor(() => {
-      expect(apiMocks.toastError).toHaveBeenCalledWith("Could not import those words.", {
+      expect(apiMocks.toastError).toHaveBeenCalledWith("Couldn't import those words.", {
         description: "The server is busy.",
       });
     });
@@ -505,7 +505,7 @@ describe("DictionaryDetailPageContent", () => {
       [new File(["%PDF"], "words.pdf"), "Choose a .txt, .csv or .dic file."],
       [tooLarge, "That file is larger than 10 MB."],
       [new File(["\n"], "empty.txt"), "That file has no words."],
-      [unreadable, "Could not read that file."],
+      [unreadable, "Couldn't read that file."],
     ] as const) {
       await user.upload(input, new File(["AuthKit"], "good.txt"));
       await waitFor(() => expect(submit).toBeEnabled());

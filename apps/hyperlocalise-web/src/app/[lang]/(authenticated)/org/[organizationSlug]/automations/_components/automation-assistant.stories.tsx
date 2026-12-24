@@ -475,7 +475,7 @@ export const ReplyFailed: Story = {
     await sendRequest(panel, userEvent, SETUP_REQUEST);
     await expect(
       await panel.findByRole("alert", undefined, { timeout: TURN_TIMEOUT_MS }),
-    ).toHaveTextContent("The assistant could not reply. Try again.");
+    ).toHaveTextContent("The assistant couldn't reply. Try again.");
   },
 };
 

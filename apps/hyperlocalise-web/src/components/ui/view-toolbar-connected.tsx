@@ -48,7 +48,10 @@ export function useViewToolbarExtension(
 export const ViewToolbarExtensionViews = observer(function ViewToolbarExtensionViews({
   store,
   ...props
-}: { store: ViewToolbarStore } & Pick<ViewToolbarViewsProps, "maxSavedViewNameLength">) {
+}: { store: ViewToolbarStore } & Pick<
+  ViewToolbarViewsProps,
+  "maxSavedViewNameLength" | "maxVisibleSavedViews"
+>) {
   const views = store.views.map((view) =>
     view.kind === "saved"
       ? {

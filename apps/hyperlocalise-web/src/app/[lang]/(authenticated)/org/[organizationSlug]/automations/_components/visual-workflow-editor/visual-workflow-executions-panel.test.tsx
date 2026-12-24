@@ -47,7 +47,7 @@ describe("VisualWorkflowExecutionsPanel", () => {
       .mockResolvedValue([]);
     renderPanel({ listVisualWorkflowRuns });
 
-    expect(await screen.findByText("Runs couldn’t be loaded.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load runs.")).toBeInTheDocument();
     expect(screen.queryByText(/No runs yet/)).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -63,6 +63,6 @@ describe("VisualWorkflowExecutionsPanel", () => {
       "run_1",
     );
 
-    expect(await screen.findByText("This run couldn’t be loaded.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load this run.")).toBeInTheDocument();
   });
 });

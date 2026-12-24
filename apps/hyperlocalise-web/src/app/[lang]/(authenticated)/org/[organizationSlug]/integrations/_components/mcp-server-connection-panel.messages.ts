@@ -86,13 +86,13 @@ export const mcpServerConnectionPanelMessages = defineMessages({
     description: "Delete MCP server connection button",
   },
   fetchFailed: {
-    defaultMessage: "Failed to load MCP server connections.",
-    id: "8BNWbIB542",
+    defaultMessage: "Couldn't load MCP server connections.",
+    id: "Ndq6154RJx",
     description: "Error when MCP server connections cannot be loaded",
   },
   saveFailed: {
-    defaultMessage: "Failed to save MCP server connection.",
-    id: "iMi751w5KI",
+    defaultMessage: "Couldn't save the MCP server connection.",
+    id: "Z0MeTsZwZg",
     description: "Error when MCP server connection save fails",
   },
   saveSucceeded: {
@@ -101,8 +101,8 @@ export const mcpServerConnectionPanelMessages = defineMessages({
     description: "Toast when MCP server connection is saved",
   },
   deleteFailed: {
-    defaultMessage: "Failed to delete MCP server connection.",
-    id: "CvJnbfBP5e",
+    defaultMessage: "Couldn't delete the MCP server connection.",
+    id: "ZtzMU9teCj",
     description: "Error when MCP server connection delete fails",
   },
   deleteSucceeded: {

@@ -21,18 +21,18 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     description: "Placeholder for Hyperlocalise project select fields",
   },
   loadSettingsFailed: {
-    defaultMessage: "Failed to load automation settings",
-    id: "dYBH3h8+RK",
+    defaultMessage: "Couldn't load the automation settings",
+    id: "6owo7d0xd5",
     description: "Error when repository automation settings fail to load",
   },
   loadProjectsFailed: {
-    defaultMessage: "Failed to load projects",
-    id: "mMsPU5+otj",
+    defaultMessage: "Couldn't load projects",
+    id: "Q//f7oKfbB",
     description: "Error when organization projects fail to load for automation settings",
   },
   saveFailedToast: {
-    defaultMessage: "Could not save automation settings",
-    id: "Y3BPUJdmMR",
+    defaultMessage: "Couldn't save the automation settings",
+    id: "VOgPWangfj",
     description: "Toast when repository automation settings save fails",
   },
   saveSuccessToast: {
@@ -41,8 +41,8 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
     description: "Toast after repository automation settings are saved",
   },
   resetFailed: {
-    defaultMessage: "Failed to reset automation settings",
-    id: "9Ixpy5poXF",
+    defaultMessage: "Couldn't reset the automation settings",
+    id: "Huoo/Y7I+j",
     description: "Error when repository automation settings reset fails",
   },
   resetSuccessToast: {
@@ -78,8 +78,8 @@ export const repositoryAutomationSettingsPanelMessages = defineMessages({
       "Hint shown when repository automation cannot be configured because repo is archived",
   },
   loadError: {
-    defaultMessage: "Unable to load automation settings.",
-    id: "kvuiTkSvGX",
+    defaultMessage: "Couldn't load the automation settings.",
+    id: "vhO1obH4Dm",
     description: "Error message when automation settings query fails",
   },
   intro: {

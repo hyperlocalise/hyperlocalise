@@ -64,7 +64,7 @@ export function createAutomationsApi(client: ApiClient): AutomationsApi {
         },
       });
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to load automations");
+        throw await readApiResponseError(response, "Couldn't load automations");
       }
       const body = (await response.json()) as { automations: AutomationSummaryRow[] };
       return body.automations;
@@ -74,7 +74,7 @@ export function createAutomationsApi(client: ApiClient): AutomationsApi {
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to load Auto-review settings");
+        throw await readApiResponseError(response, "Couldn't load the Auto-review settings");
       }
       const body = (await response.json()) as { autoReview: GithubAutoReviewSettingsDto };
       return body.autoReview;
@@ -85,7 +85,7 @@ export function createAutomationsApi(client: ApiClient): AutomationsApi {
         json: input,
       });
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to save Auto-review settings");
+        throw await readApiResponseError(response, "Couldn't save the Auto-review settings");
       }
       const body = (await response.json()) as { autoReview: GithubAutoReviewSettingsDto };
       return body.autoReview;

@@ -209,7 +209,7 @@ describe("AutomationAssistantToolCall", () => {
       "Changed the settings of the Retry step",
       "Connected Manual trigger to Notify Slack",
       "Disconnected manual from notify_slack",
-      "Could not connect two steps",
+      "Couldn't connect two steps",
     ]);
   });
 
@@ -219,6 +219,6 @@ describe("AutomationAssistantToolCall", () => {
     unmount();
 
     show({ state: "failed" });
-    expect(screen.getByText("The setup could not be updated")).toBeTruthy();
+    expect(screen.getByText("Couldn't update the setup")).toBeTruthy();
   });
 });

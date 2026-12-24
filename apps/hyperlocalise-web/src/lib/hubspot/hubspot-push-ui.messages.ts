@@ -26,8 +26,8 @@ export const hubspotPushUiMessages = defineMessages({
     description: "Toast after a HubSpot push automation run is queued",
   },
   pushFailed: {
-    id: "sg405N0flU",
-    defaultMessage: "Could not queue HubSpot push",
+    id: "CShxzWggS6",
+    defaultMessage: "Couldn't start the HubSpot push",
     description: "Toast when queuing a HubSpot push automation run fails",
   },
   selectItemsTitle: {
@@ -99,8 +99,8 @@ export const hubspotPushUiMessages = defineMessages({
     description: "Shown while mapped HubSpot items load",
   },
   loadItemsError: {
-    id: "y7wsSxtRQK",
-    defaultMessage: "Could not load items",
+    id: "b9CYYxO2DQ",
+    defaultMessage: "Couldn't load items",
     description: "Error when mapped HubSpot items fail to load",
   },
   noItems: {

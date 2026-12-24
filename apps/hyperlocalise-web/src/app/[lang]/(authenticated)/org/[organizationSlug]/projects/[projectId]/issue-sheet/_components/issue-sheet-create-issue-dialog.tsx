@@ -710,7 +710,7 @@ export function IssueSheetCreateIssueDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="xl" scroll="body" padding="0" spacing="0">
+      <DialogContent size="xl" scroll="body" padding="0" spacing="0" closeCorner="snug">
         <form
           onSubmit={submit}
           onKeyDown={handleFormKeyDown}

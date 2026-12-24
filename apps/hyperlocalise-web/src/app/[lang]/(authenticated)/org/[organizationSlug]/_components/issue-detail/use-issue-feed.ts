@@ -143,7 +143,7 @@ export function useIssueFeedQuery({
           ...(pageParam ? { cursor: pageParam } : {}),
         })) as IssueFeedPage;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load issue feed"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load issue feed"), { cause: error });
       }
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,

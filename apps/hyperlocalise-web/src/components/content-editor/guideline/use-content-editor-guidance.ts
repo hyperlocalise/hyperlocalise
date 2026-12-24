@@ -72,7 +72,7 @@ export function useContentEditorGuidance({
         { init: { signal } },
       );
       if (response.status !== 200) {
-        throw new Error(`Failed to load guidelines (${response.status})`);
+        throw new Error(`Couldn't load guidelines (${response.status})`);
       }
       return (await response.json()).guidelineDocuments;
     },
@@ -93,7 +93,7 @@ export function useContentEditorGuidance({
       { init: { signal } },
     );
     if (response.status !== 200) {
-      throw new Error(`Failed to load guideline (${response.status})`);
+      throw new Error(`Couldn't load guideline (${response.status})`);
     }
     return (await response.json()).guidelineDocument.content ?? "";
   };

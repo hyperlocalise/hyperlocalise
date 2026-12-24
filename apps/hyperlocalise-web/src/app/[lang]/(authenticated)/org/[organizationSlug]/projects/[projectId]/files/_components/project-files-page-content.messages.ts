@@ -164,8 +164,8 @@ export const projectFilesPageContentMessages = defineMessages({
     description: "Short loading status under the project files list title",
   },
   couldNotLoad: {
-    defaultMessage: "Could not load files",
-    id: "Ti9Gb8n4Gh",
+    defaultMessage: "Couldn't load files",
+    id: "YOR54Yk2C7",
     description: "Status under the project files list title when loading fails",
   },
   fileCount: {
@@ -212,23 +212,23 @@ export const projectFilesPageContentMessages = defineMessages({
       "Button that opens the project files of the default branch when the requested branch does not exist",
   },
   filesFailedToLoad: {
-    defaultMessage: "Files failed to load.",
-    id: "fsj2SHFeSt",
+    defaultMessage: "Couldn't load files.",
+    id: "HCFyGKWRFA",
     description: "Error title when the project files list fails to load",
   },
   loadFailedFallback: {
-    defaultMessage: "Failed to load files.",
-    id: "9crjwN89e0",
+    defaultMessage: "Couldn't load files.",
+    id: "iyb1WfnTtv",
     description: "Fallback error when project files fail without a detailed message",
   },
   uploadFileFailed: {
-    defaultMessage: "Failed to upload {sourcePath}",
-    id: "jW4nG0Rt7y",
+    defaultMessage: "Couldn't upload {sourcePath}",
+    id: "JRe8xKtZnD",
     description: "Fallback API error when a specific source file upload fails",
   },
   uploadFileFailedWithReason: {
-    defaultMessage: "Failed to upload {sourcePath}: {reason}",
-    id: "leJIZT2GdU",
+    defaultMessage: "Couldn't upload {sourcePath}: {reason}",
+    id: "L5m7OewQDl",
     description:
       "Error toast when the server refuses a file. {sourcePath} is the file, {reason} is why, such as Unsupported source file",
   },
@@ -258,8 +258,8 @@ export const projectFilesPageContentMessages = defineMessages({
     description: "Toast after the person stops an upload of several files part way",
   },
   uploadFailed: {
-    defaultMessage: "Failed to upload files",
-    id: "VXMF06lvLo",
+    defaultMessage: "Couldn't upload files",
+    id: "NO4ulKlDxo",
     description: "Fallback toast when source file upload fails",
   },
   cannotOpenContentEditor: {

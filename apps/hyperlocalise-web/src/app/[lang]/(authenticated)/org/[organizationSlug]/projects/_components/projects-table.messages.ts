@@ -144,8 +144,8 @@ export const projectsTableMessages = defineMessages({
     description: "Accessible label while project cards are loading",
   },
   loadFailedTitle: {
-    defaultMessage: "Projects failed to load.",
-    id: "4x93Ph/+pf",
+    defaultMessage: "Couldn't load projects.",
+    id: "Jype4d8end",
     description: "Error title when the projects list fails to load",
   },
   loadFailedFallback: {

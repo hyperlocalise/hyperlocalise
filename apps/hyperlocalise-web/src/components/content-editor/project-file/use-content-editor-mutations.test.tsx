@@ -1041,7 +1041,7 @@ describe("useContentEditorMutations", () => {
         externalStringId: "segment-1",
         text: "Bonjour",
       }),
-    ).rejects.toThrow("Cannot save translation because the provider file identifier is missing.");
+    ).rejects.toThrow("Couldn't save the translation. The provider's file identifier is missing.");
     expect(contentEditorTranslationsPostMock).not.toHaveBeenCalled();
   });
 
@@ -1085,7 +1085,7 @@ describe("useContentEditorMutations", () => {
 
   it("surfaces API errors when posting comments fails", async () => {
     contentEditorCommentsPostMock.mockResolvedValue(
-      errorResponse("comment_post_failed", "Failed to post comment.", 403),
+      errorResponse("comment_post_failed", "Couldn't post the comment.", 403),
     );
 
     const { result } = renderCatMutations();
@@ -1095,7 +1095,7 @@ describe("useContentEditorMutations", () => {
         externalStringId: "segment-1",
         text: "Needs review.",
       }),
-    ).rejects.toThrow("Failed to post comment.");
+    ).rejects.toThrow("Couldn't post the comment.");
   });
 
   it("resolves comments and invalidates related queries", async () => {

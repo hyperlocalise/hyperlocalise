@@ -501,7 +501,7 @@ export const ReplyComposer = memo(function ReplyComposer({
         const body = await goSvcClient.project.list(organizationSlug);
         return body.projects;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load projects"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load projects"), { cause: error });
       }
     },
   });

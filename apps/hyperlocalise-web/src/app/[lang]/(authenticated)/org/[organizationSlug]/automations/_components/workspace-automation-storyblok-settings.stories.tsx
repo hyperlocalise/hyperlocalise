@@ -90,7 +90,7 @@ export const LoadFailed: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
       expect(
-        await canvas.findByText("Failed to load the Storyblok space.", {}, { timeout: 15_000 }),
+        await canvas.findByText("Couldn't load the Storyblok space.", {}, { timeout: 15_000 }),
       ).toBeVisible(),
     );
   },

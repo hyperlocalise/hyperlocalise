@@ -51,8 +51,8 @@ export const contentEditorActivityLogMessages = defineMessages({
     description: "Empty state description for the file editor activity dialog",
   },
   loadError: {
-    defaultMessage: "Activity could not be loaded.",
-    id: "m3RSvNywAR",
+    defaultMessage: "Couldn't load activity.",
+    id: "bAmA5HukAY",
     description: "Error title when file editor activity fails to load",
   },
   segmentEmptyDescription: {

@@ -229,7 +229,7 @@ export async function fetchContentEditorIntercomPushArticles(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Intercom push articles");
+    throw new Error("Couldn't load Intercom push articles");
   }
   const body = await response.json();
   return body.intercomPush?.articles ?? [];

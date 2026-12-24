@@ -117,7 +117,7 @@ describe("ZendeskConnectionPanel", () => {
   it.each([
     ["zendesk_invalid_credentials", /refused the identifier or secret/],
     ["zendesk_account_not_found", /no account or help center at this subdomain/],
-    ["something_else", "Could not save the Zendesk connection."],
+    ["something_else", "Couldn't save the Zendesk connection."],
   ])("says why it cannot connect: %s", async (error, message) => {
     mocks.create.mockImplementation(async () => Response.json({ error }, { status: 400 }));
     const user = await fillNewConnection();
@@ -186,7 +186,7 @@ describe("ZendeskConnectionPanel", () => {
     mocks.list.mockImplementation(async () => Response.json({}, { status: 503 }));
     const user = renderPanel();
     await user.click(await screen.findByRole("button", { name: "Connect" }));
-    expect(await screen.findByText("Could not load Zendesk connections.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load Zendesk connections.")).toBeInTheDocument();
     expect(screen.queryByLabelText("Zendesk subdomain")).not.toBeInTheDocument();
   });
 });

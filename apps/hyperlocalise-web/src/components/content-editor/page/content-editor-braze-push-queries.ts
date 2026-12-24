@@ -265,7 +265,7 @@ export async function fetchContentEditorBrazePushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Braze push items");
+    throw new Error("Couldn't load Braze push items");
   }
   const body = await response.json();
   return ("brazePush" in body ? body.brazePush?.items : undefined) ?? [];

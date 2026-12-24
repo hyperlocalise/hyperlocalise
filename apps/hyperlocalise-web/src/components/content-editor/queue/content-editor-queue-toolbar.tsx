@@ -73,6 +73,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 
 export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToolbar({
+  savedViews,
   extensionControls,
   search = "",
   onSearchChange,
@@ -119,6 +120,8 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   isImportingBilingualFile = false,
   findReplace,
 }: {
+  /** The person's saved views, before the search. */
+  savedViews?: ReactNode;
   /** Controls other features contribute, placed before the built-in ones. */
   extensionControls?: ReactNode;
   search?: string;
@@ -351,6 +354,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
         />
       ) : (
         <>
+          {savedViews}
           {onSearchChange ? (
             <div className="relative min-w-0 flex-1 basis-full sm:basis-40">
               {tagSearch.active ? (

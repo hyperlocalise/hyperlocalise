@@ -65,8 +65,8 @@ export const projectPeoplePanelMessages = defineMessages({
     description: "Toast after saving the owning team's languages",
   },
   owningTeamLanguagesSaveFailed: {
-    defaultMessage: "Could not save the owning team's languages.",
-    id: "SFbs3D5J8K",
+    defaultMessage: "Couldn't save the owning team's languages.",
+    id: "t/eHY/AtVQ",
     description: "Error when saving the owning team's languages fails",
   },
   everyoneTitle: {
@@ -101,8 +101,8 @@ export const projectPeoplePanelMessages = defineMessages({
     description: "Column header for the languages someone works on in the project",
   },
   accessPeopleLoadFailed: {
-    defaultMessage: "Could not load everyone with access.",
-    id: "hcipgNeIWb",
+    defaultMessage: "Couldn't load everyone with access.",
+    id: "ZlPf1uETB+",
     description: "Error when the list of everyone with access cannot be loaded",
   },
   sharedWithLabel: {
@@ -121,8 +121,8 @@ export const projectPeoplePanelMessages = defineMessages({
     description: "Button to add a project access grant",
   },
   loadFailed: {
-    defaultMessage: "Could not load who has access.",
-    id: "ZiQG60+7ow",
+    defaultMessage: "Couldn't load who has access.",
+    id: "9Bq1IduK8q",
     description: "Error loading project access grants",
   },
   notManager: {
@@ -177,8 +177,8 @@ export const projectPeoplePanelMessages = defineMessages({
     description: "Toast after removing a grant",
   },
   removeFailed: {
-    defaultMessage: "Could not remove access.",
-    id: "0JwMm9z5Xu",
+    defaultMessage: "Couldn't remove access.",
+    id: "KTx6AdIcoS",
     description: "Error removing a grant",
   },
   saved: {
@@ -187,8 +187,8 @@ export const projectPeoplePanelMessages = defineMessages({
     description: "Toast after saving a grant",
   },
   saveFailed: {
-    defaultMessage: "Could not save access.",
-    id: "0OgCZMd8r/",
+    defaultMessage: "Couldn't save access.",
+    id: "d2qqdHqYv/",
     description: "Error saving a grant",
   },
   dialogTitleCreate: {

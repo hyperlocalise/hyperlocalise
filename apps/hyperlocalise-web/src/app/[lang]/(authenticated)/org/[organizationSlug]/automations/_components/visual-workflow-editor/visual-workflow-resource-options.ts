@@ -179,7 +179,7 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
         return null;
       }
       if (!response.ok) {
-        throw new Error("Failed to fetch provider credential");
+        throw new Error("Couldn't fetch provider credential");
       }
       return (await response.json()) as {
         providerCredentials: VisualWorkflowModelKeyOption[];
@@ -199,7 +199,7 @@ export function useVisualWorkflowResourceOptions(organizationSlug?: string) {
         param: { organizationSlug: organizationSlug! },
       });
       if (!response.ok) {
-        throw new Error("Failed to load GitHub installation");
+        throw new Error("Couldn't load GitHub installation");
       }
       return (await response.json()).installation as { githubInstallationId: string } | null;
     },

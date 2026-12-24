@@ -109,8 +109,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     description: "Toast after marking a GitLab connection as the default",
   },
   defaultFailed: {
-    defaultMessage: "Unable to change the default GitLab connection.",
-    id: "y1usr5qWfu",
+    defaultMessage: "Couldn't change the default GitLab connection.",
+    id: "2D+ErZZrHX",
     description: "Toast when marking a GitLab connection as the default fails",
   },
   usedBySyncs: {
@@ -146,8 +146,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     description: "Toast after a GitLab connection is removed",
   },
   removeFailed: {
-    defaultMessage: "Unable to remove the GitLab connection.",
-    id: "33J0ngE9lx",
+    defaultMessage: "Couldn't remove the GitLab connection.",
+    id: "oGjbiB+O0o",
     description: "Toast when removing a GitLab connection fails",
   },
   connectedDescription: {
@@ -156,8 +156,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     description: "Integration row description once a GitLab server is connected",
   },
   loadError: {
-    defaultMessage: "Unable to load the GitLab connections right now.",
-    id: "zHdfx9LT12",
+    defaultMessage: "Couldn't load the GitLab connections.",
+    id: "ZVyGSb8UXz",
     description: "Integration row description when the connection fails to load",
   },
   checkFailed: {
@@ -166,8 +166,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     description: "Shown when the saved GitLab server connection fails a live check",
   },
   checkUnavailable: {
-    defaultMessage: "Couldn't check this connection just now.",
-    id: "f28BtwGbZV",
+    defaultMessage: "Couldn't check this connection.",
+    id: "G8kFPtt+7Z",
     description: "Shown when the live check of a saved GitLab server connection can't run",
   },
   checking: {
@@ -293,8 +293,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     description: "Toast after a GitLab server connection is saved",
   },
   saveFailed: {
-    defaultMessage: "Unable to save the GitLab connection.",
-    id: "Gz+qUGue0p",
+    defaultMessage: "Couldn't save the GitLab connection.",
+    id: "Ya8S7rkCt/",
     description: "Toast when saving a GitLab server connection fails without a reason",
   },
   cancel: {
@@ -340,8 +340,8 @@ export const gitlabServerConnectionPanelMessages = defineMessages({
     description: "Shown while the fixed outgoing addresses are being loaded",
   },
   egressUnavailable: {
-    defaultMessage: "Couldn't load the outgoing addresses just now.",
-    id: "A67WV6RpeZ",
+    defaultMessage: "Couldn't load the outgoing addresses.",
+    id: "j5T7Ek3A10",
     description: "Shown when the fixed outgoing addresses can't be loaded",
   },
   egressCopyAddress: {

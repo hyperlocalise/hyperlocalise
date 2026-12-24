@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const nativeJobDetailContentMessages = defineMessages({
   failedToLoadJob: {
-    defaultMessage: "Failed to load job ({status})",
-    id: "VCIZRHU93Q",
+    defaultMessage: "Couldn't load the job ({status})",
+    id: "ArfN+rWmow",
     description: "Error when the native job detail request fails",
   },
   failedToUpdateJob: {
-    defaultMessage: "Failed to update job",
-    id: "pF/btP7bSZ",
+    defaultMessage: "Couldn't update the job",
+    id: "XEYXDNKILU",
     description: "Error when a native job title, description, or owner update fails",
   },
   jobWrongProject: {
@@ -31,8 +31,8 @@ export const nativeJobDetailContentMessages = defineMessages({
     description: "Error when a loaded job belongs to a different project",
   },
   failedToRetryJob: {
-    defaultMessage: "Failed to retry job",
-    id: "ucza3Qc9pI",
+    defaultMessage: "Couldn't retry the job",
+    id: "Syhk5k5HMB",
     description: "Toast and error fallback when retrying a job fails",
   },
   jobQueuedForRetry: {
@@ -41,8 +41,8 @@ export const nativeJobDetailContentMessages = defineMessages({
     description: "Success toast after queuing a job retry",
   },
   failedToMarkJobFailed: {
-    defaultMessage: "Failed to mark job as failed",
-    id: "sQRAmiZqfA",
+    defaultMessage: "Couldn't mark the job as failed",
+    id: "i/RV3r+U32",
     description: "Toast and error fallback when marking a job failed fails",
   },
   jobMarkedAsFailed: {
@@ -51,8 +51,8 @@ export const nativeJobDetailContentMessages = defineMessages({
     description: "Success toast after marking a job as failed",
   },
   failedToCancelJob: {
-    defaultMessage: "Failed to cancel job",
-    id: "fOd0uv4R/b",
+    defaultMessage: "Couldn't cancel the job",
+    id: "W9lgDGMOOx",
     description: "Toast and error fallback when cancelling a job fails",
   },
   jobCancelled: {
@@ -257,8 +257,8 @@ export const nativeJobDetailContentMessages = defineMessages({
       "Error toast when reopening a task whose next step was already finished or cancelled",
   },
   failedToReopenTask: {
-    defaultMessage: "Failed to reopen the task",
-    id: "al8VmXgwmx",
+    defaultMessage: "Couldn't reopen the task",
+    id: "+ioycRgVxY",
     description: "Fallback error toast when reopening a task fails",
   },
   taskMarkedDone: {
@@ -267,8 +267,8 @@ export const nativeJobDetailContentMessages = defineMessages({
     description: "Success toast after marking a task for people done",
   },
   failedToMarkTaskDone: {
-    defaultMessage: "Failed to mark the task done",
-    id: "wclN4/dKYj",
+    defaultMessage: "Couldn't mark the task done",
+    id: "kdgTWKWQtx",
     description: "Toast and error fallback when marking a task done fails",
   },
   taskAlreadyClosed: {
@@ -310,13 +310,13 @@ export const nativeJobDetailContentMessages = defineMessages({
     description: "Error when the reader tries to claim a task another person just claimed",
   },
   failedToClaimTask: {
-    defaultMessage: "Could not claim this task",
-    id: "NETXaHpniR",
+    defaultMessage: "Couldn't claim this task",
+    id: "0YjfKkYKwB",
     description: "Error when claiming a task fails",
   },
   failedToReleaseTask: {
-    defaultMessage: "Could not give this task back",
-    id: "gjU8EbS6KG",
+    defaultMessage: "Couldn't give this task back",
+    id: "2VUXyUYBJR",
     description: "Error when giving a claimed task back fails",
   },
   taskUnclaimed: {

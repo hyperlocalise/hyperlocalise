@@ -136,8 +136,8 @@ export const createMemoryDialogMessages = defineMessages({
     description: "Toast after a translation memory is created",
   },
   createFailed: {
-    defaultMessage: "Unable to create translation memory",
-    id: "2AHzit242a",
+    defaultMessage: "Couldn't create the translation memory",
+    id: "7ksFiguPFG",
     description: "Fallback error when creating a translation memory fails",
   },
 });

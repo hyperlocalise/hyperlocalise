@@ -26,8 +26,8 @@ export const domainsPageContentMessages = defineMessages({
     description: "Edit locales for a domain in the list",
   },
   loadError: {
-    defaultMessage: "Could not load linked domains.",
-    id: "BBrh+7z4Oj",
+    defaultMessage: "Couldn't load linked domains.",
+    id: "q9d2cxIVou",
     description: "Error when the domains list fails to load",
   },
   loading: {

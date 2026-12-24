@@ -149,7 +149,7 @@ export const Disconnected: Story = {
     const input = await page.findByLabelText("API key");
     await userEvent.type(input, "invalid");
     await userEvent.click(page.getByRole("button", { name: "Validate and connect" }));
-    await waitFor(async () => expect(await page.findByText(/Couldn’t validate/)).toBeVisible());
+    await waitFor(async () => expect(await page.findByText(/Couldn't validate/)).toBeVisible());
     await userEvent.clear(input);
     await userEvent.type(input, "test-only-1234");
     await userEvent.click(page.getByRole("button", { name: "Validate and connect" }));

@@ -102,8 +102,8 @@ export const createDistributionDialogMessages = defineMessages({
     description: "Tells how to resolve keys that share an Android resource name",
   },
   checkFailed: {
-    defaultMessage: "Could not check the Android resource names",
-    id: "mTYjuD7ufN",
+    defaultMessage: "Couldn't check the Android resource names",
+    id: "ckJP/0JlH/",
     description: "Warning when the Android resource name check could not run",
   },
   retry: {

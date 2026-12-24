@@ -89,7 +89,7 @@ export function WorkspaceAutomationZendeskSettings({
         ":connectionId"
       ]["help-center"].$get({ param: { organizationSlug, connectionId } });
       if (!response.ok) {
-        throw new Error("Failed to load the Zendesk help center");
+        throw new Error("Couldn't load the Zendesk help center");
       }
       return (await response.json()).zendeskHelpCenter;
     },

@@ -48,8 +48,8 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Shown while the release review loads",
   },
   loadFailed: {
-    defaultMessage: "Could not load the release review.",
-    id: "n2axIUHVLB",
+    defaultMessage: "Couldn't load the release review.",
+    id: "VrPV7kb5u+",
     description: "Error when the release review cannot load",
   },
   summaryLabel: {

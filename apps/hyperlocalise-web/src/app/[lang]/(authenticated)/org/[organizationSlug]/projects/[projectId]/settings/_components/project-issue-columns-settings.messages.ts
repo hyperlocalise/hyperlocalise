@@ -62,8 +62,8 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     description: "Loading state for issue columns settings",
   },
   loadError: {
-    defaultMessage: "Failed to load issue columns.",
-    id: "Z0zZRENUvf",
+    defaultMessage: "Couldn't load issue columns.",
+    id: "Yk4DavuPqB",
     description: "Error state when issue columns fail to load",
   },
   emptyCustom: {
@@ -243,8 +243,8 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     description: "Toast after showing an issue column",
   },
   toastError: {
-    defaultMessage: "Unable to update columns",
-    id: "BlBj/2poZ0",
+    defaultMessage: "Couldn't update columns",
+    id: "VkDrYUrB2h",
     description: "Toast when an issue column mutation fails",
   },
 });

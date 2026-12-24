@@ -136,8 +136,8 @@ export const guidelineUploadMessages = defineMessages({
     description: "Error when Selected project scope has no projects checked",
   },
   assignFailed: {
-    defaultMessage: "Could not assign this guideline to the selected projects.",
-    id: "m7oPwUF2VA",
+    defaultMessage: "Couldn't assign this guideline to the selected projects.",
+    id: "3J7XfEmQE5",
     description: "Error when attaching a new guideline to projects fails",
   },
   assigning: {

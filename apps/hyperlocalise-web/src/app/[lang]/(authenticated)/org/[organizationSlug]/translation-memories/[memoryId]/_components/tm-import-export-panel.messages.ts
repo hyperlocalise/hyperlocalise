@@ -42,8 +42,8 @@ export const tmImportExportPanelMessages = defineMessages({
     description: "Status while a translation memory import file uploads and queues processing",
   },
   uploadFailed: {
-    defaultMessage: "Unable to upload the import file",
-    id: "YzjNdEvRAt",
+    defaultMessage: "Couldn't upload the import file",
+    id: "J59h4ha0CO",
     description: "Fallback error when a translation memory import file upload fails",
   },
   exportTmx: {
@@ -77,15 +77,32 @@ export const tmImportExportPanelMessages = defineMessages({
     id: "W8ahbI8++r",
     description: "Translation memory export format option for CSV",
   },
-  exportAll: {
-    defaultMessage: "Download all locales",
-    id: "G1vKHQVWch",
-    description: "Button to export the full translation memory",
+  exportDownload: {
+    defaultMessage: "Download",
+    id: "loEDrbkn4I",
+    description: "Button that exports a translation memory with the options that are chosen",
   },
-  exportPair: {
-    defaultMessage: "Download locale pair",
-    id: "TCrC82tmQg",
-    description: "Button to export a filtered locale pair",
+  exportLocalesLabel: {
+    defaultMessage: "Locales",
+    id: "YBOzh0TdC2",
+    description: "Label for the locales a translation memory export includes: all, or one pair",
+  },
+  exportLocalesAll: {
+    defaultMessage: "All locales",
+    id: "YfLWKsvJ/2",
+    description: "Export option: include every locale of the translation memory",
+  },
+  exportLocalesTo: {
+    defaultMessage: "to",
+    id: "AQn6Sd7JW0",
+    description:
+      "Stands between the source locale and the target locale of an export, as in English to French",
+  },
+  exportMetadataNone: {
+    defaultMessage: "Text only",
+    id: "xRmb2SnpJ4",
+    description:
+      "Shown when a translation memory export includes no keys, context, author or dates",
   },
   sourceLocaleLabel: {
     defaultMessage: "Source locale",
@@ -109,13 +126,13 @@ export const tmImportExportPanelMessages = defineMessages({
     description: "Error when a translation memory import file is not a supported format",
   },
   importFailed: {
-    defaultMessage: "Unable to import entries",
-    id: "VxRWiDyH8o",
+    defaultMessage: "Couldn't import entries",
+    id: "d92RWjt0M1",
     description: "Fallback error when translation memory import fails",
   },
   exportFailed: {
-    defaultMessage: "Unable to export translation memory",
-    id: "wqZ58St0W3",
+    defaultMessage: "Couldn't export the translation memory",
+    id: "wEgzPUTkQH",
     description: "Fallback error when translation memory export fails",
   },
   importReviewStatusLabel: {
@@ -183,9 +200,8 @@ export const tmImportExportPanelMessages = defineMessages({
     description: "Explains the TMX translation memory export format",
   },
   exportFormatXliffNote: {
-    defaultMessage:
-      "XLIFF 2.0. Each file holds one locale pair, so choose a source and a target locale.",
-    id: "Z5kHmEtBPI",
+    defaultMessage: "XLIFF 2.0. Each file holds one locale pair.",
+    id: "Yff52nZeQj",
     description: "Explains why an XLIFF translation memory export needs a locale pair",
   },
   exportFormatXlsxNote: {
@@ -237,16 +253,10 @@ export const tmImportExportPanelMessages = defineMessages({
     description:
       "Warning in the translation memory export dialog when keys or context are left out",
   },
-  exportEstimatePair: {
-    defaultMessage: "{source} to {target}: about {count, plural, one {# entry} other {# entries}}",
-    id: "twqmZCNqBU",
-    description:
-      "Estimated size of a translation memory export of one locale pair. source and target are locale codes.",
-  },
-  exportEstimateAll: {
-    defaultMessage: "All locales: about {count, plural, one {# entry} other {# entries}}",
-    id: "qFKeyNJvqO",
-    description: "Estimated size of a translation memory export of every locale",
+  exportEstimate: {
+    defaultMessage: "About {count, plural, one {# entry} other {# entries}}",
+    id: "29/LHoYW6p",
+    description: "Estimated size of a translation memory export with the options that are chosen",
   },
   exportEstimateLoading: {
     defaultMessage: "Counting entries...",

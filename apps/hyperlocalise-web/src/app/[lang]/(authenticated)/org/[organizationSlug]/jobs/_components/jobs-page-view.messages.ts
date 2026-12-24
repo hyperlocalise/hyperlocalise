@@ -82,13 +82,13 @@ export const jobsPageViewMessages = defineMessages({
     description: "Jobs status filter option to show all statuses",
   },
   loadErrorTitle: {
-    defaultMessage: "Jobs failed to load.",
-    id: "FHqHBUJ88J",
+    defaultMessage: "Couldn't load jobs.",
+    id: "LoIaW0/Kgp",
     description: "Error title when the jobs list request fails",
   },
   loadErrorFallback: {
-    defaultMessage: "Failed to load jobs.",
-    id: "qcbg+R1kQS",
+    defaultMessage: "Couldn't load jobs.",
+    id: "1nb7Krs8h9",
     description: "Fallback error description when no API message is available",
   },
   loadingJobs: {

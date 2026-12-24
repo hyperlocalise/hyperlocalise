@@ -50,8 +50,8 @@ export const bitbucketConnectionPanelMessages = defineMessages({
       "Integration row description when the admin who connected Bitbucket is no longer a member",
   },
   loadError: {
-    defaultMessage: "Bitbucket's status couldn't be loaded. Refresh the page to try again.",
-    id: "BRe6NIwj7J",
+    defaultMessage: "Couldn't load Bitbucket's status. Refresh the page to try again.",
+    id: "EI8hgTkets",
     description: "Integration row description when the Bitbucket connection status failed to load",
   },
   sharedHint: {
@@ -77,13 +77,13 @@ export const bitbucketConnectionPanelMessages = defineMessages({
     description: "Toast after Bitbucket was disconnected from the workspace",
   },
   disconnectFailed: {
-    defaultMessage: "Bitbucket couldn't be disconnected. Try again.",
-    id: "/YJ7SRIxSt",
+    defaultMessage: "Couldn't disconnect Bitbucket. Try again.",
+    id: "k7+g8PCWr/",
     description: "Toast when disconnecting Bitbucket failed",
   },
   connectFailed: {
-    defaultMessage: "Bitbucket sign-in couldn't be started. Try again.",
-    id: "4HUdoLH/wM",
+    defaultMessage: "Couldn't start Bitbucket sign-in. Try again.",
+    id: "eAfRotIaUc",
     description: "Toast when the Bitbucket sign-in page couldn't be opened",
   },
   popupBlocked: {

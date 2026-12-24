@@ -48,7 +48,7 @@ export async function fetchTranslationProjectRow(
       param: { organizationSlug, projectId },
     });
     if (response.status !== 200) {
-      throw new Error(`Failed to load project (${response.status})`);
+      throw new Error(`Couldn't load the project (${response.status})`);
     }
     const body = await response.json();
     return mapProjectToListRow(body.project);
@@ -58,7 +58,7 @@ export async function fetchTranslationProjectRow(
     const body = await goSvcClient.project.get(organizationSlug, projectId);
     return mapProjectToListRow(body.project);
   } catch (error) {
-    throw new Error(goSvcErrorMessage(error, "Failed to load project"), { cause: error });
+    throw new Error(goSvcErrorMessage(error, "Couldn't load the project"), { cause: error });
   }
 }
 

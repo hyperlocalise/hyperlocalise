@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const userPreferencesProviderMessages = defineMessages({
   saveError: {
-    defaultMessage: "Could not save preferences.",
-    id: "Sdg2l6CVbC",
+    defaultMessage: "Couldn't save the preferences.",
+    id: "aTOzOT0LWj",
     description: "Toast when appearance preferences fail to save",
   },
 });

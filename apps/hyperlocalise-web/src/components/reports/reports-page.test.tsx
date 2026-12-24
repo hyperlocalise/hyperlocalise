@@ -1194,7 +1194,7 @@ describe("Quotes from an estimate that is read again", () => {
       expect(quoteButton()).toBeEnabled();
 
       await reload(queryClient, status, refusal);
-      expect(await screen.findByText("This report could not be loaded.")).toBeInTheDocument();
+      expect(await screen.findByText("Couldn't load this report.")).toBeInTheDocument();
       expect(quoteButton()).toBeDisabled();
       await userEvent.click(quoteButton());
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -1234,7 +1234,7 @@ describe("Quotes from an estimate that is read again", () => {
 
     await reload(queryClient, 503, { error: "reports_busy", message: "Busy" });
     expect(
-      await screen.findByText("These figures could not be refreshed, so they may be out of date."),
+      await screen.findByText("Couldn't refresh these figures, so they may be out of date."),
     ).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Print or save as PDF" }));
     expect(window.open).toHaveBeenCalledTimes(1);
@@ -1328,7 +1328,7 @@ describe.each([
   { picker: "filter", search: "tab=words", option: "menuitemradio", loading: "Loading…" },
 ])("Searching tasks in the $picker picker", ({ picker, search, option, loading }) => {
   const NO_MATCH = "No tasks with Reports data match.";
-  const FAILED = "Tasks could not be loaded.";
+  const FAILED = "Couldn't load tasks.";
 
   async function openPicker() {
     if (picker === "filter") await openFilterField("Task");
@@ -1420,7 +1420,7 @@ describe("Tasks chosen in a shared link", () => {
     mocks.bodies.jobs = busy;
     renderPage();
     const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("The chosen task could not be loaded.");
+    expect(alert).toHaveTextContent("Couldn't load the chosen task.");
     expect(screen.getByRole("button", activeFilter("Task", "Unknown task"))).toBeInTheDocument();
 
     mocks.statuses = {};
@@ -1450,7 +1450,7 @@ describe("Tasks chosen in a shared link", () => {
     renderPage();
     const remove = await screen.findAllByRole("button", { name: "Remove Unknown task" });
     expect(remove).toHaveLength(2);
-    expect(screen.getByRole("alert")).toHaveTextContent("Tasks could not be loaded.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn't load tasks.");
     await userEvent.click(remove[0]!);
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=estimate&tasks=job_billing`));
   });

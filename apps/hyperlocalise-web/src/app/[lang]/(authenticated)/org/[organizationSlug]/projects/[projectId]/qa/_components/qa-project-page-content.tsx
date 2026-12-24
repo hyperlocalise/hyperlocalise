@@ -91,7 +91,7 @@ type QaScanStartErrorCode = "qa_scan_in_progress" | "qa_scan_start_failed";
 
 class QaScanStartError extends Error {
   constructor(readonly code: QaScanStartErrorCode) {
-    super("Could not start QA scan");
+    super("Couldn't start QA scan");
     this.name = "QaScanStartError";
   }
 }
@@ -281,7 +281,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
       const response = await api.stopScan({ param: { ...param, runId } });
       // 409 means the scan already finished or stopped; the refreshed list shows which.
       if (!response.ok && response.status !== 409) {
-        throw new Error("Could not stop QA scan");
+        throw new Error("Couldn't stop QA scan");
       }
     },
     onSuccess: async () => {

@@ -164,8 +164,8 @@ export const reportEmailsMessages = defineMessages({
     description: "Toast after a scheduled report email is stopped",
   },
   failed: {
-    id: "kdhRHMBQed",
-    defaultMessage: "The last one could not be sent.",
+    id: "hOFD7occvF",
+    defaultMessage: "The last one couldn't be sent.",
     description: "Problem shown on a scheduled report email whose last email was not sent",
   },
   failedProject: {
@@ -174,8 +174,8 @@ export const reportEmailsMessages = defineMessages({
     description: "Problem shown on a scheduled report email whose project was deleted",
   },
   failedAddress: {
-    id: "2NQ6AyFrOH",
-    defaultMessage: "The last one could not be sent to your email address.",
+    id: "qd1wh4F+lu",
+    defaultMessage: "The last one couldn't be sent to your email address.",
     description: "Problem shown on a scheduled report email that the email service refused to send",
   },
 });

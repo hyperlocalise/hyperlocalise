@@ -177,7 +177,7 @@ function useExternalTmsCredentials(organizationSlug: string) {
         param: { organizationSlug },
       });
       if (!res.ok) {
-        throw new Error("Failed to fetch external TMS credentials");
+        throw new Error("Couldn't fetch external TMS credentials");
       }
 
       const data = await res.json();
@@ -213,7 +213,7 @@ function useSaveExternalTmsCredential(organizationSlug: string, intl: IntlShape)
         throw new Error(
           "message" in error && typeof error.message === "string"
             ? error.message
-            : "Unable to save external TMS provider",
+            : "Couldn't save external TMS provider",
         );
       }
 
@@ -287,7 +287,7 @@ function useSaveCrowdinPatSetup(organizationSlug: string, intl: IntlShape) {
         throw new Error(
           "message" in error && typeof error.message === "string"
             ? error.message
-            : "Unable to save Crowdin personal access token settings",
+            : "Couldn't save Crowdin personal access token settings",
         );
       }
 
@@ -349,7 +349,7 @@ function useSaveCrowdinOAuthApp(organizationSlug: string, intl: IntlShape) {
         throw new Error(
           "message" in error && typeof error.message === "string"
             ? error.message
-            : "Unable to start Crowdin OAuth",
+            : "Couldn't start Crowdin OAuth",
         );
       }
 
@@ -411,7 +411,7 @@ function useSavePhraseOAuthApp(organizationSlug: string, intl: IntlShape) {
         throw new Error(
           "message" in error && typeof error.message === "string"
             ? error.message
-            : "Unable to start Phrase OAuth",
+            : "Couldn't start Phrase OAuth",
         );
       }
 
@@ -473,7 +473,7 @@ function useSaveLokaliseOAuthApp(organizationSlug: string, intl: IntlShape) {
         throw new Error(
           "message" in error && typeof error.message === "string"
             ? error.message
-            : "Unable to start Lokalise OAuth",
+            : "Couldn't start Lokalise OAuth",
         );
       }
 
@@ -647,7 +647,7 @@ function useDeleteExternalTmsCredential(organizationSlug: string, intl: IntlShap
       });
       if (!res.ok) {
         const error = await res.json().catch(() => ({ error: "delete_failed" }));
-        throw new Error("error" in error ? String(error.error) : "Unable to disconnect provider");
+        throw new Error("error" in error ? String(error.error) : "Couldn't disconnect provider");
       }
     },
     onSuccess: async () => {

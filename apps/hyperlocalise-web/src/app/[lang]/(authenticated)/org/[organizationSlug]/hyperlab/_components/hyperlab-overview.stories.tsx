@@ -75,9 +75,9 @@ export const LoadError: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      await canvas.findByText("We could not load this page. Try again."),
+      await canvas.findByText("Couldn't load this page. Try again."),
     ).toBeInTheDocument();
-    await waitFor(async () => expect(await canvas.findAllByText("Could not load")).toHaveLength(3));
+    await waitFor(async () => expect(await canvas.findAllByText("Couldn't load")).toHaveLength(3));
     await expect(await canvas.findByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };

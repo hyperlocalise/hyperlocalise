@@ -26,8 +26,8 @@ export const jobDetailEditableTitleMessages = defineMessages({
     description: "Toast when saving a job with an empty title",
   },
   saveFailed: {
-    defaultMessage: "Couldn't save title",
-    id: "kO32zaHAd6",
+    defaultMessage: "Couldn't save the title",
+    id: "9GFaWa1VDX",
     description: "Toast when job title save fails",
   },
 });

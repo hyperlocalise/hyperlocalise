@@ -281,8 +281,8 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
             size="compact"
             title={
               <FormattedMessage
-                defaultMessage="Activity could not be loaded."
-                id="cqaNRGucU0"
+                defaultMessage="Couldn't load activity."
+                id="gcdMIUwSgq"
                 description="Activity load error"
               />
             }
@@ -502,8 +502,8 @@ function ActivityTranslationText({
     return (
       <Box tagName="p" textSize="xsmall" textTone="critical" paddingTop="1u" role="alert">
         <FormattedMessage
-          defaultMessage="Translation could not be loaded."
-          id="nS7Aou3HTb"
+          defaultMessage="Couldn't load the translation."
+          id="VrEHWBgfdJ"
           description="Activity load error"
         />
       </Box>

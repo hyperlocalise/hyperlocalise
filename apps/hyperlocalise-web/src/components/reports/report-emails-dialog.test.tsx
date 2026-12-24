@@ -142,7 +142,7 @@ describe("Report emails", () => {
     expect(costs).toHaveTextContent("All projects");
     expect(words).toHaveTextContent("Word counts, every Friday");
     expect(words).toHaveTextContent("Web app · de-DE");
-    expect(words).toHaveTextContent("The last one could not be sent.");
+    expect(words).toHaveTextContent("The last one couldn't be sent.");
     expect(within(words).getByRole("link")).toHaveAttribute(
       "href",
       "/org/acme/reports?tab=words&project=project_web&language=de-DE",

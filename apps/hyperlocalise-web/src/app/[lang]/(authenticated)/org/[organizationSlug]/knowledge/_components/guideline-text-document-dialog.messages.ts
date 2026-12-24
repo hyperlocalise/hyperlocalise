@@ -71,13 +71,13 @@ export const guidelineTextDocumentDialogMessages = defineMessages({
     description: "Validation error when the guideline content is too long",
   },
   loadFailed: {
-    defaultMessage: "Could not load the guideline content.",
-    id: "KPaEFeNjPF",
+    defaultMessage: "Couldn't load the guideline content.",
+    id: "1/V2xGbsut",
     description: "Error when the guideline document content fails to load",
   },
   saveFailed: {
-    defaultMessage: "Could not save the guideline.",
-    id: "7CDc+swpug",
+    defaultMessage: "Couldn't save the guideline.",
+    id: "O7u0xXxxMU",
     description: "Error when saving the typed guideline document fails",
   },
   cancel: {

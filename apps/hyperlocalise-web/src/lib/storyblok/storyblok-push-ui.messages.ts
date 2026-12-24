@@ -26,8 +26,8 @@ export const storyblokPushUiMessages = defineMessages({
     description: "Toast after a Storyblok push automation run is queued",
   },
   pushFailed: {
-    id: "FlnUu+fgEO",
-    defaultMessage: "Could not queue Storyblok push",
+    id: "k+p3VH2SOQ",
+    defaultMessage: "Couldn't start the Storyblok push",
     description: "Toast when queuing a Storyblok push automation run fails",
   },
   selectDocumentsTitle: {
@@ -72,8 +72,8 @@ export const storyblokPushUiMessages = defineMessages({
     description: "Shown while imported Storyblok stories load",
   },
   loadDocumentsError: {
-    id: "yCWzSAZpGe",
-    defaultMessage: "Could not load stories",
+    id: "8zF1UDCXHK",
+    defaultMessage: "Couldn't load stories",
     description: "Error when imported Storyblok stories fail to load",
   },
   noDocuments: {

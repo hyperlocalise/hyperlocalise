@@ -71,18 +71,18 @@ export const imageViewerMessages = defineMessages({
     description: "Image viewer: external",
   },
   loadError: {
-    id: "ZgXbplvf/Z",
-    defaultMessage: "Could not load text layers. Try again.",
+    id: "mypN2jqKIN",
+    defaultMessage: "Couldn't load text layers. Try again.",
     description: "Image viewer: loadError",
   },
   extractError: {
-    id: "u1tHtBGVvs",
-    defaultMessage: "Could not extract text. Try again.",
+    id: "gsLEePLIAj",
+    defaultMessage: "Couldn't extract text. Try again.",
     description: "Image viewer: extractError",
   },
   saveError: {
-    id: "1KrZsg7J3I",
-    defaultMessage: "Could not save text layers. Your edits are still here.",
+    id: "hknA2sYp6o",
+    defaultMessage: "Couldn't save text layers. Your edits are still here.",
     description: "Image viewer: saveError",
   },
   conflict: {
@@ -169,8 +169,8 @@ export const imageViewerMessages = defineMessages({
     description: "Image viewer: noTarget",
   },
   imageError: {
-    id: "3vnC1xz006",
-    defaultMessage: "Could not load this image.",
+    id: "UodKXEmYnk",
+    defaultMessage: "Couldn't load this image.",
     description: "Image viewer: imageError",
   },
   showLayers: {
@@ -288,8 +288,8 @@ export const imageViewerMessages = defineMessages({
     description: "Image viewer: additionalPlaceholder",
   },
   generationError: {
-    id: "9PKFI8itjo",
-    defaultMessage: "Could not localise the image. Your instructions are preserved; try again.",
+    id: "gjfzl1xyEX",
+    defaultMessage: "Couldn't localise the image. Your instructions are still here. Try again.",
     description: "Image viewer: generationError",
   },
   previewOutdated: {

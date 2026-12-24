@@ -250,7 +250,7 @@ describe("ContentEditorGroupVariantsController", () => {
 
     await controller.approve(second);
 
-    expect(second.displayError).toBe("Could not save the translation.");
+    expect(second.displayError).toBe("Couldn't save the translation.");
     expect(group.variants[0]!.displayError).toBeNull();
   });
 
@@ -262,7 +262,7 @@ describe("ContentEditorGroupVariantsController", () => {
     second.change("Adhérente");
     await controller.approve(second);
 
-    expect(second.displayError).toBe("Could not save the translation.");
+    expect(second.displayError).toBe("Couldn't save the translation.");
     expect(second.draft?.dirty).toBe(true);
   });
 

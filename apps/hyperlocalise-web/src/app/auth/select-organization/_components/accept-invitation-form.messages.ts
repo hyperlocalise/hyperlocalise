@@ -50,8 +50,8 @@ export const acceptInvitationFormMessages = defineMessages({
       "Error under an invitation when it was accepted but the workspace membership has not appeared yet",
   },
   tryAgain: {
-    defaultMessage: "We could not reach the sign-in service. Try again in a moment.",
-    id: "hxaX4oOeRm",
+    defaultMessage: "Couldn't reach the sign-in service. Try again in a moment.",
+    id: "R3ZALdq54f",
     description: "Error under an invitation when the sign-in service failed while accepting it",
   },
   invitationNotFound: {

@@ -53,8 +53,8 @@ export const googleDriveFolderManagementMessages = defineMessages({
     description: "Toast after the person stops connecting Drive items part way",
   },
   addFailed: {
-    defaultMessage: "Could not add from Google Drive.",
-    id: "8Qt4acwvuc",
+    defaultMessage: "Couldn't add the files from Google Drive.",
+    id: "EmZEImM5JD",
     description: "Fallback error when a Drive folder or file can't be connected",
   },
   removeFolder: {
@@ -74,8 +74,8 @@ export const googleDriveFolderManagementMessages = defineMessages({
     description: "Empty state for connected Drive items",
   },
   browseFailed: {
-    id: "BojhT/dBm8",
-    defaultMessage: "Could not load Google Drive folders.",
+    id: "bx9A2yJmsl",
+    defaultMessage: "Couldn't load Google Drive folders.",
     description: "Error when tree browse fails",
   },
   emptyChildFolders: {

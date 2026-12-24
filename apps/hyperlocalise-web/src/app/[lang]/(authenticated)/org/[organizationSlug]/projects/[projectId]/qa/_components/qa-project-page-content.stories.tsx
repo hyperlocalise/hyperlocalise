@@ -257,7 +257,7 @@ export const LoadError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Try again to see the current state."),
+          canvas.getByText("Couldn't load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
@@ -275,7 +275,7 @@ export const FindingsError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Try again to see the current state."),
+          canvas.getByText("Couldn't load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
@@ -502,7 +502,7 @@ export const SettingsError: Story = {
     await userEvent.click(dialog.getByRole("switch", { name: "Daily scan" }));
     await userEvent.click(dialog.getByRole("button", { name: "Save changes" }));
     await expect(
-      await dialog.findByText("Could not save check settings. Retry the change."),
+      await dialog.findByText("Couldn't save the check settings. Try again."),
     ).toBeInTheDocument();
   },
 };
@@ -534,7 +534,7 @@ export const RunError: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "Run QA check" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: "Run QA check" }));
-    await expect(await canvas.findByText("Could not start the QA scan.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't start the QA scan.")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };

@@ -79,7 +79,7 @@ export function createVisualWorkflowsApi(): VisualWorkflowsApi {
         { credentials: "include" },
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to load visual workflows");
+        throw await readApiResponseError(response, "Couldn't load visual workflows");
       }
       const body = (await response.json()) as { visualWorkflows: VisualWorkflowRecord[] };
       return body.visualWorkflows;
@@ -90,7 +90,7 @@ export function createVisualWorkflowsApi(): VisualWorkflowsApi {
         { credentials: "include" },
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to load visual workflow");
+        throw await readApiResponseError(response, "Couldn't load visual workflow");
       }
       const body = (await response.json()) as { visualWorkflow: VisualWorkflowRecord };
       return body.visualWorkflow;
@@ -103,7 +103,7 @@ export function createVisualWorkflowsApi(): VisualWorkflowsApi {
         body: JSON.stringify(input ?? {}),
       });
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to create visual workflow");
+        throw await readApiResponseError(response, "Couldn't create visual workflow");
       }
       const body = (await response.json()) as { visualWorkflow: VisualWorkflowRecord };
       return body.visualWorkflow;
@@ -119,7 +119,7 @@ export function createVisualWorkflowsApi(): VisualWorkflowsApi {
         },
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to save visual workflow");
+        throw await readApiResponseError(response, "Couldn't save visual workflow");
       }
       const body = (await response.json()) as { visualWorkflow: VisualWorkflowRecord };
       return body.visualWorkflow;
@@ -133,7 +133,7 @@ export function createVisualWorkflowsApi(): VisualWorkflowsApi {
         },
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to delete visual workflow");
+        throw await readApiResponseError(response, "Couldn't delete visual workflow");
       }
     },
     async createVisualWorkflowRun(organizationSlug, visualWorkflowId, input) {
@@ -147,7 +147,7 @@ export function createVisualWorkflowsApi(): VisualWorkflowsApi {
         },
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to start visual workflow run");
+        throw await readApiResponseError(response, "Couldn't start visual workflow run");
       }
       return (await response.json()) as {
         run: VisualWorkflowRunRecord;
@@ -168,7 +168,7 @@ export function createVisualWorkflowsApi(): VisualWorkflowsApi {
         { credentials: "include" },
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to load visual workflow runs");
+        throw await readApiResponseError(response, "Couldn't load visual workflow runs");
       }
       const body = (await response.json()) as { runs: VisualWorkflowRunRecord[] };
       return body.runs;
@@ -179,7 +179,7 @@ export function createVisualWorkflowsApi(): VisualWorkflowsApi {
         { credentials: "include" },
       );
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to load visual workflow run");
+        throw await readApiResponseError(response, "Couldn't load visual workflow run");
       }
       const body = (await response.json()) as { run: VisualWorkflowRunRecord };
       return body.run;
@@ -199,7 +199,7 @@ export async function getVisualWorkflowWebhookUrl(
     query: { tokenVersion: String(tokenVersion) },
   });
   if (response.status !== 200) {
-    throw await readApiResponseError(response, "Failed to load webhook URL");
+    throw await readApiResponseError(response, "Couldn't load webhook URL");
   }
   const body = await response.json();
   return body.webhookUrl.url;
@@ -219,6 +219,6 @@ export async function publishWorkflowVersion(
       body: JSON.stringify({ expectedRevision }),
     },
   );
-  if (!response.ok) throw await readApiResponseError(response, "Failed to publish workflow");
+  if (!response.ok) throw await readApiResponseError(response, "Couldn't publish the workflow");
   return ((await response.json()) as { visualWorkflow: VisualWorkflowRecord }).visualWorkflow;
 }

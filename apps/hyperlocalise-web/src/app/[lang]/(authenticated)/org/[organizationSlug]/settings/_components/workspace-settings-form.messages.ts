@@ -21,8 +21,8 @@ export const workspaceSettingsFormMessages = defineMessages({
     description: "Heading for workspace identity settings",
   },
   updateFailed: {
-    defaultMessage: "Failed to update workspace",
-    id: "94S5baAyIV",
+    defaultMessage: "Couldn't update the workspace",
+    id: "wUAwGuzQCH",
     description: "Fallback error when updating workspace name or slug fails",
   },
   nameInvalid: {

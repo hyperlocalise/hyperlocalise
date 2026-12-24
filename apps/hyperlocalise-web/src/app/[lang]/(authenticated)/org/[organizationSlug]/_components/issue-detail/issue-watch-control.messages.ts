@@ -26,8 +26,8 @@ export const issueWatchControlMessages = defineMessages({
     description: "Button label when the current user is subscribed to issue updates",
   },
   watchError: {
-    defaultMessage: "Could not update watch settings",
-    id: "KzyWBbcmTH",
+    defaultMessage: "Couldn't update the watch settings",
+    id: "ZaF8lYyXQo",
     description: "Toast shown when watch or unwatch fails",
   },
 });

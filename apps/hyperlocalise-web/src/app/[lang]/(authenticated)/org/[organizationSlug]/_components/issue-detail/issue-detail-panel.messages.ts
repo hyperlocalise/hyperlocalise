@@ -31,13 +31,13 @@ export const issueDetailPanelMessages = defineMessages({
     description: "Loading state while fetching a single issue",
   },
   loadError: {
-    defaultMessage: "Could not load this issue.",
-    id: "NfnpZsFAE9",
+    defaultMessage: "Couldn't load this issue.",
+    id: "ao6Mm58zEF",
     description: "Error state when single issue fetch fails",
   },
   notFound: {
-    defaultMessage: "This issue could not be found.",
-    id: "TpepILtGKC",
+    defaultMessage: "Couldn't find this issue.",
+    id: "ug+WlyPilz",
     description: "Error when issue detail returns not found",
   },
   copiedIssueId: {
@@ -141,8 +141,8 @@ export const issueDetailPanelMessages = defineMessages({
     description: "Placeholder for the owner note textarea",
   },
   updateFailed: {
-    defaultMessage: "Could not save changes.",
-    id: "fhtliL5Eg6",
+    defaultMessage: "Couldn't save changes.",
+    id: "GTnA2MDazW",
     description: "Toast when issue detail update fails",
   },
   titleRequired: {
@@ -177,8 +177,8 @@ export const issueDetailPanelMessages = defineMessages({
     description: "Cancel close and keep editing button on unsaved changes dialog",
   },
   loadColumnsError: {
-    defaultMessage: "Custom fields could not be loaded.",
-    id: "ppqLcxUWCQ",
+    defaultMessage: "Couldn't load custom fields.",
+    id: "XXlbHLNz5A",
     description: "Error when issue sheet columns fail to load on issue detail",
   },
   collapseSidebar: {
@@ -222,8 +222,8 @@ export const issueDetailPanelMessages = defineMessages({
     description: "Cancel button on query delete confirmation",
   },
   deleteFailed: {
-    defaultMessage: "Could not delete this query.",
-    id: "J7oMEhiIoO",
+    defaultMessage: "Couldn't delete this query.",
+    id: "CH4QqfcwCQ",
     description: "Toast when query delete fails",
   },
   deleted: {

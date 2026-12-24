@@ -46,8 +46,8 @@ export const projectOverviewHeaderMessages = defineMessages({
     description: "Shown under the project overview heading while the project loads",
   },
   loadError: {
-    defaultMessage: "Couldn’t load this project.",
-    id: "gYS9TtUcvk",
+    defaultMessage: "Couldn't load this project.",
+    id: "eQz/4PxOgl",
     description: "Shown when project details fail to load",
   },
   retry: {

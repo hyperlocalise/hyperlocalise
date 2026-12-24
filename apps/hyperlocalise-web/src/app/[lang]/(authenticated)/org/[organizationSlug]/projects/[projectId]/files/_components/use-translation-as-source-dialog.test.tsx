@@ -231,7 +231,7 @@ describe("UseTranslationAsSourceDialog", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Send" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "could not be checked before sending, so it was not sent. Try again in a moment.",
+      "Couldn't check the file before sending, so it was not sent. Try again in a moment.",
     );
   });
 
@@ -384,7 +384,7 @@ describe("UseTranslationAsSourceDialog", () => {
     renderDialog();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not check what English stage has at this path",
+      "Couldn't check what English stage has at this path",
     );
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
   });
@@ -412,7 +412,7 @@ describe("UseTranslationAsSourceDialog", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Replace in English stage" }));
 
     expect(
-      await screen.findByText(/^Could not check what English stage has at this path/),
+      await screen.findByText(/^Couldn't check what English stage has at this path/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/uploaded by Mei Chen/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();

@@ -32,8 +32,8 @@ export const vendorTeamPageContentMessages = defineMessages({
     description: "Button to invite someone into the vendor team",
   },
   loadFailed: {
-    defaultMessage: "Could not load your team.",
-    id: "ksMDdmtgxe",
+    defaultMessage: "Couldn't load your team.",
+    id: "2KMCXLLsm9",
     description: "Error loading the vendor team",
   },
   empty: {
@@ -93,8 +93,8 @@ export const vendorTeamPageContentMessages = defineMessages({
     description: "Toast after removing someone from the vendor team",
   },
   removeFailed: {
-    defaultMessage: "Could not remove them.",
-    id: "4V/IM4mrlw",
+    defaultMessage: "Couldn't remove them.",
+    id: "4bTftxbaTc",
     description: "Error removing someone from the vendor team",
   },
   cancel: {
@@ -138,8 +138,8 @@ export const vendorTeamPageContentMessages = defineMessages({
     description: "Toast after inviting someone to the vendor team",
   },
   inviteFailed: {
-    defaultMessage: "Could not send the invitation.",
-    id: "IQixzKZ9+D",
+    defaultMessage: "Couldn't send the invitation.",
+    id: "G4TWma+wbf",
     description: "Error inviting someone to the vendor team",
   },
 });

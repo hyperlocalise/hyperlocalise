@@ -107,8 +107,8 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
   },
   destinationFileLoadFailed: {
     defaultMessage:
-      "Could not check what {project} has at this path, so the file cannot be sent. Close this dialog and open it again.",
-    id: "0mR08lB9AS",
+      "Couldn't check what {project} has at this path, so the file can't be sent. Close this dialog and open it again.",
+    id: "0YOWJnQ/QH",
     description:
       "Shown when the dialog could not read what the chosen project has at the path a send writes to",
   },
@@ -126,8 +126,8 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
       "Send button label when the send replaces a file the chosen project has from elsewhere",
   },
   cannotBeWritten: {
-    defaultMessage: "The app could not create this file in that language, so it was not sent.",
-    id: "8TIHhtJ4ET",
+    defaultMessage: "Couldn't create this file in that language, so it was not sent.",
+    id: "RX5nAwE/Dl",
     description:
       "Shown when a file cannot be sent because the app cannot write the file in the other project's source language",
   },
@@ -140,8 +140,8 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
   },
   checkUnavailable: {
     defaultMessage:
-      "The file could not be checked before sending, so it was not sent. Try again in a moment.",
-    id: "70si7Epdh2",
+      "Couldn't check the file before sending, so it was not sent. Try again in a moment.",
+    id: "TWqOXqSkki",
     description:
       "Shown when a file is not sent because the app could not read the translated file back to check it; sending again may work",
   },
@@ -152,8 +152,8 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
   },
   readFailed: {
     defaultMessage:
-      "The file's newest upload could not be read. Upload the file again, then send it.",
-    id: "IVRboJxVhk",
+      "Couldn't read the newest upload of this file. Upload the file again, then send it.",
+    id: "OPulC8KTLM",
     description: "Shown when a file cannot be sent because its newest upload failed to be read",
   },
   noStrings: {
@@ -173,13 +173,13 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
     description: "Shown when the person's workspace role may not send a file to another project",
   },
   loadFailed: {
-    defaultMessage: "Could not load projects.",
-    id: "SfNt01DHX0",
+    defaultMessage: "Couldn't load projects.",
+    id: "ziVTLIqfwL",
     description: "Shown when the projects that can take this file's translation fail to load",
   },
   sendFailed: {
-    defaultMessage: "Could not send the file.",
-    id: "cnasQ4rb/Y",
+    defaultMessage: "Couldn't send the file.",
+    id: "0K5vBEDr0e",
     description: "Shown when sending a file's translation to another project fails",
   },
   sendSuccess: {

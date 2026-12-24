@@ -86,8 +86,8 @@ export const teamsPageViewMessages = defineMessages({
     description: "Loading state for the teams list",
   },
   loadFailed: {
-    defaultMessage: "Teams failed to load.",
-    id: "uAwYoMQSJA",
+    defaultMessage: "Couldn't load teams.",
+    id: "vEX+c7kDlD",
     description: "Error heading when teams fail to load",
   },
   loadFailedFallback: {

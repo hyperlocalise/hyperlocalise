@@ -75,7 +75,7 @@ function useGitHubInstallation(organizationSlug: string) {
         param: { organizationSlug },
       });
       if (!res.ok) {
-        throw new Error("Failed to fetch GitHub installation");
+        throw new Error("Couldn't fetch GitHub installation");
       }
       const data = await res.json();
       return data.installation as GitHubInstallation | null;
@@ -94,7 +94,7 @@ function useGitHubRepositories(organizationSlug: string, enabled: boolean) {
         query: {},
       });
       if (!res.ok) {
-        throw new Error("Failed to fetch GitHub repositories");
+        throw new Error("Couldn't fetch GitHub repositories");
       }
       const data = await res.json();
       return data.repositories as GitHubRepository[];
@@ -113,7 +113,7 @@ function useInstallUrl(organizationSlug: string) {
         param: { organizationSlug },
       });
       if (!res.ok) {
-        throw new Error("Failed to get install URL");
+        throw new Error("Couldn't get install URL");
       }
       const data = await res.json();
       return data.url;

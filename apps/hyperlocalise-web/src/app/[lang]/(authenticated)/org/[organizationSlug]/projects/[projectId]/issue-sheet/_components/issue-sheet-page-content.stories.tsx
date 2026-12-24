@@ -121,7 +121,7 @@ export const Error: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Queries")).toBeInTheDocument();
-    await expect(await canvas.findByText("Queries could not be loaded.")).toBeInTheDocument();
+    await expect(await canvas.findByText("Couldn't load queries.")).toBeInTheDocument();
     await expect(canvas.queryByText("No open queries")).not.toBeInTheDocument();
   },
 };

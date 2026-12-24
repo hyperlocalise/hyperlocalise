@@ -93,8 +93,8 @@ export const qaFindingsTableMessages = defineMessages({
     description: "Toast after promoting QA findings to issues",
   },
   promoteError: {
-    defaultMessage: "Could not create issues from findings.",
-    id: "hQ6Smvxtjf",
+    defaultMessage: "Couldn't create issues from findings.",
+    id: "O4Q436AZFP",
     description: "Error promoting QA findings to issues",
   },
   shown: {

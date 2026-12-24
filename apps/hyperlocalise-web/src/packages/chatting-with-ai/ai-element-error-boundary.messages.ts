@@ -16,28 +16,28 @@ import { defineMessages } from "react-intl";
 
 export const aiElementErrorBoundaryMessages = defineMessages({
   messageTitle: {
-    defaultMessage: "Message failed to render",
-    id: "jztUpXyotb",
+    defaultMessage: "Couldn't show the message",
+    id: "jhytFoWMkj",
     description: "Error boundary title when a chat message response crashes",
   },
   toolTitle: {
-    defaultMessage: "Tool call failed to render",
-    id: "Ifd/sQBUjN",
+    defaultMessage: "Couldn't show the tool call",
+    id: "8X7bVwAUJx",
     description: "Error boundary title when a tool call UI crashes",
   },
   reasoningTitle: {
-    defaultMessage: "Reasoning failed to render",
-    id: "D6N0QoCpN1",
+    defaultMessage: "Couldn't show the reasoning",
+    id: "zheAOHC69J",
     description: "Error boundary title when reasoning UI crashes",
   },
   sourcesTitle: {
-    defaultMessage: "Sources failed to render",
-    id: "0nNAqN4Vgj",
+    defaultMessage: "Couldn't show sources",
+    id: "xhdMqq8Lmg",
     description: "Error boundary title when sources UI crashes",
   },
   codeBlockTitle: {
-    defaultMessage: "Code block failed to render",
-    id: "AkuhSH8rwy",
+    defaultMessage: "Couldn't show the code block",
+    id: "o1bgfC02m5",
     description: "Error boundary title when a code block crashes",
   },
   description: {

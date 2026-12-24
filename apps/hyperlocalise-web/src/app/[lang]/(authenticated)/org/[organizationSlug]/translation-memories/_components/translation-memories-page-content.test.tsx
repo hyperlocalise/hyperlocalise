@@ -195,7 +195,7 @@ describe("TranslationMemoriesPageContent", () => {
 
     await waitFor(() =>
       expect(mocks.toastError).toHaveBeenCalledWith(
-        "The file could not be uploaded, so no memory was created. Try again.",
+        "Couldn't upload the file, so no memory was created. Try again.",
       ),
     );
     expect(mocks.createImportUpload).toHaveBeenCalledWith(

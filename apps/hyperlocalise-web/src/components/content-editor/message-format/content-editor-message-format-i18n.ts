@@ -40,8 +40,8 @@ export function localizeCatMessageParityIssue(
         message:
           issue.parseErrorMessage ??
           intl.formatMessage({
-            defaultMessage: "Message syntax could not be parsed.",
-            id: "H0k47esZhc",
+            defaultMessage: "Couldn't parse the message syntax.",
+            id: "5QCJT2h70x",
             description: "Fallback error when ICU message syntax parsing fails",
           }),
       };

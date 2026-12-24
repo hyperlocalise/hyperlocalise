@@ -46,8 +46,8 @@ export const tmImportHistoryMessages = defineMessages({
     description: "Empty import and export history description",
   },
   errorTitle: {
-    defaultMessage: "Import and export history could not be loaded",
-    id: "RpaqVDCd+1",
+    defaultMessage: "Couldn't load the import and export history",
+    id: "4WzfYnID04",
     description: "Import and export history error title",
   },
   errorDescription: {

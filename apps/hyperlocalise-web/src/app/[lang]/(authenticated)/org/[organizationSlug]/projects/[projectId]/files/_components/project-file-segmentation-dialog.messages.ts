@@ -63,8 +63,8 @@ export const projectFileSegmentationDialogMessages = defineMessages({
   },
   customXmlParseFailed: {
     defaultMessage:
-      "Could not read the saved SRX XML. Showing a starter ruleset to review before saving.",
-    id: "H7S+KBSvfV",
+      "Couldn't read the saved SRX XML. Showing a starter ruleset to review before saving.",
+    id: "awH1+UCKJe",
     description: "Banner when stored custom SRX XML fails to parse",
   },
   validationFailed: {
@@ -93,13 +93,13 @@ export const projectFileSegmentationDialogMessages = defineMessages({
     description: "Toast after saving segmentation settings",
   },
   saveFailed: {
-    defaultMessage: "Could not save segmentation settings.",
-    id: "qLTb3YlEiM",
+    defaultMessage: "Couldn't save the segmentation settings.",
+    id: "6JMcvD8vJS",
     description: "Toast when segmentation save fails",
   },
   loadFailed: {
-    defaultMessage: "Could not load segmentation settings.",
-    id: "xNyLesbCJO",
+    defaultMessage: "Couldn't load the segmentation settings.",
+    id: "6+oivdVQXZ",
     description: "Error when segmentation settings fail to load",
   },
 });

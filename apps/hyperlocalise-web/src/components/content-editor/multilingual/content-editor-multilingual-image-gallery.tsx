@@ -161,7 +161,7 @@ function GalleryCard({
 
 async function loadImage(src: string, signal: AbortSignal) {
   const response = await fetch(src, { signal });
-  if (!response.ok) throw new Error("Could not load the image to edit");
+  if (!response.ok) throw new Error("Couldn't load the image to edit");
   return response.blob();
 }
 

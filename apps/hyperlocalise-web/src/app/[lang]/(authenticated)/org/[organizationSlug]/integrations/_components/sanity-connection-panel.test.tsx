@@ -238,7 +238,7 @@ describe("SanityConnectionPanel", () => {
         message: "go-svc request failed with status 400",
         status: 400,
       }),
-      "Could not save the Sanity API token.",
+      "Couldn't save the Sanity API token.",
     ],
   ])("says why a token was not saved (%#)", async (error, message) => {
     mocks.availability = { ...mocks.availability, supportedAuthMethods: ["api_key"] };

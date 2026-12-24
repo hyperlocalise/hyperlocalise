@@ -196,8 +196,8 @@ export const importTranslationsDialogMessages = defineMessages({
       "Number of units an import did not save because their translation fails a QA check the project marks must fix",
   },
   failedSourceIngest: {
-    defaultMessage: "The source file couldn't be read, so nothing was imported.",
-    id: "O1QOqGJcSm",
+    defaultMessage: "Couldn't read the source file, so nothing was imported.",
+    id: "6ALNY2yfNK",
     description: "Import row error when the source file failed to ingest",
   },
   failedSourceTimeout: {
@@ -212,8 +212,8 @@ export const importTranslationsDialogMessages = defineMessages({
     description: "Import row error when the file is saved in an encoding other than UTF-8",
   },
   failedImport: {
-    defaultMessage: "The file couldn't be imported. Check that it matches the source file.",
-    id: "ZnT0J4K4dA",
+    defaultMessage: "Couldn't import the file. Check that it matches the source file.",
+    id: "3IbGu+RTF/",
     description: "Import row error when the import itself failed",
   },
   openInEditor: {
