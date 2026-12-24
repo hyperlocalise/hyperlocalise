@@ -136,12 +136,18 @@ export function WebflowConnectionPanel({
   });
 
   const saveError = (error: unknown): Error => {
-    if (error instanceof GoSvcClientError && error.code === "workspace_resource_limit_reached") {
-      return new Error(
-        cmsErrorMessage(error, intl.formatMessage(webflowConnectionPanelMessages.saveLimitReached)),
-      );
-    }
-    return new Error(intl.formatMessage(webflowConnectionPanelMessages.saveFailed));
+    const limitReached =
+      error instanceof GoSvcClientError && error.code === "workspace_resource_limit_reached";
+    return new Error(
+      cmsErrorMessage(
+        error,
+        intl.formatMessage(
+          limitReached
+            ? webflowConnectionPanelMessages.saveLimitReached
+            : webflowConnectionPanelMessages.saveFailed,
+        ),
+      ),
+    );
   };
 
   const saveMutation = useMutation({
@@ -311,6 +317,16 @@ export function WebflowConnectionPanel({
             <FormattedMessage {...webflowConnectionPanelMessages.testDiscover} />
           </Button>
         </Row>
+
+        {discovery && sites.length === 0 ? (
+          <Text tone="critical" size="small" role="alert">
+            <FormattedMessage
+              {...(discovery.scopes.sitesRead
+                ? webflowConnectionPanelMessages.noSites
+                : webflowConnectionPanelMessages.tokenRejected)}
+            />
+          </Text>
+        ) : null}
 
         {sites.length > 0 ? (
           <Field>

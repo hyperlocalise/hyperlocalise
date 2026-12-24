@@ -273,6 +273,12 @@ func TestProjectLookupsDatabase(t *testing.T) {
 		item, err := f.store.getSourceFile(ctx, f.actor, f.project, fileID)
 		require.NoError(t, err)
 		require.Equal(t, "gdrive/synced.json", item.Path)
+
+		fileID = f.sourceFile(t, "webflow/site/posts/harbour.json")
+		f.exec(t, `INSERT INTO webflow_item_sync_states (organization_id, automation_id, site_id, collection_id, item_id, slug, source_hash)
+			VALUES ($1, $2, 'site', 'posts', 'item', 'harbour', 'hash')`, f.actor.OrganizationID, automationID)
+		_, err = f.store.moveSourceFile(ctx, f.actor, f.project, fileID, "docs/harbour.json")
+		require.ErrorIs(t, err, errSourceFileConnectorSynced)
 	})
 
 	t.Run("source files without their own patterns use the project's", func(t *testing.T) {

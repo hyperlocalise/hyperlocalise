@@ -132,6 +132,30 @@ describe("importWebflowTargetTranslation", () => {
     expect(importApprovedMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["everything is as imported", "import", "approved", "imported"],
+    ["a string has a draft that somebody wrote", "manual", "draft", "skipped"],
+  ])("under refresh_imported, when %s", async (_case, provenance, status, expected) => {
+    queuePresenceQueries({
+      keys: [
+        { id: "key-1", key: "title" },
+        { id: "key-2", key: "body" },
+      ],
+      translations: [
+        { translationKeyId: "key-1", text: "Salut", status, provenance },
+        { translationKeyId: "key-2", text: "Texte", status: "approved", provenance: "import" },
+      ],
+    });
+
+    const result = await importWebflowTargetTranslation({
+      ...baseInput,
+      incomingEntries: { title: "Bonjour", body: "Texte" },
+      policy: "refresh_imported",
+    });
+
+    expect(result.status).toBe(expected);
+  });
+
   it("overwrites everything under overwrite_all", async () => {
     queuePresenceQueries({
       keys: [{ id: "key-1", key: "title" }],

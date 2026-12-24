@@ -36,5 +36,6 @@ export const ROUTES = {
   "upload.contentful.com": "http://contentful-mock:4171",
   // Where the files of Contentful's assets are.
   "images.ctfassets.net": "http://contentful-mock:4171",
+  "api.webflow.com": "http://webflow-mock:4221",
   "zernio.com": null,
 };
