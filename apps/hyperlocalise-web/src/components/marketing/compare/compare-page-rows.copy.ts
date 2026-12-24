@@ -872,8 +872,8 @@ const compareTextCompetitorCells: Record<
     developerDelivery: {
       support: "partial",
       note: defineMessage({
-        defaultMessage: "API, SDKs and a CLI. Webhooks and OTA delivery aren't listed.",
-        id: "oyUDGg0ikO",
+        defaultMessage: "API, SDKs, a CLI and signed webhooks. OTA delivery isn't listed.",
+        id: "CKz3KVWEJL",
         description: "Compare table Smartling cell for developer workflow and delivery",
       }),
     },
