@@ -167,7 +167,14 @@ export function ContentEditorOfficeSegmentFieldsPane({
               <Title tagName="h3" typographyRole="label-title" tone="subtle">
                 {groupHeading(intl, run.group)}
               </Title>
-              <ol className="flex flex-col gap-3 border-s border-border ps-3">
+              <Box
+                tagName="ol"
+                display="flex"
+                flexDirection="column"
+                spacing="1.5u"
+                border="start"
+                paddingStart="1.5u"
+              >
                 {run.segments.map((segment) => {
                   const readOnly = !canEdit || isContentEditorSegmentReadOnly(segment) || isSaving;
                   const label = fieldLabel(intl, segment.key);
@@ -224,7 +231,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
                     </Rows>
                   );
                 })}
-              </ol>
+              </Box>
             </Rows>
           ))}
         </List>

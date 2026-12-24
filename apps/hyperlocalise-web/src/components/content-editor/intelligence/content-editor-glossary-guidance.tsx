@@ -57,30 +57,34 @@ function GlossaryGuidanceEmptyState({ sourceText }: { sourceText: string }) {
 
   return (
     <>
-      <p className="mt-3 text-base font-medium text-foreground">
-        {source ? (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitle}
-            values={{ source }}
-          />
-        ) : (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitleUnnamed}
-          />
-        )}
-      </p>
-      <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-        {source ? (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescription}
-            values={{ source }}
-          />
-        ) : (
-          <FormattedMessage
-            {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescriptionUnnamed}
-          />
-        )}
-      </p>
+      <Box paddingTop="1.5u">
+        <Title tagName="p" size="xsmall" weight="medium" tone="content">
+          {source ? (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitle}
+              values={{ source }}
+            />
+          ) : (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyTitleUnnamed}
+            />
+          )}
+        </Title>
+      </Box>
+      <Box paddingTop="0.5u">
+        <Text size="small" tone="subtle" maxWidth="24rem">
+          {source ? (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescription}
+              values={{ source }}
+            />
+          ) : (
+            <FormattedMessage
+              {...contentEditorIntelligencePanelMessages.glossaryGuidanceEmptyDescriptionUnnamed}
+            />
+          )}
+        </Text>
+      </Box>
     </>
   );
 }

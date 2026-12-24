@@ -823,7 +823,7 @@ export function ContentEditorDocumentEditorPane({
                   />
                 </Box>
               ) : (
-                <div className="mx-auto w-full max-w-[46rem] px-6 pb-16">
+                <Box centered width="full" maxWidth="document" paddingX="3u" paddingBottom="8u">
                   <Textarea
                     value={body}
                     onChange={(event) => setBody(event.currentTarget.value)}
@@ -833,7 +833,7 @@ export function ContentEditorDocumentEditorPane({
                     minHeight="page"
                     resize="vertical"
                   />
-                </div>
+                </Box>
               )
             ) : null}
             <div

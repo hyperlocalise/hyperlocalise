@@ -359,7 +359,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
             )}
           />
         ) : null}
-        <ul className="space-y-0.5 py-2">
+        <Box tagName="ul" display="flex" flexDirection="column" spacing="0.25u" paddingY="1u">
           {forms.map((form, index) => {
             const text = textOf(index);
             return (
@@ -382,19 +382,21 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
                     {form.pluralCategory}
                   </Text>
                 </Column>
-                <span
+                <Text
+                  tagName="span"
                   dir="auto"
-                  className={cn(
-                    "line-clamp-1 min-w-0 break-words",
-                    !text && "text-muted-foreground",
-                  )}
+                  display="block"
+                  size="inherit"
+                  minWidth="0"
+                  lineClamp={1}
+                  tone={text ? undefined : "subtle"}
                 >
                   {text || intl.formatMessage(messages.missing)}
-                </span>
+                </Text>
               </Row>
             );
           })}
-        </ul>
+        </Box>
       </button>
     );
   },
