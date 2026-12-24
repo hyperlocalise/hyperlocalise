@@ -638,7 +638,7 @@ Start from these helpers:
 | `helpers/image-file.ts` | Make a PNG with a text that the AI mock can translate, and read the text in one it made. |
 | `helpers/ai-provider-fixture.ts` | Connect, manage or disconnect an OpenAI key on the AI engine page, choose the model for translations, make the provider refuse a key, and read which service received an AI request and with which key. |
 | `helpers/lara-fixture.ts` | Choose Lara in a job dialog, read its estimate, and read the requests Lara received and the characters a job recorded for billing. `flows/lara.e2e.ts` translates files only once the pinned CLI can run Lara. Until then it checks that they are refused. |
-| `helpers/linear-fixture.ts` | Connect a person's Linear account, load its teams, make Linear fail or the connection expire, and read the issues it received. |
+| `helpers/linear-fixture.ts` | Connect a person's Linear account or open one for an API key, load its teams, make Linear fail or the connection expire, and read the issues it received. |
 | `helpers/contentful-fixture.ts` | Make a Contentful space with entries and images, connect it, add an automation that translates it, edit or publish an entry as an editor, make Contentful fail, and read the entries and what a run did. |
 | `helpers/webflow-fixture.ts` | Make a Webflow site with posts, connect it, add an automation that imports it, start an import or a push, edit or delete a post as an editor, make Webflow fail, and read the posts in each language. |
 | `helpers/storyblok-fixture.ts` | Make a Storyblok space with stories, connect it, add an automation that imports it, start an import or a push, edit, move or delete a story as an editor, make Storyblok fail, and read a story in each language. |
