@@ -43,8 +43,8 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Shown while webhook endpoints load",
   },
   loadFailed: {
-    defaultMessage: "Could not load webhook endpoints.",
-    id: "Y9uN+w96On",
+    defaultMessage: "Couldn't load webhook endpoints.",
+    id: "RzjX+gwiSr",
     description: "Error shown when webhook endpoints fail to load",
   },
   emptyTitle: {
@@ -318,8 +318,8 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Button label after the webhook signing secret is copied",
   },
   copyFailed: {
-    defaultMessage: "Could not copy the secret.",
-    id: "cKuOYFO8W2",
+    defaultMessage: "Couldn't copy the secret.",
+    id: "Sg29DCMNYC",
     description: "Toast when copying the webhook signing secret fails",
   },
   done: {

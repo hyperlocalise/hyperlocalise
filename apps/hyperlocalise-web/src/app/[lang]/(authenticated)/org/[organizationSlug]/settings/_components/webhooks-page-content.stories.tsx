@@ -142,7 +142,7 @@ export const LoadFailed: Story = {
   play: async ({ canvas }) => {
     await waitFor(async () =>
       expect(
-        await canvas.findByText("Could not load webhook endpoints.", {}, { timeout: 15_000 }),
+        await canvas.findByText("Couldn't load webhook endpoints.", {}, { timeout: 15_000 }),
       ).toBeVisible(),
     );
   },

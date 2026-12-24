@@ -82,8 +82,8 @@ export const glossaryImportMessages = defineMessages({
     description: "Error when the chosen glossary file has another type",
   },
   uploadFailed: {
-    defaultMessage: "The file could not be uploaded. Try again.",
-    id: "j60kqqNK/W",
+    defaultMessage: "Couldn't upload the file. Try again.",
+    id: "cxIzVS0m17",
     description: "Error when uploading the glossary file fails",
   },
   fileLanguages: {
@@ -301,8 +301,8 @@ export const glossaryImportMessages = defineMessages({
     description: "Shown when the connected TMS has no glossary",
   },
   tmsLoadFailed: {
-    defaultMessage: "The TMS glossaries could not be loaded.",
-    id: "vKcCM+AtGv",
+    defaultMessage: "Couldn't load the TMS glossaries.",
+    id: "jbtSiYCQs8",
     description: "Error when listing the TMS glossaries fails",
   },
   tmsLegend: {
@@ -326,8 +326,8 @@ export const glossaryImportMessages = defineMessages({
     description: "Note next to the Preview import button",
   },
   previewFailed: {
-    defaultMessage: "The preview could not be started. Try again.",
-    id: "DJyaThwb4g",
+    defaultMessage: "Couldn't start the preview. Try again.",
+    id: "81vE09hFsc",
     description: "Error when starting the import preview fails",
   },
   reviewTitle: {
@@ -353,8 +353,8 @@ export const glossaryImportMessages = defineMessages({
     description: "Heading of the error when the import preview failed",
   },
   reviewFailedFallback: {
-    defaultMessage: "The file could not be read. Check it and try again.",
-    id: "wMbESoehWv",
+    defaultMessage: "Couldn't read the file. Check it and try again.",
+    id: "5XtD+2sY1v",
     description: "Error when the import preview failed without a reason",
   },
   countNew: {
@@ -528,8 +528,8 @@ export const glossaryImportMessages = defineMessages({
     description: "Button that applies the previewed glossary import",
   },
   commitFailed: {
-    defaultMessage: "The import could not be started. Try again.",
-    id: "vLgVAtVIbt",
+    defaultMessage: "Couldn't start the import. Try again.",
+    id: "dqQxSUOFWf",
     description: "Error when applying the previewed glossary import fails",
   },
   alreadyImported: {

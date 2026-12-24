@@ -151,8 +151,8 @@ export const projectCaptureVideoDialogMessages = defineMessages({
     description: "Shown in place of the subtitle file picker when the branch has no subtitle files",
   },
   captionsUnavailable: {
-    defaultMessage: "The times in this file couldn't be read. Upload it again on Files.",
-    id: "tqzgHVY4uA",
+    defaultMessage: "Couldn't read the times in this file. Upload it again on Files.",
+    id: "Yp99vHt40O",
     description: "Shown when the chosen subtitle file's times cannot be read",
   },
   captionsCues: {

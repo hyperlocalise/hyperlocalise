@@ -124,8 +124,8 @@ export const glossarySettingsTabMessages = defineMessages({
     description: "Toast after a glossary setting was saved",
   },
   saveFailed: {
-    defaultMessage: "Unable to save the settings",
-    id: "aFaTH/vPRE",
+    defaultMessage: "Couldn't save the settings",
+    id: "VQ7V2Vg/sc",
     description: "Toast when a glossary setting could not be saved",
   },
   readOnly: {

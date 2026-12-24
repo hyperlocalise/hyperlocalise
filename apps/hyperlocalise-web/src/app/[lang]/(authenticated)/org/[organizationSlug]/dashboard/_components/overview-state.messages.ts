@@ -198,8 +198,8 @@ export const overviewStateMessages = defineMessages({
     description: "Overview section with late or failed work",
   },
   attentionError: {
-    defaultMessage: "Late and failed work could not be loaded.",
-    id: "VIaks1/dIX",
+    defaultMessage: "Couldn't load late and failed work.",
+    id: "cACgMfNA09",
     description: "Error in the Needs your attention section",
   },
   contentSyncFailed: {
@@ -303,8 +303,8 @@ export const overviewStateMessages = defineMessages({
     description: "Link to the My Jobs page",
   },
   assignmentsError: {
-    defaultMessage: "Your assignments could not be loaded.",
-    id: "ZjXS8Ooshq",
+    defaultMessage: "Couldn't load your assignments.",
+    id: "OOT4iEH3ik",
     description: "Error in the Assigned to you section",
   },
   assignmentsCapped: {
@@ -314,13 +314,13 @@ export const overviewStateMessages = defineMessages({
     description: "Notice under a very long list of assignments that was cut off",
   },
   assignmentsOutdated: {
-    defaultMessage: "Your assignments could not be updated, so this list may be out of date.",
-    id: "bGwTxDOAtu",
+    defaultMessage: "Couldn't update your assignments, so this list may be out of date.",
+    id: "K+1M7EY7uy",
     description: "Notice under assignments that loaded earlier, when the latest refresh failed",
   },
   assignmentsPartial: {
-    defaultMessage: "Some of your assignments could not be loaded.",
-    id: "lc53wKkIgv",
+    defaultMessage: "Couldn't load some of your assignments.",
+    id: "oCjy6xWvsG",
     description: "Notice under the assignments that did load",
   },
   localeRoute: {

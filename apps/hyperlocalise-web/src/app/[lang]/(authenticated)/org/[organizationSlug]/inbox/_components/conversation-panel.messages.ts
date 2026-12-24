@@ -27,8 +27,8 @@ export const conversationPanelMessages = defineMessages({
       "Title when the inbox conversation in the URL does not exist or the reader cannot open it",
   },
   conversationLoadFailed: {
-    defaultMessage: "Could not load this chat.",
-    id: "H+m64S5fUi",
+    defaultMessage: "Couldn't load this chat.",
+    id: "ORqrPp7wgI",
     description: "Message when loading the inbox conversation in the URL failed",
   },
   conversationNotFoundDescription: {
@@ -53,8 +53,8 @@ export const conversationPanelMessages = defineMessages({
     description: "Header subtitle for a dedicated new localisation request chat",
   },
   createFailed: {
-    defaultMessage: "Could not start this chat. Try again.",
-    id: "kFMJ/YkEV9",
+    defaultMessage: "Couldn't start this chat. Try again.",
+    id: "z4xg9NsV3U",
     description: "Error when creating a conversation from the inbox New Request page fails",
   },
   createdAt: {

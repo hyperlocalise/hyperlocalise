@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const pipesConnectionPanelMessages = defineMessages({
   fetchFailed: {
-    defaultMessage: "Failed to load the {providerName} connection.",
-    id: "hvve+jJHsJ",
+    defaultMessage: "Couldn't load the {providerName} connection.",
+    id: "n7r5Mb0h+r",
     description: "Error when a WorkOS Pipes connection status cannot be loaded",
   },
   tokenRequired: {

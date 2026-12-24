@@ -117,8 +117,8 @@ export const dictionaryImportMessages = defineMessages({
     description: "Why a word was skipped: the dictionary reached its word limit",
   },
   addManyFailed: {
-    defaultMessage: "Could not add those words.",
-    id: "3AHFapBf5v",
+    defaultMessage: "Couldn't add those words.",
+    id: "Sd/ZvuaZ/1",
     description: "Error when Add many fails",
   },
   addManyDone: {
@@ -173,8 +173,8 @@ export const dictionaryImportMessages = defineMessages({
     description: "Error when the chosen import file is too large",
   },
   fileUnreadable: {
-    defaultMessage: "Could not read that file.",
-    id: "RAmLzPaJ9l",
+    defaultMessage: "Couldn't read that file.",
+    id: "pk+BCkbA6J",
     description: "Error when the chosen import file can't be read",
   },
   emptyFile: {
@@ -218,8 +218,8 @@ export const dictionaryImportMessages = defineMessages({
     description: "Button that imports the chosen file",
   },
   importFailed: {
-    defaultMessage: "Could not import those words.",
-    id: "0tiVdMf27Z",
+    defaultMessage: "Couldn't import those words.",
+    id: "dUTRDIoSqn",
     description: "Error when an import fails",
   },
   addingWords: {

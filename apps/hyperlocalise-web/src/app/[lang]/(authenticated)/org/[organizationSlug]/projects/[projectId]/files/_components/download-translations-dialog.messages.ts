@@ -67,13 +67,13 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description: "Toast after translation files download successfully",
   },
   downloadFailed: {
-    defaultMessage: "Failed to download translations",
-    id: "u9Z5lV8isJ",
+    defaultMessage: "Couldn't download translations",
+    id: "bvXbSaaPdP",
     description: "Fallback toast when downloading translations fails",
   },
   downloadFileFailed: {
-    defaultMessage: "Failed to download {sourcePath}",
-    id: "9hJA/KTyJf",
+    defaultMessage: "Couldn't download {sourcePath}",
+    id: "sjRzIxokXo",
     description: "Fallback API error when a specific translation file fails to download",
   },
   allLocales: {
@@ -119,8 +119,8 @@ export const downloadTranslationsDialogMessages = defineMessages({
     description: "Hint in the download dialog that multi-file downloads are zipped",
   },
   buildFailed: {
-    defaultMessage: "The zip could not be built. Try again.",
-    id: "Yw1O7f3fsL",
+    defaultMessage: "Couldn't build the zip. Try again.",
+    id: "0tkijTs/It",
     description: "Toast when building a zip of translations fails",
   },
   buildSuccess: {
@@ -131,8 +131,8 @@ export const downloadTranslationsDialogMessages = defineMessages({
   },
   buildIncomplete: {
     defaultMessage:
-      "{count, plural, one {# file was left out of the zip because it has no translations or could not be written.} other {# files were left out of the zip because they have no translations or could not be written.}}",
-    id: "tCY+cc89GI",
+      "{count, plural, one {# file was left out of the zip because it has no translations or couldn't be written.} other {# files were left out of the zip because they have no translations or couldn't be written.}}",
+    id: "g6zQF4F3rF",
     description: "Warning after a zip downloads when some files were skipped or failed",
   },
   buildLeftOutFile: {

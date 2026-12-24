@@ -481,13 +481,13 @@ export const contentEditorLockedStringMessages = defineMessages({
     description: "Tooltip and accessible label for the button that unlocks the current string",
   },
   lockFailed: {
-    defaultMessage: "Could not lock this string. Try again.",
-    id: "xYZMz3piZI",
+    defaultMessage: "Couldn't lock this string. Try again.",
+    id: "RE4JE9tfGh",
     description: "Toast shown when locking a string fails",
   },
   unlockFailed: {
-    defaultMessage: "Could not unlock this string. Try again.",
-    id: "wW270rE3pJ",
+    defaultMessage: "Couldn't unlock this string. Try again.",
+    id: "+LIrBrTL+B",
     description: "Toast shown when unlocking a string fails",
   },
 });
@@ -576,8 +576,8 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     description: "CAT format check label when glossary and TM lookup fails",
   },
   concordanceSearchFailed: {
-    defaultMessage: "Failed to search glossary and TM.",
-    id: "gEzAovu3oc",
+    defaultMessage: "Couldn't search the glossary and TM.",
+    id: "wDaeP75mYk",
     description: "Fallback error when glossary and translation memory lookup fails",
   },
   aiRecommendationLabel: {
@@ -586,8 +586,8 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     description: "CAT format check label when AI translation recommendation fails",
   },
   aiRecommendationFailed: {
-    defaultMessage: "Failed to generate AI translation recommendation.",
-    id: "QUgt69cPVZ",
+    defaultMessage: "Couldn't generate the AI translation recommendation.",
+    id: "9iDTq7S9hg",
     description: "Fallback error when AI translation recommendation generation fails",
   },
   contextLookupLabel: {
@@ -596,18 +596,18 @@ export const contentEditorWorkspaceContainerMessages = defineMessages({
     description: "CAT format check label when repository context lookup fails",
   },
   contextLookupFailed: {
-    defaultMessage: "Failed to look up repository context.",
-    id: "BGfQ06k8Pb",
+    defaultMessage: "Couldn't look up the repository context.",
+    id: "8pP9wVPs6T",
     description: "Fallback error when repository context lookup fails",
   },
   visualContextLoadFailed: {
-    defaultMessage: "Failed to load in-context preview from the provider.",
-    id: "qd8sDGeNiM",
+    defaultMessage: "Couldn't load the in-context preview from the provider.",
+    id: "orq/QuS79V",
     description: "Fallback error when TMS visual context preview fails to load",
   },
   saveTranslationFailed: {
-    defaultMessage: "Failed to save translation.",
-    id: "pMRZvoJLzS",
+    defaultMessage: "Couldn't save the translation.",
+    id: "V50ircXRip",
     description: "Fallback error when approving or saving a CAT translation fails",
   },
   unsavedPageNavigationTitle: {
@@ -770,8 +770,8 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     description: "Validation error when the max length input is not a positive integer",
   },
   maxLengthSaveFailed: {
-    defaultMessage: "Could not save the character limit. Try again.",
-    id: "mvgKs5lzcT",
+    defaultMessage: "Couldn't save the character limit. Try again.",
+    id: "3+Rqf3cCW7",
     description: "Error shown when saving a native segment max length fails",
   },
   maxLengthCurrent: {
@@ -926,8 +926,8 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     description: "Toast after a CAT concept is added to a team glossary",
   },
   addToGlossaryFailed: {
-    defaultMessage: "Unable to add the concept to the glossary",
-    id: "D8eMH5CIKZ",
+    defaultMessage: "Couldn't add the concept to the glossary",
+    id: "V6TMksdoGE",
     description: "Fallback error when CAT add-to-glossary fails",
   },
   addToGlossaryUnavailable: {
@@ -991,8 +991,8 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     description: "Toast after a team glossary is created from CAT",
   },
   addToGlossaryCreateFailed: {
-    defaultMessage: "Unable to create the team glossary",
-    id: "KwXDYK7tXX",
+    defaultMessage: "Couldn't create the team glossary",
+    id: "kKeFiZ0v0W",
     description: "Fallback error when CAT cannot create a team glossary",
   },
   translationMemory: {
@@ -1132,13 +1132,13 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     description: "Toast after a TM segment is saved from the content editor",
   },
   editTmSegmentSaveFailed: {
-    defaultMessage: "Unable to save the TM segment",
-    id: "fDkFUuHkmb",
+    defaultMessage: "Couldn't save the TM segment",
+    id: "agYsALmWri",
     description: "Fallback error when saving a TM segment from the content editor fails",
   },
   editTmSegmentLoadFailed: {
-    defaultMessage: "Unable to load the TM segment",
-    id: "VVZYa9dYk2",
+    defaultMessage: "Couldn't load the TM segment",
+    id: "2IbtZFOGsC",
     description: "Error when the edit TM segment dialog cannot load locale variants",
   },
   editTmSegmentSourceRequired: {
@@ -1178,8 +1178,8 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     description: "Toast after a TM locale is deleted from the content editor",
   },
   deleteTmLocaleFailed: {
-    defaultMessage: "Unable to delete this locale from the TM",
-    id: "ZQSArkDg/X",
+    defaultMessage: "Couldn't delete this locale from the TM",
+    id: "dp+pz60G2T",
     description: "Fallback error when deleting a TM locale from the content editor fails",
   },
   copyGlossaryTerm: {
@@ -1540,13 +1540,13 @@ export const contentEditorEditorPanelMessages = defineMessages({
     description: "Badge label for an unresolved TMS issue on a segment",
   },
   commentPostFailed: {
-    defaultMessage: "Failed to post comment. Try again.",
-    id: "wAW00AgfLK",
+    defaultMessage: "Couldn't post the comment. Try again.",
+    id: "w7AwnxQzCY",
     description: "Error message when posting a segment comment to the TMS fails",
   },
   commentResolveFailed: {
-    defaultMessage: "Failed to resolve issue. Try again.",
-    id: "i6rHhL31CZ",
+    defaultMessage: "Couldn't resolve the issue. Try again.",
+    id: "9cgm8s1Wvy",
     description: "Error message when resolving a Crowdin issue comment fails",
   },
   postingComment: {
@@ -1610,8 +1610,8 @@ export const contentEditorEditorPanelMessages = defineMessages({
     description: "Tooltip after a CAT segment share link is copied to the clipboard",
   },
   shareSegmentFailed: {
-    defaultMessage: "Could not copy link",
-    id: "HLG4pq/SOg",
+    defaultMessage: "Couldn't copy the link",
+    id: "MSOJ1d2xGx",
     description: "Tooltip when copying a CAT segment share link fails",
   },
   shareSegmentAria: {
@@ -1644,8 +1644,8 @@ export const contentEditorLottieContextPanelMessages = defineMessages({
     description: "Label for the target-locale Lottie preview with draft translations",
   },
   previewUnavailable: {
-    defaultMessage: "Preview could not be loaded.",
-    id: "GFW3iHWNfM",
+    defaultMessage: "Couldn't load the preview.",
+    id: "LrdvDkin4+",
     description: "Empty state when the Lottie animation preview fails to load",
   },
 });
@@ -1705,8 +1705,8 @@ export const contentEditorVisualContextPanelMessages = defineMessages({
     description: "Status shown while a visual context screenshot is uploading",
   },
   uploadFailed: {
-    defaultMessage: "Failed to upload screenshot.",
-    id: "L60aKO1/cW",
+    defaultMessage: "Couldn't upload the screenshot.",
+    id: "xPGrnuHp0d",
     description: "Error when a visual context screenshot upload fails",
   },
   invalidFile: {
@@ -1771,28 +1771,28 @@ export const contentEditorUnicodePanelMessages = defineMessages({
 
 export const contentEditorPanelErrorBoundaryMessages = defineMessages({
   queuePanelTitle: {
-    defaultMessage: "Queue panel failed to load",
-    id: "ppXDMSLgyj",
+    defaultMessage: "Couldn't load the queue panel",
+    id: "+6zDvavi/X",
     description: "Error boundary title when the CAT queue panel crashes",
   },
   editorPanelTitle: {
-    defaultMessage: "Editor panel failed to load",
-    id: "6PFnjoc6zP",
+    defaultMessage: "Couldn't load the editor panel",
+    id: "Ds0FuFpWtQ",
     description: "Error boundary title when the CAT editor panel crashes",
   },
   intelligencePanelTitle: {
-    defaultMessage: "Intelligence panel failed to load",
-    id: "W5kKZQXtt1",
+    defaultMessage: "Couldn't load the intelligence panel",
+    id: "xkaxWecWeC",
     description: "Error boundary title when the CAT intelligence panel crashes",
   },
   filesPanelTitle: {
-    defaultMessage: "Files panel failed to load",
-    id: "Ix5lU5trmn",
+    defaultMessage: "Couldn't load the files panel",
+    id: "Aay+/AlhMQ",
     description: "Error boundary title when the Content Editor files sidebar crashes",
   },
   workspaceTitle: {
-    defaultMessage: "Content Editor failed to load",
-    id: "X8XWn3q89C",
+    defaultMessage: "Couldn't load the Content Editor",
+    id: "k/VsWigM5y",
     description: "Error boundary title when the full Content Editor crashes",
   },
   description: {
@@ -1807,8 +1807,8 @@ export const contentEditorPanelErrorBoundaryMessages = defineMessages({
     description: "Button label to retry rendering a crashed CAT panel",
   },
   sectionDescription: {
-    defaultMessage: "This section couldn't load. The rest of the editor still works.",
-    id: "+Si+Oa4YaR",
+    defaultMessage: "Couldn't load this section. The rest of the editor still works.",
+    id: "qCJfWwvlpO",
     description: "Inline error shown when one section inside a CAT panel crashes",
   },
 });

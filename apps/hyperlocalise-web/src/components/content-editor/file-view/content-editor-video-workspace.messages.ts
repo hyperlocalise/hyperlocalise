@@ -157,9 +157,9 @@ export const videoWorkspaceMessages = defineMessages({
     description: "Video refinement workspace: noText",
   },
   extractError: {
-    id: "IzkwmsbNvz",
+    id: "+xob1mw1Mo",
     defaultMessage:
-      "Could not extract this frame. Pause the original video and try again, or add text manually.",
+      "Couldn't extract this frame. Pause the original video and try again, or add text manually.",
     description: "Video refinement workspace: extractError",
   },
   external: {
@@ -226,8 +226,8 @@ export const videoWorkspaceMessages = defineMessages({
     description: "Video refinement workspace: loading",
   },
   mediaError: {
-    id: "8TEiv4VOyd",
-    defaultMessage: "This video could not be played. Try reloading the preview.",
+    id: "+gM+PMIbe9",
+    defaultMessage: "Couldn't play this video. Try reloading the preview.",
     description: "Video refinement workspace: mediaError",
   },
   retry: {

@@ -142,7 +142,7 @@ describe("WorkspaceAutomationBrazeCampaignsSettings", () => {
   it("says when the list cannot be loaded", async () => {
     mocks.load.mockRejectedValue(new Error("down"));
     renderSettings();
-    expect(await screen.findAllByText("Failed to load Braze campaigns.")).toHaveLength(2);
+    expect(await screen.findAllByText("Couldn't load Braze campaigns.")).toHaveLength(2);
   });
 
   it("does not load without a connection", () => {

@@ -16,18 +16,18 @@ import { defineMessages } from "react-intl";
 
 export const providerLiveJobDetailContentMessages = defineMessages({
   failedToLoadProviderJob: {
-    defaultMessage: "Failed to load provider job ({status})",
-    id: "7MZqOWE2cs",
+    defaultMessage: "Couldn't load the provider job ({status})",
+    id: "cvXlbbPpLO",
     description: "Error when the live TMS provider job request fails",
   },
   failedToDeleteJob: {
-    defaultMessage: "Failed to delete job ({status})",
-    id: "2p0kb15yT7",
+    defaultMessage: "Couldn't delete the job ({status})",
+    id: "8j2QKQXs90",
     description: "Error when deleting a Crowdin task fails with a status code",
   },
   failedToDeleteJobFallback: {
-    defaultMessage: "Failed to delete job",
-    id: "70dqPfaXJS",
+    defaultMessage: "Couldn't delete the job",
+    id: "aE4URrBdmf",
     description: "Toast fallback when deleting a Crowdin task fails without an Error message",
   },
   crowdinTaskDeleted: {

@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const iterableConnectionPanelMessages = defineMessages({
   loadErrorDescription: {
-    defaultMessage: "Unable to load the Iterable connection right now.",
-    id: "eZe13VGOpp",
+    defaultMessage: "Couldn't load the Iterable connection.",
+    id: "UBATXdxASX",
     description: "Iterable integration row description when connection status fails to load",
   },
   connectIntro: {
@@ -83,13 +83,13 @@ export const iterableConnectionPanelMessages = defineMessages({
     description: "Toast after the Iterable API key and region are saved",
   },
   saveFailed: {
-    defaultMessage: "Failed to save the Iterable connection.",
-    id: "Ry2r5dDh9I",
+    defaultMessage: "Couldn't save the Iterable connection.",
+    id: "xz6pVIOaoD",
     description: "Error when the Iterable connection cannot be saved",
   },
   loadFailed: {
-    defaultMessage: "Failed to load the Iterable region.",
-    id: "hkJpZEzllE",
+    defaultMessage: "Couldn't load the Iterable region.",
+    id: "uIkEloY0XR",
     description: "Error when the Iterable region cannot be loaded",
   },
   disconnect: {
@@ -108,8 +108,8 @@ export const iterableConnectionPanelMessages = defineMessages({
     description: "Toast after Iterable is disconnected",
   },
   disconnectFailed: {
-    defaultMessage: "Failed to disconnect Iterable.",
-    id: "udSN+qqsfw",
+    defaultMessage: "Couldn't disconnect Iterable.",
+    id: "UJTmFEL45d",
     description: "Toast when Iterable disconnect fails",
   },
 });

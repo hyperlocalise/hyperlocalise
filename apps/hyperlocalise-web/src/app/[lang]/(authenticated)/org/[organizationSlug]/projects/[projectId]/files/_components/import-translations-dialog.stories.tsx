@@ -215,7 +215,7 @@ export const SomeFailed: Story = {
     await waitFor(() => expect(body.getByText("Some imports didn't finish")).toBeVisible());
     await waitFor(() =>
       expect(
-        body.getByText("The source file couldn't be read, so nothing was imported."),
+        body.getByText("Couldn't read the source file, so nothing was imported."),
       ).toBeVisible(),
     );
   },

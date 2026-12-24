@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const sanityConnectionPanelMessages = defineMessages({
   authorizeUrlFailedToast: {
-    defaultMessage: "Could not start Sanity authorization.",
-    id: "/Fi6xT6jqV",
+    defaultMessage: "Couldn't start Sanity authorization.",
+    id: "b0Fv8OqMqm",
     description: "Toast when Sanity Pipes authorize URL fails",
   },
   disconnectFailed: {
-    defaultMessage: "Could not disconnect Sanity.",
-    id: "78e/wES0A+",
+    defaultMessage: "Couldn't disconnect Sanity.",
+    id: "03DUwpgUma",
     description: "Toast when Sanity disconnect fails",
   },
   disconnectedToast: {
@@ -31,8 +31,8 @@ export const sanityConnectionPanelMessages = defineMessages({
     description: "Toast after Sanity disconnect succeeds",
   },
   loadErrorDescription: {
-    defaultMessage: "Could not load Sanity connection status.",
-    id: "azYeK5p8pM",
+    defaultMessage: "Couldn't load Sanity connection status.",
+    id: "NVlj94nEc/",
     description: "Integration row description when status query fails",
   },
   comingSoonDescription: {
@@ -179,8 +179,8 @@ export const sanityConnectionPanelMessages = defineMessages({
     description: "Save in progress for Sanity API token",
   },
   saveApiTokenFailed: {
-    defaultMessage: "Could not save the Sanity API token.",
-    id: "WaxO5rJ9N1",
+    defaultMessage: "Couldn't save the Sanity API token.",
+    id: "gXQdHXdtLO",
     description: "Toast when Sanity API token save fails",
   },
   saveApiTokenSucceeded: {

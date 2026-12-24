@@ -57,8 +57,8 @@ export const dictionaryEditDetailsMessages = defineMessages({
     description: "Saves the dictionary name and description",
   },
   saveFailed: {
-    defaultMessage: "Could not save the dictionary details.",
-    id: "SruC6n8vjc",
+    defaultMessage: "Couldn't save the dictionary details.",
+    id: "W4QqyaG2no",
     description: "Error when saving the dictionary name or description fails",
   },
 });

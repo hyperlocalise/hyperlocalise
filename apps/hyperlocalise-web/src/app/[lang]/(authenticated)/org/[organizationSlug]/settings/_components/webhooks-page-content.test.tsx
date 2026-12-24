@@ -136,7 +136,7 @@ describe("WebhooksSettingsPageContent", () => {
   it("says when endpoints do not load", async () => {
     mocks.list.mockRejectedValue(new Error("boom"));
     renderPage();
-    expect(await screen.findByText("Could not load webhook endpoints.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load webhook endpoints.")).toBeInTheDocument();
   });
 
   it("creates an endpoint and shows its secret once", async () => {

@@ -86,7 +86,7 @@ function surface(
 ): [OffscreenCanvas, OffscreenCanvasRenderingContext2D] {
   const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Could not draw the image");
+  if (!context) throw new Error("Couldn't draw the image");
   return [canvas, context];
 }
 

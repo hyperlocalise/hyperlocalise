@@ -124,8 +124,8 @@ export const billingSettingsContentMessages = defineMessages({
     description: "Explanation when Autumn billing is not configured",
   },
   resourceUsageLoadFailed: {
-    defaultMessage: "Failed to load workspace resource usage",
-    id: "0Om1h6JDho",
+    defaultMessage: "Couldn't load the workspace resource usage",
+    id: "7+ZCnVUgIg",
     description: "Error when the workspace resource usage request fails",
   },
   billingReadForbidden: {
@@ -164,8 +164,8 @@ export const billingSettingsContentMessages = defineMessages({
     description: "Description while billing data is loading",
   },
   loadErrorTitle: {
-    defaultMessage: "Unable to load billing",
-    id: "Ew8/1Tsgsr",
+    defaultMessage: "Couldn't load billing",
+    id: "/K2ejMXay2",
     description: "Title when billing data fails to load",
   },
   tryAgain: {

@@ -88,7 +88,7 @@ export function useIssueDetailQuery({
         if (open && !isGone(error)) {
           return open;
         }
-        throw new Error(goSvcErrorMessage(error, "Failed to load issue"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load the issue"), { cause: error });
       }
     },
   });

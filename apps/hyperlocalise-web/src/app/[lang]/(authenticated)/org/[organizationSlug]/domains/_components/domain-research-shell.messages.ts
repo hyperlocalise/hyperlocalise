@@ -46,8 +46,8 @@ export const domainResearchShellMessages = defineMessages({
     description: "Loading state for a live linked domain research page",
   },
   loadError: {
-    defaultMessage: "Could not load domain research.",
-    id: "mJWxbqwGL6",
+    defaultMessage: "Couldn't load domain research.",
+    id: "kTtxd1f7uo",
     description: "Error state when live domain research fails to load",
   },
 });

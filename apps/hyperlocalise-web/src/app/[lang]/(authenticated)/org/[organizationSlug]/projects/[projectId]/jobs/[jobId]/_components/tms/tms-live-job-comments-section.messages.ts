@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const tmsLiveJobCommentsSectionMessages = defineMessages({
   failedToLoadComments: {
-    defaultMessage: "Failed to load task comments ({status})",
-    id: "FL4JOA6ty3",
+    defaultMessage: "Couldn't load the task comments ({status})",
+    id: "G7Kc4bHsL7",
     description: "Error when the live TMS job comments request fails",
   },
   loadingComments: {
@@ -26,8 +26,8 @@ export const tmsLiveJobCommentsSectionMessages = defineMessages({
     description: "Loading state while task comments are fetching",
   },
   unableToLoadComments: {
-    defaultMessage: "Unable to load task comments.",
-    id: "NITlc8aQr0",
+    defaultMessage: "Couldn't load the task comments.",
+    id: "P5t3HUkjoW",
     description: "Error state when task comments fail to load",
   },
   noCommentsYet: {

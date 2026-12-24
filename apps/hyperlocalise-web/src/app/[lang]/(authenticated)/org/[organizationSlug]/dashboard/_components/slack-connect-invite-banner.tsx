@@ -48,7 +48,7 @@ async function fetchSlackConnectInvite(organizationSlug: string): Promise<SlackC
     param: { organizationSlug },
   });
   if (!response.ok) {
-    throw await readApiResponseError(response, "Failed to load Slack Connect invite");
+    throw await readApiResponseError(response, "Couldn't load Slack Connect invite");
   }
 
   const body = await response.json();
@@ -132,7 +132,7 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
         param: { organizationSlug },
       });
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to request Slack invite");
+        throw await readApiResponseError(response, "Couldn't request Slack invite");
       }
       const body = await response.json();
       return body.slackConnect as SlackConnectInviteState;
@@ -159,7 +159,7 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
         json: { dismissed: true },
       });
       if (!response.ok) {
-        throw await readApiResponseError(response, "Failed to dismiss Slack invite");
+        throw await readApiResponseError(response, "Couldn't dismiss Slack invite");
       }
       const body = await response.json();
       return body.slackConnect as SlackConnectInviteState;

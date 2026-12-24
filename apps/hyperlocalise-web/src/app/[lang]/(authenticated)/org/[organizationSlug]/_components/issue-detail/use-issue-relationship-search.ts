@@ -63,7 +63,7 @@ export function useIssueRelationshipSearch({
         });
         return body.issues as IssueSearchResult[];
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to search issues"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't search issues"), { cause: error });
       }
     },
   });

@@ -117,13 +117,13 @@ export const groupMessages = defineMessages({
     description: "Menu item naming a translation variant by its text and occurrence count",
   },
   saveFailed: {
-    id: "uC9uH1Yi+P",
-    defaultMessage: "Could not save the translation.",
+    id: "EFt2qDYUHy",
+    defaultMessage: "Couldn't save the translation.",
     description: "Error when saving a translation variant fails",
   },
   loadFailed: {
-    id: "P0Zfg6wWEm",
-    defaultMessage: "Could not load translations for identical strings.",
+    id: "T1n6HfPd5d",
+    defaultMessage: "Couldn't load translations for identical strings.",
     description: "Error when translation variants cannot be loaded",
   },
   retry: {
@@ -170,8 +170,8 @@ export const groupMessages = defineMessages({
     description: "Character limit of one copy of a merged row",
   },
   copiesLoadFailed: {
-    id: "UHS4xAMePz",
-    defaultMessage: "Could not load the context notes of the other copies.",
+    id: "IKZ4wa0nf3",
+    defaultMessage: "Couldn't load the context notes of the other copies.",
     description: "Error when the copies of a merged row cannot be loaded in the Context section",
   },
   copiesAria: {

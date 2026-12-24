@@ -46,8 +46,8 @@ export const projectDueDateMessages = defineMessages({
     description: "Toast after a project's due date is cleared",
   },
   saveFailed: {
-    defaultMessage: "Couldn’t save the project's due date.",
-    id: "oiaJA3wuB7",
+    defaultMessage: "Couldn't save the project's due date.",
+    id: "XRBIz5PreU",
     description: "Error toast when a project's due date did not save",
   },
 });

@@ -725,8 +725,8 @@ export const activityLogsPageContentMessages = defineMessages({
     description: "Empty state description for activity logs",
   },
   loadErrorTitle: {
-    defaultMessage: "Activity logs could not be loaded",
-    id: "bVLy351hp/",
+    defaultMessage: "Couldn't load activity logs",
+    id: "gprBkxGY/y",
     description: "Error title when activity logs fail to load",
   },
   loadErrorFallback: {

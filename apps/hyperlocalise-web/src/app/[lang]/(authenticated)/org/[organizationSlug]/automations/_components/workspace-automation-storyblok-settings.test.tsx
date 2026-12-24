@@ -145,7 +145,7 @@ describe("WorkspaceAutomationStoryblokSettings", () => {
   it("shows an error when the space does not load", async () => {
     mocks.discover.mockRejectedValue(new Error("boom"));
     renderSettings();
-    expect(await screen.findByText("Failed to load the Storyblok space.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load the Storyblok space.")).toBeInTheDocument();
   });
 
   it("asks for a connection first, and shows field errors", () => {

@@ -223,7 +223,7 @@ export async function fetchContentEditorCustomerIoPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Customer.io push items");
+    throw new Error("Couldn't load Customer.io push items");
   }
   const body = await response.json();
   return ("customerIoPush" in body ? body.customerIoPush?.items : undefined) ?? [];

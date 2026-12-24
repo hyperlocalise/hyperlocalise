@@ -57,8 +57,8 @@ export const tmExportSelectionDialogMessages = defineMessages({
     description: "Toast after the file with selected translation memory entries was downloaded",
   },
   failed: {
-    defaultMessage: "Unable to export the selected entries",
-    id: "iX3mwLVdqn",
+    defaultMessage: "Couldn't export the selected entries",
+    id: "w8lABaSvG6",
     description: "Fallback error when an export of selected translation memory entries fails",
   },
 });

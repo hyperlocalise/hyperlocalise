@@ -214,7 +214,7 @@ export async function fetchContentEditorWebflowPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Webflow push items");
+    throw new Error("Couldn't load Webflow push items");
   }
   const body = await response.json();
   const items = (body.webflowPush as { items?: WebflowPushItem[] } | null)?.items ?? [];

@@ -214,7 +214,7 @@ export async function fetchContentEditorZendeskPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Zendesk push items");
+    throw new Error("Couldn't load Zendesk push items");
   }
   const body = await response.json();
   const items = (body.zendeskPush as { items?: ZendeskPushItem[] } | null)?.items ?? [];

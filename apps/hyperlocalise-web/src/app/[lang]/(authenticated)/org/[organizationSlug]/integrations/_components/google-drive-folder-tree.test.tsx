@@ -164,7 +164,7 @@ describe("GoogleDriveFolderTree", () => {
     renderTree();
     await user.click(await screen.findByRole("button", { name: "Expand My Drive" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not load Google Drive folders."),
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't load Google Drive folders."),
     );
     expect(screen.getByRole("button", { name: "Expand My Drive" })).toBeInTheDocument();
   });

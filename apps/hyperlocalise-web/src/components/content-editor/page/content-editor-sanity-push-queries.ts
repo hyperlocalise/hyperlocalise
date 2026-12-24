@@ -229,7 +229,7 @@ export async function fetchContentEditorSanityPushDocuments(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Sanity push documents");
+    throw new Error("Couldn't load Sanity push documents");
   }
   const body = await response.json();
   const documents = body.sanityPush?.documents ?? [];

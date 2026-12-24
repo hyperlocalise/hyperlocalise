@@ -106,13 +106,13 @@ export const tmImportReviewMessages = defineMessages({
     description: "Toast after cancelling a translation memory import",
   },
   cancelFailed: {
-    defaultMessage: "The import could not be cancelled.",
-    id: "/ayESE9c5g",
+    defaultMessage: "Couldn't cancel the import.",
+    id: "Srf5M2QOXK",
     description: "Error after trying to cancel a translation memory import",
   },
   previewFailed: {
-    defaultMessage: "The preview could not be started.",
-    id: "BNApjf1YgK",
+    defaultMessage: "Couldn't start the preview.",
+    id: "4NIdGduFMQ",
     description: "Error after trying to preview a translation memory import",
   },
   reviewTitle: {

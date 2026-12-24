@@ -445,8 +445,8 @@ export const projectOverviewPanelsMessages = defineMessages({
     description: "Project overview dialog: label beside a count and bar, one job per file",
   },
   translationFailed: {
-    defaultMessage: "Couldn't start translation.",
-    id: "u29IkNNWUY",
+    defaultMessage: "Couldn't start the translation.",
+    id: "33Rg7H87of",
     description: "Project overview dialog: toast when jobs fail",
   },
   noCreditsTitle: {

@@ -193,7 +193,7 @@ export async function fetchContentEditorMailchimpPushItems(input: {
     },
   });
   if (!response.ok) {
-    throw new Error("Failed to load Mailchimp push items");
+    throw new Error("Couldn't load Mailchimp push items");
   }
   const body = await response.json();
   return ("mailchimpPush" in body ? body.mailchimpPush?.items : undefined) ?? [];

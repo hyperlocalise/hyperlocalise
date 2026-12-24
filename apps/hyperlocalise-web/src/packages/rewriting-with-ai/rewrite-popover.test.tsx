@@ -163,7 +163,7 @@ describe("RewritePopover", () => {
     setup(request);
     await user.click(screen.getByRole("button", { name: "Ask" }));
     await user.click(screen.getByRole("button", { name: "Rewrite" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not get a suggestion");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't get a suggestion");
     expect(editor.getText()).toBe("Before selected after");
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Replace" })).toBeEnabled());

@@ -579,14 +579,14 @@ describe("GitLabServerConnectionPanel", () => {
     expect(
       await screen.findByText(/Connect GitLab.com or your company's own GitLab server/),
     ).toBeTruthy();
-    expect(screen.queryByText(/Unable to load/)).toBeNull();
+    expect(screen.queryByText(/Couldn't load/)).toBeNull();
   });
 
   it("offers no form when it can't tell what exists", async () => {
     mocks.connectionsGet.mockImplementation(async () => new Response("{}", { status: 500 }));
     renderPanel();
 
-    await screen.findByText(/Unable to load/);
+    await screen.findByText(/Couldn't load/);
     await openRow();
 
     expect(screen.queryByRole("button", { name: "Add connection" })).toBeNull();
@@ -599,6 +599,6 @@ describe("GitLabServerConnectionPanel", () => {
     renderPanel();
     await openRow();
 
-    expect(await screen.findByText("Couldn't check this connection just now.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't check this connection.")).toBeTruthy();
   });
 });

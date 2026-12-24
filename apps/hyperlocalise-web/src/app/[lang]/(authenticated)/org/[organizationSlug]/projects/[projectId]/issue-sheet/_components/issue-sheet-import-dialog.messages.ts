@@ -223,8 +223,8 @@ export const issueSheetImportDialogMessages = defineMessages({
     description: "Toast when the selected Queries import file is not a supported spreadsheet",
   },
   parseFileFailed: {
-    defaultMessage: "Could not parse the spreadsheet",
-    id: "jU5YqZST56",
+    defaultMessage: "Couldn't parse the spreadsheet",
+    id: "qDzjba31Yg",
     description: "Fallback toast when Queries spreadsheet parsing fails",
   },
   importFailed: {

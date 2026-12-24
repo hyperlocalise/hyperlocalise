@@ -64,7 +64,7 @@ export function useIssueRelationshipsQuery({
         )) as { relationships: IssueRelationship[] };
         return body.relationships;
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load relationships"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load relationships"), { cause: error });
       }
     },
   });

@@ -160,8 +160,8 @@ export const glossaryProjectsDialogMessages = defineMessages({
     description: "Toast after the project changes were saved",
   },
   saveFailed: {
-    defaultMessage: "Unable to save the projects",
-    id: "/jg1JVAvfb",
+    defaultMessage: "Couldn't save the projects",
+    id: "RYJgcgqXa/",
     description: "Toast when the project changes could not be saved",
   },
 });

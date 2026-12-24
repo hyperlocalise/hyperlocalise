@@ -47,7 +47,7 @@ export const ImportFailed: Story = {
   play: async () => {
     const dialog = await chooseFile("brand-terms.csv", "locale,word\nen-US,Iris\nfr-FR,Paiement\n");
     await userEvent.click(await dialog.findByRole("button", { name: "Import words" }));
-    await waitFor(() => expect(screen.getByText("Could not import those words.")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("Couldn't import those words.")).toBeVisible());
     await waitFor(() => expect(dialog.getByText("brand-terms.csv")).toBeVisible());
   },
 };

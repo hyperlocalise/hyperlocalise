@@ -31,8 +31,8 @@ export const tmEntryDetailMessages = defineMessages({
     description: "Loading state for the translation memory entry detail sheet",
   },
   error: {
-    defaultMessage: "Unable to load this entry.",
-    id: "Jjjtb6X1+r",
+    defaultMessage: "Couldn't load this entry.",
+    id: "coxl9T9hU/",
     description: "Error state when a translation memory entry detail request fails",
   },
   sourceTextLabel: {
@@ -217,8 +217,8 @@ export const tmEntryDetailMessages = defineMessages({
     description: "Toast after a translation memory entry is updated from the detail sheet",
   },
   saveFailed: {
-    defaultMessage: "Unable to save entry",
-    id: "geqPhiQmeR",
+    defaultMessage: "Couldn't save the entry",
+    id: "L84hIsmlT6",
     description:
       "Fallback error when saving a translation memory entry from the detail sheet fails",
   },
@@ -297,8 +297,8 @@ export const tmEntryDetailMessages = defineMessages({
     description: "Toast after an earlier version of a translation memory entry was restored",
   },
   restoreFailed: {
-    defaultMessage: "Unable to restore this version",
-    id: "6PXGnX46QW",
+    defaultMessage: "Couldn't restore this version",
+    id: "cXdmuXUjPl",
     description: "Toast when restoring a version of a translation memory entry failed",
   },
   textsNotKept: {

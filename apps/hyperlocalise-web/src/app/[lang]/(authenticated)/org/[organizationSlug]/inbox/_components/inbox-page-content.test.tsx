@@ -682,7 +682,7 @@ describe("InboxPageContent item switching", () => {
       },
     );
 
-    expect(await screen.findByText("Could not load this notification.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load this notification.")).toBeInTheDocument();
     expect(screen.queryByText("Notification not found")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
 
@@ -700,7 +700,7 @@ describe("InboxPageContent item switching", () => {
 
     renderInbox(createInboxApi(async () => messagesFixture, getConversation));
 
-    expect(await screen.findByText("Could not load this chat.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load this chat.")).toBeInTheDocument();
     expect(screen.queryByText("Select a conversation to view details")).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Try again" }));
 

@@ -94,7 +94,7 @@ describe("QaSendToJiraMenu", () => {
     ["jira_not_connected", 400, "Connect your Jira account to send findings there."],
     ["jira_pipes_needs_reauthorization", 400, "Connect your Jira account to send findings there."],
     ["jira_credentials_invalid", 400, "Connect your Jira account to send findings there."],
-    ["jira_request_failed", 503, "Could not load Jira projects."],
+    ["jira_request_failed", 503, "Couldn't load Jira projects."],
   ])("explains %s", async (code, status, text) => {
     mocks.listJiraProjects.mockRejectedValue(goSvcError(code, status));
     await openMenu();
@@ -196,7 +196,7 @@ describe("QaSendToJiraMenu", () => {
       goSvcError("jira_credentials_invalid", 400),
       "Connect your Jira account to send findings there.",
     ],
-    [goSvcError("jira_request_failed", 503), "Could not create Jira issues."],
+    [goSvcError("jira_request_failed", 503), "Couldn't create Jira issues."],
   ])("explains why nothing was sent: %s", async (error, text) => {
     mocks.createJiraQaFindingIssues.mockRejectedValue(error);
     const onSent = await openMenu();

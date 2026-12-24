@@ -56,8 +56,8 @@ export const slackConnectInviteBannerMessages = defineMessages({
     description: "Toast after a Slack Connect invite is sent",
   },
   requestFailed: {
-    defaultMessage: "Unable to send a Slack invite right now. Try again shortly.",
-    id: "AAASbBGB98",
+    defaultMessage: "Couldn't send a Slack invite. Try again in a moment.",
+    id: "gnQEg2b5Yg",
     description: "Toast when a Slack Connect invite request fails",
   },
   rateLimited: {
@@ -66,8 +66,8 @@ export const slackConnectInviteBannerMessages = defineMessages({
     description: "Toast when Slack Connect invite is rate limited",
   },
   dismissFailed: {
-    defaultMessage: "Unable to dismiss this invite right now.",
-    id: "dOsXIMNL7P",
+    defaultMessage: "Couldn't dismiss this invite.",
+    id: "nYjdPV3XJS",
     description: "Toast when dismissing the Slack Connect banner fails",
   },
   loadingLabel: {

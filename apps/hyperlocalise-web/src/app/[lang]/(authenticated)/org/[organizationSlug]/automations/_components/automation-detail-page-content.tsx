@@ -160,7 +160,7 @@ export function AutomationDetailPageContent({
         query: {},
       });
       if (response.status !== 200) {
-        throw await readApiResponseError(response, "Failed to load automation");
+        throw await readApiResponseError(response, "Couldn't load the automation");
       }
       return response.json();
     },
@@ -259,7 +259,7 @@ export function AutomationDetailPageContent({
           body.files.map((file) => ({ sourcePath: file.sourcePath })),
         ).toSorted((left, right) => left.sourcePath.localeCompare(right.sourcePath));
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load source files"), { cause: error });
+        throw new Error(goSvcErrorMessage(error, "Couldn't load source files"), { cause: error });
       }
     },
     getNextPageParam: (lastPage, pages) => {
@@ -376,7 +376,7 @@ export function AutomationDetailPageContent({
           if ("error" in body && typeof body.error === "string") {
             setErrors(mapWorkspaceAutomationApiErrorToFieldErrors(body.error));
           }
-          throw new Error("Failed to update automation");
+          throw new Error("Couldn't update the automation");
         }
 
         return response.json();
@@ -430,7 +430,7 @@ export function AutomationDetailPageContent({
         },
       });
       if (!response.ok) {
-        throw new Error("Failed to queue automation run");
+        throw new Error("Couldn't queue automation run");
       }
       return response.json();
     },
@@ -454,7 +454,7 @@ export function AutomationDetailPageContent({
         json: { sourcePaths },
       });
       if (response.status !== 202) {
-        throw await readApiResponseError(response, "Failed to run automation for source files");
+        throw await readApiResponseError(response, "Couldn't run automation for source files");
       }
       return response.json();
     },
@@ -490,7 +490,7 @@ export function AutomationDetailPageContent({
           param: { organizationSlug, automationId },
         });
         if (!response.ok) {
-          throw new Error("Failed to delete automation");
+          throw new Error("Couldn't delete the automation");
         }
       } finally {
         if (writeLockRef.current === "delete") {

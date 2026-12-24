@@ -143,8 +143,8 @@ export const tmImportOutcomeMessages = defineMessages({
     description: "Link back to the imports and exports of a translation memory",
   },
   unreadable: {
-    defaultMessage: "The file could not be read",
-    id: "3F2AT70EMZ",
+    defaultMessage: "Couldn't read the file",
+    id: "e4Cdf5vioL",
     description: "Problem with a whole import file",
   },
   fixUnreadable: {

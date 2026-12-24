@@ -169,8 +169,8 @@ export const dictionaryActivityMessages = defineMessages({
     description: "Empty state of the activity panel",
   },
   loadFailed: {
-    defaultMessage: "Could not load activity.",
-    id: "aYDzjoLfWm",
+    defaultMessage: "Couldn't load activity.",
+    id: "RM9TE8svPT",
     description: "Error when the activity panel can't load",
   },
   loadMore: {

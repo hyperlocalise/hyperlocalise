@@ -128,7 +128,7 @@ describe("WebChatPage", () => {
   it("says when the conversation cannot be loaded", async () => {
     replies[`${BASE}/conversation`] = () => Response.json({ error: "internal" }, { status: 500 });
     renderPage();
-    expect(await screen.findByText("Unable to load this conversation.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load this conversation.")).toBeInTheDocument();
   });
 
   it("sends text as JSON and shows the saved reply", async () => {
@@ -173,9 +173,7 @@ describe("WebChatPage", () => {
     await attach([new File(["png!"], "shot.png", { type: "image/png" })]);
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
 
-    await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith("Unable to send that message right now."),
-    );
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith("Couldn't send that message."));
     expect(bodySentTo(`${BASE}/messages`)).toBeUndefined();
   });
 

@@ -86,8 +86,8 @@ export const automationAssistantMessages = defineMessages({
       "Error under a message in the assistant panel when the conversation has had a turn this page has not seen",
   },
   errorGeneric: {
-    defaultMessage: "The assistant could not reply. Try again.",
-    id: "mJZ5RsrKnR",
+    defaultMessage: "The assistant couldn't reply. Try again.",
+    id: "FrajRFoHf6",
     description: "Error under a message in the assistant panel when its turn fails",
   },
   toolUpdatingWorkflow: {
@@ -106,13 +106,13 @@ export const automationAssistantMessages = defineMessages({
     description: "Line in the assistant's reply where its tool changed the page",
   },
   toolFailedWorkflow: {
-    defaultMessage: "The workflow could not be updated",
-    id: "qQZGFuhT3T",
+    defaultMessage: "Couldn't update the workflow",
+    id: "CP09EU7iBg",
     description: "Line in the assistant's reply for a change to the visual workflow that failed",
   },
   toolFailed: {
-    defaultMessage: "The setup could not be updated",
-    id: "yLrP3dBABI",
+    defaultMessage: "Couldn't update the setup",
+    id: "XQXgGzVhQt",
     description: "Line in the assistant's reply for a change to the setup that failed",
   },
   toolNoChanges: {
@@ -343,36 +343,36 @@ export const automationAssistantMessages = defineMessages({
     description: "Line in the assistant's change list: the workflow was given a new name",
   },
   toolLineRejectedAdd: {
-    defaultMessage: "Could not add a step",
-    id: "2WCxnj9DvK",
+    defaultMessage: "Couldn't add a step",
+    id: "xoFCWizyax",
     description: "Line in the assistant's change list: adding a step to the workflow was refused",
   },
   toolLineRejectedRemove: {
-    defaultMessage: "Could not remove a step",
-    id: "qByVEBzLzv",
+    defaultMessage: "Couldn't remove a step",
+    id: "9YaWofz8Aw",
     description:
       "Line in the assistant's change list: removing a step from the workflow was refused",
   },
   toolLineRejectedConnect: {
-    defaultMessage: "Could not connect two steps",
-    id: "/QBr3H7p9k",
+    defaultMessage: "Couldn't connect two steps",
+    id: "1OSRKDZXTE",
     description: "Line in the assistant's change list: connecting two workflow steps was refused",
   },
   toolLineRejectedDisconnect: {
-    defaultMessage: "Could not disconnect two steps",
-    id: "fX43+IisLH",
+    defaultMessage: "Couldn't disconnect two steps",
+    id: "03ohfd1ln8",
     description:
       "Line in the assistant's change list: disconnecting two workflow steps was refused",
   },
   toolLineRejectedConfigure: {
-    defaultMessage: "Could not change a step's settings",
-    id: "e5EIKdt4+j",
+    defaultMessage: "Couldn't change a step's settings",
+    id: "V0LXdiiyib",
     description:
       "Line in the assistant's change list: changing a workflow step's settings was refused",
   },
   toolLineRejectedRename: {
-    defaultMessage: "Could not rename the workflow",
-    id: "OSdBlPpXbz",
+    defaultMessage: "Couldn't rename the workflow",
+    id: "fW7i48v7af",
     description: "Line in the assistant's change list: renaming the workflow was refused",
   },
   toolLineNodeConfiguredSettings: {

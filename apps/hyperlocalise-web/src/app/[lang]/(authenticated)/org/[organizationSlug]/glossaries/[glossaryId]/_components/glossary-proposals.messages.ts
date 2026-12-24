@@ -76,8 +76,8 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Toast after a term was proposed",
   },
   sendFailed: {
-    defaultMessage: "Unable to send this term",
-    id: "l4Z9PV3k7+",
+    defaultMessage: "Couldn't send this term",
+    id: "z5wtsP3kPa",
     description: "Toast when a proposed term could not be sent",
   },
   addsTerm: {
@@ -257,13 +257,13 @@ export const glossaryProposalsMessages = defineMessages({
     description: "Extra line in the toast when someone else reviewed some of the proposals first",
   },
   reviewFailed: {
-    defaultMessage: "Unable to save this decision",
-    id: "JHxQjZCXRI",
+    defaultMessage: "Couldn't save this decision",
+    id: "wpczUb8KaW",
     description: "Toast when proposals could not be approved or rejected",
   },
   loadFailed: {
-    defaultMessage: "Unable to load proposals",
-    id: "Z+jhaKvNNQ",
+    defaultMessage: "Couldn't load proposals",
+    id: "FOpJoxun7B",
     description: "Error when the proposals could not be loaded",
   },
   emptyTitle: {

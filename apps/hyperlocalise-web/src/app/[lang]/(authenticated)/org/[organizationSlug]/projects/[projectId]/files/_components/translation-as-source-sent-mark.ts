@@ -79,7 +79,7 @@ export async function fetchTranslationAsSourceReceipts(
     "translation-source"
   ].received.$get({ param: { organizationSlug, projectId } });
   if (response.status !== 200) {
-    throw await readApiResponseError(response, "Failed to load received files");
+    throw await readApiResponseError(response, "Couldn't load received files");
   }
   const body = await response.json();
   return new Map(body.received.map((receipt) => [receipt.sourcePath, receipt]));
@@ -98,7 +98,7 @@ export async function fetchTranslationAsSourceSends(
     "translation-source"
   ].sent.$get({ param: { organizationSlug, projectId } });
   if (response.status !== 200) {
-    throw await readApiResponseError(response, "Failed to load sent files");
+    throw await readApiResponseError(response, "Couldn't load sent files");
   }
   const body = await response.json();
   const sendsByPath = new Map<string, TranslationAsSourceSend[]>();

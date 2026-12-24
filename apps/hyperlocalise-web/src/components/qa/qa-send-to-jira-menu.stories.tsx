@@ -119,7 +119,7 @@ export const LoadFailed: Story = {
   parameters: { msw: { handlers: projectsErrorHandlers("jira_request_failed", 503) } },
   play: async (context) => {
     await meta.play(context);
-    await expectShown("Could not load Jira projects.");
+    await expectShown("Couldn't load Jira projects.");
   },
 };
 

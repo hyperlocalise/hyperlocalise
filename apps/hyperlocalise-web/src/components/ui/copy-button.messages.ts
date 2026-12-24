@@ -21,8 +21,8 @@ export const copyButtonMessages = defineMessages({
     description: "Shown and announced after text was copied to the clipboard",
   },
   copyFailed: {
-    defaultMessage: "Couldn’t copy. Select the text and copy it yourself.",
-    id: "r5HaLXyQHm",
+    defaultMessage: "Couldn't copy. Select the text and copy it yourself.",
+    id: "a/klAJLSye",
     description: "Error when the browser blocks copying to the clipboard",
   },
   copy: {

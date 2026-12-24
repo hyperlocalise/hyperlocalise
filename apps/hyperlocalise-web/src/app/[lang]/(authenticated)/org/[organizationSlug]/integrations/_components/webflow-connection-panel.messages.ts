@@ -16,13 +16,13 @@ import { defineMessages } from "react-intl";
 
 export const webflowConnectionPanelMessages = defineMessages({
   fetchConnectionsFailed: {
-    id: "ma412fpUlF",
-    defaultMessage: "Could not load Webflow connections.",
+    id: "EFnnHfrGBY",
+    defaultMessage: "Couldn't load Webflow connections.",
     description: "Error toast when loading Webflow connections fails.",
   },
   saveFailed: {
-    id: "LbbsOcva1p",
-    defaultMessage: "Could not save the Webflow connection.",
+    id: "cMDUoCpLgo",
+    defaultMessage: "Couldn't save the Webflow connection.",
     description: "Error toast when saving the Webflow connection fails.",
   },
   saveLimitReached: {
@@ -38,8 +38,8 @@ export const webflowConnectionPanelMessages = defineMessages({
     description: "Success toast when the Webflow connection is saved.",
   },
   deleteFailed: {
-    id: "jxHawvN/1R",
-    defaultMessage: "Could not remove the Webflow connection.",
+    id: "34yrrjFBxi",
+    defaultMessage: "Couldn't remove the Webflow connection.",
     description: "Error toast when removing the Webflow connection fails.",
   },
   deleteSuccess: {
@@ -48,8 +48,8 @@ export const webflowConnectionPanelMessages = defineMessages({
     description: "Success toast when the Webflow connection is removed.",
   },
   discoverFailed: {
-    id: "Lcf15eG/dh",
-    defaultMessage: "Could not discover Webflow sites for this token.",
+    id: "s/rrHUJcb6",
+    defaultMessage: "Couldn't find Webflow sites for this token.",
     description: "Error toast when Webflow site discovery fails.",
   },
   tokenRejected: {

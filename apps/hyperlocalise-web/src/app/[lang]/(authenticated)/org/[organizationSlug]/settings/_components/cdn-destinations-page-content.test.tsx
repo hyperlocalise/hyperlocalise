@@ -125,7 +125,7 @@ describe("CdnDestinationsPageContent", () => {
   it("says when they do not load", async () => {
     mocks.list.mockRejectedValue(new Error("boom"));
     renderPage();
-    expect(await screen.findByText("Could not load storage destinations.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load storage destinations.")).toBeInTheDocument();
   });
 
   it("saves a destination and closes the dialog", async () => {

@@ -910,7 +910,7 @@ describe("release review", () => {
     await user.click(within(receiptView).getByRole("button", { name: "Copy Hash" }));
     await vi.waitFor(() =>
       expect(toastMock.error).toHaveBeenCalledWith(
-        "Couldn’t copy. Select the text and copy it yourself.",
+        "Couldn't copy. Select the text and copy it yourself.",
       ),
     );
   });
@@ -1333,7 +1333,7 @@ describe("release review", () => {
     });
 
     it.each([
-      [504, {}, "We could not confirm the result"],
+      [504, {}, "Couldn't confirm the result"],
       [409, { error: "hash_already_rotated", message: "Reload." }, "This hash was already changed"],
     ])("never says nothing changed, or offers a retry, after a %s", async (status, body, title) => {
       getMock.mockResolvedValue(listBody([liveDistribution()]));
@@ -1360,7 +1360,7 @@ describe("release review", () => {
       const dialog = within(await screen.findByTestId("revoke-distribution-dialog"));
       await dialog.findByRole("link", { name: "Checkout copy" });
       await user.click(dialog.getByRole("button", { name: "Revoke distribution" }));
-      expect(await dialog.findByText("We could not confirm the result")).toBeTruthy();
+      expect(await dialog.findByText("Couldn't confirm the result")).toBeTruthy();
     });
 
     it("opens a revoked distribution by link, read-only", async () => {

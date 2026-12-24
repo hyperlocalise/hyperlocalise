@@ -52,7 +52,7 @@ export function useAssignableIssueMembersQuery({
           members: AssignableIssueMember[];
         };
       } catch (error) {
-        throw new Error(goSvcErrorMessage(error, "Failed to load assignable members"), {
+        throw new Error(goSvcErrorMessage(error, "Couldn't load assignable members"), {
           cause: error,
         });
       }

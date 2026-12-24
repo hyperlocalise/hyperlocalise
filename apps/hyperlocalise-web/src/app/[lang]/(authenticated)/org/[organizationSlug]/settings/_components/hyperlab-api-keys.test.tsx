@@ -134,7 +134,7 @@ describe("Hyperlab keys in API key settings", () => {
     await createAndReveal();
     fireEvent.click(screen.getByRole("button", { name: "Copy key" }));
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^Couldn’t copy/)),
+      expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^Couldn't copy/)),
     );
 
     fireEvent.click(screen.getByRole("button", { name: "Done" }));

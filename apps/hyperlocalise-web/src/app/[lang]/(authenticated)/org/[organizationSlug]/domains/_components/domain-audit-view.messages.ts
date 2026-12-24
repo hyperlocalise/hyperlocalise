@@ -36,8 +36,8 @@ export const domainAuditViewMessages = defineMessages({
     description: "Button that cancels a running deep localisation audit",
   },
   startFailed: {
-    defaultMessage: "The deep audit could not be started.",
-    id: "bOPvsWtQIR",
+    defaultMessage: "Couldn't start the deep audit.",
+    id: "BAbWLUBY+x",
     description: "Toast when starting a deep localisation audit fails",
   },
   statusQueued: {
@@ -97,8 +97,8 @@ export const domainAuditViewMessages = defineMessages({
     description: "Empty state description on sample domains where deep audits are unavailable",
   },
   loadError: {
-    defaultMessage: "Deep audits could not be loaded.",
-    id: "z2FPygp7qk",
+    defaultMessage: "Couldn't load deep audits.",
+    id: "c2ONgq4QVF",
     description: "Error shown when deep audit runs fail to load",
   },
   failedTitle: {

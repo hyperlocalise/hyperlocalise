@@ -84,9 +84,7 @@ describe("MailchimpConnectionPanel", () => {
     mocks.get.mockRejectedValue(new Error("down"));
     renderPanel();
 
-    expect(
-      await screen.findByText("Unable to load the Mailchimp connection right now."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load the Mailchimp connection.")).toBeInTheDocument();
   });
 
   it("sends the sign-in window to the address go-svc gives", async () => {
@@ -108,7 +106,7 @@ describe("MailchimpConnectionPanel", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Connect" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not start Mailchimp authorization."),
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't start Mailchimp authorization."),
     );
   });
 
@@ -123,7 +121,7 @@ describe("MailchimpConnectionPanel", () => {
 
   it.each([
     [true, "toastSuccess", "Mailchimp disconnected."],
-    [false, "toastError", "Could not disconnect Mailchimp."],
+    [false, "toastError", "Couldn't disconnect Mailchimp."],
   ] as const)("reports a disconnect (worked: %s)", async (worked, toast, text) => {
     answer({ connected: true });
     if (worked) {

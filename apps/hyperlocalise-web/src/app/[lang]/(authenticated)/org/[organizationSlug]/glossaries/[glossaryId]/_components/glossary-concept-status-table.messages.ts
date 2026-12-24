@@ -220,8 +220,8 @@ export const glossaryConceptStatusTableMessages = defineMessages({
   },
   changeStatusFailed: {
     defaultMessage:
-      "{count, plural, one {Could not update # term} other {Could not update # terms}} in {language}. The concepts are still selected.",
-    id: "gCA3vQfDd+",
+      "{count, plural, one {Couldn't update # term} other {Couldn't update # terms}} in {language}. The concepts are still selected.",
+    id: "riDtt71DmG",
     description: "Toast when no term's status could be changed in a bulk change",
   },
   statusPartlyChanged: {
@@ -285,8 +285,8 @@ export const glossaryConceptStatusTableMessages = defineMessages({
   },
   deleteFailed: {
     defaultMessage:
-      "{count, plural, one {Could not delete # concept. It is still selected.} other {Could not delete # concepts. They are still selected.}}",
-    id: "7H5KgV/Z5l",
+      "{count, plural, one {Couldn't delete # concept. It is still selected.} other {Couldn't delete # concepts. They are still selected.}}",
+    id: "PS/c+04pC2",
     description: "Toast when none of the selected concepts could be deleted",
   },
   partlyDeleted: {

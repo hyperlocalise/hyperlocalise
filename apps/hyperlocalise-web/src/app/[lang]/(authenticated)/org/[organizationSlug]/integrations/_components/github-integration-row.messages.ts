@@ -42,8 +42,8 @@ export const githubIntegrationRowMessages = defineMessages({
     description: "GitHub integration description when connected without a known account login",
   },
   loadError: {
-    defaultMessage: "Unable to load GitHub installation status right now.",
-    id: "3M+guxg4Ll",
+    defaultMessage: "Couldn't load the GitHub installation status.",
+    id: "tFDwgDVPco",
     description: "Error message when GitHub installation status fails to load",
   },
   retry: {
@@ -173,8 +173,8 @@ export const githubIntegrationRowMessages = defineMessages({
     description: "Toast after returning from successful GitHub App installation",
   },
   installUrlFailedToast: {
-    defaultMessage: "Failed to generate GitHub install URL",
-    id: "9pmdbGAxZ4",
+    defaultMessage: "Couldn't create the GitHub install link",
+    id: "YcIlBenYq8",
     description: "Toast when GitHub App install URL generation fails",
   },
   connectFailedFallback: {
@@ -224,8 +224,8 @@ export const githubIntegrationRowMessages = defineMessages({
     description: "GitHub connect error when installation is linked to another organization",
   },
   organizationNotFound: {
-    defaultMessage: "The organization for this install request could not be found.",
-    id: "P4BtYAEPF2",
+    defaultMessage: "Couldn't find the organization for this install request.",
+    id: "Zpp2B/Q277",
     description: "GitHub connect error when organization cannot be resolved",
   },
   githubUseSetupUrl: {

@@ -16,8 +16,8 @@ import { defineMessages } from "react-intl";
 
 export const customerIoConnectionPanelMessages = defineMessages({
   loadErrorDescription: {
-    defaultMessage: "Unable to load the Customer.io connection right now.",
-    id: "/rXj8VmbsB",
+    defaultMessage: "Couldn't load the Customer.io connection.",
+    id: "5+jxhYMYNo",
     description: "Customer.io integration row description when connection status fails to load",
   },
   connectIntro: {
@@ -83,13 +83,13 @@ export const customerIoConnectionPanelMessages = defineMessages({
     description: "Toast after the Customer.io API key and region are saved",
   },
   saveFailed: {
-    defaultMessage: "Failed to save the Customer.io connection.",
-    id: "+c3P6iYr+E",
+    defaultMessage: "Couldn't save the Customer.io connection.",
+    id: "K+v64yzXqn",
     description: "Error when the Customer.io connection cannot be saved",
   },
   loadFailed: {
-    defaultMessage: "Failed to load the Customer.io region.",
-    id: "XtlIQmhVDA",
+    defaultMessage: "Couldn't load the Customer.io region.",
+    id: "YdbDy6lqx4",
     description: "Error when the Customer.io region cannot be loaded",
   },
   disconnect: {
@@ -108,8 +108,8 @@ export const customerIoConnectionPanelMessages = defineMessages({
     description: "Toast after Customer.io is disconnected",
   },
   disconnectFailed: {
-    defaultMessage: "Failed to disconnect Customer.io.",
-    id: "I7X9+B7tkF",
+    defaultMessage: "Couldn't disconnect Customer.io.",
+    id: "lcMypx+9HH",
     description: "Toast when Customer.io disconnect fails",
   },
 });

@@ -211,9 +211,7 @@ describe("WebflowConnectionPanel", () => {
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Test token" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        "Could not discover Webflow sites for this token.",
-      ),
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't find Webflow sites for this token."),
     );
   });
 
@@ -259,7 +257,7 @@ describe("WebflowConnectionPanel", () => {
     mocks.create.mockRejectedValue(noMessage);
     await connectWithToken();
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not save the Webflow connection."),
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't save the Webflow connection."),
     );
   });
 
@@ -277,7 +275,7 @@ describe("WebflowConnectionPanel", () => {
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("Could not remove the Webflow connection."),
+      expect(mocks.toastError).toHaveBeenCalledWith("Couldn't remove the Webflow connection."),
     );
   });
 });

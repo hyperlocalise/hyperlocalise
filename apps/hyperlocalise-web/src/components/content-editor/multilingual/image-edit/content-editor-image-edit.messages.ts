@@ -171,8 +171,8 @@ export const imageEditMessages = defineMessages({
     description: "How many more reference images a note has beyond the one shown",
   },
   editError: {
-    defaultMessage: "Could not edit this image. Try again.",
-    id: "bypuk8nZN6",
+    defaultMessage: "Couldn't edit this image. Try again.",
+    id: "OCueCmzNiL",
     description: "Error on a gallery card when an image edit failed",
   },
   editApprovedTitle: {

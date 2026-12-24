@@ -321,8 +321,8 @@ export const projectCapturesSectionMessages = defineMessages({
   },
   bindingsDescription: {
     defaultMessage:
-      "Each marked element in the preview shows one string. Bind the ones the upload could not match, so reviewers see their translation in place.",
-    id: "6N6rU14Z/Y",
+      "Each marked element in the preview shows one string. Bind the ones the upload couldn't match, so reviewers see their translation in place.",
+    id: "qee58sup3D",
     description: "Description of the capture bindings dialog",
   },
   bindingsReadOnly: {

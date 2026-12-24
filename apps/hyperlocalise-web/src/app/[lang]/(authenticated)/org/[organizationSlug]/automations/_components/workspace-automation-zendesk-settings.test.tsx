@@ -132,7 +132,7 @@ describe("WorkspaceAutomationZendeskSettings", () => {
   it("shows an error when the help center does not load", async () => {
     mocks.helpCenter.mockImplementation(async () => Response.json({}, { status: 400 }));
     renderSettings();
-    expect(await screen.findByText(/Failed to load the Zendesk help center/)).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't load the Zendesk help center/)).toBeInTheDocument();
   });
 
   it("asks for a connection first", () => {

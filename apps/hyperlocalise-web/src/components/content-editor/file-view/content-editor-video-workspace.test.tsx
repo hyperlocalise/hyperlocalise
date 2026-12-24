@@ -169,7 +169,7 @@ describe("video refinement workspace", () => {
       }),
     );
     await user.click(screen.getByRole("button", { name: "Extract text at playhead" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Could not extract");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't extract");
     expect(screen.getByLabelText("Original text")).toHaveValue("Hello");
   });
   it("allows read-only playback but disables edits and generation", async () => {

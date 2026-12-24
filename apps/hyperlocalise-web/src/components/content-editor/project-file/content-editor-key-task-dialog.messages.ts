@@ -68,8 +68,8 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     description: "Shown while the project's open tasks load",
   },
   loadTasksFailed: {
-    defaultMessage: "Open tasks could not be loaded. Close the dialog and try again.",
-    id: "BkBN7J1KCM",
+    defaultMessage: "Couldn't load open tasks. Close the dialog and try again.",
+    id: "/Dz8wzjb/X",
     description: "Error when the project's open tasks fail to load",
   },
   noOpenTasks: {
@@ -109,8 +109,8 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     description: "Toast action that opens the task's page",
   },
   failed: {
-    defaultMessage: "The task could not be saved",
-    id: "Jhrm9Be1fa",
+    defaultMessage: "Couldn't save the task",
+    id: "FFl9X51NX0",
     description: "Fallback error when creating or adding to a task fails",
   },
   taskType: {
@@ -163,8 +163,8 @@ export const contentEditorKeyTaskDialogMessages = defineMessages({
     description: "Toast action that opens the AI translation job's page",
   },
   aiFailed: {
-    defaultMessage: "AI translation could not be started",
-    id: "bj4SaG8kZ2",
+    defaultMessage: "Couldn't start AI translation",
+    id: "hquhViC5M3",
     description: "Fallback error when starting AI translation of the ticked strings fails",
   },
 });

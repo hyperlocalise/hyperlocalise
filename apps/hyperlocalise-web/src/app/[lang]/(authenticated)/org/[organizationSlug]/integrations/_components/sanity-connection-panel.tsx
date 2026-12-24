@@ -130,7 +130,7 @@ export function SanityConnectionPanel({
         const body = await goSvcClient.cms.listSanityProjects(organizationSlug, { signal });
         return body.projects;
       } catch {
-        throw new Error("Failed to load Sanity projects");
+        throw new Error("Couldn't load Sanity projects");
       }
     },
   });

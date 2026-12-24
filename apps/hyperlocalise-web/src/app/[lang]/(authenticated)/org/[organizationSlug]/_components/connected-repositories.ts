@@ -51,7 +51,7 @@ export async function listConnectedRepositories(
   ]);
 
   if (githubResponse.status !== 200 && gitlabResponse.status !== 200 && !bitbucketRepositories) {
-    throw await readApiResponseError(githubResponse, "Failed to load repositories");
+    throw await readApiResponseError(githubResponse, "Couldn't load repositories");
   }
 
   const repositories: ChatRepository[] = [];

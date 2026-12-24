@@ -83,8 +83,8 @@ export const issueBulkActionBarMessages = defineMessages({
     description: "Toast after the person stops an issue bulk action part way",
   },
   bulkFailed: {
-    defaultMessage: "Could not update selected issues",
-    id: "eOsFs4OoCj",
+    defaultMessage: "Couldn't update selected issues",
+    id: "AB6O1jA1R0",
     description: "Toast when every issue in a bulk action failed",
   },
   bulkPending: {

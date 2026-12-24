@@ -172,8 +172,8 @@ export const preferencesFormMessages = defineMessages({
     description: "Status text while appearance preferences are saving",
   },
   loadError: {
-    defaultMessage: "Could not load preferences.",
-    id: "DgWiUVAIXE",
+    defaultMessage: "Couldn't load the preferences.",
+    id: "AXDO6D4N6h",
     description: "Error when appearance preferences fail to load",
   },
 });

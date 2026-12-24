@@ -102,8 +102,8 @@ export const memoryDetailsDialogMessages = defineMessages({
     description: "Toast after the name or description of a translation memory is saved",
   },
   saveFailed: {
-    defaultMessage: "Unable to save the memory details",
-    id: "qCfJHfbVUb",
+    defaultMessage: "Couldn't save the memory details",
+    id: "Bh6M1V4fq5",
     description: "Fallback error when saving the name or description of a translation memory fails",
   },
 });

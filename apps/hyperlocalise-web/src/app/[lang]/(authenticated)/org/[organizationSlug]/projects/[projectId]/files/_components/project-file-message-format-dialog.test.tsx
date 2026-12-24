@@ -267,7 +267,7 @@ describe("ProjectFileMessageFormatDialog", () => {
     renderDialog();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Could not load placeholder format.",
+      "Couldn't load the placeholder format.",
     );
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();

@@ -117,7 +117,7 @@ describe("GoogleDriveFolderManagement", () => {
   it("shows an error rather than the empty state when folders do not load", async () => {
     mocks.listFolders.mockRejectedValue(new Error("boom"));
     renderManagement();
-    expect(await screen.findByText("Could not load Google Drive folders.")).toBeInTheDocument();
+    expect(await screen.findByText("Couldn't load Google Drive folders.")).toBeInTheDocument();
     expect(screen.queryByText(/Nothing connected yet/)).not.toBeInTheDocument();
   });
 

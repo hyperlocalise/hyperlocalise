@@ -582,7 +582,7 @@ describe("ProjectFilesPageContent uploads", () => {
       vi.fn(async () => new Response(null, { status: 403 })),
     );
     await expect(uploadMutation.run(variables)).resolves.toMatchObject({
-      result: { failed: [en, home], firstError: new Error("Failed to upload en.json") },
+      result: { failed: [en, home], firstError: new Error("Couldn't upload en.json") },
     });
     expect(goSvcClientMock.project.uploadFile).not.toHaveBeenCalled();
   });
@@ -596,7 +596,7 @@ describe("ProjectFilesPageContent uploads", () => {
       }),
     );
     await expect(uploadMutation.run(variables)).resolves.toMatchObject({
-      result: { firstError: new Error("Failed to upload en.json: This branch is protected.") },
+      result: { firstError: new Error("Couldn't upload en.json: This branch is protected.") },
     });
   });
 
@@ -609,7 +609,7 @@ describe("ProjectFilesPageContent uploads", () => {
       }),
     );
     await expect(uploadMutation.run(variables)).resolves.toMatchObject({
-      result: { firstError: new Error("Failed to upload en.json: The file is empty") },
+      result: { firstError: new Error("Couldn't upload en.json: The file is empty") },
     });
     expect(goSvcClientMock.project.uploadFile).not.toHaveBeenCalled();
   });

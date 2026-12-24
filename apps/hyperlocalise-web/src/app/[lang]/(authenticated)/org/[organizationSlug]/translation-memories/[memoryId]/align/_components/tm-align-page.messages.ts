@@ -93,8 +93,8 @@ export const tmAlignPageMessages = defineMessages({
     description: "Announced while the two files are being paired",
   },
   alignFailed: {
-    defaultMessage: "Couldn’t align the files. Try again.",
-    id: "IJFONc3LCU",
+    defaultMessage: "Couldn't align the files. Try again.",
+    id: "IoPd3+dYlG",
     description: "Error when pairing the two files failed",
   },
   startOver: {
@@ -200,8 +200,8 @@ export const tmAlignPageMessages = defineMessages({
     description: "Announced while the translation memory loads",
   },
   loadFailedTitle: {
-    defaultMessage: "Couldn’t load this memory",
-    id: "92Y60nibId",
+    defaultMessage: "Couldn't load this memory",
+    id: "SguB0T9Flz",
     description: "Error title when the translation memory failed to load",
   },
   loadFailedDescription: {

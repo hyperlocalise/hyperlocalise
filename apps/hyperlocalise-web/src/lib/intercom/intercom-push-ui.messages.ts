@@ -27,8 +27,8 @@ export const intercomPushUiMessages = defineMessages({
     description: "Toast after an Intercom draft push automation run is queued",
   },
   pushFailed: {
-    id: "uFwOz05XQ5",
-    defaultMessage: "Could not queue Intercom push",
+    id: "XR6e7A1pq7",
+    defaultMessage: "Couldn't start the Intercom push",
     description: "Toast when queuing an Intercom push automation run fails",
   },
   selectArticlesTitle: {
@@ -90,8 +90,8 @@ export const intercomPushUiMessages = defineMessages({
     description: "Shown while mapped Intercom articles load",
   },
   loadArticlesError: {
-    id: "ahBN6E+7kk",
-    defaultMessage: "Could not load articles",
+    id: "/lBAlzN4Eh",
+    defaultMessage: "Couldn't load articles",
     description: "Error when mapped Intercom articles fail to load",
   },
   noArticles: {

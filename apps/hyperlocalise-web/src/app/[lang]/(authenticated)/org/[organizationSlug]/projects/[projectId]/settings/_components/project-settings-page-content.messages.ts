@@ -82,8 +82,8 @@ export const projectSettingsPageContentMessages = defineMessages({
     description: "Loading state for the project settings page",
   },
   loadError: {
-    defaultMessage: "Failed to load project settings.",
-    id: "OxbEfuCKvL",
+    defaultMessage: "Couldn't load the project settings.",
+    id: "smmaeEwto+",
     description: "Error state when project settings fail to load",
   },
   generalTitle: {

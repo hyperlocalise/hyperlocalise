@@ -281,7 +281,7 @@ export const LoadError: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Could not load this group.")).toBeInTheDocument();
+    await expect(canvas.getByText("Couldn't load this group.")).toBeInTheDocument();
     await expect(canvas.getByText("The native glossaries API returned a 500.")).toBeInTheDocument();
   },
 };

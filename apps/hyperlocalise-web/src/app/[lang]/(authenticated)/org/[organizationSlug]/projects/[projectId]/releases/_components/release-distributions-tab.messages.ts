@@ -32,8 +32,8 @@ export const releaseDistributionsTabMessages = defineMessages({
     description: "Button to create a CDN distribution",
   },
   loadFailed: {
-    defaultMessage: "Could not load CDN distributions.",
-    id: "fLEkjXtPgQ",
+    defaultMessage: "Couldn't load CDN distributions.",
+    id: "SyDpBS1N4D",
     description: "Error when CDN distributions fail to load",
   },
   emptyTitle: {
@@ -84,8 +84,8 @@ export const releaseDistributionsTabMessages = defineMessages({
   },
   cachePurgeFailed: {
     defaultMessage:
-      "The CDN cache could not be cleared, so apps may get the previous files for up to an hour.",
-    id: "OKT7s2VFP7",
+      "Couldn't clear the CDN cache, so apps may get the previous files for up to an hour.",
+    id: "YX9D5HtI+W",
     description:
       "Toast detail after a CDN distribution release, rotate or revoke when the hosted CDN cache was not purged",
   },
