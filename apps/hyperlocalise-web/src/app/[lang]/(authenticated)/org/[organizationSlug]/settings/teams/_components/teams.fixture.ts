@@ -25,6 +25,7 @@ export function createTeamSummary(overrides: Partial<TeamSummaryRow> = {}): Team
     slug: "localization",
     name: "Localization",
     isVendor: false,
+    aiDisabled: false,
     createdAt: fixedNow,
     updatedAt: fixedNow,
     memberCount: 4,
@@ -50,6 +51,7 @@ export function createTeamDetail(overrides: Partial<TeamDetail> = {}): TeamDetai
     slug: summary.slug,
     name: summary.name,
     isVendor: summary.isVendor,
+    aiDisabled: summary.aiDisabled,
     createdAt: summary.createdAt,
     updatedAt: summary.updatedAt,
     members: [

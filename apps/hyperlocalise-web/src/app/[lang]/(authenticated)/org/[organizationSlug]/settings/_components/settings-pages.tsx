@@ -22,6 +22,7 @@ import { NotificationPreferencesSection } from "./notification-preferences-secti
 import { PreferencesForm } from "./preferences-form";
 import { SampleWorkspaceSection } from "./sample-workspace-section";
 import { SettingsPageBody } from "./settings-page-chrome";
+import { WorkspaceAiSwitch } from "./workspace-ai-switch";
 import { WorkspaceSettingsForm } from "./workspace-settings-form";
 
 type GeneralSettingsPageProps = {
@@ -52,6 +53,12 @@ export async function GeneralSettingsPageContent({
             canUpdateWorkspace={canUpdateWorkspace}
             organizationName={organizationName}
             organizationSlug={organizationSlug}
+          />
+        }
+        ai={
+          <WorkspaceAiSwitch
+            organizationSlug={organizationSlug}
+            canUpdateWorkspace={canUpdateWorkspace}
           />
         }
         sampleData={

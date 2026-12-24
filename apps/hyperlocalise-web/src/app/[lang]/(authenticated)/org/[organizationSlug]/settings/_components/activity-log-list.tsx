@@ -334,6 +334,34 @@ function payloadEntries(payload: Record<string, unknown>): Array<[string, string
   });
 }
 
+/** Switching AI off or on is worth reading at a glance, not only in the details. */
+const aiSwitchActions = {
+  workspace_updated: {
+    off: messages.workspaceAiSwitchedOffAction,
+    on: messages.workspaceAiSwitchedOnAction,
+  },
+  team_updated: { off: messages.teamAiSwitchedOffAction, on: messages.teamAiSwitchedOnAction },
+  project_settings_changed: {
+    off: messages.projectAiSwitchedOffAction,
+    on: messages.projectAiSwitchedOnAction,
+  },
+} as const;
+
+function activityActionMessage({ eventType, payload }: ActivityLogItem): MessageDescriptor {
+  if (eventType === "string_segment_translation_updated" && payload.change === "added") {
+    return messages.stringSegmentTranslationAddedAction;
+  }
+  if (
+    (eventType === "workspace_updated" ||
+      eventType === "team_updated" ||
+      eventType === "project_settings_changed") &&
+    typeof payload.aiDisabled === "boolean"
+  ) {
+    return aiSwitchActions[eventType][payload.aiDisabled ? "off" : "on"];
+  }
+  return eventActions[eventType];
+}
+
 function DetailRow({
   label,
   mono = true,
@@ -383,10 +411,7 @@ function ActivityLogRow({
   // A deleted job has no page left to open.
   const jobId = item.eventType === "job_deleted" ? null : payloadString(item.payload, "jobId");
   const projectId = payloadString(item.payload, "projectId");
-  const actionMessage =
-    item.eventType === "string_segment_translation_updated" && item.payload.change === "added"
-      ? messages.stringSegmentTranslationAddedAction
-      : eventActions[item.eventType];
+  const actionMessage = activityActionMessage(item);
 
   const actorNode =
     userFilter && onActorFilter ? (

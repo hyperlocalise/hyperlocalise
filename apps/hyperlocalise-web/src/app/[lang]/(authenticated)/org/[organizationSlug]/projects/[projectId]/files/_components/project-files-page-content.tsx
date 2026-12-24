@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { observer } from "mobx-react-lite";
@@ -416,6 +417,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
   );
 
   const { client: goSvcClient } = useGoSvcClient();
+  const aiDisabledBy = useProjectAiDisabledBy({ organizationSlug, projectId });
   const [keepApprovedTranslations, setKeepApprovedTranslations] = useState(false);
   const [deleteMissingKeys, setDeleteMissingKeys] = useState(false);
   // Shares its cache with the project settings page, which owns this setting.
@@ -820,6 +822,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       nativeSourcePaths,
       branch: selectedBranch,
       onViewStrings: (file) => openFileInCat(file.sourcePath),
+      aiDisabledBy,
       onTranslateFile: (file) => openFileDialog(file, "translate"),
       onImportFile: canImportTranslations ? (file) => openFileDialog(file, "import") : undefined,
       onDownloadFile: (file) => openFileDialog(file, "download"),
@@ -836,6 +839,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         : {}),
     }),
     [
+      aiDisabledBy,
       canUploadSources,
       canImportTranslations,
       highlightLocale,

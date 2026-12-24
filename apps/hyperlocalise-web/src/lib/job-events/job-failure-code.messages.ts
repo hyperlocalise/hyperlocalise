@@ -102,6 +102,12 @@ export const jobFailureCodeMessages = defineMessages({
     id: "K22gtW3611",
     description: "Job failure reason when AI features are not available",
   },
+  aiSwitchedOff: {
+    defaultMessage:
+      "AI is switched off for this project. An admin can switch it on in the project, team or workspace settings.",
+    id: "QIoCfx9iVz",
+    description: "Job failure reason when an admin has switched AI off for the project",
+  },
   aiCheckFailed: {
     defaultMessage: "AI usage couldn't be checked. Retry in a few minutes.",
     id: "GouwKj6LlS",

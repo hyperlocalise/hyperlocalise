@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
+import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import type { MachineTranslationEstimateJob } from "@/components/model-picker/machine-translation-estimate";
 import { JobModelField } from "@/components/model-picker/job-model-field";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
@@ -518,7 +520,7 @@ export function CreateJobDialog({
 
   const nativeFilesQuery = useQuery({
     queryKey: ["project-files", organizationSlug, projectId, "create-job", branch],
-    enabled: open && !isProviderProject,
+    enabled: open,
     queryFn: async () => {
       try {
         const body = await goSvcClient.project.files(organizationSlug, projectId, {
@@ -853,7 +855,15 @@ export function CreateJobDialog({
     });
   }, [intl, selectedLocales, targetLocales.length]);
 
-  const agentAvailable = !isProviderProject && kind === "translation";
+  const aiDisabledBy = useProjectAiDisabledBy({
+    organizationSlug,
+    projectId,
+    enabled: open && !isProviderProject,
+  });
+  // Where AI is switched off, a translation is always for people.
+  const { status: aiAccess } = useAiFeaturesAccess(aiDisabledBy);
+  const agentAvailable =
+    !isProviderProject && kind === "translation" && aiAccess !== "switched_off";
   const agentOnJob = agentAvailable && agentAssigned;
   const assigneePickerItems = useMemo(
     () => [
