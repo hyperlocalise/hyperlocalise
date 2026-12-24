@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import type { Page, Request, Route } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -228,22 +229,12 @@ describe("glossary bulk actions", () => {
         name: uiText(messages.deleteDialogTitle, { count: CONCEPT_PAGE_SIZE }),
       });
       await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      // The dialog names the first three concepts with their term counts, then the rest.
-      for (const concept of FIRST_PAGE.slice(0, 3)) {
-        await dialog
-          .getByRole("listitem")
-          .filter({ hasText: concept })
-          .getByText(
-            uiText(messages.deleteDialogTermCount, {
-              count: Object.keys(SEED[concept]!).length,
-            }),
-            { exact: true },
-          )
-          .waitFor({ state: "visible" });
-      }
-      await dialog
-        .getByText(uiPattern(messages.deleteDialogMore, { count: CONCEPT_PAGE_SIZE - 3 }))
-        .waitFor({ state: "visible" });
+      // The dialog names every concept with its term count.
+      expect(await dialog.getByRole("listitem").allTextContents()).toEqual(
+        FIRST_PAGE.map((name) =>
+          uiText(messages.deleteDialogConcept, { name, count: Object.keys(SEED[name]!).length }),
+        ),
+      );
 
       await dialog
         .getByRole("button", {
@@ -321,7 +312,7 @@ describe("glossary bulk actions", () => {
         name: uiText(messages.deleteDialogTitle, { count: selected.length }),
       });
       await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-      await dialog.getByRole("button", { name: uiText(messages.deleteDialogCancel) }).click();
+      await dialog.getByRole("button", { name: uiText(deleteDialogMessages.cancel) }).click();
       await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 
       // Cancelling keeps the selection.

@@ -196,6 +196,7 @@ const HyperlabExperimentDetailConnected = observer(function HyperlabExperimentDe
                   organizationSlug={organizationSlug}
                   experiment={experiment}
                   readiness={readinessQuery.data}
+                  versionCount={variants.length}
                   hasUnsavedChanges={experimentStore.isDirty}
                   onChanged={async () => {
                     experimentStore.discardChanges();

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -85,6 +86,7 @@ export function HyperlabLifecycleActions({
   organizationSlug,
   experiment,
   readiness,
+  versionCount,
   hasUnsavedChanges,
   onChanged,
   onDeleted,
@@ -92,6 +94,8 @@ export function HyperlabLifecycleActions({
   organizationSlug: string;
   experiment: HyperlabExperiment;
   readiness: HyperlabReadiness | undefined;
+  /** How many versions are deleted with it. */
+  versionCount: number;
   hasUnsavedChanges: boolean;
   onChanged: () => Promise<void>;
   onDeleted: () => void;
@@ -185,8 +189,37 @@ export function HyperlabLifecycleActions({
           <FormattedMessage {...buttonMessage(item)} />
         </Button>
       ))}
+      <DeleteDialog
+        open={open && action === "delete"}
+        onOpenChange={setOpen}
+        title={
+          <FormattedMessage
+            {...sharedMessages.deleteExperimentTitle}
+            values={{ name: experiment.name }}
+          />
+        }
+        description={
+          <FormattedMessage
+            {...sharedMessages.deleteExperimentBody}
+            values={{ count: versionCount }}
+          />
+        }
+        confirmLabel={<FormattedMessage {...sharedMessages.deleteExperiment} />}
+        pending={change.isPending}
+        failure={
+          change.isError ? (
+            <FailureNotice
+              title={intl.formatMessage(sharedMessages.deleteExperimentFailed, {
+                name: experiment.name,
+              })}
+              reason={change.error.message}
+            />
+          ) : null
+        }
+        onConfirm={() => change.mutate("delete")}
+      />
       <AlertDialog
-        open={open}
+        open={open && action !== "delete"}
         onOpenChange={(next) => {
           if (!change.isPending) {
             setOpen(next);

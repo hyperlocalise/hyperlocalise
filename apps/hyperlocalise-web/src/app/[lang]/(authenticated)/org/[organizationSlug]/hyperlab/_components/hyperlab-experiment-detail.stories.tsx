@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect } from "storybook/test";
+import { expect, screen, within } from "storybook/test";
 
 import {
   hyperlabAbExperiment,
@@ -109,5 +109,26 @@ export const FlagChangeNotSaved: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click((await canvas.findAllByRole("switch"))[0]!);
     await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't save the change");
+  },
+};
+
+export const DeleteExperiment: Story = {
+  args: Toggle.args,
+  parameters: Toggle.parameters,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Delete" }));
+    const dialog = within(
+      await screen.findByRole("alertdialog", { name: "Delete France homepage banner?" }),
+    );
+    await expect(dialog.getByRole("button", { name: "Delete experiment" })).toBeEnabled();
+  },
+};
+
+export const RemoveVersion: Story = {
+  parameters: AbTest.parameters,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click((await canvas.findAllByRole("button", { name: "Remove version" }))[0]!);
+    const dialog = within(await screen.findByRole("alertdialog", { name: /^Remove .+\?$/ }));
+    await expect(dialog.getByRole("button", { name: "Remove version" })).toBeEnabled();
   },
 };

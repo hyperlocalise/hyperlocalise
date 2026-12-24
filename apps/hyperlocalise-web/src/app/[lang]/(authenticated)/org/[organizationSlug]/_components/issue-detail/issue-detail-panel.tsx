@@ -12,12 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DeleteDialog } from "@/components/ui/delete-dialog";
 import { useDoneMark } from "@/components/ui/done-mark";
-import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
+import { FailureNotice, useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { LoadError } from "@/components/ui/load-error";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   forwardRef,
   useEffect,
@@ -29,12 +29,7 @@ import {
   useState,
 } from "react";
 import { observer } from "mobx-react-lite";
-import {
-  ArrowSquareOutIcon,
-  SidebarSimpleIcon,
-  DotsThreeCircleIcon,
-  TrashIcon,
-} from "@phosphor-icons/react";
+import { ArrowSquareOutIcon, SidebarSimpleIcon, DotsThreeCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Row } from "@/components/ui/layout/row";
@@ -844,20 +839,34 @@ const IssueDetailPanelView = observer(
             </ScrollArea>
           </aside>
         </div>
-        <ConfirmDialog
+        <DeleteDialog
           open={canDelete && canEdit && isDeleteOpen}
           onOpenChange={(open) => {
             draftStore.setDeleteOpen(open);
             if (!open) deleteIssue.reset();
           }}
-          title={<FormattedMessage {...messages.deleteConfirmTitle} />}
-          description={<FormattedMessage {...messages.deleteConfirmDescription} />}
-          cancelLabel={<FormattedMessage {...messages.deleteCancel} />}
+          title={
+            <FormattedMessage
+              {...messages.deleteConfirmTitle}
+              values={{ identifier: issue.identifier }}
+            />
+          }
+          description={
+            <FormattedMessage
+              {...messages.deleteConfirmDescription}
+              values={{ title: issue.title }}
+            />
+          }
           confirmLabel={<FormattedMessage {...messages.deleteConfirmAction} />}
-          icon={TrashIcon}
-          destructive
           pending={deleteIssue.isPending}
-          error={deleteIssue.error?.message}
+          failure={
+            deleteIssue.error ? (
+              <FailureNotice
+                title={intl.formatMessage(messages.deleteFailed)}
+                reason={deleteIssue.error.message}
+              />
+            ) : null
+          }
           onConfirm={confirmDelete}
         />
       </>
