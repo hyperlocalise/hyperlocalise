@@ -13,6 +13,8 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
+  customerIoFetch,
+  getCustomerIoCampaignActionTranslation,
   CustomerIoApiError,
   getCustomerIoBroadcastActionTranslation,
   getCustomerIoNewsletterActionTranslation,
@@ -119,6 +121,22 @@ describe("listCustomerIoBroadcastActions", () => {
 });
 
 describe("broadcast action translations", () => {
+  it("reads text that is wrapped in action, content, or a list of one", async () => {
+    const text = { language: "fr", subject: "Bonjour", updated: 1793155740 };
+    for (const body of [{ action: text }, { content: text }, { content: [text] }]) {
+      const translation = await getCustomerIoCampaignActionTranslation({
+        apiKey: "key",
+        region: "us",
+        campaignId: "2",
+        actionId: "96",
+        language: "fr",
+        fetchImpl: async () => jsonResponse(body),
+      });
+
+      expect(translation).toMatchObject({ subject: "Bonjour", updatedAt: expect.any(String) });
+    }
+  });
+
   it("returns null when the language variant does not exist", async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () => new Response("{}", { status: 404 }));
 
@@ -563,5 +581,35 @@ describe("live Customer.io fixtures (2026-10-28, US region)", () => {
       fetchImpl: newsletterImpl,
     });
     expect(newsletterContent).toMatchObject({ id: "2", type: "email", subject: "Weekly Update" });
+  });
+});
+
+describe("customerIoFetch", () => {
+  const call = (method: string, statuses: number[]) => {
+    const fetchImpl = vi.fn<typeof fetch>(async () => jsonResponse({}, statuses.shift() ?? 200));
+    const response = customerIoFetch({
+      apiKey: "key",
+      region: "us",
+      path: "/campaigns",
+      method,
+      fetchImpl,
+      retryDelayMs: 0,
+    });
+    return response.then(({ status }) => [status, fetchImpl.mock.calls.length]);
+  };
+
+  it("waits while Customer.io is busy or down", async () => {
+    expect(await call("GET", [429, 503])).toEqual([200, 3]);
+    expect(await call("PUT", [500])).toEqual([200, 2]);
+  });
+
+  it("gives up after three attempts, and does not repeat a refused call", async () => {
+    expect(await call("GET", [429, 429, 429])).toEqual([429, 3]);
+    expect(await call("GET", [401])).toEqual([401, 1]);
+  });
+
+  it("repeats a POST only when Customer.io did not take it", async () => {
+    expect(await call("POST", [429])).toEqual([200, 2]);
+    expect(await call("POST", [500])).toEqual([500, 1]);
   });
 });
