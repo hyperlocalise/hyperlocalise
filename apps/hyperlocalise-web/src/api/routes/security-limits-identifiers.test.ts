@@ -15,7 +15,6 @@ import {
   projectIdParamsSchema,
   externalTmsTranslationPushBodySchema,
 } from "./project/project.schema";
-import { upsertTmsAgentAutomationSettingsBodySchema } from "./tms-agent-automation/tms-agent-automation.schema";
 import {
   jobProjectParamsSchema,
   jobParamsSchema,
@@ -139,14 +138,6 @@ describe("Identifier Schema length limits", () => {
       externalTmsTranslationPushBodySchema.safeParse({
         externalJobId: "valid",
         translations: [{ key: "k", locale: "en", text: "a".repeat(100_001) }],
-      }).success,
-    ).toBe(false);
-  });
-
-  it("should enforce length limits on automation locales", () => {
-    expect(
-      upsertTmsAgentAutomationSettingsBodySchema.safeParse({
-        settings: { autoDraftTranslations: { enabled: true, locales: ["a".repeat(33)] } },
       }).success,
     ).toBe(false);
   });

@@ -269,8 +269,6 @@ go_library(
         "project-mutations.go",
         "project-org-job-actions.go",
         "project-org-job-after.go",
-        "project-org-job-agent-run-start.go",
-        "project-org-job-agent-runs.go",
         "project-org-job-bulk.go",
         "project-org-job-tasks.go",
         "project-source-changes.go",

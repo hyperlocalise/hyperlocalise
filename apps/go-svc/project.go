@@ -249,9 +249,6 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/after", bindActor(api, (*projectAPI).orgJobAfterHandler))
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
-	route("GET "+orgRoutePrefix+"/jobs/{jobId}/agent-runs", bindActor(api, (*projectAPI).orgJobAgentRunsHandler))
-	route("POST "+orgRoutePrefix+"/jobs/{jobId}/agent-runs", bindActor(api, (*projectAPI).orgJobCreateAgentRunHandler))
-	route("PATCH "+orgRoutePrefix+"/jobs/{jobId}/agent-runs/{agentRunId}/review", bindActor(api, (*projectAPI).orgJobReviewAgentRunHandler))
 	route("POST "+project+"/jobs/{jobId}/keys", bindActor(api, (*projectAPI).projectJobAddKeysHandler))
 }
 

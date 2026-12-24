@@ -57,8 +57,7 @@ What each TMS can do with a job:
 ## Consequences
 
 - go-svc must be deployed before the web app that calls the new routes.
-- Still in the web app: the TMS connection status, starting agent runs and recording
-  their results, moving source files, importing glossaries and editing live memory
+- Still in the web app: the TMS connection status, moving source files, importing glossaries and editing live memory
   segments, and the server's own project and file lists.
 
 ## Content editor strings
@@ -93,13 +92,17 @@ files, and `POST /internal/tms/strings/file` for a file's content, up to 512 KB 
 ## Glossary and translation memory matches
 
 `POST /internal/tms/matches/{glossary,memory}` looks up a source text for the content
-editor and for agent runs.
+editor.
 
 - Crowdin and Phrase TMS search on their side. Lokalise and Smartling can't, so go-svc
   reads the glossary or memory and scores the text itself. Smartling glossaries are not
   searched.
 - A failed search is an error to the caller, which decides whether to go on without
   matches.
+
+> Update, 2026-12-24 (HL-2119): agent runs on the jobs of a connected TMS were removed, as
+> no page could start one. The two sections below describe routes that no longer exist,
+> except `POST /internal/tms/translations`.
 
 ## Agent runs on a job's strings
 
