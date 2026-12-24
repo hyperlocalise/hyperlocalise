@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { Column } from "@/components/ui/layout/column";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -108,6 +109,7 @@ export function ProjectRepositoriesPanel({
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: accessTokenLoading } = useGoSvcClient();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -154,6 +156,7 @@ export function ProjectRepositoriesPanel({
   }, [dirty, onDirtyChange]);
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (repositories: DraftRepository[]) => {
       const response = await apiClient.api.orgs[":organizationSlug"].projects[
         ":projectId"
@@ -181,9 +184,7 @@ export function ProjectRepositoriesPanel({
       setDraft(null);
       toast.success(intl.formatMessage(messages.saved));
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
-    },
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   const linkedKeys = new Set(rows.map(draftKey));
@@ -459,7 +460,10 @@ export function ProjectRepositoriesPanel({
             variant="outline"
             size="sm"
             disabled={saveMutation.isPending}
-            onClick={() => setDraft(null)}
+            onClick={() => {
+              setDraft(null);
+              failure.clear();
+            }}
           >
             <FormattedMessage {...messages.discard} />
           </Button>
@@ -473,6 +477,7 @@ export function ProjectRepositoriesPanel({
           </Button>
         </Row>
       ) : null}
+      {failure.notice}
     </Rows>
   );
 }

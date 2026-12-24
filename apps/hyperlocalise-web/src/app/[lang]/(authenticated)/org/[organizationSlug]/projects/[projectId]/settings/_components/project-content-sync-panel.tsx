@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
@@ -416,7 +417,10 @@ export function ProjectContentSyncPanel({
     }
   }, [active, canManage, refetchConnections, refetchSync]);
 
+  const saveFailure = useFailureNotice();
+  const syncNowFailure = useFailureNotice();
   const saveMutation = useMutation({
+    onMutate: saveFailure.clear,
     mutationFn: async (draft: SyncDraft) => {
       const response = await contentSyncRoute().$put({
         param,
@@ -454,10 +458,11 @@ export function ProjectContentSyncPanel({
       setEdits(null);
       toast.success(intl.formatMessage(messages.saved));
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => saveFailure.show(intl.formatMessage(messages.saveError), error),
   });
 
   const syncNowMutation = useMutation({
+    onMutate: syncNowFailure.clear,
     mutationFn: async () => {
       const response = await contentSyncRoute().runs.$post({ param });
       if (!response.ok) {
@@ -467,7 +472,7 @@ export function ProjectContentSyncPanel({
       }
     },
     onSuccess: () => toast.success(intl.formatMessage(messages.syncStarted)),
-    onError: (error) => toast.error(error.message),
+    onError: (error) => syncNowFailure.show(intl.formatMessage(messages.syncStartError), error),
     // The repositories haven't changed, so the GitLab project list isn't asked for again.
     onSettled: () => queryClient.invalidateQueries({ queryKey, exact: true }),
   });
@@ -490,7 +495,6 @@ export function ProjectContentSyncPanel({
       await queryClient.invalidateQueries({ queryKey, exact: true });
       toast.success(intl.formatMessage(messages.removed));
     },
-    onError: (error) => toast.error(error.message),
   });
 
   function update(patch: Partial<SyncDraft>) {
@@ -705,6 +709,7 @@ export function ProjectContentSyncPanel({
             }
           />
 
+          {syncNowFailure.notice}
           {!canManage ? (
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...(saved ? messages.readOnly : messages.notSetUp)} />
@@ -1114,6 +1119,7 @@ export function ProjectContentSyncPanel({
                   </Button>
                 </Box>
               ) : null}
+              {saveFailure.notice}
             </>
           )}
         </form>
@@ -1124,7 +1130,10 @@ export function ProjectContentSyncPanel({
       <ConfirmDialog
         open={confirmRemove}
         onOpenChange={(open) => {
-          if (!open) setConfirmRemove(false);
+          if (!open) {
+            setConfirmRemove(false);
+            removeMutation.reset();
+          }
         }}
         title={<FormattedMessage {...messages.removeTitle} />}
         description={<FormattedMessage {...messages.removeDescription} />}
@@ -1133,6 +1142,7 @@ export function ProjectContentSyncPanel({
         icon={TrashIcon}
         destructive
         pending={removeMutation.isPending}
+        error={removeMutation.error?.message}
         onConfirm={() => removeMutation.mutate()}
       />
     </Box>

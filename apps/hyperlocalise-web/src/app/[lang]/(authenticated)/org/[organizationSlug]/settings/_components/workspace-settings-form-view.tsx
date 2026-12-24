@@ -14,6 +14,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -35,6 +36,7 @@ export function WorkspaceSettingsFormView({
   editing,
   isPending,
   hasChanges,
+  failure,
   onEdit,
   onCancel,
   onSave,
@@ -47,6 +49,8 @@ export function WorkspaceSettingsFormView({
   editing: WorkspaceField | null;
   isPending: boolean;
   hasChanges: boolean;
+  /** Shown under the field that people are editing. */
+  failure?: ReactNode;
   onEdit: (field: WorkspaceField) => void;
   onCancel: () => void;
   onSave: () => void;
@@ -130,6 +134,7 @@ export function WorkspaceSettingsFormView({
               </Button>
             </Box>
           ) : null}
+          {editing === field.key && failure ? <Box paddingBottom="2u">{failure}</Box> : null}
         </form>
       ))}
     </SettingsSection>

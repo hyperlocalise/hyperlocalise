@@ -18,6 +18,7 @@ import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import {
   PlaceholderPatternsField,
@@ -58,6 +59,7 @@ export function ProjectPlaceholderPatternsSettings({
   canManage: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const queryKey = projectPlaceholderPatternsQueryKey(organizationSlug, projectId);
   const [draft, setDraft] = useState<string | null>(null);
@@ -90,6 +92,7 @@ export function ProjectPlaceholderPatternsSettings({
   const dirty = draft !== null && patterns.patterns.join("\n") !== savedText;
 
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (placeholderPatterns: string[]) => {
       const response = await placeholderPatternsApi().$put({
         param: { organizationSlug, projectId },
@@ -108,7 +111,7 @@ export function ProjectPlaceholderPatternsSettings({
       void queryClient.invalidateQueries({ queryKey: ["project-file-message-format"] });
       toast.success(intl.formatMessage(messages.saved));
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   return (
@@ -168,6 +171,7 @@ export function ProjectPlaceholderPatternsSettings({
               </Button>
             </Box>
           ) : null}
+          {failure.notice}
         </form>
       )}
     </Box>
