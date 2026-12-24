@@ -60,7 +60,9 @@ import {
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import {
   checkExternalTmsProviderHealth,
+  type ExternalTmsHealthCheckResult,
   persistExternalTmsProviderHealth,
+  validateExternalTmsCredential,
 } from "@/lib/providers/credentials/external-tms-health-check";
 import {
   isCrowdinEnterpriseApiBaseUrl,
@@ -189,6 +191,44 @@ function integrationLimitErrorResponse(limitError: WorkspaceResourceLimitError):
       details: workspaceResourceLimitErrorDetails(limitError),
     },
     status: limitError.code === "workspace_resource_limit_check_failed" ? 503 : 409,
+  };
+}
+
+/** Why a Smartling credential was not saved. */
+function smartlingCredentialRefusal(
+  health: Pick<ExternalTmsHealthCheckResult, "errorCode" | "authValidity" | "message">,
+): { body: { error: string; message: string }; status: 400 | 503 } {
+  const error = health.errorCode ?? "provider_health_check_failed";
+  if (error === "smartling_credentials_invalid") {
+    return {
+      body: {
+        error,
+        message:
+          "Enter the Smartling user identifier and user secret as userIdentifier:userSecret:accountUid.",
+      },
+      status: 400,
+    };
+  }
+  if (health.authValidity === "invalid") {
+    return {
+      body: {
+        error,
+        message:
+          "Smartling did not accept this user identifier and secret, so they were not saved. Check them and try again.",
+      },
+      status: 400,
+    };
+  }
+  if (error === "provider_base_url_invalid") {
+    return { body: { error, message: "Provider base URL is invalid." }, status: 400 };
+  }
+  return {
+    body: {
+      error,
+      message:
+        "Smartling could not check these credentials, so they were not saved. Try again later.",
+    },
+    status: 503,
   };
 }
 
@@ -2315,6 +2355,19 @@ export function createExternalTmsProviderCredentialRoutes() {
             400,
           );
         }
+        assertExternalTmsCredentialAdmin(c.var.auth.membership.role);
+        const health = await validateExternalTmsCredential({
+          providerKind: payload.providerKind,
+          secretMaterial: payload.secretMaterial,
+          baseUrl: payload.baseUrl ?? null,
+          region: payload.region ?? null,
+          fetchFn: fetch,
+        });
+        if (health.status !== "connected") {
+          const refusal = smartlingCredentialRefusal(health);
+          return c.json(refusal.body, refusal.status);
+        }
+
         const organizationId = c.var.auth.organization.localOrganizationId;
         const credentialResult = await withNewIntegrationLimit(
           {
