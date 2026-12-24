@@ -76,14 +76,14 @@ export function ContentEditorEditorShortcutHintBar({ isMac }: { isMac: boolean }
       })}
       border="top"
       paddingX="2u"
-      paddingY="1.25u"
+      paddingY="1u"
     >
-      <Row spacing="2u" spacingY="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+      <Row spacing="2u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
         {hints.map(({ keys, label }) => (
           <Row
             tagName="span"
             key={label}
-            spacing="0.75u"
+            spacing="1u"
             alignY="center"
             textSize="xsmall"
             textTone="subtle"

@@ -198,7 +198,7 @@ export function IssueSheetPageContent({
           locales={projectQuery.data?.targetLocales ?? []}
           actions={
             canEditIssues ? (
-              <Row spacing="0.75u" alignY="center" width="auto">
+              <Row spacing="1u" alignY="center" width="auto">
                 <IssueSheetImportMenu
                   variant="quiet"
                   size="compact"
@@ -385,13 +385,7 @@ function CreateColumnDialog({
             </DialogDescription>
           </DialogHeader>
           <Row spacing="1.5u" alignY="start">
-            <Box
-              display="flex"
-              flexSize="fixed"
-              flexDirection="column"
-              alignY="start"
-              spacing="0.75u"
-            >
+            <Box display="flex" flexSize="fixed" flexDirection="column" alignY="start" spacing="1u">
               <FieldLabel>
                 <FormattedMessage {...messages.columnIconLabel} />
               </FieldLabel>

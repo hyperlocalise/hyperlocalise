@@ -378,7 +378,7 @@ export function CreateTranslationJobDialog({
                 tagName="p"
                 display="inline-flex"
                 alignY="center"
-                spacing="0.75u"
+                spacing="1u"
                 textSize="small"
                 textWeight="medium"
                 textTone="content"

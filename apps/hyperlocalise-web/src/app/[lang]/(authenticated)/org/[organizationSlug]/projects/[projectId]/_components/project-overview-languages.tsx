@@ -369,7 +369,7 @@ function LanguageRow({
           </TableCell>
         ) : null}
         <TableRowHeader>
-          <Row tagName="span" spacing="1.25u" alignY="center" width="auto" minWidth="0">
+          <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             <LocaleFlag locale={row.locale} />
             {canExpand ? (
               <button

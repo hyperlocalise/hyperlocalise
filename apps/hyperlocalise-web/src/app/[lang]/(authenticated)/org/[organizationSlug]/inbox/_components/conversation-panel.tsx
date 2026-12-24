@@ -379,7 +379,7 @@ function ConversationPanelSkeleton() {
         flexDirection="column"
         spacing="2u"
         paddingX="3u"
-        paddingY="2.5u"
+        paddingY="2u"
       >
         {Array.from({ length: 3 }).map((_, index) => (
           <Row key={index} spacing="1.5u">

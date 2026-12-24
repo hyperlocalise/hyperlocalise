@@ -276,7 +276,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               </div>
               <div className="space-y-4 p-4 sm:p-5">
                 <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                  <Rows spacing="0.75u">
+                  <Rows spacing="1u">
                     <div className="h-3 w-28 rounded-sm bg-gray-1000/80" />
                     <div className="h-2 w-40 rounded-sm bg-gray-200" />
                   </Rows>

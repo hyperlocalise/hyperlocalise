@@ -266,7 +266,7 @@ export function JobTemplatesPageContent({
                       <Row
                         tagName="ol"
                         aria-label={intl.formatMessage(messages.stepsSummaryLabel)}
-                        spacing="0.75u"
+                        spacing="1u"
                         alignY="center"
                         wrap="wrap"
                         constrainChildren={false}
@@ -281,13 +281,7 @@ export function JobTemplatesPageContent({
                           </Box>
                         ) : null}
                         {template.steps.map((step, index) => (
-                          <Row
-                            tagName="li"
-                            key={step.id}
-                            spacing="0.75u"
-                            alignY="center"
-                            width="auto"
-                          >
+                          <Row tagName="li" key={step.id} spacing="1u" alignY="center" width="auto">
                             {index > 0 || template.head === "ai_translate" ? (
                               <Text tagName="span" aria-hidden tone="subtle" size="inherit">
                                 →

@@ -325,7 +325,7 @@ export function CanvaConnectionPanel({
         isLoading={connectionsQuery.isLoading}
         isLast={isLast}
       >
-        <Rows spacing="2.5u">
+        <Rows spacing="3u">
           {connections.length > 0 ? (
             <List spacing="1u">
               {connections.map((connection) => (

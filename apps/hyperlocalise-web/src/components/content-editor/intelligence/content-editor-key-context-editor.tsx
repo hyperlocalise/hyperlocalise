@@ -71,7 +71,7 @@ export function ContentEditorKeyContextEditor({
 
   if (!onSetContext || !segmentId) {
     return (
-      <Rows spacing="0.75u">
+      <Rows spacing="1u">
         {title}
         {children}
         {current || !emptyAction ? null : <Row spacing="0">{emptyAction}</Row>}
@@ -219,7 +219,7 @@ export function ContentEditorKeyContextEditor({
   }
 
   return (
-    <Rows spacing="0.75u">
+    <Rows spacing="1u">
       <div className="flex min-h-6 items-center justify-between gap-2">
         {title}
         {current ? (

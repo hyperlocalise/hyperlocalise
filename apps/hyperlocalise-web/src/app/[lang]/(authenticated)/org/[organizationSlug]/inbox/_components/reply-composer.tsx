@@ -386,14 +386,14 @@ function QueuedMessageList({
       tagName="section"
       display="flex"
       flexDirection="column"
-      spacing="0.75u"
+      spacing="1u"
       paddingBottom="1u"
       aria-label={intl.formatMessage(replyComposerMessages.queuedHeading)}
     >
       <Box tagName="p" paddingX="0.5u" textSize="xsmall" textWeight="medium" textTone="subtle">
         <FormattedMessage {...replyComposerMessages.queuedHeading} />
       </Box>
-      <List ordered spacing="0.75u">
+      <List ordered spacing="1u">
         {messages.map((message) => (
           <Box
             tagName="li"
@@ -405,7 +405,7 @@ function QueuedMessageList({
             border="standard"
             borderStyle="dashed"
             paddingX="1.5u"
-            paddingY="0.75u"
+            paddingY="0.5u"
             textSize="small"
             textTone="subtle"
           >

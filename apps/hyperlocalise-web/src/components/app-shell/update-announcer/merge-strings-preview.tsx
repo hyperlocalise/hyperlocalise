@@ -22,17 +22,17 @@ export function MergeStringsPreview() {
       aria-hidden="true"
       className="absolute inset-x-6 top-6 bottom-0 flex items-center gap-2 rounded-t-xl bg-background/90 p-3 shadow-floating ring-1 ring-black/5"
     >
-      <Box display="flex" flexSize="grow" flexDirection="column" spacing="0.75u">
+      <Box display="flex" flexSize="grow" flexDirection="column" spacing="1u">
         {SEPARATE_STRING_WIDTHS.map((width, index) => (
           <Box
             key={index}
             display="flex"
             alignY="center"
-            spacing="0.75u"
+            spacing="1u"
             borderRadius="standard"
             background="muted"
             paddingX="1u"
-            paddingY="0.75u"
+            paddingY="0.5u"
           >
             <span className={cn("h-1.5 rounded-full bg-muted-foreground/40", width)} />
             <span className="ms-auto h-1.5 w-5 rounded-full bg-muted-foreground/20" />

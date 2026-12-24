@@ -333,7 +333,7 @@ export function AutomationsCreatePageView({
                 setTemplateTab(value as TemplateTab);
                 setShowAllTemplates(false);
               }}
-              spacing="2.5u"
+              spacing="3u"
             >
               {tabCount > 1 ? (
                 <TabsList>

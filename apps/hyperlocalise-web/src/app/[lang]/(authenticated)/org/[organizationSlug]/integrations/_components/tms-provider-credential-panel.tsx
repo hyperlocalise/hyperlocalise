@@ -472,7 +472,7 @@ export function TmsProviderCredentialPanel({
               </Button>
             }
           />
-          <CollapsibleContent paddingTop="1.5u" spacing="2.5u">
+          <CollapsibleContent paddingTop="1.5u" spacing="3u">
             <CrowdinOAuthSetupFields
               providerKind={providerKind}
               providerName={providerName}

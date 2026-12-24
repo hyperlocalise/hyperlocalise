@@ -128,7 +128,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
   return (
     <>
       <ScrollArea overscroll="contain" bleed="0.5u" height="fill">
-        <Box display="flex" flexDirection="column" spacing="2.5u" paddingY="0.25u">
+        <Box display="flex" flexDirection="column" spacing="3u" paddingY="0.25u">
           <Box display="grid" spacing="1u">
             <Field density="compact">
               <FieldLabel htmlFor={searchId}>

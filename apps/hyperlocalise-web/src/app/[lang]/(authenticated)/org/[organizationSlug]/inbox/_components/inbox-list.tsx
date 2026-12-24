@@ -283,10 +283,10 @@ function InboxListFiltersToolbar({
       display="flex"
       flexSize="fixed"
       flexDirection="column"
-      spacing="0.75u"
+      spacing="1u"
       border="bottom"
       paddingX="1u"
-      paddingY="0.75u"
+      paddingY="0.5u"
     >
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Row
@@ -912,7 +912,7 @@ function InboxListItemContent({
           </span>
         ) : null}
       </Row>
-      <Box display="flex" minWidth="0" alignY="center" spacing="0.75u" paddingTop="0.25u">
+      <Box display="flex" minWidth="0" alignY="center" spacing="1u" paddingTop="0.25u">
         {chips}
         <TypographyMuted className={cn("min-w-0", subtitleClassName)} lineClamp={1}>
           {subtitle}
@@ -962,7 +962,7 @@ function ConversationListSkeleton() {
   return (
     <Rows spacing="1u">
       {Array.from({ length: 5 }).map((_, index) => (
-        <Box key={index} display="flex" spacing="1.5u" paddingX="1u" paddingY="1.25u">
+        <Box key={index} display="flex" spacing="1.5u" paddingX="1u" paddingY="1u">
           <Skeleton shape="round" size={8} fixed />
           <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
             <Row spacing="1u" alignX="spaceBetween" alignY="center">

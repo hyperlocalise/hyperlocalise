@@ -76,7 +76,7 @@ export function QaBreakdownRail({ note, children }: { note?: boolean; children: 
 /** One section of the column, such as the trend chart. */
 export function QaBreakdownSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Rows tagName="section" aria-label={title} spacing="0.75u" minWidth="0">
+    <Rows tagName="section" aria-label={title} spacing="1u" minWidth="0">
       <Box paddingX="1u">
         <Title typographyRole="label-title" tagName="h2">
           {title}
@@ -132,7 +132,7 @@ export function QaBreakdown({
                   {content}
                 </Button>
               ) : (
-                <Box paddingX="1u" paddingY="0.75u">
+                <Box paddingX="1u" paddingY="0.5u">
                   {content}
                 </Box>
               )}

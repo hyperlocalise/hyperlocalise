@@ -145,11 +145,11 @@ export function ContentEditorVisualEditorDetailPanel({
         paddingX="2u"
         paddingY="1.5u"
       >
-        <Rows spacing="0.75u" minWidth="0">
+        <Rows spacing="1u" minWidth="0">
           <Title tagName="h2" lineClamp={1} typographyRole="group-title" tone="content">
             {heading}
           </Title>
-          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             {shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? (
               <SegmentStatusBadge status={segment.status} />
             ) : null}
@@ -200,7 +200,7 @@ export function ContentEditorVisualEditorDetailPanel({
       </Box>
 
       <ScrollArea height="fill">
-        <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="2.5u">
+        <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="3u">
           <ContentEditorEditorSourceSection
             sourceText={segment.sourceText}
             targetText={segment.targetText}

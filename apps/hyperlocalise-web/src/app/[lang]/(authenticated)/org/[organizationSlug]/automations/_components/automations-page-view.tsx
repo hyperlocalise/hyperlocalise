@@ -222,7 +222,7 @@ function AutomationTypeLabel({ type }: { type: AutomationListType }) {
       tagName="span"
       display="inline-flex"
       alignY="center"
-      spacing="0.75u"
+      spacing="1u"
       textSize="small"
       textTone="subtle"
     >

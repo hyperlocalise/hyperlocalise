@@ -62,7 +62,7 @@ export function IssuesActions({
 
   return (
     <>
-      <Row spacing="0.75u" alignY="center" width="auto">
+      <Row spacing="1u" alignY="center" width="auto">
         <IssueSheetImportMenu
           variant="quiet"
           size="compact"

@@ -71,7 +71,7 @@ export function JobDetailSkeleton() {
             borderRadius="medium"
             border="standard"
             background="surface"
-            padding="2.5u"
+            padding="2u"
           >
             <Skeleton height={5} width={24} />
             <Box paddingTop="2u">
@@ -83,7 +83,7 @@ export function JobDetailSkeleton() {
             borderRadius="medium"
             border="standard"
             background="surface"
-            padding="2.5u"
+            padding="2u"
           >
             <Skeleton height={5} width={28} />
             <Box paddingTop="2u">
@@ -93,7 +93,7 @@ export function JobDetailSkeleton() {
               <Skeleton height={48} width="full" />
             </Box>
           </Box>
-          <Rows tagName="section" spacing="2u">
+          <Rows tagName="section" spacing="1.5u">
             <Skeleton height={5} width={24} />
             <Rows spacing="1.5u">
               <Skeleton height={16} width="full" />

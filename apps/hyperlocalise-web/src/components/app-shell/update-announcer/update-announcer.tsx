@@ -179,10 +179,10 @@ export function UpdateAnnouncer({
       <Box
         display="flex"
         flexDirection="column"
-        spacing="2.5u"
-        paddingX="2.5u"
+        spacing="3u"
+        paddingX="2u"
         paddingTop="2u"
-        paddingBottom="2.5u"
+        paddingBottom="2u"
       >
         <Rows spacing="0.5u">
           <Title

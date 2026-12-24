@@ -619,7 +619,7 @@ function DesignLink({
             display="inline-flex"
             minWidth="0"
             alignY="center"
-            spacing="0.75u"
+            spacing="1u"
             textTone="content"
           >
             {name}

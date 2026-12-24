@@ -220,7 +220,7 @@ function FinishedWordsChart({
             width="auto"
           >
             {shown.map((key) => (
-              <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="0.75u">
+              <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="1u">
                 <span
                   aria-hidden
                   className="size-2.5 rounded-xs"
@@ -310,7 +310,7 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
           {intl.formatMessage(pageMessages.noData)}
         </Text>
       ) : (
-        <List spacing="1.25u">
+        <List spacing="1u">
           {data.byLanguage.map((row) => (
             <Grid
               tagName="li"

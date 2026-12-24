@@ -94,7 +94,7 @@ export function InboxGlossaryProposalPanel({
       flexDirection="column"
       overflow="scrollY"
       paddingX="3u"
-      paddingY="2.5u"
+      paddingY="2u"
     >
       <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
         <Row spacing="1.5u" alignY="start">

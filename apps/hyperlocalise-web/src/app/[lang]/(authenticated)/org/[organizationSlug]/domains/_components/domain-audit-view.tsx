@@ -279,7 +279,7 @@ export function DomainAuditView({
   ) : null;
 
   return (
-    <Box display="grid" spacing="2.5u">
+    <Box display="grid" spacing="3u">
       <Row
         spacing="1.5u"
         alignX="spaceBetween"

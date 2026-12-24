@@ -109,7 +109,7 @@ export function ChartLegend({
       width="auto"
     >
       {Object.entries(config).map(([key, entry]) => (
-        <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="0.75u">
+        <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="1u">
           <span aria-hidden className="size-2.5 rounded-xs" style={{ background: entry.color }} />
           {entry.label}
         </Box>

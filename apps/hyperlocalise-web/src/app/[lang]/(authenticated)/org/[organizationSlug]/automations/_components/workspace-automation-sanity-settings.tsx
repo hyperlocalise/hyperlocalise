@@ -139,7 +139,7 @@ function LocaleCatalogFieldSuggestions({
   onPick: (value: string) => void;
 }) {
   return (
-    <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
+    <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
       {options.map((option) => (
         <Button
           key={option}
@@ -874,7 +874,7 @@ export function WorkspaceAutomationSanitySettings({
                       }}
                     />
                   </Text>
-                  <List direction="row" spacing="0.75u">
+                  <List direction="row" spacing="1u">
                     {localeCatalogPreviewLocales.slice(0, 12).map((entry) => (
                       <Box
                         tagName="li"

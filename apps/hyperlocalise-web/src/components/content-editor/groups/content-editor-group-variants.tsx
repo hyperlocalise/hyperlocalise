@@ -603,7 +603,7 @@ const VariantEditor = observer(function VariantEditor({
           flexSize="grow"
           flexWrap="wrap"
           alignY="center"
-          spacing="0.75u"
+          spacing="1u"
         >
           <Text tagName="span" weight="medium" size="inherit">
             {occurrencesLabel}
@@ -658,7 +658,7 @@ const VariantEditor = observer(function VariantEditor({
             <Row
               tagName="li"
               key={occurrence.id}
-              spacing="0.75u"
+              spacing="1u"
               alignY="center"
               width="auto"
               minWidth="0"

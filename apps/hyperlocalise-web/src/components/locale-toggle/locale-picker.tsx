@@ -58,7 +58,7 @@ export function LocalePicker({
   const groups = groupLocalePickerEntries(entries, query);
 
   return (
-    <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="2.5u">
+    <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="3u">
       <SearchField
         ref={searchInputRef}
         disabled={disabled}

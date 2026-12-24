@@ -201,7 +201,7 @@ function ValueField({
   onChange: (value: string) => void;
 }) {
   return (
-    <Box display="grid" spacing="0.75u" border="top" paddingTop="1.5u">
+    <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
       <Label htmlFor={id}>
         <FormattedMessage {...messages.valueLabel} />
       </Label>
@@ -353,7 +353,7 @@ function FileChecklist({
       {filesQuery.isPending ? (
         <Row
           tagName="p"
-          spacing="0.75u"
+          spacing="1u"
           alignY="center"
           textSize="xsmall"
           textTone="subtle"
@@ -490,7 +490,7 @@ function LocaleChecklist({
       {organizationSlug && projectId && languagesQuery.isPending ? (
         <Row
           tagName="p"
-          spacing="0.75u"
+          spacing="1u"
           alignY="center"
           textSize="xsmall"
           textTone="subtle"
@@ -590,7 +590,7 @@ function PlainSelect({
 }) {
   const selected = items.find((item) => item.value === value);
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Label htmlFor={id}>
         <FormattedMessage {...label} />
       </Label>
@@ -910,7 +910,7 @@ function StringsChoices({
             <FormattedMessage {...messages.stringsChangedOption} />
           </Label>
         </Row>
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Label htmlFor="vw-what-strings-tags">
             <FormattedMessage {...messages.stringsTags} />
           </Label>
@@ -924,7 +924,7 @@ function StringsChoices({
             }}
           />
         </Box>
-        <Box display="grid" spacing="0.75u">
+        <Box display="grid" spacing="1u">
           <Label htmlFor="vw-what-strings-keys">
             <FormattedMessage {...messages.stringsKeys} />
           </Label>
@@ -975,7 +975,7 @@ function WorkWhatCount({
     return (
       <Row
         tagName="p"
-        spacing="0.75u"
+        spacing="1u"
         alignY="center"
         textSize="xsmall"
         textTone="subtle"
@@ -1225,7 +1225,7 @@ export function WorkWhatConvertButton({
   const config = node.data.config;
   if (!isWorkStepConfig(config) || config.scope) return null;
   return (
-    <Box display="grid" spacing="0.75u">
+    <Box display="grid" spacing="1u">
       <Button
         type="button"
         variant="outline"

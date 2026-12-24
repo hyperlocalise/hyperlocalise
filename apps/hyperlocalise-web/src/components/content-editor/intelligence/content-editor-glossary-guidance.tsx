@@ -492,7 +492,7 @@ export function ContentEditorGlossaryGuidance({
                           0;
 
                         return (
-                          <Rows tagName="section" key={team.id} spacing="1.5u">
+                          <Rows tagName="section" key={team.id} spacing="2u">
                             <Row
                               spacing="1.5u"
                               spacingY="0.5u"
@@ -537,7 +537,7 @@ export function ContentEditorGlossaryGuidance({
                               ) : null}
                             </Row>
                             {teamConcepts.length > 0 ? (
-                              <Rows spacing="2u">
+                              <Rows spacing="1u">
                                 {teamConcepts.map((concept) => (
                                   <ContentEditorGlossaryConceptCard
                                     key={concept.id}

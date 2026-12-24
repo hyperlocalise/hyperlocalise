@@ -79,7 +79,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
   };
 
   return (
-    <Rows spacing="2u">
+    <Rows spacing="3u">
       <Row spacing="1u" alignX="spaceBetween" alignY="end" wrap="wrap" constrainChildren={false}>
         <Rows spacing="0.5u">
           <Label>

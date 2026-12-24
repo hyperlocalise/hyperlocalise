@@ -96,7 +96,7 @@ export function ContentEditorVideoInspector({
         </TabsList>
       </Box>
       <Separator />
-      <TabsContent value="sound" padding="2.5u" overflow="auto">
+      <TabsContent value="sound" padding="2u" overflow="auto">
         <FieldGroup>
           <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
             {intl.formatMessage(messages.soundHint)}
@@ -143,7 +143,7 @@ export function ContentEditorVideoInspector({
           </Field>
         </FieldGroup>
       </TabsContent>
-      <TabsContent value="text" spacing="2u" padding="2.5u" overflow="auto">
+      <TabsContent value="text" spacing="2u" padding="2u" overflow="auto">
         <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
           {intl.formatMessage(messages.textHint)}
         </Text>

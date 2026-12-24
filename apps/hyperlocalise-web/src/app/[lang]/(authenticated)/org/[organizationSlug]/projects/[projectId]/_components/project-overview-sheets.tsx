@@ -476,7 +476,7 @@ function ProposalReview({
     : [];
 
   return (
-    <Rows spacing="2u">
+    <Rows spacing="3u">
       <Row spacing="1u" align="spaceBetween" alignY="center">
         <LocalePicker
           locales={locales}
@@ -507,7 +507,7 @@ function ProposalReview({
         ) : null}
       </Row>
       {current ? (
-        <Rows spacing="2u">
+        <Rows spacing="1.5u">
           <Text size="xsmall" tone="subtle" font="mono" breakBehavior="all">
             {current.key}
           </Text>

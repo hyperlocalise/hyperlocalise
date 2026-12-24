@@ -55,7 +55,7 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
   return (
     <Row spacing="1.5u" alignY="center" width="auto">
       <Row
-        spacing="0.75u"
+        spacing="1u"
         width="auto"
         role="progressbar"
         aria-valuemin={1}
@@ -151,7 +151,7 @@ export function WorkspaceSetupLayout({
           alignX="spaceBetween"
           spacing="2u"
         >
-          <Row spacing="1.25u" alignY="center" width="auto">
+          <Row spacing="1u" alignY="center" width="auto">
             <BrandLogomark
               surface="light"
               width={24}

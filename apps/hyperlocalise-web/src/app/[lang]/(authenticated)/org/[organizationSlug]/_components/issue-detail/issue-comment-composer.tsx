@@ -213,8 +213,8 @@ export function IssueCommentComposer({
         alignY="center"
         alignX="end"
         spacing="0.5u"
-        paddingX="1.25u"
-        paddingBottom="1.25u"
+        paddingX="1.5u"
+        paddingBottom="1u"
       >
         {onCancel ? (
           <Button

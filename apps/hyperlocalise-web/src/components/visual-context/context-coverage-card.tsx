@@ -175,7 +175,7 @@ export function ContextCoverageCardView({
               tagName="span"
               display="inline-flex"
               alignY="center"
-              spacing="0.75u"
+              spacing="1u"
               textTone="subtle"
             >
               <MeterSwatch tone="positive" />
@@ -217,7 +217,7 @@ export function ContextCoverageCardView({
           <IconTile>
             <ImageSquareIcon className="size-4" />
           </IconTile>
-          <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.75u">
+          <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
             <Title tagName="h2" id={titleId} typographyRole="group-title" tone="content">
               <FormattedMessage {...messages.title} />
             </Title>
@@ -279,7 +279,7 @@ export function ContextCoverageCardView({
           <Box
             display="flex"
             flexDirection="column"
-            spacing="0.75u"
+            spacing="1u"
             border={compact ? "top" : undefined}
             paddingTop={compact ? "1u" : undefined}
           >

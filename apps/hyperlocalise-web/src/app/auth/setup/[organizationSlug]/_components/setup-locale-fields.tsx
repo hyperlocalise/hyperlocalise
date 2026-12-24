@@ -85,7 +85,7 @@ export function LocaleFlag({ flag, className }: { flag: string | null; className
 
 function LocaleOptionRow({ option }: { option: SetupLocaleOption }) {
   return (
-    <Box tagName="span" display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1.25u">
+    <Box tagName="span" display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
       <LocaleFlag flag={option.flag} />
       <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {option.label}
@@ -263,7 +263,7 @@ export function SetupTargetLocalesField({
             {(option: SetupLocaleOption) => (
               <ComboboxItem key={option.code} value={option}>
                 {option.custom ? (
-                  <Row tagName="span" spacing="1.25u" alignY="center" width="auto">
+                  <Row tagName="span" spacing="1u" alignY="center" width="auto">
                     <PlusIcon aria-hidden className="size-4" />
                     <Text tagName="span" size="small">
                       <FormattedMessage
@@ -282,7 +282,7 @@ export function SetupTargetLocalesField({
       </Combobox>
       <FieldError>{error}</FieldError>
       {suggestions.length > 0 ? (
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Text tagName="span" size="xsmall" tone="subtle" weight="medium" className="me-1">
             <FormattedMessage {...messages.popularNext} />
           </Text>

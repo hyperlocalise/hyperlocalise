@@ -948,7 +948,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           </Text>
         )}
       </div>
-      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
         <Text size="xsmall" tone="subtle">
           <FormattedMessage
@@ -1098,7 +1098,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           ) : isCompact ? (
             <>
               <Tooltip>
-                <TooltipTrigger render={<Row spacing="0.75u" alignY="start" />}>
+                <TooltipTrigger render={<Row spacing="1u" alignY="start" />}>
                   <Text
                     size="small"
                     dir={pluralSourceForms ? undefined : "auto"}
@@ -1131,7 +1131,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </>
           ) : (
             <Box overflow="hidden" borderRadius="medium" border="standard" background="canvas">
-              <Box paddingX="1.25u" paddingY="0.75u">
+              <Box paddingX="1.5u" paddingY="0.5u">
                 <Text
                   size="small"
                   dir={pluralSourceForms ? undefined : "auto"}

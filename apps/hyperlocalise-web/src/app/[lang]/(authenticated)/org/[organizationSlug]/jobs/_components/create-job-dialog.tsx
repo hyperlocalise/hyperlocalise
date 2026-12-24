@@ -1302,7 +1302,7 @@ export function CreateJobDialog({
               display="flex"
               flexDirection="column"
               spacing="1.5u"
-              paddingX="2.5u"
+              paddingX="2u"
               paddingBottom="1.5u"
             >
               <Input
@@ -1383,7 +1383,7 @@ export function CreateJobDialog({
                     size="compact"
                     tone="subtle"
                   >
-                    <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+                    <Row tagName="span" spacing="1u" alignY="center" width="auto">
                       {createElement(kind === "proofread" ? ListChecksIcon : TranslateIcon, {
                         className: cn("size-3.5", KIND_ICON_CLASS_NAMES[kind]),
                       })}
@@ -1429,7 +1429,7 @@ export function CreateJobDialog({
                       size="compact"
                       tone={scope === "all" ? "subtle" : "default"}
                     >
-                      <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+                      <Row tagName="span" spacing="1u" alignY="center" width="auto">
                         <FunnelSimpleIcon className="size-3.5" />
                         {scopeItems.find((item) => item.value === scope)?.label}
                       </Row>
@@ -1619,7 +1619,7 @@ export function CreateJobDialog({
               ) : null}
 
               {!isProviderProject && !applyOnly && selectedAssignees.length > 1 ? (
-                <Box tagName="p" paddingX="0.75u" textSize="xsmall" textTone="subtle">
+                <Box tagName="p" paddingX="1u" textSize="xsmall" textTone="subtle">
                   {intl.formatMessage(createJobDialogMessages.splitHint, {
                     count: selectedAssignees.length,
                   })}
@@ -1629,7 +1629,7 @@ export function CreateJobDialog({
           </ScrollArea>
 
           {createJob.isPending && (isSingleRequest || (createProgress?.total ?? 0) > 1) ? (
-            <Box paddingX="2.5u" paddingBottom="1.5u">
+            <Box paddingX="2u" paddingBottom="1.5u">
               <OperationProgress
                 label={
                   <FormattedMessage

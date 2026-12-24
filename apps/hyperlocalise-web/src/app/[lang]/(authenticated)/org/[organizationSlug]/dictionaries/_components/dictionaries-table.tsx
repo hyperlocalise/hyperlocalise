@@ -60,7 +60,7 @@ function OverflowChips({
   return (
     <Row
       tagName="span"
-      spacing="0.75u"
+      spacing="1u"
       alignY="center"
       wrap="wrap"
       constrainChildren={false}
@@ -74,7 +74,7 @@ function OverflowChips({
           display="inline-flex"
           minWidth="0"
           alignY="center"
-          spacing="0.75u"
+          spacing="1u"
         >
           {separator && index > 0 ? (
             <Text tagName="span" aria-hidden tone="subtle" size="inherit">

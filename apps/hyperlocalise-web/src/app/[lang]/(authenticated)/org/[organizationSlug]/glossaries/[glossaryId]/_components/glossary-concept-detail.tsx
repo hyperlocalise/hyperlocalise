@@ -134,7 +134,7 @@ function ConceptDetailSkeleton() {
       <Box
         tagName="section"
         display="grid"
-        spacing="2.5u"
+        spacing="3u"
         borderRadius="medium"
         border="standard"
         padding="2u"
@@ -527,7 +527,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
       <Box
         tagName="section"
         display="grid"
-        spacing="2.5u"
+        spacing="3u"
         borderRadius="medium"
         border="standard"
         padding="2u"

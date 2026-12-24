@@ -138,7 +138,7 @@ export function ContentEditorFilesSidebar({
       <Box
         border="bottom"
         paddingX="1.5u"
-        paddingY="1.25u"
+        paddingY="1u"
         display="flex"
         flexDirection="column"
         spacing="1u"

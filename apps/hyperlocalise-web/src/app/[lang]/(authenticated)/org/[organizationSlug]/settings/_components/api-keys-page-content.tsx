@@ -116,7 +116,7 @@ function PermissionSelector({
           </Grid>
         </Box>
         {scopeRows.map((row) => (
-          <Box key={row.label} border="top" paddingX="1.5u" paddingY="1.25u" textSize="small">
+          <Box key={row.label} border="top" paddingX="1.5u" paddingY="1u" textSize="small">
             <Grid columns={["fill", "4rem", "4rem"]} alignY="center">
               <Text tagName="span" size="inherit">
                 {intl.formatMessage(apiKeysPageContentMessages[row.label])}

@@ -206,7 +206,7 @@ export function ProjectTranslationMemoriesPanel({
                   border="standard"
                   background="surface"
                   paddingX="1.5u"
-                  paddingY="1.25u"
+                  paddingY="1u"
                 >
                   <Row
                     spacing="1.5u"

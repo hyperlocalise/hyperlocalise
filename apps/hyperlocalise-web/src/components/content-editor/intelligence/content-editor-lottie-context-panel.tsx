@@ -91,7 +91,7 @@ function ContentEditorLottieContextPanelContent({
   const emptyLabel = intl.formatMessage(contentEditorLottieContextPanelMessages.previewUnavailable);
 
   return (
-    <Rows tagName="section" spacing="1.5u">
+    <Rows tagName="section" spacing="3u">
       <Rows spacing="0.5u">
         <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage {...contentEditorLottieContextPanelMessages.title} />
@@ -101,7 +101,7 @@ function ContentEditorLottieContextPanelContent({
         </Text>
       </Rows>
 
-      <Rows spacing="2u">
+      <Rows spacing="1.5u">
         <figure className="space-y-2">
           <figcaption className="text-xs font-medium text-muted-foreground">
             <FormattedMessage
