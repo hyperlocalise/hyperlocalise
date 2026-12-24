@@ -7,7 +7,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock contentful-mock crowdin-mock github-mock gitlab-mock google-drive-mock hubspot-mock lara-mock linear-mock lokalise-mock phrase-mock resend-mock slack-mock smartling-mock turbopuffer-mock webflow-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -131,6 +131,8 @@ x-app: &app
     github-mock:
       condition: service_healthy
     gitlab-mock:
+      condition: service_healthy
+    google-drive-mock:
       condition: service_healthy
     hubspot-mock:
       condition: service_healthy
@@ -397,6 +399,23 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for the Google Drive API, behind mock-gateway at https://www.googleapis.com.
+  # docker/google-drive-mock-e2e/server.mjs says how it answers. Tests load an account, change files as
+  # a person in Drive does, make Google fail or refuse the token, and read what the app wrote on the
+  # published control port.
+  google-drive-mock:
+    build:
+      context: .
+      dockerfile: docker/google-drive-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4240:4240"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4240/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for the HubSpot API, behind mock-gateway. docker/hubspot-mock-e2e/server.mjs holds one
   # marketing email, the same for every account.
   hubspot-mock:
@@ -590,6 +609,7 @@ services:
           - api.crowdin-mock.test
           - ai-gateway-mock.test
           - api.hubapi.com
+          - www.googleapis.com
           - e2e.turbopuffer.com
           - api.linear.app
           - api.laratranslate.com
