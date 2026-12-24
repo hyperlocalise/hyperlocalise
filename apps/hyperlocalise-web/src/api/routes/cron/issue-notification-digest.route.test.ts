@@ -19,6 +19,7 @@ const {
   runDigestTickMock,
   runJobDueReminderSweepMock,
   runFailedRunSweepMock,
+  runGlossaryProposalSweepMock,
   runSourceChangeSweepMock,
   runUnclaimedTaskSweepMock,
 } = vi.hoisted(() => ({
@@ -30,6 +31,7 @@ const {
   })),
   runJobDueReminderSweepMock: vi.fn(async () => ({ considered: 5, notified: 2 })),
   runFailedRunSweepMock: vi.fn(async () => ({ failing: 3, notified: 1 })),
+  runGlossaryProposalSweepMock: vi.fn(async () => ({ queues: 2, notified: 3 })),
   runSourceChangeSweepMock: vi.fn(async () => ({ considered: 2, notified: 1 })),
   runUnclaimedTaskSweepMock: vi.fn(async () => ({ considered: 1, notified: 1 })),
 }));
@@ -51,6 +53,10 @@ vi.mock("@/lib/projects/translations/source-change-notifications", () => ({
 
 vi.mock("@/lib/notifications/run-failure-notifications", () => ({
   runFailedRunSweep: runFailedRunSweepMock,
+}));
+
+vi.mock("@/lib/notifications/glossary-proposal-notifications", () => ({
+  runGlossaryProposalSweep: runGlossaryProposalSweepMock,
 }));
 
 vi.mock("@/lib/visual-workflows/human-approval-notifications", () => ({
@@ -97,6 +103,7 @@ describe("issue notification digest cron route", () => {
         approvalReminders: 4,
         sourceChanges: { considered: 2, notified: 1 },
         failedRuns: { failing: 3, notified: 1 },
+        glossaryProposals: { queues: 2, notified: 3 },
       },
     });
     expect(runJobDueReminderSweepMock).toHaveBeenCalledTimes(1);

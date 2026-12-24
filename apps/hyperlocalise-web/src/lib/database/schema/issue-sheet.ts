@@ -476,6 +476,8 @@ export type IssueNotificationType =
   /** A manager approved or rejected terms the reader proposed (subject: the glossary). */
   | "glossary_proposal_approved"
   | "glossary_proposal_rejected"
+  /** Proposed terms wait for the reader's review: one unread for each glossary (subject: the glossary). */
+  | "glossary_proposals_waiting"
   /** A workflow waits for the reader, or a team they are in, to approve (subject: the request). */
   | "approval_requested"
   /** The same request, when it is about to expire. It takes the place of the first notice. */
@@ -499,7 +501,7 @@ export type IssueNotificationPayload = {
   glossaryId?: string;
   glossaryName?: string;
   conceptId?: string;
-  /** How many proposals the review covered, when a bulk review sent one notification for all. */
+  /** How many proposals a review covered, or how many wait for the reader to review them. */
   proposalCount?: number;
   /** Why the terms were rejected: a preset reason and the reviewer's own words. */
   reasonCode?: string;
@@ -508,7 +510,10 @@ export type IssueNotificationPayload = {
   stringCount?: number;
   sourcePaths?: string[];
   branch?: string;
-  /** `source_changed`: the time of the newest change it covers; the next one starts after it. */
+  /**
+   * `source_changed` and `glossary_proposals_waiting`: the time of the newest change or proposal it
+   * covers; the next one starts after it.
+   */
   changedUntil?: string;
   /** The query a `query_answered` notification is about; its subject is the reader's task. */
   queryId?: string;

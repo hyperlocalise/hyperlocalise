@@ -400,6 +400,19 @@ export const inboxBellMessages = defineMessages({
     description:
       "Inbox update: the newest run of a workflow or automation the reader made ended with an error; its name is shown above",
   },
+  termsWaiting: {
+    defaultMessage:
+      "{count, plural, one {# proposed term waits for your review} other {# proposed terms wait for your review}}",
+    id: "m6JUtzDXBt",
+    description:
+      "Inbox update: people proposed glossary terms the reader can approve or reject; the glossary's name is shown above",
+  },
+  reviewTerms: {
+    defaultMessage: "Review",
+    id: "qGyR+0bDzr",
+    description:
+      "Button on an Inbox update about proposed glossary terms: opens the glossary's review queue",
+  },
   openRun: {
     defaultMessage: "Open run",
     id: "9EgagFMfsG",

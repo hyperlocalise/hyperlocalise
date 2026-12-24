@@ -89,6 +89,7 @@ const FILTER_BY_NOTIFICATION_TYPE: Record<InboxIssueNotification["type"], InboxT
   qa_scan_failed: "qa",
   glossary_proposal_approved: "glossary",
   glossary_proposal_rejected: "glossary",
+  glossary_proposals_waiting: "glossary",
   approval_requested: "approvals",
   approval_due_soon: "approvals",
   run_failed: "automations",

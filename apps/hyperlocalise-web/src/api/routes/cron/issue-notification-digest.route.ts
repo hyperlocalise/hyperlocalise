@@ -21,6 +21,7 @@ import {
   runUnclaimedTaskSweep,
 } from "@/lib/projects/jobs/job-notifications";
 import { runSourceChangeSweep } from "@/lib/projects/translations/source-change-notifications";
+import { runGlossaryProposalSweep } from "@/lib/notifications/glossary-proposal-notifications";
 import { runFailedRunSweep } from "@/lib/notifications/run-failure-notifications";
 
 const logger = createLogger("cron-issue-notification-digest");
@@ -53,6 +54,7 @@ export function createIssueNotificationDigestRoutes() {
     const approvalReminders = await runApprovalReminderSweep();
     const sourceChanges = await runSourceChangeSweep();
     const failedRuns = await runFailedRunSweep();
+    const glossaryProposals = await runGlossaryProposalSweep();
     const digest = await issueNotificationEmailService.runDigestTick();
     const results = {
       ...digest,
@@ -61,6 +63,7 @@ export function createIssueNotificationDigestRoutes() {
       approvalReminders,
       sourceChanges,
       failedRuns,
+      glossaryProposals,
     };
     logger.info(results, "cron tick completed");
     return c.json({ results }, 200);

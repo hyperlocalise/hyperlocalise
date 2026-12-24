@@ -517,6 +517,10 @@ export function notificationPreviewText(
     case "approval_requested":
     case "approval_due_soon":
       return approvalSummary(notification, intl);
+    case "glossary_proposals_waiting":
+      return intl.formatMessage(inboxBellMessages.termsWaiting, {
+        count: notification.payload.proposalCount ?? 1,
+      });
     case "run_failed":
       return intl.formatMessage(inboxBellMessages.runFailed);
     default:

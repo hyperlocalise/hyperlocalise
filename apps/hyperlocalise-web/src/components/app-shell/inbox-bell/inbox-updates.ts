@@ -21,6 +21,7 @@ export type InboxNotification = {
   projectId: string;
   jobId?: string | null;
   translationCommentId?: string | null;
+  glossaryId?: string | null;
   type: string;
   payload: {
     issueTitle: string;
@@ -106,6 +107,7 @@ export type InboxUpdateKind =
   | "qaFailed"
   | "termApproved"
   | "termRejected"
+  | "termsWaiting"
   | "approvalWaiting"
   | "approved"
   | "rejected"
@@ -157,6 +159,7 @@ const KIND_BY_TYPE: Record<string, InboxUpdateKind | undefined> = {
   qa_scan_failed: "qaFailed",
   glossary_proposal_approved: "termApproved",
   glossary_proposal_rejected: "termRejected",
+  glossary_proposals_waiting: "termsWaiting",
   approval_requested: "approvalWaiting",
   approval_due_soon: "approvalWaiting",
   run_failed: "runFailed",
@@ -248,6 +251,7 @@ const NEEDS_YOU: readonly InboxUpdateKind[] = [
   "unclaimed",
   "dueSoon",
   "mentioned",
+  "termsWaiting",
 ];
 /** Nothing tells whether these were dealt with, so they ask only until they are read. */
 const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
@@ -259,6 +263,7 @@ const UNTIL_READ: ReadonlySet<InboxUpdateKind> = new Set([
   "mentioned",
   "sourceChanged",
   "urgent",
+  "termsWaiting",
 ]);
 const REPLIES: ReadonlySet<InboxUpdateKind> = new Set(["answered", "mentioned", "commented"]);
 

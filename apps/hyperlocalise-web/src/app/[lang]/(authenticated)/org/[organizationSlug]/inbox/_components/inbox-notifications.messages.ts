@@ -136,6 +136,18 @@ export const inboxNotificationsMessages = defineMessages({
     description:
       "Short label for the notification type where a reviewer sent a string back to its translator, in the inbox list",
   },
+  glossaryProposalsWaitingType: {
+    defaultMessage: "Terms to review",
+    id: "EzwZ59muT/",
+    description:
+      "Short label for the notification type about proposed glossary terms that wait for the reader's review",
+  },
+  reviewProposals: {
+    defaultMessage: "Review proposals",
+    id: "w9aEIpRDfP",
+    description:
+      "Inbox panel for proposed glossary terms: button that opens the glossary's review queue",
+  },
   runFailedType: {
     defaultMessage: "Run failed",
     id: "ccsZ4Se9/y",
