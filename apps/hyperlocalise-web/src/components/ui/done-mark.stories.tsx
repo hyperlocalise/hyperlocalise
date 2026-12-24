@@ -13,7 +13,10 @@
 import { FloppyDiskIcon } from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
+import { TrashIcon } from "@phosphor-icons/react";
 import { expect, userEvent, waitFor } from "storybook/test";
+
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { Button } from "./button";
 import { DoneMark, useDoneMark } from "./done-mark";
@@ -21,7 +24,9 @@ import { Input } from "./input";
 import { Item, ItemActions, ItemContent, ItemTitle } from "./item";
 import { Row } from "./layout/row";
 import { Rows } from "./layout/rows";
+import { List, ListItem } from "./list";
 import { Switch } from "./switch";
+import { Text } from "./typography";
 
 const meta = {
   title: "UI/Done Mark",
@@ -116,5 +121,50 @@ export const InASaveButton: Story = {
     await waitFor(() => expect(save).toHaveStyle({ opacity: "1" }));
     await expect(save.offsetWidth).toBe(width);
     await expect(save).toHaveAccessibleName("Save changes");
+  },
+};
+
+const NAMES = ["Marketing site", "Help center", "Mobile app"];
+const nameKey = (name: string) => name;
+
+function RemovableList() {
+  const [names, setNames] = useState(NAMES);
+  const removed = useRemovedRow(names, nameKey);
+  return (
+    <List variant="divided" frame="outline">
+      {removed.rows.map((name) => (
+        <ListItem key={name}>
+          <Row spacing="1u" alignY="center">
+            <Text size="small">{name}</Text>
+            {removed.markAt(name) ?? (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Remove ${name}`}
+                onClick={() => {
+                  removed.remove(name, "Removed");
+                  setNames(names.filter((other) => other !== name));
+                }}
+              >
+                <TrashIcon />
+              </Button>
+            )}
+          </Row>
+        </ListItem>
+      ))}
+    </List>
+  );
+}
+
+/** `useRemovedRow` keeps the row where it was while it says so, so the list doesn't jump first. */
+export const OnARemovedRow: Story = {
+  render: () => <RemovableList />,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Help center" }));
+    await waitFor(() => expect(canvas.getByText("Removed")).toBeVisible());
+    await expect(canvas.getAllByRole("listitem")[1]).toHaveTextContent("Help center");
+    await waitFor(() => expect(canvas.queryByText("Help center")).not.toBeInTheDocument(), {
+      timeout: 3000,
+    });
   },
 };

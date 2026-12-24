@@ -83,11 +83,6 @@ export const sampleWorkspaceSectionMessages = defineMessages({
     description:
       "Badge on a sample data step that could not run, such as guidelines on a plan without them",
   },
-  loadedToast: {
-    defaultMessage: "Sample data loaded",
-    id: "AwjpUt/AOn",
-    description: "Success toast after sample data has been created",
-  },
   loadFailed: {
     defaultMessage: "Couldn't load sample data",
     id: "BNTnpFca07",
@@ -97,11 +92,6 @@ export const sampleWorkspaceSectionMessages = defineMessages({
     defaultMessage: "Couldn't check for sample data",
     id: "rmRbS0GoNu",
     description: "Error when reading whether sample data is loaded fails",
-  },
-  removedToast: {
-    defaultMessage: "Sample data removed",
-    id: "wv0BYwWOsy",
-    description: "Success toast after sample data has been deleted",
   },
   removeFailed: {
     defaultMessage: "Couldn't remove sample data",

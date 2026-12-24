@@ -12,9 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import type { DoneMarkState } from "@/components/ui/done-mark";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Rows } from "@/components/ui/layout/rows";
@@ -36,6 +38,8 @@ import { apiKeysPageContentMessages } from "./api-keys-page-content.messages";
 export function AllApiKeysTable({
   organizationSlug,
   tokens,
+  done,
+  revokedMarkAt,
   hyperlabKeys,
   canRevokeHyperlabKeys,
   onEditToken,
@@ -44,6 +48,10 @@ export function AllApiKeysTable({
 }: {
   organizationSlug: string;
   tokens: readonly AccessTokenSummary[];
+  /** What just worked, by token id. */
+  done?: DoneMarkState;
+  /** The `markAt` of `useRemovedRow`, by token id. */
+  revokedMarkAt?: (tokenId: string) => ReactNode;
   hyperlabKeys: readonly HyperlabClientKey[];
   canRevokeHyperlabKeys: boolean;
   onEditToken: (token: AccessTokenSummary) => void;
@@ -74,14 +82,20 @@ export function AllApiKeysTable({
         ]}
       >
         {rows.map((row) => {
+          const revokedMark = row.kind === "token" ? revokedMarkAt?.(row.item.id) : null;
           const canRevoke =
-            row.item.revokedAt === null && (row.kind === "token" || canRevokeHyperlabKeys);
+            !revokedMark &&
+            row.item.revokedAt === null &&
+            (row.kind === "token" || canRevokeHyperlabKeys);
           return (
             <HyperlabTableRow key={`${row.kind}:${row.item.id}`}>
               <HyperlabTableCell>
-                <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">
-                  {row.item.name}
-                </Text>
+                <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                  <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">
+                    {row.item.name}
+                  </Text>
+                  {revokedMark ?? (row.kind === "token" ? done?.markAt(row.item.id) : null)}
+                </Row>
               </HyperlabTableCell>
               <HyperlabTableCell>
                 <FormattedMessage
@@ -103,7 +117,7 @@ export function AllApiKeysTable({
                 </span>
               </HyperlabTableCell>
               <HyperlabTableCell>
-                <ApiKeyStatusBadge revoked={row.item.revokedAt !== null} />
+                <ApiKeyStatusBadge revoked={Boolean(revokedMark) || row.item.revokedAt !== null} />
               </HyperlabTableCell>
               <HyperlabTableCell align="end" overflow="nowrap">
                 {row.kind === "token" && canRevoke ? (

@@ -20,12 +20,16 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { PageHeader } from "@/components/ui/page-header";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckIcon, CopyIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
+import { announce } from "@ui-sdk/core";
 
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
@@ -146,6 +150,8 @@ function PermissionSelector({
   );
 }
 
+const tokenKey = (token: AccessTokenSummary) => token.id;
+
 export function ApiKeySettingsPageContent({
   organizationSlug,
   hyperlab = null,
@@ -187,6 +193,14 @@ export function ApiKeySettingsPageContent({
     },
   });
 
+  const activeKeys = useMemo(
+    () => (apiKeysQuery.data?.apiKeys ?? []).filter((key) => !key.revokedAt),
+    [apiKeysQuery.data],
+  );
+  const done = useDoneMark();
+  const revoked = useRemovedRow(activeKeys, tokenKey);
+  const shownKeys = revoked.rows;
+
   const createKey = useMutation({
     mutationFn: async (name: string) => {
       try {
@@ -213,13 +227,14 @@ export function ApiKeySettingsPageContent({
 
   const updateKey = useMutation({
     mutationFn: async () => {
-      if (!editingKey) return;
+      if (!editingKey) return undefined;
       try {
         await goSvcClient.apiKey.update(
           organizationSlug,
           editingKey.id,
           editPermissions as ApiKeyPermission[],
         );
+        return editingKey.id;
       } catch (error) {
         throw new Error(
           goSvcErrorMessage(error, intl.formatMessage(apiKeysPageContentMessages.updateFailed)),
@@ -227,10 +242,10 @@ export function ApiKeySettingsPageContent({
         );
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (keyId) => {
       setEditingKey(null);
       await queryClient.invalidateQueries({ queryKey: apiKeysQueryKey(organizationSlug) });
-      toast.success(intl.formatMessage(apiKeysPageContentMessages.updated));
+      done.show(intl.formatMessage(doneMarkMessages.saved), keyId);
     },
     onError: (error) => toast.error(error.message),
   });
@@ -246,10 +261,13 @@ export function ApiKeySettingsPageContent({
         );
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, apiKeyId) => {
+      const apiKey = activeKeys.find(({ id }) => id === apiKeyId);
+      if (apiKey) {
+        revoked.remove(apiKey, intl.formatMessage(apiKeysPageContentMessages.revoked));
+      }
       setRevokingKeyId(null);
       await queryClient.invalidateQueries({ queryKey: apiKeysQueryKey(organizationSlug) });
-      toast.success(intl.formatMessage(apiKeysPageContentMessages.revokedToast));
     },
     onError: (error) => {
       toast.error(error.message);
@@ -267,7 +285,7 @@ export function ApiKeySettingsPageContent({
       .writeText(key)
       .then(() => {
         setCopied(true);
-        toast.success(intl.formatMessage(apiKeysPageContentMessages.copiedToast));
+        announce(intl.formatMessage(apiKeysPageContentMessages.copied));
         setTimeout(() => setCopied(false), 2000);
       })
       .catch(() => {
@@ -283,9 +301,7 @@ export function ApiKeySettingsPageContent({
     setPermissions([]);
   }
 
-  const apiKeys = apiKeysQuery.data?.apiKeys ?? [];
   const available = apiKeysQuery.data?.grantablePermissions ?? [];
-  const activeKeys = apiKeys.filter((k) => !k.revokedAt);
 
   const hyperlabKeys = hyperlabKeysQuery.data ?? [];
   const canCreateHyperlabKey = hyperlab?.canWrite === true;
@@ -413,17 +429,19 @@ export function ApiKeySettingsPageContent({
                 }
                 onRetry={() => void apiKeysQuery.refetch()}
               />
-            ) : view === "all" && activeKeys.length + hyperlabKeys.length > 0 ? (
+            ) : view === "all" && shownKeys.length + hyperlabKeys.length > 0 ? (
               <AllApiKeysTable
                 organizationSlug={organizationSlug}
-                tokens={activeKeys}
+                tokens={shownKeys}
+                done={done}
+                revokedMarkAt={revoked.markAt}
                 hyperlabKeys={hyperlabKeys}
                 canRevokeHyperlabKeys={canCreateHyperlabKey}
                 onEditToken={startEditing}
                 onRevokeToken={(token) => setRevokingKeyId(token.id)}
                 onRevokeHyperlabKey={setRevokingHyperlabKey}
               />
-            ) : activeKeys.length === 0 ? (
+            ) : shownKeys.length === 0 ? (
               <Rows spacing="1u">
                 <Text size="small" weight="medium" tone="content">
                   <FormattedMessage {...apiKeysPageContentMessages.emptyTitle} />
@@ -441,7 +459,9 @@ export function ApiKeySettingsPageContent({
             ) : (
               <>
                 <SettingsAccessTokenTable
-                  tokens={activeKeys}
+                  tokens={shownKeys}
+                  done={done}
+                  revokedMarkAt={revoked.markAt}
                   canRevoke
                   editLabel={intl.formatMessage(apiKeysPageContentMessages.edit)}
                   onEdit={startEditing}

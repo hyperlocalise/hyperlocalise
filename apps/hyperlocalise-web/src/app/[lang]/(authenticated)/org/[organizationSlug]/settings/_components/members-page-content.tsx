@@ -16,6 +16,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { hasCapability } from "@/api/auth/policy";
 import { createTeamsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/teams/_components/teams-api";
@@ -28,7 +31,7 @@ import { membersPageContentMessages } from "./members-page-content.messages";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { LeaveWorkspaceDialog } from "./leave-workspace-dialog";
 import { MemberProjectAccessSheet } from "./member-project-access-sheet";
-import { MembersPageView } from "./members-page-view";
+import { memberPlace, MembersPageView } from "./members-page-view";
 import {
   resolveMembersPageState,
   type MembersListMember,
@@ -45,6 +48,8 @@ function resolveDefaultTeamId(teams: { id: string; slug: string; isVendor?: bool
     ""
   );
 }
+
+const memberKey = (member: MembersListMember) => member.email;
 
 export function MembersPageContent({
   organizationSlug,
@@ -89,7 +94,11 @@ export function MembersPageContent({
   });
 
   const pageState = resolveMembersPageState(membersQuery.data, intl);
-  const { members, assignableRoles, canInvite } = pageState;
+  const { assignableRoles, canInvite } = pageState;
+  const done = useDoneMark();
+  const removed = useRemovedRow(pageState.members, memberKey);
+  const memberById = (workosUserId: string) =>
+    pageState.members.find((member) => member.workosUserId === workosUserId);
 
   const lastActiveQuery = useQuery({
     queryKey: [...membersQueryKey(organizationSlug), "last-active"],
@@ -138,13 +147,13 @@ export function MembersPageContent({
         );
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, { email }) => {
       setInviteEmail("");
       setInviteRole("member");
       setInviteTeamId(defaultInviteTeamId);
       setIsInviteOpen(false);
       await queryClient.invalidateQueries({ queryKey: membersQueryKey(organizationSlug) });
-      toast.success(intl.formatMessage(membersPageContentMessages.invitationSentToast));
+      done.show(intl.formatMessage(membersPageContentMessages.invitationSent), memberPlace(email));
     },
     onError: (error) => {
       toast.error(error.message);
@@ -164,10 +173,11 @@ export function MembersPageContent({
         );
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, { workosUserId }) => {
+      const email = memberById(workosUserId)?.email ?? "";
       setEditingMember(null);
       await queryClient.invalidateQueries({ queryKey: membersQueryKey(organizationSlug) });
-      toast.success(intl.formatMessage(membersPageContentMessages.roleUpdatedToast));
+      done.show(intl.formatMessage(doneMarkMessages.saved), memberPlace(email, "role"));
     },
     onError: (error) => {
       toast.error(error.message);
@@ -185,17 +195,20 @@ export function MembersPageContent({
         );
       }
     },
-    onSuccess: async () => {
-      const wasInvited = removingMember?.status === "invited";
+    onSuccess: async (_data, workosUserId) => {
+      const member = memberById(workosUserId);
+      if (member) {
+        removed.remove(
+          member,
+          intl.formatMessage(
+            member.status === "invited"
+              ? membersPageContentMessages.invitationRevoked
+              : doneMarkMessages.removed,
+          ),
+        );
+      }
       setRemovingMember(null);
       await queryClient.invalidateQueries({ queryKey: membersQueryKey(organizationSlug) });
-      toast.success(
-        intl.formatMessage(
-          wasInvited
-            ? membersPageContentMessages.invitationRevokedToast
-            : membersPageContentMessages.memberRemovedToast,
-        ),
-      );
     },
     onError: (error) => {
       toast.error(error.message);
@@ -234,7 +247,9 @@ export function MembersPageContent({
     <>
       <MembersPageView
         organizationSlug={organizationSlug}
-        members={members}
+        members={removed.rows}
+        done={done}
+        removedMarkAt={removed.markAt}
         assignableRoles={assignableRoles}
         canInvite={canInvite}
         lastActive={

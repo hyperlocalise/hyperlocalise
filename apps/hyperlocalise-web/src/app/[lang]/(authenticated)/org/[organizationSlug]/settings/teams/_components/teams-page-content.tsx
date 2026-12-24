@@ -18,6 +18,9 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -30,6 +33,9 @@ import { teamsPageContentMessages } from "./teams-page-content.messages";
 function teamsQueryKey(organizationSlug: string) {
   return ["workspace-teams", organizationSlug] as const;
 }
+
+const NO_TEAMS: TeamSummaryRow[] = [];
+const teamKey = (team: TeamSummaryRow) => team.id;
 
 export function TeamsPageContent({
   organizationSlug,
@@ -68,6 +74,8 @@ export function TeamsPageContent({
     await queryClient.invalidateQueries({ queryKey: teamsQueryKey(organizationSlug) });
   };
 
+  const done = useDoneMark();
+  const removed = useRemovedRow(teamsQuery.data ?? NO_TEAMS, teamKey);
   const teamFailure = useFailureNotice();
   const createTeam = useMutation({
     onMutate: teamFailure.clear,
@@ -76,7 +84,6 @@ export function TeamsPageContent({
     onSuccess: async (team) => {
       setIsCreateOpen(false);
       await invalidateTeams();
-      toast.success(intl.formatMessage(teamsPageContentMessages.teamCreated));
       router.push(`/org/${organizationSlug}/settings/teams/${team.id}`);
     },
     onError: (error) => {
@@ -98,10 +105,10 @@ export function TeamsPageContent({
         toUpdateTeamPayload(values),
       );
     },
-    onSuccess: async () => {
+    onSuccess: async (team) => {
       setEditingTeam(null);
       await invalidateTeams();
-      toast.success(intl.formatMessage(teamsPageContentMessages.teamUpdated));
+      done.show(intl.formatMessage(doneMarkMessages.saved), team.id);
     },
     onError: (error) => {
       const title = intl.formatMessage(teamsPageContentMessages.updateFailed);
@@ -118,9 +125,11 @@ export function TeamsPageContent({
       return activeTeamsApi.deleteTeam(organizationSlug, deletingTeam.id);
     },
     onSuccess: async () => {
+      if (deletingTeam) {
+        removed.remove(deletingTeam, intl.formatMessage(doneMarkMessages.removed));
+      }
       setDeletingTeam(null);
       await invalidateTeams();
-      toast.success(intl.formatMessage(teamsPageContentMessages.teamDeleted));
     },
     onError: (error) => {
       toast.error(
@@ -132,7 +141,9 @@ export function TeamsPageContent({
   return (
     <TeamsPageView
       organizationSlug={organizationSlug}
-      teams={teamsQuery.data ?? []}
+      teams={removed.rows}
+      done={done}
+      removedMarkAt={removed.markAt}
       canManageTeams={canManageTeams}
       isLoading={teamsQuery.isLoading}
       error={teamsQuery.error}

@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { CheckCircleIcon } from "@phosphor-icons/react";
 import { announce } from "@ui-sdk/core";
 
-const SHOWN_MS = 2000;
+export const DONE_MARK_SHOWN_MS = 2000;
 
 /**
  * Says that an action worked, beside the control or row it changed: "Saved", "Added". It is one or
@@ -59,7 +59,7 @@ export function useDoneMark() {
     window.clearTimeout(timer.current);
     setDone({ label, place });
     announce(label);
-    timer.current = window.setTimeout(() => setDone(null), SHOWN_MS);
+    timer.current = window.setTimeout(() => setDone(null), DONE_MARK_SHOWN_MS);
   }, []);
 
   // One object until the mark changes, so callbacks can depend on it.

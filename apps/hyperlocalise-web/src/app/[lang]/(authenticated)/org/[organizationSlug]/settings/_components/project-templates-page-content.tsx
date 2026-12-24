@@ -22,6 +22,9 @@ import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
+import { useDoneMark } from "@/components/ui/done-mark";
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
+import { useRemovedRow } from "@/hooks/use-removed-row";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,6 +58,9 @@ type DialogState =
   | { mode: "create"; initialValues: ProjectTemplateFormValues }
   | { mode: "edit"; template: ProjectTemplateRecord; initialValues: ProjectTemplateFormValues }
   | null;
+
+const NO_TEMPLATES: ProjectTemplateRecord[] = [];
+const templateKey = (template: ProjectTemplateRecord) => template.id;
 
 export function ProjectTemplatesPageContent({
   organizationSlug,
@@ -116,6 +122,9 @@ export function ProjectTemplatesPageContent({
     errorMessage: intl.formatMessage(defaultJobTemplateSelectMessages.loadFailed),
   });
 
+  const done = useDoneMark();
+  const removed = useRemovedRow(templatesQuery.data ?? NO_TEMPLATES, templateKey);
+
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: projectTemplatesQueryKey(organizationSlug) });
 
@@ -138,10 +147,13 @@ export function ProjectTemplatesPageContent({
         });
       }
     },
-    onSuccess: () => {
-      void invalidate();
+    onSuccess: async ({ projectTemplate }, { templateId }) => {
       setDialog(null);
-      toast.success(intl.formatMessage(messages.saved));
+      await invalidate();
+      done.show(
+        intl.formatMessage(templateId ? doneMarkMessages.saved : doneMarkMessages.added),
+        projectTemplate.id,
+      );
     },
     onError: (error) => toast.error(error.message),
   });
@@ -156,10 +168,13 @@ export function ProjectTemplatesPageContent({
         });
       }
     },
-    onSuccess: () => {
-      void invalidate();
+    onSuccess: async (_data, templateId) => {
+      const template = templatesQuery.data?.find(({ id }) => id === templateId);
+      if (template) {
+        removed.remove(template, intl.formatMessage(doneMarkMessages.removed));
+      }
       setDeleting(null);
-      toast.success(intl.formatMessage(messages.deleted));
+      await invalidate();
     },
   });
 
@@ -185,7 +200,7 @@ export function ProjectTemplatesPageContent({
   const glossaryNames = new Map(
     (resourcesQuery.data?.glossaries ?? []).map((glossary) => [glossary.id, glossary.name]),
   );
-  const templates = templatesQuery.data ?? [];
+  const templates = removed.rows;
 
   return (
     <SettingsPageBody data-testid="page-project-templates">
@@ -241,9 +256,12 @@ export function ProjectTemplatesPageContent({
                 >
                   <Box display="grid" minWidth="0" flexSize="grow" spacing="1u">
                     <Box minWidth="0">
-                      <Text lineClamp={1} weight="medium" size="inherit">
-                        {template.name}
-                      </Text>
+                      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                        <Text lineClamp={1} weight="medium" size="inherit">
+                          {template.name}
+                        </Text>
+                        {removed.markAt(template.id) ?? done.markAt(template.id)}
+                      </Row>
                       {template.description ? (
                         <Text size="small" tone="subtle">
                           {template.description}
@@ -275,7 +293,7 @@ export function ProjectTemplatesPageContent({
                       ))}
                     </Row>
                   </Box>
-                  {canManage ? (
+                  {canManage && !removed.markAt(template.id) ? (
                     <Box display="flex" flexSize="fixed" spacing="1u">
                       <Button
                         type="button"

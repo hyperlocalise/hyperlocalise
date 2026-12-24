@@ -25,35 +25,26 @@ export const membersPageContentMessages = defineMessages({
     id: "A9XWTLMYaY",
     description: "Error when inviting a workspace member fails",
   },
-  invitationSentToast: {
+  invitationSent: {
     defaultMessage: "Invitation sent",
-    id: "ph90oK4r7v",
-    description: "Success toast after inviting a workspace member",
+    id: "T1HKIKXN4I",
+    description:
+      "Shown for two seconds beside a new person after they were invited to the workspace",
   },
   updateRoleFailed: {
     defaultMessage: "Couldn't update the role",
     id: "UlPKHypwNb",
     description: "Error when updating a member’s role fails",
   },
-  roleUpdatedToast: {
-    defaultMessage: "Role updated",
-    id: "3c3ZHFWngv",
-    description: "Success toast after updating a member’s role",
-  },
   removeFailed: {
     defaultMessage: "Couldn't remove the member",
     id: "TOqIl6FTDg",
     description: "Error when removing a workspace member fails",
   },
-  invitationRevokedToast: {
+  invitationRevoked: {
     defaultMessage: "Invitation revoked",
-    id: "/bDXY5b2qg",
-    description: "Success toast after revoking a pending invitation",
-  },
-  memberRemovedToast: {
-    defaultMessage: "Member removed",
-    id: "VLSdATui0m",
-    description: "Success toast after removing a workspace member",
+    id: "zSNe09JWtH",
+    description: "Shown for two seconds beside a person whose invitation was revoked",
   },
   pageTitle: {
     defaultMessage: "Members",

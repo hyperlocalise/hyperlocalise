@@ -14,6 +14,7 @@
  * Job templates other than MTPE: TEP, chains that a person starts, steps in any order and number,
  * and what each step does when the one before it is done, cancelled or failed.
  */
+import { doneMarkMessages } from "@/components/ui/done-mark.messages";
 import { and, eq, inArray } from "drizzle-orm";
 import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -29,6 +30,7 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { updateJobs } from "@/lib/job-change-events/job-writes";
 import type { JobTemplateBody } from "@/lib/projects/job-templates/job-template-types";
 
+import { waitForDone } from "../helpers/done-mark";
 import { e2eUrl } from "../constants";
 import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -665,8 +667,12 @@ describe("job templates of any shape", () => {
 
       let templatesPage = await openJobTemplatesPage(page, project.organizationSlug);
       await dialogButton(templateCard(templatesPage, name), pageMessages.archive).click();
-      await expectToast(page, uiText(pageMessages.archived));
-      await templateCard(templatesPage, name).waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+      await waitForDone(page, doneMarkMessages.archived);
+      // It stays in its place, with a way back.
+      await dialogButton(templateCard(templatesPage, name), doneMarkMessages.undo).waitFor({
+        state: "visible",
+        timeout: UI_TIMEOUT_MS,
+      });
 
       // Its name is still taken, and the refused dialog keeps what was filled in.
       const dialog = await openNewTemplate(page, project.organizationSlug, name);
@@ -691,7 +697,7 @@ describe("job templates of any shape", () => {
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await dialogButton(card, pageMessages.edit).count()).toBe(0);
       await dialogButton(card, pageMessages.restore).click();
-      await expectToast(page, uiText(pageMessages.restored));
+      await waitForDone(page, doneMarkMessages.restored);
       expect(await readTemplate(project.organizationId)).toMatchObject({
         id: saved.id,
         archivedAt: null,

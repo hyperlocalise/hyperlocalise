@@ -25,7 +25,6 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
   listDocuments: vi.fn(),
   deleteDocument: vi.fn(),
-  toastSuccess: vi.fn(),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -48,9 +47,6 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
 }));
 vi.mock("@/components/app-shell/org-nav-link", () => ({
   OrgNavLink: ({ href }: { href: string }) => <a href={href}>project</a>,
-}));
-vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess },
 }));
 
 import { SampleWorkspaceSection } from "./sample-workspace-section";
@@ -94,7 +90,9 @@ describe("SampleWorkspaceSection removal", () => {
 
     await confirmRemoval();
 
-    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith("Sample data removed"));
+    await waitFor(() =>
+      expect(document.querySelector("[data-slot=done-mark]")).toHaveTextContent("Removed"),
+    );
     expect(mocks.deleteDocument.mock.calls).toEqual(samples.map(({ id }) => ["acme", id]));
     expect(mocks.remove).toHaveBeenCalledTimes(1);
   });
@@ -114,7 +112,7 @@ describe("SampleWorkspaceSection removal", () => {
       expect(screen.getByRole("alert")).toHaveTextContent("Couldn't remove sample data"),
     );
     expect(mocks.remove).not.toHaveBeenCalled();
-    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-slot=done-mark]")).toBeNull();
   });
 
   it("removes the rest on a plan without guidelines", async () => {
@@ -129,6 +127,8 @@ describe("SampleWorkspaceSection removal", () => {
     await confirmRemoval();
 
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledTimes(1));
-    expect(mocks.toastSuccess).toHaveBeenCalledWith("Sample data removed");
+    await waitFor(() =>
+      expect(document.querySelector("[data-slot=done-mark]")).toHaveTextContent("Removed"),
+    );
   });
 });
