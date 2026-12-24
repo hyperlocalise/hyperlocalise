@@ -18,6 +18,7 @@ import {
 } from "@/lib/projects/translations/translation-origin-rule";
 import { isTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 import { translationQaScanCheckTypes } from "@/lib/qa/types";
+import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
 
 export const crowdinUnresolvedIssueQualifiers = [
   "general_question",
@@ -117,6 +118,15 @@ const isoDateSchema = z
   .refine(isIsoCalendarDate, "Date must be a real YYYY-MM-DD calendar date")
   .optional();
 
+/** A day, or a period such as `last_7_days` that keeps up with today. */
+const isoDateOrPeriodSchema = z
+  .string()
+  .refine(
+    (value) => isDatePeriod(value) || isIsoCalendarDate(value),
+    "Date must be a real YYYY-MM-DD calendar date or a period",
+  )
+  .optional();
+
 export const contentEditorAdvancedQueueFilterLabelLimit = 50;
 
 const labelIdSchema = z
@@ -137,9 +147,9 @@ function capLabelIds(ids: readonly string[]) {
 
 export const contentEditorAdvancedQueueFilterSchema = z
   .object({
-    addedFrom: isoDateSchema,
+    addedFrom: isoDateOrPeriodSchema,
     addedTo: isoDateSchema,
-    updatedFrom: isoDateSchema,
+    updatedFrom: isoDateOrPeriodSchema,
     updatedTo: isoDateSchema,
     includeLabelMode: z.enum(contentEditorLabelIncludeModes).optional(),
     includeLabelIds: z
@@ -288,6 +298,24 @@ export function serializeAdvancedQueueFilter(
   }
 
   return JSON.stringify(compactAdvancedQueueFilter(filter!));
+}
+
+/** The filter with its periods as the days they start on today. The server only knows days. */
+export function withFilterDays(
+  filter: ContentEditorAdvancedQueueFilter,
+): ContentEditorAdvancedQueueFilter {
+  return compactAdvancedQueueFilter({
+    ...filter,
+    addedFrom: firstDayOf(filter.addedFrom),
+    updatedFrom: firstDayOf(filter.updatedFrom),
+  });
+}
+
+/** The filter as a request sends it. A link or a saved view keeps `serializeAdvancedQueueFilter`. */
+export function advancedQueueFilterRequestParam(
+  filter: ContentEditorAdvancedQueueFilter | null | undefined,
+) {
+  return serializeAdvancedQueueFilter(filter && withFilterDays(filter));
 }
 
 export function parseAdvancedQueueFilter(

@@ -12,7 +12,10 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { firstDayOf } from "@/lib/time-zone/date-periods";
+
 import {
+  advancedQueueFilterRequestParam,
   advancedQueueFilterSupportsLabels,
   advancedQueueFilterSupportsPartialStatuses,
   advancedQueueTimeZoneParam,
@@ -74,6 +77,18 @@ describe("parseAdvancedQueueFilter", () => {
       includeLabelMode: "include_all",
       includeLabelIds: ["cart"],
     });
+  });
+
+  it("keeps a period in a link and sends the day it starts on", () => {
+    const link = JSON.stringify({ addedFrom: "last_7_days", updatedTo: "2026-11-10" });
+    const filter = parseAdvancedQueueFilter(link);
+    expect(serializeAdvancedQueueFilter(filter)).toBe(link);
+    expect(advancedQueueFilterRequestParam(filter)).toBe(
+      JSON.stringify({ addedFrom: firstDayOf("last_7_days"), updatedTo: "2026-11-10" }),
+    );
+    // A period ends today, so it can't be the last day.
+    expect(parseAdvancedQueueFilter(JSON.stringify({ addedTo: "today" }))).toBeUndefined();
+    expect(advancedQueueFilterRequestParam(undefined)).toBeUndefined();
   });
 
   it("rejects impossible calendar dates and keeps real ones", () => {

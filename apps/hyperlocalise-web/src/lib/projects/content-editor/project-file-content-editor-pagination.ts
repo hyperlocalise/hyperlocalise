@@ -22,6 +22,7 @@ import {
 } from "@/api/routes/project/project.schema";
 import {
   parseAdvancedQueueFilter,
+  withFilterDays,
   parseQueueFilterQualifier,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -72,7 +73,8 @@ export function resolveProjectFileContentEditorPagination(
   const queueFilter = normalizeQueueFilter(query.queueFilter);
   const queueSort = normalizeQueueSort(query.queueSort);
   const queueFilterQualifier = parseQueueFilterQualifier(query.queueFilterQualifier);
-  const advancedFilter = parseAdvancedQueueFilter(query.queueAdvanced);
+  const parsedFilter = parseAdvancedQueueFilter(query.queueAdvanced);
+  const advancedFilter = parsedFilter && withFilterDays(parsedFilter);
   const hasPaginationParams =
     query.offset !== undefined ||
     query.limit !== undefined ||

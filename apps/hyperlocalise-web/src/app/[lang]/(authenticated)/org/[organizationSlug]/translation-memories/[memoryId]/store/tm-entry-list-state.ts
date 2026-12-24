@@ -12,6 +12,7 @@
  */
 import { externalTmsProviderKinds } from "@/lib/providers/contracts/external-tms-provider-kind";
 import { canonicalizeLocale, COMMON_LOCALES } from "@/lib/i18n/locales";
+import { firstDayOf, isDatePeriod } from "@/lib/time-zone/date-periods";
 
 export const TM_ENTRY_PAGE_SIZE = 50;
 export const TM_ENTRY_SEARCH_DEBOUNCE_MS = 250;
@@ -38,6 +39,7 @@ export type TmEntryListUrlState = {
   origin?: string;
   provider?: string;
   createdByUserId?: string;
+  /** A day, or a period such as `last_7_days` that keeps up with today. */
   modifiedFrom?: string;
   modifiedTo?: string;
   importBatchId?: string;
@@ -130,11 +132,17 @@ export function parseModifiedDateParam(value: string | null | undefined): string
   return new Date(parsed).toISOString().slice(0, 10);
 }
 
+function parseModifiedFromParam(value: string | null): string | undefined {
+  return isDatePeriod(value) ? value : parseModifiedDateParam(value);
+}
+
+/** The moment a day starts or ends for the person, as the menu's days are theirs. */
 export function modifiedDateToApiDateTime(date: string, bound: "start" | "end"): string {
   if (date.includes("T")) {
     return date;
   }
-  return bound === "start" ? `${date}T00:00:00.000Z` : `${date}T23:59:59.999Z`;
+  // Without a zone, a date with a time is read in the person's own.
+  return new Date(`${date}T${bound === "start" ? "00:00:00.000" : "23:59:59.999"}`).toISOString();
 }
 
 export function parseCanonicalLocaleParam(value: string | null | undefined): string | undefined {
@@ -162,7 +170,7 @@ export function parseTmEntryListSearchParams(searchParams: URLSearchParams): TmE
     origin,
     provider,
     createdByUserId: readUuidParam(searchParams, "createdByUserId"),
-    modifiedFrom: parseModifiedDateParam(searchParams.get("modifiedFrom")),
+    modifiedFrom: parseModifiedFromParam(searchParams.get("modifiedFrom")),
     modifiedTo: parseModifiedDateParam(searchParams.get("modifiedTo")),
     importBatchId: readUuidParam(searchParams, "importBatchId"),
     sort,
@@ -290,7 +298,7 @@ export function tmEntryListStateToApiQuery(
     query.createdByUserId = state.createdByUserId;
   }
   if (state.modifiedFrom) {
-    query.modifiedFrom = modifiedDateToApiDateTime(state.modifiedFrom, "start");
+    query.modifiedFrom = modifiedDateToApiDateTime(firstDayOf(state.modifiedFrom), "start");
   }
   if (state.modifiedTo) {
     query.modifiedTo = modifiedDateToApiDateTime(state.modifiedTo, "end");

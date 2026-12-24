@@ -21,7 +21,7 @@ import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { collectCatFilteredExportRows } from "@/components/content-editor/project-file/content-editor-filtered-export-collect";
 import { isErr } from "@/lib/primitives/result/results";
 import {
-  serializeAdvancedQueueFilter,
+  advancedQueueFilterRequestParam,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import {
@@ -65,7 +65,7 @@ export async function downloadProjectFileContentEditorExport(input: {
     queueFilter: input.queueFilter,
     queueSort: input.queueSort,
     queueFilterQualifier: input.queueFilterQualifier,
-    queueAdvanced: serializeAdvancedQueueFilter(input.queueAdvanced),
+    queueAdvanced: advancedQueueFilterRequestParam(input.queueAdvanced),
     externalResourceId: input.externalResourceId,
     resourceType: input.resourceType,
     sourcePaths: input.sourcePaths,
