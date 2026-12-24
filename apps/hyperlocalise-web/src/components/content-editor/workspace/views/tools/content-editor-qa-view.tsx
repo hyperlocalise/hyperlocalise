@@ -15,7 +15,8 @@
 import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
-import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
+import { contentEditorFailuresMessages as failureMessages } from "@/components/content-editor/failures/content-editor-failures.messages";
+import { useAttemptOnString } from "@/components/content-editor/failures/use-attempt-on-string";
 import { ContentEditorEditorFormatChecksSection } from "@/components/content-editor/editor/content-editor-editor-format-checks-section";
 import {
   canShowQaHistory,
@@ -43,7 +44,7 @@ import { ContentEditorPanelLocaleNote } from "./content-editor-panel-locale-note
 const ContentEditorQaView = observer(function ContentEditorQaView() {
   const store = useContentEditorWorkspace();
   const { taskScoped } = useContentEditorTaskScope();
-  const notifyAiCreditRefusal = useAiCreditRefusalToast();
+  const attemptOnString = useAttemptOnString();
   const segment = selectDetailsSegment(store);
   if (!segment) {
     return null;
@@ -75,9 +76,9 @@ const ContentEditorQaView = observer(function ContentEditorQaView() {
               onExplain={
                 onExplainGuideline
                   ? (check: ContentEditorFormatCheck) => {
-                      void Promise.resolve(onExplainGuideline(segment.id, check)).catch((error) => {
-                        if (!notifyAiCreditRefusal(error)) throw error;
-                      });
+                      attemptOnString(segment.id, failureMessages.explain, () =>
+                        onExplainGuideline(segment.id, check),
+                      );
                     }
                   : undefined
               }

@@ -102,9 +102,21 @@ On native projects, a recorded walkthrough of your app can show reviewers where 
 1. On the project's **Screenshots** page, select **Upload preview** and choose an MP4 file, up to 200 MB. H.264 plays in every browser.
 2. Open the video's menu and select **Video and strings**.
 3. To mark a string that is visible in the recording, set **Start** and **End** (or select **Use current time**), search for the string, and pick it.
-4. To play subtitles, choose an SRT or WebVTT file of the project, up to 10 MB, under **Captions**.
+4. To find strings without searching for each one, select **Suggest strings** and [check what it finds](#check-suggested-strings).
+5. To play subtitles, choose an SRT or WebVTT file of the project, up to 10 MB, under **Captions**.
 
 When you open one of those strings, **Visual Context** in the side panel shows the recording at that moment. **Caption** strings play over the picture with your draft as you type. **Recorded on screen** strings are part of the recording, so your translation doesn't change them. If the video can't be loaded, you can still edit and approve the string.
+
+#### Check suggested strings
+
+**Suggest strings** reads the text in the recording and compares it with the strings of the branch. Keep the window open while your browser reads the recording. After that you can close it, and the suggestions are there when you come back.
+
+- **Clear match** means the text on screen matches one string. Select **Accept**, or accept all of them at once.
+- **Check the string** means several strings match, or the text differs a little. Pick the right string, then select **Accept**.
+- To correct the times or choose another string, select **Edit**.
+- **Dismiss** removes a suggestion.
+
+Nothing is marked until you accept it. You can select **Suggest again** later, for example after you add strings: it keeps the strings you marked and doesn't bring back what you dismissed at that time. Long recordings are read less often per second, so text that is on screen only briefly can be missed. Text of the chosen caption file isn't suggested. You need permission to manage screenshots, and [AI must be on](/platform/workspace/turn-off-ai) for the project.
 
 ## Filter the queue
 

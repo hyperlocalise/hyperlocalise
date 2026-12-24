@@ -104,9 +104,8 @@
             },
             {
               "id": "query.work.leave",
-              "title": "Leave with a reply that is not sent",
-              "who": "Translator",
-              "missing": "No test."
+              "title": "Leave with a reply that is not sent, and find it again",
+              "who": "Translator"
             },
             { "id": "query.work.panel", "title": "Change it beside the list", "who": "Manager" },
             { "id": "query.work.many", "title": "Change several at once", "who": "Manager" },
@@ -225,7 +224,14 @@
             {
               "id": "query.screenshot.manage",
               "title": "Rename, find, download and delete",
-              "who": "Manager"
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "query.screenshot.manage.save",
+                  "title": "Save the filters as a view, and open it in another project",
+                  "who": "Manager"
+                }
+              ]
             },
             {
               "id": "query.screenshot.match",
@@ -304,8 +310,7 @@
                 {
                   "id": "query.screenshot.html.fit",
                   "title": "See if a translation fits the screen while typing it",
-                  "who": "Translator",
-                  "missing": "No test. Only its parts are tested on their own."
+                  "who": "Translator"
                 },
                 {
                   "id": "query.screenshot.html.roles",

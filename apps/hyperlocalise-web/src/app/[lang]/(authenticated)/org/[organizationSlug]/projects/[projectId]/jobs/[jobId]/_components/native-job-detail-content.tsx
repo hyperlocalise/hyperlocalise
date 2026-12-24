@@ -84,7 +84,6 @@ import {
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
-import { urgentBadgeMessages } from "../../../../../jobs/_components/urgent-badge.messages";
 
 import { isJobStatusActive } from "./build-job-activity";
 import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
@@ -130,6 +129,8 @@ import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { isClosedJobStatus } from "@/packages/tracking-jobs/job-status";
+import { urgentBadgeMessages } from "@/packages/tracking-jobs/urgent-badge.messages";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
 import { JobReferenceFiles } from "./job-reference-files";
 import { JobOpenQueriesNotice } from "./job-open-queries-notice";
@@ -689,6 +690,7 @@ export function NativeJobDetailContent({
             organizationSlug={organizationSlug}
             jobId={jobId}
             dueAt={job.dueAt}
+            closed={isClosedJobStatus(job.status)}
             queryKey={jobQueryKey}
             disabled={propertyEditDisabled}
           />

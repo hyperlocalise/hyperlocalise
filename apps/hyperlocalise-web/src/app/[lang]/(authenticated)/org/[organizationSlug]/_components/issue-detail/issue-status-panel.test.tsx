@@ -30,8 +30,6 @@ const devTools = vi.hoisted(() => ({
   listJiraProjects: vi.fn(),
   createJiraQueryIssue: vi.fn(),
 }));
-const toasts = vi.hoisted(() => ({ success: vi.fn() }));
-vi.mock("sonner", () => ({ toast: toasts }));
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({ client: { devTools }, loading: false }),
 }));
@@ -52,13 +50,14 @@ function renderPanel(
 ) {
   const onChange = vi.fn();
   const onPriorityChange = vi.fn();
-  render(
+  const queryClient = new QueryClient();
+  const panel = (next: Partial<GoSvcIssueSheetIssue>) => (
     <IntlProvider locale="en" messages={{}} onError={() => {}}>
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <IssueStatusPanel
           organizationSlug="acme"
           projectId="project_1"
-          issue={{ ...issue, ...changes }}
+          issue={{ ...issue, ...changes, ...next }}
           contentEditorHref={null}
           agentReply={null}
           members={[]}
@@ -70,11 +69,14 @@ function renderPanel(
           {...props}
         />
       </QueryClientProvider>
-    </IntlProvider>,
+    </IntlProvider>
   );
+  const { rerender } = render(panel({}));
   const row = (label: string) =>
     screen.getByText(label).closest<HTMLElement>("[data-slot=status-panel-row]")!;
-  return { row, onChange, onPriorityChange };
+  /** As when the page fetched the query again. */
+  const change = (next: Partial<GoSvcIssueSheetIssue>) => rerender(panel(next));
+  return { row, onChange, onPriorityChange, change };
 }
 
 const NOT_LINKED = { key: null, segmentId: null, translationKeyId: null, sourcePath: null };
@@ -121,7 +123,7 @@ describe("the status panel of a query", () => {
       {},
       { onAskAgent, agentReply: { ...REPLY, status: "done", replyCommentId: "comment_2" } },
     );
-    expect(done.row("Hyperlocalise").dataset.status).toBe("finished");
+    expect(done.row("Hyperlocalise").dataset.status).toBe("passed");
     expect(done.row("Hyperlocalise").textContent).toContain("Replied in the comments");
     cleanup();
 
@@ -256,18 +258,25 @@ describe("a query's Linear issue", () => {
   });
 
   it.each([
-    [false, "Created ENG-7 in Engineering"],
-    [true, "This query already has a Linear issue, ENG-7"],
+    [false, "Created"],
+    [true, "Already in Linear"],
   ])("sends an open query to the chosen team (sent before: %s)", async (alreadySent, text) => {
     devTools.listLinearTeams.mockResolvedValue({
       teams: [{ id: "t1", key: "ENG", name: "Engineering" }],
     });
     devTools.createLinearQueryIssue.mockResolvedValue({ issue: linearIssue, alreadySent });
-    renderPanel({ status: "in_progress", canSendToIssueTracker: true, linearIssue: null });
+    const { change } = renderPanel({
+      status: "in_progress",
+      canSendToIssueTracker: true,
+      linearIssue: null,
+    });
     await userEvent.click(sendButton()!);
     await userEvent.click(await screen.findByText("Engineering"));
 
-    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith(text, expect.anything()));
+    await waitFor(() => expect(devTools.createLinearQueryIssue).toHaveBeenCalled());
+    change({ linearIssue });
+    const link = await screen.findByRole("link", { name: "Linear ENG-7" });
+    await waitFor(() => expect(link.closest("li")).toHaveTextContent(text));
     expect(devTools.createLinearQueryIssue).toHaveBeenCalledWith("acme", {
       teamId: "t1",
       projectId: "project_1",
@@ -305,16 +314,14 @@ describe("a query's Jira issue", () => {
       projects: [{ siteId: "s1", siteName: "acme", id: "10001", key: "LOC", name: "Localization" }],
     });
     devTools.createJiraQueryIssue.mockResolvedValue({ issue: jiraIssue, alreadySent: false });
-    renderPanel({ status: "open", canSendToIssueTracker: true });
+    const { change } = renderPanel({ status: "open", canSendToIssueTracker: true });
     await userEvent.click(sendButton("Jira")!);
     await userEvent.click(await screen.findByText("Localization"));
 
-    await waitFor(() =>
-      expect(toasts.success).toHaveBeenCalledWith(
-        "Created LOC-7 in Localization",
-        expect.anything(),
-      ),
-    );
+    await waitFor(() => expect(devTools.createJiraQueryIssue).toHaveBeenCalled());
+    change({ jiraIssue });
+    const link = await screen.findByRole("link", { name: "Jira LOC-7" });
+    await waitFor(() => expect(link.closest("li")).toHaveTextContent("Created"));
     expect(devTools.createJiraQueryIssue).toHaveBeenCalledWith("acme", {
       siteId: "s1",
       jiraProjectId: "10001",

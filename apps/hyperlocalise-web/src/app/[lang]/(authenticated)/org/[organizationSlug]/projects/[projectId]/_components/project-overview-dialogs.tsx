@@ -13,17 +13,16 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, ArrowSquareOutIcon, FilesIcon, GitBranchIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { startTmsUserOAuth } from "@/components/app-shell/tms-user-connect-button";
-import { JobModelField } from "@/components/model-picker/job-model-field";
-import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import { useJobModel } from "@/components/model-picker/use-job-model";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -33,10 +32,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { OptionRow } from "@/components/ui/option-row";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Text } from "@/components/ui/typography";
 import { Language } from "@/components/ui/language";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -132,6 +137,8 @@ export function TranslateConfirmDialog({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const failure = useFailureNotice();
+  const { clear: clearFailure } = failure;
   const [model, setModel] = useState<ModelChoice | null>(null);
   // Jobs that started before another one failed or the person stopped.
   const [startedUnitIds, setStartedUnitIds] = useState<ReadonlySet<string>>(new Set());
@@ -139,7 +146,8 @@ export function TranslateConfirmDialog({
     if (!open) return;
     setModel(null);
     setStartedUnitIds(new Set());
-  }, [open]);
+    clearFailure();
+  }, [open, clearFailure]);
   const wholeFileLocales = useMemo(
     () => targets.filter((target) => !target.changesOnly).map((target) => target.locale),
     [targets],
@@ -237,6 +245,7 @@ export function TranslateConfirmDialog({
   };
 
   const start = async () => {
+    failure.clear();
     const result = await startRun.run("start", {
       items: units,
       run: ([unit]) => createJob(unit),
@@ -254,17 +263,25 @@ export function TranslateConfirmDialog({
       ]);
     }
     const error = result.firstError instanceof Error ? result.firstError.message : failedMessage;
-    toastBulkResult(intl, result, {
-      success: (count) => intl.formatMessage(messages.translationStarted, { count }),
-      partial: ({ succeeded, total }) =>
-        intl.formatMessage(messages.translationPartial, { created: succeeded, total, error }),
-      failure: () => error,
-      stopped: ({ succeeded, total }) =>
-        intl.formatMessage(messages.translationStopped, { created: succeeded, total }),
-    });
-    if (result.failed.length + result.skipped.length === 0) {
+    const { succeeded, failed, skipped } = result;
+    const total = succeeded.length + failed.length + skipped.length;
+    if (failed.length + skipped.length === 0) {
+      toast.success(intl.formatMessage(messages.translationStarted, { count: total }));
       onStarted();
       return;
+    }
+    if (succeeded.length === 0 && failed.length > 0) {
+      failure.show(failedMessage, error);
+    } else {
+      failure.show(
+        failed.length > 0
+          ? intl.formatMessage(messages.translationPartial, {
+              created: succeeded.length,
+              total,
+              error,
+            })
+          : intl.formatMessage(messages.translationStopped, { created: succeeded.length, total }),
+      );
     }
     // The dialog stays open on the jobs not made yet, so Start makes only those.
     setStartedUnitIds(
@@ -278,119 +295,135 @@ export function TranslateConfirmDialog({
     <FormattedMessage {...messages.filesValue} values={{ count: fileCount }} />
   );
 
+  const jobModel = useJobModel({
+    organizationSlug,
+    projectId,
+    enabled: open && units.length > 0,
+    jobs: units.map(jobInput),
+    value: model,
+    onChange: setModel,
+    disabled: startRun.isRunning,
+  });
+
   return (
-    <Dialog
+    <FormDialog
       open={open}
       onOpenChange={(next) => {
         if (next || !startRun.isRunning) onOpenChange(next);
       }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {targets.length === 1 ? (
-              <FormattedMessage
-                {...messages.translateTitleOne}
-                values={{ language: formatLocaleDisplayName(intl, targets[0]!.locale) }}
-              />
-            ) : (
-              <FormattedMessage
-                {...messages.translateTitleMany}
-                values={{ count: targets.length }}
-              />
-            )}
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.translateDescription} />
-          </DialogDescription>
-        </DialogHeader>
-
-        <Rows spacing="2u">
-          <FieldList
-            fields={[
-              {
-                label: <FormattedMessage {...messages.fieldSource} />,
-                value: <Language locale={sourceLocale} />,
-              },
-              ...(branch
-                ? [{ label: <FormattedMessage {...messages.fieldBranch} />, value: branch }]
-                : []),
-              { label: <FormattedMessage {...messages.fieldFiles} />, value: filesValue },
-              ...targets.map((target) => ({
-                label: <Language locale={target.locale} />,
-                value: (
-                  <FormattedMessage {...messages.wordsValue} values={{ count: target.words }} />
-                ),
-              })),
-              {
-                label: <FormattedMessage {...messages.fieldTotal} />,
-                value: <FormattedMessage {...messages.wordsValue} values={{ count: totalWords }} />,
-              },
-            ]}
+      title={
+        targets.length === 1 ? (
+          <FormattedMessage
+            {...messages.translateTitleOne}
+            values={{ language: formatLocaleDisplayName(intl, targets[0]!.locale) }}
           />
-          {filesQuery.isError ? (
-            <LoadError
-              size="compact"
-              title={filesQuery.error.message}
-              onRetry={() => void filesQuery.refetch()}
-            />
-          ) : !filesQuery.isLoading && units.length === 0 ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.noTranslatableFiles} />
-            </Text>
-          ) : null}
-          {largeChangeCount > 0 ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage
-                {...messages.largeChangesNote}
-                values={{ count: largeChangeCount }}
-              />
-            </Text>
-          ) : null}
-          {units.length > 0 ? (
-            <JobModelField
-              organizationSlug={organizationSlug}
-              projectId={projectId}
-              estimateJobs={units.map(jobInput)}
-              value={model}
-              onChange={setModel}
-              disabled={startRun.isRunning}
-            />
-          ) : null}
-          {progress && progress.total > 1 ? (
-            <OperationProgress
-              label={<FormattedMessage {...messages.startingJobs} />}
-              {...progress}
-              onStop={startRun.stop}
-              isStopping={startRun.isStopping}
-            />
-          ) : null}
-        </Rows>
+        ) : (
+          <FormattedMessage {...messages.translateTitleMany} values={{ count: targets.length }} />
+        )
+      }
+      showDescription
+      description={<FormattedMessage {...messages.translateDescription} />}
+      properties={jobModel.property}
+      errors={[jobModel.error]}
+      failure={failure.notice}
+      progress={
+        progress && progress.total > 1 ? (
+          <OperationProgress
+            label={<FormattedMessage {...messages.startingJobs} />}
+            {...progress}
+            onStop={startRun.stop}
+            isStopping={startRun.isStopping}
+          />
+        ) : null
+      }
+      note={
+        <>
+          <FormattedMessage {...messages.wordsValue} values={{ count: totalWords }} />
+          {jobModel.cost ? <> · {jobModel.cost}</> : null}
+        </>
+      }
+      otherAction={
+        fromSelection ? (
+          <Button type="button" variant="ghost" disabled={startRun.isRunning} onClick={onBack}>
+            <ArrowLeftIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.backToSelection} />
+          </Button>
+        ) : null
+      }
+      submitLabel={<FormattedMessage {...messages.startTranslation} />}
+      submitIcon={<UnicornIcon data-icon="inline-start" />}
+      // Until the files load, Start would leave out what is translated whole.
+      submitDisabled={
+        units.length === 0 || targets.length === 0 || (needsFiles && !filesQuery.data)
+      }
+      pending={startRun.isRunning}
+      onSubmit={() => void start()}
+    >
+      <Fact label={<FormattedMessage {...messages.fieldSource} />}>
+        <Language locale={sourceLocale} />
+      </Fact>
+      {branch ? (
+        <Fact label={<FormattedMessage {...messages.fieldBranch} />}>
+          <GitBranchIcon size={14} aria-hidden />
+          <Text tagName="span" size="small" breakBehavior="word">
+            {branch}
+          </Text>
+        </Fact>
+      ) : null}
+      <Fact label={<FormattedMessage {...messages.fieldFiles} />}>
+        <FilesIcon size={14} aria-hidden />
+        {filesValue}
+      </Fact>
+      <OptionRow label={<FormattedMessage {...messages.fieldTargets} />}>
+        <Box width="full" paddingStart="1u" paddingTop="0.5u">
+          <Rows spacing="1u">
+            {targets.map((target) => (
+              <Row key={target.locale} spacing="2u" alignX="spaceBetween" alignY="center">
+                <Language locale={target.locale} />
+                <Text tagName="span" size="small" tone="subtle">
+                  <FormattedMessage {...messages.wordsValue} values={{ count: target.words }} />
+                </Text>
+              </Row>
+            ))}
+          </Rows>
+        </Box>
+      </OptionRow>
+      {filesQuery.isError ? (
+        <LoadError
+          size="compact"
+          title={filesQuery.error.message}
+          onRetry={() => void filesQuery.refetch()}
+        />
+      ) : !filesQuery.isLoading && units.length === 0 ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.noTranslatableFiles} />
+        </Text>
+      ) : null}
+      {largeChangeCount > 0 ? (
+        <Text size="small" tone="subtle">
+          <FormattedMessage {...messages.largeChangesNote} values={{ count: largeChangeCount }} />
+        </Text>
+      ) : null}
+      {jobModel.note}
+    </FormDialog>
+  );
+}
 
-        <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={startRun.isRunning}
-            onClick={() => (fromSelection ? onBack() : onOpenChange(false))}
-          >
-            <FormattedMessage {...(fromSelection ? messages.backToSelection : messages.cancel)} />
-          </Button>
-          <Button
-            type="button"
-            pending={startRun.isRunning}
-            pendingLabel={<FormattedMessage {...messages.starting} />}
-            // Until the files load, Start would leave out what is translated whole.
-            disabled={
-              units.length === 0 || targets.length === 0 || (needsFiles && !filesQuery.data)
-            }
-            onClick={() => void start()}
-          >
-            <FormattedMessage {...messages.startTranslation} />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+/** What the translation covers, lined up with the values of an `OptionRow`. */
+function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <OptionRow label={label}>
+      <Box
+        tagName="span"
+        display="inline-flex"
+        alignY="center"
+        spacing="1u"
+        minWidth="0"
+        paddingStart="1u"
+      >
+        {children}
+      </Box>
+    </OptionRow>
   );
 }
 

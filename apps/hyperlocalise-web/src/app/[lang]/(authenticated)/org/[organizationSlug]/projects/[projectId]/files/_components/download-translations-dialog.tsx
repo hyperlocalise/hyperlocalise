@@ -23,7 +23,6 @@ import {
   TranslateIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { toast } from "sonner";
 
 import { useFailureNotice } from "@/components/ui/failure-notice";
 import { FormDialog } from "@/components/ui/form-dialog";
@@ -34,6 +33,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { MiddleCutText } from "@/components/ui/middle-cut-text";
 import { OptionCheckbox, OptionRow, OptionSelect } from "@/components/ui/option-row";
 import { PropertyMenu } from "@/components/ui/property-menu";
+import { ResultList } from "@/components/ui/result-list";
 import { Text } from "@/components/ui/typography";
 import { readApiResponseError } from "@/lib/api-error";
 import type { ProjectDeliveryRequirement } from "@/lib/go-svc/go-svc-client.types";
@@ -70,6 +70,8 @@ type DownloadTranslationsDialogProps = {
    * instead of offering the choice.
    */
   deliveryRequirement?: ProjectDeliveryRequirement | "unknown";
+  /** Called once everything downloaded, with the words to show where people started it. */
+  onDownloaded?: (label: string) => void;
 };
 
 /** The value that downloads every target locale. */
@@ -84,10 +86,8 @@ const PSEUDO_EXAMPLES = {
   XD: { message: messages.pseudoReadable, example: "မြ······Pâẏ nŏw······မြ" },
 } as const;
 
-/** Most files the toast names when a zip leaves some out; the rest are counted. */
-const MAX_LEFT_OUT_FILES_SHOWN = 5;
-/** Longer than other toasts, so there is time to read the names. */
-const LEFT_OUT_TOAST_DURATION_MS = 10_000;
+/** Most files the dialog names when a zip leaves some out; the rest are counted. */
+const MAX_LEFT_OUT_FILES_SHOWN = 50;
 
 export type DownloadTranslationsOptions = {
   branch?: string | null;
@@ -216,6 +216,7 @@ export function DownloadTranslationsDialog({
   targetLocales,
   branch,
   deliveryRequirement = "any",
+  onDownloaded,
 }: DownloadTranslationsDialogProps) {
   const intl = useIntl();
   const failure = useFailureNotice();
@@ -227,6 +228,11 @@ export function DownloadTranslationsDialog({
   const [chosenLocale, setLocale] = useState<string | null>(null);
   const [chosenSourcePaths, setChosenSourcePaths] = useState<string[] | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  /** A zip that downloaded without some of the files. The dialog stays open to say which. */
+  const [incompleteZip, setIncompleteZip] = useState<{
+    fileCount: number;
+    leftOut: readonly { sourcePath: string; locale: string }[];
+  } | null>(null);
   const [chosenApprovedOnly, setApprovedOnly] = useState(false);
   const approvedOnly = heldBackUntil !== null || chosenApprovedOnly;
   const [skipUntranslatedStrings, setSkipUntranslatedStrings] = useState(false);
@@ -237,6 +243,7 @@ export function DownloadTranslationsDialog({
     if (open) {
       setLocale(null);
       setChosenSourcePaths(null);
+      setIncompleteZip(null);
       clearFailure();
     }
   }, [clearFailure, initialSourcePath, open]);
@@ -287,8 +294,8 @@ export function DownloadTranslationsDialog({
           intl.formatMessage(messages.downloadFileFailed, { sourcePath }),
           options,
         );
-        toast.success(intl.formatMessage(messages.downloadSuccess, { count: 1 }));
         onOpenChange(false);
+        onDownloaded?.(intl.formatMessage(messages.buildSuccess, { count: 1 }));
         return;
       }
 
@@ -320,15 +327,13 @@ export function DownloadTranslationsDialog({
         "translations.zip",
         failedMessage,
       );
-      toast.success(intl.formatMessage(messages.buildSuccess, { count: build.fileCount }));
       const leftOut = [...build.skipped, ...build.failures];
       if (leftOut.length > 0) {
-        toast.warning(intl.formatMessage(messages.buildIncomplete, { count: leftOut.length }), {
-          description: <LeftOutFiles files={leftOut} />,
-          duration: LEFT_OUT_TOAST_DURATION_MS,
-        });
+        setIncompleteZip({ fileCount: build.fileCount, leftOut });
+        return;
       }
       onOpenChange(false);
+      onDownloaded?.(intl.formatMessage(messages.buildSuccess, { count: build.fileCount }));
     } catch (error) {
       failure.show(intl.formatMessage(messages.downloadFailed), error);
     } finally {
@@ -362,12 +367,12 @@ export function DownloadTranslationsDialog({
       pending={isDownloading}
       failure={failure.notice}
       warning={
-        deliveryRequirement === "unknown" && !isPseudo ? (
+        deliveryRequirement === "unknown" && !isPseudo && !incompleteZip ? (
           <FormattedMessage {...messages.deliveryUnknown} />
         ) : null
       }
       note={
-        !hasSourcePaths ? null : fileCount === 0 ? (
+        !hasSourcePaths || incompleteZip ? null : fileCount === 0 ? (
           <FormattedMessage {...messages.selectSourceFile} />
         ) : (
           <FormattedMessage
@@ -378,9 +383,36 @@ export function DownloadTranslationsDialog({
           />
         )
       }
+      closeOnly={incompleteZip ? <FormattedMessage {...messages.done} /> : null}
       onSubmit={() => void handleDownload()}
     >
-      {!hasSourcePaths ? (
+      {incompleteZip ? (
+        <ResultList
+          lines={[
+            {
+              id: "downloaded",
+              status: "done",
+              text: (
+                <FormattedMessage
+                  {...messages.buildSuccess}
+                  values={{ count: incompleteZip.fileCount }}
+                />
+              ),
+            },
+            {
+              id: "left-out",
+              status: "problem",
+              text: (
+                <FormattedMessage
+                  {...messages.buildIncomplete}
+                  values={{ count: incompleteZip.leftOut.length }}
+                />
+              ),
+              detail: <LeftOutFiles files={incompleteZip.leftOut} />,
+            },
+          ]}
+        />
+      ) : !hasSourcePaths ? (
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.noSourceFiles} />
         </Text>

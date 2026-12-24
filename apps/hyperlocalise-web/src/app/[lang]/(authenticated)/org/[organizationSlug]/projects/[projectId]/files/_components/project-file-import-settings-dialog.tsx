@@ -97,6 +97,7 @@ export function ProjectFileImportSettingsDialog({
   projectId,
   sourcePath,
   branch,
+  onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -104,6 +105,7 @@ export function ProjectFileImportSettingsDialog({
   projectId: string;
   sourcePath: string;
   branch?: string | null;
+  onSaved?: () => void;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -172,7 +174,6 @@ export function ProjectFileImportSettingsDialog({
       }
     },
     onSuccess: async () => {
-      toast.success(intl.formatMessage(messages.saveSuccess));
       await Promise.all([
         queryClient.invalidateQueries({ queryKey }),
         // The file is read again, so the tree shows it ingesting and polls until it is done.
@@ -182,6 +183,7 @@ export function ProjectFileImportSettingsDialog({
         }),
       ]);
       onOpenChange(false);
+      onSaved?.();
     },
     onError: (error: Error) => {
       toast.error(error.message);

@@ -138,12 +138,12 @@ export const BrowseFiles: Story = {
     await expect(await dialog.findByText("Whole folder")).toBeInTheDocument();
 
     // Picks stay with their project: another project starts empty, and coming back restores them.
-    await userEvent.click(await dialog.findByRole("combobox", { name: "Project" }));
-    await userEvent.click(await body.findByRole("option", { name: "Docs site" }));
+    await userEvent.click(await dialog.findByRole("button", { name: /^Project:/ }));
+    await userEvent.click(await body.findByRole("option", { name: /Docs site/ }));
     await expect(await dialog.findByRole("checkbox", { name: "docs" })).toBeInTheDocument();
     await expect(dialog.queryByRole("button", { name: "Remove README.md" })).toBeNull();
-    await userEvent.click(await dialog.findByRole("combobox", { name: "Project" }));
-    await userEvent.click(await body.findByRole("option", { name: "Web app" }));
+    await userEvent.click(await dialog.findByRole("button", { name: /^Project:/ }));
+    await userEvent.click(await body.findByRole("option", { name: /Web app/ }));
     await expect(
       await dialog.findByRole("button", { name: "Remove README.md" }),
     ).toBeInTheDocument();

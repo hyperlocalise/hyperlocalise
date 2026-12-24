@@ -31,6 +31,7 @@ import {
   encodeProviderProjectId,
   parseProviderJobId,
 } from "@/lib/providers/jobs/tms-provider-resource-id";
+import { isClosedJobStatus } from "@/packages/tracking-jobs/job-status";
 
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 
@@ -173,6 +174,7 @@ export function ProviderLiveJobDetailView({
             organizationSlug={organizationSlug}
             encodedJobId={jobId}
             dueDate={job.externalDueDate}
+            closed={isClosedJobStatus(job.status)}
             queryKey={jobQueryKey}
             disabled={isRefreshing || isDeleting}
           />

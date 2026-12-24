@@ -57,11 +57,6 @@ export const projectFileSegmentationDialogMessages = defineMessages({
     id: "0X2jSiOLsN",
     description: "Save segmentation settings button",
   },
-  saveSuccess: {
-    defaultMessage: "Segmentation settings saved. Re-import started.",
-    id: "1bCz3MmLs1",
-    description: "Toast after saving segmentation settings",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the segmentation settings.",
     id: "6JMcvD8vJS",

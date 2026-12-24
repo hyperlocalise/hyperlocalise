@@ -238,9 +238,9 @@ describe("AutomationDetailPageContent write locking", () => {
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
     await user.click(await openDeleteMenu(user));
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete automation?" });
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-    expect(within(dialog).getByRole("button", { name: "Delete" })).toHaveAttribute(
+    const dialog = await screen.findByRole("alertdialog", { name: /^Delete .+\?$/ });
+    await user.click(within(dialog).getByRole("button", { name: "Delete automation" }));
+    expect(within(dialog).getByRole("button", { name: "Delete automation" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
@@ -266,9 +266,7 @@ describe("AutomationDetailPageContent write locking", () => {
     expect(screen.getByRole("button", { name: "More actions" })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.queryByRole("menuitem", { name: "Delete" })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("alertdialog", { name: "Delete automation?" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog", { name: /^Delete .+\?$/ })).not.toBeInTheDocument();
     expect(apiMocks.deleteAutomation).not.toHaveBeenCalled();
   });
 

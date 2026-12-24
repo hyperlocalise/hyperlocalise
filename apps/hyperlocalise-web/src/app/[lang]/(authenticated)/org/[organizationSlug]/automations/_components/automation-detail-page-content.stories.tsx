@@ -114,15 +114,15 @@ export const DeleteConfirmsRemoval: Story = {
     const body = within(canvasElement.ownerDocument.body);
     await userEvent.click(await canvas.findByRole("button", { name: "More actions" }));
     await userEvent.click(body.getByRole("menuitem", { name: "Delete" }));
-    const dialog = body.getByRole("alertdialog", { name: "Delete automation?" });
+    const dialog = body.getByRole("alertdialog", { name: "Delete Validate localisation on push?" });
     await expect(dialog).toBeInTheDocument();
     await expect(
       within(dialog).getByText(
-        "Validate localisation on push will be removed from this workspace and will no longer run.",
+        "It stops running at once, and its run history goes with it. Work it already did stays.",
       ),
     ).toBeInTheDocument();
     await expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeEnabled();
-    await expect(within(dialog).getByRole("button", { name: "Delete" })).toBeEnabled();
+    await expect(within(dialog).getByRole("button", { name: "Delete automation" })).toBeEnabled();
   },
 };
 
@@ -362,9 +362,9 @@ export const DeletePendingDisablesSave: Story = {
     await expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
     await userEvent.click(body.getByRole("menuitem", { name: "Delete" }));
-    const dialog = body.getByRole("alertdialog", { name: "Delete automation?" });
-    await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-    await expect(within(dialog).getByRole("button", { name: "Delete" })).toHaveAttribute(
+    const dialog = body.getByRole("alertdialog", { name: "Delete Weekly translation sync?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete automation" }));
+    await expect(within(dialog).getByRole("button", { name: "Delete automation" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );

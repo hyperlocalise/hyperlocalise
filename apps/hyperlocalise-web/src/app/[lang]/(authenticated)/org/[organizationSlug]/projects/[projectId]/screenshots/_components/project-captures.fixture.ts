@@ -10,8 +10,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ProjectCaptureNode } from "@/lib/visual-context/project-captures.types";
-import type { ProjectCapture } from "@/lib/visual-context/project-captures.types";
+import type {
+  ProjectCapture,
+  ProjectCaptureNode,
+  ProjectCaptureVideoSuggestionsResponse,
+} from "@/lib/visual-context/project-captures.types";
 
 import type { ProjectCaptureUploadRow } from "./project-captures-section-view";
 
@@ -160,3 +163,51 @@ export const projectCaptureNodesFixture: ProjectCaptureNode[] = [
     candidates: [],
   },
 ];
+
+/** Three suggestions: two clear matches and one text that two strings share. */
+export function videoSuggestionsFixture(
+  overrides: Partial<ProjectCaptureVideoSuggestionsResponse> = {},
+): ProjectCaptureVideoSuggestionsResponse {
+  const string = (key: string, sourceText: string, confidence: number) => ({
+    translationKeyId: `key-${key}`,
+    key,
+    sourcePath: "en.json",
+    sourceText,
+    confidence,
+  });
+  return {
+    available: true,
+    scan: {
+      id: "scan-1",
+      status: "completed",
+      error: null,
+      checkedStringsCount: 240,
+      createdAt: "2026-12-24T00:00:00Z",
+      completedAt: "2026-12-24T00:00:20Z",
+    },
+    suggestions: [
+      {
+        id: "suggestion-1",
+        startMs: 0,
+        endMs: 1500,
+        candidates: [string("welcome.title", "Welcome to Acme", 1)],
+      },
+      {
+        id: "suggestion-2",
+        startMs: 500,
+        endMs: 2000,
+        candidates: [
+          string("welcome.continue", "Continue", 1),
+          string("checkout.continue", "Continue", 1),
+        ],
+      },
+      {
+        id: "suggestion-3",
+        startMs: 2000,
+        endMs: 4000,
+        candidates: [string("signup.terms", "By signing up you agree to our terms", 0.96)],
+      },
+    ],
+    ...overrides,
+  };
+}

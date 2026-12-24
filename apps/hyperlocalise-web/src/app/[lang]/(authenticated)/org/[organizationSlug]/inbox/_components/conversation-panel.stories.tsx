@@ -13,6 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn } from "storybook/test";
 
+import { FailureNotice } from "@/components/ui/failure-notice";
+
 import {
   conversationsFixture,
   createStreamedAssistantMessage,
@@ -138,5 +140,16 @@ export const LongTranscript: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(longTranscriptFixture[0]!.text)).toBeInTheDocument();
+  },
+};
+
+/** The message stays in the box, and the reason sits above it. */
+export const MessageNotSent: Story = {
+  args: {
+    draft: "Please keep the product name in English.",
+    failure: <FailureNotice title="Couldn't send your message. Try again." onDismiss={fn()} />,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("alert")).toHaveTextContent("Couldn't send your message.");
   },
 };

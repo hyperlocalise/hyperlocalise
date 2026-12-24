@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -13,6 +14,13 @@ import (
 type fakeLocalStore struct {
 	readSnapshot storage.CatalogSnapshot
 	applied      ApplyPullPlan
+	synced       []storage.Entry
+	syncedErr    error
+}
+
+func (f *fakeLocalStore) RecordSynced(_ context.Context, entries []storage.Entry) error {
+	f.synced = append(f.synced, entries...)
+	return f.syncedErr
 }
 
 func (f *fakeLocalStore) ReadSnapshot(_ context.Context, _ LocalReadRequest) (storage.CatalogSnapshot, error) {
@@ -900,5 +908,109 @@ func TestCompareEntryIDOrdersLocaleThenKeyThenContext(t *testing.T) {
 				t.Fatalf("expected positive ordering, got %d", got)
 			}
 		})
+	}
+}
+
+func frenchTitle(value, syncedValue string) storage.Entry {
+	entry := storage.Entry{Key: "title", Locale: "fr", Value: value}
+	if syncedValue != "" {
+		entry.SyncedHash = SyncedHash(syncedValue)
+	}
+	return entry
+}
+
+func snapshotOf(entries ...storage.Entry) storage.CatalogSnapshot {
+	return storage.CatalogSnapshot{Entries: entries}
+}
+
+func TestPullTakesRemoteTextOnlyWhenLocalTextIsAsSynced(t *testing.T) {
+	curated := storage.EntryProvenance{Origin: storage.OriginHuman, State: storage.StateCurated}
+	draft := storage.EntryProvenance{Origin: storage.OriginLLM, State: storage.StateDraft}
+	tests := []struct {
+		name       string
+		local      storage.Entry
+		provenance storage.EntryProvenance
+		conflict   string
+	}{
+		{name: "pushed text", local: frenchTitle("Panier", "Panier")},
+		{name: "pulled text", local: frenchTitle("Panier", "Panier"), provenance: curated},
+		{name: "pushed draft", local: frenchTitle("Panier", "Panier"), provenance: draft},
+		{name: "local text changed too", local: frenchTitle("Caddie", "Panier"), conflict: conflictReasonUnknownProvenance},
+		{name: "pulled text changed too", local: frenchTitle("Caddie", "Panier"), provenance: curated, conflict: "curated_value_mismatch"},
+		{name: "never synced", local: frenchTitle("Panier", ""), conflict: conflictReasonUnknownProvenance},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.local.Provenance = tt.provenance
+			local := &fakeLocalStore{readSnapshot: snapshotOf(tt.local)}
+			adapter := &fakeAdapter{pullResult: storage.PullResult{Snapshot: snapshotOf(frenchTitle("Votre panier", ""))}}
+			report, err := New().Pull(context.Background(), PullInput{Adapter: adapter, Local: local})
+			if err != nil {
+				t.Fatalf("pull: %v", err)
+			}
+			if tt.conflict == "" {
+				if len(report.Conflicts) != 0 || len(local.applied.Updates) != 1 || local.applied.Updates[0].Value != "Votre panier" {
+					t.Fatalf("expected the remote text, got %+v", report)
+				}
+				return
+			}
+			if len(report.Conflicts) != 1 || report.Conflicts[0].Reason != tt.conflict || len(local.applied.Updates) != 0 {
+				t.Fatalf("expected conflict %q, got %+v", tt.conflict, report)
+			}
+		})
+	}
+}
+
+func TestPushKeepsRemoteTextChangedSinceSync(t *testing.T) {
+	entry := frenchTitle("Panier", "Panier")
+	entry.Provenance = storage.EntryProvenance{Origin: storage.OriginHuman, State: storage.StateCurated}
+	for _, force := range []bool{false, true} {
+		local := &fakeLocalStore{readSnapshot: snapshotOf(entry)}
+		adapter := &fakeAdapter{pullResult: storage.PullResult{Snapshot: snapshotOf(frenchTitle("Votre panier", ""))}}
+		report, err := New().Push(context.Background(), PushInput{Adapter: adapter, Local: local, Options: PushOptions{ForceConflicts: force}})
+		if err != nil {
+			t.Fatalf("push: %v", err)
+		}
+		if force {
+			if len(adapter.pushReq.Entries) != 1 {
+				t.Fatalf("expected --force-conflicts to push, got %+v", report)
+			}
+			continue
+		}
+		if len(adapter.pushReq.Entries) != 0 || len(report.Conflicts) != 1 || report.Conflicts[0].Reason != conflictReasonRemoteChanged {
+			t.Fatalf("expected conflict, got %+v", report)
+		}
+	}
+}
+
+func TestPushRecordsWhatBothSidesHave(t *testing.T) {
+	same := storage.Entry{Key: "help", Locale: "fr", Value: "Aide"}
+	created := storage.Entry{Key: "pay", Locale: "fr", Value: "Payer"}
+	skipped := storage.Entry{Key: "title", Locale: "fr", Value: "Panier"}
+	newAdapter := func() *fakeAdapter {
+		return &fakeAdapter{
+			pullResults: []storage.PullResult{{Snapshot: snapshotOf(same)}, {Snapshot: snapshotOf(same, created)}},
+			pushResult:  storage.PushResult{Applied: []storage.EntryID{created.ID()}, Skipped: []storage.EntryID{skipped.ID()}},
+		}
+	}
+
+	local := &fakeLocalStore{readSnapshot: snapshotOf(same, created, skipped)}
+	if _, err := New().Push(context.Background(), PushInput{Adapter: newAdapter(), Local: local, Options: PushOptions{DryRun: true}}); err != nil {
+		t.Fatalf("dry run: %v", err)
+	}
+	if len(local.synced) != 0 {
+		t.Fatalf("a dry run must record nothing, got %+v", local.synced)
+	}
+
+	local.syncedErr = errors.New("disk full")
+	report, err := New().Push(context.Background(), PushInput{Adapter: newAdapter(), Local: local})
+	if err != nil {
+		t.Fatalf("push: %v", err)
+	}
+	if !reflect.DeepEqual(local.synced, []storage.Entry{same, created}) {
+		t.Fatalf("recorded %+v", local.synced)
+	}
+	if !slices.ContainsFunc(report.Warnings, func(w storage.Warning) bool { return w.Code == "sync_state_not_saved" }) {
+		t.Fatalf("expected a warning, got %+v", report.Warnings)
 	}
 }

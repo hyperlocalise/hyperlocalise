@@ -342,9 +342,9 @@ describe("Guideline access", () => {
       await guidelineRow(page, renamed)
         .getByRole("button", { name: uiText(listMessages.delete) })
         .click();
-      const confirm = page.getByRole("alertdialog", { name: uiText(listMessages.deleteTitle) });
+      const confirm = page.getByRole("alertdialog", { name: uiPattern(listMessages.deleteTitle) });
       await confirm.waitFor(VISIBLE);
-      await confirm.getByRole("button", { name: uiText(listMessages.delete) }).click();
+      await confirm.getByRole("button", { name: uiText(listMessages.deleteConfirm) }).click();
       await vi.waitFor(
         async () =>
           expect((await readStoredGuidelines(world.organizationId)).documents).toEqual([]),

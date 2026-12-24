@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
 	"github.com/hyperlocalise/hyperlocalise/internal/visualcapture"
 	"github.com/jackc/pgx/v5"
@@ -271,7 +272,7 @@ func hashVisualContextObject(r *http.Request, store objectstore.Store, key strin
 }
 
 // deleteVisualContextCapture removes a capture with every revision, its occurrences and
-// stored bytes, sanitized previews and thumbnails included. Fallback screenshots stay in the library.
+// stored bytes, sanitized previews, thumbnails and scanned video frames included. Fallback screenshots stay in the library.
 func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
 	if err := requireNativeEditorCat(project); err != nil {
 		return nil, 0, err
@@ -288,6 +289,10 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 		return nil, 0, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
+	scanFrames, err := nativeproject.DeleteCaptureScans(r.Context(), tx, actor.OrganizationID, project.ID, captureID)
+	if err != nil {
+		return nil, 0, err
+	}
 	rows, err := tx.Query(r.Context(), `
         delete from project_visual_context_asset_revisions
         where capture_id = $1 and organization_id = $2 and project_id = $3
@@ -318,6 +323,9 @@ func (api *editorCatAPI) deleteVisualContextCapture(r *http.Request, actor edito
 	}
 	if err = tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
+	}
+	for _, frames := range scanFrames {
+		api.deleteVisualContextObject(r, frames.Location, frames.Key)
 	}
 	for _, object := range removed {
 		api.deleteVisualContextObject(r, object.location, object.key)

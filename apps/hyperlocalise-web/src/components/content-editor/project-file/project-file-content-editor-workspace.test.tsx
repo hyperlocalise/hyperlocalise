@@ -13,9 +13,9 @@
 // @vitest-environment happy-dom
 import "fake-indexeddb/auto";
 
-import { act, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
@@ -220,6 +220,13 @@ async function expectFileShown(sourcePath: string) {
   expect(screen.queryByText("No segments in queue.")).not.toBeInTheDocument();
 }
 
+/** The notice with this title. A panel whose request fails here has an alert of its own. */
+async function failureCalled(title: string) {
+  const alert = (await screen.findByText(title)).closest<HTMLElement>('[role="alert"]');
+  if (!alert) throw new Error(`"${title}" is not in an alert`);
+  return alert;
+}
+
 describe("ProjectFileContentEditorWorkspace file switching", () => {
   it("shows each file's own segments and never loads another file's segment", async () => {
     const view = renderWithContentEditorProviders(page("a.json"));
@@ -311,16 +318,13 @@ describe("ProjectFileContentEditorWorkspace bulk hide and lock", () => {
   });
 
   it("says how many were saved when a later batch fails", async () => {
-    const told = vi.spyOn(toast, "error");
     server.extraIds = Array.from({ length: 200 }, (_, index) => `a-${index + 3}`);
     server.failHideAfter = 1;
     const user = await openBulkActions([...SEGMENT_IDS["a.json"], ...server.extraIds]);
     await user.click(screen.getByRole("menuitem", { name: "Hide selected" }));
-    await waitFor(() =>
-      expect(told).toHaveBeenCalledWith(
-        "Stopped part way: 200 of 202 strings were saved. They are all still selected.",
-        { description: "Couldn't update hidden strings" },
-      ),
+    const failure = await failureCalled("Couldn't update hidden strings");
+    expect(failure).toHaveTextContent(
+      "Stopped part way: 200 of 202 strings were saved. They are all still selected.",
     );
     expect(store.queue.checkedSegmentIds.size).toBe(202);
   });
@@ -351,28 +355,23 @@ describe("ProjectFileContentEditorWorkspace filtered download", () => {
   }
 
   it("says that the file is cut when more strings match than it holds", async () => {
-    const warned = vi.spyOn(toast, "warning");
     vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockResolvedValue({
       exported: 5_000,
       truncated: true,
     });
     await download();
-    await waitFor(() =>
-      expect(warned).toHaveBeenCalledWith(
-        "Only the first 5,000 strings are in the file. Filter the list to download the rest.",
-      ),
+    expect(await failureCalled("Couldn't download every string")).toHaveTextContent(
+      "Only the first 5,000 strings are in the file. Filter the list to download the rest.",
     );
   });
 
   it("says why no file came", async () => {
-    const told = vi.spyOn(toast, "error");
     vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockRejectedValue(
       new Error("No segments match the current filters."),
     );
     await download();
-    await waitFor(() =>
-      expect(told).toHaveBeenCalledWith("No segments match the current filters."),
-    );
+    const failure = await failureCalled("Couldn't download the filtered view");
+    expect(failure).toHaveTextContent("No segments match the current filters.");
   });
 });
 
@@ -385,7 +384,6 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
 
   /** Opens the file, closes it, and opens it as a new page would while the server fails. */
   async function reopenWhileFailing(status: number | null) {
-    const told = vi.spyOn(toast, "error");
     server.harmonia = {
       owner: { userId: `user-${status}`, organizationId: "org" },
       subscribe: () => () => {},
@@ -405,22 +403,23 @@ describe("ProjectFileContentEditorWorkspace when the server's list cannot be rea
     // The copy is written after the list shows.
     await new Promise((resolve) => setTimeout(resolve, 50));
     first.unmount();
-    told.mockClear();
     server.queueFailure = new GoSvcClientError({
       code: "failed",
       message: "Server is down",
       status,
     });
     renderWithContentEditorProviders(page("a.json"));
-    return told;
   }
 
   it("keeps the saved copy on screen and says so once", async () => {
-    const told = await reopenWhileFailing(503);
-    await waitFor(() => expect(told).toHaveBeenCalledWith("Server is down"));
+    await reopenWhileFailing(503);
+    const failure = await failureCalled("Couldn't refresh the strings");
+    expect(failure).toHaveTextContent("Server is down");
     await expectFileShown("a.json");
+    // The list is asked for again until the server answers. A closed notice stays closed.
+    fireEvent.click(within(failure).getByRole("button", { name: "Dismiss" }));
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
     expect(screen.queryByText("Server is down")).not.toBeInTheDocument();
-    expect(told.mock.calls.filter(([message]) => message === "Server is down")).toHaveLength(1);
   });
 
   it("does not keep it when the person may no longer read the file", async () => {

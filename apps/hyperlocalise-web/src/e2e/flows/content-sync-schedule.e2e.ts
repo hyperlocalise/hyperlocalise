@@ -14,6 +14,7 @@
  * hour passes by moving the saved next time into the past. gitlab-sync.e2e.ts tests what a sync
  * brings in and sends back.
  */
+import { deleteDialogMessages } from "@/components/ui/delete-dialog.messages";
 import { eq } from "drizzle-orm";
 import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -415,7 +416,7 @@ describe("content sync on a schedule", { timeout: FLOW_TIMEOUT_MS }, () => {
     const dialog = page.getByRole("alertdialog", { name: uiText(syncMessages.removeTitle) });
     await removeButton.click({ timeout: UI_TIMEOUT });
     await dialog
-      .getByRole("button", { name: uiText(syncMessages.removeCancel), exact: true })
+      .getByRole("button", { name: uiText(deleteDialogMessages.cancel), exact: true })
       .click();
     await dialog.waitFor({ state: "hidden" });
     expect((await readContentSync(page, project)).sync).not.toBeNull();

@@ -120,7 +120,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`inbox-update-row.tsx`](apps/hyperlocalise-web/src/components/app-shell/inbox-bell/inbox-update-row.tsx).
   <!-- 2026-12-24: "The design has no icon nor color", approved with "write all" -->
 
-- **Something that waits for an answer, such as a query, is a card with its status icon, its number and a status badge ("Waiting for an answer", "Answered"). It never looks like a comment.**
+- **Something that waits for an answer, such as a query, is a card with its status icon, its number and its status as a colored circle and a plain word ("Waiting for an answer", "Answered"). It never looks like a comment.**
   Why: a comment can be skipped, and a query can't.
   Example: [`content-editor-string-questions.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-string-questions.tsx).
   <!-- 2026-12-24: "The ui look good but a bit like comments, we need some visual clarity", approved with "write all" -->
@@ -171,6 +171,20 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/status-badge`, which also stops solid badges.
   Example: the Kinds story in [`status-badge.stories.tsx`](apps/hyperlocalise-web/src/components/ui/status-badge.stories.tsx).
   <!-- 2026-12-24: "we almost always want to have color cue, icon/emoji with text to provide quick glance", then chose "Filling badge" from four variants (HL-2384); 2026-12-25: "Let do the linear way, more subtle", which took the box away -->
+
+- **A due date is a calendar and a date: [`DueDate`](apps/hyperlocalise-web/src/components/ui/due-date.tsx). The calendar is grey, amber within 24 hours, and red with the word "Overdue" once the date has passed. Finished and cancelled work shows its date in grey, because it can no longer be late.**
+
+  | When                | Looks like                                     |
+  | ------------------- | ---------------------------------------------- |
+  | More than a day off | Grey calendar, `Jun 18`                        |
+  | Within 24 hours     | Amber calendar, `Today, 5:00 PM` or `Tomorrow` |
+  | Past                | Red calendar, `Overdue, Jun 7`                 |
+
+  The time shows only today, and not for work due by the end of the day. The full date, time and distance show on hover. Never a colored box or a colored word around it.
+  Why: the board, My Jobs, the job page and Overview each warned in their own way, and the job page not at all. One look lets a translator find what is late in any list.
+  Not for: a sentence about a deadline, such as an update in the Inbox, and forms where people pick a date.
+  Example: the Urgency story in [`due-date.stories.tsx`](apps/hyperlocalise-web/src/components/ui/due-date.stories.tsx).
+  <!-- 2026-12-24: "work on all 5", about five suggested patterns; this is the third -->
 
 - **Who wrote a translation is an icon and a word: [`WrittenBy`](apps/hyperlocalise-web/src/components/ui/written-by.tsx). There are four writers, with the same icon, color and word on every screen.**
 
@@ -233,7 +247,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Lint: `hyperlocalise/failure-message-opening`.
   <!-- 2026-12-24: "any more components design languages we should consider", then "Work on all 5 separately" about the five proposed -->
 
-- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it.**
+- **A failure shows next to what failed: under the field, in the dialog, or above the list, with a red icon and title ([`FailureNotice`](apps/hyperlocalise-web/src/components/ui/failure-notice.tsx)). It stays until people try again or close it.** In the content editor, `useContentEditorFailures()` puts it under one string (`showOnString`) or above the list (`showOnPage`).
   Why: a toast leaves before a translator deep in a string has looked up, and takes the reason with it.
   <!-- 2026-12-24: same request -->
 
@@ -352,15 +366,15 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`job-activity-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.tsx).
   <!-- 2026-12-23: "can we have the loading a bit more fun - rainbow like and reflect unicorn spirit", then "i like the custom loader and progress bar, can you add that to our design system components" -->
 
-- **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each field has a small grey icon, so people can find one without reading them all; the same field has the same icon on every page. [Interaction](#interaction) says when a field also shows its name. An agent that finished gets a grey check; green is for a result that is saved, passed a check or was approved.**
+- **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each field has a small grey icon, so people can find one without reading them all; the same field has the same icon on every page. [Interaction](#interaction) says when a field also shows its name. Green means it went well, also when an agent did the work, as in the [status table](#surfaces).**
   Why: people come back to see what needs them, and a settled row that stays one line lets the open one stand out.
   Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-agent-context.tsx) for one agent action inside a slim tool panel.
-  <!-- 2026-12-23: "we want to have a design pattern for multiplayer and agents collaboration", then "the design accent, color cue and spacing" and "i like the mock" -->
+  <!-- 2026-12-23: "we want to have a design pattern for multiplayer and agents collaboration", then "the design accent, color cue and spacing" and "i like the mock"; 2026-12-24: the grey check for a finished agent became green, "work on all 5" -->
 
-- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one result in the bar people pressed it in, with [`useSelectionResult`](apps/hyperlocalise-web/src/components/ui/selection-result.tsx). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the bar says why, and offers "Try again" when trying again can work. A result without problems goes away by itself.** Where there is no `SelectionBar` yet, [`toastBulkResult`](apps/hyperlocalise-web/src/components/ui/bulk-result-toast.ts) still says it.
+- **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one result in the bar people pressed it in, with [`useSelectionResult`](apps/hyperlocalise-web/src/components/ui/selection-result.tsx). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the bar says why, and offers "Try again" when trying again can work. A result without problems goes away by itself.** `toastBulkResult` is only on older screens; don't add it to new ones.
   Why: people look at the bar when they press its button, and two messages, or a cleared selection, leave people to work out for themselves which items still need doing.
   Example: [`project-screenshots-page-content.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.tsx).
-  <!-- 2026-12-22: same request -->
+  <!-- 2026-12-22: same request; 2026-12-24: the toast went, after "Use toast sparely" and "work on all 5" -->
 
 - **Offer Stop when more than one request is left to send. It takes effect after the current request, and what is saved stays saved. While a run is going, disable the controls that would start another one or change the selection, do not let its dialog close, and keep its progress on screen even when nothing is selected.**
   Why: long runs started by mistake need a way out, and a closed dialog hides work that is still going on.

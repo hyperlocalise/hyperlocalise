@@ -35,7 +35,8 @@ describe("hyperlocalise/package-boundaries", () => {
          import { d } from "@/components/ui/button";
          import { e } from "@/lib/primitives/cn";
          import { f } from "@/lib/primitives/browser-local-storage/browser-local-storage";
-         import { g } from "react";`,
+         import { g } from "react";
+         import { h } from "@/hooks/use-range-selection";`,
         inPackage,
       ),
     ).toEqual([]);

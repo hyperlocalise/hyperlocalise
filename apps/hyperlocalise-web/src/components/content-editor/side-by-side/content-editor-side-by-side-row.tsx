@@ -23,12 +23,14 @@ import {
   TranslateIcon,
   VideoIcon,
 } from "@phosphor-icons/react";
+import { useContentEditorFailures } from "@/components/content-editor/failures/content-editor-failures";
+import { ContentEditorStringFailure } from "@/components/content-editor/failures/content-editor-failure-notices";
+import { withoutSaveFailureChecks } from "@/components/content-editor/workspace/store/content-editor-workspace-store-utils";
 import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { observer } from "mobx-react-lite";
-import { toast } from "sonner";
 import { useMemo, useState, type ReactNode } from "react";
 import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -164,6 +166,8 @@ import { ContentEditorSideBySideQaStatus } from "./content-editor-side-by-side-q
 // Compact rows drop the box and the footer and show plain cells between column rules.
 /** Media in a row you are not editing: one height while loading, empty or loaded. */
 const LIST_MEDIA_FRAME_CLASS_NAME = "h-40";
+/** One array, so that rows without checks do not draw again for a new one. */
+const NO_FORMAT_CHECKS: ContentEditorFormatCheck[] = [];
 const CELL_BOX_CLASS_NAME = "rounded-lg border border-border bg-background px-3 py-1.5";
 /**
  * Marks a button that only opens the row. Shift- and Cmd-clicks on it select the row instead,
@@ -259,7 +263,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   intelligence = null,
   aiRecommendationError,
   aiRecommendationCreditExhausted = false,
-  formatChecks = [],
+  formatChecks: allFormatChecks = NO_FORMAT_CHECKS,
   primaryActionLabel,
   segmentShareUrl = null,
   onFocus,
@@ -455,6 +459,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     isFocused && canEditTarget && !isAssetSegment && onUseTmMatch
       ? bestInlineTmMatch(intelligence?.translationMemoryMatches)
       : undefined;
+  // A failed save has its own notice under the translation. A closed Compact row has no room for
+  // it, so its QA mark turns red instead.
+  const showsFailure = !isCompact || isFocused;
+  const formatChecks = useMemo(
+    () => (showsFailure ? withoutSaveFailureChecks(allFormatChecks) : allFormatChecks),
+    [allFormatChecks, showsFailure],
+  );
   const qaIssues = useMemo(() => actionableFormatChecks(formatChecks), [formatChecks]);
   const firstQaIssue = isFormatChecksLoading ? undefined : qaIssues[0];
   const highlightWholeTerm = replacesQaTermAsWholeWord(firstQaIssue);
@@ -742,6 +753,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const toolbarLockToggle =
     showToolbarLockToggle && onToggleLocked ? (
       <ContentEditorSegmentLockToggle
+        segmentId={segment.id}
         isLocked={Boolean(segment.isLocked)}
         onToggle={onToggleLocked}
         disabled={isActionBlocked}
@@ -801,22 +813,28 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         </DropdownMenuItem>
       ) : null
     ) : null;
+  const stringFailure = showsFailure ? (
+    <ContentEditorStringFailure
+      segmentId={segment.id}
+      targetLocale={segment.targetLocale}
+      formatChecks={allFormatChecks}
+      isFloating={isCompact}
+    />
+  ) : null;
+  const failures = useContentEditorFailures();
   const toggleLockedFromMenu = async () => {
     if (!onToggleLocked) {
       return;
     }
-    const wasLocked = Boolean(segment.isLocked);
-    try {
-      await onToggleLocked();
-    } catch {
-      toast.error(
-        intl.formatMessage(
-          wasLocked
-            ? contentEditorLockedStringMessages.unlockFailed
-            : contentEditorLockedStringMessages.lockFailed,
-        ),
-      );
-    }
+    await failures.attempt(
+      segment.id,
+      intl.formatMessage(
+        segment.isLocked
+          ? contentEditorLockedStringMessages.unlockFailed
+          : contentEditorLockedStringMessages.lockFailed,
+      ),
+      onToggleLocked,
+    );
   };
   const compactMenuItems = (
     <>
@@ -885,6 +903,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     showLockToggle &&
     onToggleLocked ? (
     <ContentEditorSegmentLockToggle
+      segmentId={segment.id}
       size="icon-2xs"
       isLocked
       onToggle={onToggleLocked}
@@ -1026,6 +1045,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {segment.isLocked && showLockToggle && onToggleLocked ? (
             <ContentEditorSegmentLockToggle
+              segmentId={segment.id}
               isLocked
               showLabel
               onToggle={onToggleLocked}
@@ -1648,11 +1668,13 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             ) : (
               collapsedQaStatus
             )}
+            {isCompact ? null : stringFailure}
           </Column>
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
           {showCollapsedQaStatus && !pluralFooterActions && !showQaBelow ? collapsedQaStatus : null}
         </Row>
         {rowToolbar}
+        {isCompact ? stringFailure : null}
         {isDirty ? (
           <span
             className="absolute end-1 bottom-1 size-1.5 rounded-full bg-category-3-solid"

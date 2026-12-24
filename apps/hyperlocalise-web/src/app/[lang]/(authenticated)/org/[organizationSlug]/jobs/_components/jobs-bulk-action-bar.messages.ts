@@ -119,14 +119,27 @@ export const jobsBulkActionBarMessages = defineMessages({
   },
   deleteDescription: {
     defaultMessage:
-      "Deleted jobs can't be restored. Translations already saved stay in the project. Running jobs and jobs from a connected TMS are skipped.",
-    id: "oAX6XY3avr",
+      "Their history goes with them, and so do the reference files that no other step uses. Translations already saved stay in the project.",
+    id: "qcu5XiY5zC",
     description: "Explains what deleting the selected jobs does and which are skipped",
+  },
+  deleteList: {
+    defaultMessage:
+      "{count, plural, =0 {None of the selected jobs can be deleted now} one {This job is deleted} other {These jobs are deleted}}",
+    id: "k/foknXJSZ",
+    description: "Above the names of the selected jobs, in the question before deleting them",
+  },
+  deleteStaying: {
+    defaultMessage:
+      "{count, plural, one {# job stays, because it's running or from a connected TMS.} other {# jobs stay, because they're running or from a connected TMS.}}",
+    id: "1WyJpJA3Fd",
+    description:
+      "Under the names of the jobs to delete: how many selected jobs are left as they are",
   },
   keepJobs: {
     defaultMessage: "Keep jobs",
-    id: "r45xK5+EMb",
-    description: "Closes the bulk cancel or delete confirmation without changing anything",
+    id: "E0sTvueqFT",
+    description: "Closes the bulk cancel confirmation without changing anything",
   },
   confirmCancel: {
     defaultMessage: "{count, plural, one {Cancel # job} other {Cancel # jobs}}",

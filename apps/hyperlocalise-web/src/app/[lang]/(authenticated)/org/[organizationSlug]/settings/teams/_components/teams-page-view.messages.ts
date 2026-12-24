@@ -132,14 +132,13 @@ export const teamsPageViewMessages = defineMessages({
     description: "Description of the edit team dialog on the teams list page",
   },
   deleteTeamTitle: {
-    defaultMessage: "Delete team",
-    id: "BavpDSRiE2",
+    defaultMessage: "Delete {teamName}?",
+    id: "swD+fOc+Bf",
     description: "Title of the delete team confirmation dialog",
   },
   deleteTeamDescription: {
-    defaultMessage:
-      "{teamName} will be removed and members will lose team-scoped access tied to it.",
-    id: "Q2OuXlhfDS",
+    defaultMessage: "Its people stay in the workspace and lose the access that came with the team.",
+    id: "7eYBS3uiph",
     description: "Delete team confirmation when the team name is known",
   },
   cancel: {
@@ -159,8 +158,8 @@ export const teamsPageViewMessages = defineMessages({
   },
   deleteVendorTeamDescription: {
     defaultMessage:
-      "{teamName} will be removed. Its people will no longer be limited to their tasks: they get back what their role allows in the workspace, in no team. Tasks given to the team that no one in it has yet become unassigned.",
-    id: "dnoEDGww+o",
+      "Its people are no longer limited to their tasks: they get back what their role allows in the workspace, in no team. Tasks given to the team that no one in it has yet become unassigned.",
+    id: "Nwt8kaZIyR",
     description: "Delete team confirmation for a vendor team",
   },
 });

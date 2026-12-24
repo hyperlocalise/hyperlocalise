@@ -12,7 +12,7 @@
  */
 
 /**
- * Stands in for the Figma app: one open file with pages, frames and text layers. The plugin's own
+ * Stands in for the Figma app: one open file with pages, frames, text layers and variables. The plugin's own
  * canvas code (`code.ts`) runs in it, and changes the layers as it does in Figma.
  */
 type SandboxMessage = import("../../../../figma-plugin/src/plugin-messages").SandboxToUiMessage;
@@ -21,20 +21,26 @@ type UiMessage = import("../../../../figma-plugin/src/plugin-messages").UiToSand
 let lastId = 0;
 const nextId = () => `${(lastId += 1)}:1`;
 
-/** What every part of a file has. Plugin data is saved with the file, for everyone who opens it. */
-class FigmaNode {
-  readonly id = nextId();
-  parent: FigmaParent | null = null;
+/** The plugin's own notes on a part of a file, saved with it for everyone who opens the file. */
+class WithPluginData {
   protected pluginData = new Map<string, string>();
-  constructor(
-    readonly type: "TEXT" | "FRAME" | "PAGE" | "DOCUMENT",
-    public name: string,
-  ) {}
   getPluginData(key: string) {
     return this.pluginData.get(key) ?? "";
   }
   setPluginData(key: string, value: string) {
     this.pluginData.set(key, value);
+  }
+}
+
+/** What every part of a page has. */
+class FigmaNode extends WithPluginData {
+  readonly id = nextId();
+  parent: FigmaParent | null = null;
+  constructor(
+    readonly type: "TEXT" | "FRAME" | "PAGE" | "DOCUMENT",
+    public name: string,
+  ) {
+    super();
   }
   remove() {
     if (this.parent) {
@@ -140,9 +146,79 @@ export function figmaPage(name: string, frames: Record<string, Record<string, st
   return page;
 }
 
+type VariableValue = string | number | { type: "VARIABLE_ALIAS"; id: string };
+
+/** A variable of a collection. It has a value in each of the collection's modes. */
+export class FigmaVariable extends WithPluginData {
+  readonly id = `VariableID:${nextId()}`;
+  readonly remote = false;
+  readonly resolvedType: "STRING" | "FLOAT";
+  readonly valuesByMode: Record<string, VariableValue> = {};
+  constructor(
+    readonly name: string,
+    value: VariableValue,
+    readonly description = "",
+  ) {
+    super();
+    this.resolvedType = typeof value === "number" ? "FLOAT" : "STRING";
+    this.valuesByMode[DEFAULT_MODE_ID] = value;
+  }
+  setValueForMode(modeId: string, value: VariableValue) {
+    if (!(modeId in this.valuesByMode)) {
+      throw new Error(`in setValueForMode: Mode ${modeId} does not exist`);
+    }
+    this.valuesByMode[modeId] = value;
+  }
+}
+
+const DEFAULT_MODE_ID = "0:0";
+
+/** A variable collection. `modeLimit` is how many modes the person's Figma plan allows. */
+export class FigmaVariableCollection {
+  readonly id = `VariableCollectionId:${nextId()}`;
+  readonly defaultModeId = DEFAULT_MODE_ID;
+  readonly modes: { modeId: string; name: string }[];
+  modeLimit = 40;
+  constructor(
+    readonly name: string,
+    defaultModeName: string,
+    readonly variables: FigmaVariable[],
+    /** Comes from a library, so this file can only use it. */
+    readonly remote = false,
+  ) {
+    this.modes = [{ modeId: DEFAULT_MODE_ID, name: defaultModeName }];
+  }
+  get variableIds() {
+    return this.variables.map(({ id }) => id);
+  }
+  /** As in Figma, each variable starts with its default value in a new mode. */
+  addMode(name: string) {
+    if (this.modes.length >= this.modeLimit) {
+      throw new Error(`in addMode: Limited to ${this.modeLimit} modes only`);
+    }
+    const modeId = nextId();
+    this.modes.push({ modeId, name });
+    for (const variable of this.variables) {
+      variable.valuesByMode[modeId] = variable.valuesByMode[DEFAULT_MODE_ID]!;
+    }
+    return modeId;
+  }
+  /** What each variable says in a mode, by the variable's name. */
+  valuesIn(modeName: string) {
+    const mode = this.modes.find(({ name }) => name === modeName);
+    if (!mode) {
+      throw new Error(`${this.name} has no mode ${modeName}`);
+    }
+    return Object.fromEntries(
+      this.variables.map(({ name, valuesByMode }) => [name, valuesByMode[mode.modeId]]),
+    );
+  }
+}
+
 export class FigmaFile {
   readonly fileKey = `e2e${crypto.randomUUID().replaceAll("-", "")}`;
   readonly root: FigmaParent;
+  readonly variableCollections: FigmaVariableCollection[] = [];
   constructor(name: string, pages: FigmaPage[]) {
     this.root = new FigmaParent("DOCUMENT", name);
     pages.forEach((page) => this.root.appendChild(page));
@@ -167,6 +243,15 @@ function currentFile() {
 
 /** The parts of Figma's plugin API that uploading, translating and applying use. */
 const figma = {
+  variables: {
+    getLocalVariableCollectionsAsync: async () => currentFile().variableCollections,
+    getVariableCollectionByIdAsync: async (id: string) =>
+      currentFile().variableCollections.find((collection) => collection.id === id) ?? null,
+    getVariableByIdAsync: async (id: string) =>
+      currentFile()
+        .variableCollections.flatMap(({ variables }) => variables)
+        .find((variable) => variable.id === id) ?? null,
+  },
   mixed: Symbol("mixed"),
   ui: {
     onmessage: null as ((message: UiMessage) => Promise<void>) | null,

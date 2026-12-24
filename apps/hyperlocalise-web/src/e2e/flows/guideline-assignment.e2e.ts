@@ -39,7 +39,7 @@ import {
   translationUses,
   waitUntilIndexed,
 } from "../helpers/guideline-fixture";
-import { uiText } from "../helpers/ui-text";
+import { uiPattern, uiText } from "../helpers/ui-text";
 
 const listMessages = guidelineDocumentsSectionMessages;
 const TEST_TIMEOUT_MS = 300_000;
@@ -146,9 +146,9 @@ describe("Guideline assignment", () => {
       await dismissUpdateAnnouncer(page, 1_000);
       const row = guidelineRow(page, world.title);
       await row.getByRole("button", { name: uiText(listMessages.delete) }).click();
-      const confirm = page.getByRole("alertdialog", { name: uiText(listMessages.deleteTitle) });
+      const confirm = page.getByRole("alertdialog", { name: uiPattern(listMessages.deleteTitle) });
       await confirm.waitFor({ state: "visible", timeout: 10_000 });
-      await confirm.getByRole("button", { name: uiText(listMessages.delete) }).click();
+      await confirm.getByRole("button", { name: uiText(listMessages.deleteConfirm) }).click();
       // The open dialog hides the page behind it from role lookups, so the row alone can look gone
       // before the guideline is.
       await vi.waitFor(async () => expect(await findGuideline(world)).toBeNull(), {

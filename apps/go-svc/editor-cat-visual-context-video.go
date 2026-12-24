@@ -22,7 +22,8 @@ import (
 // A video capture is a recorded walkthrough of a product. Strings appear in it two ways,
 // which stay separate:
 //   - A `video_range` occurrence says a string is on screen, burned into the recording,
-//     between two times. A person adds it by hand.
+//     between two times. A person adds it by hand or accepts a suggestion
+//     (editor-cat-visual-context-video-suggestions.go).
 //   - A caption file is an SRT or WebVTT source file whose cues play over the recording.
 //     Its strings are the file's strings, so a cue's text is editable.
 
@@ -570,6 +571,18 @@ type editorCatVisualContextRangeBody struct {
 	EndMs            int    `json:"endMs"`
 }
 
+func visualContextRangeKeyNotFound() error {
+	return editorCatFailure(404, "visual_context_key_not_found", "String not found on the capture's branch")
+}
+
+func visualContextRangeInvalid() error {
+	return editorCatFailure(400, "visual_context_range_invalid", "A range needs 0 <= startMs < endMs <= durationMs")
+}
+
+func visualContextRangeLimit() error {
+	return editorCatFailure(409, "visual_context_range_limit", "A video has at most 5000 ranges")
+}
+
 // addVisualContextVideoRange records that a string of the capture's branch is on screen
 // between two times. Sending the same range again changes nothing.
 func (api *editorCatAPI) addVisualContextVideoRange(r *http.Request, actor editorCatActor, project editorCatProject) (any, int, error) {
@@ -580,14 +593,13 @@ func (api *editorCatAPI) addVisualContextVideoRange(r *http.Request, actor edito
 	if err := readEditorCatJSON(r, &body); err != nil {
 		return nil, 0, err
 	}
-	keyNotFound := editorCatFailure(404, "visual_context_key_not_found", "String not found on the capture's branch")
 	keyID, err := parseEditorCatUUID(body.TranslationKeyID)
 	if err != nil {
-		return nil, 0, keyNotFound
+		return nil, 0, visualContextRangeKeyNotFound()
 	}
 	return api.changeVisualContextVideoRanges(r, actor, project, func(tx pgx.Tx, revisionID, branchName string, durationMs int) error {
 		if body.StartMs < 0 || body.EndMs <= body.StartMs || body.EndMs > durationMs {
-			return editorCatFailure(400, "visual_context_range_invalid", "A range needs 0 <= startMs < endMs <= durationMs")
+			return visualContextRangeInvalid()
 		}
 		var keyExists, rangeExists bool
 		var count int
@@ -607,11 +619,11 @@ func (api *editorCatAPI) addVisualContextVideoRange(r *http.Request, actor edito
 		}
 		switch {
 		case !keyExists:
-			return keyNotFound
+			return visualContextRangeKeyNotFound()
 		case rangeExists:
 			return nil
 		case count >= visualcapture.MaxOccurrences:
-			return editorCatFailure(409, "visual_context_range_limit", "A video has at most 5000 ranges")
+			return visualContextRangeLimit()
 		}
 		_, err := tx.Exec(r.Context(), `
             insert into project_visual_context_occurrences (

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DueDate } from "@/components/ui/due-date";
 import { IntegrationsIcon, ProjectsIcon } from "@/components/ui/app-icons";
 import {
   ArrowClockwiseIcon,
@@ -35,8 +36,8 @@ import { isAgentAssignedJob, readJobFailureDetails } from "@/lib/projects/jobs/j
 import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider-live";
+import { isClosedJobStatus, JOB_STATUS_KINDS } from "@/packages/tracking-jobs/job-status";
 
-import { JOB_STATUS_KINDS } from "../../../../../jobs/_components/job-status-kind";
 import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import {
   formatReadinessProgress,
@@ -269,7 +270,7 @@ export function jobDetailTaskProperties(
       id: "due-date",
       icon: CalendarBlankIcon,
       label: intl.formatMessage(messages.labelDueDate),
-      value: formatJobDetailDate(input.externalDueDate, intl),
+      value: <DueDate value={input.externalDueDate} closed={isClosedJobStatus(input.status)} />,
     },
   ];
 

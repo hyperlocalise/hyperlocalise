@@ -38,31 +38,31 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { isUnansweredTask } from "@/lib/projects/jobs/person-task";
+import { DueDate } from "@/components/ui/due-date";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { LanguageList } from "@/components/ui/language";
+import {
+  JOB_STATUS_KINDS,
+  JOB_STATUS_STYLES,
+  type JobStatusKey,
+  isJobStatus,
+} from "@/packages/tracking-jobs/job-status";
+import { useJobContentEditorHref } from "./use-tracked-jobs";
+import type { JobLinkRenderer } from "@/packages/tracking-jobs/tracked-job";
+import { compareUrgentFirst } from "@/packages/tracking-jobs/job-order";
+import { JobUrgentBadge } from "@/packages/tracking-jobs/urgent-badge";
 
-import { JOB_STATUS_KINDS } from "./job-status-kind";
-import { columnStyles, useJobContentEditorHref, type ColumnKey } from "./jobs-kanban-board";
 import type { MyJobsTab } from "./jobs-list-url-state";
 import {
   formatJobKind,
-  formatJobTime,
   getJobName,
   getJobTargetLocaleIds,
   JobSourceLabel,
   type JobRow,
   type JobsErrorRenderer,
-  type JobsLinkRenderer,
 } from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
-import {
-  buildJobDetailHref,
-  compareUrgentFirst,
-  getDueUrgency,
-  isKanbanStatus,
-  jobDueDate,
-} from "./jobs-view-helpers";
-import { JobUrgentBadge } from "./urgent-badge";
+import { buildJobDetailHref, jobDueDate } from "./jobs-view-helpers";
 import {
   buildMyJobsSections,
   countActiveJobs,
@@ -127,18 +127,18 @@ type RowContext = {
   intent: MyJobsIntent;
   now: number;
   organizationSlug: string;
-  renderJobLink: JobsLinkRenderer;
+  renderJobLink: JobLinkRenderer;
   tab: MyJobsTab;
 };
 
-function statusKey(job: JobRow): ColumnKey {
-  return isKanbanStatus(job.status) ? job.status : "other";
+function statusKey(job: JobRow): JobStatusKey {
+  return isJobStatus(job.status) ? job.status : "other";
 }
 
 function JobStatusIcon({ job }: { job: JobRow }) {
   const intl = useIntl();
-  const style = columnStyles[statusKey(job)];
-  const label = isKanbanStatus(job.status)
+  const style = JOB_STATUS_STYLES[statusKey(job)];
+  const label = isJobStatus(job.status)
     ? intl.formatMessage(getJobDisplayStatusMessage(job))
     : job.status;
 
@@ -151,7 +151,7 @@ function JobStatusIcon({ job }: { job: JobRow }) {
 
 function JobStatusText({ job }: { job: JobRow }) {
   const intl = useIntl();
-  if (!isKanbanStatus(job.status)) {
+  if (!isJobStatus(job.status)) {
     return (
       <Badge intent="neutral" appearance="muted" size="xs">
         {job.status}
@@ -165,28 +165,15 @@ function JobStatusText({ job }: { job: JobRow }) {
   );
 }
 
+/** When a job is due, or without a due date when it was finished or last changed. */
 function JobTime({ job, now }: { job: JobRow; now: number }) {
   const dueDate = jobDueDate(job);
-  const value = dueDate ?? job.completedAt ?? job.updatedAt;
-  const time = <RelativeTime value={value} distant="relative" now={now} />;
-  // Due dates only matter while the job is open.
-  const urgency = dueDate && !isClosedJob(job) ? getDueUrgency(dueDate, now) : null;
-
   return (
-    <span
-      className={cn(
-        "hidden min-w-[5.5rem] shrink-0 text-end text-xs tabular-nums sm:block",
-        urgency === "overdue"
-          ? "font-medium text-destructive"
-          : urgency === "soon"
-            ? "font-medium text-warning"
-            : "text-muted-foreground",
-      )}
-    >
+    <span className="hidden min-w-32 shrink-0 text-end text-xs text-muted-foreground tabular-nums sm:block">
       {dueDate ? (
-        <FormattedMessage {...jobsPageViewMessages.dueMeta} values={{ due: time }} />
+        <DueDate value={dueDate} closed={isClosedJob(job)} now={now} />
       ) : (
-        time
+        <RelativeTime value={job.completedAt ?? job.updatedAt} distant="relative" now={now} />
       )}
     </span>
   );
@@ -571,7 +558,7 @@ type TabPanelProps = {
   now: number;
   organizationSlug: string;
   renderError: JobsErrorRenderer;
-  renderJobLink: JobsLinkRenderer;
+  renderJobLink: JobLinkRenderer;
   tab: MyJobsTab;
 };
 
@@ -776,16 +763,13 @@ function AvailableJobsCard({
                     })
                   : myJobTitle(job, intl)}
                 <Text lineClamp={1} size="xsmall" tone="subtle">
-                  {[
-                    jobSubtitle(job, intl),
-                    due
-                      ? intl.formatMessage(messages.availableDue, {
-                          when: formatJobTime(due, intl, context.now),
-                        })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  {jobSubtitle(job, intl)}
+                  {due ? (
+                    <>
+                      {" · "}
+                      <DueDate value={due} now={context.now} />
+                    </>
+                  ) : null}
                 </Text>
               </Column>
               {detailHref
@@ -837,7 +821,7 @@ export function MyJobsView({
   onTabChange?: (tab: MyJobsTab) => void;
   organizationSlug: string;
   renderError: JobsErrorRenderer;
-  renderJobLink: JobsLinkRenderer;
+  renderJobLink: JobLinkRenderer;
   /** False for a vendor, who has only the Assigned list. */
   showCreatedTab: boolean;
   tab?: MyJobsTab;

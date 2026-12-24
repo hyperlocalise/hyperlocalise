@@ -564,12 +564,10 @@ describe("a translator in a task", () => {
         waitUntil: "domcontentloaded",
         timeout: 60_000,
       });
-      // My jobs marks an overdue task's due date in red.
+      // My jobs marks an overdue task's due date as late.
       await page
         .locator(`[data-job-id="${world.taskId}"]`)
-        .locator(".text-destructive")
-        .filter({ has: page.locator("time") })
-        .first()
+        .locator('[data-slot="due-date"][data-urgency="overdue"]')
         .waitFor({ timeout: 30_000 });
 
       await openTaskContentEditor(page, project, world.taskId);

@@ -213,7 +213,9 @@ describe("WebhooksSettingsPageContent", () => {
     renderPage();
     await user.click((await endpointRow()).getByRole("button", { name: "Delete endpoint" }));
     expect(mocks.remove).not.toHaveBeenCalled();
-    const dialog = within(await screen.findByRole("dialog", { name: "Delete this endpoint?" }));
+    const dialog = within(
+      await screen.findByRole("alertdialog", { name: "Delete this endpoint?" }),
+    );
     await user.click(dialog.getByRole("button", { name: "Delete endpoint" }));
     await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("acme", endpointId));
     await waitFor(() =>

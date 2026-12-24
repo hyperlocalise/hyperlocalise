@@ -36,6 +36,7 @@ export function LocalesMenu({
   locales,
   onValueChange,
   emptyMessage,
+  showCaret,
   disabled,
 }: {
   /** What the locales are for, such as "Target locales". */
@@ -50,6 +51,8 @@ export function LocalesMenu({
   onValueChange: (locales: string[]) => void;
   /** Says why there is no locale to choose. */
   emptyMessage?: string;
+  /** For a value in an `OptionRow`. */
+  showCaret?: boolean;
   disabled?: boolean;
 }) {
   const intl = useIntl();
@@ -94,6 +97,7 @@ export function LocalesMenu({
   return (
     <PropertyMenu
       multiple
+      showCaret={showCaret}
       name={name}
       icon={<TranslateIcon />}
       empty={value.length === 0}

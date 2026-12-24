@@ -16,6 +16,7 @@ import { useParams } from "next/navigation";
 import { useIntl } from "react-intl";
 
 import { ErrorRecovery } from "@/components/error-recovery/error-recovery";
+import { routeRetry } from "@/components/error-recovery/route-retry";
 import { useCaptureRouteError } from "@/lib/analytics/use-capture-route-error";
 import { errorRecoveryMessages } from "@/components/error-recovery/error-recovery.messages";
 
@@ -42,7 +43,7 @@ export default function LocalisationAuditResultError({
       dashboardLabel={intl.formatMessage(messages.backToAudits)}
       supportLabel={intl.formatMessage(errorRecoveryMessages.contactSupport)}
       dashboardHref={`/${lang}/localisation-audit`}
-      retry={unstable_retry}
+      retry={routeRetry(error, unstable_retry)}
     />
   );
 }

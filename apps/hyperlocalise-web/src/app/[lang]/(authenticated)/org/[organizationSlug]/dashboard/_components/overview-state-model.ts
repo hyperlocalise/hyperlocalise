@@ -15,6 +15,7 @@ import {
   resolveDefaultJobContentEditorQueueFilter,
   type JobContentEditorTarget,
 } from "@/lib/projects/job-content-editor-routing";
+import { getDueUrgency } from "@/lib/time-zone/due-urgency";
 import { isWaitingTask } from "@/lib/projects/jobs/person-task";
 import type { ProjectLocaleProgressRow } from "@/lib/projects/locale-progress/project-locale-progress";
 import type {
@@ -31,8 +32,7 @@ import type { JobRow } from "../../jobs/_components/job-row";
 import {
   buildJobContentEditorHref,
   buildJobDetailHref,
-  compareDueSoonestFirst,
-  getDueUrgency,
+  compareJobsDueSoonestFirst,
   jobDueDate,
 } from "../../jobs/_components/jobs-view-helpers";
 import { isClosedJob, isStaleJob } from "../../jobs/_components/my-jobs-model";
@@ -197,7 +197,8 @@ export function selectOverviewAssignments(jobs: readonly JobRow[], now: number):
   return jobs
     .filter((job) => !isClosedJob(job) && !isStaleJob(job, now))
     .toSorted(
-      (a, b) => Number(isWaitingTask(a)) - Number(isWaitingTask(b)) || compareDueSoonestFirst(a, b),
+      (a, b) =>
+        Number(isWaitingTask(a)) - Number(isWaitingTask(b)) || compareJobsDueSoonestFirst(a, b),
     );
 }
 
