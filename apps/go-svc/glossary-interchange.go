@@ -231,6 +231,9 @@ func (api *glossaryAPI) getGlossaryInterchangeDownloadHandler(r *http.Request, a
 	if !validGlossaryID(reportID) {
 		return nil, 0, missingGlossary()
 	}
+	if g.readLocales != nil {
+		return nil, 0, glossaryLanguagesLimited()
+	}
 	if api.objects == nil {
 		return nil, 0, glossaryFailure(503, "object_storage_unavailable", "Glossary object storage is unavailable")
 	}

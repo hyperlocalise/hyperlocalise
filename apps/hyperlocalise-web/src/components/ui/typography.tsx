@@ -364,6 +364,10 @@ function HeadingContent({ children, floatingBlob }: Pick<TitleProps, "children" 
   );
 }
 
+/**
+ * All text that isn't a title: paragraphs, details and names in a row. Set `tagName="span"` inside
+ * another line of text. For a heading, use `Title`.
+ */
 function Text({
   alignment,
   breakBehavior,
@@ -421,6 +425,10 @@ function Text({
   );
 }
 
+/**
+ * A heading. `typographyRole` sets how it looks and `tagName` its level, so the outline of the page
+ * stays right. For the title of a page, `PageHeader` brings its own.
+ */
 function Title({
   alignment,
   breakBehavior,

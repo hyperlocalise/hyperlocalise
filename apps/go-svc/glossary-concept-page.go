@@ -57,7 +57,7 @@ func (api *glossaryAPI) pageGlossaryConcepts(r *http.Request, g glossaryRecord) 
 	if err != nil {
 		return nil, 0, err
 	}
-	filterWhere, args := glossaryConceptPageWhere(g.ID, filters)
+	filterWhere, args := glossaryConceptPageWhere(g, filters)
 	countArgs := append([]any{}, args...)
 	where := filterWhere
 	if cursor := trimGlossaryInput(r.URL.Query().Get("cursor")); cursor != "" {
@@ -112,7 +112,7 @@ func (api *glossaryAPI) pageGlossaryConcepts(r *http.Request, g glossaryRecord) 
 		sortValues = sortValues[:limit]
 	}
 	if len(ids) > 0 {
-		countRows, countErr := api.pool.Query(r.Context(), `select concept_id, count(*), count(distinct locale) from glossary_terms where concept_id = any($1) and archived_at is null group by concept_id`, ids)
+		countRows, countErr := api.pool.Query(r.Context(), `select concept_id, count(*), count(distinct locale) from glossary_terms where concept_id = any($1) and archived_at is null and ($2::text[] is null or locale=any($2)) group by concept_id`, ids, g.readLocales)
 		if countErr != nil {
 			return nil, 0, countErr
 		}
@@ -133,7 +133,7 @@ func (api *glossaryAPI) pageGlossaryConcepts(r *http.Request, g glossaryRecord) 
 				concepts[i].LocaleCount = c[1]
 			}
 		}
-		termsByConcept, termsErr := api.glossaryConceptPageTerms(r.Context(), ids)
+		termsByConcept, termsErr := api.glossaryConceptPageTerms(r.Context(), g, ids)
 		if termsErr != nil {
 			return nil, 0, termsErr
 		}
@@ -143,7 +143,7 @@ func (api *glossaryAPI) pageGlossaryConcepts(r *http.Request, g glossaryRecord) 
 			}
 		}
 	}
-	usageStatusCounts, err := api.countGlossaryConceptsByUsageStatus(r.Context(), g.ID)
+	usageStatusCounts, err := api.countGlossaryConceptsByUsageStatus(r.Context(), g)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -165,8 +165,8 @@ func (api *glossaryAPI) pageGlossaryConcepts(r *http.Request, g glossaryRecord) 
 	}, 200, nil
 }
 
-func (api *glossaryAPI) glossaryConceptPageTerms(ctx context.Context, conceptIDs []string) (map[string][]glossaryConceptPageTerm, error) {
-	rows, err := api.pool.Query(ctx, `select id, concept_id, locale, term, status, forbidden, coalesce(review_status,'') from glossary_terms where concept_id = any($1) and archived_at is null and locale is not null and term is not null order by created_at, id`, conceptIDs)
+func (api *glossaryAPI) glossaryConceptPageTerms(ctx context.Context, g glossaryRecord, conceptIDs []string) (map[string][]glossaryConceptPageTerm, error) {
+	rows, err := api.pool.Query(ctx, `select id, concept_id, locale, term, status, forbidden, coalesce(review_status,'') from glossary_terms where concept_id = any($1) and archived_at is null and locale is not null and term is not null and ($2::text[] is null or locale=any($2)) order by created_at, id`, conceptIDs, g.readLocales)
 	if err != nil {
 		return nil, err
 	}
@@ -183,9 +183,9 @@ func (api *glossaryAPI) glossaryConceptPageTerms(ctx context.Context, conceptIDs
 	return byConcept, rows.Err()
 }
 
-func (api *glossaryAPI) countGlossaryConceptsByUsageStatus(ctx context.Context, glossaryID string) (map[string]int, error) {
+func (api *glossaryAPI) countGlossaryConceptsByUsageStatus(ctx context.Context, g glossaryRecord) (map[string]int, error) {
 	selects := make([]string, 0, len(glossaryTermUsageStatuses))
-	args := []any{glossaryID}
+	args := []any{g.ID, g.readLocales}
 	for _, status := range glossaryTermUsageStatuses {
 		clause, value := glossaryTermUsageStatusClause(status)
 		if value != nil {
@@ -199,7 +199,7 @@ func (api *glossaryAPI) countGlossaryConceptsByUsageStatus(ctx context.Context, 
 	for i := range values {
 		dest[i] = &values[i]
 	}
-	err := api.pool.QueryRow(ctx, `select `+strings.Join(selects, ", ")+` from glossary_terms t join glossary_concepts c on c.id=t.concept_id where c.glossary_id=$1 and c.archived_at is null and t.archived_at is null`, args...).Scan(dest...)
+	err := api.pool.QueryRow(ctx, `select `+strings.Join(selects, ", ")+` from glossary_terms t join glossary_concepts c on c.id=t.concept_id where c.glossary_id=$1 and c.archived_at is null and t.archived_at is null and ($2::text[] is null or t.locale=any($2))`, args...).Scan(dest...)
 	if err != nil {
 		return nil, err
 	}
@@ -480,15 +480,18 @@ func decodeGlossaryTermPageCursor(cursor string, filters glossaryTermPageFilters
 	return payload, nil
 }
 
-func glossaryTermPageWhere(glossaryID, conceptID string, filters glossaryTermPageFilters) (string, []any) {
+func glossaryTermPageWhere(g glossaryRecord, conceptID string, filters glossaryTermPageFilters) (string, []any) {
 	where := `t.glossary_id=$1 and t.concept_id=$2`
-	args := []any{glossaryID, conceptID}
+	args := []any{g.ID, conceptID}
 	add := func(clause string, value any) {
 		args = append(args, value)
 		where += ` and ` + strings.ReplaceAll(clause, "?", "$"+itoa(len(args)))
 	}
 	if !filters.IncludeArchived {
 		where += ` and t.archived_at is null`
+	}
+	if g.readLocales != nil {
+		add(`t.locale=any(?::text[])`, g.readLocales)
 	}
 	if filters.Locale != "" {
 		add(`t.locale=?`, filters.Locale)
@@ -572,7 +575,7 @@ func (api *glossaryAPI) pageConceptTerms(r *http.Request, g glossaryRecord, conc
 	if err != nil {
 		return nil, 0, err
 	}
-	filterWhere, args := glossaryTermPageWhere(g.ID, conceptID, filters)
+	filterWhere, args := glossaryTermPageWhere(g, conceptID, filters)
 	countArgs := append([]any(nil), args...)
 	where := filterWhere
 	cursor := trimGlossaryInput(r.URL.Query().Get("cursor"))

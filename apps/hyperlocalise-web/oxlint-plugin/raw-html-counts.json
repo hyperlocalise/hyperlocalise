@@ -25,7 +25,7 @@
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/customer-io-resource-tree.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/mailchimp-resource-tree.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor-page-content.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/nodes/visual-workflow-compact-node.tsx": 11,
+  "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/nodes/visual-workflow-compact-node.tsx": 12,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/source-upload-file-picker-dialog.tsx": 2,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/source-upload-trigger-fields.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflow-editor/visual-workflow-canvas-toolbars.tsx": 1,

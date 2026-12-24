@@ -82,6 +82,8 @@ var (
 	ownedFileTaskSQL                         = contenteditor.OwnedFileTaskSQL
 	parseEditorCatUUID                       = contenteditor.ParseUUID
 	projectGrantAccessSQL                    = contenteditor.ProjectGrantAccessSQL
+	projectGrantAllLocalesAccessSQL          = contenteditor.ProjectGrantAllLocalesAccessSQL
+	projectGrantLocaleAccessSQL              = contenteditor.ProjectGrantLocaleAccessSQL
 	projectGrantAccessSQLParams              = contenteditor.ProjectGrantAccessSQLParams
 	queryEditorCatGroupID                    = contenteditor.QueryGroupID
 	recordEditorCatRevision                  = contenteditor.RecordRevision

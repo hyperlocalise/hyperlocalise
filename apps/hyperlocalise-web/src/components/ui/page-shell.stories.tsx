@@ -23,6 +23,7 @@ const meta = {
   title: "UI/Page Shell",
   component: PageShell,
   parameters: { layout: "padded" },
+  tags: ["autodocs"],
   args: {
     children: (
       <>
@@ -35,12 +36,16 @@ const meta = {
         </Box>
       </>
     ),
+    spacing: "2u",
   },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof PageShell>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Put a `PageHeader` first, then the parts of the page. */
 export const Default: Story = {};
 
+/** `3u` for a page of large cards. */
 export const Spacious: Story = { args: { spacing: "3u" } };

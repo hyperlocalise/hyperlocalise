@@ -103,6 +103,9 @@ func (api *glossaryAPI) getGlossaryImportBackupHandler(r *http.Request, actor gl
 	if !validGlossaryID(reportID) {
 		return nil, 0, missingGlossary()
 	}
+	if g.readLocales != nil {
+		return nil, 0, glossaryLanguagesLimited()
+	}
 	if api.objects == nil {
 		return nil, 0, glossaryFailure(503, "object_storage_unavailable", "Glossary object storage is unavailable")
 	}
@@ -169,7 +172,13 @@ func (api *glossaryAPI) getGlossaryImportReport(ctx context.Context, actor gloss
 		return nil, 0, err
 	}
 	entries := []map[string]any{}
-	rows, err := api.pool.Query(ctx, `select id, severity, code, message, source_row, concept_id, term_id, field, created_at from glossary_import_report_entries where run_id=$1 order by created_at, id`, reportID)
+	// The preview and the messages quote terms in any language, and so can the error of a file
+	// that could not be read. The error code stays.
+	limited := g.readLocales != nil
+	if limited {
+		errorMessage = nil
+	}
+	rows, err := api.pool.Query(ctx, `select id, severity, code, message, source_row, concept_id, term_id, field, created_at from glossary_import_report_entries where run_id=$1 and not $2::boolean order by created_at, id`, reportID, limited)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -202,13 +211,13 @@ func (api *glossaryAPI) getGlossaryImportReport(ctx context.Context, actor gloss
 		"sourceSha256": sourceSha, "options": jsonObjectOrEmpty(options), "sourceTotals": jsonObjectOrEmpty(sourceTotals),
 		"counts": jsonObjectOrEmpty(counts), "backupFileId": backupFileID,
 		"resultFilename": resultFilename, "resultContentType": resultContentType,
-		"resultReady": resultObjectKey != nil && *resultObjectKey != "",
-		"backupReady": backupObjectKey != nil && *backupObjectKey != "",
+		"resultReady": !limited && resultObjectKey != nil && *resultObjectKey != "",
+		"backupReady": !limited && backupObjectKey != nil && *backupObjectKey != "",
 		"errorCode":   errorCode, "errorMessage": errorMessage,
 		"createdAt": formatGlossaryTime(createdAt), "completedAt": formatGlossaryTimePtr(completedAt),
 		"committedRunId": committedRunID,
 	}
-	if len(preview) > 0 {
+	if len(preview) > 0 && !limited {
 		report["preview"] = json.RawMessage(preview)
 	}
 	return map[string]any{"report": report, "entries": entries}, 200, nil

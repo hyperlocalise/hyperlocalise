@@ -29,6 +29,10 @@ type SlotProps<T extends React.ElementType> = Omit<
 
 const KeyboardContext = React.createContext(false);
 
+/**
+ * Titles that each open a part of the text, for content that people read one part at a time. For one
+ * part that opens and closes, use `Collapsible`. For views of one thing, use `Tabs`.
+ */
 function Accordion({ className, onValueChange, ...props }: SlotProps<typeof SDK.Accordion>) {
   const [byKeyboard, setByKeyboard] = React.useState(false);
 

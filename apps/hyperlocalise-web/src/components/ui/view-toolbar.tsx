@@ -201,6 +201,10 @@ export function ViewToolbarIconButton({
 /*                                 ViewToolbar                                */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * The bar above a list or an editor: which view is open, how to filter it and how it looks. Use
+ * it for every screen with views or filters, rather than a header bar of your own.
+ */
 export function ViewToolbar({ className, children, ...props }: React.ComponentProps<"header">) {
   return (
     <header

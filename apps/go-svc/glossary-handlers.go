@@ -229,11 +229,22 @@ func (api *glossaryAPI) listGlossaries(r *http.Request, actor glossaryActor) (an
 			nativeIDs = append(nativeIDs, g.ID)
 		}
 	}
+	readLocales, err := glossaryReadLocales(r.Context(), api.pool, actor, ids)
+	if err != nil {
+		return nil, 0, err
+	}
+	limits := map[string][]string{}
+	for i := range records {
+		if locales, limited := readLocales[records[i].ID]; limited {
+			records[i].limitTo(locales)
+			limits[records[i].ID] = records[i].readLocales
+		}
+	}
 	projectCounts, err := api.glossaryProjectCounts(r.Context(), actor, ids)
 	if err != nil {
 		return nil, 0, err
 	}
-	termCounts, err := api.glossaryTermCounts(r.Context(), nativeIDs)
+	termCounts, err := api.glossaryTermCounts(r.Context(), nativeIDs, limits)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -252,18 +263,19 @@ func (api *glossaryAPI) listGlossaries(r *http.Request, actor glossaryActor) (an
 	return map[string]any{"glossaries": records, "total": total, "unfilteredTotal": unfiltered}, 200, nil
 }
 
-func (api *glossaryAPI) glossaryTermCount(ctx context.Context, glossaryID string) (int, error) {
+func (api *glossaryAPI) glossaryTermCount(ctx context.Context, g glossaryRecord) (int, error) {
 	var count int
-	err := api.pool.QueryRow(ctx, `select count(*) from glossary_terms where glossary_id=$1 and concept_id is not null and archived_at is null`, glossaryID).Scan(&count)
+	err := api.pool.QueryRow(ctx, `select count(*) from glossary_terms where glossary_id=$1 and concept_id is not null and archived_at is null and ($2::text[] is null or locale=any($2))`, g.ID, g.readLocales).Scan(&count)
 	return count, err
 }
 
-func (api *glossaryAPI) glossaryTermCounts(ctx context.Context, glossaryIDs []string) (map[string]int, error) {
+func (api *glossaryAPI) glossaryTermCounts(ctx context.Context, glossaryIDs []string, limits map[string][]string) (map[string]int, error) {
 	counts := map[string]int{}
 	if len(glossaryIDs) == 0 {
 		return counts, nil
 	}
-	rows, err := api.pool.Query(ctx, `select glossary_id, count(*) from glossary_terms where glossary_id=any($1::uuid[]) and concept_id is not null and archived_at is null group by glossary_id`, glossaryIDs)
+	rows, err := api.pool.Query(ctx, `select glossary_id, count(*) from glossary_terms where glossary_id=any($1::uuid[]) and concept_id is not null and archived_at is null
+and (not $2::jsonb ? glossary_id::text or $2::jsonb->(glossary_id::text) ? locale) group by glossary_id`, glossaryIDs, limits)
 	if err != nil {
 		return nil, err
 	}
@@ -461,7 +473,7 @@ func (api *glossaryAPI) getGlossary(ctx context.Context, actor glossaryActor, g 
 	}
 	proposals := 0
 	if g.Source == "native" {
-		if proposals, err = api.countGlossaryProposals(ctx, g.ID); err != nil {
+		if proposals, err = api.countGlossaryProposals(ctx, g); err != nil {
 			return nil, 0, err
 		}
 	}

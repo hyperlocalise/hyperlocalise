@@ -203,8 +203,15 @@ func (api *glossaryAPI) cachedJSON(ctx context.Context, key string, ttl time.Dur
 // glossaryContentVersion keys cached reads to the glossary row's updated_at as well as the
 // Valkey revision. Writers outside go-svc (the interchange lambda and the public API) cannot bump
 // the revision, so they bump updated_at instead and the next read misses the stale entries.
+//
+// It also holds the languages the reader is limited to: everyone in the workspace shares the
+// cache, so a reader with fewer languages must not be served what someone else loaded.
 func glossaryContentVersion(g glossaryRecord) string {
-	return "u" + g.UpdatedAt
+	version := "u" + g.UpdatedAt
+	if g.readLocales != nil {
+		version += ":l" + glossaryQueryDigest(g.readLocales...)
+	}
+	return version
 }
 
 func (api *glossaryAPI) cachedGlossaryJSON(ctx context.Context, actor glossaryActor, g glossaryRecord, ttl time.Duration, parts []string, load func() (any, int, error)) (any, int, error) {
@@ -219,7 +226,7 @@ func (api *glossaryAPI) cachedGlossaryTermCount(ctx context.Context, actor gloss
 	glossaryID := g.ID
 	rev, ok := api.glossaryRevision(ctx, actor.organizationID, glossaryID)
 	if !ok {
-		return api.glossaryTermCount(ctx, glossaryID)
+		return api.glossaryTermCount(ctx, g)
 	}
 	key := glossaryVersionedCacheKey(actor.organizationID, glossaryID, rev, g, "term-count")
 	if raw, found := api.cacheGet(ctx, key); found {
@@ -228,7 +235,7 @@ func (api *glossaryAPI) cachedGlossaryTermCount(ctx context.Context, actor gloss
 			return count, nil
 		}
 	}
-	count, err := api.glossaryTermCount(ctx, glossaryID)
+	count, err := api.glossaryTermCount(ctx, g)
 	if err != nil {
 		return 0, err
 	}

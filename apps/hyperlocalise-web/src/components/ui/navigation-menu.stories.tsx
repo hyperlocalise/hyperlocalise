@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen } from "storybook/test";
 
 import {
   NavigationMenu,
@@ -22,17 +22,31 @@ import {
   NavigationMenuTrigger,
 } from "./navigation-menu";
 
+// Without this the table also lists every HTML attribute.
+const OWN_PROPS = ["align", "current", "href", "children"];
+
 const meta = {
   title: "UI/Navigation Menu",
   component: NavigationMenu,
+  subcomponents: {
+    NavigationMenuList,
+    NavigationMenuItem,
+    NavigationMenuTrigger,
+    NavigationMenuContent,
+    NavigationMenuLink,
+  },
+  tags: ["autodocs"],
+  parameters: { controls: { include: OWN_PROPS }, docs: { controls: { include: OWN_PROPS } } },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof NavigationMenu>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <NavigationMenu>
+/** A trigger opens a panel of links. An item can also be one link. */
+export const Default: Story = {
+  render: (args) => (
+    <NavigationMenu {...args}>
       <NavigationMenuList>
         <NavigationMenuItem>
           <NavigationMenuTrigger>Projects</NavigationMenuTrigger>
@@ -51,7 +65,8 @@ export const Overview: Story = {
       </NavigationMenuList>
     </NavigationMenu>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Projects")).toBeInTheDocument();
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Projects" }));
+    await expect(await screen.findByRole("link", { name: "Marketing site" })).toBeInTheDocument();
   },
 };

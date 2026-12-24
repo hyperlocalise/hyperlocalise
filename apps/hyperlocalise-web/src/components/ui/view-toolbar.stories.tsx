@@ -40,17 +40,26 @@ import {
   type ViewToolbarViewItem,
 } from "@/components/ui/view-toolbar";
 
-const meta: Meta<typeof ViewToolbar> = {
+const meta = {
   title: "UI/ViewToolbar",
   component: ViewToolbar,
+  subcomponents: {
+    ViewToolbarViews,
+    ViewToolbarControls,
+    ViewToolbarFilterMenu,
+    ViewToolbarDisplayMenu,
+    ViewToolbarActiveFilters,
+  },
+  tags: ["autodocs"],
+  argTypes: { children: { control: false } },
   parameters: {
     layout: "fullscreen",
   },
-};
+} satisfies Meta<typeof ViewToolbar>;
 
 export default meta;
 
-type Story = StoryObj<typeof ViewToolbar>;
+type Story = StoryObj<typeof meta>;
 
 function ContentEditorStoryDemo() {
   const [views, setViews] = useState<ViewToolbarViewItem[]>([
@@ -301,16 +310,13 @@ function ContentEditorStoryDemo() {
   );
 }
 
-export const ContentEditor: Story = {
-  render: () => <ContentEditorStoryDemo />,
-};
-
-export const WorkspaceList: Story = {
+/** Views at the start and controls at the end. Most lists need no more. */
+export const Default: Story = {
   render: () => {
     const [selectedView, setSelectedView] = useState("all");
     const [layout, setLayout] = useState<"list" | "board">("list");
     return (
-      <div className="min-h-64 bg-background">
+      <div className="bg-background">
         <ViewToolbar>
           <ViewToolbarViews
             views={[
@@ -346,7 +352,13 @@ export const WorkspaceList: Story = {
   },
 };
 
+/** With filters, saved views and more ways to show the segments. */
+export const ContentEditor: Story = {
+  render: () => <ContentEditorStoryDemo />,
+};
+
 export const WorstCaseStressTest: Story = {
+  tags: ["!autodocs"],
   render: () => {
     const [selectedView, setSelectedView] = useState("saved-long");
     return (

@@ -34,6 +34,20 @@ import {
 const meta = {
   title: "UI/Table",
   component: Table,
+  subcomponents: {
+    TableHeader,
+    TableBody,
+    TableRow,
+    TableHead,
+    TableCell,
+    TableRowHeader,
+    TableGroupRow,
+    TableStateRow,
+    TableLoadingRows,
+  },
+  tags: ["autodocs"],
+  args: { density: "default", frame: "outline", layout: "auto", rowHover: true },
+  argTypes: { children: { control: false } },
 } satisfies Meta<typeof Table>;
 
 export default meta;
@@ -76,6 +90,19 @@ function LanguageRows() {
   ));
 }
 
+/** Name it with `aria-label`. Numbers line up with `numeric`, and `TableRowHeader` names a row. */
+export const Default: Story = {
+  render: (args) => (
+    <Table {...args} aria-label="Languages">
+      <LanguageHeader />
+      <TableBody>
+        <LanguageRows />
+      </TableBody>
+    </Table>
+  ),
+};
+
+/** `compact` for long tables that people scan, and `comfortable` for a few rows. */
 export const Densities: Story = {
   render: () => (
     <Rows spacing="3u">
@@ -136,6 +163,7 @@ function SortableTable() {
   );
 }
 
+/** `sort` and `onSort` on a `TableHead` make its name a button. */
 export const Sortable: Story = {
   render: () => <SortableTable />,
   play: async ({ canvasElement }) => {
@@ -154,6 +182,7 @@ export const Sortable: Story = {
   },
 };
 
+/** `maxHeight` with `stickyHeader` for long tables. `minWidth` lets wide ones scroll sideways. */
 export const StickyHeaderAndScrolling: Story = {
   render: () => (
     <div style={{ width: 420 }}>
@@ -197,6 +226,7 @@ export const StickyHeaderAndScrolling: Story = {
   },
 };
 
+/** `TableGroupRow` names the rows below it. With `onToggle` it also opens and closes them. */
 export const Groups: Story = {
   render: function GroupsStory() {
     const [collapsed, setCollapsed] = useState(false);
@@ -249,6 +279,7 @@ export const Groups: Story = {
 
 /** On a phone each row stacks its cells, and every value shows its column's name. */
 export const StackedOnPhones: Story = {
+  tags: ["!autodocs"],
   globals: { viewport: { value: "mobile1", isRotated: false } },
   render: () => (
     <Table frame="outline" rowHover stackBelow="medium" aria-label="Languages">
@@ -276,6 +307,7 @@ export const StackedOnPhones: Story = {
   ),
 };
 
+/** `TableLoadingRows` keeps the room for the rows, and `TableStateRow` stands in for them. */
 export const LoadingEmptyAndError: Story = {
   render: () => (
     <Rows spacing="3u">
@@ -318,13 +350,5 @@ export const LoadingEmptyAndError: Story = {
         </TableBody>
       </Table>
     </Rows>
-  ),
-};
-
-export const RightToLeft: Story = {
-  render: () => (
-    <div dir="rtl">
-      <SortableTable />
-    </div>
   ),
 };

@@ -35,6 +35,18 @@ func ProjectGrantAccessSQL(projectIDExpr, userExpr, orgExpr string) string {
 	return fmt.Sprintf(projectGrantAccessSQLTemplate, projectIDExpr, userExpr, orgExpr, "")
 }
 
+// ProjectGrantLocaleAccessSQL is ProjectGrantAccessSQL for grants that also cover a language,
+// given as a SQL expression. It must not use the aliases g, gtm, gt, gvm or gvt.
+func ProjectGrantLocaleAccessSQL(projectIDExpr, userExpr, orgExpr, localeExpr string) string {
+	return fmt.Sprintf(projectGrantAccessSQLTemplate, projectIDExpr, userExpr, orgExpr,
+		" and (cardinality(g.locales) = 0 or "+localeExpr+" = any(g.locales))")
+}
+
+// ProjectGrantAllLocalesAccessSQL is ProjectGrantAccessSQL for grants on every language.
+func ProjectGrantAllLocalesAccessSQL(projectIDExpr, userExpr, orgExpr string) string {
+	return fmt.Sprintf(projectGrantAccessSQLTemplate, projectIDExpr, userExpr, orgExpr, " and cardinality(g.locales) = 0")
+}
+
 // FormatProjectReadAccessSQL is the read gate for a project aliased p: the team gate, or a
 // project access grant. What a grant-only reader may change is checked where they change it.
 func FormatProjectReadAccessSQL(orgWideParam, userParam, orgParam int) string {

@@ -13,44 +13,94 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { layoutSpaces } from "./layout/tokens";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
+
+// Without this the table also lists every HTML attribute.
+const OWN_PROPS = [
+  "activation",
+  "orientation",
+  "spacing",
+  "height",
+  "defaultValue",
+  "value",
+  "onValueChange",
+  "variant",
+  "size",
+  "width",
+  "truncate",
+  "padding",
+  "overflow",
+  "disabled",
+];
 
 const meta = {
   title: "UI/Tabs",
   component: Tabs,
+  subcomponents: { TabsList, TabsTrigger, TabsContent },
+  tags: ["autodocs"],
+  parameters: { controls: { include: OWN_PROPS }, docs: { controls: { include: OWN_PROPS } } },
+  args: { activation: "manual", orientation: "horizontal", spacing: "1u", height: "content" },
+  argTypes: {
+    value: { control: false },
+    defaultValue: { control: false },
+    spacing: { control: "select", options: layoutSpaces },
+  },
 } satisfies Meta<typeof Tabs>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="flex max-w-2xl flex-col gap-8 p-6">
-      <Tabs defaultValue="source">
-        <TabsList variant="default">
-          <TabsTrigger value="source">Source</TabsTrigger>
-          <TabsTrigger value="review">Review</TabsTrigger>
-        </TabsList>
-        <TabsContent value="source">Source strings grouped by file.</TabsContent>
-        <TabsContent value="review">Reviewer assignments and approvals.</TabsContent>
-      </Tabs>
-      <Tabs defaultValue="line" orientation="vertical">
-        <TabsList variant="line">
-          <TabsTrigger value="line">Line</TabsTrigger>
-          <TabsTrigger value="activity">Activity</TabsTrigger>
-        </TabsList>
-        <TabsContent value="line">Line variant with vertical orientation.</TabsContent>
-      </Tabs>
-    </div>
+/** Name the list with `aria-label` when no heading says what the tabs are about. */
+export const Default: Story = {
+  render: (args) => (
+    <Tabs {...args} defaultValue="source">
+      <TabsList aria-label="Project">
+        <TabsTrigger value="source">Source</TabsTrigger>
+        <TabsTrigger value="review">Review</TabsTrigger>
+      </TabsList>
+      <TabsContent value="source">Source strings grouped by file.</TabsContent>
+      <TabsContent value="review">Reviewer assignments and approvals.</TabsContent>
+    </Tabs>
   ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("Source")).toBeInTheDocument();
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("tab", { name: "Review" }));
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Reviewer assignments");
   },
 };
 
+/** The `line` variant, for the tabs of a page or a panel. */
+export const Line: Story = {
+  render: () => (
+    <Tabs defaultValue="comments">
+      <TabsList variant="line" aria-label="Job">
+        <TabsTrigger value="comments">Comments</TabsTrigger>
+        <TabsTrigger value="activity">Activity</TabsTrigger>
+      </TabsList>
+      <TabsContent value="comments">No comments yet.</TabsContent>
+      <TabsContent value="activity">Created by the French team.</TabsContent>
+    </Tabs>
+  ),
+};
+
+/** `orientation="vertical"` when the names are long or there are many. */
+export const Vertical: Story = {
+  render: () => (
+    <Tabs defaultValue="general" orientation="vertical">
+      <TabsList variant="line" aria-label="Settings">
+        <TabsTrigger value="general">General</TabsTrigger>
+        <TabsTrigger value="members">Members</TabsTrigger>
+      </TabsList>
+      <TabsContent value="general">The name and the languages.</TabsContent>
+      <TabsContent value="members">Who can open the project.</TabsContent>
+    </Tabs>
+  ),
+};
+
+/** `width="fill"` shares the width between the tabs, and `truncate` cuts long names off. */
 export const ListSizes: Story = {
   render: () => (
-    <div className="flex max-w-xs flex-col gap-6 p-6">
+    <div className="flex max-w-xs flex-col gap-6">
       <Tabs defaultValue="comment">
         <TabsList size="small" aria-label="Small">
           <TabsTrigger value="comment">Comment</TabsTrigger>

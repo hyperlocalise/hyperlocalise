@@ -373,7 +373,7 @@ export const UndoRedo: Story = {
       restored.dataset.testid ?? "",
     )?.[1];
     const step = canvasElement.querySelector(
-      `.react-flow__node[data-id="${stepId}"] [data-slot="card"]`,
+      `.react-flow__node[data-id="${stepId}"] [data-slot="step"]`,
     ) as HTMLElement;
     await expectBand(step, "fresh");
     await userEvent.click(step);
@@ -866,7 +866,7 @@ export const InvalidStep: Story = {
   },
   play: async ({ canvas }) => {
     const step = (await canvas.findByText("This step has a problem")).closest(
-      '[data-slot="card"]',
+      '[data-slot="step"]',
     ) as HTMLElement;
     await expectBand(step, "--destructive");
     await expect(await canvas.findByText("Slack channel ID is required.")).toBeInTheDocument();

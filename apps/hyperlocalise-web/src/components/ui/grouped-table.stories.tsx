@@ -179,5 +179,6 @@ export const LongText: Story = {
 };
 
 export const Phone: Story = {
+  tags: ["!autodocs"],
   globals: { viewport: { value: "mobile1", isRotated: false } },
 };

@@ -95,6 +95,10 @@ export type ListProps = ListSharedProps &
     | ({ /** Use when the order carries meaning. */ ordered: true } & ListElementProps<"ol">)
   );
 
+/**
+ * Things of one kind that people read as a list. For rows with several values to compare, use
+ * `Table`. For labels with their values, use `DescriptionList`.
+ */
 function List({
   variant = "plain",
   spacing = "1u",

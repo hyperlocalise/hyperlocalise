@@ -73,12 +73,8 @@ export function DomainBrandView({ linkedDomainId }: { linkedDomainId: string }) 
         </TypographyH2>
         <Grid columns={{ small: 2, extraLarge: 4, base: 1 }} spacing="1.5u">
           {ENGINES.map((engine) => (
-            <Card
-              key={engine}
-              size="sm"
-              className="rounded-lg border border-border bg-muted py-0 ring-0"
-            >
-              <CardContent className="px-4 py-4">
+            <Card key={engine} size="sm" background="muted">
+              <CardContent>
                 <TypographyP size="small" tone="subtle">
                   {formatBrandEngine(intl, engine)}
                 </TypographyP>

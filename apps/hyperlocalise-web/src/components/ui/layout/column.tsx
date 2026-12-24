@@ -96,6 +96,7 @@ function fractionalFlexBasis(width: ColumnWidth): string | undefined {
   return `calc(${fraction * 100}% - var(${COLUMNS_GAP_CUSTOM_PROPERTY}) * ${1 - fraction})`;
 }
 
+/** One part of `Columns`, or a part of a `Row` that needs a set width. */
 function Column({
   width = "fluid",
   minWidth,

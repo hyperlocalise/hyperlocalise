@@ -24,6 +24,10 @@ function KeyOrder({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * A key to press, as it is written on the keyboard. For a shortcut of the app use `Shortcut`, which
+ * shows the right keys for a Mac or a PC.
+ */
 function Kbd({ className, children, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd

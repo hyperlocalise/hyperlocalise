@@ -37,6 +37,10 @@ const avatarSizeClassNames = {
 
 export type AvatarSize = keyof typeof avatarSizeClassNames;
 
+/**
+ * A person, a team or a project, as a picture or initials. Put the name beside it, or give the image
+ * an `alt`. For an icon in a colored square, use `IconTile`.
+ */
 function Avatar({
   size = "default",
   shape = "circle",

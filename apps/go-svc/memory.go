@@ -295,6 +295,8 @@ type memoryRecord struct {
 	ProjectCount         int                `json:"projectCount"`
 	ResourceKind         string             `json:"resourceKind"`
 	Capabilities         memoryCapabilities `json:"capabilities"`
+	// readLocales are the only target languages the reader may see, or nil for every language.
+	readLocales []string
 }
 
 const memoryColumns = `m.id, m.organization_id, m.created_by_user_id, m.name, m.description, m.status, m.source, m.external_provider_kind, m.external_project_id, m.external_memory_id, m.locale_coverage, m.segment_count, m.sync_state, m.capability_mode, m.segment_capabilities, m.external_url, m.last_synced_at, m.last_sync_error_at, m.last_sync_error_message, m.created_at, m.updated_at`
@@ -368,6 +370,12 @@ func memoryCapabilitiesFor(actor memoryActor, m memoryRecord) memoryCapabilities
 }
 
 func memoryAccessPredicate(alias string, org, user, manager int) string {
+	return memoryAccessPredicateFor(alias, org, user, manager, projectGrantAccessSQL("p.id", "$"+strconv.Itoa(user), "$"+strconv.Itoa(org)))
+}
+
+// memoryAccessPredicateFor is memoryAccessPredicate with grantSQL deciding which project access
+// grants on a linked project p count.
+func memoryAccessPredicateFor(alias string, org, user, manager int, grantSQL string) string {
 	o, u, m := strconv.Itoa(org), strconv.Itoa(user), strconv.Itoa(manager)
 	// Unattached memories are org libraries: every member can read them, and
 	// write routes return forbidden. Attachment limits visibility to managers
@@ -378,7 +386,7 @@ func memoryAccessPredicate(alias string, org, user, manager int) string {
 		` and p.organization_id=$` + o +
 		` and (exists(select 1 from team_memberships tm join teams t on t.id=tm.team_id where tm.user_id=$` + u +
 		` and t.organization_id=$` + o + ` and (t.id=p.team_id or (p.team_id is null and t.slug='default')))` +
-		` or ` + projectGrantAccessSQL("p.id", "$"+u, "$"+o) + `)))`
+		` or ` + grantSQL + `)))`
 }
 
 func ownedMemory(ctx context.Context, db dictionaryDB, actor memoryActor, id string) (memoryRecord, error) {
@@ -389,7 +397,15 @@ func ownedMemory(ctx context.Context, db dictionaryDB, actor memoryActor, id str
 	if errors.Is(err, pgx.ErrNoRows) {
 		return m, missingMemory()
 	}
-	return m, err
+	if err != nil {
+		return m, err
+	}
+	limits, err := memoryReadLocales(ctx, db, actor, []string{m.ID})
+	if err != nil {
+		return m, err
+	}
+	m.readLocales = limits[m.ID]
+	return m, nil
 }
 
 func requireNativeMemory(m memoryRecord) error {
