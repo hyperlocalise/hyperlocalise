@@ -21,10 +21,9 @@ export const taskAudienceDialogMessages = defineMessages({
     description: "Title of the dialog where a manager changes who a task is for",
   },
   description: {
-    defaultMessage:
-      "Give the task to one person, to whoever claims it first, or let Hyperlocalise pick someone when it opens. Whoever has it now keeps it.",
-    id: "aZJDJaX3Zs",
-    description: "Description of the dialog where a manager changes who a task is for",
+    defaultMessage: "Whoever has the task now keeps it.",
+    id: "4Vo2bpkpIm",
+    description: "Line under the title of the dialog where a manager changes who a task is for",
   },
   modeLabel: {
     defaultMessage: "Who does it",
@@ -37,19 +36,29 @@ export const taskAudienceDialogMessages = defineMessages({
     description: "Option: the task goes to one person, chosen with the Assignee field",
   },
   modeDirectHint: {
-    defaultMessage: "Choose the person with the Assignee field.",
-    id: "fI6Wom3aSc",
-    description: "Hint under the One person option in the task audience dialog",
+    defaultMessage: "Choose them in the Assignee field of the task.",
+    id: "FfCkCm6nbS",
+    description: "Explains the One person option for who does a task",
   },
   modeClaim: {
     defaultMessage: "First to claim it",
     id: "vvXp8b0GKm",
     description: "Option: anyone in the chosen people and teams can claim the task",
   },
+  modeClaimHint: {
+    defaultMessage: "Everyone below sees the task, and the first to claim it does it.",
+    id: "7g3+uoojUW",
+    description: "Explains the First to claim it option for who does a task",
+  },
   modeAuto: {
     defaultMessage: "Assign automatically",
     id: "tUahkfMChW",
     description: "Option: Hyperlocalise gives the task to one of the chosen people when it opens",
+  },
+  modeAutoHint: {
+    defaultMessage: "Hyperlocalise picks one of the people below when the task opens.",
+    id: "x0p6353oiL",
+    description: "Explains the Assign automatically option for who does a task",
   },
   strategyLabel: {
     defaultMessage: "How to pick",
@@ -61,102 +70,68 @@ export const taskAudienceDialogMessages = defineMessages({
     id: "ZOgh3tFN+j",
     description: "Auto-assign option: the person with the fewest open jobs",
   },
+  strategyLeastBusyHint: {
+    defaultMessage: "The person with the fewest open jobs.",
+    id: "fq3qo8p5az",
+    description: "Explains the Least busy option for picking a person",
+  },
   strategyRoundRobin: {
     defaultMessage: "Take turns",
     id: "4f23FkgaXT",
     description: "Auto-assign option: each person in turn",
+  },
+  strategyRoundRobinHint: {
+    defaultMessage: "Each person in turn.",
+    id: "4NW7eZoiTU",
+    description: "Explains the Take turns option for picking a person",
   },
   strategyFirst: {
     defaultMessage: "First in the list",
     id: "D3KnlHLD7X",
     description: "Auto-assign option: the first person in the list who can take it",
   },
+  strategyFirstHint: {
+    defaultMessage: "The first person below who can take it.",
+    id: "yEgqOwi8P9",
+    description: "Explains the First in the list option for picking a person",
+  },
   assigneesLabel: {
     defaultMessage: "People and teams",
     id: "Imveq8F0gR",
     description: "Label of the list of people and teams a task is for",
   },
-  kindLabel: {
-    defaultMessage: "Type of row {index}",
-    id: "Gyeilpy3lt",
-    description: "Accessible label of the person-or-team select in a row of the task audience",
+  nobodyChosen: {
+    defaultMessage: "Add a person or team first.",
+    id: "Vs++rgWJe+",
+    description: "In the footer of the task audience dialog, while nobody is chosen",
   },
-  person: {
-    defaultMessage: "Person",
-    id: "g7J1Zelk5e",
-    description: "Task audience row type: one person",
-  },
-  team: {
-    defaultMessage: "Team",
-    id: "YuQnhSywJH",
-    description: "Task audience row type: a team",
-  },
-  choosePerson: {
-    defaultMessage: "Choose a person",
-    id: "Djomzt48ax",
-    description: "Placeholder of the person select in a task audience row",
-  },
-  chooseTeam: {
-    defaultMessage: "Choose a team",
-    id: "BydAD9qkZj",
-    description: "Placeholder of the team select in a task audience row",
-  },
-  removeRow: {
-    defaultMessage: "Remove row {index}",
-    id: "GimbvwJAM2",
-    description: "Accessible label of the button that removes a row of the task audience",
-  },
-  rolesLabel: {
-    defaultMessage: "Only these roles",
-    id: "XxIrJVeKG5",
-    description: "Legend of the role checkboxes in a task audience row",
-  },
-  rolesHint: {
-    defaultMessage:
-      "Tick roles to narrow a row to people with those roles. Leave all unticked for any role.",
-    id: "ykfeyOPLsI",
-    description: "Hint under the task audience rows about the role checkboxes",
-  },
-  roleAdmin: {
-    defaultMessage: "Admin",
-    id: "Z9HFVp+nlr",
-    description: "Workspace role name in the task audience dialog",
-  },
-  roleLocalizationManager: {
-    defaultMessage: "Localization manager",
-    id: "twTvvxBEK+",
-    description: "Workspace role name in the task audience dialog",
-  },
-  roleDeveloper: {
-    defaultMessage: "Developer",
-    id: "0OkNUyhdTU",
-    description: "Workspace role name in the task audience dialog",
-  },
-  roleReviewer: {
-    defaultMessage: "Reviewer",
-    id: "i0hKs5jT2+",
-    description: "Workspace role name in the task audience dialog",
-  },
-  roleTranslator: {
-    defaultMessage: "Translator",
-    id: "INlwISRHsV",
-    description: "Workspace role name in the task audience dialog",
-  },
-  addRow: {
-    defaultMessage: "Add person or team",
-    id: "TWqymQSya8",
-    description: "Button that adds a row to the task audience",
+  choicesFailed: {
+    defaultMessage: "Couldn't load the people and teams",
+    id: "px3iShtcSe",
+    description: "In the list of people and teams to add to a task, when it did not load",
   },
   claimWithinLabel: {
-    defaultMessage: "Tell me if nobody has it after (hours)",
-    id: "60txxorxvB",
+    defaultMessage: "Remind after hours",
+    id: "iCijMfuCSi",
     description:
-      "Number of hours after which the task's creator and localization managers are told nobody has the task",
+      "Label of the number of hours after which people are reminded of a task that nobody has",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "OZ7sdoWgND",
-    description: "Button that closes the task audience dialog without saving",
+  claimWithinNever: {
+    defaultMessage: "Never",
+    id: "pKVtrXEpEI",
+    description: "In the empty field for the number of hours: nobody is reminded",
+  },
+  claimWithinHelp: {
+    defaultMessage:
+      "If nobody has the task by then, we tell the person who made it and the localization managers.",
+    id: "zdmd3ZBTED",
+    description:
+      "Help under the number of hours after which people are reminded of a task that nobody has",
+  },
+  claimWithinWrong: {
+    defaultMessage: "Enter a whole number from 1 to {max}",
+    id: "CX3q8pRVON",
+    description: "Error under the number of hours, when it is not a number the task can take",
   },
   save: {
     defaultMessage: "Save",

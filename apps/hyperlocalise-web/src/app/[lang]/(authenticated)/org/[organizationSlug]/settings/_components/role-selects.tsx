@@ -12,18 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  BriefcaseIcon,
-  CodeIcon,
-  ShieldStarIcon,
-  TranslateIcon,
-  UserCheckIcon,
-  UserGearIcon,
-  UserIcon,
-  type Icon,
-} from "@phosphor-icons/react";
+import { UserGearIcon, UserIcon, type Icon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
+import { WORKSPACE_ROLE_ICONS } from "@/components/role-icons/role-icons";
 import { OptionSelect } from "@/components/ui/option-row";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import type { TeamRole } from "@/lib/teams/team.schema";
@@ -34,15 +26,6 @@ import {
 } from "../teams/_components/teams-settings-view-model";
 
 import { getRoleDescription, getRoleLabel } from "./members-settings-view-model";
-
-const ROLE_ICONS = {
-  admin: ShieldStarIcon,
-  localization_manager: BriefcaseIcon,
-  developer: CodeIcon,
-  reviewer: UserCheckIcon,
-  translator: TranslateIcon,
-  member: UserIcon,
-} satisfies Record<OrganizationMembershipRole, Icon>;
 
 const TEAM_ROLE_ICONS = {
   manager: UserGearIcon,
@@ -70,7 +53,7 @@ export function WorkspaceRoleSelect({
     <OptionSelect
       {...props}
       options={listed.map((role) => {
-        const RoleIcon = ROLE_ICONS[role];
+        const RoleIcon = WORKSPACE_ROLE_ICONS[role];
         return {
           value: role,
           label: getRoleLabel(role, intl),
