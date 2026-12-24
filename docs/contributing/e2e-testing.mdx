@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4290, 4300, 4310, 4330, 4340, 4350, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4062, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4160, 4170, 4180, 4200, 4210, 4220, 4230, 4240, 4250, 4260, 4270, 4290, 4300, 4310, 4320, 4330, 4340, 4350, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock bitbucket-mock blob-mock botid-mock braze-mock contentful-mock crowdin-mock customer-io-mock dataforseo-mock github-mock gitlab-mock google-drive-mock hubspot-mock intercom-mock iterable-mock lara-mock linear-mock lokalise-mock loops-mock mailchimp-mock phrase-mock resend-mock sanity-mock slack-mock smartling-mock storyblok-mock turbopuffer-mock webflow-mock webhook-receiver website-mock mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -142,6 +142,7 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4330` | Customer.io mock's test controls. `/workspaces/<key>` lists the messages of the workspace that an App API key reaches, in each language. |
 | `http://localhost:4290` | DataForSEO mock's test controls. `/requests?text=<text>` lists the requests that held a text. |
 | `http://localhost:4300` | Website mock's test controls. `/requests?host=<host>` lists the requests a website received. |
+| `http://localhost:4320` | Iterable mock's test controls. `/projects/<key>` lists the templates and snippets of the project that an API key reaches. |
 | `http://localhost:4340` | Mailchimp mock's test controls. `/accounts/<token>` lists the campaigns and templates of the account that a token reaches. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
@@ -214,6 +215,7 @@ E2E_BROWSER=webkit vp run test:e2e src/e2e/flows/main-flow.e2e.ts src/e2e/flows/
 | Customer.io | Our mock, `docker/customer-io-mock-e2e/server.mjs`, at `https://api.customer.io` and `https://api-eu.customer.io` through the [mock gateway](#mock-gateway) | One workspace for each App API key, in one region, with campaigns, broadcasts, newsletters, transactional messages and Design Studio emails. It saves a message only in a language that it already has, and refuses to save the messages of Design Studio emails. It follows Customer.io's docs and Go client, and answers recorded in October 2026. It was not compared with a real account since. |
 | Loops | Our mock, `docker/loops-mock-e2e/server.mjs`, at `https://app.loops.so` through the [mock gateway](#mock-gateway) | One team for each API key, with transactional emails, campaigns, workflows, themes and components. It makes new emails and saves their messages, and refuses what Loops' docs say Loops refuses: an old revision, an email that was sent, and LMX that is not well formed. It was not compared with a real account. |
 | Mailchimp | Our mock, `docker/mailchimp-mock-e2e/server.mjs`, at `https://login.mailchimp.com` and `https://us21.api.mailchimp.com` through the [mock gateway](#mock-gateway) | One audience, and campaigns and templates that depend on the token. It lists, reads, makes and saves them. As the real API does, it shows a template's HTML only through a campaign made from it. A test can expire the connection, or make calls fail. It was not compared with a real account. |
+| Iterable | Our mock, `docker/iterable-mock-e2e/server.mjs`, at `https://api.iterable.com` and `https://api.eu.iterable.com` through the [mock gateway](#mock-gateway) | Projects whose languages, templates and snippets depend on the API key. A key works in its own data center only. It lists, reads, makes and saves email, in-app, push and SMS templates in each language, and snippets. As the real API does, it refuses to change a drag-and-drop template, and a language that the project does not have. A test can expire the key, or make calls fail. It was not compared with a real project. |
 | Sanity | Our mock, `docker/sanity-mock-e2e/server.mjs`, at `https://api.sanity.io` and `https://harbour1.api.sanity.io` through the [mock gateway](#mock-gateway) | Projects and datasets, GROQ queries, and creating or replacing documents. Queries run through [groq-js](https://github.com/sanity-io/groq-js), Sanity's own library, with drafts or without. Every test has the project `harbour1`, whose documents depend on the token. Signing in with Sanity gives the emulator's token, which has no documents, so tests connect with an API token. It was not compared with a real project. |
 | GitLab.com | Our mock, `docker/gitlab-mock-e2e/server.mjs`, at `https://gitlab.com` through the [mock gateway](#mock-gateway) | See [GitLab](#gitlab). |
 | Google Drive | Our mock, `docker/google-drive-mock-e2e/server.mjs`, at `https://www.googleapis.com` through the [mock gateway](#mock-gateway) | The Drive API v3 calls the app makes: listing folders and shared drives, reading, downloading and exporting files, making folders and uploading files. Folders, the trash and `fields` work as in Drive. A test loads an account for the token of a connected person, changes, trashes or deletes files, makes Drive fail or refuse the token, and reads what the app wrote, with `helpers/google-drive-fixture.ts`. Any other call gets 404. |
@@ -311,6 +313,7 @@ Most clients call a fixed HTTPS address, such as `https://api.linear.app`. Insid
 | `api.customer.io`, `api-eu.customer.io` | Customer.io mock |
 | `app.loops.so` | Loops mock |
 | `login.mailchimp.com`, `us21.api.mailchimp.com` | Mailchimp mock: where the app asks for the account's data center, and that data center |
+| `api.iterable.com`, `api.eu.iterable.com` | Iterable mock, one host for each data center |
 | `api.sanity.io`, `harbour1.api.sanity.io` | Sanity mock, for projects and for the one project that tests have |
 | `zernio.com` | No mock yet. The call gets 400. |
 
@@ -377,7 +380,7 @@ The emulator connects a provider without contacting it. Its sign-in window shows
 | Rows that show the WorkOS Pipes widget, such as Linear, Notion, Ahrefs and Search Console | The widget does not work: it calls WorkOS itself at `api.workos.com`, and the emulator does not serve its routes. A test gets the sign-in address from go-svc instead, at `/v1/orgs/<slug>/pipes/<provider>/authorize-url`, and opens it. **Connect Linear** in the **Send to Linear** menu on a QA page has its own sign-in window, which works. For Search Console, use `connectSearchConsole` in `helpers/search-console-fixture.ts`. |
 | Connecting with an API key | Works. The emulator has no such call, and none that says whether a provider is set up, so `docker/workos-emulator-e2e/server.mjs` adds both. Every provider is set up. The key a test types is the key the provider's stand-in gets. |
 | An expired connection | A test sets the state itself, with `expireLinearConnection` in `helpers/linear-fixture.ts`. The app then asks the person to connect again. |
-| Calls to the provider | The token starts with `di_mock_` and the provider refuses it. A flow that reads or writes the provider's data needs a mock of that provider. Braze, Google Drive, HubSpot (for marketing emails, blog posts and forms), Linear and Mailchimp have one. The Google Drive mock answers the token of the connection a test gives it. |
+| Calls to the provider | The token starts with `di_mock_` and the provider refuses it. A flow that reads or writes the provider's data needs a mock of that provider. Braze, Google Drive, HubSpot (for marketing emails, blog posts and forms), Iterable, Linear and Mailchimp have one. The Google Drive mock answers the token of the connection a test gives it. |
 
 The emulator's version is set in two places: `docker/workos-emulator-e2e/package.json` with its lock file, and `apps/hyperlocalise-web/scripts/start-workos-emulator.sh` for running outside Docker. Change both together, and rebuild `workos-emulator`. Its options are in `docker/workos-emulator-e2e/server.mjs` and in that script. Outside Docker there is no test control.
 
@@ -702,6 +705,7 @@ Start from these helpers:
 | `helpers/customer-io-fixture.ts` | Fill a Customer.io workspace with messages, add an automation that imports them, edit a message as a marketer, make Customer.io fail, and read the messages in each language. |
 | `helpers/loops-fixture.ts` | Fill a Loops team with emails, add an automation that imports them, edit, rename or delete an email as a marketer, make Loops fail, and read the emails that a push made. |
 | `helpers/mailchimp-fixture.ts` | Fill a Mailchimp account with campaigns and templates, add an automation that imports them, edit or delete one as a marketer would, make Mailchimp fail, and read what the app wrote. `helpers/marketing-email-fixture.ts` connects the account and starts an import or a push. |
+| `helpers/iterable-fixture.ts` | Fill an Iterable project with templates and snippets, connect it with an API key, add an automation that imports them, edit or delete a template as a marketer would, make Iterable fail, and read what the app wrote. |
 | `helpers/google-drive-fixture.ts` | Make a Google Drive with folders and files, connect it, add an automation that watches a folder, run the check for changed files, change or trash a file as a person in Drive, and read what the app wrote. |
 | `helpers/domain-fixture.ts` | Make a website and its DNS records, link and verify a domain in the browser, seed a verified one, and give it rankings in the DataForSEO mock. |
 | `helpers/search-console-fixture.ts` | Connect a person's Search Console with sites and queries, make Google fail, or take the access away. |

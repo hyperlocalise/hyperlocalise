@@ -60,6 +60,9 @@ export const ROUTES = {
   // Where Mailchimp says which data center an account is in, and the one that tests have.
   "login.mailchimp.com": "http://mailchimp-mock:4341",
   "us21.api.mailchimp.com": "http://mailchimp-mock:4341",
+  // One for each of Iterable's data centers.
+  "api.iterable.com": "http://iterable-mock:4321",
+  "api.eu.iterable.com": "http://iterable-mock:4321",
   "zernio.com": null,
   // Vercel BotID, which decides whether a visitor is a bot. Nothing else of Vercel's API has a mock.
   "api.vercel.com": "http://botid-mock:4280",

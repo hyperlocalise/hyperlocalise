@@ -12,6 +12,7 @@
  */
 import { createHash } from "node:crypto";
 
+import { hasSameStrings, withSourceTags } from "@/lib/marketing-emails/html-strings";
 import {
   applyHtmlIngestTranslations,
   extractHtmlIngestEntries,
@@ -187,14 +188,6 @@ function bodyEntries(html: string): Record<string, string> {
 }
 
 /**
- * Whether two emails have the same strings in the same places. String keys are positions, so with one
- * block more, the keys of all that follow mean other strings.
- */
-function hasSameStrings(left: Record<string, string>, right: Record<string, string>): boolean {
-  return Object.keys(left).join("\n") === Object.keys(right).join("\n");
-}
-
-/**
  * Puts approved translations into an email.
  *
  * With `remoteEnvelope`, the text of the locale copy as Mailchimp has it, a string that is not approved
@@ -237,17 +230,6 @@ export function buildMailchimpPushEnvelope(input: {
         ).htmlBody
       : fromSource.htmlBody,
   };
-}
-
-// oxlint-disable-next-line no-control-regex
-const INLINE_TAG_PLACEHOLDER = /\x1eHLHTPH_[0-9A-F]{12}_(\d+)\x1f/g;
-
-/** A copy's link often leads to another address. The string gets the source's tags, in its own order. */
-function withSourceTags(source: string, text: string): string {
-  const tags = new Map(
-    [...source.matchAll(INLINE_TAG_PLACEHOLDER)].map(([tag, index]) => [index, tag]),
-  );
-  return text.replace(INLINE_TAG_PLACEHOLDER, (tag, index: string) => tags.get(index) ?? tag);
 }
 
 /**
