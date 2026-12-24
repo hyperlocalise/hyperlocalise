@@ -56,6 +56,11 @@ export const hubspotContentSyncStates = pgTable(
       .$type<Record<string, string>>()
       .notNull()
       .default(sql`'{}'::jsonb`),
+    /** When HubSpot last changed each copy, as it said right after our push to that copy. */
+    localeCopyUpdatedAt: jsonb("locale_copy_updated_at")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default(sql`'{}'::jsonb`),
     status: text("status")
       .$type<"active" | "archived" | "import_failed" | "push_failed">()
       .notNull()

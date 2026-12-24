@@ -32,6 +32,7 @@ import {
   type Icon,
   ListChecksIcon,
   PlusIcon,
+  ScissorsIcon,
   TranslateIcon,
   UserIcon,
   WarningIcon,
@@ -122,6 +123,7 @@ import {
   OPEN_JOB_STATUSES,
   planCreateJobGroups,
   plannedJobCount,
+  plannedSplitJobCount,
   scopedStringCount,
   type CreateJobPlanFile,
   type CreateJobStringScope,
@@ -452,6 +454,7 @@ export function CreateJobDialog({
   const dueAt = dueDate ? endOfCalendarDay(dueDate, timeZone) : undefined;
   const [scope, setScope] = useState<CreateJobStringScope>("all");
   const [withReviewStep, setWithReviewStep] = useState(false);
+  const [withSplitByWords, setWithSplitByWords] = useState(false);
   const [reviewerIds, setReviewerIds] = useState<string[]>([]);
   // Human steps: a job template applied with the job, and who does its "choose when applying" steps.
   const [templateChoice, setTemplateChoice] = useState<{ id: string | null } | null>(null);
@@ -477,6 +480,7 @@ export function CreateJobDialog({
     setDueDate("");
     setScope("all");
     setWithReviewStep(false);
+    setWithSplitByWords(false);
     setReviewerIds([]);
     setTemplateChoice(null);
     setAtApplyDrafts({});
@@ -651,9 +655,17 @@ export function CreateJobDialog({
     }));
   }, [isProviderProject, nativeAssigneesQuery.data, providerAssigneesQuery.data]);
 
+  const canUseHumanSteps = humanStepsAvailable({ isProviderProject, scope });
+  const humanStepsTemplate = canUseHumanSteps ? selectedTemplate : null;
+  const humanSteps = humanStepsMode(humanStepsTemplate);
+  // A template takes whole files, so its steps can't follow a part of one.
+  const canSplitByWords =
+    !isProviderProject && humanSteps === "none" && selectedAssignees.length > 1;
+  const splitByWords = canSplitByWords && withSplitByWords;
+
   // A review of whole files can also go to a team: the first of them to claim it does it.
   const reviewerOptions = useMemo((): AssigneeOption[] => {
-    if (scope !== "all") {
+    if (scope !== "all" || splitByWords) {
       return assigneeOptions;
     }
     return [
@@ -664,7 +676,7 @@ export function CreateJobDialog({
         secondary: intl.formatMessage(createJobDialogMessages.reviewTeamOptionHint),
       })),
     ];
-  }, [assigneeOptions, intl, reviewTeamsQuery.data, scope]);
+  }, [assigneeOptions, intl, reviewTeamsQuery.data, scope, splitByWords]);
 
   const filesLoading = isProviderProject
     ? providerFilesQuery.isLoading
@@ -711,9 +723,6 @@ export function CreateJobDialog({
   const selectedOpenJobFileIds = selectedFiles
     .filter((file) => file.inOpenJob)
     .map((file) => file.id);
-  const canUseHumanSteps = humanStepsAvailable({ isProviderProject, scope });
-  const humanStepsTemplate = canUseHumanSteps ? selectedTemplate : null;
-  const humanSteps = humanStepsMode(humanStepsTemplate);
   const applyOnly = humanSteps === "apply_only";
   const titleRequired = !applyOnly;
   // A template's steps replace the single review step.
@@ -731,19 +740,26 @@ export function CreateJobDialog({
         scope,
         countsByPath,
       });
-  const dialogJobCount = plannedJobCount(planGroups, scope, reviewStep);
   const humanStepFiles = selectedFiles.filter(isPlanFile);
+  const plannedStringCounts = planGroups
+    .flatMap((group) => group.files)
+    .map((file) => scopedStringCount(countsByPath.get(file.label), scope));
+  const plannedStrings = plannedStringCounts.reduce<number>((sum, count) => sum + (count ?? 0), 0);
+  const allCountsKnown = plannedStringCounts.every((count) => count !== null);
+  const dialogJobCount =
+    splitByWords && planGroups.length > 0
+      ? plannedSplitJobCount({
+          people: selectedAssignees.length,
+          strings: allCountsKnown && scope === "all" ? plannedStrings : null,
+          withReviewStep: reviewStep,
+        })
+      : plannedJobCount(planGroups, scope, reviewStep);
   const jobCount = totalPlannedJobCount({
     template: humanStepsTemplate,
     dialogJobCount,
     fileCount: humanStepFiles.length,
     localeCount: selectedLocales.length,
   });
-  const plannedStringCounts = planGroups
-    .flatMap((group) => group.files)
-    .map((file) => scopedStringCount(countsByPath.get(file.label), scope));
-  const plannedStrings = plannedStringCounts.reduce<number>((sum, count) => sum + (count ?? 0), 0);
-  const allCountsKnown = plannedStringCounts.every((count) => count !== null);
   const nothingToDo =
     !isProviderProject && scope !== "all" && selectedFiles.length > 0 && planGroups.length === 0;
 
@@ -1006,9 +1022,45 @@ export function CreateJobDialog({
         reviewer &&
         !reviewerIsTeam &&
         !agentOnJob &&
-        planGroups.some((group) => group.assigneeId === reviewer)
+        (splitByWords
+          ? selectedAssignees.includes(reviewer)
+          : planGroups.some((group) => group.assigneeId === reviewer))
       ) {
         throw new Error(intl.formatMessage(createJobDialogMessages.reviewerTranslates));
+      }
+      if (splitByWords) {
+        const splitFiles = planGroups.flatMap((group) => group.files);
+        if (splitFiles.length === 0) {
+          throw new Error(intl.formatMessage(createJobDialogMessages.noSupportedFiles));
+        }
+        const userIds = new Map(
+          (nativeAssigneesQuery.data ?? []).map((member) => [member.workosUserId, member.userId]),
+        );
+        const reviewerUserId = reviewer ? userIds.get(reviewer) : undefined;
+        const created = await goSvcClient.job
+          .createSplit(organizationSlug, projectId, {
+            ...sharedFields,
+            kind,
+            fileIds: splitFiles.map((file) => file.storedFileId),
+            targetLocales: selectedLocales,
+            scope,
+            assigneeUserIds: selectedAssignees.flatMap((id) => userIds.get(id) ?? []),
+            reviewStep,
+            ...(reviewerUserId ? { reviewerUserId } : {}),
+            ...(branch ? { branch } : {}),
+          })
+          .catch((error: unknown) => {
+            throw goSvcTaskCreateError(
+              intl,
+              error,
+              intl.formatMessage(createJobDialogMessages.createNativeFailed),
+            );
+          });
+        return {
+          count: created.jobs.length,
+          jobIds: created.jobs.map((job) => job.id),
+          skippedStrings: created.skippedStringCount,
+        };
       }
       // A team takes only a review of whole files; with chosen strings it is left unassigned.
       const reviewTeamId =
@@ -1239,7 +1291,7 @@ export function CreateJobDialog({
   });
 
   // One request makes every job here, so there is no count to show and nothing to stop.
-  const isSingleRequest = isProviderProject || applyOnly;
+  const isSingleRequest = isProviderProject || applyOnly || splitByWords;
   const createProgress = createRun.progress;
 
   const canSubmit =
@@ -1531,6 +1583,33 @@ export function CreateJobDialog({
                   </DatePickerButton>
                 ) : null}
 
+                {canSplitByWords ? (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          aria-pressed={splitByWords}
+                          disabled={createJob.isPending}
+                          className={cn(
+                            propertyTriggerClassName,
+                            splitByWords &&
+                              "bg-category-2-muted text-category-2 hover:bg-category-2-muted hover:text-category-2",
+                          )}
+                          onClick={() => setWithSplitByWords((current) => !current)}
+                        />
+                      }
+                    >
+                      <ScissorsIcon data-icon="inline-start" />
+                      {intl.formatMessage(createJobDialogMessages.splitByWordsLabel)}
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {intl.formatMessage(createJobDialogMessages.splitByWordsHint)}
+                    </TooltipContent>
+                  </Tooltip>
+                ) : null}
+
                 {!isProviderProject && kind === "translation" && humanSteps === "none" ? (
                   <Tooltip>
                     <TooltipTrigger
@@ -1621,9 +1700,12 @@ export function CreateJobDialog({
 
               {!isProviderProject && !applyOnly && selectedAssignees.length > 1 ? (
                 <Box tagName="p" paddingX="1u" textSize="xsmall" textTone="subtle">
-                  {intl.formatMessage(createJobDialogMessages.splitHint, {
-                    count: selectedAssignees.length,
-                  })}
+                  {intl.formatMessage(
+                    splitByWords
+                      ? createJobDialogMessages.splitByWordsSummary
+                      : createJobDialogMessages.splitHint,
+                    { count: selectedAssignees.length },
+                  )}
                 </Box>
               ) : null}
             </Box>

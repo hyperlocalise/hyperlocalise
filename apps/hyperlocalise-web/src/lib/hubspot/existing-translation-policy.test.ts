@@ -245,4 +245,19 @@ describe("hubspot existing translation policy", () => {
       }),
     ).toBe(false);
   });
+
+  it("compares a copy with its own last push, not with a later push of another language", () => {
+    const copy = {
+      hasCopy: true,
+      overwriteWhenRemoteNewer: false,
+      lastPushedAt: new Date("2026-10-01T09:00:00.000Z"),
+      pushedCopyUpdatedAt: "2026-10-01T08:00:00.000Z",
+    };
+    expect(
+      shouldSkipHubspotRemoteNewerCopy({ ...copy, copyUpdatedAt: "2026-10-01T08:01:00.000Z" }),
+    ).toBe(true);
+    expect(
+      shouldSkipHubspotRemoteNewerCopy({ ...copy, copyUpdatedAt: "2026-10-01T08:00:01.000Z" }),
+    ).toBe(false);
+  });
 });

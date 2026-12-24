@@ -135,3 +135,16 @@ export function plannedJobCount(
     scope === "all" ? groups.reduce((sum, group) => sum + group.files.length, 0) : groups.length;
   return withReviewStep ? firstSteps * 2 : firstSteps;
 }
+
+/**
+ * How many jobs splitting the files' strings between people makes: one for each person, or one for
+ * each string when there are fewer. `strings` is null while the count is unknown.
+ */
+export function plannedSplitJobCount(input: {
+  people: number;
+  strings: number | null;
+  withReviewStep: boolean;
+}) {
+  const parts = input.strings === null ? input.people : Math.min(input.people, input.strings);
+  return input.withReviewStep ? parts * 2 : parts;
+}

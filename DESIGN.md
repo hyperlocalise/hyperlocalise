@@ -147,6 +147,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx) and [`view-toolbar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.stories.tsx).
   <!-- 2026-12-19: "this isn't just workspace header, but rather a design system component / pattern" -->
 
+- **An icon in the collapsed left rail whose page can hold work for the person opens a preview of the first few items on hover or keyboard focus, each item a link. Build it from [`HoverPreview`](apps/hyperlocalise-web/src/components/ui/hover-preview.tsx). Other rail icons keep a tooltip.**
+  Why: a count says how much is waiting, but not what it is or whether it is urgent.
+  Example: [`workspace-navigation-previews.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/navigation-previews/workspace-navigation-previews.tsx).
+  <!-- 2026-12-24: a screenshot of Linear's rail with "preview popup with info - like popover when hover a rail icon to show quick glance info", approved with "write all" -->
+
 - **Every button that shows only an icon has a name for screen readers, in the app's language. Use a translated `aria-label`, or a `VisuallyHidden` child. A tooltip alone is not a name.**
   Why: without one, screen readers announce it as just "button".
   Lint: `hyperlocalise/require-icon-button-name`.

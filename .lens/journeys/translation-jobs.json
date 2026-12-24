@@ -15,6 +15,7 @@
           "who": "Manager",
           "steps": [
             { "id": "start.files.shared", "title": "Share the files evenly between people, with a due date", "who": "Manager" },
+            { "id": "start.files.split", "title": "Split one large file between translators by words", "who": "Manager" },
             { "id": "start.files.languages", "title": "Pick only some files and languages", "who": "Manager" }
           ]
         },
@@ -77,6 +78,16 @@
             { "id": "assign.auto.first", "title": "First in the list who may work in the language", "who": "System" },
             { "id": "assign.auto.back", "title": "Given back, so the next person gets it", "who": "Translator" },
             { "id": "assign.auto.different", "title": "The reviewer must differ from whoever did the step before", "who": "Reviewer" }
+          ]
+        },
+        {
+          "id": "assign.answer",
+          "title": "The person accepts it, and the manager sees that",
+          "who": "Translator",
+          "steps": [
+            { "id": "assign.answer.decline", "title": "Declined with a reason, and the managers are told", "who": "Translator" },
+            { "id": "assign.answer.group", "title": "Everyone in the group declines, and the managers are told", "who": "Translator" },
+            { "id": "assign.answer.auto", "title": "Declined, so the next person gets it", "who": "Translator" }
           ]
         },
         { "id": "assign.nobody", "title": "Left for a manager to hand out later", "who": "Manager" },

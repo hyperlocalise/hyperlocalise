@@ -319,6 +319,9 @@ func CheckType(check segmentvalidate.Check) string {
 }
 
 func typeForCheck(check segmentvalidate.Check) string {
+	if strings.HasPrefix(check.ID, segmentvalidate.CustomCheckIDPrefix) {
+		return "custom_check"
+	}
 	switch check.ID {
 	case "qa-not-localized":
 		return "not_localized"

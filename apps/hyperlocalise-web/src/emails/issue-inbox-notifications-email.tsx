@@ -111,6 +111,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "can be claimed:";
     case "job_unclaimed":
       return "is still unclaimed:";
+    case "job_declined":
+      return "was declined:";
     case "job_completed":
       return "is done:";
     case "job_cancelled":
@@ -143,6 +145,7 @@ function isJobNotification(item: EmailNotificationItem): boolean {
     item.type === "job_opened" ||
     item.type === "job_available" ||
     item.type === "job_unclaimed" ||
+    item.type === "job_declined" ||
     item.type === "job_completed" ||
     item.type === "job_cancelled" ||
     item.type === "job_due_soon" ||
@@ -178,6 +181,10 @@ export function jobNotificationSummary(item: EmailNotificationItem): string {
       return "You can claim this task. The first to claim it does it.";
     case "job_unclaimed":
       return "Nobody has claimed this task yet. Give it to someone, or remind the people who can claim it.";
+    case "job_declined":
+      return item.excerpt
+        ? `${item.actorName} declined this task: ${item.excerpt}`
+        : `${item.actorName} declined this task. Give it to someone else.`;
     case "job_completed":
       return "This task is marked done.";
     case "job_cancelled":

@@ -70,6 +70,7 @@ type NotificationEmailRow = {
     projectId?: string;
     glossaryId?: string;
     commentExcerpt?: string;
+    declineReason?: string;
     actorKind?: "agent";
     queryId?: string;
     translationKeyId?: string;
@@ -209,7 +210,7 @@ function toEmailItem(row: NotificationEmailRow, organizationSlug: string): Email
     actorAvatarUrl: row.actorAvatarUrl,
     actorInitials: actorInitials(actorName),
     actionHref: actionUrl(row, organizationSlug),
-    excerpt: row.payload.commentExcerpt ?? null,
+    excerpt: row.payload.commentExcerpt ?? row.payload.declineReason ?? null,
     errorsChange: row.payload.errorsChange ?? null,
   };
 }

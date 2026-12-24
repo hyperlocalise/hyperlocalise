@@ -59,6 +59,11 @@ export function decideBrazeExistingTranslationAction(input: {
   presence: BrazeLocaleTranslationPresence;
   incomingHash: string;
 }): "import" | "skip" {
+  // The same text again is not news: people may have changed it here since.
+  if (input.presence.hasExistingTranslation && input.presence.contentHash === input.incomingHash) {
+    return "skip";
+  }
+
   if (input.policy === "overwrite_all") {
     return "import";
   }
@@ -75,13 +80,5 @@ export function decideBrazeExistingTranslationAction(input: {
     return "skip";
   }
 
-  if (
-    input.presence.importProvenanceOnly &&
-    input.presence.contentHash != null &&
-    input.presence.contentHash !== input.incomingHash
-  ) {
-    return "import";
-  }
-
-  return "skip";
+  return input.presence.contentHash != null ? "import" : "skip";
 }

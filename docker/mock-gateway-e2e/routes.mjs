@@ -13,6 +13,8 @@ export const ROUTES = {
   "api.crowdin-mock.test": "http://crowdin-mock:4051",
   // What go-svc calls as its AI gateway.
   "ai-gateway-mock.test": "http://ai-mock:4010",
+  // Braze has a host for each cluster. The other clusters have no route.
+  "rest.iad-03.braze.com": "http://braze-mock:4351",
   "api.hubapi.com": "http://hubspot-mock:4061",
   "www.googleapis.com": "http://google-drive-mock:4241",
   // TURBOPUFFER_REGION is e2e.

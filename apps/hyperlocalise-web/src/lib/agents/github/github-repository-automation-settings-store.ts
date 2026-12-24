@@ -225,8 +225,13 @@ export async function listDueGithubRepositoryAutomationSettings(input: {
         schema.githubInstallationRepositories.id,
       ),
     )
+    .innerJoin(
+      schema.organizations,
+      eq(schema.githubRepositoryAutomationSettings.organizationId, schema.organizations.id),
+    )
     .where(
       and(
+        eq(schema.organizations.lifecycleStatus, "active"),
         isNotNull(schema.githubRepositoryAutomationSettings.nextRunAt),
         lte(schema.githubRepositoryAutomationSettings.nextRunAt, now),
         eq(schema.githubInstallationRepositories.enabled, true),

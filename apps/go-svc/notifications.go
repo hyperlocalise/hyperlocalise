@@ -199,6 +199,23 @@ func parseNotificationListQuery(r *http.Request) (notificationListQuery, error) 
 	return out, nil
 }
 
+// notificationTaskColumnsSQL is the task a notification (n, joined to jobs as j) is about, as it is
+// now: the payload keeps how it was when the notification was sent. For a string sent back it also
+// says whether the string still waits to be fixed. userParam is the position of the reader's id.
+func notificationTaskColumnsSQL(userParam int) string {
+	return fmt.Sprintf(`j.id, nullif(btrim(j.input_payload -> 'metadata' ->> 'title'), ''), j.status::text, j.due_at,
+               case when jsonb_typeof(j.input_payload -> 'targetLocales') = 'array' then j.input_payload -> 'targetLocales' end,
+               j.owner_user_id is not distinct from $%d::uuid,
+               case when n.type = '%s' then exists (
+                   select 1 from project_translations st
+                   where st.translation_key_id = (n.payload ->> 'translationKeyId')::uuid
+                     and st.target_locale = n.payload ->> 'targetLocale'
+                     and st.status = '%s'
+               ) end`, userParam, editorCatSendBackNotification, editorCatSendBackStatus)
+}
+
+const notificationTaskJoinSQL = `left join jobs j on j.id = n.job_id and j.organization_id = n.organization_id`
+
 func (api *notificationsAPI) listNotificationsHandler(r *http.Request, actor notificationsActor) (any, int, error) {
 	query, err := parseNotificationListQuery(r)
 	if err != nil {
@@ -223,8 +240,10 @@ func (api *notificationsAPI) listNotificationsHandler(r *http.Request, actor not
 	rows, err := api.pool.Query(r.Context(), `
         select n.id, n.organization_id, n.project_id, n.issue_id, n.qa_run_id, n.job_id, n.translation_comment_id, n.glossary_id,
                priority_values.value #>> '{}', n.type, n.payload, n.read_at, n.created_at,
-               n.actor_user_id, u.first_name, u.last_name, u.email, u.avatar_url
+               n.actor_user_id, u.first_name, u.last_name, u.email, u.avatar_url,
+               `+notificationTaskColumnsSQL(2)+`
         from issue_notifications n
+        `+notificationTaskJoinSQL+`
         left join projects p on p.id = n.project_id
         left join issue_sheet_columns priority_columns
           on priority_columns.organization_id = n.organization_id
@@ -285,10 +304,16 @@ func scanNotificationRow(rows pgx.Rows, reader notificationsActor) (map[string]a
 		createdAt                                      time.Time
 		actorUserID, actorFirst, actorLast, actorEmail *string
 		actorAvatar                                    *string
+		taskID, taskTitle, taskStatus                  *string
+		taskDueAt                                      *time.Time
+		taskLocalesRaw                                 []byte
+		taskIsReaders                                  bool
+		needsFix                                       *bool
 	)
 	if err := rows.Scan(
 		&id, &organizationID, &projectID, &issueID, &qaRunID, &jobID, &translationCommentID, &glossaryID, &priority, &notifType, &payloadRaw, &readAt, &createdAt,
 		&actorUserID, &actorFirst, &actorLast, &actorEmail, &actorAvatar,
+		&taskID, &taskTitle, &taskStatus, &taskDueAt, &taskLocalesRaw, &taskIsReaders, &needsFix,
 	); err != nil {
 		return nil, err
 	}
@@ -300,6 +325,16 @@ func scanNotificationRow(rows pgx.Rows, reader notificationsActor) (map[string]a
 		// userId is empty, not null: installed copies of Iris read it as text.
 		actor = map[string]any{
 			"kind": commentAuthorAgent, "userId": "", "displayName": agentDisplayName, "email": "", "avatarUrl": nil,
+		}
+	}
+	var task map[string]any
+	if taskID != nil {
+		locales := json.RawMessage("[]")
+		if taskLocalesRaw != nil {
+			locales = taskLocalesRaw
+		}
+		task = map[string]any{
+			"title": taskTitle, "status": taskStatus, "dueAt": taskDueAt, "targetLocales": locales, "isReaders": taskIsReaders,
 		}
 	}
 	return map[string]any{
@@ -316,6 +351,8 @@ func scanNotificationRow(rows pgx.Rows, reader notificationsActor) (map[string]a
 		"type":                 notifType,
 		"payload":              json.RawMessage(payloadRaw),
 		"actor":                actor,
+		"task":                 task,
+		"needsFix":             needsFix,
 		"readAt":               readAt,
 		"createdAt":            createdAt,
 	}, nil

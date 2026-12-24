@@ -17,6 +17,8 @@ import { UserPreferencesProvider } from "@/components/user-preferences/user-pref
 import { AutumnBillingProvider } from "@/lib/billing/autumn-billing-provider";
 import { isAutumnConfigured } from "@/lib/billing/autumn-config";
 
+import { WorkspaceNavigationPreviews } from "./_components/navigation-previews/workspace-navigation-previews";
+
 type OrganizationLayoutProps = {
   children: ReactNode;
   params: Promise<{
@@ -50,9 +52,11 @@ async function OrganizationLayoutContent({
   const { organizationSlug } = await params;
   const appShell = (
     <UserPreferencesProvider>
-      <AppShell autumnConfigured={autumnConfigured} organizationSlug={organizationSlug}>
-        {children}
-      </AppShell>
+      <WorkspaceNavigationPreviews organizationSlug={organizationSlug}>
+        <AppShell autumnConfigured={autumnConfigured} organizationSlug={organizationSlug}>
+          {children}
+        </AppShell>
+      </WorkspaceNavigationPreviews>
     </UserPreferencesProvider>
   );
 
