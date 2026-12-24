@@ -198,24 +198,12 @@
             {
               "id": "qa.dictionary.case",
               "title": "Only as written",
-              "who": "Manager",
-              "bugs": [
-                {
-                  "ticket": "HL-1897",
-                  "title": "QA scans check one string at a time when a glossary or dictionary uses a newer option"
-                }
-              ]
+              "who": "Manager"
             },
             {
               "id": "qa.dictionary.phrase",
               "title": "A phrase as a whole",
-              "who": "Manager",
-              "bugs": [
-                {
-                  "ticket": "HL-1900",
-                  "title": "QA scans flag words of a phrase that is in the project's dictionary"
-                }
-              ]
+              "who": "Manager"
             },
             {
               "id": "qa.dictionary.variants",
