@@ -12,37 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { BracketsCurlyIcon, CodeIcon, FloppyDiskIcon, MagicWandIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import {
   PlaceholderPatternsField,
   readPlaceholderPatternsText,
 } from "@/components/placeholder-patterns/placeholder-patterns-field";
+import { useFailureNotice } from "@/components/ui/failure-notice";
+import { FormDialog } from "@/components/ui/form-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { LoadError } from "@/components/ui/load-error";
+import { OptionCheckbox, OptionRow, OptionSelect } from "@/components/ui/option-row";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
 import {
@@ -56,7 +41,12 @@ import {
 } from "@/lib/i18n/placeholder-patterns";
 
 import { projectFileMessageFormatDialogMessages as messages } from "./project-file-message-format-dialog.messages";
-import { ArrowClockwiseIcon, FloppyDiskIcon } from "@phosphor-icons/react";
+
+const FORMAT_ICONS = {
+  auto: <MagicWandIcon aria-hidden className="size-4 text-primary" />,
+  icu: <BracketsCurlyIcon aria-hidden className="size-4 text-primary" />,
+  i18next: <CodeIcon aria-hidden className="size-4 text-primary" />,
+} satisfies Record<MessageFormat, unknown>;
 
 const FORMAT_LABELS: Record<MessageFormat, MessageDescriptor> = {
   auto: messages.formatAuto,
@@ -108,7 +98,7 @@ export function ProjectFileMessageFormatDialog({
   const [selected, setSelected] = useState<MessageFormat | null>(null);
   const [patternsDraft, setPatternsDraft] = useState<string | null>(null);
   const [usesProjectDraft, setUsesProjectDraft] = useState<boolean | null>(null);
-  const useProjectFieldId = useId();
+  const failure = useFailureNotice();
   const queryKey = ["project-file-message-format", organizationSlug, projectId, sourcePath, branch];
 
   const settingsQuery = useQuery({
@@ -152,12 +142,9 @@ export function ProjectFileMessageFormatDialog({
     [patternsText],
   );
   const patternsInvalid = !usesProjectPatterns && patternsDraftState.invalid;
-  const loadErrorMessage =
-    settingsQuery.error instanceof Error
-      ? settingsQuery.error.message
-      : intl.formatMessage(messages.loadFailed);
 
   const saveMutation = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (value: PlaceholderSettingsUpdate) => {
       const response = await messageFormatApi().$patch({
         param: { organizationSlug, projectId },
@@ -183,132 +170,100 @@ export function ProjectFileMessageFormatDialog({
       onOpenChange(false);
     },
     onError: (error: Error) => {
-      toast.error(error.message);
+      failure.show(intl.formatMessage(messages.saveFailed), error);
     },
   });
 
+  const formatLabel = intl.formatMessage(messages.formatLabel);
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>
-            <FormattedMessage {...messages.title} />
-          </DialogTitle>
-          <DialogDescription>
-            <FormattedMessage {...messages.description} />
-          </DialogDescription>
-        </DialogHeader>
-
-        {settingsQuery.isError ? (
-          <Text size="small" tone="critical" role="alert">
-            {loadErrorMessage}
-          </Text>
-        ) : messageFormat === null ? (
-          <Box display="flex" alignX="center" paddingY="4u">
-            <Spinner />
-          </Box>
-        ) : (
-          <Rows spacing="1u">
-            <Label htmlFor="message-format-select">
-              <FormattedMessage {...messages.formatLabel} />
-            </Label>
-            <Select
-              value={messageFormat}
-              onValueChange={(value) => setSelected(normalizeMessageFormat(value))}
+    <FormDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+      submitLabel={<FormattedMessage {...messages.save} />}
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      submitDisabled={messageFormat === null || patternsInvalid}
+      pending={saveMutation.isPending}
+      failure={failure.notice}
+      onSubmit={() => {
+        if (messageFormat) {
+          saveMutation.mutate({
+            messageFormat,
+            placeholderPatterns: usesProjectPatterns ? null : patternsDraftState.patterns,
+          });
+        }
+      }}
+    >
+      {settingsQuery.isError ? (
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          description={settingsQuery.error.message}
+          onRetry={() => void settingsQuery.refetch()}
+          retrying={settingsQuery.isFetching}
+        />
+      ) : messageFormat === null ? (
+        <Skeleton height={64} width="full" />
+      ) : (
+        <>
+          <Box>
+            <OptionRow
+              label={formatLabel}
+              help={<FormattedMessage {...FORMAT_HINTS[messageFormat]} />}
             >
-              <SelectTrigger id="message-format-select">
-                <SelectValue>
-                  <FormattedMessage {...FORMAT_LABELS[messageFormat]} />
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {messageFormats.map((format) => (
-                  <SelectItem key={format} value={format}>
-                    <FormattedMessage {...FORMAT_LABELS[format]} />
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...FORMAT_HINTS[messageFormat]} />
-            </Text>
-
-            <Box display="flex" alignY="center" spacing="1u" paddingTop="2u">
-              <Checkbox
-                id={useProjectFieldId}
+              <OptionSelect
+                label={formatLabel}
+                value={messageFormat}
+                disabled={saveMutation.isPending}
+                onValueChange={setSelected}
+                options={messageFormats.map((format) => ({
+                  value: format,
+                  label: intl.formatMessage(FORMAT_LABELS[format]),
+                  icon: FORMAT_ICONS[format],
+                }))}
+              />
+            </OptionRow>
+            <OptionRow label={<FormattedMessage {...messages.patternsRowLabel} />}>
+              <OptionCheckbox
                 checked={usesProjectPatterns}
-                onCheckedChange={(checked) => {
-                  const next = checked === true;
+                disabled={saveMutation.isPending}
+                onCheckedChange={(next) => {
                   if (!next && patternsDraft === null && settingsQuery.data) {
                     // Start the file's own list from what it uses now.
                     setPatternsDraft(settingsQuery.data.placeholderPatterns.join("\n"));
                   }
                   setUsesProjectDraft(next);
                 }}
-              />
-              <Label htmlFor={useProjectFieldId} weight="regular">
+              >
                 <FormattedMessage {...messages.useProjectPatterns} />
-              </Label>
-            </Box>
-            <PlaceholderPatternsField
-              className="mt-2 flex flex-col gap-2"
-              label={<FormattedMessage {...messages.patternsLabel} />}
-              hint={
-                usesProjectPatterns ? (
-                  projectPatternsText === "" ? (
-                    <FormattedMessage {...messages.projectPatternsEmptyHint} />
-                  ) : (
-                    <FormattedMessage {...messages.projectPatternsHint} />
-                  )
+              </OptionCheckbox>
+            </OptionRow>
+          </Box>
+          <PlaceholderPatternsField
+            label={<FormattedMessage {...messages.patternsLabel} />}
+            hint={
+              usesProjectPatterns ? (
+                projectPatternsText === "" ? (
+                  <FormattedMessage {...messages.projectPatternsEmptyHint} />
                 ) : (
-                  <FormattedMessage
-                    {...messages.patternsHint}
-                    values={{ max: MAX_PLACEHOLDER_PATTERNS }}
-                  />
+                  <FormattedMessage {...messages.projectPatternsHint} />
                 )
-              }
-              text={patternsText}
-              readOnly={usesProjectPatterns}
-              onTextChange={setPatternsDraft}
-            />
-          </Rows>
-        )}
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            <FormattedMessage {...messages.cancel} />
-          </Button>
-          {settingsQuery.isError ? (
-            <Button
-              type="button"
-              pending={settingsQuery.isFetching}
-              onClick={() => {
-                void settingsQuery.refetch();
-              }}
-            >
-              <ArrowClockwiseIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.retry} />
-            </Button>
-          ) : (
-            <Button
-              type="button"
-              pending={saveMutation.isPending}
-              disabled={messageFormat === null || patternsInvalid}
-              onClick={() => {
-                if (messageFormat) {
-                  saveMutation.mutate({
-                    messageFormat,
-                    placeholderPatterns: usesProjectPatterns ? null : patternsDraftState.patterns,
-                  });
-                }
-              }}
-            >
-              <FloppyDiskIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.save} />
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+              ) : (
+                <FormattedMessage
+                  {...messages.patternsHint}
+                  values={{ max: MAX_PLACEHOLDER_PATTERNS }}
+                />
+              )
+            }
+            text={patternsText}
+            readOnly={usesProjectPatterns}
+            disabled={saveMutation.isPending}
+            onTextChange={setPatternsDraft}
+          />
+        </>
+      )}
+    </FormDialog>
   );
 }

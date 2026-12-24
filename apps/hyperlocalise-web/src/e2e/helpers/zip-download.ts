@@ -21,9 +21,15 @@ import { projectFileTreeContextMenuMessages } from "@/app/[lang]/(authenticated)
 import { db, schema } from "@/lib/database/client";
 
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
-import { chooseFileAction, openFilesPage, readPlaywrightDownload } from "./project-files";
+import {
+  chooseApprovedOnly,
+  chooseFileAction,
+  openFilesPage,
+  readPlaywrightDownload,
+} from "./project-files";
+import { chooseProperty, toggleProperties } from "./property-menu";
 import { BACKGROUND_WORK } from "./public-api";
-import { languageOptionText, uiText } from "./ui-text";
+import { uiText } from "./ui-text";
 
 type ZipOptions = {
   /** Every file to put in the zip. The first is the one whose menu opens the dialog. */
@@ -49,22 +55,22 @@ export async function openDownloadDialog(
     name: uiText(downloadTranslationsDialogMessages.title),
   });
   await dialog.waitFor({ state: "visible" });
-  for (const sourcePath of others) {
-    await dialog.getByRole("checkbox", { name: sourcePath, exact: true }).check();
+  if (others.length > 0) {
+    await toggleProperties(
+      dialog,
+      uiText(downloadTranslationsDialogMessages.sourceFilesLabel),
+      others,
+    );
   }
-  await dialog
-    .getByRole("radio", {
-      name: locale
-        ? languageOptionText(locale)
-        : uiText(downloadTranslationsDialogMessages.allLocales),
-      exact: true,
-    })
-    .check();
-  for (const option of [
-    "approvedOnly",
-    "skipUntranslatedStrings",
-    "skipUntranslatedFiles",
-  ] as const) {
+  await chooseProperty(
+    dialog,
+    uiText(downloadTranslationsDialogMessages.targetLocaleLabel),
+    locale ?? "target locales",
+  );
+  if (options.approvedOnly) {
+    await chooseApprovedOnly(dialog);
+  }
+  for (const option of ["skipUntranslatedStrings", "skipUntranslatedFiles"] as const) {
     if (options[option]) {
       await dialog
         .getByRole("checkbox", { name: uiText(downloadTranslationsDialogMessages[option]) })

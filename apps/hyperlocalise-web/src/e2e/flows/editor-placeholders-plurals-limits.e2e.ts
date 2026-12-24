@@ -58,7 +58,13 @@ import {
 } from "../helpers/content-editor-fixture";
 import { expectNoBlockingFinding } from "../helpers/editor-actions";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { chooseFileAction, openFilesPage, readPlaywrightDownload } from "../helpers/project-files";
+import {
+  chooseApprovedOnly,
+  chooseFileAction,
+  openFilesPage,
+  readPlaywrightDownload,
+} from "../helpers/project-files";
+import { chooseProperty } from "../helpers/property-menu";
 import {
   BACKGROUND_WORK,
   createApiKey,
@@ -290,11 +296,13 @@ async function downloadFile(
   const dialog = page.getByRole("dialog", {
     name: uiText(downloadTranslationsDialogMessages.title),
   });
-  await dialog.getByRole("radio", { name: locale, exact: true }).check();
+  await chooseProperty(
+    dialog,
+    uiText(downloadTranslationsDialogMessages.targetLocaleLabel),
+    locale,
+  );
   if (approvedOnly) {
-    await dialog
-      .getByRole("checkbox", { name: uiText(downloadTranslationsDialogMessages.approvedOnly) })
-      .check();
+    await chooseApprovedOnly(dialog);
   }
   const text = await readDownload(
     page,

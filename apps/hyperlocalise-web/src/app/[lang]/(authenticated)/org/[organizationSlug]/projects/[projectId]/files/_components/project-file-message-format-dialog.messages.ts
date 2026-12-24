@@ -100,11 +100,6 @@ export const projectFileMessageFormatDialogMessages = defineMessages({
     id: "EDlm3YIWCv",
     description: "Error when loading per-file placeholder format fails",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "rlF044R+WV",
-    description: "Retry button after placeholder format failed to load",
-  },
   saveFailed: {
     defaultMessage: "Couldn't save the placeholder format.",
     id: "7ulqAud2t+",
@@ -115,14 +110,15 @@ export const projectFileMessageFormatDialogMessages = defineMessages({
     id: "ecdy8QZiYq",
     description: "Toast after saving per-file placeholder format",
   },
-  cancel: {
-    defaultMessage: "Cancel",
-    id: "gNwdZXjHEr",
-    description: "Cancel button in the placeholder format dialog",
-  },
   save: {
     defaultMessage: "Save",
     id: "apPctURphV",
     description: "Save button in the placeholder format dialog",
+  },
+  patternsRowLabel: {
+    defaultMessage: "Custom patterns",
+    id: "leXkCFbwL/",
+    description:
+      "Label beside the checkbox that makes the file use the project's custom placeholder patterns",
   },
 });
