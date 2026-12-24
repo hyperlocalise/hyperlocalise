@@ -25,8 +25,8 @@ const API = "https://acme-help.zendesk.com/api/v2/help_center";
 function createClient(replies: Record<string, Reply[]>) {
   const calls: Array<{ url: string; init: RequestInit }> = [];
   let tokens = 0;
-  const fetchImpl = vi.fn(async (input: string | URL | Request, init: RequestInit = {}) => {
-    const url = decodeURIComponent(String(input));
+  const fetchImpl = vi.fn(async (input: string, init: RequestInit = {}) => {
+    const url = decodeURIComponent(input);
     calls.push({ url, init });
     const reply =
       replies[url]?.shift() ??
@@ -45,7 +45,7 @@ function createClient(replies: Record<string, Reply[]>) {
     helpCenterSubdomain: "acme-help",
     clientId: "hyperlocalise",
     clientSecret: "secret",
-    fetchImpl: fetchImpl as typeof fetch,
+    fetchImpl: fetchImpl as unknown as typeof fetch,
     sleep,
   });
   const callsTo = (url: string) => calls.filter((call) => call.url === url);
@@ -66,7 +66,7 @@ describe("ZendeskHelpCenterClient", () => {
       defaultLocale: "en-us",
     });
     expect(callsTo(TOKEN_URL)).toHaveLength(1);
-    expect(JSON.parse(String(callsTo(TOKEN_URL)[0]!.init.body))).toEqual({
+    expect(JSON.parse(callsTo(TOKEN_URL)[0]!.init.body as string)).toEqual({
       grant_type: "client_credentials",
       client_id: "hyperlocalise",
       client_secret: "secret",
@@ -96,7 +96,10 @@ describe("ZendeskHelpCenterClient", () => {
   it.each([
     [{ status: 400, body: { error: "invalid_client" } }, "zendesk_invalid_credentials"],
     [{ status: 401, body: { error: "invalid_client" } }, "zendesk_invalid_credentials"],
-    [{ status: 302, headers: { location: "https://www.zendesk.com" } }, "zendesk_account_not_found"],
+    [
+      { status: 302, headers: { location: "https://www.zendesk.com" } },
+      "zendesk_account_not_found",
+    ],
     [{ status: 200, body: {} }, "zendesk_request_failed"],
     [{ status: 200, text: "<html>" }, "zendesk_request_failed"],
   ])("says why it cannot sign in (%#)", async (reply, code) => {
@@ -107,7 +110,9 @@ describe("ZendeskHelpCenterClient", () => {
 
   it("passes on Zendesk's words when it refuses a call", async () => {
     const { client } = createClient({
-      [LOCALES_URL]: [{ status: 403, body: { error: { title: "Forbidden", message: "No access" } } }],
+      [LOCALES_URL]: [
+        { status: 403, body: { error: { title: "Forbidden", message: "No access" } } },
+      ],
     });
     const result = await client.getLocales();
     expect(isErr(result) && result.error).toMatchObject({
@@ -194,6 +199,6 @@ describe("ZendeskHelpCenterClient", () => {
     expect(isOk(replaced) && replaced.value).toEqual(translation);
     expect(callsTo(path)[0]!.init.method).toBe("POST");
     expect(callsTo(`${path}/fr`)[0]!.init.method).toBe("PUT");
-    expect(JSON.parse(String(callsTo(path)[0]!.init.body))).toEqual({ translation });
+    expect(JSON.parse(callsTo(path)[0]!.init.body as string)).toEqual({ translation });
   });
 });

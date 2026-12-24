@@ -147,10 +147,16 @@ describe("zendeskConnectionRoutes", () => {
     const credentials = { clientId: "second", clientSecret: "secret-efgh" };
 
     mocks.getLocales.mockResolvedValue(refused);
-    const wrong = await api[":connectionId"].$patch({ param, json: { credentials } }, admin.options);
+    const wrong = await api[":connectionId"].$patch(
+      { param, json: { credentials } },
+      admin.options,
+    );
     expect(wrong.status).toBe(400);
     mocks.getLocales.mockResolvedValue(ok({ locales: [], defaultLocale: "en-us" }));
-    const right = await api[":connectionId"].$patch({ param, json: { credentials } }, admin.options);
+    const right = await api[":connectionId"].$patch(
+      { param, json: { credentials } },
+      admin.options,
+    );
     expect(right.status).toBe(200);
     await expect(right.json()).resolves.toMatchObject({
       zendeskConnection: { displayName: "Acme Help", clientId: "second" },

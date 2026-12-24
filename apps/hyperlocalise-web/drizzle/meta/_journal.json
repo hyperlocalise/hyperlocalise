@@ -2213,6 +2213,13 @@
       "when": 1798103760805,
       "tag": "0315_mailchimp_imported_translation_hashes",
       "breakpoints": true
+    },
+    {
+      "idx": 316,
+      "version": "7",
+      "when": 1798104613996,
+      "tag": "0316_giant_valeria_richards",
+      "breakpoints": true
     }
   ]
 }

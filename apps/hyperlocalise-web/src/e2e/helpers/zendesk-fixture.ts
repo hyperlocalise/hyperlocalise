@@ -276,9 +276,7 @@ export async function readFileTranslations(
       status: translations.status,
     })
     .from(translations)
-    .where(
-      and(eq(translations.projectId, projectId), eq(translations.targetLocale, targetLocale)),
-    );
+    .where(and(eq(translations.projectId, projectId), eq(translations.targetLocale, targetLocale)));
   const byKey = new Map(rows.map(({ keyId, ...translation }) => [keyId, translation]));
   return Object.fromEntries(
     [...(await readFileStrings(projectId, sourcePath))].flatMap(([sourceText, id]) => {

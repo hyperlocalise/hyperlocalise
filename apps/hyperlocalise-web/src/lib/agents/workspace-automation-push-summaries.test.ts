@@ -114,6 +114,7 @@ describe("buildWorkspaceAutomationPushSummaries", () => {
       loopsPush: null,
       hubspotPush: null,
       mailchimpPush: null,
+      zendeskPush: null,
     });
     expect(mocks.getStoryblokPushEligibility).not.toHaveBeenCalled();
     expect(mocks.getHubspotPushEligibility).not.toHaveBeenCalled();

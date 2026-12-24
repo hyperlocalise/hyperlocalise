@@ -30,9 +30,9 @@ describe("articles", () => {
   const entries = zendeskSourceEntries("article", sourceContent);
 
   it("keeps the title and body when nothing is translated", () => {
-    expect(
-      composeZendeskTranslation({ kind: "article", sourceContent, translations: {} }),
-    ).toEqual(article);
+    expect(composeZendeskTranslation({ kind: "article", sourceContent, translations: {} })).toEqual(
+      article,
+    );
   });
 
   it("puts translations into the article's own HTML", () => {

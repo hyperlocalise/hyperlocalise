@@ -49,7 +49,10 @@ import {
 } from "../helpers/content-editor-fixture";
 import { showView } from "../helpers/document-fixture";
 import type { EmulatorIdentity } from "../helpers/emulator-identity";
-import { type NativeProjectFixture, provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import {
+  type NativeProjectFixture,
+  provisionNativeProjectFixture,
+} from "../helpers/issue-sheet-fixture";
 import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { openIntegrations } from "../helpers/pipes-fixture";
 import { uiText } from "../helpers/ui-text";
@@ -166,7 +169,10 @@ describe("Zendesk", () => {
         row.getByLabel(uiText(label), { exact: true });
       const save = row.getByRole("button", { name: uiText(panelMessages.save) });
       const refusal = (message: { defaultMessage: string }) =>
-        page.locator("[data-sonner-toast]").filter({ hasText: uiText(message) }).first();
+        page
+          .locator("[data-sonner-toast]")
+          .filter({ hasText: uiText(message) })
+          .first();
 
       await field(panelMessages.subdomainLabel).fill(ZENDESK_VACANT);
       await field(panelMessages.clientIdLabel).fill(helpCenter.clientId);
