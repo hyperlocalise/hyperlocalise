@@ -142,6 +142,7 @@ type VendorTeamList = {
 describe("vendor team rules", () => {
   useE2eBrowser();
 
+  // @journey people.agency
   it(
     "keeps a person in a vendor team out of every other team, and the last admin out of vendor teams",
     async () => {
@@ -219,6 +220,7 @@ describe("vendor team rules", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.agency.invite
   it(
     "lets a vendor manager invite only translators and reviewers, and see only their own team",
     async () => {
@@ -318,6 +320,7 @@ describe("vendor team rules", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.agency.remove
   it(
     "lets a vendor manager remove their own freelancer, and nobody else",
     async () => {

@@ -271,6 +271,7 @@ const ALL_PROMOTED = [
 describe("the Promote to Master TM workflow step", () => {
   useE2eBrowser();
 
+  // @journey flow.master
   it(
     "is added from the node picker, keeps its settings, and promotes every language or one",
     async () => {
@@ -375,6 +376,7 @@ describe("the Promote to Master TM workflow step", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.master
   it(
     "says why it promoted nothing, branches on that, repeats safely, and skips archived memories",
     async () => {

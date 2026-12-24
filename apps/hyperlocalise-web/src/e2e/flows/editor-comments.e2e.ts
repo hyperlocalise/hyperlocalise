@@ -280,6 +280,7 @@ function linkButton(scope: Page | Locator, message: MessageDescriptor) {
 describe("comments, mentions and linked issues on a string", () => {
   useE2eBrowser();
 
+  // @journey query.comment
   it(
     "takes a question to the mentioned manager, who replies, resolves and reopens it",
     async () => {
@@ -382,6 +383,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.thread
   it(
     "keeps a string with a resolved thread in Comments: With",
     async () => {
@@ -414,6 +416,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.raise
   it(
     "creates and links queries that lead from the string and back to it",
     async () => {
@@ -467,6 +470,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.raise
   it(
     "saves each query with its type, and tells only the manager about a source mistake",
     async () => {
@@ -501,6 +505,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.screenshot
   it(
     "answers a request for context with a screenshot the translator sees",
     async () => {
@@ -544,6 +549,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.outside
   it(
     "neither offers nor notifies a member who is not on the project",
     async () => {
@@ -584,6 +590,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.failed
   it(
     "refuses a blank comment, and keeps the text when posting fails",
     async () => {
@@ -631,6 +638,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.safe
   it(
     "shows a script in a comment as text",
     async () => {
@@ -667,6 +675,7 @@ describe("comments, mentions and linked issues on a string", () => {
     TIMEOUT,
   );
 
+  // @journey query.comment.thread
   it(
     "lets a translator resolve their own thread and nobody else's",
     async () => {

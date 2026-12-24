@@ -103,6 +103,7 @@ async function expectStatusTooltip(row: Locator, status: string, tooltip: string
 describe("uploading a changed source file", () => {
   useE2eBrowser();
 
+  // @journey files.version.strings
   it(
     "hides a removed string, sends a changed one back to review, and brings a restored one back",
     async () => {

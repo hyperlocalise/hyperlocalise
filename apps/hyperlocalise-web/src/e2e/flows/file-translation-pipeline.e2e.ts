@@ -168,6 +168,7 @@ describe("file translation pipeline", () => {
       await enableWorkspaceFlag(workspace.identity, WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG);
     }, 180_000);
 
+    // @journey translate.file
     it(
       "translates a file into two languages, in chunks of 40 strings",
       async () => {
@@ -213,6 +214,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file.structure
     it(
       "keeps the structure of a YAML file",
       async () => {
@@ -235,6 +237,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file.structure
     it(
       "keeps the comments and quotes of an Apple strings file",
       async () => {
@@ -257,6 +260,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file.memory
     it(
       "reuses saved translations and the memory, and sends the model only the rest",
       async () => {
@@ -310,6 +314,7 @@ describe("file translation pipeline", () => {
     );
 
     // The AI mock repeats the source, so it never uses the French term, on the second try either.
+    // @journey translate.file.rules
     it.each([
       {
         rule: "saves a translation that misses a glossary term for review",
@@ -352,6 +357,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.language
     it(
       "finishes the other languages when one fails, and tries that one again once",
       async () => {
@@ -386,6 +392,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.busy
     it(
       "waits for a busy AI service and finishes on the first delivery",
       async () => {
@@ -405,6 +412,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.busy
     it(
       "translates only what is missing when its message comes back after a busy time",
       async () => {
@@ -452,6 +460,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.failed
     it(
       "fails with a reason when every language fails",
       async () => {
@@ -476,6 +485,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.lost
     it(
       "finishes a job that lost its messages, once the sweeper has sent them again",
       async () => {
@@ -540,6 +550,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.lost
     it(
       "saves and bills a job once when its finish message arrives more than once",
       async () => {
@@ -575,6 +586,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file
     it(
       "translates a Japanese source file on the pipeline",
       async () => {
@@ -594,6 +606,7 @@ describe("file translation pipeline", () => {
   });
 
   describe("in a workspace without the flag", () => {
+    // @journey translate.busy
     it(
       "waits for a busy AI service in the sandbox too",
       async () => {
@@ -612,6 +625,7 @@ describe("file translation pipeline", () => {
       TEST_TIMEOUT,
     );
 
+    // @journey translate.file.memory
     it(
       "uses the sandbox, and compares a large file with the memory in the memory-match Lambda",
       async () => {

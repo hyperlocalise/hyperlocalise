@@ -29,6 +29,7 @@ const reportsEnabled = process.env.E2E_REPORTS_ENABLED === "1";
 describe.skipIf(!reportsEnabled)("reports", () => {
   useE2eBrowser();
 
+  // @journey report.words
   it("shows an admin every tab, the Contributors report and its CSV", async () => {
     const page = getE2ePage();
     const identity = await loginWithRole(page, "admin");
@@ -63,6 +64,7 @@ describe.skipIf(!reportsEnabled)("reports", () => {
     expect((await download).suggestedFilename()).toBe("contributors.csv");
   }, 240_000);
 
+  // @journey report.words.own
   it("shows a translator only their own time and work", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

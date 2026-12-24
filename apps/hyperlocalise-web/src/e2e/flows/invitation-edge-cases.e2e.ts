@@ -138,6 +138,7 @@ async function acceptThroughGoSvc(authorization: string, organizationSlug: strin
 describe("invitation edge cases", () => {
   useE2eBrowser();
 
+  // @journey people.invite.others
   it(
     "gives a person who has not accepted yet no way into the workspace",
     async () => {
@@ -192,6 +193,7 @@ describe("invitation edge cases", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.invite.twice
   it(
     "keeps one membership for an email invited twice in another letter case, and refuses an existing member",
     async () => {
@@ -248,6 +250,7 @@ describe("invitation edge cases", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.invite.twice
   it(
     "refuses an invitation accepted twice, or in a workspace that did not send one",
     async () => {
@@ -296,6 +299,7 @@ describe("invitation edge cases", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.invite.refused
   it(
     "refuses an invitation into a missing team or another workspace's team, and leaves nothing behind",
     async () => {
@@ -336,6 +340,7 @@ describe("invitation edge cases", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.invite.expired
   it(
     "refuses an expired invitation, and a new invitation to the same person works",
     async () => {
@@ -398,6 +403,7 @@ describe("invitation edge cases", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.invite.refused
   it(
     "leaves no member, placeholder user or team membership when the invitation is refused",
     async () => {

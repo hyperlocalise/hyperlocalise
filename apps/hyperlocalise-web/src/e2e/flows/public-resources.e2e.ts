@@ -78,6 +78,7 @@ type ApiSourceFile = { id: string; path: string; branch: string };
 describe("terms, queries and files through the public API", () => {
   useE2eBrowser();
 
+  // @journey dev.terms
   it(
     "lists, adds and deletes glossary terms",
     async () => {
@@ -198,6 +199,7 @@ describe("terms, queries and files through the public API", () => {
   );
 
   // The API only reads queries. People change and close them in the app.
+  // @journey dev.query
   it(
     "reads a query as people work on it in the app, until it is closed",
     async () => {
@@ -281,6 +283,7 @@ describe("terms, queries and files through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.file
   it(
     "moves a source file with its translations, then deletes it",
     async () => {
@@ -391,6 +394,7 @@ describe("terms, queries and files through the public API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.sync
   it(
     "reads a project's content sync with its runs, and its over-the-air distributions",
     async () => {

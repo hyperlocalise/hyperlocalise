@@ -30,6 +30,7 @@ const TEST_TIMEOUT_MS = 300_000;
 describe("image jobs", () => {
   useE2eBrowser();
 
+  // @journey translate.image
   it(
     "translates an image into two languages, and leaves both for review",
     async () => {
@@ -51,6 +52,7 @@ describe("image jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey translate.image.terms
   it(
     "reads the text in an image, and tries once more when a glossary term is missing",
     async () => {
@@ -79,6 +81,7 @@ describe("image jobs", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey translate.image.failed
   it(
     "fails with a reason and saves no image when the AI service refuses it",
     async () => {

@@ -133,6 +133,7 @@ async function expectReadTitles(person: Teammate, titles: readonly string[]) {
 describe("inbox list", () => {
   useE2eBrowser();
 
+  // @journey home.inbox
   it(
     "counts what is unread, filters by read state and type, and keeps what was read after a reload",
     async () => {
@@ -222,6 +223,7 @@ describe("inbox list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.inbox.gone
   it(
     "says so when the project of an old notification is out of reach or its query was deleted",
     async () => {

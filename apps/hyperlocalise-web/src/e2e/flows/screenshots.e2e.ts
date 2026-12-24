@@ -271,6 +271,7 @@ async function readKeyId(projectId: string, branchName: string, key: StringKey) 
 describe("project Screenshots page", () => {
   useE2eBrowser();
 
+  // @journey query.screenshot
   it(
     "uploads two screenshots, and shows a linked one to the string's translator",
     async () => {
@@ -305,6 +306,7 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.manage
   it(
     "renames a screenshot, finds it by name, and lists the ones without strings",
     async () => {
@@ -344,6 +346,7 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.manage
   it(
     "downloads two screenshots as a zip, then deletes them",
     async () => {
@@ -386,6 +389,7 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.manage
   it(
     "keeps a screenshot whose string is unlinked",
     async () => {
@@ -410,6 +414,7 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot
   it(
     "accepts PNG, JPEG and WebP, and refuses a PDF and an image over 10 MB",
     async () => {
@@ -452,6 +457,7 @@ describe("project Screenshots page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.roles
   it(
     "lets a member view and download screenshots, but not change them",
     async () => {
@@ -542,6 +548,7 @@ describe("screenshots on a version branch", () => {
     return fixture;
   }
 
+  // @journey query.screenshot.branch
   it(
     "shows the branch's screenshot before main's, and moves it to main on merge",
     async () => {
@@ -575,6 +582,7 @@ describe("screenshots on a version branch", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.screenshot.branch
   it(
     "deletes the branch's screenshots with the branch, and keeps main's",
     async () => {

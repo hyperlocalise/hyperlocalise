@@ -174,6 +174,7 @@ async function openBranchesPageWithApi(page: Page, project: NativeProjectFixture
 describe("creating version branches", () => {
   useE2eBrowser();
 
+  // @journey branch.create
   it(
     "copies the strings, translations and reviews of main, and then changes on its own",
     async () => {
@@ -218,6 +219,7 @@ describe("creating version branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.create.from
   it(
     "copies the branch chosen under Copy from, and goes back to main once that one is deleted",
     async () => {
@@ -250,6 +252,7 @@ describe("creating version branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.create.refused
   it(
     "refuses an invalid name and one that is taken",
     async () => {
@@ -281,6 +284,7 @@ describe("creating version branches", () => {
 describe("protecting version branches", () => {
   useE2eBrowser();
 
+  // @journey branch.protect
   it(
     "keeps the files, settings and the branch itself until protection is turned off",
     async () => {
@@ -379,6 +383,7 @@ describe("protecting version branches", () => {
 describe("deleting version branches", () => {
   useE2eBrowser();
 
+  // @journey branch.delete
   it(
     "asks first, and then deletes the branch with its content and nothing else",
     async () => {
@@ -406,6 +411,7 @@ describe("deleting version branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.delete.refused
   it(
     "refuses to delete a branch that others were made from until they are gone",
     async () => {
@@ -431,6 +437,7 @@ describe("deleting version branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.delete.refused
   it(
     "never deletes main",
     async () => {
@@ -461,6 +468,7 @@ describe("who can manage version branches", () => {
   useE2eBrowser();
 
   // The other tests are signed in as an admin.
+  // @journey branch.roles
   it.each(["localization_manager", "developer"] as const)(
     "lets a %s create, protect and delete one",
     async (role) => {
@@ -478,6 +486,7 @@ describe("who can manage version branches", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey branch.roles
   it.each(["reviewer", "translator", "member"] as const)(
     "only shows the branches to a %s, and refuses their requests",
     async (role) => {

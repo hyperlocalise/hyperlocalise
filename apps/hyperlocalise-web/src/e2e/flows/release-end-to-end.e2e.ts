@@ -591,6 +591,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     await getE2ePage().setViewportSize(DEFAULT_WINDOW);
   });
 
+  // @journey people.invite
   step("0. sets up a workspace with a manager, two translators and a reviewer", async () => {
     const page = getE2ePage();
     await page.setViewportSize(TALL_WINDOW);
@@ -646,6 +647,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     };
   });
 
+  // @journey files.upload
   step("1. the manager uploads a JSON file and a Markdown document", async () => {
     const { project, manager } = w();
     await uploadFileInBrowser(manager.page, project, {
@@ -675,6 +677,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     for (const locale of LANGUAGES) expect(await readTexts(locale)).toEqual({});
   });
 
+  // @journey editor.limit > editor.tick.lock > editor.tick.tag > query.note > query.screenshot
   step("2. the manager prepares the strings: filter, tag, limits, locks, context", async () => {
     const { project, manager, keyIds } = w();
     const { page } = manager;
@@ -1315,6 +1318,7 @@ describe("one release from upload to approved download", { retry: 0 }, () => {
     expect(opened).toHaveLength(1);
   });
 
+  // @journey editor.replace
   step(
     "9. the manager renames the product in French across both files, then undoes one",
     async () => {

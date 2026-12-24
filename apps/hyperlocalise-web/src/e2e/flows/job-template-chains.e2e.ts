@@ -645,6 +645,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit.templates
   it(
     "can be applied again after it is restored, and keeps its name while archived",
     async () => {
@@ -702,6 +703,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit.templates.limits
   it(
     "takes ten steps at most, and Translate only as the first",
     async () => {
@@ -877,6 +879,7 @@ describe("job templates of any shape", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.edit.templates.clash
   it(
     "loads the latest version when someone else saved first, and overwrites nothing",
     async () => {

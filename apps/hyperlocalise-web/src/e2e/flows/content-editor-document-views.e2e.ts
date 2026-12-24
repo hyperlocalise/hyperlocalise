@@ -156,6 +156,7 @@ async function downloadFile(page: Page, project: NativeProjectFixture, sourcePat
 describe("document preview, grid and All languages views", () => {
   useE2eBrowser();
 
+  // @journey document.preview
   it.each(DOCUMENTS)(
     "shows a saved translation in the $extension preview, and a click in it opens its row",
     async ({ extension, content }) => {
@@ -187,6 +188,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.type
   it(
     "saves from the grid as the database has it, and shows inline QA there",
     async () => {
@@ -213,6 +215,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.type.table
   it(
     "saves each language of a string from the All languages table, with its own status",
     async () => {
@@ -271,6 +274,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview
   it(
     "shows a string saved in the grid in the preview and the All languages table without a reload",
     async () => {
@@ -324,6 +328,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview.office
   it.each([
     {
       fixture: "docx-basic",
@@ -372,6 +377,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview.safe
   it(
     "never runs script or event markup saved in a translation, in the preview or the download",
     async () => {
@@ -413,6 +419,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview.markup
   it(
     "flags a translation that drops a closing tag, and downloads a valid document",
     async () => {
@@ -443,6 +450,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview.failed
   it(
     "shows an error in the preview alone when the translated file does not load",
     async () => {
@@ -474,6 +482,7 @@ describe("document preview, grid and All languages views", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.preview.arabic
   it(
     "writes an Arabic translation right to left, with its tags in order",
     async () => {

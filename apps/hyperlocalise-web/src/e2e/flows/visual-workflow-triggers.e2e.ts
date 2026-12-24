@@ -62,6 +62,7 @@ async function provisionProject(targetLocales = ["fr-FR"]) {
 describe("what starts a visual workflow", () => {
   useE2eBrowser();
 
+  // @journey flow.webhook
   it(
     "starts once per webhook delivery, on the version that is published",
     async () => {
@@ -164,6 +165,7 @@ describe("what starts a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.upload
   it(
     "starts for the uploads its trigger allows, and not while it is off",
     async () => {
@@ -244,6 +246,7 @@ describe("what starts a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.upload
   it(
     "makes one task for each target language of the uploaded file",
     async () => {
@@ -314,6 +317,7 @@ describe("what starts a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.error
   it(
     "follows a failing step's error branch, and fails without one",
     async () => {

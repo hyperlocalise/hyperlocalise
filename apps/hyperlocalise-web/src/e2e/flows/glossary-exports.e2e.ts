@@ -160,6 +160,7 @@ async function expectExportOf(
 describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", () => {
   useE2eBrowser();
 
+  // @journey term.export
   it(
     "HL-1396: downloads the complete glossary in CSV, XLSX and TBX with every concept, locale and term",
     async () => {
@@ -182,6 +183,7 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.export.filter
   it(
     "HL-1396: exports only the searched concept with Current filters, and both with Complete glossary while filters are on",
     async () => {
@@ -219,6 +221,7 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.export
   it(
     "HL-1396: imports each complete export into a fresh glossary with the same text and locales",
     async () => {
@@ -258,6 +261,7 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.export
   it(
     "HL-1396: disables Current filters when no search or filter is on",
     async () => {
@@ -279,6 +283,7 @@ describe("glossary exports: HL-1396 complete and filtered CSV, XLSX and TBX", ()
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.export.failed
   it(
     "HL-1396: shows an error and downloads nothing when an export request fails once, then the retry downloads this glossary",
     async () => {

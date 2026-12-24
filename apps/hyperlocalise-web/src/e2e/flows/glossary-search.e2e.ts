@@ -188,6 +188,7 @@ function storedTerms(fixture: Fixture) {
 describe("glossary search, filters and pagination", () => {
   useE2eBrowser();
 
+  // @journey term.find
   it(
     "HL-1391: finds one concept by a unique source term, then intersects a search, a status and a filter",
     async () => {
@@ -219,6 +220,7 @@ describe("glossary search, filters and pagination", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.find
   it(
     "HL-1391: pages forward and back through every concept once, with the right ranges and boundaries",
     async () => {
@@ -245,6 +247,7 @@ describe("glossary search, filters and pagination", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.find.columns
   it(
     "HL-1391: hides and restores a language column, and marks the missing translation Missing",
     async () => {
@@ -281,6 +284,7 @@ describe("glossary search, filters and pagination", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.find
   it(
     "HL-1391: narrows the search from page two to one result shown without paging back",
     async () => {
@@ -298,6 +302,7 @@ describe("glossary search, filters and pagination", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.find
   it(
     "HL-1391: clears a combination with no matches back to the full count and the first page",
     async () => {
@@ -331,6 +336,7 @@ describe("glossary search, filters and pagination", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.find
   it(
     "HL-1391: keeps the original results when a filter change is cancelled before it applies",
     async () => {

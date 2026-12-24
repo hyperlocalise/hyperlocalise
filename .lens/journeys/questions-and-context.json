@@ -1,0 +1,222 @@
+{
+  "title": "Questions and context",
+  "order": 9,
+  "about": "How a translator finds out what a string means, and how a manager answers.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "stages": [
+    {
+      "id": "ask",
+      "title": "Ask",
+      "steps": [
+        {
+          "id": "query.comment",
+          "title": "Comment on a string and mention someone",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "query.comment.thread",
+              "title": "Reply, resolve and find it again",
+              "who": "Manager"
+            },
+            {
+              "id": "query.comment.failed",
+              "title": "It is blank, or posting fails",
+              "who": "Translator"
+            },
+            {
+              "id": "query.comment.safe",
+              "title": "Script in a comment shows as text",
+              "who": "Anyone"
+            },
+            {
+              "id": "query.comment.outside",
+              "title": "People outside the project can't be mentioned",
+              "who": "Anyone"
+            }
+          ]
+        },
+        {
+          "id": "query.raise",
+          "title": "Raise a query on a string",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "query.raise.import",
+              "title": "Import queries from a CSV",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "query.raise.import.refused",
+                  "title": "The file is broken",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
+              "id": "query.raise.template",
+              "title": "Start from the project's template",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "answer",
+      "title": "Answer",
+      "steps": [
+        {
+          "id": "query.work",
+          "title": "Give it to someone, and resolve it",
+          "who": "Manager",
+          "steps": [
+            { "id": "query.work.link", "title": "Link it to another query", "who": "Manager" },
+            { "id": "query.work.watch", "title": "Watch it for changes", "who": "Anyone" },
+            {
+              "id": "query.work.reply",
+              "title": "Reply under a comment",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "query.work.reply.change",
+                  "title": "Change or delete a comment",
+                  "who": "Anyone"
+                }
+              ]
+            },
+            { "id": "query.work.panel", "title": "Change it beside the list", "who": "Manager" },
+            { "id": "query.work.many", "title": "Change several at once", "who": "Manager" },
+            {
+              "id": "query.work.find",
+              "title": "Find queries across the workspace",
+              "who": "Manager"
+            },
+            { "id": "query.work.columns", "title": "Add columns of your own", "who": "Manager" },
+            {
+              "id": "query.work.delete",
+              "title": "Delete it, and links to it go",
+              "who": "Manager"
+            },
+            { "id": "query.work.roles", "title": "Who can see and change it", "who": "Anyone" }
+          ]
+        },
+        {
+          "id": "query.agent",
+          "title": "Ask the AI agent in the thread",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "query.agent.repository",
+              "title": "No repository is connected",
+              "who": "Translator"
+            },
+            {
+              "id": "query.agent.failed",
+              "title": "The answer fails or never comes, and is asked again",
+              "who": "Translator"
+            },
+            {
+              "id": "query.agent.deleted",
+              "title": "The query is deleted before the answer",
+              "who": "Manager"
+            },
+            {
+              "id": "query.agent.refused",
+              "title": "Not for a project they can't open",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "context",
+      "title": "Show the context",
+      "steps": [
+        {
+          "id": "query.find",
+          "title": "Find where the code uses the string",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "query.find.repository",
+              "title": "No repository is connected",
+              "who": "Translator"
+            },
+            {
+              "id": "query.find.refused",
+              "title": "Not for a project they can't open",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "query.note",
+          "title": "Write a note or add a design link",
+          "who": "Manager",
+          "steps": [
+            { "id": "query.note.ai", "title": "AI reads it when it translates", "who": "System" },
+            { "id": "query.note.upload", "title": "A new source file keeps it", "who": "System" }
+          ]
+        },
+        {
+          "id": "query.screenshot",
+          "title": "Upload a screenshot for a string",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "query.screenshot.manage",
+              "title": "Rename, find, download and delete",
+              "who": "Manager"
+            },
+            {
+              "id": "query.screenshot.match",
+              "title": "Match it to its strings",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "query.screenshot.match.refused",
+                  "title": "A PDF or a large image is refused",
+                  "who": "Manager"
+                },
+                {
+                  "id": "query.screenshot.match.replace",
+                  "title": "Replace the image, and keep the boxes that fit",
+                  "who": "Manager"
+                },
+                {
+                  "id": "query.screenshot.match.hidden",
+                  "title": "Hidden and deleted strings",
+                  "who": "Manager"
+                }
+              ]
+            },
+            {
+              "id": "query.screenshot.branch",
+              "title": "A branch has its own, until the merge",
+              "who": "Manager"
+            },
+            {
+              "id": "query.screenshot.roles",
+              "title": "Members look, and change nothing",
+              "who": "Anyone"
+            },
+            {
+              "id": "query.screenshot.html",
+              "title": "Upload HTML previews of whole screens",
+              "who": "Developer",
+              "missing": "No test uploads a preview bundle or opens one in the editor."
+            },
+            {
+              "id": "query.screenshot.send",
+              "title": "The CLI, the API or a Figma frame sends it",
+              "who": "Developer",
+              "missing": "No test sends a screenshot from outside the app.",
+              "ticket": "HL-2029"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

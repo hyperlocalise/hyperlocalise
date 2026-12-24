@@ -171,6 +171,7 @@ const withStatus = <S extends "approved" | "needs_review">(
 describe("public translations API", () => {
   useE2eBrowser();
 
+  // @journey dev.translation
   it(
     "imports a file, approves it, sends one string back, and keeps approved text on the next import",
     async () => {
@@ -271,6 +272,7 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.translation.build
   it(
     "builds two languages into one zip, and says which files had no translation",
     async () => {
@@ -325,6 +327,7 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.translation.strings
   it(
     "creates strings in a batch, changes their labels and limits, and saves nothing of a bad batch",
     async () => {
@@ -407,6 +410,7 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.translation
   it(
     "exports a bilingual file and imports it back with a correction",
     async () => {
@@ -437,6 +441,7 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.key.scope
   it(
     "refuses a key without the needed scope on each route, and changes nothing",
     async () => {
@@ -489,6 +494,7 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.translation.language
   it(
     "keeps a key limited to French out of German",
     async () => {
@@ -553,6 +559,7 @@ describe("public translations API", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey dev.key.workspace
   it(
     "answers 404 for a build or import of another workspace",
     async () => {

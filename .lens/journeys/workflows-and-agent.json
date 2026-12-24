@@ -1,0 +1,173 @@
+{
+  "title": "Workflows and automations",
+  "order": 17,
+  "about": "Letting the product do the routine work, and the AI agent.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "stages": [
+    {
+      "id": "build",
+      "title": "Build a workflow",
+      "steps": [
+        {
+          "id": "flow.build",
+          "title": "Build one on the canvas and publish it",
+          "who": "Manager",
+          "steps": [
+            { "id": "flow.build.template", "title": "Start from a template", "who": "Manager" },
+            {
+              "id": "flow.build.assistant",
+              "title": "Describe it, and the assistant builds it",
+              "who": "Manager"
+            },
+            { "id": "flow.build.try", "title": "Try it with test data", "who": "Manager" },
+            {
+              "id": "flow.build.undo",
+              "title": "Undo, and leave without saving",
+              "who": "Manager"
+            },
+            {
+              "id": "flow.build.manage",
+              "title": "Rename, turn off, delete, or two people edit",
+              "who": "Manager"
+            },
+            {
+              "id": "flow.build.refused",
+              "title": "A loop, a loose step, or a translator",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "title": "What starts it",
+      "steps": [
+        { "id": "flow.upload", "title": "A file is uploaded", "who": "System" },
+        { "id": "flow.webhook", "title": "Another system calls it", "who": "Developer" },
+        { "id": "flow.time", "title": "At a set time", "who": "System" },
+        { "id": "flow.push", "title": "A push to GitHub", "who": "System" },
+        { "id": "flow.review", "title": "A proofread is done", "who": "System" }
+      ]
+    },
+    {
+      "id": "steps",
+      "title": "What it does",
+      "steps": [
+        { "id": "flow.path", "title": "Take one path or several, and join them", "who": "System" },
+        {
+          "id": "flow.error",
+          "title": "A step fails, is tried again or takes the error path",
+          "who": "System"
+        },
+        { "id": "flow.call", "title": "Call another workflow", "who": "System" },
+        { "id": "flow.data", "title": "Work with lists and files", "who": "System" },
+        { "id": "flow.stop", "title": "Stop or fail on purpose", "who": "System" },
+        { "id": "flow.languages", "title": "Use a group of languages", "who": "Manager" },
+        {
+          "id": "flow.people",
+          "title": "Give work to people, from a job template",
+          "who": "System"
+        },
+        {
+          "id": "flow.approval",
+          "title": "Wait until a person approves",
+          "who": "Reviewer",
+          "missing": "No test has a run that waits for an approval and then goes on.",
+          "ticket": "HL-1278"
+        },
+        {
+          "id": "flow.qa",
+          "title": "Check the quality, and take the right path",
+          "who": "System"
+        },
+        { "id": "flow.master", "title": "Promote to a master memory", "who": "System" },
+        { "id": "flow.deliver", "title": "Open a pull or merge request", "who": "System" },
+        { "id": "flow.context", "title": "Look up what strings are for", "who": "System" },
+        {
+          "id": "flow.waiting",
+          "title": "Find work that waits for review, and pick who does it",
+          "who": "System",
+          "missing": "No test runs List work to review or Pick assignee."
+        },
+        {
+          "id": "flow.crowdin",
+          "title": "Create tasks and pre-translate in Crowdin",
+          "who": "System",
+          "missing": "No test runs a Crowdin step."
+        },
+        { "id": "flow.http", "title": "Call another service", "who": "System" },
+        {
+          "id": "flow.decide",
+          "title": "Let AI decide or do a task, or send an email",
+          "who": "System",
+          "missing": "No test runs a Decide, AI Agent or email step.",
+          "ticket": "HL-2019"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "title": "Follow a run",
+      "steps": [
+        { "id": "flow.history", "title": "Find a failed run, and run the rest", "who": "Manager" },
+        { "id": "flow.wait", "title": "A run waits, and a person cancels it", "who": "Manager" },
+        {
+          "id": "flow.crash",
+          "title": "The app stops halfway, and the run goes on",
+          "who": "System"
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "title": "Automations and the agent",
+      "steps": [
+        {
+          "id": "flow.automation",
+          "title": "An automation runs by hand or on an upload",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "flow.automation.failed",
+              "title": "A run fails, with the reason",
+              "who": "Manager"
+            },
+            { "id": "flow.automation.clash", "title": "Two people edit it", "who": "Manager" },
+            {
+              "id": "flow.automation.roles",
+              "title": "A translator can't use it",
+              "who": "Translator"
+            },
+            {
+              "id": "flow.automation.schedule",
+              "title": "It runs on a schedule, or starts from a ready-made one",
+              "who": "Manager",
+              "missing": "No test runs a scheduled automation, a ready-made one or the assistant that writes one.",
+              "ticket": "HL-2035"
+            },
+            {
+              "id": "flow.automation.tools",
+              "title": "It follows a skill, or uses a connected MCP server",
+              "who": "Admin",
+              "missing": "No test adds a skill or connects an MCP server.",
+              "ticket": "HL-2035"
+            }
+          ]
+        },
+        {
+          "id": "flow.chat",
+          "title": "Chat with the agent",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "flow.chat.private",
+              "title": "A chat is private to its owner and managers",
+              "who": "Anyone"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

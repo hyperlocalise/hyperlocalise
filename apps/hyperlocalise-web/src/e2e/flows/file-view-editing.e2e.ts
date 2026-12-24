@@ -270,6 +270,7 @@ const seedParagraphs =
 describe("editing Office files in File view", () => {
   useE2eBrowser();
 
+  // @journey document.fields
   it.each(OFFICE_FILES)(
     "saves two fields of a $name file as drafts, in the preview, the grid and the download",
     async ({ extension, content, edits, untouched, read }) => {
@@ -304,6 +305,7 @@ describe("editing Office files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.checks
   it(
     "keeps a field over its limit marked and unsaved, and saves the other one",
     async () => {
@@ -348,6 +350,7 @@ describe("editing Office files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.checks
   it(
     "asks before it saves a field without its formatting tags, and keeps the tags' formatting",
     async () => {
@@ -394,6 +397,7 @@ describe("editing Office files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields
   it(
     "HL-1982: shows every translation when File view opens first, and keeps text a colleague saved since",
     async () => {
@@ -461,6 +465,7 @@ describe("editing Office files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.locked
   it(
     "follows the grid's rules for locked and approved strings",
     async () => {
@@ -515,6 +520,7 @@ describe("editing Office files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.leave
   it(
     "asks before leaving with an unsaved field, and not once it is saved",
     async () => {
@@ -559,6 +565,7 @@ describe("editing Office files in File view", () => {
 describe("editing Markdown and HTML files in File view", () => {
   useE2eBrowser();
 
+  // @journey document.paragraph
   it.each(DOCUMENTS)(
     "saves only the string of the paragraph that changed in a $extension file",
     async ({ extension, content }) => {
@@ -591,6 +598,7 @@ describe("editing Markdown and HTML files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.paragraph.added
   it.each(
     DOCUMENTS.flatMap((file) => [
       { ...file, change: "added" as const },
@@ -630,6 +638,7 @@ describe("editing Markdown and HTML files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.locked
   it.each(DOCUMENTS)(
     "HL-1980: leaves locked and approved strings of a $extension file as they are, in the download too",
     async ({ extension, content }) => {
@@ -678,6 +687,7 @@ describe("editing Markdown and HTML files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.together.clash
   it.each(DOCUMENTS)(
     "HL-1983: keeps the text a colleague saved while a $extension file was open, in the download too",
     async ({ extension, content }) => {
@@ -707,6 +717,7 @@ describe("editing Markdown and HTML files in File view", () => {
 describe("editing PDF files in File view", () => {
   useE2eBrowser();
 
+  // @journey document.fields.pdf
   it(
     "shows every page, and puts a saved field in the preview and the download",
     async () => {
@@ -736,6 +747,7 @@ describe("editing PDF files in File view", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.fields.pdf
   it(
     "says why it cannot write a PDF in Arabic, and still saves the string",
     async () => {

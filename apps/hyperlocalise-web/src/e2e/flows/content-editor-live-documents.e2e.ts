@@ -188,6 +188,7 @@ const savesParagraph = (page: Page) =>
 describe("two people saving one document", () => {
   useE2eBrowser();
 
+  // @journey document.together.clash
   it(
     "refuses the second save of a whole file, and lets the person choose",
     async () => {
@@ -223,6 +224,7 @@ describe("two people saving one document", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.together
   it(
     "keeps both edits of a markdown document when they are in different paragraphs",
     async () => {
@@ -255,6 +257,7 @@ describe("two people saving one document", () => {
 describe("two people in one document, live", () => {
   useE2eBrowser();
 
+  // @journey document.together
   it.each([
     { name: "markdown", extension: ".md", content: markdownDocument(PARAGRAPHS) },
     { name: "html", extension: ".html", content: htmlDocument(PARAGRAPHS) },
@@ -286,6 +289,7 @@ describe("two people in one document, live", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.together.clash
   it(
     "warns that two saves of a document without strings mean choosing a version",
     async () => {
@@ -307,6 +311,7 @@ describe("two people in one document, live", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.together
   it.each([
     {
       extension: ".docx",

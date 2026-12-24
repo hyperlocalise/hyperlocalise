@@ -81,6 +81,7 @@ describe("Harmonia sync", () => {
     };
   }
 
+  // @journey editor.live
   it(
     "shows one person's save to the other, and records it once",
     async () => {
@@ -108,6 +109,7 @@ describe("Harmonia sync", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.clash
   it(
     "refuses a save made on an older version, and shows the text that won",
     async () => {
@@ -128,6 +130,7 @@ describe("Harmonia sync", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.live
   it("lets the web app's pages call it, and no other site", async () => {
     const preflight = (origin: string) =>
       fetch(new URL("/v1/harmonia/pull", HARMONIA_URL), {

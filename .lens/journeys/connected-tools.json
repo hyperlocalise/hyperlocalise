@@ -1,0 +1,209 @@
+{
+  "title": "Connected tools",
+  "order": 18,
+  "about": "Repositories, other translation systems, chat and design tools.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "stages": [
+    {
+      "id": "git",
+      "title": "Repositories",
+      "steps": [
+        {
+          "id": "connect.github",
+          "title": "Take in a push, and open a pull request",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.github.once",
+              "title": "One run for each push, and none for a forged one",
+              "who": "System"
+            },
+            {
+              "id": "connect.github.check",
+              "title": "Check the translations in a commit",
+              "who": "Developer"
+            },
+            {
+              "id": "connect.github.review",
+              "title": "The bot reviews a pull request and answers",
+              "who": "Developer",
+              "missing": "Auto-review and the bot's commands never run in a test.",
+              "ticket": "HL-2026"
+            }
+          ]
+        },
+        {
+          "id": "connect.gitlab",
+          "title": "Sync with GitLab",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.gitlab.changes",
+              "title": "A colleague changes the files in the repository",
+              "who": "Developer"
+            },
+            {
+              "id": "connect.gitlab.failed",
+              "title": "The token is refused or read-only, or GitLab is down",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "connect.bitbucket",
+          "title": "Sync with Bitbucket",
+          "who": "Developer",
+          "missing": "No test, and no stand-in for Bitbucket.",
+          "ticket": "HL-1674"
+        },
+        {
+          "id": "connect.schedule",
+          "title": "Sync on a schedule, and remove a sync",
+          "who": "Developer",
+          "missing": "Tests start a sync by hand or by a push. None waits for a scheduled one or removes a sync.",
+          "ticket": "HL-2053"
+        }
+      ]
+    },
+    {
+      "id": "tms",
+      "title": "Other translation systems",
+      "steps": [
+        {
+          "id": "connect.crowdin",
+          "title": "Work on a Crowdin project",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "connect.crowdin.jobs",
+              "title": "See Crowdin's jobs, and change them",
+              "who": "Manager"
+            },
+            { "id": "connect.crowdin.down", "title": "Crowdin is down", "who": "Translator" },
+            {
+              "id": "connect.crowdin.agent",
+              "title": "The agent proposes, and a person accepts",
+              "who": "Reviewer",
+              "missing": "No test runs the agent on a Crowdin job.",
+              "ticket": "HL-2025"
+            },
+            {
+              "id": "connect.crowdin.connect",
+              "title": "Connect Crowdin, and disconnect it",
+              "who": "Admin",
+              "missing": "Tests start with a saved connection. None connects or disconnects it in the app.",
+              "ticket": "HL-1284"
+            }
+          ]
+        },
+        {
+          "id": "connect.others",
+          "title": "Work on Phrase, Lokalise or Smartling projects",
+          "who": "Translator",
+          "missing": "No test.",
+          "ticket": "HL-2024"
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "title": "Content and design",
+      "steps": [
+        {
+          "id": "connect.cms",
+          "title": "Translate Contentful, Webflow, Storyblok, Sanity or Intercom",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2021"
+        },
+        {
+          "id": "connect.email",
+          "title": "Translate emails from HubSpot, Braze, Mailchimp and others",
+          "who": "Manager",
+          "missing": "Tests only connect a HubSpot account.",
+          "ticket": "HL-2022"
+        },
+        {
+          "id": "connect.hubspot",
+          "title": "Connect a HubSpot account, and disconnect it",
+          "who": "Admin"
+        },
+        {
+          "id": "connect.design",
+          "title": "Send designs from Figma or Canva",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2042",
+          "steps": [
+            {
+              "id": "connect.design.signin",
+              "title": "Sign in from the Figma plugin or the Canva app",
+              "who": "Manager",
+              "missing": "No test goes through the consent pages.",
+              "ticket": "HL-1667"
+            }
+          ]
+        },
+        {
+          "id": "connect.plugins",
+          "title": "Use the WordPress, Sanity Studio, HubSpot or Storybook plugin",
+          "who": "Developer",
+          "missing": "No test runs a plugin against the API.",
+          "ticket": "HL-2043"
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "title": "Chat and mail",
+      "steps": [
+        {
+          "id": "connect.slack",
+          "title": "Ask the bot in Slack",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "connect.slack.channel",
+              "title": "Get a shared channel with us",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.slack.work",
+              "title": "Translate a file or raise a query from Slack",
+              "who": "Anyone",
+              "missing": "Only questions are tested. No test sends the bot a file or an image, or raises a query.",
+              "ticket": "HL-2037"
+            }
+          ]
+        },
+        {
+          "id": "connect.mail",
+          "title": "Translate a file by email",
+          "who": "Anyone",
+          "missing": "No test.",
+          "ticket": "HL-2036"
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "title": "Search and websites",
+      "steps": [
+        {
+          "id": "connect.seo",
+          "title": "Research keywords and follow rankings",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2038"
+        },
+        {
+          "id": "connect.audit",
+          "title": "Check a website's localisation from its address",
+          "who": "Anyone",
+          "missing": "No test goes from the address to the report.",
+          "ticket": "HL-2039"
+        }
+      ]
+    }
+  ]
+}

@@ -111,6 +111,7 @@ async function requestContext(
 describe("the context of a string", () => {
   useE2eBrowser();
 
+  // @journey query.find
   it(
     "is found in the code once, saved, and shown to the next translator without another search",
     async () => {
@@ -187,6 +188,7 @@ describe("the context of a string", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.find.repository
   it(
     "cannot be searched without a repository, and the button says to connect one",
     async () => {
@@ -213,6 +215,7 @@ describe("the context of a string", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.find.refused
   it(
     "of a project they cannot open is refused to a translator, saved or not",
     async () => {
@@ -246,6 +249,7 @@ describe("the context of a string", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.note
   it(
     "comes from a colleague's note and design link, which the next translator sees as they are now",
     async () => {
@@ -314,6 +318,7 @@ describe("the context of a string", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.note.ai
   it(
     "goes to the AI that translates it, but not a note that was removed or a search that found nothing",
     async () => {
@@ -368,6 +373,7 @@ describe("the context of a string", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.note.upload
   it(
     "keeps a note that a person wrote or removed when the source file is uploaded again",
     async () => {

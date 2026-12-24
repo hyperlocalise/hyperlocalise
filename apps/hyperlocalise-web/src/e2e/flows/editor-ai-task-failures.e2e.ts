@@ -342,6 +342,7 @@ describe("AI translation of ticked strings that goes wrong", () => {
   });
 
   // Each change is made by someone else while the dialog is open.
+  // @journey translate.strings.refused
   it.each<{
     reason: string;
     refuse: (project: NativeProjectFixture) => Promise<unknown>;

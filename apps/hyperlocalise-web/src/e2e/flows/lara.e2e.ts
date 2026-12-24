@@ -156,6 +156,7 @@ async function translateFileWithLara(page: Page, project: NativeProjectFixture, 
 describe("translating with Lara", () => {
   useE2eBrowser();
 
+  // @journey translate.lara
   it(
     "translates chosen strings, and records the characters of each language",
     async () => {
@@ -228,6 +229,7 @@ describe("translating with Lara", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey translate.lara
   it(
     "translates new jobs as the workspace's default, and charges nothing for what it gets wrong",
     async () => {
@@ -268,6 +270,7 @@ describe("translating with Lara", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey translate.lara.refused
   it(
     "does not offer or accept Lara in a workspace without the flag",
     async () => {
@@ -301,6 +304,7 @@ describe("translating with Lara", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey translate.lara.file
   it.runIf(sandboxCliRunsLara())(
     "translates a JSON file, and records the characters of each language",
     async () => {
@@ -358,6 +362,7 @@ describe("translating with Lara", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey translate.lara.file
   it.runIf(sandboxCliRunsLara())(
     "keeps the tags of an HTML file, and records them as they were sent",
     async () => {
@@ -396,6 +401,7 @@ describe("translating with Lara", () => {
   );
 
   // Until the pinned CLI can run Lara. Raising the pin turns this test off and the two above on.
+  // @journey translate.lara.refused
   it.skipIf(sandboxCliRunsLara())(
     "refuses a file, without sending it to Lara or a model",
     async () => {

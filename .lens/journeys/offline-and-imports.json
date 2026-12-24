@@ -1,0 +1,142 @@
+{
+  "title": "Work outside the app",
+  "order": 14,
+  "about": "Sending work out as files, and bringing translations in.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "stages": [
+    {
+      "id": "out",
+      "title": "Send it out",
+      "steps": [
+        {
+          "id": "offline.download",
+          "title": "Download strings for offline work, and import them back",
+          "who": "Reviewer",
+          "steps": [
+            {
+              "id": "offline.download.text",
+              "title": "Arabic, Japanese, tags and placeholders survive",
+              "who": "Reviewer"
+            },
+            {
+              "id": "offline.download.saved",
+              "title": "Excel or Word saved the file again",
+              "who": "Reviewer",
+              "steps": [
+                {
+                  "id": "offline.download.saved.tracked",
+                  "title": "With tracked changes",
+                  "who": "Reviewer"
+                },
+                {
+                  "id": "offline.download.saved.refused",
+                  "title": "In an encoding that lost text",
+                  "who": "Reviewer"
+                }
+              ]
+            },
+            {
+              "id": "offline.download.limit",
+              "title": "A long list is cut, and says so",
+              "who": "Reviewer"
+            }
+          ]
+        },
+        {
+          "id": "offline.xliff",
+          "title": "An XLIFF file from the editor",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "offline.xliff.refused",
+              "title": "The wrong file or language, or it is cut off",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "offline.excel",
+          "title": "An Excel file with source and target",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "offline.excel.refused",
+              "title": "It is no export of this file",
+              "who": "Manager"
+            }
+          ]
+        },
+        { "id": "offline.html", "title": "Correct an HTML page through XLIFF", "who": "Reviewer" }
+      ]
+    },
+    {
+      "id": "in",
+      "title": "Bring translations in",
+      "steps": [
+        {
+          "id": "offline.import",
+          "title": "Import a translated file",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "offline.import.review",
+              "title": "Send to review, or approve",
+              "who": "Reviewer"
+            },
+            { "id": "offline.import.same", "title": "Rows equal to the source", "who": "Manager" },
+            {
+              "id": "offline.import.skip",
+              "title": "Unknown, locked and empty rows stay out",
+              "who": "Manager"
+            },
+            {
+              "id": "offline.import.language",
+              "title": "The language comes from the file's name",
+              "who": "Manager"
+            },
+            {
+              "id": "offline.import.refused",
+              "title": "A broken file, or another format",
+              "who": "Manager"
+            },
+            {
+              "id": "offline.import.roles",
+              "title": "Who may import, and who may approve with it",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "offline.many",
+          "title": "Import several files at once",
+          "who": "Manager",
+          "steps": [
+            { "id": "offline.many.partly", "title": "Some of them fail", "who": "Manager" },
+            {
+              "id": "offline.many.roles",
+              "title": "Someone who can't approve",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "offline.source",
+          "title": "Import translations that come inside a source file",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "offline.source.extra",
+              "title": "It has a language the project lacks",
+              "who": "Manager"
+            },
+            {
+              "id": "offline.source.review",
+              "title": "Review or replace what exists",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

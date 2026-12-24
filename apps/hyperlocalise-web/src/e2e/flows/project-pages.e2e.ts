@@ -26,6 +26,7 @@ import { uiText } from "../helpers/ui-text";
 describe("project pages", () => {
   useE2eBrowser();
 
+  // @journey project.pages > query.raise
   it("shows empty overview and files, then creates an issue from Queries", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);

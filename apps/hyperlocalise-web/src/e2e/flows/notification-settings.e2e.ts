@@ -134,6 +134,7 @@ async function sendDigests() {
 describe("notification settings", () => {
   useE2eBrowser();
 
+  // @journey home.settings
   it(
     "stop notices about tasks to claim for one person of a team, until turned on again",
     async () => {
@@ -179,6 +180,7 @@ describe("notification settings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.settings.digest
   it(
     "send no email by default, then one digest of what is unread, and never the same twice",
     async () => {
@@ -260,6 +262,7 @@ describe("notification settings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.settings.now
   it(
     "send one email for each notification at once with Immediate, and no digest after them",
     async () => {

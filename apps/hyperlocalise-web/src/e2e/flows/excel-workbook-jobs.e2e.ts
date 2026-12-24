@@ -294,6 +294,7 @@ async function expectJobRefused(
 describe("jobs on a multilingual workbook", () => {
   useE2eBrowser();
 
+  // @journey files.format.excel
   it(
     "fills each language's own column of a sheet with no header row, from the first row",
     async () => {
@@ -344,6 +345,7 @@ describe("jobs on a multilingual workbook", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.excel
   it(
     "finds the columns by their header, and gives a merged description to every row under it",
     async () => {
@@ -405,6 +407,7 @@ describe("jobs on a multilingual workbook", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.excel
   it(
     "succeeds on a small sheet whose translations are all the same as their source",
     async () => {
@@ -430,6 +433,7 @@ describe("jobs on a multilingual workbook", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.format.excel
   it(
     "names the language and the setting when a sheet with no header row has no column for it",
     async () => {

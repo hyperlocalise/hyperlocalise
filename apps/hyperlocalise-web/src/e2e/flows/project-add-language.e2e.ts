@@ -259,6 +259,7 @@ describe("adding a language to a translated project", () => {
     return openMembersPage(page, identity);
   }
 
+  // @journey project.add
   it(
     "starts Japanese at 0%, translates only Japanese, and downloads it alone and with French",
     async () => {
@@ -373,6 +374,7 @@ describe("adding a language to a translated project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.add.variant
   it(
     "gives Canadian French its own translations, downloads and memory matches beside French",
     async () => {
@@ -461,6 +463,7 @@ describe("adding a language to a translated project", () => {
         targetLocales: [FRENCH],
       });
 
+    // @journey project.add.access
     it(
       "opens Japanese to a share for every language, and not to one for French",
       async () => {
@@ -511,6 +514,7 @@ describe("adding a language to a translated project", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey project.add.access
     it(
       "keeps Japanese closed to an owning team limited to French until the team has every language",
       async () => {
@@ -553,6 +557,7 @@ describe("adding a language to a translated project", () => {
     );
   });
 
+  // @journey project.add.libraries
   it(
     "does not use a French guideline for Japanese",
     async () => {
@@ -570,6 +575,7 @@ describe("adding a language to a translated project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.add.libraries
   it(
     // German, because there is no spelling check for Japanese.
     "does not accept the words of a French dictionary in German",
@@ -607,6 +613,7 @@ describe("adding a language to a translated project", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey project.add.refused
   it(
     "adds neither the source language nor a language the project already has",
     async () => {

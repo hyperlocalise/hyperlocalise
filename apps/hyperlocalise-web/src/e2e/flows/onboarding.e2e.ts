@@ -188,6 +188,7 @@ async function finishedGlossaryImports(glossaryId: string) {
 describe("onboarding", () => {
   useE2eBrowser();
 
+  // @journey people.setup.closed
   it("sends a signed-out visit to setup to sign-in", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -197,6 +198,7 @@ describe("onboarding", () => {
       .waitFor({ state: "visible", timeout: STEP_TIMEOUT_MS });
   });
 
+  // @journey people.setup
   it("creates a workspace and sets it up: project, glossary, memory and an invite", async () => {
     const page = getE2ePage();
     const stamp = Date.now();
@@ -273,6 +275,7 @@ describe("onboarding", () => {
     await waitForDashboard(page, identity);
   }, 240_000);
 
+  // @journey people.setup.skip
   it("skips the optional steps and does not run setup again", async () => {
     const page = getE2ePage();
     const stamp = Date.now();
@@ -291,6 +294,7 @@ describe("onboarding", () => {
     expect(await projectsIn(identity)).toHaveLength(1);
   }, 180_000);
 
+  // @journey people.setup.refused
   it("rejects a bad workspace name without creating a workspace", async () => {
     const page = getE2ePage();
     const identity = await signInFresh(page);
@@ -320,6 +324,7 @@ describe("onboarding", () => {
     expect(identity.workosOrganizationId).toBeFalsy();
   }, 120_000);
 
+  // @journey people.setup.refused
   it("keeps the project step until the project has a name and a language", async () => {
     const page = getE2ePage();
     const stamp = Date.now();
@@ -370,6 +375,7 @@ describe("onboarding", () => {
     expect(project?.targetLocales).toEqual(["pt-AO"]);
   }, 180_000);
 
+  // @journey people.setup.refused
   it("refuses a wrong file type and starts a broken glossary that then fails", async () => {
     const page = getE2ePage();
     const stamp = Date.now();
@@ -414,6 +420,7 @@ describe("onboarding", () => {
     expect(await glossaryTermCount(glossary!.id)).toBe(0);
   }, 240_000);
 
+  // @journey people.setup.refused
   it("keeps the team step when an invite is invalid or fails", async () => {
     const page = getE2ePage();
     const stamp = Date.now();
@@ -461,6 +468,7 @@ describe("onboarding", () => {
     ).toBe(0);
   }, 180_000);
 
+  // @journey people.setup.closed
   it("keeps setup out of reach without access or the right role", async () => {
     const page = getE2ePage();
     const other = await provisionWorkspaceIdentity();

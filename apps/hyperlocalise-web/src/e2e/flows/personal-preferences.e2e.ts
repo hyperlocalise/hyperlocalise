@@ -130,6 +130,7 @@ async function tooltipOf(page: Page, time: Locator) {
 describe("personal preferences", () => {
   useE2eBrowser();
 
+  // @journey home.language
   it(
     "keeps the interface language after a reload, and after signing out and in again",
     async () => {
@@ -177,6 +178,7 @@ describe("personal preferences", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.time
   it(
     "shows a job's times and days in the chosen time zone and format, and Reports in UTC days",
     async () => {
@@ -274,6 +276,7 @@ describe("personal preferences", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.time
   it(
     "shows the activity log's and a list's times in the chosen time zone and format",
     async () => {
@@ -325,6 +328,7 @@ describe("personal preferences", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.theme
   it(
     "turns dark, follows the device again on System, and leaves a colleague's settings alone",
     async () => {
@@ -383,6 +387,7 @@ describe("personal preferences", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.name
   it(
     "shows a changed name on the Members page",
     async () => {

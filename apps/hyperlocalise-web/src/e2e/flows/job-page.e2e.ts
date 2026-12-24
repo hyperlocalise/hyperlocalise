@@ -483,6 +483,7 @@ describe("the job page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey edit.work
   it(
     "lists exactly the task's strings on its strings page, and opens one in the editor",
     async () => {

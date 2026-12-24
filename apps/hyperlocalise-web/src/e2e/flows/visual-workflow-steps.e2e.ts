@@ -75,6 +75,7 @@ async function provisionWorkspace() {
 describe("the steps of a visual workflow", () => {
   useE2eBrowser();
 
+  // @journey flow.path
   it(
     "follows the matching case of a switch, or the default, and joins the branches again",
     async () => {
@@ -145,6 +146,7 @@ describe("the steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.path
   it(
     "waits at a merge for every branch, and passes on the value of each",
     async () => {
@@ -195,6 +197,7 @@ describe("the steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.error > flow.http
   it(
     "tries a failing step again, and says why when no try worked",
     async () => {
@@ -262,6 +265,7 @@ describe("the steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.error > flow.http
   it(
     "goes on at the catch branch of a step that fails",
     async () => {
@@ -315,6 +319,7 @@ describe("the steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.call
   it(
     "calls another workflow and reads what it returns, but never itself",
     async () => {
@@ -401,6 +406,7 @@ describe("the steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.data
   it(
     "reads, checks and changes a list of files, one path after the other",
     async () => {
@@ -522,6 +528,7 @@ describe("the steps of a visual workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.stop
   it(
     "ends a run as done at Stop, and as failed with its message at Fail",
     async () => {

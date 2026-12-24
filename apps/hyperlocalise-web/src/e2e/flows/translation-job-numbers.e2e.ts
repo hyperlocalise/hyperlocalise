@@ -227,6 +227,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       return { jobId, job };
     }
 
+    // @journey translate.numbers
     it(
       "counts what the memory and AI translated, not what the project had, the same everywhere",
       async () => {
@@ -288,6 +289,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       TIMEOUT,
     );
 
+    // @journey translate.numbers.nothing
     it(
       "has no work when the project already has every translation, and leaves the first job's alone",
       async () => {
@@ -317,6 +319,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       TIMEOUT,
     );
 
+    // @journey translate.pre.off
     it(
       "shows strings left for people with AI off as not translated, some or all of a language",
       async () => {
@@ -346,6 +349,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       TIMEOUT,
     );
 
+    // @journey translate.file.glossary
     it(
       "leaves for people what breaks a strict glossary, the project's own translations too",
       async () => {
@@ -378,6 +382,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       TIMEOUT,
     );
 
+    // @journey translate.language
     it(
       "counts the strings a failed language did finish, and gives its next job only the rest",
       async () => {
@@ -412,6 +417,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       TIMEOUT,
     );
 
+    // @journey translate.people
     it(
       "gives up a string that a person translated before the job was retried",
       async () => {
@@ -476,6 +482,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       await waitForRun(jobId, "done");
     }
 
+    // @journey translate.people
     it.each([
       { moment: "before AI translates them", worker: CHUNK },
       { moment: "before the job saves them", worker: FINISH },
@@ -525,6 +532,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       TIMEOUT,
     );
 
+    // @journey translate.people
     it(
       "does not take on a string that a person translates before the job looks at the project",
       async () => {
@@ -550,6 +558,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       TIMEOUT,
     );
 
+    // @journey translate.numbers.later
     it(
       "keeps the count when the finish message comes again after people have edited the results",
       async () => {
@@ -603,6 +612,7 @@ describe.skipIf(!REPORTS_ENABLED)("what a file translation job reports", () => {
       TIMEOUT,
     );
 
+    // @journey translate.numbers
     it(
       "adds up the strings of every chunk in every language",
       async () => {

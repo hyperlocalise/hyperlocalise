@@ -492,6 +492,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       }
     });
 
+    // @journey people.agency
     step(
       "0. sets up a company with a reviewer, and an agency of a lead and two freelancers",
       async () => {
@@ -538,6 +539,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       },
     );
 
+    // @journey report.rates
     step("1. the manager uploads the files and adds the agency's rate cards", async () => {
       const page = getE2ePage();
       await upload(BOOKING, sourceFile(STRINGS.delay.source));
@@ -550,6 +552,7 @@ describe.skipIf(!REPORTS_ENABLED)(
     });
 
     // @journey start.template > assign.agency
+    // @journey report.rates
     step(
       "2. the manager gives a post-edit and a proofread to the agency, and prices them",
       async () => {
@@ -578,6 +581,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       },
     );
 
+    // @journey report.quote
     step("3. the manager estimates the job and creates the quote", async () => {
       const page = getE2ePage();
       const { project, postEdit, proofread } = w();
@@ -646,6 +650,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       },
     );
 
+    // @journey report.cost.hidden
     step(
       "5. nobody at the agency sees rates, budgets or costs, in the app or the API",
       async () => {
@@ -777,6 +782,7 @@ describe.skipIf(!REPORTS_ENABLED)(
     );
 
     // @journey after.pay
+    // @journey report.cost
     step(
       "11. Contributors shows each freelancer's words and cost, as worked out by hand",
       async () => {
@@ -821,6 +827,7 @@ describe.skipIf(!REPORTS_ENABLED)(
       },
     );
 
+    // @journey people.agency.leaves
     step(
       "12. the agency leaves: its people lose access, their work and its cost stay",
       async () => {

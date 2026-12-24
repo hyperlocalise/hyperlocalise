@@ -89,6 +89,7 @@ async function saveTranslation(
 describe("project access", () => {
   useE2eBrowser();
 
+  // @journey people.share.language
   it(
     "opens a project shared for French to French only, in the app and the public API, and closes it when the share is revoked",
     async () => {
@@ -209,6 +210,7 @@ describe("project access", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teamonly
   it(
     "shows a person only their own teams' projects, in the app, the public API and MCP",
     async () => {

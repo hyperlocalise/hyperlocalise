@@ -69,6 +69,7 @@ async function provisionMustFixProject(text: string) {
 describe("Must fix QA checks", () => {
   useE2eBrowser();
 
+  // @journey qa.settings.must
   it("stop a save in the editor and in the API until the problem is fixed", async () => {
     const { page, project, file, secret } = await provisionMustFixProject(CORRECT);
     const unchanged = { "home.welcome": { text: CORRECT, status: "needs_review" } };

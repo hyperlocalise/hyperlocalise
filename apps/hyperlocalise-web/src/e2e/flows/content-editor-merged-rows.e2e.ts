@@ -164,6 +164,7 @@ async function expectSaved(
 describe("merged rows", () => {
   useE2eBrowser();
 
+  // @journey editor.merged.setting
   it(
     "counts what the project setting merges, and opens the editor with one row per text",
     async () => {
@@ -226,6 +227,7 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.setting
   it(
     "follows a person's own view over the project setting, until they go back to the default",
     async () => {
@@ -268,6 +270,7 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.differ
   it(
     "lists each wording with its keys, saves one of them, and applies one to all but a locked copy",
     async () => {
@@ -322,6 +325,7 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.differ
   it(
     "shows the context note of each copy",
     async () => {
@@ -357,6 +361,7 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.limit
   it(
     "checks the tightest limit of the copies it saves to, and refuses a longer text for all of them",
     async () => {
@@ -386,6 +391,7 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.limit
   it(
     "does not apply a wording to all when it is too long for a copy with another wording",
     async () => {
@@ -414,6 +420,7 @@ describe("merged rows", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.merged.limit
   it(
     "saves a text that is too long to every copy with Save anyway, when the check allows it",
     async () => {

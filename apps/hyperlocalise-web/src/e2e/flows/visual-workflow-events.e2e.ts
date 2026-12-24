@@ -114,6 +114,7 @@ async function uploadText(secret: string, project: NativeProjectFixture, text: s
 describe("visual workflows that wait for something", () => {
   useE2eBrowser();
 
+  // @journey flow.upload > flow.qa
   it(
     "translates an upload with the template, waits for the job and branches on QA",
     async () => {
@@ -216,6 +217,7 @@ describe("visual workflows that wait for something", () => {
     TEST_TIMEOUT_MS + FILE_JOB_WORK.timeout,
   );
 
+  // @journey flow.review
   it(
     "starts once when a proofread is done, and not for the work before it",
     async () => {
@@ -274,6 +276,7 @@ describe("visual workflows that wait for something", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey flow.wait
   it(
     "stops a waiting run when a person cancels it",
     async () => {

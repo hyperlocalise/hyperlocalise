@@ -144,6 +144,7 @@ describe("glossary and translation memory access", () => {
     library = await provisionTeamLibrary(getE2ePage());
   }, TEST_TIMEOUT_MS);
 
+  // @journey term.access
   it(
     "opens the team's glossary and memory for a translator of that team",
     async () => {
@@ -165,6 +166,7 @@ describe("glossary and translation memory access", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.access
   it(
     "hides the glossary and memory of another team, in lists and by direct link",
     async () => {
@@ -197,6 +199,7 @@ describe("glossary and translation memory access", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.access
   it(
     "hides them from an admin of another workspace, by link in either workspace",
     async () => {
@@ -431,6 +434,7 @@ describe("glossary write permissions and protected downloads", () => {
     }
   });
 
+  // @journey term.access
   it(
     "HL-1394: lets the manager edit a term and download the completed export, and the view-only member reads the change",
     async () => {
@@ -511,6 +515,7 @@ describe("glossary write permissions and protected downloads", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.access
   it(
     "HL-1394: gives the view-only member no way to edit, bulk change, import, assign or delete, in the app or the API",
     async () => {
@@ -650,6 +655,7 @@ describe("glossary write permissions and protected downloads", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.access
   it(
     "HL-1394: shows an outsider nothing of the glossary's concept, activity, report, export or backup",
     async () => {
@@ -751,6 +757,7 @@ describe("glossary write permissions and protected downloads", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.access
   it(
     "HL-1394: refuses a run of another glossary under a glossary the person can open, even when both exist",
     async () => {

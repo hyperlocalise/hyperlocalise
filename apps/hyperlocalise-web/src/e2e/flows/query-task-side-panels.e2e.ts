@@ -121,6 +121,7 @@ async function fillLink(page: Page, url: string, name?: string) {
 describe("the side panels of queries and tasks", () => {
   useE2eBrowser();
 
+  // @journey query.work.panel
   it(
     "change a query opened from a filtered list, which then leaves that list and joins another",
     async () => {
@@ -170,6 +171,7 @@ describe("the side panels of queries and tasks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.link
   it(
     "link a query to a page outside and to another query, which shows the relation too",
     async () => {
@@ -219,6 +221,7 @@ describe("the side panels of queries and tasks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.panel
   it(
     "show two people each other's changes to the same query without a reload",
     async () => {
@@ -245,6 +248,7 @@ describe("the side panels of queries and tasks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.panel
   it(
     "keep the old value and say so when a change is not saved",
     async () => {
@@ -297,6 +301,7 @@ describe("the side panels of queries and tasks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.jobs.panel
   it(
     "give a task from the jobs list a new date and person, who finds it in their Inbox",
     async () => {
@@ -389,6 +394,7 @@ describe("the side panels of queries and tasks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey home.inbox.panel
   it(
     "stay beside the Inbox list, through the next notification and a reload",
     async () => {
