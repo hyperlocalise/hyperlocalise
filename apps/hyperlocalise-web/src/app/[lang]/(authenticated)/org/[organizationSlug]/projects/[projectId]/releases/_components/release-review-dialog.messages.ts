@@ -274,11 +274,6 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "ZplAySmpsW",
     description: "Badge on a live string the release removes",
   },
-  badgeExcluded: {
-    defaultMessage: "Not published",
-    id: "lz0PgDzRXA",
-    description: "Badge on a string the release leaves out that has never been live",
-  },
   reasonLostApproval: {
     defaultMessage: "Lost approval",
     id: "vU254UQJO9",

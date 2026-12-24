@@ -16,14 +16,17 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-/** What a translation needs before the project delivers it; undefined until it is loaded. */
+/**
+ * What a translation needs before the project delivers it: undefined until it is loaded, and
+ * `unknown` when it could not be.
+ */
 export function useProjectDeliveryRequirement(input: {
   organizationSlug: string;
   projectId: string;
   enabled: boolean;
 }) {
   const { client } = useGoSvcClient();
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     // Shared with the settings page, so a change there shows here at once.
     queryKey: ["project-content-editor-behavior", input.organizationSlug, input.projectId],
     queryFn: async () => {
@@ -35,5 +38,6 @@ export function useProjectDeliveryRequirement(input: {
     },
     enabled: input.enabled,
   });
+  if (!data && isError) return "unknown" as const;
   return data?.deliveryRequirement;
 }

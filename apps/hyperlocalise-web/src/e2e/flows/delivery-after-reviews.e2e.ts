@@ -39,7 +39,7 @@ import {
   type NativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
 import { openJobPage, readStatuses, seedJobChain } from "../helpers/job-page-fixture";
-import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
+import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { markDone } from "../helpers/person-task-fixture";
 import { chooseFileAction, openFilesPage, readPlaywrightDownload } from "../helpers/project-files";
 import { createApiKey, uploadSourceFile, waitForStrings } from "../helpers/public-api";
@@ -67,7 +67,9 @@ async function deliverAfterTwoReviews(page: Page, project: NativeProjectFixture)
     name: uiText(settingsMessages.deliveryLabel),
     exact: true,
   });
-  await chooseOption(page, setting, uiText(settingsMessages.deliveryTwoReviews));
+  await setting.click();
+  // Not exact: the option also names what a translation needs.
+  await page.getByRole("option", { name: uiText(settingsMessages.deliveryTwoReviews) }).click();
   await page
     .locator("[data-sonner-toast]")
     .filter({ hasText: uiText(settingsMessages.saved) })
@@ -80,7 +82,7 @@ async function downloadFrench(page: Page, project: NativeProjectFixture, sourceP
   await chooseFileAction(page, sourcePath, projectFileTreeContextMenuMessages.download);
   const dialog = page.getByRole("dialog", { name: uiText(dialogMessages.title) });
   await dialog
-    .getByText(uiText(dialogMessages.deliveryTwoReviewsHint))
+    .getByText(uiText(dialogMessages.deliveryHint))
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   const approvedOnly = dialog.getByRole("checkbox", { name: uiText(dialogMessages.approvedOnly) });
   expect(await approvedOnly.isChecked()).toBe(true);

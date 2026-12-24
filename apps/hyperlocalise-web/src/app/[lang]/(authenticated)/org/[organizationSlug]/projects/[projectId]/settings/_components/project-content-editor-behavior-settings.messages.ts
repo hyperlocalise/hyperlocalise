@@ -21,9 +21,8 @@ export const projectContentEditorBehaviorMessages = defineMessages({
     description: "Content Editor settings section title",
   },
   description: {
-    defaultMessage:
-      "Control how source strings are organized in the Content Editor, what source text changes do to approved translations, and when translations may leave the project.",
-    id: "q0tAzDof2Z",
+    defaultMessage: "How strings are grouped, updated and delivered.",
+    id: "NFQV8kSZyf",
     description: "Content Editor settings section description",
   },
   settingLabel: {
@@ -65,8 +64,8 @@ export const projectContentEditorBehaviorMessages = defineMessages({
   },
   deliveryDescription: {
     defaultMessage:
-      "What a string needs before downloads, the CLI, syncs, integrations and releases send its translation. After one or two reviews, it must also be approved. A review counts when a person finishes a proofread task that covers the string, and two reviews need two different people.",
-    id: "h6jsWRjS6U",
+      "What a translation needs before downloads, syncs and releases send it. Each reviewer finishes a Proofread task on it.",
+    id: "l9IOleif50",
     description: "Description of the setting for what a translation needs before it is delivered",
   },
   deliveryAny: {

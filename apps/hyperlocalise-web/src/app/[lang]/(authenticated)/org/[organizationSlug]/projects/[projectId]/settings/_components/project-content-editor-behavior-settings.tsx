@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 import { useState } from "react";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Box } from "@/components/ui/layout/box";
 import {
   Select,
@@ -37,6 +38,7 @@ import type {
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import { DeliveryNeeds } from "../../_components/delivery-needs";
 import { projectContentEditorBehaviorMessages } from "./project-content-editor-behavior-settings.messages";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 
@@ -226,7 +228,8 @@ export function ProjectContentEditorBehaviorSettings({
   return (
     <Box
       tagName="section"
-      display="grid"
+      display="flex"
+      flexDirection="column"
       spacing="2u"
       borderRadius="medium"
       border="standard"
@@ -239,6 +242,16 @@ export function ProjectContentEditorBehaviorSettings({
         title={<FormattedMessage {...projectContentEditorBehaviorMessages.title} />}
         description={<FormattedMessage {...projectContentEditorBehaviorMessages.description} />}
       />
+      {behaviorQuery.isError ? (
+        <Box borderRadius="standard" background="canvas">
+          <LoadError
+            size="compact"
+            title={<FormattedMessage {...projectContentEditorBehaviorMessages.loadError} />}
+            retrying={behaviorQuery.isFetching}
+            onRetry={() => void behaviorQuery.refetch()}
+          />
+        </Box>
+      ) : null}
       <Box
         display="flex"
         alignY="start"
@@ -333,6 +346,11 @@ export function ProjectContentEditorBehaviorSettings({
           <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
             <FormattedMessage {...projectContentEditorBehaviorMessages.deliveryDescription} />
           </TypographyP>
+          {delivery ? (
+            <Box paddingTop="1u">
+              <DeliveryNeeds requirement={delivery} />
+            </Box>
+          ) : null}
         </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />
@@ -347,14 +365,19 @@ export function ProjectContentEditorBehaviorSettings({
               }
             }}
           >
-            <SelectTrigger id="delivery-requirement" width="sm">
+            <SelectTrigger id="delivery-requirement" width="md">
               <SelectValue>
                 {deliveryOptions.find((option) => option.value === delivery)?.label}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {deliveryOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value} label={option.label}>
+                <SelectItem
+                  key={option.value}
+                  value={option.value}
+                  label={option.label}
+                  description={<DeliveryNeeds requirement={option.value} />}
+                >
                   {option.label}
                 </SelectItem>
               ))}
