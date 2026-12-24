@@ -192,8 +192,8 @@ export const compareRowCopy: Record<
     }),
     hyperlocalise: defineMessage({
       defaultMessage:
-        "Connect Crowdin, Lokalise, Phrase or Smartling and work in Hyperlocalise on top, with no migration.",
-      id: "c5YesoDtMy",
+        "Connect Crowdin, Lokalise or Smartling and work in Hyperlocalise on top, with no migration. Phrase connects for term bases, memories and workflow jobs.",
+      id: "Xe3NG/iR/G",
       description: "Compare table Hyperlocalise cell for working with an existing TMS",
     }),
   },
