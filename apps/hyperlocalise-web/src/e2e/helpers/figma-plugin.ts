@@ -124,7 +124,12 @@ export function openFigmaPlugin(
     },
 
     /** Writes a language onto a page, or onto a copy of it, and returns the page it wrote to. */
-    async apply(page: FigmaPage, locale: string, target: "original" | "copy" = "original") {
+    async apply(
+      page: FigmaPage,
+      locale: string,
+      target: "original" | "copy" = "original",
+      sampleValues: Record<string, string> = {},
+    ) {
       const place = { ...connection, fileKey: file.fileKey, pageId: page.id };
       const source = await pullFigmaSourcePage({ ...place, locale: sourceLocale });
       let translations: Record<string, string> | undefined;
@@ -163,7 +168,7 @@ export function openFigmaPlugin(
           sourceByKey: buildApplySourceByKey(remapExtractedSegmentsToSource(segments, source)),
           projectId,
           preserveFormatting: false,
-          format: { locale, sampleValues: {}, placeholders: target === "copy" },
+          format: { locale, sampleValues, placeholders: target === "copy" },
         },
         "applied",
       );

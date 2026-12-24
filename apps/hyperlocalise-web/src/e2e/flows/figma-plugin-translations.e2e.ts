@@ -11,14 +11,25 @@
  * Version 2.0 or later.
  */
 
+import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
+import { db, schema } from "@/lib/database/client";
+
+import {
+  getE2ePage,
+  loginAsAdmin,
+  loginAsIdentity,
+  provisionWorkspaceMember,
+  useE2eBrowser,
+} from "../fixtures/browser";
 import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import {
   approveTranslation,
   editorRow,
   openContentEditor,
+  openRow,
+  pluralField,
   SAVED,
   typeTranslation,
 } from "../helpers/content-editor-fixture";
@@ -29,9 +40,11 @@ import {
   type NativeProjectFixture,
   provisionNativeProjectFixture,
 } from "../helpers/issue-sheet-fixture";
+import { createTeam, localIds, moveToTeam, setProjectTeam } from "../helpers/library-fixture";
+import { changeMemberRole, openMembersPage } from "../helpers/members";
 import { waitForImport } from "../helpers/project-files";
 import { BACKGROUND_WORK } from "../helpers/public-api";
-import { FigmaFile, type FigmaPage, figmaPage } from "../plugins/figma-app";
+import { askFigma, FigmaFile, type FigmaPage, figmaPage } from "../plugins/figma-app";
 
 type Plugin = ReturnType<typeof openFigmaPlugin>;
 
@@ -277,6 +290,127 @@ describe("Translating designs with the Figma plugin", () => {
         "[fr-FR] Contact us",
         "[fr-FR] Submit",
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.figma
+  it(
+    "gives translators every plural form, and keeps emoji and right-to-left text whole",
+    async () => {
+      const { page, project, accessToken } = await provisionPlugin(["pl-PL"]);
+      const cart = figmaPage("Cart", {
+        Bag: { Count: "3 items", Greeting: "Hi 👋🏽", Arabic: "مرحبا بكم", Address: "Line 1\nLine 2" },
+      });
+      const file = new FigmaFile("Shop", [cart]);
+      await askFigma(
+        file,
+        {
+          type: "plural-set",
+          nodeId: cart.layer("3 items").id,
+          forms: { variable: "count", one: "# item", other: "# items" },
+        },
+        "plural-saved",
+      );
+      const plugin = openFigmaPlugin(file, { accessToken }, project.projectId);
+      const sourcePath = await uploadPage(plugin, project, cart);
+      const plural = "{count, plural, one {# item} other {# items}}";
+      expect((await readVisibleSourceTexts(project.projectId, sourcePath)).sort()).toEqual(
+        // Apply finds a text again without its line breaks, so they are stored as spaces.
+        [plural, "Hi 👋🏽", "مرحبا بكم", "Line 1 Line 2"].sort(),
+      );
+
+      await openContentEditor(page, project, sourcePath, undefined, "pl-PL");
+      const polish = {
+        one: "# element",
+        few: "# elementy",
+        many: "# elementów",
+        other: "# elementu",
+      };
+      const row = editorRow(page, "items");
+      await openRow(row);
+      for (const [form, text] of Object.entries(polish)) {
+        await pluralField(row, form).fill(text);
+      }
+      await approveTranslation(row);
+      await vi.waitFor(async () => {
+        const texts = await readTexts(project.projectId, sourcePath, "pl-PL");
+        expect(texts[plural]).toEqual({
+          text: "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}",
+          status: "approved",
+        });
+      }, SAVED);
+      for (const [source, target] of [
+        ["Hi", "Cześć 👋🏽"],
+        ["مرحبا", "‏مرحبا‎ Witamy"],
+      ] as const) {
+        const other = editorRow(page, source);
+        await typeTranslation(page, other, target);
+        await approveTranslation(other);
+        await vi.waitFor(async () => {
+          const texts = Object.values(await readTexts(project.projectId, sourcePath, "pl-PL"));
+          expect(texts).toContainEqual({ text: target, status: "approved" });
+        }, SAVED);
+      }
+
+      // The design shows the form for a sample number. A text without a translation stays.
+      const copy = await plugin.apply(cart, "pl-PL", "copy", { count: "3" });
+      expect(copy.texts()).toEqual([
+        "3 elementy",
+        "Cześć 👋🏽",
+        "‏مرحبا‎ Witamy",
+        "Line 1 Line 2",
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey connect.figma
+  it(
+    "refuses a deleted project, and source text from someone who is now a translator",
+    async () => {
+      const { page, admin, project } = await provisionPlugin();
+      const manager = await provisionWorkspaceMember(admin, "localization_manager");
+      await page.context().clearCookies();
+      const { accessToken } = await signInPlugin(page, figmaPlugin, manager);
+      const home = figmaPage("Home", { Hero: { Title: "Welcome back" } });
+      const plugin = openFigmaPlugin(
+        new FigmaFile("Website", [home]),
+        { accessToken },
+        project.projectId,
+      );
+      const sourcePath = await uploadPage(plugin, project, home);
+      await translatePage(plugin, home);
+
+      await page.context().clearCookies();
+      await loginAsIdentity(page, admin);
+      await openMembersPage(page, admin);
+      await changeMemberRole(page, manager.email, "translator");
+      // A translator opens only the projects of their own teams.
+      const teamId = await createTeam(project.organizationId, "Design");
+      await setProjectTeam(project.projectId, teamId);
+      await moveToTeam((await localIds(manager)).userId, teamId);
+      home.layer("Welcome back").characters = "Good morning";
+      await expect(plugin.upload(home)).rejects.toMatchObject({ code: "source_upload_forbidden" });
+      await expect(plugin.uploadAndTranslate(home, ["fr-FR"])).rejects.toMatchObject({
+        code: "source_upload_forbidden",
+      });
+      expect(await readVisibleSourceTexts(project.projectId, sourcePath)).toEqual(["Welcome back"]);
+      // A translator can still bring translations into the design.
+      home.layer("Good morning").characters = "Welcome back";
+      const copy = await plugin.apply(home, "fr-FR", "copy");
+      expect(copy.texts()).toEqual(["[fr-FR] Welcome back"]);
+
+      // A project of a team the translator is not in is as good as gone, and so is a deleted one.
+      await setProjectTeam(project.projectId, await createTeam(project.organizationId, "Closed"));
+      await expect(plugin.apply(home, "fr-FR")).rejects.toMatchObject({
+        code: "figma_project_not_found",
+      });
+      await db.delete(schema.projects).where(eq(schema.projects.id, project.projectId));
+      await expect(plugin.upload(home)).rejects.toMatchObject({ code: "source_upload_forbidden" });
+      await expect(plugin.statuses([home], "fr-FR")).rejects.toMatchObject({
+        code: "figma_project_not_found",
+      });
     },
     TEST_TIMEOUT_MS,
   );

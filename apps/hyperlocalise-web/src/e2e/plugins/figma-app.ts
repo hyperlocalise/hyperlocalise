@@ -177,6 +177,8 @@ const figma = {
   on: () => {},
   notify: () => {},
   loadFontAsync: async () => {},
+  /** This person's own settings. They have none yet. */
+  clientStorage: { getAsync: async () => undefined, setAsync: async () => {} },
   getNodeByIdAsync: async (id: string) => currentFile().find(id),
   createPage: () => {
     const page = new FigmaPage("Page");
