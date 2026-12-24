@@ -4,6 +4,7 @@ node_modules
 apps/hyperlocalise-web/node_modules
 apps/canva-app/node_modules
 apps/figma-plugin/node_modules
+apps/browser-extension/node_modules
 apps/sanity-studio-plugin/node_modules
 
 # Agent worktrees are full checkouts of this repository; Gazelle and //...

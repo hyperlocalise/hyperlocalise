@@ -246,6 +246,7 @@ Useful repo paths:
 - `apps/cli/cmd/`: CLI command handlers
 - `apps/hyperlocalise-web/`: web app workspace
 - `apps/figma-plugin/`: Figma design editor plugin
+- `apps/browser-extension/`: Chrome extension that captures signed-in pages
 - `apps/canva-app/`: Canva design editor app
 - `internal/`: shared internal packages
 - `pkg/platform/`: runtime, auth, transport, and observability helpers
@@ -290,7 +291,9 @@ header; third-party files retain their own notices. Use
 
 The Figma plugin in [`apps/figma-plugin/`](apps/figma-plugin/) is also licensed
 separately under the Business Source License 1.1. See
-[`apps/figma-plugin/LICENSE`](apps/figma-plugin/LICENSE).
+[`apps/figma-plugin/LICENSE`](apps/figma-plugin/LICENSE). So is the browser
+extension in [`apps/browser-extension/`](apps/browser-extension/); see
+[`apps/browser-extension/LICENSE`](apps/browser-extension/LICENSE).
 
 ## Contributing
 

@@ -1,0 +1,83 @@
+---
+title: "Capture private pages with the browser extension"
+sidebarTitle: "Browser extension"
+description: "Capture a signed-in page in Chrome, hide private details, and send it to Hyperlocalise as context for your strings."
+---
+
+Some pages only exist after someone signs in, opens a menu or fills in a form. The Hyperlocalise browser extension captures the page in front of you, as it looks at that moment. You review the capture first, and then send it to a project or save it as a file.
+
+You can take two kinds of capture:
+
+| Capture | What reviewers get |
+| --- | --- |
+| **Preview** | A copy of the page that shows each translation in place, also after you sign out. It is the same [HTML preview bundle](/platform/developers/html-preview-bundles) that Storybook captures make. |
+| **Screenshot** | A picture of what you see, the whole page, an area or one element, with your strings marked on it. |
+
+## Install the extension
+
+The extension is not in the Chrome Web Store yet. Build it and load it as a folder:
+
+1. Clone the [Hyperlocalise repository](https://github.com/hyperlocalise/hyperlocalise).
+2. In `apps/browser-extension`, run `vp install` and then `vp run build`.
+3. In Chrome 120 or later, open `chrome://extensions` and turn on **Developer mode**.
+4. Choose **Load unpacked** and select the `apps/browser-extension/dist` folder.
+
+## Capture a page
+
+1. Open the page in your project's source language, so its text matches your strings.
+2. Choose the extension's button, then **Capture as a preview** or one of the screenshots.
+3. Check the capture in the tab that opens.
+4. The first time, enter an [API key](/platform/settings#api-keys) that can read projects and read and write strings. Then choose a project.
+5. Choose **Send to Hyperlocalise**, or **Save as file**.
+
+To capture an open menu, press `Alt+Shift+H` for a preview or `Alt+Shift+S` for a screenshot. Choosing the button closes most menus.
+
+The capture appears on the project's **Screenshots** page. Each string on it shows the capture in the Content Editor. You can also upload a saved preview on that page, without an API key.
+
+## Hide private details
+
+What you see in the review is what is sent. Nothing leaves your computer before you choose **Send to Hyperlocalise**.
+
+These are never part of a capture:
+
+- Cookies and stored sign-ins.
+- The page's address, and the addresses its links and pictures point to.
+- What people typed into fields, and which boxes are ticked.
+- Scripts, hidden content and labels that only screen readers read.
+
+Text that is not one of your strings is hidden too, such as names, amounts and email addresses. Its letters are replaced on the page and covered in the screenshot. Until you choose a project, that is all text.
+
+To hide more:
+
+- Click a part of the page, then choose **Hide text and pictures** or **Remove**.
+- On the screenshot, drag over what you want to cover.
+- Turn on **Hide all pictures**.
+
+<Warning>
+Pictures are included unless you hide them. Look for photos, signatures and documents before you send a capture.
+</Warning>
+
+## Match strings
+
+The extension finds your strings by their text. It uses `data-i18n-key` first when the page has it. The matching happens in the extension, so the page's text is not sent for it.
+
+- When several strings have the same text, choose the right one from the list.
+- To choose a string yourself, click the text on the page and enter its key.
+- To leave a string without this context, clear its checkbox.
+- In a large project, open **Match only some strings** and enter a file path or a label. The extension loads up to 50,000 strings.
+
+## Update an earlier capture
+
+A capture with the same name updates the earlier one, on the same branch. The extension suggests a name from the page's title, so capturing a page again updates it. A preview also needs the same window size and language. To keep both, clear **Update the earlier capture with this name**.
+
+## What cannot be captured
+
+The review lists what is missing:
+
+- **Frames, videos and canvases** become empty boxes on the page. The screenshot covers them unless you clear **Cover frames, drawings and videos in the screenshot**.
+- **Web components** become empty boxes on the page as well. Their strings are only in the screenshot.
+- **Styles, fonts and pictures from other sites** may need your permission. Choose **Allow access and capture again**.
+
+A preview comes with a screenshot of the window, which the Content Editor shows when the page cannot. Chrome does not let extensions read its own pages or the Chrome Web Store.
+
+The extension reads a page only when you capture it.
