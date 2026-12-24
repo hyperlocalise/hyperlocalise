@@ -16,7 +16,8 @@
           "steps": [
             { "id": "start.files.shared", "title": "Share the files evenly between people, with a due date", "who": "Manager" },
             { "id": "start.files.split", "title": "Split one large file between translators by words", "who": "Manager" },
-            { "id": "start.files.languages", "title": "Pick only some files and languages", "who": "Manager" }
+            { "id": "start.files.languages", "title": "Pick only some files and languages", "who": "Manager" },
+            { "id": "start.files.reference", "title": "Add reference files, such as a brief", "who": "Manager" }
           ]
         },
         {
@@ -158,6 +159,7 @@
       "id": "edit",
       "title": "A person translates or edits",
       "steps": [
+        { "id": "edit.reference", "title": "Download the job's reference files", "who": "Translator" },
         {
           "id": "edit.work",
           "title": "Work through the task's strings",

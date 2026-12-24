@@ -107,7 +107,7 @@ func TestMemoryEntryReplaceTarget(t *testing.T) {
 
 	var events int
 	require.NoError(t, memory.scope.Pool.QueryRow(t.Context(), `select count(*) from memory_entry_events v join memory_entries e on e.id=v.memory_entry_id
-		where v.memory_id=$1 and v.event_type='updated' and v.version=2 and e.version=2 and v.changed_fields='["targetText"]' and v.actor_user_id=e.modified_by_user_id`, memory.id).Scan(&events))
+		where v.memory_id=$1 and v.event_type='updated' and v.version=2 and e.version=2 and v.changed_fields='["targetText","reviewStatus"]' and v.attributes->>'reviewStatus'='pending' and e.review_status='pending' and v.actor_user_id=e.modified_by_user_id`, memory.id).Scan(&events))
 	require.Equal(t, 3, events, "each change is in its entry's history")
 }
 
@@ -183,7 +183,7 @@ func TestMemoryEntryReplaceRefusals(t *testing.T) {
 	for name, body := range map[string]string{
 		"no find":        `{"find":"","replace":"a","field":"target"}`,
 		"no field":       `{"find":"a","replace":"a"}`,
-		"unknown field":  `{"find":"a","replace":"a","field":"both"}`,
+		"unknown field":  `{"find":"a","replace":"a","field":"all"}`,
 		"unknown filter": `{"find":"a","replace":"b","field":"target","filters":{"status":"x"}}`,
 		"long find":      `{"find":"` + strings.Repeat("a", 257) + `","replace":"b","field":"target"}`,
 	} {
@@ -211,4 +211,52 @@ func TestMemoryEntryReplaceRefusals(t *testing.T) {
 		require.Equal(t, 403, code, text)
 	}
 	require.Equal(t, []string{"Bonjour"}, reviewer.texts(reviewer.id, "target_text"))
+}
+
+func TestMemoryEntryReplaceBoth(t *testing.T) {
+	memory := newMemoryReplaceTest(t, "admin")
+	memory.add("fr-FR", "Open Acme", "Ouvrir Acme")
+	memory.add("fr-FR", "Acme", "Notre produit")
+	memory.add("fr-FR", "Our product", "Acme, notre produit")
+	memory.add("fr-FR", "Hi {name}", "Bonjour")
+	// Its new source text is taken, so neither of its texts changes.
+	memory.add("fr-FR", "Start Acme", "Lancer Acme")
+	memory.add("fr-FR", "Start Nova", "Démarrer")
+	memory.exec(`update memory_entries set review_status='pending' where memory_id=$1 and source_text='Acme'`, memory.id)
+
+	find := map[string]any{"find": "Acme", "replace": "Nova", "field": "both"}
+	preview := memory.preview(find)
+	require.Equal(t, 4, preview.Matching)
+	for _, sample := range preview.Samples {
+		switch sample.SourceText {
+		case "Open Acme":
+			require.Equal(t, []string{"Open Nova", "Ouvrir Nova", "Ouvrir Nova"}, []string{*sample.ReplacedSource, *sample.ReplacedTarget, sample.ReplacedText})
+		case "Acme":
+			require.Nil(t, sample.ReplacedTarget)
+			require.Equal(t, "Nova", sample.ReplacedText)
+		}
+	}
+	require.Equal(t, memoryEntryReplaceResult{Updated: 3, Skipped: 1}, memory.replace(find, map[string]any{"asOf": preview.AsOf}))
+	require.ElementsMatch(t, []string{
+		"Open Nova=Ouvrir Nova pending", "Nova=Notre produit pending", "Our product=Nova, notre produit pending",
+		"Hi {name}=Bonjour approved", "Start Acme=Lancer Acme approved", "Start Nova=Démarrer approved",
+	}, memory.texts(memory.id, "source_text || '=' || target_text || ' ' || review_status"))
+
+	rows, err := memory.scope.Pool.Query(t.Context(), `select changed_fields::text from memory_entry_events where memory_id=$1 and event_type='updated' order by 1`, memory.id)
+	require.NoError(t, err)
+	fields, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{`["sourceText"]`, `["sourceText", "targetText", "reviewStatus"]`, `["targetText", "reviewStatus"]`}, fields)
+}
+
+func TestMemoryEntryReplaceKeepsPlaceholders(t *testing.T) {
+	memory := newMemoryReplaceTest(t, "admin")
+	memory.add("fr-FR", "Your name, {name}", "Votre name, {name}")
+	memory.add("fr-FR", "The name", "Le name")
+	memory.add("fr-FR", "Name tag", `<a title="name">Name</a>`)
+	find := map[string]any{"find": "name", "replace": "nom", "field": "target"}
+	preview := memory.preview(find)
+	require.Equal(t, []int{1, 2, 2}, []int{preview.Matching, preview.Skipped, preview.SkippedMarkup})
+	require.Equal(t, memoryEntryReplaceResult{Updated: 1, Skipped: 2}, memory.replace(find, map[string]any{"asOf": preview.AsOf}))
+	require.ElementsMatch(t, []string{"Votre name, {name}", "Le nom", `<a title="name">Name</a>`}, memory.texts(memory.id, "target_text"))
 }

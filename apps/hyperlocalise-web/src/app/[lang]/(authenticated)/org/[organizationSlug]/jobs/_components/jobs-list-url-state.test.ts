@@ -15,7 +15,6 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildJobsListHref,
   clearJobsListFilters,
-  getActiveJobsFilterChips,
   parseJobsListSearchParams,
 } from "./jobs-list-url-state";
 
@@ -66,17 +65,5 @@ describe("jobs-list-url-state", () => {
 
     expect(cleared).toEqual({ search: "", status: "all", availableOnly: false });
     expect(buildJobsListHref("/org/acme/jobs", cleared)).toBe("/org/acme/jobs");
-  });
-
-  it("builds chips for active search and status filters", () => {
-    expect(
-      getActiveJobsFilterChips({
-        search: "review",
-        status: "waiting_for_review",
-      }),
-    ).toEqual([
-      { key: "search", value: "review" },
-      { key: "status", value: "waiting_for_review" },
-    ]);
   });
 });

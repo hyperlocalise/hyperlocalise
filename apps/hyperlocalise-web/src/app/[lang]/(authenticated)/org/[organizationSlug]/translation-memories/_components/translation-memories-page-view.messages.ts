@@ -92,30 +92,15 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "/R/xwR7ZOR",
     description: "Label for the translation memory project filter",
   },
-  projectAll: {
-    defaultMessage: "All projects",
-    id: "/X++ueXvVD",
-    description: "Project filter option for all translation memories",
-  },
   providerLabel: {
     defaultMessage: "Provider",
     id: "1GUuDck/5O",
     description: "Label for the translation memory provider filter",
   },
-  providerAll: {
-    defaultMessage: "All providers",
-    id: "LhocbJWKLx",
-    description: "Provider filter option for all TMS providers",
-  },
   syncLabel: {
     defaultMessage: "Sync",
     id: "7lRnvA2tB9",
     description: "Label for the translation memory sync state filter",
-  },
-  syncAll: {
-    defaultMessage: "All sync states",
-    id: "SSDdQ9eeIj",
-    description: "Sync filter option for all sync states",
   },
   syncSynced: {
     defaultMessage: "Synced",
