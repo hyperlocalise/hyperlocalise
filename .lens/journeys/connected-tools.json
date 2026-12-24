@@ -328,82 +328,41 @@
               "id": "connect.cms.storyblok",
               "title": "Translate Storyblok stories",
               "who": "Manager",
-              "missing": "No test.",
-              "ticket": "HL-2021",
               "steps": [
                 {
                   "id": "connect.cms.storyblok.connect",
                   "title": "Connect a space",
-                  "who": "Admin",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2190",
-                      "title": "Changing the space or region of a connection leaves it shown as not connected"
-                    }
-                  ]
+                  "who": "Admin"
                 },
                 {
                   "id": "connect.cms.storyblok.publish",
                   "title": "Import a story, approve its translation and push it back",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2189",
-                      "title": "A language is pushed before all of its text is approved, and some skips are not reported"
-                    }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.storyblok.existing",
                   "title": "Stories already have translations in Storyblok",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    {
-                      "ticket": "HL-2179",
-                      "title": "\"Refresh imported\" overwrites a draft that somebody is working on"
-                    }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.storyblok.again",
                   "title": "The story changes, and only that is translated again",
-                  "who": "Manager",
-                  "missing": "No test.",
-                  "ticket": "HL-2021",
-                  "bugs": [
-                    { "ticket": "HL-2187", "title": "Later imports miss stories and translations" },
-                    {
-                      "ticket": "HL-2188",
-                      "title": "Moving or renaming a story loses its translations"
-                    }
-                  ]
+                  "who": "Manager"
                 },
                 {
                   "id": "connect.cms.storyblok.languages",
                   "title": "A language that Storyblok does not have",
-                  "who": "System",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "System"
                 },
                 {
                   "id": "connect.cms.storyblok.trouble",
                   "title": "Storyblok is busy, fails half way or lost the story",
-                  "who": "System",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "System"
                 },
                 {
                   "id": "connect.cms.storyblok.disconnect",
                   "title": "Disconnect, and keep the translations",
-                  "who": "Admin",
-                  "missing": "No test.",
-                  "ticket": "HL-2021"
+                  "who": "Admin"
                 }
               ]
             },

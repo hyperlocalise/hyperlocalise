@@ -130,6 +130,16 @@ describe("StoryblokManagementClient", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 
+  it("gives up when Storyblok asks for a long wait", async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response("slow down", { status: 429, headers: { "retry-after": "3600" } }),
+    );
+    const result = await createClient(fetchImpl as unknown as typeof fetch).listSpaces();
+
+    expect(isErr(result) && result.error.status).toBe(429);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it("returns the status and message on failure", async () => {
     const fetchImpl = vi.fn(async () => Response.json({ error: "Unauthorized" }, { status: 401 }));
     const result = await createClient(fetchImpl as unknown as typeof fetch).listSpaces();
