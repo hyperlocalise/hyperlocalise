@@ -351,8 +351,10 @@ export interface ContentEditorTranslationMemoryMatch {
    */
   originalTargetText?: string;
   matchPercent: number;
-  /** Points the project's match penalty for the memory took off `matchPercent`. */
+  /** Points taken off `matchPercent`: the project's match penalty, and the memory's for drafts. */
   matchPenalty?: number;
+  /** The match's language when it is borrowed from the memory's fallback language. */
+  matchLocale?: string;
   matchKind?: ContentEditorTmMatchKind;
   contextLabel?: string;
   /** From a memory entry pending review: shown, but marked, and never used to pre-translate. */

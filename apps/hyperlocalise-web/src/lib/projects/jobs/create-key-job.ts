@@ -160,6 +160,7 @@ export async function createKeyJob(
   if (!isPersonTask) {
     const aiFeatures = await ensureTranslationAiFeaturesAllowed({
       organizationId: input.organizationId,
+      projectId: input.projectId,
       metadata: input.keysInput.metadata,
     });
     if (!aiFeatures.ok) return err(aiFeatures.error);

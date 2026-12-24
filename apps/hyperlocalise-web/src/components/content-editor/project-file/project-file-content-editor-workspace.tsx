@@ -132,7 +132,7 @@ import {
   type ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
 import {
-  serializeAdvancedQueueFilter,
+  advancedQueueFilterRequestParam,
   withIncludedTag,
   type ContentEditorAdvancedQueueFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -402,12 +402,14 @@ export function ProjectFileContentEditorWorkspace({
     staleTime: 30_000,
   });
   const editorBehavior = editorBehaviorQuery.data;
-  const aiFeaturesAccess = useAiFeaturesAccess();
+  const aiFeaturesAccess = useAiFeaturesAccess(editorBehavior?.aiDisabledBy ?? null);
   // Someone here through a task is offered only the AI suggestion, and no plans.
   const aiFeaturesAllowed = aiFeaturesAccess.status === "allowed" && !taskScoped;
   // They cannot read the workspace's plan, so their role decides whether it is offered and the
   // service refuses a suggestion the plan does not include.
-  const aiSuggestionAllowed = taskScoped ? taskAiSuggestionAllowed : aiFeaturesAllowed;
+  const aiSuggestionAllowed = taskScoped
+    ? taskAiSuggestionAllowed && aiFeaturesAccess.status !== "switched_off"
+    : aiFeaturesAllowed;
   const upgradePlanHref =
     aiFeaturesAccess.status === "denied" && !taskScoped
       ? { organizationSlug, href: buildAvailablePlansHref(organizationSlug) }
@@ -2583,7 +2585,7 @@ export function ProjectFileContentEditorWorkspace({
         search: debouncedSearch,
         queueFilter: toServerQueueFilterForExport(queueFilter),
         queueFilterQualifier,
-        queueAdvanced: serializeAdvancedQueueFilter(queueAdvanced) ?? undefined,
+        queueAdvanced: advancedQueueFilterRequestParam(queueAdvanced) ?? undefined,
       });
     const options = withCatBranch(branch);
     return {

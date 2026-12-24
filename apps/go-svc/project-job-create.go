@@ -186,7 +186,7 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 	}
 	if !request.proofread {
 		if !request.translateTask {
-			if err := api.ensureJobAIAllowed(ctx, actor.organizationID, ""); err != nil {
+			if err := api.ensureJobAIAllowed(ctx, actor.organizationID, projectID, ""); err != nil {
 				return nil, 0, err
 			}
 			if err := api.refuseJobWaitingForSourceReview(ctx, projectID, request.branch, files, request.needing != ""); err != nil {

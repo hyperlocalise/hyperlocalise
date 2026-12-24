@@ -35,7 +35,7 @@ import {
 } from "@/lib/agents/workspace-automation-view-model";
 import type { AutomationUpdateBody } from "@/lib/go-svc/go-svc-automation-api";
 
-import { everyPage, resolveProject } from "./workspace-resolvers";
+import { everyPage, requireProjectForAi, resolveProject } from "./workspace-resolvers";
 import { projectField } from "./workspace-tool-fields";
 import {
   CHANGE_TOOL,
@@ -204,7 +204,12 @@ export function registerAutomationMcpTools(registry: WorkspaceToolRegistry) {
         );
         return { rows: answer.automations };
       });
-      return { automations: automations.map(automationOf) };
+      const hidden = await context.hiddenFromAi.projects();
+      return {
+        automations: automations
+          .filter((automation) => !automation.projectId || !hidden.has(automation.projectId))
+          .map(automationOf),
+      };
     },
   );
 
@@ -218,8 +223,10 @@ export function registerAutomationMcpTools(registry: WorkspaceToolRegistry) {
       annotations: READ_TOOL,
       input: z.object({ id: automationIdField }),
     },
-    async ({ id }, { client, org, signal }) => {
+    async ({ id }, context) => {
+      const { client, org, signal } = context;
       const { automation, recentRuns } = await client.automation.get(org, id, { signal });
+      await requireProjectForAi(context, automation.projectId);
       return {
         automation: automationDetailOf(automation),
         runs: recentRuns.map((run) => ({
@@ -331,6 +338,7 @@ export function registerAutomationMcpTools(registry: WorkspaceToolRegistry) {
       }
       const { client, org, signal } = context;
       const { automation: existing } = await client.automation.get(org, id, { signal });
+      await requireProjectForAi(context, existing.projectId);
       if (
         existing.kind === "content_sync" &&
         (reconfigures || fields.instructions !== undefined || fields.model !== undefined)

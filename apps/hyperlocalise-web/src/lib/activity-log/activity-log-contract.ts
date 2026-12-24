@@ -337,6 +337,7 @@ type TmsAgentAutomationPayload = {
 };
 
 type TeamPayload = {
+  aiDisabled?: boolean;
   changedFields?: readonly string[];
   name?: string;
   teamId: string;
@@ -426,6 +427,7 @@ export type ActivityPayloadByEventType = {
     membershipId: string;
   };
   workspace_updated: {
+    aiDisabled?: boolean;
     changedFields: readonly string[];
     previousName?: string;
     nextName?: string;
@@ -474,6 +476,7 @@ export type ActivityPayloadByEventType = {
   project_created: SafeResourcePayload;
   project_deleted: SafeResourcePayload;
   project_settings_changed: {
+    aiDisabled?: boolean;
     changedFields: readonly string[];
     nextProviderKind?: string;
     nextVisibility?: string;

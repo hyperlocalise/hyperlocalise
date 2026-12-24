@@ -24,7 +24,11 @@ import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
+import { useProjectAiDisabledBy } from "@/lib/ai/use-project-ai-disabled-by";
+import {
+  type AiFeaturesAccessStatus,
+  useAiFeaturesAccess,
+} from "@/lib/billing/use-ai-features-access";
 import type { ProjectSourceReview } from "@/lib/go-svc/go-svc-client.types";
 import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-editor-all-files";
@@ -148,7 +152,7 @@ export type ProjectOverviewPageContentViewProps = {
   onSelectedBranchChange?: (branch: string | null) => void;
   qa?: QaAttention | null;
   agentProgress?: JobProgressSummary | null;
-  aiAccess?: "allowed" | "denied" | "loading";
+  aiAccess?: AiFeaturesAccessStatus;
   /** The TMS asks this person to sign in again. */
   needsTmsReconnect?: boolean;
   tmsProviderLabel?: string | null;
@@ -200,9 +204,14 @@ function headerMode(input: {
   return input.focus?.kind === "setup" ? "setup" : "edit";
 }
 
-function languagesMode(project: ProjectListRow, canEdit: boolean): LanguagesMode {
+function languagesMode(
+  project: ProjectListRow,
+  canEdit: boolean,
+  aiAccess: AiFeaturesAccessStatus,
+): LanguagesMode {
   if (project.source === "external_tms") return "external";
-  return canEdit ? "edit" : "view-only";
+  if (!canEdit) return "view-only";
+  return aiAccess === "switched_off" ? "no-ai" : "edit";
 }
 
 function wordProgressState(input: {
@@ -519,7 +528,7 @@ export function ProjectOverviewPageContentView({
                 <ProjectOverviewLanguages
                   locales={locales}
                   jobs={openJobs}
-                  mode={languagesMode(project, canEdit)}
+                  mode={languagesMode(project, canEdit, aiAccess)}
                   expectedLocaleCount={project.targetLocales.length}
                   isLoading={isLocaleProgressLoading}
                   isError={isLocaleProgressError}
@@ -629,7 +638,9 @@ export function ProjectOverviewPageContent({
   const tmsCtaQuery = useTmsUserConnectCta(organizationSlug, { enabled: isTms });
   const tmsCta = isTms ? tmsCtaQuery.data : undefined;
   const qa = useProjectQaAttention(organizationSlug, projectId, { enabled: isNative });
-  const { status: aiAccess } = useAiFeaturesAccess();
+  const { status: aiAccess } = useAiFeaturesAccess(
+    useProjectAiDisabledBy({ organizationSlug, projectId, enabled: isNative }),
+  );
   const creditMeter = useAiCreditMeter();
 
   const openJobsQuery = useProjectOverviewOpenJobsQuery(organizationSlug, projectId, {
@@ -704,7 +715,7 @@ export function ProjectOverviewPageContent({
   const localeHref = (locale: string, queueFilter: "untranslated" | "needs_review") =>
     stringsHref ? buildLocaleEditorHref({ stringsHref, locale, queueFilter }) : null;
   const jobHref = (job: ApiJob) => `${jobsHref}/${encodeURIComponent(job.id)}`;
-  const mode: LanguagesMode = project ? languagesMode(project, canEdit) : "edit";
+  const mode: LanguagesMode = project ? languagesMode(project, canEdit, aiAccess) : "edit";
 
   const requestTranslation = (
     targets: TranslateTarget[],

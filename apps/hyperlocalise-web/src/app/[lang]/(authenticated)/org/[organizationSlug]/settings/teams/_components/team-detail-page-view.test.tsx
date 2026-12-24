@@ -64,6 +64,18 @@ function renderTeamDetail(overrides: Partial<Parameters<typeof TeamDetailPageVie
 }
 
 describe("TeamDetailPageView", () => {
+  it("offers the AI switch for a team, and not for a vendor's team", async () => {
+    const onAiDisabledChange = vi.fn();
+    renderTeamDetail({ onAiDisabledChange, workspaceAiDisabled: true });
+    expect(screen.getByText(/AI is off for the whole workspace/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("switch", { name: "Use AI" }));
+    expect(onAiDisabledChange).toHaveBeenCalledExactlyOnceWith(true);
+    cleanup();
+
+    renderTeamDetail({ onAiDisabledChange, team: createTeamDetail({ isVendor: true }) });
+    expect(screen.queryByRole("switch", { name: "Use AI" })).not.toBeInTheDocument();
+  });
+
   it("shows team roles as badges instead of inline selects", () => {
     renderTeamDetail();
 

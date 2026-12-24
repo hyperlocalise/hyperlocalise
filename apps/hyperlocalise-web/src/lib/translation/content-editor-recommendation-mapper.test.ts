@@ -98,4 +98,23 @@ describe("mapCatConcordanceForAiRecommendation", () => {
       { sourceText: "10 results", targetText: "10 résultats", targetLocale: "fr" },
     ]);
   });
+
+  it("leaves out matches borrowed from another language", () => {
+    const { translationMemoryMatches } = mapCatConcordanceForAiRecommendation(
+      {
+        glossaryTerms: [],
+        translationMemoryMatches: [
+          {
+            id: "1",
+            sourceText: "Cart",
+            targetText: "Panier",
+            matchPercent: 100,
+            matchLocale: "fr-FR",
+          },
+        ],
+      },
+      "fr-CA",
+    );
+    expect(translationMemoryMatches).toEqual([]);
+  });
 });

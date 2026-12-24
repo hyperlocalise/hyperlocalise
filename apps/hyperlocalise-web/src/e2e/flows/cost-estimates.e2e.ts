@@ -30,7 +30,8 @@ import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures
 import { seedSourceFile } from "../helpers/content-editor-fixture";
 import { downloadWith } from "../helpers/glossary-interchange-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
-import { addTeammate, chooseOption, switchTo } from "../helpers/job-template-fixture";
+import { toggleFilter } from "../helpers/filter-menu";
+import { addTeammate, switchTo } from "../helpers/job-template-fixture";
 import { attachMemory, seedMemory, seedMemoryEntries } from "../helpers/library-fixture";
 import { requestAs } from "../helpers/person-task-fixture";
 import { addRateCards, setTaskPricing } from "../helpers/rate-card-fixture";
@@ -150,18 +151,8 @@ async function countMoney(organizationId: string) {
 }
 
 /** Picks the card that prices what no task or budget prices, in the report's filters. */
-async function chooseCard(page: Page, name: string) {
-  await page
-    .getByRole("button", { name: new RegExp(`^${uiText(reportsPageMessages.filters)}`) })
-    .click();
-  const field = page.getByRole("combobox", {
-    name: uiText(reportsPageMessages.rateCard),
-    exact: true,
-  });
-  await chooseOption(page, field, name);
-  await page.keyboard.press("Escape");
-  await field.waitFor({ state: "hidden" });
-}
+const chooseCard = (page: Page, name: string) =>
+  toggleFilter(page, uiText(reportsPageMessages.rateCard), name);
 
 /** Creates a quote from the open estimate and reads its Excel file, by the headings of its lines. */
 async function downloadQuote(page: Page) {

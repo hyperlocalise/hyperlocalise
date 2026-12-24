@@ -444,6 +444,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
         const aiFeaturesDenied = await rejectIfAiFeaturesUnavailable(
           c,
           c.var.auth.organization.localOrganizationId,
+          project.id,
           model.source,
         );
         if (aiFeaturesDenied) {

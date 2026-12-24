@@ -69,6 +69,7 @@ import {
   translationProjectQueryKey,
   useProjectPageQuery,
 } from "../../_components/project-page-shell";
+import { ProjectAiSwitch } from "./project-ai-switch";
 import { ProjectIconSetting } from "./project-icon-setting";
 import { ProjectIssueTemplatesPanel } from "./project-issue-templates-panel";
 import { ProjectTranslationMemoriesPanel } from "./project-translation-memories-panel";
@@ -845,6 +846,14 @@ export function ProjectSettingsPageContent({
                 )}
               </form>
             </Box>
+          ) : null}
+
+          {metadataEditable && activeNavItem === "general" ? (
+            <ProjectAiSwitch
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              canManage={canManageCatBehavior}
+            />
           ) : null}
 
           {hasPersistedProjectRow ? (

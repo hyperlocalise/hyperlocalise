@@ -179,6 +179,7 @@ export class GoSvcProjectApi {
       sourceReviewRequired?: boolean;
       /** Sets the fields given; turning confirmation off also turns locking off. */
       pretranslation?: Partial<PretranslationPolicy>;
+      aiDisabled?: boolean;
     },
     options: GoSvcRequestOptions = {},
   ) {

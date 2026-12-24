@@ -1040,6 +1040,9 @@ type updateContentEditorBehaviorRequest struct {
 	SourceReviewRequired               *bool   `json:"sourceReviewRequired"`
 	// Pretranslation changes how translation jobs fill strings before the model runs.
 	Pretranslation *nativeproject.PretranslationPatch `json:"pretranslation"`
+	// AIDisabled switches AI off for the project. False does not switch it on for a project whose
+	// team or workspace has it off.
+	AIDisabled *bool `json:"aiDisabled"`
 }
 
 func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor projectActor) (any, int, error) {
@@ -1055,7 +1058,7 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 		return nil, 0, err
 	}
 	if req.AutomaticallyGroupIdenticalStrings == nil && req.ApprovedTranslationsOnSourceChange == nil &&
-		req.DeliveryRequirement == nil && req.SourceTextEditable == nil &&
+		req.DeliveryRequirement == nil && req.SourceTextEditable == nil && req.AIDisabled == nil &&
 		req.SourceReviewRequired == nil && (req.Pretranslation == nil || req.Pretranslation.Empty()) {
 		return nil, 0, invalidProjectPayload()
 	}
@@ -1186,6 +1189,23 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 			return nil, 0, err
 		}
 	}
+	aiSwitched := false
+	if req.AIDisabled != nil {
+		tag, err := tx.Exec(ctx, `
+			update projects p
+			set ai_disabled=$3,
+				updated_by_user_id=$4,
+				updated_at=now()
+			where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(5, 6, 2)+`
+				and p.ai_disabled is distinct from $3`,
+			projectID, actor.organizationID, *req.AIDisabled, actor.userID,
+			actor.canReadAllTeams(), actor.userID,
+		)
+		if err != nil {
+			return nil, 0, err
+		}
+		aiSwitched = tag.RowsAffected() > 0
+	}
 	behavior, err := loadContentEditorBehavior(ctx, tx, projectID, actor)
 	if isNoRows(err) {
 		return nil, 0, projectNotFound()
@@ -1195,6 +1215,20 @@ func (api *projectAPI) updateContentEditorBehaviorHandler(r *http.Request, actor
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, 0, err
+	}
+	if aiSwitched {
+		api.publishActivity(ctx, activityLogEventInput{
+			ActorUserID:    actor.userID,
+			EventType:      "project_settings_changed",
+			OrganizationID: actor.organizationID,
+			Payload: map[string]any{
+				"aiDisabled":    behavior.aiDisabled,
+				"changedFields": []string{"aiDisabled"},
+				"projectId":     projectID,
+			},
+			TargetID:   projectID,
+			TargetKind: "project",
+		})
 	}
 	return behavior.response(actor), http.StatusOK, nil
 }

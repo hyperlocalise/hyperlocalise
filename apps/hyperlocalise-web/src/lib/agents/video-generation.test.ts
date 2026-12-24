@@ -93,6 +93,7 @@ describe("video generation", () => {
       "Localize this clip",
       {
         organizationId: "org_123",
+        projectId: "project_1",
         operationKey: "video:test",
       },
       8,
@@ -101,6 +102,7 @@ describe("video generation", () => {
     expect(withAgentRuntimeUsageMeteringMock).toHaveBeenCalledWith(
       expect.objectContaining({
         organizationId: "org_123",
+        projectId: "project_1",
         operationKey: "video:test",
         aiCreditModelId: "custom/video",
         aiCreditCredentialSource: "gateway",
@@ -126,6 +128,7 @@ describe("video generation", () => {
         "Localize this clip",
         {
           organizationId: "org_123",
+          projectId: "project_1",
           operationKey: "video:test",
         },
         8,

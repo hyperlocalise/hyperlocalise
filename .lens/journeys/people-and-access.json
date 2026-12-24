@@ -80,6 +80,28 @@
           ]
         },
         {
+          "id": "people.ai",
+          "title": "Switch AI off for the workspace",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "people.ai.team",
+              "title": "Switch it off for one team's projects",
+              "who": "Admin"
+            },
+            {
+              "id": "people.ai.project",
+              "title": "Switch it off for one project",
+              "who": "Admin or localization manager"
+            },
+            {
+              "id": "people.ai.back",
+              "title": "Switch it back on after a confirmation",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
           "id": "people.archive",
           "title": "Archive the workspace, and everyone is refused",
           "who": "Admin"

@@ -55,14 +55,16 @@ type workspaceSettingsRecord struct {
 	LifecycleStatus      string  `json:"lifecycleStatus"`
 	ArchivedAt           *string `json:"archivedAt"`
 	IdentityProvider     string  `json:"identityProvider"`
+	// AIDisabled is the admins' switch that stops AI in the whole workspace; see internal/aipolicy.
+	AIDisabled bool `json:"aiDisabled"`
 }
 
-const workspaceSettingsColumns = `id, workos_organization_id, name, slug, lifecycle_status::text, archived_at`
+const workspaceSettingsColumns = `id, workos_organization_id, name, slug, lifecycle_status::text, archived_at, ai_disabled`
 
 func scanWorkspaceSettingsRecord(row pgx.Row) (workspaceSettingsRecord, error) {
 	var record workspaceSettingsRecord
 	var archivedAt *time.Time
-	err := row.Scan(&record.ID, &record.WorkosOrganizationID, &record.Name, &record.Slug, &record.LifecycleStatus, &archivedAt)
+	err := row.Scan(&record.ID, &record.WorkosOrganizationID, &record.Name, &record.Slug, &record.LifecycleStatus, &archivedAt, &record.AIDisabled)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return record, workspaceNotFound()
 	}
@@ -211,6 +213,10 @@ func (api *workspaceSettingsAPI) updateWorkspace(r *http.Request, actor organiza
 	if update.slug != nil {
 		changedFields = append(changedFields, "slug")
 	}
+	if update.aiDisabled != nil {
+		changedFields = append(changedFields, "aiDisabled")
+		payload["aiDisabled"] = record.AIDisabled
+	}
 	payload["changedFields"] = changedFields
 	api.publishActivity(ctx, activityLogEventInput{
 		ActorKind:      "user",
@@ -251,10 +257,10 @@ func (api *workspaceSettingsAPI) applyWorkspaceUpdate(ctx context.Context, actor
 
 	record, err := scanWorkspaceSettingsRecord(tx.QueryRow(ctx, `
         update organizations
-        set name=coalesce($2, name), slug=coalesce($3, slug), updated_at=now()
+        set name=coalesce($2, name), slug=coalesce($3, slug), ai_disabled=coalesce($4, ai_disabled), updated_at=now()
         where id=$1 and lifecycle_status='active'
         returning `+workspaceSettingsColumns,
-		actor.OrganizationID, update.name, update.slug))
+		actor.OrganizationID, update.name, update.slug, update.aiDisabled))
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == organizationsSlugConstraint {

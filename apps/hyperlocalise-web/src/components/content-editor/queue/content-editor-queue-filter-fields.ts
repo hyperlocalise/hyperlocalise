@@ -12,12 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  calendarDay,
-  datePeriods,
-  selectedDatePeriod,
-  type DatePeriod,
-} from "@/components/ui/view-toolbar-filter-values";
+import { selectedDatePeriod } from "@/components/ui/view-toolbar-filter-values";
 import {
   ANY_QUEUE_FILTER_QUALIFIER,
   compactAdvancedQueueFilter,
@@ -282,14 +277,12 @@ export function toggleQueueFilterValue(
         visibility: value as ContentEditorAdvancedQueueFilter["visibility"],
       });
     case "added":
-    case "updated": {
-      const from = calendarDay(datePeriods[value as DatePeriod]);
+    case "updated":
       return setAdvancedQueueFilter(
         filters,
         field,
-        field === "added" ? { addedFrom: from } : { updatedFrom: from },
+        field === "added" ? { addedFrom: value } : { updatedFrom: value },
       );
-    }
     case "string_type":
       return setAdvancedQueueFilter(filters, field, {
         stringType: value as ContentEditorAdvancedQueueFilter["stringType"],

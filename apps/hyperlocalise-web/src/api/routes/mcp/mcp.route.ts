@@ -169,6 +169,7 @@ import {
 } from "@/lib/file-storage/records";
 import { inferSupportedFileTranslationFileFormat } from "@/lib/translation/file-formats";
 import { createTranslationJob } from "@/lib/agent-runtime/tools/translation-tools";
+import { AI_DISABLED_CODE, aiDisabledMessage, readAiDisabledBy } from "@/lib/ai/ai-policy";
 import { ensureAiFeaturesAllowed } from "@/lib/billing/ai-features";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { isAutumnBooleanFeatureEnabled } from "@/lib/billing/autumn-boolean-feature-access";
@@ -2338,6 +2339,7 @@ async function createMcpServerForRequest(
 
       const aiFeatures = await ensureAiFeaturesAllowed({
         organizationId: apiAuth.organization.localOrganizationId,
+        projectId: project.id,
         capability: "translation",
       });
 
@@ -3158,6 +3160,18 @@ async function handleMcpTransport(
         Allow: "POST",
       },
     });
+  }
+
+  // The client is a model, so it gets nothing at all while AI is off for the whole workspace.
+  const disabledBy = await readAiDisabledBy({
+    organizationId: auth.organization.localOrganizationId,
+    projectId: null,
+  });
+  if (disabledBy) {
+    return Response.json(
+      { error: AI_DISABLED_CODE, message: aiDisabledMessage(disabledBy) },
+      { status: 403 },
+    );
   }
 
   const server = await createMcpServerForRequest(auth, options);

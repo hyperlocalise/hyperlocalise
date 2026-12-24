@@ -1,5 +1,5 @@
 {
-  "id": "43a5f3f3-8368-48d8-8926-7b69cb6d9527",
+  "id": "b626e527-afb1-435e-8036-5854e6d55407",
   "prevId": "ffb043e0-9c17-427b-b6de-9bb2e08f2636",
   "version": "7",
   "dialect": "postgresql",
@@ -4383,13 +4383,6 @@
           "notNull": true,
           "default": false
         },
-        "source_review_required": {
-          "name": "source_review_required",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "cat_grouping_revision": {
           "name": "cat_grouping_revision",
           "type": "integer",
@@ -6661,6 +6654,18 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
+        "source_locale": {
+          "name": "source_locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "target_locales": {
+          "name": "target_locales",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "segment_count": {
           "name": "segment_count",
           "type": "integer",
@@ -8618,13 +8623,6 @@
         },
         "source_text_editable": {
           "name": "source_text_editable",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "source_review_required": {
-          "name": "source_review_required",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -28492,12 +28490,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "source_review_hold": {
-          "name": "source_review_hold",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "sync_report": {
           "name": "sync_report",
           "type": "jsonb",
@@ -28651,22 +28643,6 @@
           ],
           "isUnique": false,
           "where": "\"repository_source_file_versions\".\"automation_batch_dispatched_at\" is null and \"repository_source_file_versions\".\"automation_batch_claim_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_repository_source_file_versions_source_review_hold": {
-          "name": "idx_repository_source_file_versions_source_review_hold",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"repository_source_file_versions\".\"source_review_hold\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -29897,18 +29873,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "source_approved_at": {
-          "name": "source_approved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "source_approved_by_user_id": {
-          "name": "source_approved_by_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "imported_source_text": {
           "name": "imported_source_text",
           "type": "text",
@@ -30197,22 +30161,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "idx_project_translation_keys_source_approved_by": {
-          "name": "idx_project_translation_keys_source_approved_by",
-          "columns": [
-            {
-              "expression": "source_approved_by_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"project_translation_keys\".\"source_approved_by_user_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -30253,19 +30201,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "project_translation_keys_source_approved_by_user_id_users_id_fk": {
-          "name": "project_translation_keys_source_approved_by_user_id_users_id_fk",
-          "tableFrom": "project_translation_keys",
-          "tableTo": "users",
-          "columnsFrom": [
-            "source_approved_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "project_translation_keys_source_file_version_id_repository_source_file_versions_id_fk": {

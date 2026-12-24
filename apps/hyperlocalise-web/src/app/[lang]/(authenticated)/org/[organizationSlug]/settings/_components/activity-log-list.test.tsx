@@ -93,6 +93,33 @@ describe("ActivityLogList", () => {
     expect(screen.getByText("sourcePath").closest("div")).toHaveTextContent("locales/en.json");
   });
 
+  it("says when AI was switched off or on, and for what", () => {
+    const change = (
+      id: string,
+      eventType: "workspace_updated" | "team_updated" | "project_settings_changed",
+      aiDisabled: boolean,
+    ): ActivityLogItem => ({
+      ...apiKeyActivity(),
+      id,
+      eventType,
+      payload: { aiDisabled, changedFields: ["aiDisabled"] },
+    });
+    renderWithIntl(
+      <ActivityLogList
+        activityLogs={[
+          change("activity-1", "workspace_updated", true),
+          change("activity-2", "team_updated", true),
+          change("activity-3", "project_settings_changed", false),
+        ]}
+        organizationSlug="acme"
+      />,
+    );
+
+    expect(screen.getByText(/switched AI off for the workspace/)).toBeInTheDocument();
+    expect(screen.getByText(/switched AI off for a team/)).toBeInTheDocument();
+    expect(screen.getByText(/switched AI on for a project/)).toBeInTheDocument();
+  });
+
   it("shows when it happened in the chosen language, time zone and clock", async () => {
     render(
       <IntlProvider

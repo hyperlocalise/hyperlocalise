@@ -13,10 +13,12 @@
 // @vitest-environment happy-dom
 
 import type { ReactNode } from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 import { TranslationMemoryDetailPageContent } from "./translation-memory-detail-page-content";
 
@@ -26,29 +28,47 @@ const PROJECTS = [
 ];
 const LIST_QUERY_KEY = ["translation-memories", "acme", "native", "all"];
 
-const { attached, attachMock, detachMock } = vi.hoisted(() => ({
+const { attached, saveMock } = vi.hoisted(() => ({
   attached: new Set<string>(),
-  attachMock: vi.fn(),
-  detachMock: vi.fn(),
+  saveMock: vi.fn(),
 }));
+
+function attachedProjects() {
+  return PROJECTS.filter(({ id }) => attached.has(id)).map(({ id, name }) => ({
+    projectId: id,
+    projectName: name,
+    role: "reference",
+    autoPromote: false,
+    matchPenalty: 0,
+    targetLocales: ["fr-FR"],
+    memories: [
+      { memoryId: "memory-1", name: "Product" },
+      { memoryId: "memory-2", name: "Brand" },
+    ],
+  }));
+}
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
   const client = {
     memory: {
       projects: {
-        list: async () => ({
-          projects: PROJECTS.filter(({ id }) => attached.has(id)).map(({ id, name }) => ({
-            projectId: id,
-            projectName: name,
-            role: "reference",
-            autoPromote: false,
-          })),
-        }),
-        attach: attachMock,
-        detach: detachMock,
+        list: async () => ({ projects: attachedProjects() }),
+        listAssignable: async () => {
+          const projects = PROJECTS.filter(({ id }) => !attached.has(id));
+          return {
+            total: projects.length,
+            projects: projects.map(({ id, name }) => ({
+              projectId: id,
+              projectName: name,
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+              memories: [],
+            })),
+          };
+        },
+        save: saveMock,
       },
     },
-    project: { list: async () => ({ projects: PROJECTS }) },
   };
   return { useGoSvcClient: () => ({ client, loading: false }) };
 });
@@ -72,7 +92,10 @@ vi.mock("@/lib/memory/translation-memory-query", () => ({
   }),
 }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 vi.mock("@/components/app-shell/org-nav-link", () => ({
   OrgNavLink: ({ children, href }: { children: ReactNode; href: string }) => (
     <a href={href}>{children}</a>
@@ -81,12 +104,12 @@ vi.mock("@/components/app-shell/org-nav-link", () => ({
 vi.mock("./tm-entry-explorer", () => ({ TmEntryExplorer: () => null }));
 vi.mock("./tm-import-export-panel", () => ({ TmImportExportPanel: () => null }));
 vi.mock("./tm-import-history", () => ({
-  TmImportHistory: () => null,
+  TmImportHistory: ({ open }: { open: boolean }) => (open ? <p>Import history is open</p> : null),
   tmImportAttemptsQueryKey: () => ["imports"],
 }));
 
-/** Opens the memory's Assigned projects dialog, with a freshly loaded memories list in the cache. */
-async function openProjects() {
+/** Renders the page, with a freshly loaded memories list in the cache. */
+function renderPage() {
   const queryClient = new QueryClient({
     defaultOptions: {
       mutations: { retry: false },
@@ -101,43 +124,84 @@ async function openProjects() {
       </IntlProvider>
     </QueryClientProvider>,
   );
+  return queryClient;
+}
+
+/** Opens the memory's Assigned projects dialog. */
+async function openProjects() {
+  const queryClient = renderPage();
   fireEvent.click(await screen.findByRole("button", { name: /^Used by/ }));
-  await screen.findByRole("dialog", { name: "Assigned projects" });
+  await screen.findByRole("dialog", { name: "Projects using Product" });
   return () => queryClient.getQueryState(LIST_QUERY_KEY)?.isInvalidated;
 }
+
+type SaveBody = { attach: { projectId: string }[]; detach: string[] };
 
 describe("TranslationMemoryDetailPageContent projects", () => {
   beforeEach(() => {
     attached.clear();
-    attachMock.mockReset().mockImplementation(async (_slug, _id, body: { projectId: string }) => {
-      attached.add(body.projectId);
-    });
-    detachMock.mockReset().mockImplementation(async (_slug, _id, projectId: string) => {
-      attached.delete(projectId);
+    saveMock.mockReset().mockImplementation(async (_slug, _id, body: SaveBody) => {
+      for (const { projectId } of body.attach) attached.add(projectId);
+      for (const projectId of body.detach) attached.delete(projectId);
+      return { projects: attachedProjects() };
     });
   });
 
-  it("refreshes the memories list after a project is assigned", async () => {
+  it("saves every change at once and refreshes the memories list", async () => {
+    attached.add("project-site");
     const isListInvalidated = await openProjects();
-    fireEvent.click(screen.getByRole("combobox"));
-    fireEvent.click(await screen.findByRole("option", { name: "Docs" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add Docs" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Site" }));
+    expect(saveMock).not.toHaveBeenCalled();
     expect(isListInvalidated()).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Assign to project" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
-    await screen.findByRole("link", { name: "Docs" });
-    expect(attachMock).toHaveBeenCalledOnce();
-    expect(isListInvalidated()).toBe(true);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(saveMock).toHaveBeenCalledExactlyOnceWith("acme", "memory-1", {
+      attach: [{ projectId: "project-docs", role: "reference", matchPenalty: 0 }],
+      update: [],
+      detach: ["project-site"],
+      orders: [],
+    });
+    await waitFor(() => expect(isListInvalidated()).toBe(true));
   });
 
-  it("refreshes the memories list after a project is removed", async () => {
+  it("drops the changes on Cancel", async () => {
     attached.add("project-docs");
-    const isListInvalidated = await openProjects();
-    const remove = await screen.findByRole("button", { name: "Remove" });
-    expect(isListInvalidated()).toBe(false);
-    fireEvent.click(remove);
+    await openProjects();
+    fireEvent.click(await screen.findByRole("button", { name: /^Priority 1 of 2/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Move Product down" }));
+    expect(screen.getByText("Priority 2 of 2")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    await waitFor(() => expect(screen.queryByRole("link", { name: "Docs" })).toBeNull());
-    expect(detachMock).toHaveBeenCalledOnce();
-    expect(isListInvalidated()).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /^Used by/ }));
+    expect(await screen.findByText("Priority 1 of 2")).toBeInTheDocument();
+    expect(saveMock).not.toHaveBeenCalled();
+  });
+
+  it("loads the projects again when someone else changed them", async () => {
+    attached.add("project-docs");
+    await openProjects();
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Docs" }));
+    attached.add("project-site");
+    saveMock.mockRejectedValue(
+      new GoSvcClientError({ code: "memory_projects_stale", message: "Changed", status: 409 }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    const dialog = within(screen.getByRole("dialog"));
+    expect(await dialog.findByRole("link", { name: "Site" })).toBeInTheDocument();
+    expect(dialog.getByRole("link", { name: "Docs" })).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  });
+});
+
+describe("TranslationMemoryDetailPageContent links from the library", () => {
+  it("opens the dialog the address asks for, and takes the request out of the address", async () => {
+    window.history.replaceState(null, "", "/memory-1?open=import-history&search=hello");
+    renderPage();
+    expect(await screen.findByText("Import history is open")).toBeInTheDocument();
+    expect(window.location.search).toBe("?search=hello");
   });
 });

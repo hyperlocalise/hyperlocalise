@@ -16,6 +16,8 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
 
+import { AiSwitch } from "@/components/ai-switch/ai-switch";
+import { SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 
 import { GeneralSettingsView } from "./general-settings-view";
@@ -41,6 +43,7 @@ function GeneralSettingsPreview({
   const [slug, setSlug] = useState(savedSlug);
   const [editing, setEditing] = useState(initialEditing);
   const [sampleLoaded, setSampleLoaded] = useState(initialSampleLoaded);
+  const [aiDisabled, setAiDisabled] = useState(false);
   return (
     <div className="mx-auto w-full max-w-[860px] p-6">
       <GeneralSettingsView
@@ -68,6 +71,17 @@ function GeneralSettingsPreview({
               setEditing(null);
             }}
           />
+        }
+        ai={
+          <SettingsSection title="AI">
+            <AiSwitch
+              scope="workspace"
+              aiDisabled={aiDisabled}
+              canChange={canUpdateWorkspace}
+              isSaving={false}
+              onChange={setAiDisabled}
+            />
+          </SettingsSection>
         }
         sampleData={
           canUpdateWorkspace ? (

@@ -593,6 +593,8 @@ function buildLiveProviderProject(input: {
     targetLocales: input.targetLocales,
     localeCodeMapping: {},
     owningTeamLocales: [],
+    // A connected TMS's project has no switch of its own; the workspace's applies.
+    aiDisabled: false,
     externalProjectUrl: input.externalProjectUrl ?? null,
     isActive: input.isActive ?? true,
     lastSyncedAt: null,

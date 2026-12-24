@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const translationMemoriesTableMessages = defineMessages({
+  actionsColumn: {
+    defaultMessage: "Actions",
+    id: "ExTcE4H/Ac",
+    description: "Screen reader heading of the column with the actions of each translation memory",
+  },
   sectionLabel: {
     defaultMessage: "Translation memories",
     id: "FxGatVHbDJ",

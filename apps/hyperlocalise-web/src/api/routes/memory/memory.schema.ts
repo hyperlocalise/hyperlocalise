@@ -184,8 +184,10 @@ export const memoryRecordSchema = z.object({
   externalProjectId: z.string().nullable(),
   externalMemoryId: z.string().nullable(),
   localeCoverage: z.array(z.string()),
-  /** The source language most entries have; null when it is not known. */
+  sourceLocales: z.array(z.string()).optional(),
+  /** The source language chosen for it, or the one most entries have; null when not known. */
   sourceLocale: z.string().nullable().optional(),
+  targetLocales: z.array(z.string()).optional(),
   segmentCount: z.number().int().nullable(),
   syncState: z.string().nullable(),
   capabilityMode: z.enum(["live_search", "synced_import", "reference_only"]).nullable(),
@@ -306,6 +308,10 @@ export const memoryProjectRecordSchema = z.object({
   matchPenalty: z.number().int(),
   sourceLocale: z.string().nullable(),
   targetLocales: z.array(z.string()),
+  /** Every memory the project uses, first the one that wins. */
+  memories: z
+    .array(z.object({ memoryId: z.string(), name: z.string(), priority: z.number().int() }))
+    .optional(),
 });
 
 export const memoriesResponseSchema = z.object({
