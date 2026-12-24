@@ -12,12 +12,25 @@
  */
 import { createHash } from "node:crypto";
 
-import { applyHtmlIngestTranslations } from "@/lib/projects/files/html-ingest-entries";
+import {
+  applyHtmlIngestTranslations,
+  extractHtmlIngestEntries,
+  htmlPlaceholdersMatch,
+} from "@/lib/projects/files/html-ingest-entries";
 
 import type { MailchimpResourceKind } from "./constants";
 import { protectMailchimpMergeTags, restoreMailchimpMergeTags } from "./variables";
 
 export const MAILCHIMP_FIELD_ATTR = "data-hl-mailchimp-field";
+/** The end of every envelope, after the email's own HTML. */
+const ENVELOPE_END = "</div></body></html>";
+/** The string keys of what an envelope has in its head. */
+const HEAD_KEYS = {
+  subject: "html.head.title",
+  previewText: "html.head.meta.description",
+  fromName: "html.head.meta.author",
+} as const;
+const BODY_KEY_PREFIX = "html.body.";
 
 function escapeHtml(value: string): string {
   return value
@@ -66,6 +79,10 @@ function readFieldInnerHtml(html: string, field: string): string {
     return "";
   }
   const start = match.index + match[0].length;
+  // The email comes last, and its own tags may not be balanced.
+  if (field === "htmlBody" && html.endsWith(ENVELOPE_END)) {
+    return html.slice(start, -ENVELOPE_END.length);
+  }
   const tag = /<\/?div\b[^>]*>/gi;
   tag.lastIndex = start;
   let depth = 1;
@@ -93,25 +110,19 @@ export type MailchimpContentEnvelope = {
 };
 
 export function serializeMailchimpEnvelope(input: {
-  subject: string;
+  subject?: string;
   previewText?: string;
   fromName?: string;
   html: string;
 }): { html: string; htmlTokens: string[] } {
-  const subjectProtected = protectMailchimpMergeTags(input.subject);
-  const previewProtected = protectMailchimpMergeTags(
-    input.previewText ?? "",
-    subjectProtected.tokens,
-  );
-  const fromProtected = protectMailchimpMergeTags(input.fromName ?? "", previewProtected.tokens);
-  const htmlProtected = protectMailchimpMergeTags(input.html, fromProtected.tokens);
+  const htmlProtected = protectMailchimpMergeTags(input.html);
 
   const document = [
     "<!doctype html>",
     "<html><head>",
-    `<title ${MAILCHIMP_FIELD_ATTR}="subject">${escapeHtml(subjectProtected.text)}</title>`,
-    `<meta ${MAILCHIMP_FIELD_ATTR}="previewText" name="description" content="${escapeHtml(previewProtected.text)}">`,
-    `<meta ${MAILCHIMP_FIELD_ATTR}="fromName" name="author" content="${escapeHtml(fromProtected.text)}">`,
+    `<title ${MAILCHIMP_FIELD_ATTR}="subject">${escapeHtml(input.subject ?? "")}</title>`,
+    `<meta ${MAILCHIMP_FIELD_ATTR}="previewText" name="description" content="${escapeHtml(input.previewText ?? "")}">`,
+    `<meta ${MAILCHIMP_FIELD_ATTR}="fromName" name="author" content="${escapeHtml(input.fromName ?? "")}">`,
     "</head><body>",
     // Raw HTML (like Braze/Customer.io) so ingest walks the email markup instead of one escaped blob.
     fieldBlock("htmlBody", htmlProtected.text),
@@ -146,29 +157,13 @@ export function restoreMailchimpEnvelopeForPush(
   };
 }
 
+/** What Mailchimp has of a locale copy now. */
 export type MailchimpRemoteCopyFields = {
   subject?: string;
   previewText?: string;
   fromName?: string;
   html?: string;
 };
-
-/**
- * Rebuild the stored envelope shape from a live Mailchimp locale copy so
- * HTML ingest keys stay stable when applying a partial approval.
- */
-export function serializeMailchimpRemoteEnvelope(input: {
-  storedEnvelopeHtml: string;
-  remote: MailchimpRemoteCopyFields;
-}): { html: string; htmlTokens: string[] } {
-  const stored = parseMailchimpEnvelope(input.storedEnvelopeHtml);
-  return serializeMailchimpEnvelope({
-    subject: input.remote.subject ?? stored.subject,
-    previewText: input.remote.previewText ?? stored.previewText,
-    fromName: input.remote.fromName ?? stored.fromName,
-    html: input.remote.html?.trim() ? input.remote.html : stored.htmlBody,
-  });
-}
 
 function restoreApprovedMailchimpTranslations(
   approved: Record<string, string>,
@@ -183,45 +178,104 @@ function restoreApprovedMailchimpTranslations(
   );
 }
 
-/**
- * Apply approved HTML ingest keys onto the remote locale copy when present.
- * Unapproved nodes then keep the existing Mailchimp copy instead of falling
- * back to source language and overwriting it.
- *
- * New copies use the stored source envelope. Approved values are restored
- * with source merge tokens before they are applied onto a freshly serialized
- * remote envelope, so `*|MERGE|*` tags stay stable.
- */
-export function applyApprovedMailchimpEnvelope(input: {
-  storedEnvelopeHtml: string;
-  remoteEnvelopeHtml?: string | null;
-  approved: Record<string, string>;
-  sourceMergeTokens?: readonly string[];
-}): MailchimpContentEnvelope {
-  const remoteEnvelopeHtml = input.remoteEnvelopeHtml?.trim() ? input.remoteEnvelopeHtml : null;
-  const envelopeHtml = remoteEnvelopeHtml ?? input.storedEnvelopeHtml;
-  const approved = remoteEnvelopeHtml
-    ? restoreApprovedMailchimpTranslations(input.approved, input.sourceMergeTokens ?? [])
-    : input.approved;
-  return parseMailchimpEnvelope(applyHtmlIngestTranslations(envelopeHtml, approved));
+function bodyEntries(html: string): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(extractHtmlIngestEntries(html)).filter(([key]) =>
+      key.startsWith(BODY_KEY_PREFIX),
+    ),
+  );
 }
 
-/** Merge approved keys then restore merge tags for a Mailchimp write. */
+/**
+ * Whether two emails have the same strings in the same places. String keys are positions, so with one
+ * block more, the keys of all that follow mean other strings.
+ */
+function hasSameStrings(left: Record<string, string>, right: Record<string, string>): boolean {
+  return Object.keys(left).join("\n") === Object.keys(right).join("\n");
+}
+
+/**
+ * Puts approved translations into an email.
+ *
+ * With `remoteEnvelope`, the text of the locale copy as Mailchimp has it, a string that is not approved
+ * keeps the copy's text instead of going back to the source language. The body comes from the source when
+ * the copy has other blocks, or other links in an approved sentence: the source has changed since.
+ */
 export function buildMailchimpPushEnvelope(input: {
   storedEnvelopeHtml: string;
   remoteEnvelope?: { html: string; htmlTokens: string[] } | null;
   approved: Record<string, string>;
   sourceMergeTokens: readonly string[];
 }): MailchimpContentEnvelope {
-  return restoreMailchimpEnvelopeForPush(
-    applyApprovedMailchimpEnvelope({
-      storedEnvelopeHtml: input.storedEnvelopeHtml,
-      remoteEnvelopeHtml: input.remoteEnvelope?.html,
-      approved: input.approved,
-      sourceMergeTokens: input.sourceMergeTokens,
-    }),
-    input.remoteEnvelope?.htmlTokens ?? input.sourceMergeTokens,
+  const fromSource = restoreMailchimpEnvelopeForPush(
+    parseMailchimpEnvelope(applyHtmlIngestTranslations(input.storedEnvelopeHtml, input.approved)),
+    input.sourceMergeTokens,
   );
+  if (!input.remoteEnvelope) {
+    return fromSource;
+  }
+  const { html: remoteHtml, htmlTokens } = input.remoteEnvelope;
+  const remote = restoreMailchimpEnvelopeForPush(parseMailchimpEnvelope(remoteHtml), htmlTokens);
+  const head = (field: keyof typeof HEAD_KEYS) =>
+    input.approved[HEAD_KEYS[field]]?.trim() ? fromSource[field] : remote[field];
+
+  const approved = restoreApprovedMailchimpTranslations(input.approved, input.sourceMergeTokens);
+  const remoteStrings = bodyEntries(remoteHtml);
+  const fitsRemote =
+    hasSameStrings(remoteStrings, bodyEntries(input.storedEnvelopeHtml)) &&
+    Object.entries(remoteStrings).every(
+      ([key, text]) => approved[key] === undefined || htmlPlaceholdersMatch(text, approved[key]),
+    );
+  return {
+    subject: head("subject"),
+    previewText: head("previewText"),
+    fromName: head("fromName"),
+    htmlBody: fitsRemote
+      ? restoreMailchimpEnvelopeForPush(
+          parseMailchimpEnvelope(applyHtmlIngestTranslations(remoteHtml, approved)),
+          htmlTokens,
+        ).htmlBody
+      : fromSource.htmlBody,
+  };
+}
+
+// oxlint-disable-next-line no-control-regex
+const INLINE_TAG_PLACEHOLDER = /\x1eHLHTPH_[0-9A-F]{12}_(\d+)\x1f/g;
+
+/** A copy's link often leads to another address. The string gets the source's tags, in its own order. */
+function withSourceTags(source: string, text: string): string {
+  const tags = new Map(
+    [...source.matchAll(INLINE_TAG_PLACEHOLDER)].map(([tag, index]) => [index, tag]),
+  );
+  return text.replace(INLINE_TAG_PLACEHOLDER, (tag, index: string) => tags.get(index) ?? tag);
+}
+
+/**
+ * The translations that a locale copy holds, under the keys of the source file. A string that is still in
+ * the source language is left out, and so is the body when it has other blocks than the source.
+ */
+export function mailchimpCopyTranslations(
+  sourceEnvelopeHtml: string,
+  copyEnvelopeHtml: string,
+): Record<string, string> {
+  const copy = extractHtmlIngestEntries(copyEnvelopeHtml);
+  const sameBody = hasSameStrings(bodyEntries(sourceEnvelopeHtml), bodyEntries(copyEnvelopeHtml));
+  const translations: Record<string, string> = {};
+  for (const [key, source] of Object.entries(extractHtmlIngestEntries(sourceEnvelopeHtml))) {
+    if (copy[key] === undefined || (key.startsWith(BODY_KEY_PREFIX) && !sameBody)) {
+      continue;
+    }
+    const text = withSourceTags(source, copy[key]);
+    if (text.trim() && text !== source && htmlPlaceholdersMatch(source, text)) {
+      translations[key] = text;
+    }
+  }
+  return translations;
+}
+
+/** Tells whether the text of a locale copy changed in Mailchimp since it was imported or pushed. */
+export function hashMailchimpCopyText(copyEnvelopeHtml: string): string {
+  return hashMailchimpContent(JSON.stringify(extractHtmlIngestEntries(copyEnvelopeHtml)));
 }
 
 export function slugifyMailchimpPathSegment(value: string, fallback: string): string {

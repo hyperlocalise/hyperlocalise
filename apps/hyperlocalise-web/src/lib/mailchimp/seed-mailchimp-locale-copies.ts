@@ -11,22 +11,24 @@
  * Version 2.0 or later.
  */
 import { createLogger } from "@/lib/log";
-import { extractHtmlIngestEntries } from "@/lib/projects/files/html-ingest-entries";
 import {
   importApprovedProjectTranslationsFromEntries,
   ProjectTranslationService,
 } from "@/lib/projects/translations/project-translation-service";
 
-import type { MailchimpClient } from "./client";
+import { isMailchimpNotFound, type MailchimpClient } from "./client";
 import type { MailchimpResourceKind } from "./constants";
 import {
   decideMailchimpExistingTranslationAction,
-  mailchimpTranslationPresence,
   type MailchimpExistingTranslationPolicy,
 } from "./existing-translation-policy";
-import { hashMailchimpContent, serializeMailchimpRemoteEnvelope } from "./html-envelope";
-import { loadMailchimpCopyRemoteFields } from "./remote-html";
+import {
+  hashMailchimpCopyText,
+  mailchimpCopyTranslations,
+  serializeMailchimpEnvelope,
+} from "./html-envelope";
 import { mailchimpCopyName } from "./locale";
+import { loadMailchimpCopyRemoteFields } from "./remote-html";
 
 const logger = createLogger("seed-mailchimp-locale-copies");
 
@@ -36,143 +38,148 @@ async function loadLocalePresence(input: {
   projectId: string;
   sourcePath: string;
   targetLocale: string;
-  importedHash?: string;
 }) {
+  const scope = { organizationId: input.organizationId, projectId: input.projectId };
   const sourceFile = await input.translationService.getRepositorySourceFileByPath({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
+    ...scope,
     sourcePath: input.sourcePath,
   });
   if (!sourceFile) {
-    return {
-      presence: mailchimpTranslationPresence({
-        importedHash: input.importedHash,
-        translatedKeyCount: 0,
-      }),
-      sourceKeyCount: 0,
-    };
+    return { hasExistingTranslation: false, importProvenanceOnly: false, isComplete: false };
   }
-  const keys = await input.translationService.listKeysForFile({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
+  const allKeys = await input.translationService.listKeysForFile({
+    ...scope,
     repositorySourceFileId: sourceFile.id,
     targetLocale: input.targetLocale,
   });
-  const translations = await input.translationService.getTranslationsByKeyIds({
-    organizationId: input.organizationId,
-    projectId: input.projectId,
+  const keys = allKeys.filter((key) => !key.isHidden);
+  const rows = await input.translationService.getTranslationsByKeyIds({
+    ...scope,
     translationKeyIds: keys.map((key) => key.id),
     targetLocale: input.targetLocale,
   });
+  const translated = rows.filter((row) => (row.text ?? "").trim().length > 0);
+  const approvedKeyIds = new Set(
+    translated.filter((row) => row.status === "approved").map((row) => row.translationKeyId),
+  );
   return {
-    presence: mailchimpTranslationPresence({
-      importedHash: input.importedHash,
-      translatedKeyCount: translations.filter((row) => (row.text ?? "").trim().length > 0).length,
-      provenances: translations.map((row) => row.provenance),
-    }),
-    sourceKeyCount: keys.filter((key) => !key.isHidden).length,
+    hasExistingTranslation: translated.length > 0,
+    importProvenanceOnly:
+      translated.length > 0 && translated.every((row) => row.provenance === "import"),
+    isComplete: keys.length > 0 && keys.every((key) => approvedKeyIds.has(key.id)),
   };
 }
 
-async function loadCopyEnvelopeHtml(input: {
-  client: MailchimpClient;
-  resourceKind: MailchimpResourceKind;
-  copyId: string;
-  storedEnvelopeHtml?: string;
-}): Promise<string | null> {
-  const remote = await loadMailchimpCopyRemoteFields(input);
-  if (!remote) {
-    return null;
-  }
-  return serializeMailchimpRemoteEnvelope({
-    storedEnvelopeHtml: input.storedEnvelopeHtml ?? "",
-    remote,
-  }).html;
-}
-
+/**
+ * Takes over the translations of the locale copies that Mailchimp has, as the automation's policy says.
+ * `completeLocales` have every string approved after that, so they need no job.
+ */
 export async function seedMailchimpLocaleCopies(input: {
   client: MailchimpClient;
   organizationId: string;
   projectId: string;
   sourcePath: string;
   sourceName: string;
+  sourceEnvelopeHtml: string;
   resourceKind: MailchimpResourceKind;
   targetLocales: readonly string[];
   policy: MailchimpExistingTranslationPolicy;
-  campaignByTitle: ReadonlyMap<string, string>;
-  templateByName: ReadonlyMap<string, string>;
+  /** The copies that earlier runs made or found, by locale. */
+  knownCopyIds: Readonly<Record<string, string>>;
+  importedHashes: Readonly<Record<string, string>>;
+  /** Finds a copy that people made, by its name. */
+  copyIdByName: ReadonlyMap<string, string>;
 }): Promise<{
-  seeded: number;
-  skipped: number;
-  failed: number;
   localeCopyIds: Record<string, string>;
+  importedHashes: Record<string, string>;
+  completeLocales: string[];
+  warnings: string[];
 }> {
-  let seeded = 0;
-  let skipped = 0;
-  let failed = 0;
-  const localeCopyIds: Record<string, string> = {};
+  const localeCopyIds = { ...input.knownCopyIds };
+  const importedHashes = { ...input.importedHashes };
+  const completeLocales: string[] = [];
+  const warnings: string[] = [];
   const translationService = new ProjectTranslationService();
 
   for (const locale of input.targetLocales) {
     const copyName = mailchimpCopyName(input.sourceName, locale);
-    const copyId =
-      input.resourceKind === "campaign"
-        ? input.campaignByTitle.get(copyName)
-        : input.templateByName.get(copyName);
-    if (!copyId) {
-      skipped += 1;
-      continue;
-    }
-    localeCopyIds[locale] = copyId;
-
     try {
-      const envelopeHtml = await loadCopyEnvelopeHtml({
-        client: input.client,
-        resourceKind: input.resourceKind,
-        copyId,
-      });
-      if (!envelopeHtml) {
-        skipped += 1;
+      const loadPresence = () =>
+        loadLocalePresence({
+          translationService,
+          organizationId: input.organizationId,
+          projectId: input.projectId,
+          sourcePath: input.sourcePath,
+          targetLocale: locale,
+        });
+      const presence = await loadPresence();
+      if (presence.isComplete) {
+        completeLocales.push(locale);
+      }
+      const namedCopyId = input.copyIdByName.get(copyName);
+      if (namedCopyId) {
+        localeCopyIds[locale] ??= namedCopyId;
+      }
+      if (input.policy === "seed_empty" && presence.hasExistingTranslation) {
         continue;
       }
-      const incomingHash = hashMailchimpContent(envelopeHtml);
-      const loadedPresence = await loadLocalePresence({
-        translationService,
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        sourcePath: input.sourcePath,
-        targetLocale: locale,
-        importedHash: incomingHash,
+      const copyId = localeCopyIds[locale];
+      if (!copyId) {
+        continue;
+      }
+      const load = (id: string) =>
+        loadMailchimpCopyRemoteFields({
+          client: input.client,
+          resourceKind: input.resourceKind,
+          copyId: id,
+        });
+      const remote = await load(copyId).catch((error: unknown) => {
+        if (!isMailchimpNotFound(error)) {
+          throw error;
+        }
+        // Somebody deleted the copy in Mailchimp, and may have made another.
+        delete localeCopyIds[locale];
+        if (!namedCopyId || namedCopyId === copyId) {
+          return null;
+        }
+        localeCopyIds[locale] = namedCopyId;
+        return load(namedCopyId);
       });
+      if (!remote?.html) {
+        continue;
+      }
+      const { html } = serializeMailchimpEnvelope({ ...remote, html: remote.html });
+      const incomingHash = hashMailchimpCopyText(html);
       const action = decideMailchimpExistingTranslationAction({
         policy: input.policy,
+        ...presence,
+        importedHash: importedHashes[locale],
         incomingHash,
-        presence: loadedPresence.presence,
       });
-      if (action === "skip") {
-        skipped += 1;
+      const entries = mailchimpCopyTranslations(input.sourceEnvelopeHtml, html);
+      if (action === "skip" || Object.keys(entries).length === 0) {
         continue;
       }
-      const seededResult = await importApprovedProjectTranslationsFromEntries({
+      const { imported } = await importApprovedProjectTranslationsFromEntries({
         organizationId: input.organizationId,
         projectId: input.projectId,
         sourcePath: input.sourcePath,
         targetLocale: locale,
-        entries: extractHtmlIngestEntries(envelopeHtml),
+        entries,
       });
-      if (seededResult.imported > 0) {
-        seeded += 1;
-      } else {
-        skipped += 1;
+      if (imported === 0) {
+        continue;
+      }
+      importedHashes[locale] = incomingHash;
+      if (!presence.isComplete && (await loadPresence()).isComplete) {
+        completeLocales.push(locale);
       }
     } catch (error) {
-      logger.warn(
-        { copyId, locale, error: error instanceof Error ? error.message : String(error) },
-        "mailchimp locale copy seed failed",
-      );
-      failed += 1;
+      const message = error instanceof Error ? error.message : String(error);
+      logger.warn({ locale, error: message }, "mailchimp locale copy seed failed");
+      warnings.push(`${copyName}: could not read the translations in Mailchimp (${message})`);
     }
   }
 
-  return { seeded, skipped, failed, localeCopyIds };
+  return { localeCopyIds, importedHashes, completeLocales, warnings };
 }
