@@ -49,6 +49,9 @@ import type { StoryblokDiscoveryResult } from "@/lib/storyblok/types";
 
 import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+
+import { ConnectionDisconnectDialog } from "./connection-disconnect-dialog";
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { storyblokConnectionPanelMessages as messages } from "./storyblok-connection-panel.messages";
 
@@ -93,6 +96,7 @@ export function StoryblokConnectionPanel({
   const { client, loading: sessionLoading } = useGoSvcClient();
   const displayNameId = useId();
   const accessTokenId = useId();
+  const [disconnecting, setDisconnecting] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [displayName, setDisplayName] = useState("Storyblok");
   const [region, setRegion] = useState<StoryblokRegion>("eu");
@@ -213,20 +217,18 @@ export function StoryblokConnectionPanel({
       }
       try {
         await client.cms.deleteStoryblokConnection(organizationSlug, connection.id);
-      } catch {
-        throw new Error(intl.formatMessage(messages.deleteFailed));
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, ""), { cause: error });
       }
     },
     onSuccess: async () => {
+      setDisconnecting(false);
       setDiscovery(null);
       setFolderSlugs([]);
       await queryClient.invalidateQueries({
         queryKey: ["storyblok-connections", organizationSlug],
       });
       done.show(intl.formatMessage(doneMarkMessages.disconnected));
-    },
-    onError: (error) => {
-      failure.show(intl.formatMessage(messages.deleteFailed), error);
     },
   });
 
@@ -486,13 +488,26 @@ export function StoryblokConnectionPanel({
               type="button"
               variant="outline"
               disabled={disabled || sessionLoading || deleteMutation.isPending}
-              onClick={() => deleteMutation.mutate()}
+              onClick={() => setDisconnecting(true)}
             >
               <FormattedMessage {...messages.disconnect} />
             </Button>
           ) : null}
         </Row>
       </Box>
+      <ConnectionDisconnectDialog
+        name={disconnecting ? (connection?.displayName ?? null) : null}
+        service="Storyblok"
+        description={<FormattedMessage {...messages.disconnectBody} />}
+        warning={<FormattedMessage {...messages.disconnectWarning} />}
+        pending={deleteMutation.isPending}
+        error={deleteMutation.error}
+        onClose={() => {
+          setDisconnecting(false);
+          deleteMutation.reset();
+        }}
+        onConfirm={() => deleteMutation.mutate()}
+      />
     </CollapsibleIntegrationRow>
   );
 }

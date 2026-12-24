@@ -12,15 +12,22 @@
  */
 "use client";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CalendarBlankIcon,
+  FileDashedIcon,
   FloppyDiskIcon,
+  PencilSimpleIcon,
   PlusIcon,
+  ProhibitIcon,
+  TextTIcon,
+  TranslateIcon,
   TrashIcon,
-  WarningIcon,
+  UserCheckIcon,
+  UserMinusIcon,
+  UsersIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -28,48 +35,31 @@ import {
   JobTemplateAssignmentFields,
   type JobTemplateAssigneeOptions,
 } from "@/components/job-templates/job-template-assignment-fields";
-import { Grid } from "@/components/ui/layout/grid";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { taskAssignmentOptionsMessages } from "@/packages/completing-jobs/task-assignment-options.messages";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { InboxIcon } from "@/components/ui/app-icons";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  FieldContent,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { FormDialog, FormDialogName, FormDialogText } from "@/components/ui/form-dialog";
 import { Row } from "@/components/ui/layout/row";
-import { Box } from "@/components/ui/layout/box";
-import { Text, Title } from "@/components/ui/typography";
+import { List, ListItem } from "@/components/ui/list";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
+  OptionCheckbox,
+  OptionInput,
+  OptionRow,
+  OptionSection,
+  OptionSelect,
+} from "@/components/ui/option-row";
 import type { JobTemplateAssignmentMode } from "@/lib/projects/job-templates/job-template-assignment-draft";
 import type {
   JobTemplateBody,
   JobTemplateStepKind,
 } from "@/lib/projects/job-templates/job-template-types";
-import { cn } from "@/lib/primitives/cn";
-import { List, ListItem } from "@/components/ui/list";
 
 import { jobTemplateDialogMessages as messages } from "./job-template-dialog.messages";
 import {
   createJobTemplatePreset,
+  MAX_CLAIM_WITHIN_HOURS,
+  MAX_DUE_IN_HOURS,
   MAX_JOB_TEMPLATE_FORM_STEPS,
   moveStep,
   newStepDraft,
@@ -79,6 +69,7 @@ import {
   type JobTemplateFormValues,
   type JobTemplatePreset,
   type JobTemplateStepDraft,
+  type JobTemplateStepErrors,
 } from "./job-template-form";
 
 const TEMPLATE_ASSIGNMENT_MODES: readonly JobTemplateAssignmentMode[] = [
@@ -89,15 +80,36 @@ const TEMPLATE_ASSIGNMENT_MODES: readonly JobTemplateAssignmentMode[] = [
   "unassigned",
 ];
 
-const PRESETS: { value: JobTemplatePreset; label: MessageDescriptor; hint: MessageDescriptor }[] = [
-  { value: "mtpe", label: messages.presetMtpe, hint: messages.presetMtpeHint },
-  { value: "tep", label: messages.presetTep, hint: messages.presetTepHint },
+const PRESETS: {
+  value: JobTemplatePreset;
+  label: MessageDescriptor;
+  hint: MessageDescriptor;
+  icon: ReactNode;
+}[] = [
+  {
+    value: "mtpe",
+    label: messages.presetMtpe,
+    hint: messages.presetMtpeHint,
+    icon: <UnicornIcon aria-hidden className="size-4" />,
+  },
+  {
+    value: "tep",
+    label: messages.presetTep,
+    hint: messages.presetTepHint,
+    icon: <PencilSimpleIcon aria-hidden className="size-4 text-primary" />,
+  },
   {
     value: "two_step_review",
     label: messages.presetTwoStepReview,
     hint: messages.presetTwoStepReviewHint,
+    icon: <UserCheckIcon aria-hidden className="size-4 text-warning" />,
   },
-  { value: "blank", label: messages.presetBlank, hint: messages.presetBlankHint },
+  {
+    value: "blank",
+    label: messages.presetBlank,
+    hint: messages.presetBlankHint,
+    icon: <FileDashedIcon aria-hidden className="size-4" />,
+  },
 ];
 
 const PRESET_NAMES: Record<JobTemplatePreset, MessageDescriptor | null> = {
@@ -107,27 +119,46 @@ const PRESET_NAMES: Record<JobTemplatePreset, MessageDescriptor | null> = {
   blank: null,
 };
 
+const STEP_KINDS: Record<JobTemplateStepKind, { label: MessageDescriptor; icon: ReactNode }> = {
+  translate: {
+    label: messages.stepKindTranslate,
+    icon: <TranslateIcon aria-hidden className="size-4 text-info" />,
+  },
+  post_edit: {
+    label: messages.stepKindPostEdit,
+    icon: <PencilSimpleIcon aria-hidden className="size-4 text-primary" />,
+  },
+  proofread: {
+    label: messages.stepKindProofread,
+    icon: <UserCheckIcon aria-hidden className="size-4 text-warning" />,
+  },
+};
+
 const DIFFERENT_REVIEWER_OPTIONS: {
   value: JobTemplateDifferentReviewer;
   label: MessageDescriptor;
+  icon: ReactNode;
 }[] = [
-  { value: "none", label: messages.differentReviewerNone },
-  { value: "previous", label: messages.differentReviewerPrevious },
-  { value: "all_earlier", label: messages.differentReviewerAllEarlier },
+  {
+    value: "none",
+    label: messages.differentReviewerNone,
+    icon: <ProhibitIcon aria-hidden className="size-4" />,
+  },
+  {
+    value: "previous",
+    label: messages.differentReviewerPrevious,
+    icon: <UserMinusIcon aria-hidden className="size-4" />,
+  },
+  {
+    value: "all_earlier",
+    label: messages.differentReviewerAllEarlier,
+    icon: <UsersIcon aria-hidden className="size-4" />,
+  },
 ];
 
 export type JobTemplateDialogMode = "create" | "edit" | "view";
 
-export function JobTemplateDialog({
-  open,
-  mode,
-  initialValues,
-  assigneeOptions,
-  isSaving,
-  conflict,
-  onOpenChange,
-  onSubmit,
-}: {
+type JobTemplateDialogProps = {
   open: boolean;
   mode: JobTemplateDialogMode;
   /** For `create`, ignored: the dialog starts from the MTPE preset. */
@@ -136,36 +167,72 @@ export function JobTemplateDialog({
   isSaving: boolean;
   /** Shows that the last save hit a newer version, now loaded into `initialValues`. */
   conflict: boolean;
+  /** The name that the last save was refused for, because another template has it. */
+  takenName?: string | null;
+  /** Why the last save didn't work, as the `notice` of `useFailureNotice`. */
+  failure?: ReactNode;
   onOpenChange: (open: boolean) => void;
   onSubmit: (body: JobTemplateBody) => void;
-}) {
+};
+
+/** Makes, changes or shows a job template: its name, then a section for each step. */
+export function JobTemplateDialog(props: JobTemplateDialogProps) {
+  const { open, mode, initialValues } = props;
+  // What it opened with stays while it closes.
+  const [opened, setOpened] = useState({ open, mode, initialValues, count: 0 });
+  if (open !== opened.open) {
+    setOpened(open ? { open, mode, initialValues, count: opened.count + 1 } : { ...opened, open });
+  }
+  return (
+    <JobTemplateForm
+      {...props}
+      key={opened.count}
+      mode={opened.mode}
+      initialValues={open ? initialValues : opened.initialValues}
+    />
+  );
+}
+
+function JobTemplateForm({
+  open,
+  mode,
+  initialValues,
+  assigneeOptions,
+  isSaving,
+  conflict,
+  takenName,
+  failure,
+  onOpenChange,
+  onSubmit,
+}: JobTemplateDialogProps) {
   const intl = useIntl();
   const readOnly = mode === "view";
   const disabled = isSaving || readOnly;
-  const presetFor = (preset: JobTemplatePreset) => {
+  const presetName = (preset: JobTemplatePreset) => {
     const name = PRESET_NAMES[preset];
-    return createJobTemplatePreset(preset, name ? intl.formatMessage(name) : "", {
+    return name ? intl.formatMessage(name) : "";
+  };
+  const presetFor = (preset: JobTemplatePreset) =>
+    createJobTemplatePreset(preset, presetName(preset), {
       first: intl.formatMessage(messages.presetFirstReviewTitle),
       second: intl.formatMessage(messages.presetSecondReviewTitle),
     });
-  };
   const [preset, setPreset] = useState<JobTemplatePreset>("mtpe");
-  const [values, setValues] = useState<JobTemplateFormValues>(initialValues);
-  const [errors, setErrors] = useState<JobTemplateFormErrors>({});
-  const ids = { name: useId(), description: useId(), startWithAi: useId() };
+  const [values, setValues] = useState<JobTemplateFormValues>(() =>
+    mode === "create" ? presetFor("mtpe") : initialValues,
+  );
+  // Errors show from the first try to save, and each goes away once it is fixed.
+  const [tried, setTried] = useState(false);
+  // A newer version that someone else saved takes the place of what is here.
+  const [loadedValues, setLoadedValues] = useState(initialValues);
+  if (initialValues !== loadedValues && open) {
+    setLoadedValues(initialValues);
+    setValues(initialValues);
+    setTried(false);
+  }
 
-  useEffect(() => {
-    if (!open) return;
-    setErrors({});
-    if (mode === "create") {
-      setPreset("mtpe");
-      setValues(presetFor("mtpe"));
-    } else {
-      setValues(initialValues);
-    }
-    // presetFor only reads intl, which does not change while the dialog is open.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialValues, mode, open]);
+  const result = toJobTemplateBody(values);
+  const errors: JobTemplateFormErrors = tried && !result.ok ? result.errors : {};
 
   const update = (patch: Partial<JobTemplateFormValues>) =>
     setValues((current) => ({ ...current, ...patch }));
@@ -180,16 +247,20 @@ export function JobTemplateDialog({
       steps: [...current.steps, newStepDraft(kind, current.steps)],
     }));
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (readOnly) return;
-    const result = toJobTemplateBody(values);
-    if (!result.ok) {
-      setErrors(result.errors);
-      return;
-    }
-    setErrors({});
-    onSubmit(result.body);
+  function choosePreset(next: JobTemplatePreset) {
+    // A name and description that people wrote themselves stay.
+    setValues((current) => ({
+      ...presetFor(next),
+      description: current.description,
+      ...(current.name.trim() && current.name !== presetName(preset) ? { name: current.name } : {}),
+    }));
+    setPreset(next);
+    setTried(false);
+  }
+
+  function handleSubmit() {
+    if (result.ok) onSubmit(result.body);
+    else setTried(true);
   }
 
   const nameError =
@@ -197,7 +268,9 @@ export function JobTemplateDialog({
       ? intl.formatMessage(messages.nameRequired)
       : errors.name === "too_long"
         ? intl.formatMessage(messages.nameTooLong)
-        : null;
+        : takenName && values.name.trim() === takenName
+          ? intl.formatMessage(messages.nameTaken)
+          : undefined;
   const stepsError =
     errors.steps === "required"
       ? intl.formatMessage(messages.stepsRequired)
@@ -205,213 +278,154 @@ export function JobTemplateDialog({
         ? intl.formatMessage(messages.stepsTooMany)
         : errors.steps === "translate_order"
           ? intl.formatMessage(messages.stepsTranslateOrder)
-          : null;
+          : undefined;
+  const wrongSteps = values.steps.flatMap((step, index) =>
+    errors.stepErrors?.[step.key] ? [intl.formatNumber(index + 1)] : [],
+  );
+  const full = values.steps.length >= MAX_JOB_TEMPLATE_FORM_STEPS;
 
   return (
-    <Dialog
+    <FormDialog
       open={open}
       onOpenChange={(nextOpen) => {
         if (!nextOpen && isSaving) return;
         onOpenChange(nextOpen);
       }}
+      size="2xl"
+      title={
+        <FormattedMessage
+          {...(mode === "create"
+            ? messages.createTitle
+            : mode === "edit"
+              ? messages.editTitle
+              : messages.viewTitle)}
+        />
+      }
+      description={<FormattedMessage {...messages.description} />}
+      showDescription
+      errors={[
+        stepsError,
+        wrongSteps.length > 0
+          ? intl.formatMessage(messages.stepsToFix, {
+              count: wrongSteps.length,
+              steps: intl.formatList(wrongSteps),
+            })
+          : undefined,
+      ]}
+      failure={failure}
+      warning={conflict ? <FormattedMessage {...messages.conflict} /> : null}
+      note={mode === "edit" ? <FormattedMessage {...messages.editNote} /> : null}
+      closeOnly={readOnly ? <FormattedMessage {...messages.close} /> : undefined}
+      submitIcon={<FloppyDiskIcon data-icon="inline-start" />}
+      submitLabel={<FormattedMessage {...messages.save} />}
+      pending={isSaving}
+      onSubmit={handleSubmit}
     >
-      <DialogContent size="2xl" scroll="body" padding="0" spacing="0">
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <DialogHeader inset="standard" divider>
-            <DialogTitle>
-              <FormattedMessage
-                {...(mode === "create"
-                  ? messages.createTitle
-                  : mode === "edit"
-                    ? messages.editTitle
-                    : messages.viewTitle)}
-              />
-            </DialogTitle>
-            <DialogDescription>
-              <FormattedMessage {...messages.dialogDescription} />
-            </DialogDescription>
-          </DialogHeader>
+      <FormDialogName
+        label={intl.formatMessage(messages.nameLabel)}
+        placeholder={intl.formatMessage(messages.namePlaceholder)}
+        value={values.name}
+        disabled={disabled}
+        error={nameError}
+        onValueChange={(name) => update({ name })}
+      />
+      {readOnly && !values.description ? null : (
+        <FormDialogText
+          label={intl.formatMessage(messages.descriptionLabel)}
+          placeholder={intl.formatMessage(messages.descriptionPlaceholder)}
+          value={values.description}
+          disabled={disabled}
+          maxLength={2000}
+          onValueChange={(description) => update({ description })}
+        />
+      )}
 
-          <ScrollArea overscroll="contain" height="fill">
-            <Box display="grid" spacing="3u" paddingX="3u" paddingY="2u">
-              {conflict ? (
-                <Alert announce="urgent" intent="warning" size="compact">
-                  <WarningIcon weight="fill" />
-                  <AlertDescription>
-                    <FormattedMessage {...messages.conflict} />
-                  </AlertDescription>
-                </Alert>
-              ) : null}
+      {mode === "create" ? (
+        <OptionRow
+          label={<FormattedMessage {...messages.presetLabel} />}
+          help={PRESETS.filter(({ value }) => value === preset).map(({ hint }) =>
+            intl.formatMessage(hint),
+          )}
+        >
+          <OptionSelect
+            label={intl.formatMessage(messages.presetLabel)}
+            value={preset}
+            options={PRESETS.map(({ value, label, hint, icon }) => ({
+              value,
+              label: intl.formatMessage(label),
+              description: intl.formatMessage(hint),
+              icon,
+            }))}
+            disabled={isSaving}
+            onValueChange={choosePreset}
+          />
+        </OptionRow>
+      ) : null}
+      <OptionRow
+        label={<FormattedMessage {...messages.startWithAiRow} />}
+        help={values.startWithAi ? <FormattedMessage {...messages.startWithAiHint} /> : null}
+      >
+        <OptionCheckbox
+          checked={values.startWithAi}
+          disabled={disabled}
+          onCheckedChange={(startWithAi) => update({ startWithAi })}
+        >
+          <UnicornIcon aria-hidden className="me-1.5 inline size-4 align-text-bottom" />
+          <FormattedMessage {...messages.startWithAiLabel} />
+        </OptionCheckbox>
+      </OptionRow>
 
-              {mode === "create" ? (
-                <fieldset className="grid gap-2">
-                  <legend className="mb-1 text-sm font-medium">
-                    <FormattedMessage {...messages.presetLabel} />
-                  </legend>
-                  <Grid columns={{ small: 2, base: 1 }} spacing="1u">
-                    {PRESETS.map((choice) => (
-                      <button
-                        key={choice.value}
-                        type="button"
-                        aria-pressed={preset === choice.value}
-                        disabled={isSaving}
-                        className={cn(
-                          "grid gap-0.5 rounded-lg border border-border px-3 py-2 text-start text-sm transition-colors hover:bg-accent-muted",
-                          preset === choice.value && "border-primary bg-primary-muted",
-                        )}
-                        onClick={() => {
-                          setPreset(choice.value);
-                          setValues(presetFor(choice.value));
-                          setErrors({});
-                        }}
-                      >
-                        <Text tagName="span" weight="medium" size="inherit">
-                          {intl.formatMessage(choice.label)}
-                        </Text>
-                        <Text tagName="span" size="xsmall" tone="subtle">
-                          {intl.formatMessage(choice.hint)}
-                        </Text>
-                      </button>
-                    ))}
-                  </Grid>
-                </fieldset>
-              ) : null}
-
-              <Field density="compact">
-                <FieldLabel htmlFor={ids.name}>
-                  <FormattedMessage {...messages.nameLabel} />
-                </FieldLabel>
-                <Input
-                  id={ids.name}
-                  value={values.name}
-                  disabled={disabled}
-                  aria-invalid={Boolean(nameError)}
-                  onChange={(event) => update({ name: event.target.value })}
-                />
-                <FieldError errors={nameError ? [{ message: nameError }] : undefined} />
-              </Field>
-
-              <Field density="compact">
-                <FieldLabel htmlFor={ids.description}>
-                  <FormattedMessage {...messages.descriptionLabel} />
-                </FieldLabel>
-                <Textarea
-                  id={ids.description}
-                  value={values.description}
-                  disabled={disabled}
-
-                  maxLength={2000}
-                  onChange={(event) => update({ description: event.target.value })}
-                />
-              </Field>
-
-              <Box borderRadius="medium" border="standard" padding="2u">
-                <Field orientation="horizontal">
-                  <FieldContent>
-                    <FieldLabel htmlFor={ids.startWithAi}>
-                      <FormattedMessage {...messages.startWithAiLabel} />
-                    </FieldLabel>
-                    <FieldDescription>
-                      <FormattedMessage {...messages.startWithAiHint} />
-                    </FieldDescription>
-                  </FieldContent>
-                  <Switch
-                    id={ids.startWithAi}
-                    checked={values.startWithAi}
-                    disabled={disabled}
-                    onCheckedChange={(checked) => update({ startWithAi: checked })}
-                  />
-                </Field>
-              </Box>
-
-              <Box tagName="section" display="grid" spacing="1.5u">
-                <Title tagName="h3" typographyRole="group-title">
-                  <FormattedMessage {...messages.stepsLabel} />
-                </Title>
-                {stepsError ? (
-                  <Text role="alert" size="xsmall" tone="critical">
-                    {stepsError}
-                  </Text>
-                ) : null}
-                <List ordered spacing="1.5u">
-                  {values.steps.map((step, index) => (
-                    <JobTemplateStepEditor
-                      key={step.key}
-                      step={step}
-                      index={index}
-                      count={values.steps.length}
-                      startWithAi={values.startWithAi}
-                      disabled={disabled}
-                      readOnly={readOnly}
-                      errors={errors.stepErrors?.[step.key]}
-                      assigneeOptions={assigneeOptions}
-                      onChange={(patch) => updateStep(step.key, patch)}
-                      onMove={(direction) =>
-                        setValues((current) => ({
-                          ...current,
-                          steps: moveStep(current.steps, step.key, direction),
-                        }))
-                      }
-                      onRemove={() =>
-                        setValues((current) => ({
-                          ...current,
-                          steps: current.steps.filter((entry) => entry.key !== step.key),
-                        }))
-                      }
-                    />
-                  ))}
-                </List>
-                {readOnly ? null : (
-                  <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={disabled || values.steps.length >= MAX_JOB_TEMPLATE_FORM_STEPS}
-                      onClick={() => addStep("post_edit")}
-                    >
-                      <PlusIcon data-icon="inline-start" />
-                      <FormattedMessage {...messages.addPostEdit} />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={disabled || values.steps.length >= MAX_JOB_TEMPLATE_FORM_STEPS}
-                      onClick={() => addStep("proofread")}
-                    >
-                      <PlusIcon data-icon="inline-start" />
-                      <FormattedMessage {...messages.addProofread} />
-                    </Button>
-                  </Row>
-                )}
-              </Box>
-            </Box>
-          </ScrollArea>
-
-          <DialogFooter inset="standard" divider>
+      <List ordered spacing="1.5u">
+        {values.steps.map((step, index) => (
+          <JobTemplateStepEditor
+            key={step.key}
+            step={step}
+            index={index}
+            count={values.steps.length}
+            startWithAi={values.startWithAi}
+            disabled={disabled}
+            readOnly={readOnly}
+            errors={errors.stepErrors?.[step.key]}
+            assigneeOptions={assigneeOptions}
+            onChange={(patch) => updateStep(step.key, patch)}
+            onMove={(direction) =>
+              setValues((current) => ({
+                ...current,
+                steps: moveStep(current.steps, step.key, direction),
+              }))
+            }
+            onRemove={() =>
+              setValues((current) => ({
+                ...current,
+                steps: current.steps.filter((entry) => entry.key !== step.key),
+              }))
+            }
+          />
+        ))}
+      </List>
+      {readOnly ? null : (
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
+          {(
+            [
+              ["post_edit", messages.addPostEdit],
+              ["proofread", messages.addProofread],
+            ] as const
+          ).map(([kind, label]) => (
             <Button
+              key={kind}
               type="button"
               variant="outline"
-              disabled={isSaving}
-              onClick={() => onOpenChange(false)}
+              size="sm"
+              disabled={disabled || full}
+              onClick={() => addStep(kind)}
             >
-              <FormattedMessage {...(readOnly ? messages.close : messages.cancel)} />
+              <PlusIcon data-icon="inline-start" />
+              <FormattedMessage {...label} />
             </Button>
-            {readOnly ? null : (
-              <Button
-                type="submit"
-                pending={isSaving}
-                pendingLabel={<FormattedMessage {...messages.saving} />}
-              >
-                <FloppyDiskIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.save} />
-              </Button>
-            )}
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          ))}
+        </Row>
+      )}
+    </FormDialog>
   );
 }
 
@@ -435,133 +449,85 @@ function JobTemplateStepEditor({
   startWithAi: boolean;
   disabled: boolean;
   readOnly: boolean;
-  errors?: {
-    title?: "too_long";
-    assignment?: "person_required" | "audience_required";
-    dueInHours?: "invalid";
-    claimWithinHours?: "invalid";
-  };
+  errors?: JobTemplateStepErrors;
   assigneeOptions: JobTemplateAssigneeOptions;
   onChange: (patch: Partial<JobTemplateStepDraft>) => void;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
 }) {
   const intl = useIntl();
-  const ids = {
-    kind: useId(),
-    title: useId(),
-    due: useId(),
-    claimWithin: useId(),
-    reviewer: useId(),
-  };
   const position = index + 1;
   // A person translating from scratch can only be the first step, with no AI before it. A step
   // already set to translate keeps the option so it shows; saving then says what to change.
   const offerTranslate = (index === 0 && !startWithAi) || step.step === "translate";
-  const kindItems = [
-    ...(offerTranslate
-      ? [{ value: "translate", label: intl.formatMessage(messages.stepKindTranslate) }]
-      : []),
-    { value: "post_edit", label: intl.formatMessage(messages.stepKindPostEdit) },
-    { value: "proofread", label: intl.formatMessage(messages.stepKindProofread) },
+  const kinds: JobTemplateStepKind[] = [
+    ...(offerTranslate ? (["translate"] as const) : []),
+    "post_edit",
+    "proofread",
   ];
-  const reviewerItems = DIFFERENT_REVIEWER_OPTIONS.map((option) => ({
-    value: option.value,
-    label: intl.formatMessage(option.label),
-  }));
-  const hoursError = intl.formatMessage(messages.hoursInvalid);
+  const label = (message: MessageDescriptor) => intl.formatMessage(message);
+  const buttons = [
+    { icon: <ArrowUpIcon />, name: messages.moveUp, off: index === 0, run: () => onMove(-1) },
+    {
+      icon: <ArrowDownIcon />,
+      name: messages.moveDown,
+      off: index === count - 1,
+      run: () => onMove(1),
+    },
+    { icon: <TrashIcon />, name: messages.removeStep, off: count <= 1, run: onRemove },
+  ];
 
   return (
     <ListItem aria-label={intl.formatMessage(messages.stepHeading, { index: position })}>
-      <Box display="grid" spacing="1.5u" borderRadius="medium" border="standard" padding="2u">
-        <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-          <Title tagName="h4" typographyRole="group-title">
-            <FormattedMessage {...messages.stepHeading} values={{ index: position }} />
-          </Title>
-          {readOnly ? null : (
-            <Row spacing="0.5u" width="auto">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={disabled || index === 0}
-                aria-label={intl.formatMessage(messages.moveUp, { index: position })}
-                onClick={() => onMove(-1)}
-              >
-                <ArrowUpIcon className="size-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={disabled || index === count - 1}
-                aria-label={intl.formatMessage(messages.moveDown, { index: position })}
-                onClick={() => onMove(1)}
-              >
-                <ArrowDownIcon className="size-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                disabled={disabled || count <= 1}
-                aria-label={intl.formatMessage(messages.removeStep, { index: position })}
-                onClick={onRemove}
-              >
-                <TrashIcon className="size-4" />
-              </Button>
-            </Row>
-          )}
-        </Row>
-
-        <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
-          <Field density="compact">
-            <FieldLabel htmlFor={ids.kind}>
-              <FormattedMessage {...messages.stepKindLabel} />
-            </FieldLabel>
-            <Select
-              value={step.step}
-              items={kindItems}
-              disabled={disabled}
-              onValueChange={(value) => {
-                if (value === "translate" || value === "post_edit" || value === "proofread") {
-                  onChange({ step: value });
-                }
-              }}
-            >
-              <SelectTrigger id={ids.kind} width="full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {kindItems.map((item) => (
-                  <SelectItem key={item.value} value={item.value} label={item.label}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field density="compact">
-            <FieldLabel htmlFor={ids.title}>
-              <FormattedMessage {...messages.stepTitleLabel} />
-            </FieldLabel>
-            <Input
-              id={ids.title}
-              value={step.title}
-              disabled={disabled}
-              maxLength={120}
-              aria-invalid={Boolean(errors?.title)}
-              placeholder={intl.formatMessage(messages.stepTitlePlaceholder)}
-              onChange={(event) => onChange({ title: event.target.value })}
-            />
-            <FieldError
-              errors={
-                errors?.title ? [{ message: intl.formatMessage(messages.nameTooLong) }] : undefined
-              }
-            />
-          </Field>
-        </Grid>
-
+      <OptionSection
+        title={<FormattedMessage {...messages.stepHeading} values={{ index: position }} />}
+        value={
+          <OptionSelect
+            label={label(messages.stepKindLabel)}
+            value={step.step}
+            options={kinds.map((kind) => ({
+              value: kind,
+              label: label(STEP_KINDS[kind].label),
+              icon: STEP_KINDS[kind].icon,
+            }))}
+            disabled={disabled}
+            onValueChange={(kind) => onChange({ step: kind })}
+          />
+        }
+        actions={
+          readOnly
+            ? null
+            : buttons.map(({ icon, name, off, run }) => (
+                <Button
+                  key={name.id}
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  disabled={disabled || off}
+                  aria-label={intl.formatMessage(name, { index: position })}
+                  onClick={run}
+                >
+                  {icon}
+                </Button>
+              ))
+        }
+      >
+        <OptionRow
+          label={<FormattedMessage {...messages.stepTitleLabel} />}
+          error={errors?.title ? label(messages.nameTooLong) : null}
+        >
+          <OptionInput
+            label={label(messages.stepTitleLabel)}
+            icon={<TextTIcon />}
+            width="full"
+            value={step.title}
+            placeholder={label(STEP_KINDS[step.step].label)}
+            maxLength={120}
+            invalid={Boolean(errors?.title)}
+            disabled={disabled}
+            onValueChange={(title) => onChange({ title })}
+          />
+        </OptionRow>
         <JobTemplateAssignmentFields
           value={step.assignment}
           options={assigneeOptions}
@@ -570,73 +536,62 @@ function JobTemplateStepEditor({
           error={errors?.assignment}
           onChange={(assignment) => onChange({ assignment })}
         />
-
-        <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
-          <Field density="compact">
-            <FieldLabel htmlFor={ids.due}>
-              <FormattedMessage {...messages.dueInHoursLabel} />
-            </FieldLabel>
-            <Input
-              id={ids.due}
-              type="number"
-              min={1}
-              max={24 * 365}
-              value={step.dueInHours}
+        {step.assignment.mode === "claim" ? (
+          <OptionRow
+            label={<FormattedMessage {...taskAssignmentOptionsMessages.claimWithinLabel} />}
+            help={<FormattedMessage {...taskAssignmentOptionsMessages.claimWithinHelp} />}
+            error={
+              errors?.claimWithinHours
+                ? intl.formatMessage(messages.hoursInvalid, { max: MAX_CLAIM_WITHIN_HOURS })
+                : null
+            }
+          >
+            <OptionInput
+              label={label(taskAssignmentOptionsMessages.claimWithinLabel)}
+              icon={<InboxIcon />}
+              inputMode="numeric"
+              value={step.claimWithinHours}
+              placeholder={label(taskAssignmentOptionsMessages.claimWithinNever)}
+              invalid={Boolean(errors?.claimWithinHours)}
               disabled={disabled}
-              aria-invalid={Boolean(errors?.dueInHours)}
-              onChange={(event) => onChange({ dueInHours: event.target.value })}
+              onValueChange={(claimWithinHours) => onChange({ claimWithinHours })}
             />
-            <FieldError errors={errors?.dueInHours ? [{ message: hoursError }] : undefined} />
-          </Field>
-          {index > 0 ? (
-            <Field density="compact">
-              <FieldLabel htmlFor={ids.reviewer}>
-                <FormattedMessage {...messages.differentReviewerLabel} />
-              </FieldLabel>
-              <Select
-                value={step.differentReviewer}
-                items={reviewerItems}
-                disabled={disabled}
-                onValueChange={(value) => {
-                  const option = DIFFERENT_REVIEWER_OPTIONS.find((entry) => entry.value === value);
-                  if (option) onChange({ differentReviewer: option.value });
-                }}
-              >
-                <SelectTrigger id={ids.reviewer} width="full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {reviewerItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value} label={item.label}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          ) : null}
-          {step.assignment.mode === "claim" ? (
-            <Field density="compact">
-              <FieldLabel htmlFor={ids.claimWithin}>
-                <FormattedMessage {...messages.claimWithinHoursLabel} />
-              </FieldLabel>
-              <Input
-                id={ids.claimWithin}
-                type="number"
-                min={1}
-                max={24 * 30}
-                value={step.claimWithinHours}
-                disabled={disabled}
-                aria-invalid={Boolean(errors?.claimWithinHours)}
-                onChange={(event) => onChange({ claimWithinHours: event.target.value })}
-              />
-              <FieldError
-                errors={errors?.claimWithinHours ? [{ message: hoursError }] : undefined}
-              />
-            </Field>
-          ) : null}
-        </Grid>
-      </Box>
+          </OptionRow>
+        ) : null}
+        <OptionRow
+          label={<FormattedMessage {...messages.dueInHoursLabel} />}
+          error={
+            errors?.dueInHours
+              ? intl.formatMessage(messages.hoursInvalid, { max: MAX_DUE_IN_HOURS })
+              : null
+          }
+        >
+          <OptionInput
+            label={label(messages.dueInHoursLabel)}
+            icon={<CalendarBlankIcon />}
+            inputMode="numeric"
+            value={step.dueInHours}
+            placeholder={label(messages.dueNever)}
+            invalid={Boolean(errors?.dueInHours)}
+            disabled={disabled}
+            onValueChange={(dueInHours) => onChange({ dueInHours })}
+          />
+        </OptionRow>
+        {index > 0 ? (
+          <OptionRow label={<FormattedMessage {...messages.differentReviewerLabel} />}>
+            <OptionSelect
+              label={label(messages.differentReviewerLabel)}
+              value={step.differentReviewer}
+              options={DIFFERENT_REVIEWER_OPTIONS.map((option) => ({
+                ...option,
+                label: label(option.label),
+              }))}
+              disabled={disabled}
+              onValueChange={(differentReviewer) => onChange({ differentReviewer })}
+            />
+          </OptionRow>
+        ) : null}
+      </OptionSection>
     </ListItem>
   );
 }

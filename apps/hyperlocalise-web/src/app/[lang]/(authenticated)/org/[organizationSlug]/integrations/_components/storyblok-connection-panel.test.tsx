@@ -260,6 +260,8 @@ describe("StoryblokConnectionPanel", () => {
   it("disconnects", async () => {
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
+    expect(mocks.remove).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Disconnect Storyblok" }));
     expect(
       await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
     ).toBeInTheDocument();
@@ -270,9 +272,11 @@ describe("StoryblokConnectionPanel", () => {
     mocks.remove.mockRejectedValue(limitReached);
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
+    expect(mocks.remove).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Disconnect Storyblok" }));
     await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        "Couldn't remove the Storyblok connection",
+      expect(within(screen.getByRole("alertdialog")).getByRole("alert")).toHaveTextContent(
+        "Couldn't disconnect Acme space",
       ),
     );
   });

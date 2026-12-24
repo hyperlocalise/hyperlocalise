@@ -17,9 +17,11 @@ import {
   FileCodeIcon,
   FileXlsIcon,
   PaperclipIcon,
+  TrashIcon,
 } from "@phosphor-icons/react";
 import { expect, screen, userEvent } from "storybook/test";
 
+import { Button } from "./button";
 import { PersonAvatar } from "./person-avatar";
 import {
   OptionCheckbox,
@@ -27,6 +29,7 @@ import {
   OptionInput,
   OptionMultiSelect,
   OptionRow,
+  OptionSection,
   OptionSelect,
 } from "./option-row";
 
@@ -56,7 +59,7 @@ type Detail = (typeof DETAILS)[number]["value"];
 const meta = {
   title: "UI/Option Row",
   component: OptionRow,
-  subcomponents: { OptionSelect, OptionMultiSelect, OptionCheckbox, OptionInput },
+  subcomponents: { OptionSelect, OptionMultiSelect, OptionCheckbox, OptionInput, OptionSection },
   tags: ["autodocs"],
   args: { label: "File format", children: null },
   argTypes: { children: { control: false } },
@@ -154,6 +157,34 @@ export const Entries: Story = {
           </OptionEntry>
         ))}
       </OptionRow>
+    </div>
+  ),
+};
+
+/** For a dialog that sets up many things. A section can have a value and buttons of its own. */
+export const Sections: Story = {
+  render: () => (
+    <div className="flex max-w-lg flex-col gap-2">
+      <OptionSection
+        title="Step 1"
+        value={<OptionSelect label="Task" value="tmx" options={FORMATS} onValueChange={() => {}} />}
+        actions={
+          <Button variant="ghost" size="icon-sm" aria-label="Remove step 1">
+            <TrashIcon />
+          </Button>
+        }
+      >
+        <OptionRow label="Budget (USD)">
+          <OptionInput label="Budget (USD)" value="5000" onValueChange={() => {}} />
+        </OptionRow>
+      </OptionSection>
+      <OptionSection title="Quality">
+        <OptionRow label="Empty files">
+          <OptionCheckbox checked onCheckedChange={() => {}}>
+            Skip files with no translations
+          </OptionCheckbox>
+        </OptionRow>
+      </OptionSection>
     </div>
   ),
 };

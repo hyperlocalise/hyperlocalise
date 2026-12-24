@@ -260,6 +260,8 @@ describe("WebflowConnectionPanel", () => {
   it("disconnects", async () => {
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
+    expect(mocks.remove).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Disconnect Webflow" }));
     expect(
       await within(screen.getByTestId("integration-row")).findByText("Disconnected"),
     ).toBeInTheDocument();
@@ -270,8 +272,12 @@ describe("WebflowConnectionPanel", () => {
     mocks.remove.mockRejectedValue(limitReached);
     const user = await openConnected();
     await user.click(await screen.findByRole("button", { name: "Disconnect" }));
+    expect(mocks.remove).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Disconnect Webflow" }));
     await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't remove the Webflow connection"),
+      expect(within(screen.getByRole("alertdialog")).getByRole("alert")).toHaveTextContent(
+        "Couldn't disconnect Acme marketing site",
+      ),
     );
   });
 });

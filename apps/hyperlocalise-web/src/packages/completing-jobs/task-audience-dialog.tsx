@@ -11,36 +11,27 @@
  * Version 2.0 or later.
  */
 import { useState, type ReactNode } from "react";
-import {
-  ArrowsClockwiseIcon,
-  GaugeIcon,
-  HandGrabbingIcon,
-  ListNumbersIcon,
-  MagicWandIcon,
-  UserIcon,
-  type Icon,
-} from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import type { Icon } from "@phosphor-icons/react";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { InboxIcon } from "@/components/ui/app-icons";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { OptionInput, OptionRow, OptionSelect } from "@/components/ui/option-row";
 
+import { taskAssignmentModeOptions, taskAutoStrategyOptions } from "./task-assignment-options";
+import { taskAssignmentOptionsMessages } from "./task-assignment-options.messages";
 import {
   isTaskAudienceRole,
   TaskAudienceList,
   type TaskAudienceChoices,
   type TaskAudienceEntry,
   type TaskAudienceRole,
-} from "./choosing-who/task-audience-list";
+} from "./task-audience-list";
 import { taskAudienceDialogMessages as messages } from "./task-audience-dialog.messages";
-
-export type { TaskAudienceChoices } from "./choosing-who/task-audience-list";
 
 export type TaskAudienceMode = "direct" | "claim" | "auto";
 export type TaskAutoStrategy = "least_busy" | "round_robin" | "first";
 
-/** The same limits as in go-svc. */
 export type TaskAudience = {
   mode: TaskAudienceMode;
   /** Only for `auto`. */
@@ -49,56 +40,11 @@ export type TaskAudience = {
   claimWithinHours: number | null;
 };
 
+/** The same limits as in go-svc. */
 const MAX_ENTRIES = 50;
 const MAX_CLAIM_WITHIN_HOURS = 24 * 30;
 
 const NO_CHOICES: TaskAudienceChoices = { people: [], teams: [] };
-
-function modeOptions(intl: IntlShape) {
-  return [
-    {
-      value: "direct",
-      label: intl.formatMessage(messages.modeDirect),
-      description: intl.formatMessage(messages.modeDirectHint),
-      icon: <UserIcon aria-hidden className="size-4" />,
-    },
-    {
-      value: "claim",
-      label: intl.formatMessage(messages.modeClaim),
-      description: intl.formatMessage(messages.modeClaimHint),
-      icon: <HandGrabbingIcon aria-hidden className="size-4" />,
-    },
-    {
-      value: "auto",
-      label: intl.formatMessage(messages.modeAuto),
-      description: intl.formatMessage(messages.modeAutoHint),
-      icon: <MagicWandIcon aria-hidden className="size-4" />,
-    },
-  ] as const;
-}
-
-function strategyOptions(intl: IntlShape) {
-  return [
-    {
-      value: "least_busy",
-      label: intl.formatMessage(messages.strategyLeastBusy),
-      description: intl.formatMessage(messages.strategyLeastBusyHint),
-      icon: <GaugeIcon aria-hidden className="size-4" />,
-    },
-    {
-      value: "round_robin",
-      label: intl.formatMessage(messages.strategyRoundRobin),
-      description: intl.formatMessage(messages.strategyRoundRobinHint),
-      icon: <ArrowsClockwiseIcon aria-hidden className="size-4" />,
-    },
-    {
-      value: "first",
-      label: intl.formatMessage(messages.strategyFirst),
-      description: intl.formatMessage(messages.strategyFirstHint),
-      icon: <ListNumbersIcon aria-hidden className="size-4" />,
-    },
-  ] as const;
-}
 
 /**
  * A manager changes who a task is for: one person, the first of some people and teams to claim
@@ -155,8 +101,13 @@ export function TaskAudienceDialog({
     hours !== null && !(Number.isInteger(hours) && hours >= 1 && hours <= MAX_CLAIM_WITHIN_HOURS);
 
   const nobodyChosen = mode !== "direct" && audience.length === 0;
-  const modes = modeOptions(intl);
-  const strategies = strategyOptions(intl);
+  const { direct, claim, auto } = taskAssignmentModeOptions(intl);
+  const modes = [
+    { ...direct, description: intl.formatMessage(messages.modeDirectHint) },
+    claim,
+    auto,
+  ] as const;
+  const strategies = taskAutoStrategyOptions(intl);
 
   return (
     <FormDialog
@@ -194,11 +145,11 @@ export function TaskAudienceDialog({
       </OptionRow>
       {mode === "auto" ? (
         <OptionRow
-          label={<FormattedMessage {...messages.strategyLabel} />}
+          label={<FormattedMessage {...taskAssignmentOptionsMessages.strategyLabel} />}
           help={strategies.find((option) => option.value === strategy)?.description}
         >
           <OptionSelect
-            label={intl.formatMessage(messages.strategyLabel)}
+            label={intl.formatMessage(taskAssignmentOptionsMessages.strategyLabel)}
             value={strategy}
             options={strategies}
             disabled={pending}
@@ -208,21 +159,25 @@ export function TaskAudienceDialog({
       ) : null}
       {mode !== "direct" ? (
         <>
-          <OptionRow label={<FormattedMessage {...messages.assigneesLabel} />}>
+          <OptionRow label={<FormattedMessage {...taskAssignmentOptionsMessages.assigneesLabel} />}>
             <TaskAudienceList
               value={audience}
               choices={choices}
               roleIcons={roleIcons}
               max={MAX_ENTRIES}
               loading={choicesLoading}
-              error={choicesFailed ? intl.formatMessage(messages.choicesFailed) : null}
+              error={
+                choicesFailed
+                  ? intl.formatMessage(taskAssignmentOptionsMessages.choicesFailed)
+                  : null
+              }
               disabled={pending}
               onValueChange={setAudience}
             />
           </OptionRow>
           <OptionRow
-            label={<FormattedMessage {...messages.claimWithinLabel} />}
-            help={<FormattedMessage {...messages.claimWithinHelp} />}
+            label={<FormattedMessage {...taskAssignmentOptionsMessages.claimWithinLabel} />}
+            help={<FormattedMessage {...taskAssignmentOptionsMessages.claimWithinHelp} />}
             error={
               hoursWrong
                 ? intl.formatMessage(messages.claimWithinWrong, { max: MAX_CLAIM_WITHIN_HOURS })
@@ -230,11 +185,11 @@ export function TaskAudienceDialog({
             }
           >
             <OptionInput
-              label={intl.formatMessage(messages.claimWithinLabel)}
+              label={intl.formatMessage(taskAssignmentOptionsMessages.claimWithinLabel)}
               value={claimWithin}
               icon={<InboxIcon />}
               inputMode="numeric"
-              placeholder={intl.formatMessage(messages.claimWithinNever)}
+              placeholder={intl.formatMessage(taskAssignmentOptionsMessages.claimWithinNever)}
               invalid={hoursWrong}
               disabled={pending}
               onValueChange={setClaimWithin}

@@ -7,6 +7,8 @@ it, and choose who does it.
 - `job-status-dialogs.tsx`: `MarkTaskDoneDialog` and `CancelJobDialog`, and `JobStatusChange`, which shows the status now and the next one in any other dialog
 - `task-answer-actions.tsx`: `TaskAnswerActions`, the buttons to accept, decline or give back a task, and the question why
 - `task-audience-dialog.tsx`: `TaskAudienceDialog`, who a task is for: one person, whoever claims it first, or one of a group picked automatically
+- `task-audience-list.tsx`: `TaskAudienceList`, the people and teams in that dialog, each with the roles it is narrowed to. Job templates use it too
+- `task-assignment-options.tsx`: the ways to give out a task, with their icons and words
 
 ```tsx
 <CancelJobDialog
