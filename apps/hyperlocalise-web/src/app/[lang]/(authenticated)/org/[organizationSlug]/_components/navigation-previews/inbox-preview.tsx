@@ -26,10 +26,13 @@ import {
 import { IconTile } from "@/components/ui/icon-tile";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { displayTimeZone } from "@/lib/time-zone/calendar-day";
 
 import { buildInboxIndexItems, notificationPreviewText } from "../../inbox/_components/inbox-list";
 import {
   groupInboxIndexItems,
+  notificationAsOfNow,
+  sectionInboxRows,
   stripTitleLocaleSuffix,
 } from "../../inbox/_components/inbox-list-grouping";
 import {
@@ -47,7 +50,9 @@ import { PREVIEW_ROW_LIMIT, PREVIEW_STALE_TIME_MS } from "./preview-limits";
 /** Updates about one task share a row, so this many leaves enough rows after grouping. */
 const UNREAD_FETCH_LIMIT = 20;
 
-/** The newest unread notifications. Conversations have no unread state, so they stay on the page. */
+/**
+ * Unread notifications, in the order of the bell: what needs the reader, then the newest. Conversations have no unread state, so they stay on the page.
+ */
 export function InboxPreview({ organizationSlug }: { organizationSlug: string }) {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
@@ -81,7 +86,10 @@ export function InboxPreview({ organizationSlug }: { organizationSlug: string })
     );
   }
 
-  const rows = groupInboxIndexItems(buildInboxIndexItems([], notifications));
+  const rows = sectionInboxRows(
+    groupInboxIndexItems(buildInboxIndexItems([], notifications)),
+    displayTimeZone(intl),
+  ).flatMap((section) => section.rows);
   return (
     <HoverPreviewSection
       label={<FormattedMessage {...messages.unread} />}
@@ -89,7 +97,7 @@ export function InboxPreview({ organizationSlug }: { organizationSlug: string })
     >
       {rows.slice(0, PREVIEW_ROW_LIMIT).map((row) => {
         if (row.kind !== "notification") return null;
-        const { notification } = row;
+        const notification = notificationAsOfNow(row.notification);
         const visual = getNotificationListItemVisual(notification.type, intl);
         const actorName =
           notification.actor?.displayName || intl.formatMessage(inboxNotificationsMessages.someone);
