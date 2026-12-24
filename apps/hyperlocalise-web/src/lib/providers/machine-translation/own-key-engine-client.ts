@@ -47,6 +47,9 @@ export function deeplBaseUrl(apiKey: string): string {
 const deeplTranslationsSchema = z.object({
   translations: z.array(z.object({ text: z.string() })).length(1),
 });
+const deeplDetectionSchema = z.object({
+  translations: z.array(z.object({ detected_source_language: z.string().min(1) })).length(1),
+});
 const deeplLanguagesSchema = z
   .array(
     z.object({
@@ -58,6 +61,11 @@ const deeplLanguagesSchema = z
   .min(1);
 const googleTranslationsSchema = z.object({
   data: z.object({ translations: z.array(z.object({ translatedText: z.string() })).length(1) }),
+});
+const googleDetectionsSchema = z.object({
+  data: z.object({
+    detections: z.array(z.array(z.object({ language: z.string().min(1) })).min(1)).length(1),
+  }),
 });
 const googleLanguagesSchema = z.object({
   data: z.object({ languages: z.array(z.object({ language: z.string().min(1) })).min(1) }),
@@ -76,6 +84,9 @@ const GOOGLE_REASON_CODES: Record<string, MachineTranslationErrorCode> = {
 };
 /** Google Cloud's newer APIs answer a bad key with 400 and this in the body, without a reason. */
 const GOOGLE_BAD_KEY_MARKER = "API_KEY_INVALID";
+
+/** Google's answer for a text whose language it can't tell. */
+const GOOGLE_UNKNOWN_LANGUAGE = "und";
 
 type OwnKeyEngineClientOptions = {
   provider: OwnKeyMachineTranslationProvider;
@@ -116,6 +127,24 @@ export class OwnKeyEngineClient {
       format: "text",
     });
     return this.parse(googleTranslationsSchema, body).data.translations[0]!.translatedText;
+  }
+
+  /**
+   * The language of a text as a locale, or null when the engine can't tell. DeepL has no call for
+   * it, but names the language of a text that it translates. Both bill the text's characters.
+   */
+  async detectLanguage(text: string): Promise<string | null> {
+    if (this.provider === "deepl") {
+      const body = await this.request("POST", "/v2/translate", {
+        text: [text],
+        target_lang: "EN-US",
+      });
+      const [detected] = this.parse(deeplDetectionSchema, body).translations;
+      return detected!.detected_source_language.toLowerCase();
+    }
+    const body = await this.request("POST", "/language/translate/v2/detect", { q: [text] });
+    const { language } = this.parse(googleDetectionsSchema, body).data.detections[0]![0]!;
+    return language === GOOGLE_UNKNOWN_LANGUAGE ? null : language;
   }
 
   /** The languages the engine translates, kept for an hour. */
