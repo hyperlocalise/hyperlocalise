@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -143,10 +144,13 @@ type editorCatQueueFile struct {
 	TeamName                  *string                    `json:"teamName,omitempty"`
 	ProjectTeamSlug           *string                    `json:"projectTeamSlug,omitempty"`
 	DocumentView              *editorCatDocumentView     `json:"documentView,omitempty"`
-	IngestState               *string                    `json:"ingestState,omitempty"`
-	IngestError               *string                    `json:"ingestError,omitempty"`
-	Segments                  []editorCatSegment         `json:"segments"`
-	Pagination                *editorCatPagination       `json:"pagination,omitempty"`
+	// LottieSourceURL is the source animation of a Lottie file, which the editor plays with the
+	// translations in it.
+	LottieSourceURL *string              `json:"lottieSourceUrl,omitempty"`
+	IngestState     *string              `json:"ingestState,omitempty"`
+	IngestError     *string              `json:"ingestError,omitempty"`
+	Segments        []editorCatSegment   `json:"segments"`
+	Pagination      *editorCatPagination `json:"pagination,omitempty"`
 	// Sent only when the request asks with includeTargets=true: the page's translations in the
 	// queue's locale, with QA, so the editor draws a page from one request.
 	Targets []editorCatTargetRow `json:"targets,omitempty"`
@@ -430,6 +434,13 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 	if err := api.Pool.QueryRow(r.Context(), `select message_format, `+segmentvalidate.EffectivePlaceholderPatternsSQL("placeholder_patterns", "project_id")+` from repository_source_files where id=$1`, sourceFileID).Scan(&messageFormat, &placeholderPatterns); err != nil {
 		return editorCatQueueFile{}, err
 	}
+	var lottieSourceURL *string
+	if isEditorCatLottie(query.sourcePath, keys) {
+		lottieSourceURL, err = api.latestSourceAssetURL(r.Context(), actor, project, sourceFileID)
+		if err != nil {
+			return editorCatQueueFile{}, err
+		}
+	}
 	pagination := editorCatPagination{
 		Offset:        query.offset,
 		Limit:         query.limit,
@@ -438,6 +449,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		HasMore:       query.offset+len(keys) < total,
 	}
 	return editorCatQueueFile{
+		LottieSourceURL:        lottieSourceURL,
 		SourcePath:             query.sourcePath,
 		Filename:               filenameFromSourcePath(query.sourcePath),
 		Provider:               nil,
@@ -451,6 +463,44 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		Segments:               keys,
 		Pagination:             &pagination,
 	}, nil
+}
+
+// editorCatLottieTextKey matches the keys the CLI gives the text layers of a Lottie animation
+// (isLottieTextKey in the web app).
+var editorCatLottieTextKey = regexp.MustCompile(`^(?:layers|assets\[\d+\]\.layers)\[\d+\]\.t\.d\.k\[\d+\]\.s\.t$`)
+
+// isEditorCatLottie reports whether a file is a Lottie animation. A .json file is one when all of
+// its strings are animation text, so plain JSON files never look up their source file.
+func isEditorCatLottie(sourcePath string, segments []editorCatSegment) bool {
+	switch strings.ToLower(path.Ext(sourcePath)) {
+	case ".lottie":
+		return true
+	case ".json":
+		return len(segments) > 0 && !slices.ContainsFunc(segments, func(segment editorCatSegment) bool {
+			return !editorCatLottieTextKey.MatchString(segment.Key)
+		})
+	default:
+		return false
+	}
+}
+
+// latestSourceAssetURL is the path of a source file's newest version, or nil when it has none.
+func (api *editorCatAPI) latestSourceAssetURL(ctx context.Context, actor editorCatActor, project editorCatProject, sourceFileID string) (*string, error) {
+	var storedFileID *string
+	err := api.Pool.QueryRow(ctx, `
+        select v.stored_file_id
+        from repository_source_file_versions v
+        where v.organization_id=$1 and v.project_id=$2 and v.repository_source_file_id=$3
+        order by v.created_at desc, v.id desc
+        limit 1`, actor.OrganizationID, project.ID, sourceFileID).Scan(&storedFileID)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && (storedFileID == nil || *storedFileID == "")) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	url := editorCatAssetPath(actor.OrganizationSlug, project.ID, *storedFileID)
+	return &url, nil
 }
 
 func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor, project editorCatProject, query editorCatQueueQuery) (editorCatQueueFile, error) {
@@ -529,6 +579,16 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		ImageVariantID:   variantID,
 		SourceFileID:     &sourceFileID,
 	}
+	hasComments := false
+	if query.advancedFilter != nil && query.advancedFilter.Comments != "" {
+		if err := api.Pool.QueryRow(r.Context(), `
+            select exists (
+                select 1 from project_translation_comments c
+                where c.repository_source_file_id=$1 and c.target_locale=$2
+            )`, sourceFileID, query.targetLocale).Scan(&hasComments); err != nil {
+			return editorCatQueueFile{}, err
+		}
+	}
 	segments := []editorCatSegment{}
 	status := ""
 	if variantStatus != nil {
@@ -538,6 +598,7 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		contentKind: contentKind,
 		hasTarget:   targetStored != nil && *targetStored != "",
 		status:      status,
+		hasComments: hasComments,
 		createdAt:   createdAt,
 		updatedAt:   updatedAt,
 	}, query.advancedFilter) {

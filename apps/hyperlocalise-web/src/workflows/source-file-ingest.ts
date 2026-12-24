@@ -40,6 +40,7 @@ import {
   getProjectSourceLocaleStep,
   getProjectTargetLocalesStep,
   getStoredFileMetadataStep,
+  markFileVariantsSourceOutdatedStep,
   markSourceFileIngestStateStep,
   parseHlEntriesStep,
   prepareSourceIngestSandboxStep,
@@ -154,6 +155,23 @@ export async function sourceFileIngestWorkflow(event: SourceFileIngestEventData)
           sourcePath: event.sourcePath,
           repositorySourceFileId,
           targetLocales,
+        });
+      }
+
+      // Reading a file again after its settings change is not a new source image or video.
+      if (
+        inferredFormat &&
+        (isImageTranslationFileFormat(inferredFormat) ||
+          isVideoTranslationFileFormat(inferredFormat)) &&
+        !event.reingest
+      ) {
+        await markFileVariantsSourceOutdatedStep({
+          kind: isVideoTranslationFileFormat(inferredFormat) ? "video" : "image",
+          organizationId: event.organizationId,
+          projectId: event.projectId,
+          sourcePath: event.sourcePath,
+          repositorySourceFileId,
+          sourceFileVersionId: event.sourceFileVersionId,
         });
       }
 

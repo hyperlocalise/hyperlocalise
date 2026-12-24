@@ -19,8 +19,11 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 import { contentEditorSourceChangedMessages } from "@/components/content-editor/shared/content-editor.messages";
 
-/** Marks a translation whose source text changed after it was written or approved. */
-export function ContentEditorSourceChangedBadge() {
+/**
+ * Marks a translation whose source changed after it was written or approved. Pass `file` for a
+ * translated image or video.
+ */
+export function ContentEditorSourceChangedBadge({ file = false }: { file?: boolean }) {
   const intl = useIntl();
   return (
     <Tooltip>
@@ -28,7 +31,11 @@ export function ContentEditorSourceChangedBadge() {
         <FormattedMessage {...contentEditorSourceChangedMessages.badge} />
       </TooltipTrigger>
       <TooltipContent>
-        {intl.formatMessage(contentEditorSourceChangedMessages.tooltip)}
+        {intl.formatMessage(
+          file
+            ? contentEditorSourceChangedMessages.fileTooltip
+            : contentEditorSourceChangedMessages.tooltip,
+        )}
       </TooltipContent>
     </Tooltip>
   );

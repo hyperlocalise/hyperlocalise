@@ -455,6 +455,13 @@ export const contentEditorSourceChangedMessages = defineMessages({
     id: "YaLYVZm1d5",
     description: "Tooltip on the CAT segment badge for a translation whose source text changed",
   },
+  fileTooltip: {
+    defaultMessage:
+      "The source file changed after this translation was made. Check it, then replace it or approve it again.",
+    id: "40w0XWIx8F",
+    description:
+      "Tooltip on the badge of a translated image or video whose source image or video changed",
+  },
 });
 
 export const contentEditorLockedStringMessages = defineMessages({

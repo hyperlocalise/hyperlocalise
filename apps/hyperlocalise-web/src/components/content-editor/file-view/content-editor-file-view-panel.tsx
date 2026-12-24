@@ -35,6 +35,7 @@ import { toast } from "sonner";
 
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
+import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
 import {
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
@@ -482,6 +483,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
               </FileViewLocalePill>
               {shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? (
                 <SegmentStatusBadge status={segment.status} />
+              ) : null}
+              {isMediaViewer && segment.sourceOutdated ? (
+                <ContentEditorSourceChangedBadge file />
               ) : null}
               {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
               {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}

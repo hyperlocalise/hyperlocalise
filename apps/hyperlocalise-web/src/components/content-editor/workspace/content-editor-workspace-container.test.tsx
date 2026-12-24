@@ -154,6 +154,29 @@ describe("ContentEditorWorkspaceContainer UI", () => {
     });
   });
 
+  it("plays a Lottie file's animation in the Screenshots panel", async () => {
+    const user = userEvent.setup();
+    const state = createUiCatWorkspaceState();
+    const fetchSource = vi.fn(async () => new Response("{}", { status: 404 }));
+    vi.stubGlobal("fetch", fetchSource);
+    renderCatWorkspace(
+      <ContentEditorWorkspaceContainer
+        initialState={{
+          ...state,
+          fileContext: { ...state.fileContext, lottieSourceUrl: "/assets/welcome.json" },
+        }}
+        layoutPreset="visual"
+        services={{ validateFormat: mockValidateFormat }}
+      />,
+    );
+    await screen.findByRole("region", { name: "Editor panels" });
+    await user.click(screen.getByRole("tab", { name: "Screenshots" }));
+
+    expect(await screen.findByRole("heading", { name: "Animation preview" })).toBeInTheDocument();
+    expect(fetchSource).toHaveBeenCalledWith("/assets/welcome.json", { credentials: "include" });
+    vi.unstubAllGlobals();
+  });
+
   it("lets reviewers set a character limit on native projects", async () => {
     const user = userEvent.setup();
     const onSetMaxLength = vi.fn().mockResolvedValue(undefined);

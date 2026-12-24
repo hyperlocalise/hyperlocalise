@@ -2122,6 +2122,20 @@
       "when": 1798029557141,
       "tag": "0302_bumpy_gunslinger",
       "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1798079875680,
+      "tag": "0303_rapid_firedrake",
+      "breakpoints": true
+    },
+    {
+      "idx": 304,
+      "version": "7",
+      "when": 1798079886082,
+      "tag": "0304_clear_variants_source_outdated",
+      "breakpoints": true
     }
   ]
 }

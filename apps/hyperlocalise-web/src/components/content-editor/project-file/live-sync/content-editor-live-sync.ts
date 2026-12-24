@@ -463,7 +463,8 @@ export class ContentEditorLiveSync {
 
   /** Whether the feed keeps this file's strings current in this language. */
   isLive(sourcePath: string, targetLocale: string) {
-    return this.liveFile(sourcePath, targetLocale) !== undefined;
+    // The feed carries strings. A whole image, video or document has none, and is read over REST.
+    return Boolean(this.liveFile(sourcePath, targetLocale)?.view?.keys.size);
   }
 
   /**

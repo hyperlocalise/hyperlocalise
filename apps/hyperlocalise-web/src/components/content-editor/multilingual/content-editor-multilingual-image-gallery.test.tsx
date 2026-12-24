@@ -117,6 +117,23 @@ describe("multilingual image gallery", () => {
     );
   });
 
+  it("marks only the images made from an earlier source image", () => {
+    targetQuery.mockImplementation(({ targetLocale }: { targetLocale: string }) => ({
+      data: {
+        text: "",
+        isApproved: false,
+        targetAssetUrl: `/assets/hero-${targetLocale}.png`,
+        sourceOutdated: targetLocale === "fr",
+      },
+      isPending: false,
+      isError: false,
+      refetch: vi.fn(),
+    }));
+    show(baseConfig());
+
+    expect(screen.getAllByText("Source changed")).toHaveLength(1);
+  });
+
   it("shows the loading card while a locale generates and clears it when done", async () => {
     let finish!: () => void;
     const onRegenerateImage = vi.fn(

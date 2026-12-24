@@ -578,6 +578,12 @@ describe("ContentEditorLiveSync", () => {
     expect([isStale(targetKey("a")), sync.isLive("en.json", "fr")]).toEqual([true, false]);
   });
 
+  it("leaves a whole image to REST, since the feed carries only strings", () => {
+    configure();
+    receive(view({ keys: [] }));
+    expect(sync.isLive("en.json", "fr")).toBe(false);
+  });
+
   it("leaves image and video strings to REST, which has their file links", () => {
     configure();
     queryClient.setQueryData(
