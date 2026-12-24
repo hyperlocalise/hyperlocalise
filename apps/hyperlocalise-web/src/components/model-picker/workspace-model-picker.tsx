@@ -53,6 +53,7 @@ export function WorkspaceModelPicker({
   value,
   onChange,
   variant,
+  showCaret,
   disabled,
   open: controlledOpen,
   onOpenChange,
@@ -65,6 +66,7 @@ export function WorkspaceModelPicker({
   value: ModelChoice | null;
   onChange: (choice: ModelChoice | null) => void;
   variant?: ComponentProps<typeof ModelPicker>["variant"];
+  showCaret?: boolean;
   disabled?: boolean;
   /** Offers the workspace's translation default, which is null as a value. */
   job?: boolean;
@@ -153,6 +155,7 @@ export function WorkspaceModelPicker({
         }}
         onConnectProvider={settings.canManage ? () => setConnecting(true) : undefined}
         variant={variant}
+        showCaret={showCaret}
         disabled={disabled}
         open={open}
         onOpenChange={setOpen}

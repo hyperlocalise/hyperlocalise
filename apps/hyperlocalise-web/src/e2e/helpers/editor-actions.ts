@@ -25,6 +25,7 @@ import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org
 import { contentEditorCommentThreadsMessages as threadMessages } from "@/components/content-editor/editor/content-editor-comment-threads.messages";
 import { contentEditorKeyContextEditorMessages as contextMessages } from "@/components/content-editor/intelligence/content-editor-key-context-editor.messages";
 import { contentEditorSegmentSendBackMessages as sendBackMessages } from "@/components/content-editor/segment/content-editor-segment-send-back.messages";
+import { dateInputMessages } from "@/components/ui/date-input.messages";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import { contentEditorKeyTagsDialogMessages } from "@/components/content-editor/project-file/content-editor-key-tags-dialog.messages";
 import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
@@ -55,7 +56,8 @@ import {
 import type { PersonName } from "./emulator-identity";
 import { displayNameOfEmail } from "./job-page-fixture";
 import { BACKGROUND_WORK } from "./public-api";
-import { languageOptionText, uiPattern, uiText } from "./ui-text";
+import { setProperties } from "./property-menu";
+import { uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
 const PAGE_TIMEOUT_MS = 60_000;
@@ -155,15 +157,8 @@ export async function openTaskDialog(page: Page) {
   return dialog;
 }
 
-/** Ticks exactly these languages in a task dialog. The editor's own language starts ticked. */
-async function chooseLanguages(dialog: Locator, all: readonly string[], wanted: readonly string[]) {
-  for (const locale of all) {
-    const box = dialog.getByRole("checkbox", { name: languageOptionText(locale), exact: true });
-    if ((await box.count()) === 0) continue;
-    const checked = (await box.getAttribute("aria-checked")) === "true" || (await box.isChecked());
-    if (checked !== wanted.includes(locale)) await box.click();
-  }
-}
+const chooseLanguages = (dialog: Locator, all: readonly string[], wanted: readonly string[]) =>
+  setProperties(dialog, uiText(contentEditorKeyTaskDialogMessages.languages), all, wanted);
 
 /**
  * Opens the task dialog on the ticked strings for an AI translation into these languages, and
@@ -175,10 +170,7 @@ export async function openAiTranslationDialog(
 ) {
   const dialog = await openTaskDialog(page);
   await dialog
-    .getByRole("combobox", { name: uiText(contentEditorKeyTaskDialogMessages.taskType) })
-    .click();
-  await page
-    .getByRole("option", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
+    .getByRole("radio", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
     .click();
   await chooseLanguages(dialog, languages.all, languages.wanted);
   return dialog;
@@ -201,6 +193,18 @@ export async function startAiTranslation(
   await submitAiTranslation(await openAiTranslationDialog(page, languages));
 }
 
+/** Types the due date (YYYY-MM-DD) of a new task. */
+export async function setTaskDueDate(dialog: Locator, day: string) {
+  await button(dialog, contentEditorKeyTaskDialogMessages.noDueDate).click();
+  const field = dialog
+    .page()
+    .getByRole("dialog", { name: uiText(dateInputMessages.chooseDate) })
+    .getByLabel(uiText(contentEditorKeyTaskDialogMessages.dueDate));
+  await field.fill(day);
+  await field.press("Enter");
+  await field.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
+}
+
 /**
  * Makes a new task of the ticked strings in these languages, due on this day (YYYY-MM-DD), and
  * waits for the dialog to close. The task has no owner until someone hands it out.
@@ -218,7 +222,7 @@ export async function createTask(
     .getByLabel(uiText(contentEditorKeyTaskDialogMessages.taskTitle), { exact: true })
     .fill(input.title);
   await chooseLanguages(dialog, input.languages.all, input.languages.wanted);
-  await dialog.getByLabel(uiText(contentEditorKeyTaskDialogMessages.dueDate)).fill(input.dueDate);
+  await setTaskDueDate(dialog, input.dueDate);
   await button(dialog, contentEditorKeyTaskDialogMessages.create).click();
   await dialog.waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });
 }

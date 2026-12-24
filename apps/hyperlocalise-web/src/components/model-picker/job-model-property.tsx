@@ -28,12 +28,15 @@ export function JobModelProperty({
   query,
   value,
   onChange,
+  showCaret,
   disabled,
 }: {
   organizationSlug: string;
   query: ReturnType<typeof useModelSettings>;
   value: ModelChoice | null;
   onChange: (choice: ModelChoice | null) => void;
+  /** For a value in an `OptionRow`. */
+  showCaret?: boolean;
   disabled: boolean;
 }) {
   const { formatMessage: t } = useIntl();
@@ -43,6 +46,7 @@ export function JobModelProperty({
         settings={query.data}
         job
         variant="pill"
+        showCaret={showCaret}
         organizationSlug={organizationSlug}
         label={t(m.job)}
         value={value}
