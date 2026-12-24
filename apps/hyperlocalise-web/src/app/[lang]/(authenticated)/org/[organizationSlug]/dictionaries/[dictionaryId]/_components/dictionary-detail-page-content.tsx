@@ -15,7 +15,6 @@
 import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useId, useMemo, useState } from "react";
 import {
   ArchiveIcon,
@@ -30,13 +29,7 @@ import {
   TrashIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
-import {
-  keepPreviousData,
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
@@ -81,6 +74,7 @@ import {
 } from "../store/dictionary-detail-store-context";
 import { DictionaryActivitySheet } from "./dictionary-activity-sheet";
 import { DictionaryAddManyDialog } from "./dictionary-add-many-dialog";
+import { DictionaryDeleteDialog } from "./dictionary-delete-dialog";
 import { dictionaryDetailMessages as messages } from "./dictionary-detail-page-content.messages";
 import { DictionaryEditDetailsDialog } from "./dictionary-edit-details-dialog";
 import { DictionaryImportDialog } from "./dictionary-import-dialog";
@@ -218,7 +212,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     queryKey: ["dictionary-words", organizationSlug, dictionaryId, locale, query, store.sort],
     enabled: dictionaryQuery.isSuccess,
     initialPageParam: 0,
-    placeholderData: keepPreviousData,
     queryFn: async ({ pageParam }) => {
       const response = await call(
         () =>
@@ -240,12 +233,32 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       const nextOffset = lastPage.offset + lastPage.words.length;
       return nextOffset < lastPage.total ? nextOffset : undefined;
     },
+    // A search or sort keeps the rows it had until the new ones arrive. Another locale's never stay.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[3] === locale ? previous : undefined,
   });
   const words = useMemo(
     () => wordsQuery.data?.pages.flatMap((page) => page.words) ?? [],
     [wordsQuery.data?.pages],
   );
   const matchingTotal = wordsQuery.data?.pages[0]?.total ?? 0;
+  const wordsLoadError = dictionaryQuery.isLoadingError
+    ? // The words wait for the dictionary, so load that first.
+      {
+        more: false,
+        retrying: dictionaryQuery.isFetching,
+        onRetry: () => void dictionaryQuery.refetch(),
+      }
+    : wordsQuery.isError
+      ? {
+          more: wordsQuery.isFetchNextPageError,
+          retrying: wordsQuery.isFetching,
+          onRetry: () =>
+            void (wordsQuery.isFetchNextPageError
+              ? wordsQuery.fetchNextPage()
+              : wordsQuery.refetch()),
+        }
+      : null;
 
   async function invalidateDictionary() {
     await Promise.all([
@@ -500,7 +513,9 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                 ...(fileName ? { fileName } : {}),
               },
             }),
-          messages.addFailed,
+          origin === "file"
+            ? dictionaryImportMessages.importFailed
+            : dictionaryImportMessages.addManyFailed,
         )
       ).import;
   }
@@ -686,7 +701,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
       {dictionary && status !== "active" ? (
         <DictionaryStatusBanner
           status={status}
-          projectNames={projects.map((project) => project.projectName)}
+          projectNames={projectsQuery.data?.map((project) => project.projectName) ?? null}
           wordCount={dictionary.wordCount}
           canChange={canWriteDictionaries}
           pending={updateDictionary.isPending}
@@ -832,7 +847,13 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             words={words}
             total={matchingTotal}
             localeTotal={localeTotal}
-            loading={dictionaryQuery.isLoading || wordsQuery.isLoading}
+            loading={
+              dictionaryQuery.isLoading ||
+              wordsQuery.isLoading ||
+              // Finding nothing for the last search says nothing about this one.
+              (wordsQuery.isPlaceholderData && words.length === 0)
+            }
+            loadError={wordsLoadError}
             canEdit={canEdit}
             query={store.searchQuery}
             sort={store.sort}
@@ -884,7 +905,24 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               ]).size,
             }))}
           workspaceHasProjects={workspaceProjects.length > 0}
-          loading={projectsQuery.isLoading}
+          loading={projectsQuery.isPending}
+          loadError={
+            projectsQuery.isError
+              ? {
+                  retrying: projectsQuery.isFetching,
+                  onRetry: () => void projectsQuery.refetch(),
+                }
+              : null
+          }
+          assignableLoading={workspaceProjectsQuery.isPending}
+          assignableLoadError={
+            workspaceProjectsQuery.isLoadingError
+              ? {
+                  retrying: workspaceProjectsQuery.isFetching,
+                  onRetry: () => void workspaceProjectsQuery.refetch(),
+                }
+              : null
+          }
           canManage={canWriteDictionaries}
           assigning={attachProject.isPending}
           removing={detachProject.isPending}
@@ -965,19 +1003,28 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
               onDismiss={() => store.dismissImportResult()}
             />
           ) : null}
-          <ConfirmDialog
+          <DictionaryDeleteDialog
             open={store.dialog === "delete"}
             onOpenChange={(open) => store.setDialogOpen("delete", open)}
-            title={<FormattedMessage {...messages.confirmDeleteDictionaryTitle} />}
-            description={intl.formatMessage(messages.confirmDeleteDictionaryDescription, {
-              dictionaryName: dictionary.name,
-            })}
-            cancelLabel={<FormattedMessage {...messages.cancel} />}
-            confirmLabel={<FormattedMessage {...messages.deleteDictionary} />}
-            icon={TrashIcon}
-            destructive
-            pending={deleteDictionary.isPending}
-            onConfirm={() => deleteDictionary.mutate()}
+            dictionaryName={dictionary.name}
+            wordCount={dictionary.wordCount}
+            status={status}
+            projects={
+              projectsQuery.isSuccess
+                ? projects.map((project) => project.projectName)
+                : projectsQuery.isError
+                  ? "failed"
+                  : "loading"
+            }
+            archiving={updateDictionary.isPending}
+            deleting={deleteDictionary.isPending}
+            // A press that lands while the dialog fades out must not run anything.
+            onArchive={() => {
+              if (store.dialog === "delete") updateDictionary.mutate({ status: "archived" });
+            }}
+            onDelete={() => {
+              if (store.dialog === "delete") deleteDictionary.mutate();
+            }}
           />
         </>
       ) : null}

@@ -48,8 +48,15 @@ import {
   openSecondEditor,
   readTranslations,
 } from "../helpers/content-editor-fixture";
+import { aiRequestsWithText } from "../helpers/ai-provider-fixture";
 import { applyLayoutPreset, languageName } from "../helpers/document-fixture";
 import { startFileJob, waitForFileJob } from "../helpers/file-job-fixture";
+import {
+  openKnowledge,
+  provisionGuidelineWorld,
+  seedAssignment,
+  seedGuideline,
+} from "../helpers/guideline-fixture";
 import { pngWithText } from "../helpers/image-file";
 import {
   provisionTranslatedImage,
@@ -59,6 +66,7 @@ import {
   readVariant,
   requestImage,
   sendImage,
+  uploadImage as uploadSourceImage,
 } from "../helpers/image-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
 import { createTeam, localIds, setProjectTeam } from "../helpers/library-fixture";
@@ -89,7 +97,7 @@ const UPLOAD_LIMIT_BYTES = 25 * 1024 * 1024;
 type TranslatedImage = Awaited<ReturnType<typeof provisionTranslatedImage>>;
 
 /** Opens an image with all its languages side by side. */
-async function openGallery(page: Page, image: TranslatedImage) {
+async function openGallery(page: Page, image: Pick<TranslatedImage, "project" | "sourcePath">) {
   await openContentEditor(page, image.project, image.sourcePath);
   await applyLayoutPreset(page, "all-languages");
   await galleryCard(page, FRENCH).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
@@ -139,7 +147,11 @@ async function askForChange(page: Page, locale: string, instruction: string) {
 }
 
 /** Waits until a language has another image than this one, and returns it. */
-function waitForNewImage(image: TranslatedImage, locale: string, previousFileId: string) {
+function waitForNewImage(
+  image: Pick<TranslatedImage, "projectId">,
+  locale: string,
+  previousFileId: string,
+) {
   return vi.waitFor(async () => {
     const variant = await readVariant(image.projectId, locale);
     expect(variant.fileId).not.toBe(previousFileId);
@@ -258,6 +270,41 @@ describe("translated images", () => {
         `Abmelden\n[${GERMAN}] See you soon`,
       );
       expect(await readVariant(projectId, FRENCH)).toEqual(french);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey guide.follow.image
+  it(
+    "gives AI the guideline that fits the text in an image when a person makes it again",
+    async () => {
+      const page = getE2ePage();
+      const world = await provisionGuidelineWorld(page);
+      const image = await uploadSourceImage(world.secret, world.projectA, world.sourceText, [
+        FRENCH,
+      ]);
+      const job = await waitForFileJob(await startFileJob(image));
+      expect(job).toMatchObject({ status: "succeeded", lastError: null });
+      const first = await readVariant(image.projectId, FRENCH);
+
+      // The guideline comes in after the image was translated, which is why a person makes it again.
+      const auth = await openKnowledge(page, world);
+      const documentId = await seedGuideline(auth, world);
+      await seedAssignment(auth, world, documentId, world.projectA);
+      const guidedRequests = () => aiRequestsWithText(world.content, `Target locale: ${FRENCH}`);
+      expect(await guidedRequests()).toEqual([]);
+
+      await openGallery(page, image);
+      await expectShown(page, FRENCH, first.fileId);
+      await button(page, galleryMessages.regenerateAria, {
+        language: languageName(FRENCH),
+      }).click({ timeout: UI_TIMEOUT_MS });
+
+      const again = await waitForNewImage(image, FRENCH, first.fileId);
+      expect(await readImageText(page, image.project, again.fileId)).toBe(
+        `[${FRENCH}] ${world.sourceText}`,
+      );
+      expect(await guidedRequests()).toHaveLength(1);
     },
     TEST_TIMEOUT_MS,
   );

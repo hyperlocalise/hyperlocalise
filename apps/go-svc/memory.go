@@ -292,9 +292,7 @@ type memoryRecord struct {
 	// SourceLocales are the languages a native memory's entries are translated from. It is empty
 	// without entries, and for memories of a TMS, which only report the languages they cover.
 	SourceLocales []string `json:"sourceLocales"`
-	// SourceLocale and TargetLocales are the languages a person chose for a native memory, or null
-	// and empty when nobody did.
-	SourceLocale         *string            `json:"sourceLocale"`
+	// TargetLocales are the languages a person chose for a native memory, empty when nobody did.
 	TargetLocales        []string           `json:"targetLocales"`
 	SegmentCount         *int               `json:"segmentCount"`
 	SyncState            *string            `json:"syncState"`
@@ -309,6 +307,9 @@ type memoryRecord struct {
 	ProjectCount         int                `json:"projectCount"`
 	ResourceKind         string             `json:"resourceKind"`
 	Capabilities         memoryCapabilities `json:"capabilities"`
+	// SourceLocale is the source language a person chose for the memory. Otherwise it is the one most
+	// entries have, or nil when it is not known.
+	SourceLocale *string `json:"sourceLocale"`
 	// readLocales are the only target languages the reader may see, or nil for every language.
 	readLocales []string
 }

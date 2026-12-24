@@ -14,13 +14,15 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { calendarDay } from "@/components/ui/view-toolbar-filter-values";
+
 import {
   ANY_VALUE,
-  calendarDay,
   clearQueueFilterField,
   clearQueueFilters,
   countQueueFilterFields,
   NO_LABEL_VALUE,
+  normalizeQueueFilters,
   selectedQueueFilterValues,
   toggleQueueFilterValue,
   type ContentEditorQueueFilterField,
@@ -76,10 +78,75 @@ describe("queue filter fields", () => {
     );
   });
 
-  it("replaces a status with a field that only a quick filter can hold", () => {
-    expect(on(choose(["status", "untranslated"], ["translated_by", "agent"]))).toEqual({
-      translated_by: ["agent"],
+  it("keeps a status and every other field on together", () => {
+    const filters = choose(
+      ["translated_by", "agent"],
+      ["status", "needs_review"],
+      ["has_issues", ANY_VALUE],
+      ["origin", "machine"],
+      ["machine_translated", "translation_job"],
+      ["excluded_labels", "legal"],
+    );
+    expect(filters).toEqual({
+      filter: "needs_review",
+      qualifier: undefined,
+      advanced: {
+        queries: "any",
+        translatedBy: "agent",
+        origin: "machine",
+        machineTranslated: "translation_job",
+        excludeLabelMode: "exclude_any",
+        excludeLabelIds: ["legal"],
+      },
     });
+    expect(on(filters)).toEqual({
+      status: ["needs_review"],
+      has_issues: [ANY_VALUE],
+      translated_by: ["agent"],
+      origin: ["machine"],
+      machine_translated: ["translation_job"],
+      excluded_labels: ["legal"],
+    });
+    expect(countQueueFilterFields(filters)).toBe(6);
+  });
+
+  it("holds the same filters in one form, whatever order they were chosen in", () => {
+    const picks: [ContentEditorQueueFilterField, string][] = [
+      ["visibility", "hidden"],
+      ["origin", "human"],
+      ["qa_issues", "spelling"],
+      ["has_issues", "context_request"],
+    ];
+    const filters = choose(...picks);
+    expect(filters).toEqual({
+      filter: "has_issues",
+      qualifier: "context_request",
+      advanced: {
+        origin: "human",
+        qaIssues: "with",
+        qaIssueType: "spelling",
+        visibility: "hidden",
+      },
+    });
+    expect(choose(...picks.toReversed())).toEqual(filters);
+    expect(normalizeQueueFilters(filters)).toEqual(filters);
+    // Another quick filter in the address, as a link from before may have it.
+    expect(
+      normalizeQueueFilters({
+        filter: "hidden",
+        advanced: { ...filters.advanced, visibility: undefined, queries: "context_request" },
+      }),
+    ).toEqual(filters);
+  });
+
+  it("gives the quick filter to the next field when a status is taken off", () => {
+    const filters = choose(["status", "reviewed"], ["translated_by", "agent"]);
+    expect(clearQueueFilterField(filters, "status")).toEqual({
+      filter: "translated_by",
+      qualifier: "agent",
+      advanced: undefined,
+    });
+    expect(clearQueueFilterField(filters, "translated_by")).toMatchObject({ filter: "reviewed" });
   });
 
   it("takes a value off when it is chosen again", () => {

@@ -43,10 +43,9 @@ import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
+import type { MemoryToDelete } from "../store/translation-memories-page-store";
 import { deleteMemoryDialogMessages as messages } from "./delete-memory-dialog.messages";
 import { buildMemoryDialogHref } from "./memory-page-dialog-url";
-
-export type MemoryToDelete = { id: string; name: string; entryCount: number };
 
 type DeleteMemoryDialogProps = {
   organizationSlug: string;

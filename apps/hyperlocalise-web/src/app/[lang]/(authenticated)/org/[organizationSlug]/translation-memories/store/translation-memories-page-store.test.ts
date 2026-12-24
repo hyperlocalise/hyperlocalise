@@ -109,16 +109,44 @@ describe("TranslationMemoriesPageStore", () => {
     expect(store.importDialogOpen).toBe(true);
     expect(store.createForm.name).toBe("Brand TM");
 
-    store.setImportDialogOpen(false);
+    store.closeDialog("import");
     expect(store.importDialogOpen).toBe(false);
     expect(store.createErrors).toEqual({});
     expect(store.createForm.name).toBe("Brand TM");
 
-    store.setImportDialogOpen(true);
+    store.openImportDialog();
     store.setCreateErrors({ importFile: "Unsupported format" });
     store.resetImportDialog();
     expect(store.importDialogOpen).toBe(false);
     expect(store.createForm).toEqual({ name: "", description: "", importFile: null });
     expect(store.createErrors).toEqual({});
+  });
+
+  it("has one dialog open at a time, and closes only the one that asks", () => {
+    const store = new TranslationMemoriesPageStore();
+    const edited = {
+      id: "memory_1",
+      name: "Brand",
+      description: "",
+      sourceLocales: ["en-US"],
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+    };
+    const deleted = { id: "memory_2", name: "Old", entryCount: 3 };
+
+    store.openEditDialog(edited);
+    expect(store.editingMemory).toEqual(edited);
+
+    store.openDeleteDialog(deleted);
+    expect(store.editingMemory).toBeNull();
+    expect(store.deletingMemory).toEqual(deleted);
+
+    // A save or a creation that finishes late does not close the dialog opened since.
+    store.closeDialog("edit");
+    store.resetImportDialog();
+    expect(store.deletingMemory).toEqual(deleted);
+
+    store.closeDialog("delete");
+    expect(store.dialog).toBeNull();
   });
 });

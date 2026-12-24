@@ -35,7 +35,7 @@ import {
   buildTmEntryLocaleOptions,
   canGoToPreviousTmEntryPage,
   clearTmEntryListFilters,
-  getActiveTmEntryFilterChips,
+  hasTmEntryListFilters,
   modifiedDateToApiDateTime,
   parseTmEntryListSearchParams,
   readTmEntryCursorStack,
@@ -144,7 +144,7 @@ describe("tm-entry-list-state", () => {
       sortDir: "asc",
       entry: FULL_STATE.entry,
     });
-    expect(getActiveTmEntryFilterChips(cleared)).toEqual([]);
+    expect(hasTmEntryListFilters(cleared)).toBe(false);
   });
 
   it("maps explorer state to the cursor-paginated API query", () => {
