@@ -19,6 +19,7 @@ import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
@@ -71,6 +72,7 @@ export function SanityConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const authMethodFieldId = useId();
@@ -159,6 +161,7 @@ export function SanityConnectionPanel({
   }, [availabilityQuery.isSuccess, oauthSupported, authMode]);
 
   const oauthConnect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       const fallback = intl.formatMessage(sanityConnectionPanelMessages.authorizeUrlFailedToast);
       let url = "";
@@ -176,15 +179,15 @@ export function SanityConnectionPanel({
       window.location.href = url;
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(sanityConnectionPanelMessages.authorizeUrlFailedToast),
+      failure.show(
+        intl.formatMessage(sanityConnectionPanelMessages.authorizeUrlFailedToast),
+        error,
       );
     },
   });
 
   const saveApiToken = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (token: string) => {
       try {
         await goSvcClient.cms.saveSanityToken(organizationSlug, token);
@@ -210,15 +213,12 @@ export function SanityConnectionPanel({
       toast.success(intl.formatMessage(sanityConnectionPanelMessages.saveApiTokenSucceeded));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(sanityConnectionPanelMessages.saveApiTokenFailed),
-      );
+      failure.show(intl.formatMessage(sanityConnectionPanelMessages.saveApiTokenFailed), error);
     },
   });
 
   const disconnect = useMutation({
+    onMutate: failure.clear,
     mutationFn: async () => {
       try {
         await goSvcClient.pipes.disconnect(organizationSlug, SANITY_PIPES_SLUG);
@@ -236,11 +236,7 @@ export function SanityConnectionPanel({
       toast.success(intl.formatMessage(sanityConnectionPanelMessages.disconnectedToast));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(sanityConnectionPanelMessages.disconnectFailed),
-      );
+      failure.show(intl.formatMessage(sanityConnectionPanelMessages.disconnectFailed), error);
     },
   });
 
@@ -307,6 +303,8 @@ export function SanityConnectionPanel({
     <CollapsibleIntegrationRow
       name={providerName}
       description={description}
+      loadFailed={statusQuery.isError}
+      failure={failure.notice}
       icon={rowIcon}
       isConnected={isConnected}
       userIsAdmin={userCanManage}

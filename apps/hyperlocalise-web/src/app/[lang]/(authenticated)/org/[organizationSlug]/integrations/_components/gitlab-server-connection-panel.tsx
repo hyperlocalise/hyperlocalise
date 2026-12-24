@@ -19,6 +19,7 @@ import { siGitlab } from "simple-icons";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -183,6 +184,7 @@ export function GitLabServerConnectionPanel({
   isLast?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
   const nameFieldId = useId();
   const hostFieldId = useId();
@@ -241,6 +243,7 @@ export function GitLabServerConnectionPanel({
   };
 
   const save = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (input: {
       connectionId: string | null;
       json: { name: string; serverUrl: string; accessToken: string };
@@ -274,11 +277,12 @@ export function GitLabServerConnectionPanel({
       toast.success(intl.formatMessage(messages.saved));
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
+      failure.show(intl.formatMessage(messages.saveFailed), error);
     },
   });
 
   const makeDefault = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connection: GitLabConnection) => {
       const response = await api.api.orgs[":organizationSlug"].gitlab.connections[
         ":connectionId"
@@ -293,13 +297,12 @@ export function GitLabServerConnectionPanel({
       toast.success(intl.formatMessage(messages.defaultSaved, { name: connection.name }));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.defaultFailed),
-      );
+      failure.show(intl.formatMessage(messages.defaultFailed), error);
     },
   });
 
   const remove = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (connection: GitLabConnection) => {
       const response = await api.api.orgs[":organizationSlug"].gitlab.connections[
         ":connectionId"
@@ -319,9 +322,7 @@ export function GitLabServerConnectionPanel({
       toast.success(intl.formatMessage(messages.removed));
     },
     onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.removeFailed),
-      );
+      failure.show(intl.formatMessage(messages.removeFailed), error);
     },
   });
 
@@ -379,6 +380,8 @@ export function GitLabServerConnectionPanel({
                 })
               : intl.formatMessage(messages.description)
       }
+      loadFailed={connectionsQuery.isError}
+      failure={failure.notice}
       icon={<SimpleBrandIcon icon={siGitlab} colored={defaultConnection !== null} />}
       isConnected={defaultConnection !== null}
       userIsAdmin={userCanManage}

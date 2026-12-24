@@ -80,4 +80,9 @@ export const slackIntegrationRowMessages = defineMessages({
     id: "gso6nAA1gq",
     description: "Toast after disabling the Slack agent",
   },
+  updateFailed: {
+    defaultMessage: "Couldn't change the Slack agent",
+    id: "lUW7BUAEOv",
+    description: "Title of the message shown when turning the Slack agent on or off failed",
+  },
 });
