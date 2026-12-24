@@ -16,6 +16,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice, WithFailureNotice } from "@/components/ui/failure-notice";
 import { apiClient } from "@/lib/api-client-instance";
 
 import type { JobDetailRecord } from "./job-detail-types";
@@ -36,9 +37,11 @@ export function NativeJobDueDateField({
   disabled?: boolean;
 }) {
   const intl = useIntl();
+  const failure = useFailureNotice();
   const queryClient = useQueryClient();
 
   const saveDueAt = useMutation({
+    onMutate: failure.clear,
     mutationFn: async (nextDueAt: string | null) => {
       const response = await apiClient.api.orgs[":organizationSlug"].jobs[":jobId"].$patch({
         param: { organizationSlug, jobId },
@@ -57,18 +60,18 @@ export function NativeJobDueDateField({
       toast.success(intl.formatMessage(messages.saveSuccess));
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
     },
-    onError: (error) => {
-      toast.error(error instanceof Error ? error.message : intl.formatMessage(messages.saveFailed));
-    },
+    onError: (error) => failure.show(intl.formatMessage(messages.saveFailed), error),
   });
 
   return (
-    <JobDueDateInput
-      appearance="pill"
-      dueAt={dueAt}
-      disabled={disabled || saveDueAt.isPending}
-      onSave={(nextDueAt) => saveDueAt.mutate(nextDueAt)}
-      onClear={() => saveDueAt.mutate(null)}
-    />
+    <WithFailureNotice notice={failure.notice}>
+      <JobDueDateInput
+        appearance="pill"
+        dueAt={dueAt}
+        disabled={disabled || saveDueAt.isPending}
+        onSave={(nextDueAt) => saveDueAt.mutate(nextDueAt)}
+        onClear={() => saveDueAt.mutate(null)}
+      />
+    </WithFailureNotice>
   );
 }

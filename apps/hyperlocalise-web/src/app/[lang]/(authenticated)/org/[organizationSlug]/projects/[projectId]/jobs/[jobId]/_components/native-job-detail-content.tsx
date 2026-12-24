@@ -29,6 +29,7 @@ import {
   UsersIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
+import { FailureNotice, useFailureNotice } from "@/components/ui/failure-notice";
 import { CancelledIcon } from "@/components/ui/app-icons";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusPanel } from "@/components/ui/status-panel";
@@ -100,6 +101,7 @@ import {
 } from "./job-properties-group";
 import { NativeJobOwnerField, TeamTaskHandOutField } from "./job-detail-assignee-field";
 import { JobDetailEditableTitle } from "./job-detail-editable-title";
+import { jobDetailEditableTitleMessages as titleMessages } from "./job-detail-editable-title.messages";
 import {
   getInputPayloadMetadataDescription,
   jobDetailTaskLayoutFromRecord,
@@ -143,26 +145,6 @@ import {
   isProviderBackedJob,
 } from "./job-detail-types";
 
-async function parseActionError(response: Response, fallback: string) {
-  let error: string | undefined;
-
-  try {
-    const body = (await response.json()) as { error?: string };
-    error = body.error;
-  } catch {
-    error = undefined;
-  }
-
-  return error ? `${fallback}: ${error}` : `${fallback} (${response.status})`;
-}
-
-/** What to show when go-svc refused a job action or did not answer. */
-function jobActionError(error: unknown, fallback: string) {
-  if (!(error instanceof GoSvcClientError)) return new Error(fallback, { cause: error });
-  const detail = error.status === null ? "" : `: ${error.code}`;
-  return new Error(`${fallback}${detail}`, { cause: error });
-}
-
 /**
  * go-svc refuses retry, cancel and mark failed with `job_action_unavailable` once the job is no
  * longer in a state for it, which on an open page means someone else finished or cancelled it.
@@ -175,6 +157,9 @@ function errorCount(error: GoSvcClientError) {
   const { count } = (error.details ?? {}) as { count?: number };
   return count ?? 1;
 }
+
+/** The job changed under the reader, so its confirmation has nothing left to confirm. */
+class JobChangedError extends Error {}
 
 /** The task behind a task owner's page is finished, cancelled or was given to someone else. */
 class TaskNoLongerOpenError extends Error {}
@@ -253,6 +238,21 @@ export function NativeJobDetailContent({
   // the task anyway.
   const [untranslatedBlockingCount, setUntranslatedBlockingCount] = useState<number | null>(null);
   const intl = useIntl();
+  // Under the header's buttons, or in the confirmation that is open.
+  const failure = useFailureNotice();
+  const [dialogFailure, setDialogFailure] = useState<string>();
+  const clearFailures = () => {
+    failure.clear();
+    setDialogFailure(undefined);
+  };
+  const showDialogFailure = (title: string, error: Error, closeDialog: () => void) => {
+    if (error instanceof JobChangedError) {
+      closeDialog();
+      failure.show(title, error);
+    } else {
+      setDialogFailure(error.message);
+    }
+  };
   const { client: goSvcClient } = useGoSvcClient();
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -309,15 +309,18 @@ export function NativeJobDetailContent({
   });
 
   const retryJob = useMutation({
+    onMutate: clearFailures,
     mutationFn: async () => {
       try {
         const body = await goSvcClient.job.retry<JobDetailRecord>(organizationSlug, jobId);
         return body.job;
       } catch (error) {
         if (isJobAlreadyClosed(error)) {
-          throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+          throw new JobChangedError(intl.formatMessage(messages.taskAlreadyClosed), {
+            cause: error,
+          });
         }
-        throw jobActionError(error, intl.formatMessage(messages.failedToRetryJob));
+        throw new Error(intl.formatMessage(messages.failedToRetryJob), { cause: error });
       }
     },
     onSuccess: async (updatedJob) => {
@@ -326,24 +329,25 @@ export function NativeJobDetailContent({
       toast.success(intl.formatMessage(messages.jobQueuedForRetry));
     },
     onError: async (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToRetryJob),
-      );
+      failure.show(intl.formatMessage(messages.failedToRetryJob), error);
       // Show the job as it is now, in case someone else changed it.
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
   const markJobFailed = useMutation({
+    onMutate: clearFailures,
     mutationFn: async () => {
       try {
         const body = await goSvcClient.job.markFailed<JobDetailRecord>(organizationSlug, jobId);
         return body.job;
       } catch (error) {
         if (isJobAlreadyClosed(error)) {
-          throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+          throw new JobChangedError(intl.formatMessage(messages.taskAlreadyClosed), {
+            cause: error,
+          });
         }
-        throw jobActionError(error, intl.formatMessage(messages.failedToMarkJobFailed));
+        throw new Error(intl.formatMessage(messages.failedToMarkJobFailed), { cause: error });
       }
     },
     onSuccess: async (updatedJob) => {
@@ -353,23 +357,25 @@ export function NativeJobDetailContent({
       toast.success(intl.formatMessage(messages.jobMarkedAsFailed));
     },
     onError: async (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToMarkJobFailed),
+      showDialogFailure(intl.formatMessage(messages.failedToMarkJobFailed), error, () =>
+        setMarkFailedDialogOpen(false),
       );
-      setMarkFailedDialogOpen(false);
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
   const cancelJob = useMutation({
+    onMutate: clearFailures,
     mutationFn: async ({ cascade }: { cascade: boolean }) => {
       try {
         return await goSvcClient.job.cancel<JobDetailRecord>(organizationSlug, jobId, { cascade });
       } catch (error) {
         if (isJobAlreadyClosed(error)) {
-          throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+          throw new JobChangedError(intl.formatMessage(messages.taskAlreadyClosed), {
+            cause: error,
+          });
         }
-        throw jobActionError(error, intl.formatMessage(messages.failedToCancelJob));
+        throw new Error(intl.formatMessage(messages.failedToCancelJob), { cause: error });
       }
     },
     onSuccess: async ({ job: updatedJob, cancelledLaterJobIds = [] }) => {
@@ -385,15 +391,15 @@ export function NativeJobDetailContent({
       );
     },
     onError: async (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToCancelJob),
+      showDialogFailure(intl.formatMessage(messages.failedToCancelJob), error, () =>
+        setCancelDialogOpen(false),
       );
-      setCancelDialogOpen(false);
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
   const reopenTask = useMutation({
+    onMutate: clearFailures,
     mutationFn: async () => {
       try {
         return await goSvcClient.job.reopen<JobDetailRecord>(organizationSlug, jobId);
@@ -401,7 +407,7 @@ export function NativeJobDetailContent({
         if (error instanceof GoSvcClientError && error.code === "later_step_finished") {
           throw new Error(intl.formatMessage(messages.laterStepFinished), { cause: error });
         }
-        throw jobActionError(error, intl.formatMessage(messages.failedToReopenTask));
+        throw new Error(intl.formatMessage(messages.failedToReopenTask), { cause: error });
       }
     },
     onSuccess: async ({ job: updatedJob, requeuedLaterJobIds = [] }) => {
@@ -418,14 +424,15 @@ export function NativeJobDetailContent({
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
     },
     onError: async (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToReopenTask),
+      showDialogFailure(intl.formatMessage(messages.failedToReopenTask), error, () =>
+        setReopenDialogOpen(false),
       );
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
 
   const markTaskDone = useMutation({
+    onMutate: clearFailures,
     mutationFn: async (input?: {
       acknowledgeOpenQueries?: boolean;
       completeWithUntranslated?: boolean;
@@ -452,13 +459,15 @@ export function NativeJobDetailContent({
             );
           }
           if (error.status === 409) {
-            throw new Error(intl.formatMessage(messages.taskAlreadyClosed), { cause: error });
+            throw new JobChangedError(intl.formatMessage(messages.taskAlreadyClosed), {
+              cause: error,
+            });
           }
           if (error.status === 403) {
             throw new Error(intl.formatMessage(messages.taskNotAssignedToYou), { cause: error });
           }
         }
-        throw jobActionError(error, intl.formatMessage(messages.failedToMarkTaskDone));
+        throw new Error(intl.formatMessage(messages.failedToMarkTaskDone), { cause: error });
       }
     },
     onSuccess: async (updatedJob) => {
@@ -489,11 +498,10 @@ export function NativeJobDetailContent({
         await queryClient.invalidateQueries({ queryKey: ["job-open-queries", organizationSlug] });
         return;
       }
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToMarkTaskDone),
-      );
       // Someone else may have finished or cancelled the task meanwhile.
-      setMarkDoneDialogOpen(false);
+      showDialogFailure(intl.formatMessage(messages.failedToMarkTaskDone), error, () =>
+        setMarkDoneDialogOpen(false),
+      );
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
   });
@@ -516,6 +524,7 @@ export function NativeJobDetailContent({
   });
   const showAgentPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
   const claimTask = useMutation({
+    onMutate: clearFailures,
     mutationFn: async (action: "claim" | "release") => {
       try {
         if (action === "claim") {
@@ -534,13 +543,10 @@ export function NativeJobDetailContent({
             { cause: error },
           );
         }
-        const fallback = intl.formatMessage(
-          action === "claim" ? messages.failedToClaimTask : messages.failedToReleaseTask,
-        );
         throw new Error(
-          error instanceof GoSvcClientError && error.status !== null
-            ? `${fallback}: ${error.code}`
-            : fallback,
+          intl.formatMessage(
+            action === "claim" ? messages.failedToClaimTask : messages.failedToReleaseTask,
+          ),
           { cause: error },
         );
       }
@@ -554,9 +560,12 @@ export function NativeJobDetailContent({
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
       router.refresh();
     },
-    onError: async (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.failedToClaimTask),
+    onError: async (error, action) => {
+      failure.show(
+        intl.formatMessage(
+          action === "claim" ? messages.failedToClaimTask : messages.failedToReleaseTask,
+        ),
+        error,
       );
       await queryClient.invalidateQueries({ queryKey: jobQueryKey });
     },
@@ -612,9 +621,7 @@ export function NativeJobDetailContent({
         json: { title: nextTitle },
       });
       if (!response.ok) {
-        throw new Error(
-          await parseActionError(response, intl.formatMessage(messages.failedToUpdateJob)),
-        );
+        throw new Error(intl.formatMessage(titleMessages.saveFailed));
       }
       const body = (await response.json()) as { job: JobDetailRecord };
       return body.job;
@@ -983,6 +990,7 @@ export function NativeJobDetailContent({
           followUpHref,
           variant: isFailed ? ("failed" as const) : ("partial" as const),
           action: retryInNotice ? retryButton : null,
+          actionNotice: retryInNotice ? failure.notice : null,
         }
       : null;
 
@@ -1022,6 +1030,7 @@ export function NativeJobDetailContent({
           jobId={jobId}
           state={answerState}
           disabled={jobActionPending}
+          failure={failure}
           onAnswered={async (answer) => {
             await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
             if (answer === "declined" && taskOwnerOnly) {
@@ -1126,6 +1135,7 @@ export function NativeJobDetailContent({
         jobId={jobId}
         organizationSlug={organizationSlug}
         projectId={projectId}
+        headerNotice={retryInNotice ? null : failure.notice}
         title={
           <JobDetailEditableTitle
             title={layout?.title ?? jobId}
@@ -1270,7 +1280,10 @@ export function NativeJobDetailContent({
 
       <ConfirmDialog
         open={markFailedDialogOpen}
-        onOpenChange={setMarkFailedDialogOpen}
+        onOpenChange={(open) => {
+          setMarkFailedDialogOpen(open);
+          setDialogFailure(undefined);
+        }}
         title={<FormattedMessage {...messages.markFailedTitle} />}
         description={<FormattedMessage {...messages.markFailedDescription} />}
         cancelLabel={<FormattedMessage {...messages.cancel} />}
@@ -1278,6 +1291,7 @@ export function NativeJobDetailContent({
         icon={StopCircleIcon}
         destructive
         pending={markJobFailed.isPending}
+        error={dialogFailure}
         onConfirm={() => markJobFailed.mutate()}
       />
 
@@ -1302,6 +1316,7 @@ export function NativeJobDetailContent({
         onOpenChange={(open) => {
           if (!markTaskDone.isPending) {
             setMarkDoneDialogOpen(open);
+            setDialogFailure(undefined);
             if (!open) {
               setOpenQueriesBlockingCount(null);
               setUntranslatedBlockingCount(null);
@@ -1340,6 +1355,7 @@ export function NativeJobDetailContent({
               </Link>
             ) : null}
           </AlertDialogHeader>
+          {dialogFailure ? <FailureNotice title={dialogFailure} /> : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={markTaskDone.isPending}>
               <FormattedMessage {...messages.keepTaskOpen} />
@@ -1373,13 +1389,17 @@ export function NativeJobDetailContent({
 
       <ConfirmDialog
         open={reopenDialogOpen}
-        onOpenChange={setReopenDialogOpen}
+        onOpenChange={(open) => {
+          setReopenDialogOpen(open);
+          setDialogFailure(undefined);
+        }}
         title={<FormattedMessage {...messages.reopenTaskTitle} />}
         description={<FormattedMessage {...messages.reopenTaskDescription} />}
         cancelLabel={<FormattedMessage {...messages.cancel} />}
         confirmLabel={<FormattedMessage {...messages.reopenTask} />}
         icon={ArrowCounterClockwiseIcon}
         pending={reopenTask.isPending}
+        error={dialogFailure}
         onConfirm={() => reopenTask.mutate()}
       />
 
@@ -1388,6 +1408,7 @@ export function NativeJobDetailContent({
         onOpenChange={(open) => {
           if (!cancelJob.isPending) {
             setCancelDialogOpen(open);
+            setDialogFailure(undefined);
           }
         }}
       >
@@ -1407,6 +1428,7 @@ export function NativeJobDetailContent({
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {dialogFailure ? <FailureNotice title={dialogFailure} /> : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={cancelJob.isPending}>
               <FormattedMessage {...messages.keepJob} />

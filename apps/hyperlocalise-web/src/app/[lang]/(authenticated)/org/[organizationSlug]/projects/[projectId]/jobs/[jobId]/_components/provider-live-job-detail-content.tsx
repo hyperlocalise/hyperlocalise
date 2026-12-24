@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -87,7 +88,7 @@ export function ProviderLiveJobDetailContent({
         await goSvcClient.tms.deleteJob(organizationSlug, jobId);
       } catch (error) {
         throw new Error(
-          intl.formatMessage(messages.failedToDeleteJob, { status: errorStatus(error) }),
+          goSvcErrorMessage(error, intl.formatMessage(messages.failedToDeleteJobFallback)),
           { cause: error },
         );
       }
@@ -97,13 +98,6 @@ export function ProviderLiveJobDetailContent({
       await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
       toast.success(intl.formatMessage(messages.crowdinTaskDeleted));
       router.push(buildJobsListHref(organizationSlug, projectId));
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : intl.formatMessage(messages.failedToDeleteJobFallback),
-      );
     },
   });
 
@@ -169,7 +163,10 @@ export function ProviderLiveJobDetailContent({
 
       <ConfirmDialog
         open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
+        onOpenChange={(open) => {
+          setDeleteDialogOpen(open);
+          if (!open) deleteJob.reset();
+        }}
         title={<FormattedMessage {...messages.deleteCrowdinTaskTitle} />}
         description={<FormattedMessage {...messages.deleteCrowdinTaskDescription} />}
         cancelLabel={<FormattedMessage {...messages.keepTask} />}
@@ -177,6 +174,7 @@ export function ProviderLiveJobDetailContent({
         icon={TrashIcon}
         destructive
         pending={deleteJob.isPending}
+        error={deleteJob.error?.message}
         onConfirm={() => deleteJob.mutate()}
       />
     </>

@@ -40,6 +40,7 @@ export function JobFailureNotice({
   followUpHref,
   variant,
   action,
+  actionNotice,
   showDetails = true,
 }: {
   details: JobFailureDetails;
@@ -47,6 +48,8 @@ export function JobFailureNotice({
   variant: "failed" | "partial";
   /** The next step, such as a Retry button. */
   action?: ReactNode;
+  /** What `action` could not do, shown under it. */
+  actionNotice?: ReactNode;
   /** Turn off when the failed run is on the page, which has the locales and the error code. */
   showDetails?: boolean;
 }) {
@@ -63,58 +66,61 @@ export function JobFailureNotice({
 
   const isFailed = variant === "failed";
   return (
-    <Alert intent={isFailed ? "destructive" : "warning"} announce="static">
-      <Row spacing="2u" alignY="center" alignX="spaceBetween" collapseBelow="small">
-        <Row spacing="1u" alignY="start" width="auto" minWidth="0">
-          <Box paddingTop="0.25u">
-            <WarningCircleIcon
-              aria-hidden
-              className={isFailed ? "size-4 text-destructive" : "size-4 text-warning"}
-            />
-          </Box>
-          <Rows spacing="0.25u" minWidth="0">
-            <Text weight="medium" size="small" tone={isFailed ? "critical" : "warn"}>
-              <FormattedMessage {...(isFailed ? messages.failedTitle : messages.partialTitle)} />
-            </Text>
-            {headline ? (
-              <Text size="small" tone="content">
-                {headline}
+    <Rows spacing="1u">
+      <Alert intent={isFailed ? "destructive" : "warning"} announce="static">
+        <Row spacing="2u" alignY="center" alignX="spaceBetween" collapseBelow="small">
+          <Row spacing="1u" alignY="start" width="auto" minWidth="0">
+            <Box paddingTop="0.25u">
+              <WarningCircleIcon
+                aria-hidden
+                className={isFailed ? "size-4 text-destructive" : "size-4 text-warning"}
+              />
+            </Box>
+            <Rows spacing="0.25u" minWidth="0">
+              <Text weight="medium" size="small" tone={isFailed ? "critical" : "warn"}>
+                <FormattedMessage {...(isFailed ? messages.failedTitle : messages.partialTitle)} />
               </Text>
-            ) : null}
-            {showDetails && details.failedLocales.length > 0 ? (
-              <Text size="small" tone="content">
-                <FormattedMessage
-                  {...messages.failedLocales}
-                  values={{ locales: details.failedLocales.join(", ") }}
-                />
-              </Text>
-            ) : null}
-            {showDetails && details.code ? (
-              <details className="text-xs text-foreground">
-                <summary className="w-fit cursor-pointer">
-                  <FormattedMessage {...messages.technicalDetails} />
-                </summary>
-                <code className="mt-1 block break-all">
-                  {[details.code, details.cause].filter(Boolean).join(" · ")}
-                </code>
-              </details>
-            ) : null}
-          </Rows>
-        </Row>
-        {action || followUp ? (
-          <Row spacing="1.5u" alignY="center" width="auto">
-            {followUp ? (
-              <Link
-                href={followUp}
-                className="text-sm text-foreground underline underline-offset-4"
-              >
-                <FormattedMessage {...messages.followUpLink} />
-              </Link>
-            ) : null}
-            {action}
+              {headline ? (
+                <Text size="small" tone="content">
+                  {headline}
+                </Text>
+              ) : null}
+              {showDetails && details.failedLocales.length > 0 ? (
+                <Text size="small" tone="content">
+                  <FormattedMessage
+                    {...messages.failedLocales}
+                    values={{ locales: details.failedLocales.join(", ") }}
+                  />
+                </Text>
+              ) : null}
+              {showDetails && details.code ? (
+                <details className="text-xs text-foreground">
+                  <summary className="w-fit cursor-pointer">
+                    <FormattedMessage {...messages.technicalDetails} />
+                  </summary>
+                  <code className="mt-1 block break-all">
+                    {[details.code, details.cause].filter(Boolean).join(" · ")}
+                  </code>
+                </details>
+              ) : null}
+            </Rows>
           </Row>
-        ) : null}
-      </Row>
-    </Alert>
+          {action || followUp ? (
+            <Row spacing="1.5u" alignY="center" width="auto">
+              {followUp ? (
+                <Link
+                  href={followUp}
+                  className="text-sm text-foreground underline underline-offset-4"
+                >
+                  <FormattedMessage {...messages.followUpLink} />
+                </Link>
+              ) : null}
+              {action}
+            </Row>
+          ) : null}
+        </Row>
+      </Alert>
+      {actionNotice}
+    </Rows>
   );
 }

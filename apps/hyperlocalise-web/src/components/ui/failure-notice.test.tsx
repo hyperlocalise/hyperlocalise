@@ -11,11 +11,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, renderHook } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
-import { FailureNotice } from "./failure-notice";
+import { FailureNotice, useFailureNotice } from "./failure-notice";
+
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({ toast: { error: toastError } }));
 
 function renderNotice(title: string, reason?: string) {
   render(
@@ -43,4 +46,28 @@ describe("FailureNotice", () => {
       expect(renderNotice("Couldn't save the glossary", reason)).toBe("Couldn't save the glossary");
     },
   );
+});
+
+describe("useFailureNotice", () => {
+  function setUp() {
+    return renderHook(() => useFailureNotice(), {
+      wrapper: ({ children }) => <IntlProvider locale="en">{children}</IntlProvider>,
+    });
+  }
+
+  it("keeps the notice in its place while people are on the screen", () => {
+    const { result } = setUp();
+    act(() => result.current.show("Couldn't save the glossary", "The server is busy."));
+    expect(result.current.notice).not.toBeNull();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("falls back to a toast once they have left it", () => {
+    const { result, unmount } = setUp();
+    unmount();
+    result.current.show("Couldn't save the glossary.", "The server is busy.");
+    expect(toastError).toHaveBeenCalledWith("Couldn't save the glossary", {
+      description: "The server is busy.",
+    });
+  });
 });
