@@ -279,7 +279,8 @@ type BlogLike = {
   widgetContainers?: HubspotJson;
   templatePath?: string;
   attachedStylesheets?: HubspotJson;
-  updatedAt?: Date | string;
+  /** Posts call it `updated`, unlike emails and forms. */
+  updated?: Date | string;
 };
 
 type PageLike = {
@@ -438,7 +439,7 @@ function blogRecord(post: BlogLike, id: string): HubspotBlogRecord {
     widgetContainers: parseStructuredField(post.widgetContainers),
     templatePath,
     attachedStylesheets: parseAttachedStylesheets(post.attachedStylesheets),
-    updatedAt: readTimestamp(post.updatedAt),
+    updatedAt: readTimestamp(post.updated),
   };
 }
 
@@ -465,7 +466,34 @@ function structuredScore(value: HubspotJson | undefined): number {
   return Object.keys(tree).length === 0 ? 0 : JSON.stringify(tree).length;
 }
 
+function laterTimestamp(...times: (Date | string | undefined)[]): string | undefined {
+  return times
+    .flatMap((time) => readTimestamp(time) ?? [])
+    .toSorted((left, right) => Date.parse(left) - Date.parse(right))
+    .at(-1);
+}
+
+/**
+ * A post in another language as a marketer sees it. Our pushes save drafts, so the published text is
+ * older, however much longer it is.
+ */
+function languagePostDraft(published: BlogLike, draft: BlogLike): BlogLike {
+  const saved = Object.fromEntries(
+    Object.entries(draft).filter(([, value]) => value !== undefined && value !== null),
+  );
+  return {
+    ...published,
+    ...saved,
+    id: published.id || draft.id,
+    translatedFromId: published.translatedFromId || draft.translatedFromId,
+    updated: laterTimestamp(published.updated, draft.updated),
+  };
+}
+
 function mergeBlogBuffers(published: BlogLike, draft: BlogLike): BlogLike {
+  if (published.translatedFromId?.trim()) {
+    return languagePostDraft(published, draft);
+  }
   return {
     ...published,
     htmlTitle: richerText(published.htmlTitle, draft.htmlTitle),
@@ -497,6 +525,7 @@ function mergeBlogBuffers(published: BlogLike, draft: BlogLike): BlogLike {
     language: draft.language || published.language,
     translatedFromId: published.translatedFromId || draft.translatedFromId,
     id: published.id || draft.id,
+    updated: laterTimestamp(published.updated, draft.updated),
   };
 }
 
@@ -723,6 +752,7 @@ async function readRawBlog(sdk: HubspotSdk, path: string): Promise<BlogLike | nu
       widgetContainers: parsed.widgetContainers,
       templatePath: jsonString(parsed, "templatePath"),
       attachedStylesheets: parsed.attachedStylesheets,
+      updated: jsonString(parsed, "updated"),
     };
   } catch {
     return null;

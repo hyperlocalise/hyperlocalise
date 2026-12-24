@@ -34,7 +34,7 @@ export type HubspotEmail = {
   draft?: Omit<HubspotEmail, "id">;
 };
 
-async function control(method: string, path: string, body?: unknown) {
+export async function hubspotControl(method: string, path: string, body?: unknown) {
   const response = await fetch(new URL(path, HUBSPOT_MOCK_URL), {
     method,
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -91,7 +91,7 @@ export function hubspotTexts({ subject, content }: Pick<HubspotEmail, "subject" 
 
 /** Fills the account that a token reaches. */
 export async function loadHubspotAccount(token: string, emails: HubspotEmail[]) {
-  await control("PUT", `/accounts/${token}`, { emails });
+  await hubspotControl("PUT", `/accounts/${token}`, { emails });
 }
 
 /**
@@ -103,12 +103,12 @@ export async function setHubspotMode(
   mode: "normal" | "expired" | "busy" | "failing",
   options: { times?: number; after?: number } = {},
 ) {
-  await control("PUT", `/accounts/${token}/mode`, { mode, ...options });
+  await hubspotControl("PUT", `/accounts/${token}/mode`, { mode, ...options });
 }
 
 /** Every email as HubSpot has it, by name. */
 export async function readHubspotEmails(token: string) {
-  const response = await control("GET", `/accounts/${token}/emails`);
+  const response = await hubspotControl("GET", `/accounts/${token}/emails`);
   const emails = Object.values((await response.json()) as Record<string, HubspotEmail>);
   return Object.fromEntries(emails.map((email) => [email.name, email]));
 }
@@ -119,11 +119,11 @@ export async function editHubspotEmail(
   emailId: string,
   change: { name?: string; subject?: string; preview?: string; widgets?: Record<string, string> },
 ) {
-  await control("PATCH", `/accounts/${token}/emails/${emailId}`, change);
+  await hubspotControl("PATCH", `/accounts/${token}/emails/${emailId}`, change);
 }
 
 export async function deleteHubspotEmail(token: string, emailId: string) {
-  await control("DELETE", `/accounts/${token}/emails/${emailId}`);
+  await hubspotControl("DELETE", `/accounts/${token}/emails/${emailId}`);
 }
 
 /** Asks for the emails to choose from as this person, as the automation's page does. */
