@@ -2623,6 +2623,7 @@ async function createMcpServerForRequest(
 
           case "qa_must_fix_failed":
           case "qa_check_unavailable":
+          case "source_review_pending":
             return mcpToolError(result.error, result.message);
         }
       }

@@ -187,6 +187,14 @@ func TestStringsStoreDatabase(t *testing.T) {
 	_, err = f.store.createString(ctx, f.actor, f.project, stringCreate{Key: "home.title", SourceText: "Home", FilePath: ptr("en.json")})
 	require.ErrorIs(t, err, errStringKeyConflict)
 
+	// A project that reviews source text first takes a translation once it is approved.
+	f.exec(t, `UPDATE projects SET source_review_required = true WHERE id = $1`, f.project)
+	_, err = f.store.putTranslation(ctx, f.actor, f.project, loose.ID, "fr", translationWrite{Text: "Texte", Status: "draft"})
+	require.ErrorIs(t, err, errSourceReviewPending)
+	f.exec(t, `UPDATE project_translation_keys SET source_approved_at = now() WHERE id = $1`, loose.ID)
+	_, err = f.store.putTranslation(ctx, f.actor, f.project, loose.ID, "fr", translationWrite{Text: "Texte", Status: "draft"})
+	require.NoError(t, err)
+
 	tms := "project_" + uuid.NewString()[:8]
 	f.exec(t, `INSERT INTO projects (id, organization_id, created_by_user_id, name, identifier, source, source_locale, target_locales)
 		VALUES ($1, $2, $3, 'Crowdin', $4, 'external_tms', 'en', '["fr"]'::jsonb)`,

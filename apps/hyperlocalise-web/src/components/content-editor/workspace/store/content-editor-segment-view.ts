@@ -167,6 +167,7 @@ export function toQueueSegment(
     | "isHidden"
     | "isLocked"
     | "outsideTask"
+    | "sourceReviewPending"
     | "occurrenceCount"
     | "otherCopiesMaxLength"
     | "groupStatus"
@@ -201,6 +202,7 @@ export function toQueueSegment(
     ...(segment.isHidden ? { isHidden: true } : {}),
     ...(segment.isLocked ? { isLocked: true } : {}),
     ...(segment.outsideTask ? { outsideTask: true } : {}),
+    ...(segment.sourceReviewPending ? { sourceReviewPending: true } : {}),
     ...(segment.sourceTextEditable ? { sourceTextEditable: true } : {}),
     ...(segment.occurrenceCount ? { occurrenceCount: segment.occurrenceCount } : {}),
     ...(segment.otherCopiesMaxLength ? { otherCopiesMaxLength: segment.otherCopiesMaxLength } : {}),

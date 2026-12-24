@@ -40,6 +40,7 @@ export const statusFilters = [
   "untranslated",
   "needs_review",
   "reviewed",
+  "source_review",
   "source_changed",
   "changed_since_sync",
   "unsaved",

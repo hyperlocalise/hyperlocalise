@@ -209,6 +209,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	routeWholeBranch("POST "+project+"/branches/{branchName}/sync", bindActor(api, (*projectAPI).syncBranchHandler))
 	route("GET "+project+"/hidden-files", bindActor(api, (*projectAPI).hiddenFilesHandler))
 	route("PUT "+project+"/files/hidden", bindActor(api, (*projectAPI).setFileHiddenHandler))
+	route("GET "+project+"/source-review", bindActor(api, (*projectAPI).sourceReviewHandler))
 	route("GET "+project+"/file-progress", bindActor(api, (*projectAPI).fileProgressHandler))
 	route("GET "+project+"/source-changes", bindActor(api, (*projectAPI).sourceChangesHandler))
 	route("GET "+project+"/members", bindActor(api, (*projectAPI).liveProjectMembersHandler))
@@ -446,7 +447,10 @@ type contentEditorBehavior struct {
 	// delivery-requirement.go.
 	deliveryRequirement string
 	sourceTextEditable  bool
-	pretranslation      nativeproject.Pretranslation
+	// sourceReviewRequired holds translation of a string back until a person approves its source
+	// text (internal/sourcereview).
+	sourceReviewRequired bool
+	pretranslation       nativeproject.Pretranslation
 	// grantOnly is true for someone who manages the project only through a grant. The editor
 	// routes hold them to their grants, so the editor offers them no project-wide text changes.
 	grantOnly bool
@@ -463,7 +467,7 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 	var behavior contentEditorBehavior
 	err := db.QueryRow(ctx, `
 		select p.automatically_group_identical_strings, p.cat_grouping_revision,
-			p.approved_translations_on_source_change, p.delivery_requirement, p.source_text_editable,
+			p.approved_translations_on_source_change, p.delivery_requirement, p.source_text_editable, p.source_review_required,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
 			p.pretranslation_strict_terminology, not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
@@ -474,11 +478,16 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 		actor.canReadAllTeams(),
 		actor.userID,
 	).Scan(&behavior.automaticallyGroupIdenticalStrings, &behavior.groupingRevision, &behavior.approvedTranslationsOnSourceChange,
-		&behavior.deliveryRequirement, &behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
+		&behavior.deliveryRequirement, &behavior.sourceTextEditable, &behavior.sourceReviewRequired, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
 		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology,
 		&behavior.grantOnly)
 	return behavior, err
+}
+
+// canReviewSource is whether the actor may approve source text, in a project that asks for it.
+func (b contentEditorBehavior) canReviewSource(actor projectActor) bool {
+	return !b.grantOnly && b.sourceReviewRequired && actor.canMutateProjects()
 }
 
 func (b contentEditorBehavior) response(actor projectActor) map[string]any {
@@ -489,10 +498,13 @@ func (b contentEditorBehavior) response(actor projectActor) map[string]any {
 			"approvedTranslationsOnSourceChange": b.approvedTranslationsOnSourceChange,
 			"deliveryRequirement":                b.deliveryRequirement,
 			"sourceTextEditable":                 b.sourceTextEditable,
+			"sourceReviewRequired":               b.sourceReviewRequired,
 			"pretranslation":                     b.pretranslation,
 			"canManage":                          actor.canManageContentEditorBehavior(),
 			// The content editor's source text control; the same roles the editor route allows.
 			"canEditSourceText": !b.grantOnly && b.sourceTextEditable && actor.canMutateProjects(),
+			// Approving source text before it is translated; the editor route allows the same roles.
+			"canReviewSource": b.canReviewSource(actor),
 			// Editing tags and the design link in the content editor; the editor route allows the same roles.
 			"canEditKeyDetails": !b.grantOnly && actor.canMutateProjects(),
 			// Find and replace across strings; the replace routes allow the same roles.

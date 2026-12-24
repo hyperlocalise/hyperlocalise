@@ -12,7 +12,14 @@
  */
 import { makeAutoObservable } from "mobx";
 
-export type ContentEditorBulkAction = "approve" | "skip" | "hide" | "unhide" | "lock" | "unlock";
+export type ContentEditorBulkAction =
+  | "approve"
+  | "approve_source"
+  | "skip"
+  | "hide"
+  | "unhide"
+  | "lock"
+  | "unlock";
 
 /** Progress of the bulk action (approve, skip, hide, lock) running on checked rows. */
 export class ContentEditorBulkActionStore {

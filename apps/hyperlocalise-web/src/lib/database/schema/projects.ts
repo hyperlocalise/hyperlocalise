@@ -139,6 +139,12 @@ export const projects = pgTable(
      * source text with the file's; on, an import keeps platform edits and reports clashes.
      */
     sourceTextEditable: boolean("source_text_editable").notNull().default(false),
+    /**
+     * Whether source text needs a person's approval before it is translated. On, a string without
+     * `projectTranslationKeys.sourceApprovedAt` is skipped by translation jobs and takes no
+     * translation. The rule is in `lib/projects/source-review/source-review.ts`.
+     */
+    sourceReviewRequired: boolean("source_review_required").notNull().default(false),
     // Changes whenever grouping policy changes so open CAT workspaces can defer a safe refresh.
     contentEditorGroupingRevision: integer("cat_grouping_revision").notNull().default(0),
     /**

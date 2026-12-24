@@ -606,6 +606,7 @@ function buildLiveProviderProject(input: {
     approvedTranslationsOnSourceChange: "stay_approved",
     deliveryRequirement: "any",
     sourceTextEditable: false,
+    sourceReviewRequired: false,
     pretranslationMemoryThreshold: DEFAULT_PRETRANSLATION_POLICY.memoryThreshold,
     pretranslationConfirmExactMatches: DEFAULT_PRETRANSLATION_POLICY.confirmExactMatches,
     pretranslationLockExactMatches: DEFAULT_PRETRANSLATION_POLICY.lockExactMatches,

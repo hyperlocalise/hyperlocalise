@@ -189,6 +189,9 @@ func (api *projectAPI) nativeJobCreate(r *http.Request, actor projectActor) (any
 			if err := api.ensureJobAIAllowed(ctx, actor.organizationID, ""); err != nil {
 				return nil, 0, err
 			}
+			if err := api.refuseJobWaitingForSourceReview(ctx, projectID, request.branch, files, request.needing != ""); err != nil {
+				return nil, 0, err
+			}
 		}
 		if request.needing == "" {
 			if err := api.checkExcelTargetColumns(ctx, actor, projectID, request.branch, *project.SourceLocale, request.locales, files); err != nil {

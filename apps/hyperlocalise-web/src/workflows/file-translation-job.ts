@@ -2006,6 +2006,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           .map(async (targetLocale) => {
             let existingPrefilled: Record<string, string> = {};
             let retryKeys: string[] = [];
+            let waitingKeys: string[] = [];
             if (repositorySourcePath) {
               const projectPrefill = await loadProjectTranslationsAsPrefilledEntriesStep({
                 organizationId,
@@ -2021,6 +2022,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
                 ]),
               );
               retryKeys = projectPrefill.retryKeys.map(toFileKey);
+              // A run started before the deploy replays a result without them.
+              waitingKeys = (projectPrefill.waitingKeys ?? []).map(toFileKey);
               const approved: Record<string, string> = {};
               for (const key of (projectPrefill.approvedKeys ?? []).map(toFileKey)) {
                 const text = existingPrefilled[key];
@@ -2154,6 +2157,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               tmScores,
               projectPrefilled: existingPrefilled,
               retryKeys,
+              waitingKeys,
             });
             const merged = plan.prefilled;
             memoryKeysByLocale[targetLocale] = new Set(plan.memoryKeys);

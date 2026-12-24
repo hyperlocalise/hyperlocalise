@@ -21,6 +21,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 	"github.com/hyperlocalise/hyperlocalise/internal/sourcetext"
 	"github.com/hyperlocalise/hyperlocalise/internal/translationorigin"
 	"github.com/jackc/pgx/v5"
@@ -47,6 +48,9 @@ type editorCatSegment struct {
 	OutsideTask *bool `json:"outsideTask,omitempty"`
 	// Set when the string's file is one whose source text the platform can write back.
 	SourceTextEditable *bool `json:"sourceTextEditable,omitempty"`
+	// Set while the string waits for its source text to be approved: a save to it is refused
+	// (source_review_pending).
+	SourceReviewPending *bool `json:"sourceReviewPending,omitempty"`
 	// The tag behind each inline-tag placeholder in SourceText, by placeholder name. Ingest
 	// records it for HTML files; bilingual exports show these tags.
 	InlineTags        map[string]string `json:"inlineTags,omitempty"`
@@ -202,7 +206,7 @@ func parseEditorCatQueueQuery(values url.Values) (editorCatQueueQuery, error) {
 		queueFilter = "all"
 	}
 	switch queueFilter {
-	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments", "source_changed", "changed_since_sync":
+	case "all", "untranslated", "needs_review", "reviewed", "has_issues", "hidden", "not_hidden", "qa_issues", "machine_translated", "origin", "translated_by", "with_comments", "source_changed", "changed_since_sync", "source_review":
 	default:
 		return editorCatQueueQuery{}, editorCatFailure(400, "invalid_project_payload", "Invalid CAT query")
 	}
@@ -1097,7 +1101,7 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 	selectCols := `k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.metadata, k.is_hidden, (` +
 		sourcetext.KeyEditableSQL("k") + ` and not exists (select 1 from project_cat_segment_locks sl
             where sl.organization_id = k.organization_id and sl.project_id = k.project_id
-                and sl.external_string_id = k.id::text)), k.tags, k.design_url, k.inline_tags, k.plural_category, k.repository_source_file_id::text`
+                and sl.external_string_id = k.id::text)), k.tags, k.design_url, k.inline_tags, k.plural_category, k.repository_source_file_id::text, ` + sourcereview.AwaitsSQL("k")
 	if includeSourcePath {
 		selectCols += `, f.source_path, f.message_format, ` + segmentvalidate.EffectivePlaceholderPatternsSQL("f.placeholder_patterns", "k.project_id")
 	}
@@ -1190,11 +1194,11 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		var context, keyType *string
 		var maxLength *int
 		var metadata []byte
-		var hidden, sourceTextEditable bool
+		var hidden, sourceTextEditable, sourceReviewPending bool
 		var sourcePath, messageFormat *string
 		var placeholderPatterns []string
 		var occurrenceCount int
-		dest := []any{&segment.ExternalStringID, &segment.Key, &segment.SourceText, &context, &keyType, &maxLength, &metadata, &hidden, &sourceTextEditable, &segment.Tags, &segment.DesignURL, &segment.InlineTags, &segment.PluralCategory, &segment.SourceFileID}
+		dest := []any{&segment.ExternalStringID, &segment.Key, &segment.SourceText, &context, &keyType, &maxLength, &metadata, &hidden, &sourceTextEditable, &segment.Tags, &segment.DesignURL, &segment.InlineTags, &segment.PluralCategory, &segment.SourceFileID, &sourceReviewPending}
 		if includeSourcePath {
 			dest = append(dest, &sourcePath, &messageFormat, &placeholderPatterns)
 		}
@@ -1220,6 +1224,9 @@ func (api *editorCatAPI) listKeys(r *http.Request, actor editorCatActor, project
 		}
 		if sourceTextEditable {
 			segment.SourceTextEditable = &sourceTextEditable
+		}
+		if sourceReviewPending {
+			segment.SourceReviewPending = &sourceReviewPending
 		}
 		contentKind := editorCatMetadataContentKind(metadata)
 		if contentKind != "" {

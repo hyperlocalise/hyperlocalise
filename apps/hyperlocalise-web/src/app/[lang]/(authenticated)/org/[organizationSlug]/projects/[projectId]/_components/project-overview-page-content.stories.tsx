@@ -76,6 +76,17 @@ export const SourceUpdated: Story = {
   },
 };
 
+export const SourceReview: Story = {
+  args: { jobs: [], sourceReview: { required: true, waitingCount: 12, canReview: true } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("12 strings wait for source review")).toBeInTheDocument();
+    await expect(canvas.getByRole("link", { name: "Review source text" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("queueFilter=source_review"),
+    );
+  },
+};
+
 export const SourceUpdatedTranslated: Story = {
   args: {
     jobs: [],

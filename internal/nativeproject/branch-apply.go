@@ -378,6 +378,8 @@ func (a *branchApplier) insertKeys(ctx context.Context, group []branchKeyWrite) 
 		ContextEditedAt    *time.Time `json:"context_edited_at"`
 		Metadata           string     `json:"metadata"`
 		InlineTags         *string    `json:"inline_tags"`
+		SourceApprovedAt   *time.Time `json:"source_approved_at"`
+		SourceApprovedBy   *string    `json:"source_approved_by_user_id"`
 	}
 	rows := []row{}
 	for i := range group {
@@ -395,6 +397,7 @@ func (a *branchApplier) insertKeys(ctx context.Context, group []branchKeyWrite) 
 			ImportedSourceText: s.importedSourceText, DesignURL: s.designURL, HiddenBySyncAt: s.hiddenBySyncAt,
 			ContextEditedAt: s.contextEditedAt,
 			Metadata:        s.metadata, InlineTags: s.inlineTags,
+			SourceApprovedAt: s.sourceApprovedAt, SourceApprovedBy: s.sourceApprovedBy,
 		})
 		if path := write.change.SourcePath; path != nil {
 			if a.addedByPath[*path] == nil {
@@ -408,17 +411,20 @@ func (a *branchApplier) insertKeys(ctx context.Context, group []branchKeyWrite) 
 			id, organization_id, project_id, repository_source_file_id, key, branch_name,
 			source_text, normalized_source_text, context, type, max_length, tags, is_hidden,
 			plural_category, plural_target_only,
-			imported_source_text, design_url, hidden_by_sync_at, context_edited_at, metadata, inline_tags
+			imported_source_text, design_url, hidden_by_sync_at, context_edited_at, metadata, inline_tags,
+			source_approved_at, source_approved_by_user_id
 		)
 		select v.id, $2::uuid, $3, v.file_id, v.key, $4,
 			v.source_text, v.normalized_source_text, v.context, v.type, v.max_length, v.tags, v.is_hidden,
 			v.plural_category, v.plural_target_only,
-			v.imported_source_text, v.design_url, v.hidden_by_sync_at, v.context_edited_at, v.metadata::jsonb, v.inline_tags::jsonb
+			v.imported_source_text, v.design_url, v.hidden_by_sync_at, v.context_edited_at, v.metadata::jsonb, v.inline_tags::jsonb,
+			v.source_approved_at, v.source_approved_by_user_id
 		from json_to_recordset($1::text::json) as v(
 			id uuid, file_id uuid, key text, source_text text, normalized_source_text text, context text, type text,
 			max_length integer, tags text[], is_hidden boolean, plural_category text, plural_target_only boolean,
 			imported_source_text text, design_url text, hidden_by_sync_at timestamptz,
-			context_edited_at timestamptz, metadata text, inline_tags text
+			context_edited_at timestamptz, metadata text, inline_tags text,
+			source_approved_at timestamptz, source_approved_by_user_id uuid
 		)`, a.organizationID, a.projectID, a.targetBranch)
 }
 
@@ -438,6 +444,8 @@ func (a *branchApplier) updateKeys(ctx context.Context, group []branchKeyWrite) 
 		PluralCategory   *string    `json:"plural_category"`
 		PluralTargetOnly bool       `json:"plural_target_only"`
 		InlineTags       *string    `json:"inline_tags"`
+		SourceApprovedAt *time.Time `json:"source_approved_at"`
+		SourceApprovedBy *string    `json:"source_approved_by_user_id"`
 	}
 	rows := []row{}
 	for _, write := range group {
@@ -463,6 +471,7 @@ func (a *branchApplier) updateKeys(ctx context.Context, group []branchKeyWrite) 
 			Context: settings.Context, ContextEditedAt: contextEditedAt, Type: s.keyType, MaxLength: settings.MaxLength, Tags: settings.Tags,
 			IsHidden: s.isHidden, RemovedByUpload: s.removedByUpload(),
 			PluralCategory: s.pluralCategory, PluralTargetOnly: s.pluralTarget, InlineTags: s.inlineTags,
+			SourceApprovedAt: s.sourceApprovedAt, SourceApprovedBy: s.sourceApprovedBy,
 		})
 	}
 	return execRows(ctx, a.db, "update branch keys", rows, `
@@ -474,13 +483,19 @@ func (a *branchApplier) updateKeys(ctx context.Context, group []branchKeyWrite) 
 			type = v.type, max_length = v.max_length, tags = v.tags,
 			plural_category = v.plural_category, plural_target_only = v.plural_target_only,
 			inline_tags = v.inline_tags::jsonb,
+			-- The text that comes over brings its approval, or the lack of one. The same text keeps
+			-- whichever side approved it.
+			source_approved_at = case when v.source_text = k.source_text
+				then coalesce(k.source_approved_at, v.source_approved_at) else v.source_approved_at end,
+			source_approved_by_user_id = case when v.source_text = k.source_text and k.source_approved_at is not null
+				then k.source_approved_by_user_id else v.source_approved_by_user_id end,
 			is_hidden = case when $2 then k.is_hidden or (v.is_hidden and not v.removed_by_upload) else v.is_hidden end,
 			hidden_by_sync_at = case when $2 then k.hidden_by_sync_at else null end,
 			updated_at = now()
 		from json_to_recordset($1::text::json) as v(
 			id uuid, source_text text, normalized_source_text text, context text, context_edited_at timestamptz,
 			type text, max_length integer, tags text[], is_hidden boolean, removed_by_upload boolean, plural_category text,
-			plural_target_only boolean, inline_tags text
+			plural_target_only boolean, inline_tags text, source_approved_at timestamptz, source_approved_by_user_id uuid
 		)
 		where k.id = v.id`, a.opts.keepHidden)
 }

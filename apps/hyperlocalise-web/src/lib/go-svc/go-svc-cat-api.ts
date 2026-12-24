@@ -1020,6 +1020,27 @@ export class GoSvcCatApi {
     );
   }
 
+  /**
+   * Approves strings' source text, or sends it back to review, in projects that review source text
+   * before translation. `group` covers every copy of the one merged row given.
+   */
+  setSourceApproved(
+    organizationSlug: string,
+    projectId: string,
+    body: {
+      sourcePath: string;
+      externalStringIds: string[];
+      isApproved: boolean;
+      group?: { sourcePath: string; sourcePaths?: string[] };
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ updatedCount: number; isApproved: boolean }>(
+      catPath(organizationSlug, projectId, "strings", "source-approved"),
+      { method: "POST", body, ...options },
+    );
+  }
+
   setMaxLength(
     organizationSlug: string,
     projectId: string,

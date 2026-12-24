@@ -48,6 +48,8 @@ type ContentEditorBehavior = {
   approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange;
   deliveryRequirement?: ProjectDeliveryRequirement;
   sourceTextEditable: boolean;
+  /** Older go-svc builds leave it out; treat that as off. */
+  sourceReviewRequired?: boolean;
   canManage: boolean;
 };
 
@@ -55,7 +57,8 @@ type BehaviorChange =
   | { automaticallyGroupIdenticalStrings: boolean }
   | { approvedTranslationsOnSourceChange: ApprovedTranslationsOnSourceChange }
   | { deliveryRequirement: ProjectDeliveryRequirement }
-  | { sourceTextEditable: boolean };
+  | { sourceTextEditable: boolean }
+  | { sourceReviewRequired: boolean };
 
 type Preview = { affectedOccurrences: number; groups: number };
 
@@ -389,6 +392,39 @@ export function ProjectContentEditorBehaviorSettings({
               ))}
             </SelectContent>
           </Select>
+        )}
+      </Box>
+      <Box
+        display="flex"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="3u"
+        borderRadius="standard"
+        border="standard"
+        background="canvas"
+        padding="2u"
+      >
+        <Box minWidth="0">
+          <label htmlFor="source-review-required" className="text-sm font-medium">
+            <FormattedMessage {...projectContentEditorBehaviorMessages.sourceReviewRequiredLabel} />
+          </label>
+          <Box paddingTop="0.5u">
+            <TypographyP maxWidth="42rem" size="small" tone="subtle">
+              <FormattedMessage
+                {...projectContentEditorBehaviorMessages.sourceReviewRequiredDescription}
+              />
+            </TypographyP>
+          </Box>
+        </Box>
+        {behaviorQuery.isLoading ? (
+          <Spinner />
+        ) : (
+          <Switch
+            id="source-review-required"
+            checked={behavior?.sourceReviewRequired ?? false}
+            disabled={!canManage || pending || behaviorQuery.isError}
+            onCheckedChange={(checked) => updateMutation.mutate({ sourceReviewRequired: checked })}
+          />
         )}
       </Box>
       <Box

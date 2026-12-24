@@ -201,6 +201,7 @@ func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) 
 	registerAuthenticated(mux, verifier, "POST "+cat+"/recommendation",
 		api.handleWithLimits(editorCatBodyLimit, editorCatRecommendationTimeout, api.recommendTranslation, editorScopeClosed))
 	route("POST "+cat+"/strings/hidden", api.setHidden)
+	route("POST "+cat+"/strings/source-approved", api.setSourceApproved)
 	route("POST "+cat+"/strings/locked", api.setLocked)
 	route("POST "+cat+"/segments/{externalStringId}/max-length", api.setMaxLength)
 	route("POST "+cat+"/strings/tags", api.setTags)

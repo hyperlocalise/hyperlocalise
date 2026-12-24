@@ -173,7 +173,11 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     const editable =
       config.canEdit !== false &&
       Boolean(config.onSaveTranslation) &&
-      forms.some((form) => !((form.isLocked || form.outsideTask) && locale === form.targetLocale));
+      forms.some(
+        (form) =>
+          !form.sourceReviewPending &&
+          !((form.isLocked || form.outsideTask) && locale === form.targetLocale),
+      );
     const openTranslation = config.onOpenTranslation ?? onOpenTranslation;
     const label = intl.formatMessage(messages.open, {
       key: forms[0]?.pluralBase ?? forms[0]?.key ?? "",

@@ -1056,6 +1056,10 @@ export class ContentEditorWorkspaceOrchestrator {
     this.queue.setLocked(segmentIds, isLocked);
   }
 
+  setSegmentsSourceApproved(segmentIds: string[]) {
+    this.queue.setSourceApproved(segmentIds);
+  }
+
   pruneCheckedToVisible(visibleIds: ReadonlySet<string>) {
     const next = [...this.queue.checkedSegmentIds].filter((id) => visibleIds.has(id));
     if (next.length !== this.queue.checkedSegmentIds.size) {

@@ -18,6 +18,7 @@ import type {
   GoSvcRequestOptions,
   ApprovedTranslationsOnSourceChange,
   ProjectDeliveryRequirement,
+  ProjectSourceReview,
   ProjectContentEditorBehavior,
   ProjectContentEditorBehaviorPreview,
   ProjectFileRecord,
@@ -175,6 +176,7 @@ export class GoSvcProjectApi {
       approvedTranslationsOnSourceChange?: ApprovedTranslationsOnSourceChange;
       deliveryRequirement?: ProjectDeliveryRequirement;
       sourceTextEditable?: boolean;
+      sourceReviewRequired?: boolean;
       /** Sets the fields given; turning confirmation off also turns locking off. */
       pretranslation?: Partial<PretranslationPolicy>;
     },
@@ -183,6 +185,19 @@ export class GoSvcProjectApi {
     return this.request.json<{ contentEditorBehavior: ProjectContentEditorBehavior }>(
       orgPath(organizationSlug, "projects", projectId, "content-editor-behavior"),
       { method: "PATCH", body, ...options },
+    );
+  }
+
+  /** How many strings of a branch wait for their source text to be approved. */
+  sourceReview(
+    organizationSlug: string,
+    projectId: string,
+    branch?: string | null,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ sourceReview: ProjectSourceReview }>(
+      orgPath(organizationSlug, "projects", projectId, "source-review"),
+      { ...options, query: { branch: branch || undefined } },
     );
   }
 

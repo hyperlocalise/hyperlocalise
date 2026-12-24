@@ -72,6 +72,8 @@ import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 import { useContentEditorMutationsMessages } from "./use-content-editor-mutations.messages";
 import { contentEditorSegmentSendBackMessages } from "../segment/content-editor-segment-send-back.messages";
 import { segmentRevisionsQueryKeyRoot } from "../activity-log/content-editor-segment-revisions-query-key";
+import { contentEditorSourceReviewMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { projectSourceReviewQueryKey } from "@/lib/projects/source-review/source-review-query";
 import { catGroupVariantsQueryKeyRoot } from "../groups/use-content-editor-group-variants";
 import {
   qaHistoryQueryKey,
@@ -1620,6 +1622,77 @@ export function useContentEditorMutations(input: {
     },
   });
 
+  // Approving source text goes to go-svc, for native projects only. A merged row stands for
+  // several strings, so it is sent on its own and covers all of its copies.
+  const sourceReviewMutation = useMutation({
+    mutationFn: async (mutationInput: {
+      externalStringIds: string[];
+      isApproved: boolean;
+      onProgress?: ContentEditorBulkProgressListener;
+    }) => {
+      const fallback = intl.formatMessage(contentEditorSourceReviewMessages.failed);
+      const cat = input.goSvcClient?.cat;
+      if (!cat) {
+        throw new Error(fallback);
+      }
+      const uniqueIds = [...new Set(mutationInput.externalStringIds)];
+      const rows = new Map(
+        input.contentEditorFile?.segments.map((segment) => [segment.externalStringId, segment]),
+      );
+      const isMerged = (id: string) =>
+        resolveGroupSave(input.groupScope, rows.get(id), undefined) !== null;
+      const chunks = [
+        ...chunkItems(
+          uniqueIds.filter((id) => !isMerged(id)),
+          maxNativeContentEditorHiddenStringBatch,
+        ),
+        ...uniqueIds.filter(isMerged).map((id) => [id]),
+      ];
+      const recordBatch = batchProgress(chunks, mutationInput.onProgress);
+      let updatedCount = 0;
+      for (const externalStringIds of chunks) {
+        const group = resolveGroupSave(
+          input.groupScope,
+          rows.get(externalStringIds[0]!),
+          undefined,
+        );
+        try {
+          const saved = await cat.setSourceApproved(
+            input.organizationSlug,
+            input.projectId,
+            {
+              sourcePath: input.sourcePath,
+              externalStringIds,
+              isApproved: mutationInput.isApproved,
+              ...(group ? { group } : {}),
+            },
+            catOptions,
+          );
+          updatedCount += saved.updatedCount;
+        } catch (error) {
+          throw new Error(goSvcErrorMessage(error, fallback), { cause: error });
+        }
+        recordBatch(externalStringIds);
+      }
+      return { updatedCount };
+    },
+    onMutate: (variables): RowMutationContext =>
+      beginRowMutation({
+        kind: "set_source_review",
+        segmentIds: [...new Set(variables.externalStringIds)],
+        isPending: !variables.isApproved,
+      }),
+    onError: (_error, variables, context) => {
+      settleFailedBatch(context, variables.externalStringIds);
+    },
+    onSuccess: (_result, _variables, context) => {
+      context?.handle.confirm();
+      void queryClient.invalidateQueries({
+        queryKey: projectSourceReviewQueryKey(input.organizationSlug, input.projectId),
+      });
+    },
+  });
+
   const maxLengthMutation = useMutation({
     mutationFn: async (mutationInput: { externalStringId: string; maxLength: number | null }) => {
       const { sourcePath } = resolveCatMutationFileIdentity(
@@ -2038,6 +2111,8 @@ export function useContentEditorMutations(input: {
     treatAsVideo: treatAsVideoMutation.mutateAsync,
     setStringsHidden: hiddenStringsMutation.mutateAsync,
     setStringsLocked: lockedStringsMutation.mutateAsync,
+    setSourceApproved: sourceReviewMutation.mutateAsync,
+    isSavingSourceReview: sourceReviewMutation.isPending,
     setMaxLength: maxLengthMutation.mutateAsync,
     isSavingMaxLength: maxLengthMutation.isPending,
     setSourceText: sourceTextMutation.mutateAsync,

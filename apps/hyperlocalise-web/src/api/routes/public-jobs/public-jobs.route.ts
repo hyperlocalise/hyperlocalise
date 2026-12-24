@@ -750,6 +750,7 @@ export function createPublicJobRoutes(options: CreatePublicJobRoutesOptions = {}
                   jobId,
                   selection: payload.keysInput,
                   refuseUnknownKeys: true,
+                  translatesByAi: !isPersonTask,
                 });
                 if (isErr(linked)) {
                   throw new KeyJobSelectionFailure(linked.error);

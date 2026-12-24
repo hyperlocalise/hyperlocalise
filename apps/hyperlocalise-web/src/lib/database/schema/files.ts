@@ -264,6 +264,12 @@ export const repositorySourceFileVersions = pgTable(
     automationBatchClaimId: uuid("automation_batch_claim_id"),
     /** When the claim was taken; a claim older than its lease is retried by the next caller. */
     automationBatchClaimedAt: timestamp("automation_batch_claimed_at", { withTimezone: true }),
+    /**
+     * Set while the automations that start on upload wait for people to approve this version's
+     * source text (`projects.sourceReviewRequired`). A sweep starts them and clears it once no
+     * string of the file waits: `lib/projects/source-review/held-source-uploads.ts`.
+     */
+    sourceReviewHold: jsonb("source_review_hold").$type<{ targetAutomationId?: string }>(),
     /** What a repository sync's ingest could not settle on its own: see `SourceFileSyncReport`. */
     syncReport: jsonb("sync_report").$type<SourceFileSyncReport>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -302,6 +308,10 @@ export const repositorySourceFileVersions = pgTable(
       .where(
         sql`${table.automationBatchDispatchedAt} is null and ${table.automationBatchClaimId} is not null`,
       ),
+    // The sweep for uploads whose automations wait for the source text to be approved.
+    index("idx_repository_source_file_versions_source_review_hold")
+      .on(table.createdAt)
+      .where(sql`${table.sourceReviewHold} is not null`),
     index("idx_repository_source_file_versions_api_key").on(table.uploadedByApiKeyId),
     index("idx_repository_source_file_versions_ingest_state").on(
       table.projectId,

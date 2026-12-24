@@ -691,6 +691,7 @@ export function createJobRoutes(options: CreateJobRoutesOptions) {
               projectId: params.projectId,
               jobId,
               selection: payload.keysInput,
+              translatesByAi: !isPersonTask,
             });
             if (isErr(linked)) {
               throw new KeyJobSelectionFailure(linked.error);

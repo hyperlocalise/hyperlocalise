@@ -67,7 +67,10 @@ import {
   contentEditorBulkProgressMessages,
   contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
-import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import {
+  contentEditorQueuePanelMessages,
+  contentEditorSourceReviewMessages,
+} from "@/components/content-editor/shared/content-editor.messages";
 
 export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToolbar({
   extensionControls,
@@ -99,6 +102,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   onBulkUnhide,
   onBulkLock,
   onBulkUnlock,
+  onBulkApproveSource,
   onBulkCreateTask,
   onBulkEditTags,
   onDismissNewTaskHint,
@@ -145,6 +149,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
   onBulkUnhide?: () => void;
   onBulkLock?: () => void;
   onBulkUnlock?: () => void;
+  onBulkApproveSource?: () => void;
   onBulkCreateTask?: () => void;
   onBulkEditTags?: () => void;
   /** Set while the new-task hint shows; called when it is dismissed. */
@@ -338,6 +343,7 @@ export const ContentEditorQueueToolbar = observer(function ContentEditorQueueToo
           onBulkUnhide={onBulkUnhide}
           onBulkLock={onBulkLock}
           onBulkUnlock={onBulkUnlock}
+          onBulkApproveSource={onBulkApproveSource}
           actionLocale={bulkActionLocale}
           onBulkCreateTask={onBulkCreateTask}
           onBulkEditTags={onBulkEditTags}
@@ -458,6 +464,7 @@ const BULK_ACTION_LABELS = {
   unhide: contentEditorBulkProgressMessages.unhide,
   lock: contentEditorBulkProgressMessages.lock,
   unlock: contentEditorBulkProgressMessages.unlock,
+  approve_source: contentEditorBulkProgressMessages.approveSource,
 } as const satisfies Record<ContentEditorBulkAction, unknown>;
 
 function ContentEditorBulkBar({
@@ -476,6 +483,7 @@ function ContentEditorBulkBar({
   onBulkUnhide,
   onBulkLock,
   onBulkUnlock,
+  onBulkApproveSource,
   actionLocale,
   onBulkCreateTask,
   onBulkEditTags,
@@ -499,6 +507,7 @@ function ContentEditorBulkBar({
   onBulkUnhide?: () => void;
   onBulkLock?: () => void;
   onBulkUnlock?: () => void;
+  onBulkApproveSource?: () => void;
   actionLocale?: string;
   onBulkCreateTask?: () => void;
   onBulkEditTags?: () => void;
@@ -508,6 +517,11 @@ function ContentEditorBulkBar({
   const language = actionLocale ? formatLocaleDisplayName(intl, actionLocale) : undefined;
   const messages = contentEditorQueuePanelMessages;
   const moreActions = [
+    {
+      key: "approve-source",
+      handler: onBulkApproveSource,
+      message: contentEditorSourceReviewMessages.approve,
+    },
     { key: "hide", handler: onBulkHide, message: messages.bulkHide },
     { key: "unhide", handler: onBulkUnhide, message: messages.bulkUnhide },
     {

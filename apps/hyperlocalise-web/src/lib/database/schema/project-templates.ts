@@ -76,6 +76,8 @@ export const projectTemplates = pgTable(
       .notNull()
       .default(false),
     sourceTextEditable: boolean("source_text_editable").notNull().default(false),
+    /** Whether new projects ask for source text to be approved before translation, as on `projects`. */
+    sourceReviewRequired: boolean("source_review_required").notNull().default(false),
     approvedTranslationsOnSourceChange: text("approved_translations_on_source_change", {
       enum: ["stay_approved", "needs_review"],
     })

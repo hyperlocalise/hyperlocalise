@@ -292,6 +292,7 @@ export async function createKeyJob(
         projectId: input.projectId,
         jobId,
         selection: input.keysInput,
+        translatesByAi: !isPersonTask,
       });
       if (isErr(linked)) throw new KeyJobSelectionFailure(linked.error);
       // One unfinished task per string, step and language (`task-overlap.ts`).

@@ -11,6 +11,7 @@ import (
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/sourcereview"
 )
 
 // Unmapped reasons tell the editor why an edit in the whole document was not saved.
@@ -223,6 +224,7 @@ func (api *editorCatAPI) parseBackKeys(r *http.Request, actor editorCatActor, pr
             exists (select 1 from project_cat_segment_locks l
                 where l.organization_id=$1 and l.project_id=$2 and l.target_locale=$4 and l.external_string_id=k.id::text)
             or (t.status::text is not distinct from 'approved' and not $5)
+            or `+sourcereview.AwaitsSQL("k")+`
         from project_translation_keys k
         left join project_translations t on t.translation_key_id=k.id and t.target_locale=$4
             and t.organization_id=$1 and t.project_id=$2

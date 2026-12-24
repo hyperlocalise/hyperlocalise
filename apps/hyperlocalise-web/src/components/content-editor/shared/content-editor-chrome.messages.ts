@@ -505,4 +505,10 @@ export const contentEditorBulkProgressMessages = defineMessages({
     id: "qrNR1BnHwp",
     description: "Content Editor bulk bar, while the selected strings are being unlocked",
   },
+  approveSource: {
+    defaultMessage:
+      "{count, plural, one {Approving source text of # string} other {Approving source text of # strings}}",
+    id: "NKZDNsqfbc",
+    description: "Content Editor bulk bar, while the selected strings' source text is approved",
+  },
 });

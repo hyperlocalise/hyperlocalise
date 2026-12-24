@@ -50,6 +50,7 @@ import {
   type WorkUnit,
   type WorkUnitPart,
 } from "./work-plan";
+import { SOURCE_REVIEW_PENDING_CODE } from "@/lib/projects/source-review/source-review";
 import {
   resolveWorkScope,
   resolveWorkStrings,
@@ -671,7 +672,11 @@ export async function runScopedMachineTranslateAction(
         },
         jobQueue,
       });
-      if (isErr(result)) return failure(result.error.code, result.error.message);
+      if (isErr(result)) {
+        // Nothing to translate until a person approves the source text.
+        if (result.error.code === SOURCE_REVIEW_PENDING_CODE) continue;
+        return failure(result.error.code, result.error.message);
+      }
       jobs.push({ jobId: result.value.jobId, languages: unit.languages, fileCount });
     }
   }

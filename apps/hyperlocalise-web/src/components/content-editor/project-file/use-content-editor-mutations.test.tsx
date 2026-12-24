@@ -1622,6 +1622,59 @@ describe("useContentEditorMutations optimistic queue rows", () => {
     );
   });
 
+  it("approves source text in one request, and a merged row's copies in its own", async () => {
+    const setSourceApproved = vi.fn(async (_org, _project, body) => ({
+      updatedCount: body.group ? 3 : body.externalStringIds.length,
+      isApproved: true,
+    }));
+    const goSvcClient = { cat: { setSourceApproved } } as unknown as GoSvcClient;
+    const groupScope = { sourcePath: contentEditorApiTestContext.sourcePath };
+    const { result } = renderCatMutations(
+      nativeFileWith([
+        createCatSegment({ sourceReviewPending: true }),
+        createCatSegment({ externalStringId: "segment-2", sourceReviewPending: true }),
+        createCatSegment({
+          externalStringId: "segment-3",
+          occurrenceCount: 3,
+          sourceReviewPending: true,
+        }),
+      ]),
+      goSvcClient,
+      undefined,
+      undefined,
+      groupScope,
+    );
+
+    let saved: { updatedCount: number } | undefined;
+    await act(async () => {
+      saved = await result.current.setSourceApproved({
+        externalStringIds: ["segment-1", "segment-2", "segment-3"],
+        isApproved: true,
+      });
+    });
+
+    expect(saved?.updatedCount).toBe(5);
+    expect(setSourceApproved.mock.calls.map((call) => call[2])).toEqual([
+      {
+        sourcePath: groupScope.sourcePath,
+        externalStringIds: ["segment-1", "segment-2"],
+        isApproved: true,
+      },
+      {
+        sourcePath: groupScope.sourcePath,
+        externalStringIds: ["segment-3"],
+        isApproved: true,
+        group: groupScope,
+      },
+    ]);
+    expect(queueSyncFake.rowMutations[0]!.mutation).toEqual({
+      kind: "set_source_review",
+      segmentIds: ["segment-1", "segment-2", "segment-3"],
+      isPending: false,
+    });
+    expect(queueSyncFake.rowMutations[0]!.confirm).toHaveBeenCalledTimes(1);
+  });
+
   it("drops a source text the server refuses and reads nothing", async () => {
     const setSourceText = vi.fn().mockRejectedValue(new Error("refused"));
     const goSvcClient = { cat: { setSourceText } } as unknown as GoSvcClient;

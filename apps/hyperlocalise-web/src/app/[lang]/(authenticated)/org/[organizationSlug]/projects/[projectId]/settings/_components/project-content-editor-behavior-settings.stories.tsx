@@ -30,6 +30,7 @@ function handlers(deliveryRequirement: ProjectDeliveryRequirement) {
     approvedTranslationsOnSourceChange: "stay_approved",
     deliveryRequirement,
     sourceTextEditable: false,
+    sourceReviewRequired: true,
     canManage: true,
   };
   return [

@@ -322,6 +322,11 @@ import {
   type ContentEditorExternalTmSegmentError,
 } from "@/lib/translation/content-editor-external-tm-segment";
 import {
+  isAwaitingSourceReview,
+  SOURCE_REVIEW_PENDING_CODE,
+  SOURCE_REVIEW_PENDING_MESSAGE,
+} from "@/lib/projects/source-review/source-review";
+import {
   inferSupportedDocumentTranslationFileFormat,
   inferSupportedImageTranslationFileFormat,
   inferSupportedVideoTranslationFileFormat,
@@ -1662,6 +1667,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
               "source_file_not_found",
               "Source file not found for the given path",
             );
+          }
+
+          if (
+            await isAwaitingSourceReview({
+              projectId: params.projectId,
+              translationKeyId: body.externalStringId,
+            })
+          ) {
+            return conflictResponse(c, SOURCE_REVIEW_PENDING_CODE, SOURCE_REVIEW_PENDING_MESSAGE);
           }
 
           const translation = await saveNativeProjectContentEditorTranslation({

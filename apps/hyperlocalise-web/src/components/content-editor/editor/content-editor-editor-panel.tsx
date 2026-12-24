@@ -14,6 +14,7 @@
  */
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorGroupVariantsGate } from "../groups/content-editor-group-variants";
+import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 
 import { observer } from "mobx-react-lite";
@@ -137,7 +138,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   // them, where a computation over `segment` itself is cached on its identity and goes stale.
   const targetText = segment.targetText;
   const targetAssetUrl = isAssetEditorSegment(segment) ? segment.targetAssetUrl : undefined;
-  const isSegmentLocked = Boolean(segment.isLocked);
+  const isSegmentLocked = isContentEditorSegmentReadOnly(segment);
   const actionState = (() => {
     const isActionBlocked = isApproving || isSavingDraft || isSegmentTargetLoading || isImageBusy;
     const hasTargetText = Boolean(targetAssetUrl) || targetText.trim().length > 0;
