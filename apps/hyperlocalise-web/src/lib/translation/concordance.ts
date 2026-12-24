@@ -37,6 +37,7 @@ import {
   IN_CONTEXT_MEMORY_MATCH_SCORE,
   penalizedMemoryMatchScore,
 } from "@/lib/translation/memory-match-score";
+import { withoutSwappableParts } from "@/lib/translation/adapt-memory-translation";
 import { buildTranslationMemoryTsQuery } from "@/lib/translation/translation-memory-ts-query";
 
 const memoryLogger = createLogger("translation-memory-matches");
@@ -225,6 +226,9 @@ type AttachedMemoryRecord = {
   matchPenalty: number;
 };
 
+/** How many entries with the string's words are scored, of which the best are kept. */
+const FUZZY_CANDIDATE_LIMIT = 100;
+
 class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
   AttachedMemoryRecord,
   NormalizedTranslationMemoryMatch
@@ -295,7 +299,6 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         contextKey: schema.memoryEntries.contextKey,
         externalKey: schema.memoryEntries.externalKey,
         reviewStatus: schema.memoryEntries.reviewStatus,
-        rank: sql<number>`1`.as("rank"),
       })
       .from(schema.memoryEntries)
       .where(
@@ -315,45 +318,49 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
       exactMatches.length >= limit
         ? []
         : await (async () => {
-            const tsQuery = buildTranslationMemoryTsQuery(query.sourceText);
+            // An entry with other numbers or tags is a match too, so only the words are searched.
+            const tsQuery = buildTranslationMemoryTsQuery(withoutSwappableParts(query.sourceText));
             if (!tsQuery) {
               return [];
             }
 
-            return db
-              .select({
-                id: schema.memoryEntries.id,
-                memoryId: schema.memoryEntries.memoryId,
-                sourceText: schema.memoryEntries.sourceText,
-                targetText: schema.memoryEntries.targetText,
-                sourceLocale: schema.memoryEntries.sourceLocale,
-                targetLocale: schema.memoryEntries.targetLocale,
-                provenance: schema.memoryEntries.provenance,
-                contextKey: schema.memoryEntries.contextKey,
-                externalKey: schema.memoryEntries.externalKey,
-                reviewStatus: schema.memoryEntries.reviewStatus,
-                rank: sql<number>`ts_rank(${schema.memoryEntries.searchVector}, to_tsquery('simple', ${tsQuery}))`.as(
-                  "rank",
-                ),
-              })
-              .from(schema.memoryEntries)
-              .where(
-                and(
-                  inArray(schema.memoryEntries.memoryId, searchableMemoryIds),
-                  eq(schema.memoryEntries.sourceLocale, query.sourceLocale),
-                  inArray(schema.memoryEntries.targetLocale, query.targetLocales),
-                  inArray(schema.memoryEntries.reviewStatus, matchableReviewStatuses),
-                  sql`${schema.memoryEntries.searchVector} @@ to_tsquery('simple', ${tsQuery})`,
-                ),
-              )
-              .orderBy(desc(sql`rank`))
-              .limit(limit + exactMatches.length);
+            return (
+              db
+                .select({
+                  id: schema.memoryEntries.id,
+                  memoryId: schema.memoryEntries.memoryId,
+                  sourceText: schema.memoryEntries.sourceText,
+                  targetText: schema.memoryEntries.targetText,
+                  sourceLocale: schema.memoryEntries.sourceLocale,
+                  targetLocale: schema.memoryEntries.targetLocale,
+                  provenance: schema.memoryEntries.provenance,
+                  contextKey: schema.memoryEntries.contextKey,
+                  externalKey: schema.memoryEntries.externalKey,
+                  reviewStatus: schema.memoryEntries.reviewStatus,
+                })
+                .from(schema.memoryEntries)
+                .where(
+                  and(
+                    inArray(schema.memoryEntries.memoryId, searchableMemoryIds),
+                    eq(schema.memoryEntries.sourceLocale, query.sourceLocale),
+                    inArray(schema.memoryEntries.targetLocale, query.targetLocales),
+                    inArray(schema.memoryEntries.reviewStatus, matchableReviewStatuses),
+                    sql`${schema.memoryEntries.searchVector} @@ to_tsquery('simple', ${tsQuery})`,
+                  ),
+                )
+                // They all have the string's words, so the closest in length are the best matches.
+                .orderBy(
+                  sql`abs(char_length(${schema.memoryEntries.sourceText}) - ${query.sourceText.length}::int)`,
+                  desc(
+                    sql`ts_rank(${schema.memoryEntries.searchVector}, to_tsquery('simple', ${tsQuery}))`,
+                  ),
+                  schema.memoryEntries.id,
+                )
+                .limit(FUZZY_CANDIDATE_LIMIT + exactMatches.length)
+            );
           })();
     const exactIds = new Set(exactMatches.map((entry) => entry.id));
-    const dbMatches = [
-      ...exactMatches,
-      ...fuzzyMatches.filter((entry) => !exactIds.has(entry.id)),
-    ].slice(0, limit);
+    const dbMatches = [...exactMatches, ...fuzzyMatches.filter((entry) => !exactIds.has(entry.id))];
 
     // The score is how close the entry's source is to this string's (`memoryMatchScore`), the
     // same scale pre-translation and Reports use, not the entry's stored quality hint.
@@ -376,7 +383,8 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         (left, right) =>
           right.matchScore - left.matchScore ||
           Number(left.reviewStatus !== "approved") - Number(right.reviewStatus !== "approved"),
-      );
+      )
+      .slice(0, limit);
 
     return scored.map((entry) => {
       const memory = memoryById.get(entry.memoryId);
@@ -390,7 +398,8 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
         targetLocale: entry.targetLocale,
         matchScore: entry.matchScore,
         provenance: entry.provenance,
-        rank: entry.rank,
+        // The best score comes first in the merged list too, not the most repeated words.
+        rank: Math.min(entry.matchScore, EXACT_MEMORY_MATCH_SCORE) / EXACT_MEMORY_MATCH_SCORE,
         providerKind: memory?.externalProviderKind ?? null,
         externalResourceId: memory?.externalMemoryId ?? null,
         externalSegmentId: entry.externalKey,

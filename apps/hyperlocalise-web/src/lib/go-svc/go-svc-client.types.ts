@@ -660,6 +660,36 @@ export type MemoryEntryPage = {
   pagination: { limit: number; returned: number; hasMore: boolean };
 };
 
+/** A find and replace in the entries of a memory that match the filters. */
+export type MemoryEntryReplaceRequest = {
+  find: string;
+  replace: string;
+  /** The text to change. */
+  field: "target" | "source";
+  matchCase: boolean;
+  wholeWord: boolean;
+  filters: Record<string, string>;
+};
+
+export type MemoryEntryReplacePreview = {
+  /** How many entries the replace would change. */
+  matching: number;
+  /** How many have the text but would be left empty or too long. */
+  skipped: number;
+  /** More entries have the text than one preview reads. A replace still reaches all of them. */
+  truncated: boolean;
+  /** To send back with the replace, which leaves entries changed after it alone. */
+  asOf: string;
+  samples: {
+    id: string;
+    sourceLocale: string;
+    targetLocale: string;
+    sourceText: string;
+    targetText: string;
+    replacedText: string;
+  }[];
+};
+
 export type MemoryEntryReviewSummary = {
   pending: number;
   rejected: number;

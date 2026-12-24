@@ -9,7 +9,7 @@ Pre-translation is the first thing a translation job does. It fills each string 
 ## What a job does, in order
 
 1. **Match against memory.** Each string is scored against the memories attached to the project. See [How matches are scored](/platform/knowledge/translation-memory#how-matches-are-scored). A memory with a [match penalty](/platform/knowledge/translation-memory#lower-the-score-of-a-memory-you-trust-less) scores lower.
-2. **Fill from memory.** Strings whose best match meets the **match threshold** are filled with the stored translation.
+2. **Fill from memory.** Strings whose best match meets the **match threshold** are filled with the stored translation. A match that differs only in [numbers or tags](/platform/knowledge/translation-memory#matches-that-differ-only-in-numbers-or-tags) gets the string's own.
 3. **Confirm and lock.** If you turned them on, exact (100%) matches are saved as approved, and optionally locked.
 4. **Translate the rest with AI.** Strings with no usable match go to AI, with your [guidelines](/platform/knowledge/guidelines) and [glossary](/platform/knowledge/glossaries).
 5. **Check terminology.** When AI's translation breaks a glossary term, the job asks AI once more. **Strict terminology** decides what happens if it still breaks the term.

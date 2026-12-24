@@ -202,6 +202,11 @@ function TranslationMemoryRow({
                   />
                 </Text>
               ) : null}
+              {match.originalTargetText !== undefined ? (
+                <Text tagName="span" size="xsmall" tone="subtle" data-tm-adapted="">
+                  {intl.formatMessage(messages.tmMatchAdapted)}
+                </Text>
+              ) : null}
               {kindLabel ? (
                 <Text tagName="span" size="xsmall" tone="subtle">
                   {intl.formatMessage(kindLabel)}

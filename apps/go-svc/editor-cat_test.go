@@ -1122,6 +1122,32 @@ func TestEditorCatConcordanceCaseAndContext(t *testing.T) {
 	require.Equal(t, "Fermer", matches[0].TargetText)
 }
 
+// A match that differs only in its numbers comes with the string's own, keeps its score, and says
+// what the memory has.
+func TestEditorCatConcordanceSwapsNumbersIn(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Showing 10 of 20 results", "10 résultats sur 20")
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Showing 10 of 20 files", "10 fichiers sur 20")
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/concordance"),
+		`{"sourceLocale":"en","targetLocale":"fr","sourceText":"Showing 25 of 80 results"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Concordance struct {
+			TranslationMemoryMatches []editorCatMemoryMatch `json:"translationMemoryMatches"`
+		} `json:"concordance"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	matches := body.Concordance.TranslationMemoryMatches
+	require.Len(t, matches, 2)
+	require.Equal(t, "25 résultats sur 80", matches[0].TargetText)
+	require.Equal(t, "10 résultats sur 20", matches[0].OriginalTargetText)
+	require.Less(t, matches[0].MatchPercent, 100, "a person still checks it")
+	require.Equal(t, "10 fichiers sur 20", matches[1].TargetText, "other words: nothing is swapped")
+	require.Empty(t, matches[1].OriginalTargetText)
+}
+
 // The editor offers pending entries as matches, flagged and after an approved one of the same
 // score, and never rejected ones.
 func TestEditorCatConcordanceFlagsPendingMatches(t *testing.T) {

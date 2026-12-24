@@ -92,6 +92,9 @@ const MEMORY_ENTRIES = {
   [TRANSLATED.approved]: "Imprimez la facture",
   [TRANSLATED.locked]: "Partagez ce dossier",
   [`${STRINGS.fuzzy} now`]: MEMORY.fuzzy,
+  // Differs from a string of one test only in its number and tags: a match of 86% or more.
+  "Order <b>1027</b> has shipped to your home address":
+    "La commande <b>1027</b> est partie vers votre domicile",
 };
 /** Below the fuzzy match's score. */
 const FUZZY_THRESHOLD = 85;
@@ -359,6 +362,29 @@ describe("pre-translation settings", () => {
           exact: fromMemory(MEMORY.exact, exact),
           fuzzy: fromMemory(MEMORY.fuzzy),
           fresh: fromAi(STRINGS.fresh),
+        });
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey translate.file.numbers
+    it(
+      "puts the string's own number and tags into a match that differs only in them, for review",
+      async () => {
+        const page = getE2ePage();
+        const project = await addProject(page, identity, {
+          order: "Order <i>5512</i> has shipped to your home address",
+        });
+        await changeSettings(page, project, {
+          memoryThreshold: FUZZY_THRESHOLD,
+          confirmExactMatches: true,
+          aiFill: false,
+        });
+
+        expectSucceeded(await translate(page, project));
+
+        expect(await readResults(project.projectId)).toEqual({
+          order: fromMemory("La commande <i>5512</i> est partie vers votre domicile"),
         });
       },
       TEST_TIMEOUT_MS,

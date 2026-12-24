@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryadapt"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryinterchange"
 	"github.com/hyperlocalise/hyperlocalise/internal/memorymatch"
 )
@@ -480,8 +481,10 @@ func pickExact(units []memoryUnit, rows []memoryRow, in reuseInput, prefilled ma
 
 // pickFuzzy fills each remaining unit whose best match scores at least the threshold from a unit
 // with that match's normalized source: the memory with the lowest penalty wins, then the first in
-// search order, then the newest unit. A unit that copies the string's own source is skipped, and
-// so is one that scores no more than the exact match already filled in.
+// search order, then the newest unit. Where only numbers, tags or placeholders differ, the string's
+// own are swapped in; the score stays that of the unit, so a person still checks it. A unit that
+// copies the string's own source is skipped, and so is one that scores no more than the exact match
+// already filled in.
 func pickFuzzy(remaining []memoryUnit, rows []memoryRow, best map[string]memorymatch.Match, in reuseInput, prefilled map[string]string, scores map[string]int) {
 	byNormalized := map[string][]memoryRow{}
 	for _, row := range rows {
@@ -513,7 +516,9 @@ func pickFuzzy(remaining []memoryUnit, rows []memoryRow, best map[string]memorym
 				winner = candidate
 			}
 		}
-		if isSameAsSource(unit.sourceText, winner.targetText) {
+		// The entry's numbers, tags and placeholders become the string's own where that is certain.
+		text, _ := memoryadapt.Adapt(unit.sourceText, winner.sourceText, winner.targetText)
+		if isSameAsSource(unit.sourceText, text) {
 			continue
 		}
 		score := match.Score
@@ -524,7 +529,7 @@ func pickFuzzy(remaining []memoryUnit, rows []memoryRow, best map[string]memorym
 		if score < in.threshold || score <= scores[unit.key] {
 			continue
 		}
-		prefilled[unit.key] = winner.targetText
+		prefilled[unit.key] = text
 		scores[unit.key] = score
 	}
 }
