@@ -202,7 +202,9 @@ describe("translating files by email", () => {
       });
       const lines = replies.map(firstLine);
       expect(lines).toContainEqual("Sorry, I couldn't localize broken.png.");
-      expect(lines).toContainEqual(expect.stringContaining("I hit a snag while processing bad.json"));
+      expect(lines).toContainEqual(
+        expect.stringContaining("I hit a snag while processing bad.json"),
+      );
       await waitForEmailJobs(organizationId, { "good.json": "succeeded", "bad.json": "failed" });
     },
     TEST_TIMEOUT_MS,

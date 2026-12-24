@@ -248,7 +248,8 @@ function attachmentName(att: { filename: string | null; id: string }) {
 function formatPendingAttachmentList(pending: PendingEmailAgentTask) {
   const fileLines = pending.attachments.map((att) => `- ${attachmentName(att)}`);
   const imageLines =
-    pending.imageAttachments?.map((att, index) => `- ${att.filename ?? `image-${index + 1}`}`) ?? [];
+    pending.imageAttachments?.map((att, index) => `- ${att.filename ?? `image-${index + 1}`}`) ??
+    [];
   return [...imageLines, ...fileLines].join("\n");
 }
 

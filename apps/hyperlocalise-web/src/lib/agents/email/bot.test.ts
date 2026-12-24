@@ -234,10 +234,10 @@ describe("createEmailHandler", () => {
 
     await expect(handler(thread, createMessage({}))).rejects.toThrow("queue unavailable");
 
-    const failed = dependencies.failTranslationJobBeforeRun.mock.calls.map(
-      ([input]) => (input as { jobId: string }).jobId,
-    );
-    expect(failed).toEqual(["job_b.csv", "job_c.csv"]);
+    expect(dependencies.failTranslationJobBeforeRun.mock.calls).toEqual([
+      [expect.objectContaining({ jobId: "job_b.csv" })],
+      [expect.objectContaining({ jobId: "job_c.csv" })],
+    ]);
   });
 
   it("asks for the file again when Resend no longer has it", async () => {
