@@ -12,6 +12,15 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+const { projectIsArchivedMock } = vi.hoisted(() => ({
+  projectIsArchivedMock: vi.fn(async () => false),
+}));
+
+vi.mock("@/lib/projects/archived-project", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/projects/archived-project")>()),
+  projectIsArchived: projectIsArchivedMock,
+}));
+
 vi.mock("@/lib/job-change-events/job-writes", () => import("@/test/mocks/job-writes-passthrough"));
 
 import { err, ok } from "@/lib/primitives/result/results";
@@ -245,6 +254,22 @@ describe("enqueueFileTranslationJob", () => {
       }));
       return fn(tx);
     });
+  });
+
+  it("refuses an archived project before writing jobs", async () => {
+    projectIsArchivedMock.mockResolvedValueOnce(true);
+
+    const result = await enqueueFileTranslationJob({
+      organizationId: "org_1",
+      projectId: "project_1",
+      sourceFileId: "file_1",
+      sourceLocale: "en-US",
+      targetLocales: ["fr-FR"],
+      jobQueue: { enqueue: jobQueueEnqueueMock } as never,
+    });
+
+    expect(result).toMatchObject({ ok: false, code: "project_archived" });
+    expect(transactionMock).not.toHaveBeenCalled();
   });
 
   it("accepts CLI catalog source files for file translation jobs", async () => {

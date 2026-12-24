@@ -58,7 +58,7 @@ export type IssueGroupedListItem = {
 
 function IssueRowSkeleton() {
   return (
-    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1.25u">
+    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1u">
       <Skeleton shape="round" size={5} />
       <Skeleton height={4} width={64} maxWidth="1/2" />
       <Skeleton height={4} width={16} align="end" />

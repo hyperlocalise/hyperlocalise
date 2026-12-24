@@ -48,7 +48,6 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { readJobFailureDetails } from "@/lib/projects/jobs/job-failure-details";
-import { cn } from "@/lib/primitives/cn";
 import {
   agentRunHasReviewableProposals,
   parseAgentRunProposalItems,
@@ -366,21 +365,22 @@ function TextBlock({
   return (
     <Rows spacing="0.5u">
       <SectionLabel>{label}</SectionLabel>
-      <div
-        className={cn(
-          "rounded-lg border border-border px-3 py-2",
-          muted ? "bg-muted-faint" : "bg-primary-muted/40",
-        )}
+      <Box
+        border="standard"
+        borderRadius="medium"
+        paddingX="1.5u"
+        paddingY="1u"
+        background={muted ? "faint" : "primary"}
       >
         <Text
           size="small"
           tone={muted ? "subtle" : "content"}
           breakBehavior="word"
-          className="whitespace-pre-wrap"
+          preserveWhitespace
         >
           {children}
         </Text>
-      </div>
+      </Box>
     </Rows>
   );
 }
@@ -476,7 +476,7 @@ function ProposalReview({
     : [];
 
   return (
-    <Rows spacing="2u">
+    <Rows spacing="3u">
       <Row spacing="1u" align="spaceBetween" alignY="center">
         <LocalePicker
           locales={locales}
@@ -507,7 +507,7 @@ function ProposalReview({
         ) : null}
       </Row>
       {current ? (
-        <Rows spacing="2u">
+        <Rows spacing="1.5u">
           <Text size="xsmall" tone="subtle" font="mono" breakBehavior="all">
             {current.key}
           </Text>

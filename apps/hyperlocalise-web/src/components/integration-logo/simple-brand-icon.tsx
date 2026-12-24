@@ -31,8 +31,8 @@ function isNearBlackBrandHex(hex: string) {
   const r = (value >> 16) & 0xff;
   const g = (value >> 8) & 0xff;
   const b = value & 0xff;
-  // Relative luminance; Notion/GitHub brand fills are near-black and vanish on dark UI.
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 40;
+  // Relative luminance; Notion, GitHub and Crowdin brand fills are near-black and vanish on dark UI.
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 60;
 }
 
 export function SimpleBrandIcon({ icon, colored, className, ...props }: SimpleBrandIconProps) {

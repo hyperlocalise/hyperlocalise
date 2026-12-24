@@ -47,7 +47,11 @@ export function ContentEditorSegmentKeyMeta({
         <Tooltip whenTruncated>
           <TooltipTrigger
             render={
-              <span className={cn("flex min-w-0 overflow-hidden text-foreground", keyClassName)} />
+              <span
+                // The two parts of a key keep their order in a right-to-left page.
+                dir="ltr"
+                className={cn("flex min-w-0 overflow-hidden text-foreground", keyClassName)}
+              />
             }
           >
             {/* The head gives way first but keeps its ellipsis, so a cut key always looks cut. */}
@@ -74,7 +78,7 @@ export function ContentEditorSegmentKeyMeta({
                 />
               }
             >
-              <Box tagName="span" paddingX="0.75u" textTone="subtlest" aria-hidden>
+              <Box tagName="span" paddingX="1u" textTone="subtlest" aria-hidden>
                 ·
               </Box>
               {sourcePath}

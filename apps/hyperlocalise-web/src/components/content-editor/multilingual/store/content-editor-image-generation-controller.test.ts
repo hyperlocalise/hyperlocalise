@@ -15,6 +15,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { ApiResponseError } from "@/lib/api-error";
 import { contentEditorSegmentsFixture } from "@/components/content-editor/shared/content-editor.fixture";
 
+import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
 import { ContentEditorImageGenerationController } from "./content-editor-image-generation-controller";
 import { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
 
@@ -204,6 +205,28 @@ describe("ContentEditorImageGenerationController", () => {
         signal: expect.any(AbortSignal),
       });
       expect(store.get("hero", "de")).toBeUndefined();
+    });
+
+    it("names the image it was drawn on, and remembers when a newer one refused it", async () => {
+      const { store, controller } = setup();
+      const steps = {
+        ...ports(),
+        editImage: vi.fn(() =>
+          Promise.reject(new ContentEditorStaleFileError("changed", { theirsSrc: null })),
+        ),
+      };
+      await controller.edit(
+        hero,
+        "de",
+        { imageSrc: "/api/orgs/acme/projects/project_1/assets/file_1", drawing },
+        steps,
+      );
+      expect(steps.editImage).toHaveBeenCalledWith(
+        hero,
+        "de",
+        expect.objectContaining({ baseFileId: "file_1" }),
+      );
+      expect(store.get("hero", "de")).toMatchObject({ status: "failed", imageChanged: true });
     });
 
     it("fails without sending anything when the image does not load", async () => {

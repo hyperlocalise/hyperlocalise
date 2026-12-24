@@ -28,6 +28,7 @@ import type {
 } from "@/lib/database/schema/project-content-sync";
 import { createLogger, serializeErrorForLog } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import type { ProjectContentSyncQueue } from "@/lib/workflow/types";
 
 const logger = createLogger("project-content-sync");
@@ -462,7 +463,16 @@ export async function startProjectContentSyncRun(input: {
   trigger: ProjectContentSyncRunTrigger;
   userId: string | null;
   queue: ProjectContentSyncQueue;
-}): Promise<Result<ProjectContentSyncRunRow, { code: "content_sync_in_progress" }>> {
+}): Promise<
+  Result<
+    ProjectContentSyncRunRow,
+    { code: "content_sync_in_progress" | typeof PROJECT_ARCHIVED_ERROR.code }
+  >
+> {
+  // A sync uploads source files, which an archived project refuses.
+  if (await projectIsArchived(input.sync.projectId)) {
+    return err({ code: PROJECT_ARCHIVED_ERROR.code });
+  }
   const claimed = await claimProjectContentSyncRun(input);
   if (isErr(claimed)) {
     return claimed;

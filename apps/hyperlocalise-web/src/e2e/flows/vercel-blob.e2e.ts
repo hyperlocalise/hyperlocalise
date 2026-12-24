@@ -29,6 +29,7 @@ const BLOB_HOST = "blob.localhost:4030";
 describe("Vercel Blob storage", () => {
   useE2eBrowser();
 
+  // @journey files.upload.blob
   it("stores an upload that asks for it, through a signed link that cannot be changed", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

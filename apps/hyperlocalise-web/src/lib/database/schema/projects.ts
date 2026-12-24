@@ -152,6 +152,17 @@ export const projects = pgTable(
       .notNull()
       .default("needs_review"),
     /**
+     * What a translation needs before it leaves the project (downloads, sync, integrations, OTA
+     * releases): `any` leaves it to each way out, `approved` asks for an approval, `one_review` and
+     * `two_reviews` also for that many finished review tasks, each by another person. The rule is
+     * in `lib/projects/delivery/delivery-requirement.ts`.
+     */
+    deliveryRequirement: text("delivery_requirement", {
+      enum: ["any", "approved", "one_review", "two_reviews"],
+    })
+      .notNull()
+      .default("any"),
+    /**
      * Native QA scan cadence. `off` is manual only. `daily` lets the QA cron
      * start a scan when the last run is older than a day.
      */
@@ -240,6 +251,10 @@ export const projects = pgTable(
     check(
       "projects_approved_translations_on_source_change_check",
       sql`${table.approvedTranslationsOnSourceChange} in ('stay_approved', 'needs_review')`,
+    ),
+    check(
+      "projects_delivery_requirement_check",
+      sql`${table.deliveryRequirement} in ('any', 'approved', 'one_review', 'two_reviews')`,
     ),
     check(
       "projects_pretranslation_memory_threshold_check",

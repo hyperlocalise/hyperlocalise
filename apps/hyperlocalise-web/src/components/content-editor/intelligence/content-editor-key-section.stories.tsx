@@ -11,12 +11,13 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
 
 import { ContentEditorDetailsKeySection } from "./content-editor-details-section-views";
 import { ContentEditorDetailsSectionsProvider } from "./content-editor-details-sections";
+import { ContentEditorRepositoryMissingContext } from "./content-editor-find-context-button";
 import { ContentEditorKeyDetailsEditingContext } from "./content-editor-key-details";
 
 const editing = {
@@ -86,6 +87,25 @@ export const NotSearched: Story = {
   },
 };
 
+/** The project has no code repository, so the button says what to connect. */
+export const NoRepository: Story = {
+  args: { canLookupFreshContext: false, canTriggerFindContext: false },
+  decorators: [
+    (Story) => (
+      <ContentEditorRepositoryMissingContext value>
+        <Story />
+      </ContentEditorRepositoryMissingContext>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: /Find context/ });
+    await userEvent.hover(button);
+    const reason = await screen.findByText(/has no code repository/);
+    await waitFor(() => expect(reason).toBeVisible());
+    await expect(button).toHaveAttribute("aria-disabled", "true");
+  },
+};
+
 export const Searching: Story = {
   args: { isLookingUpContext: true, canTriggerFindContext: false, showAgentContext: true },
   play: async ({ canvas }) => {
@@ -145,5 +165,57 @@ export const Empty: Story = {
       designUrl: undefined,
       maxLength: undefined,
     },
+  },
+};
+
+const UNEXPLAINED = { ...FILLED, productMeaning: undefined };
+
+/** Nothing explains the string, so a translator can ask the team, whose details only managers edit. */
+export const AskWithoutContext: Story = {
+  args: {
+    ...ReadOnly.args,
+    intelligence: UNEXPLAINED,
+    stringQueries: { openCount: 0, onOpen: fn(), onAsk: fn() },
+  },
+  decorators: ReadOnly.decorators,
+  play: async ({ canvas, args }) => {
+    await expect(canvas.queryByRole("button", { name: "Add context" })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Ask a question" }));
+    await expect(args.stringQueries?.onAsk).toHaveBeenCalled();
+  },
+};
+
+/** A manager can write the context or ask someone who knows. */
+export const AskOrAddContext: Story = {
+  args: { ...AskWithoutContext.args, onSetMaxLength: fn() },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Add context" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Ask a question" })).toBeEnabled();
+  },
+};
+
+/** Someone asked already, so the button shows the question instead of asking it twice. */
+export const AlreadyAsked: Story = {
+  ...AskWithoutContext,
+  args: {
+    ...AskWithoutContext.args,
+    stringQueries: { openCount: 1, onOpen: fn(), onAsk: fn() },
+  },
+  play: async ({ canvas, args }) => {
+    await expect(canvas.queryByRole("button", { name: "Ask a question" })).not.toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "1 open query" }));
+    await expect(args.stringQueries?.onOpen).toHaveBeenCalled();
+  },
+};
+
+/** With context from the file or the AI, asking stays in the Queries panel. */
+export const NoAskWithContext: Story = {
+  args: {
+    showAgentContext: true,
+    intelligence: { ...UNEXPLAINED, agentContext: AGENT_CONTEXT },
+    stringQueries: { openCount: 0, onOpen: fn(), onAsk: fn() },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("button", { name: "Ask a question" })).not.toBeInTheDocument();
   },
 };

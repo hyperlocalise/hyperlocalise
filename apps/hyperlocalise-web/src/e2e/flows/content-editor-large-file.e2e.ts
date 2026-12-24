@@ -49,6 +49,7 @@ function counter(page: Page, position: number, total: number) {
 describe("the content editor on a large file", () => {
   useE2eBrowser();
 
+  // @journey editor.open.large
   it(
     "opens 5,000 strings in budget, loads pages on scroll, and finds a string near the end with Mod+Shift+Down",
     async () => {

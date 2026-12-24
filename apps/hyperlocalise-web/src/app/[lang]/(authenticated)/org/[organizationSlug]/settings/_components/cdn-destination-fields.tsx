@@ -139,7 +139,7 @@ export function Disclosure({
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger
         render={
-          <Button type="button" variant="quiet" size="sm" className="-ms-2">
+          <Button type="button" variant="quiet" size="sm" flushStart>
             <CaretDownIcon
               data-icon="inline-start"
               className={open ? "transition-transform" : "-rotate-90 transition-transform"}

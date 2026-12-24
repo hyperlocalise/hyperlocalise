@@ -26,10 +26,15 @@ import type { OrganizationMembershipRole } from "@/lib/database/types";
 import {
   findOwnedFileTask,
   resolveTaskRouteProjectAccess,
+  TASK_PASSAGE_MAX_LENGTH,
   taskRouteAccessCovers,
   taskRouteAccessIsTaskScoped,
 } from "@/lib/projects/jobs/task-access";
 import { ensureTeamMembership } from "@/lib/teams/default-workspace-team";
+import {
+  generateContentEditorAiRecommendation,
+  loadContentEditorSegmentConcordance,
+} from "@/lib/translation/content-editor-core";
 
 import { insertStoredSourceFile } from "../public-jobs/public-jobs.fixture";
 import { createProjectTestFixture } from "./project.fixture";
@@ -60,13 +65,17 @@ vi.mock("@/api/billing/ai-features-response", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/billing/ai-features-response")>()),
   rejectIfAiFeaturesUnavailable: vi.fn(async () => null),
 }));
-vi.mock("@/lib/translation/content-editor-core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/translation/content-editor-core")>()),
-  generateContentEditorAiRecommendation: vi.fn(async () => ({
-    ok: true,
-    value: { text: "Bonjour" },
-  })),
-}));
+vi.mock("@/lib/translation/content-editor-core", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/translation/content-editor-core")>();
+  return {
+    ...original,
+    loadContentEditorSegmentConcordance: vi.fn(original.loadContentEditorSegmentConcordance),
+    generateContentEditorAiRecommendation: vi.fn(async () => ({
+      ok: true,
+      value: { text: "Bonjour" },
+    })),
+  };
+});
 
 const fixture = createProjectTestFixture();
 
@@ -214,9 +223,9 @@ async function setUp(
     otherFile,
     addFile,
     addTask,
-    suggest: (targetLocale: string, sourceText = "Hello") =>
+    suggest: (targetLocale: string, sourceText = "Hello", sourcePath = "locales/app.json") =>
       request("POST", `/projects/${project.id}/files/detail/cat/recommendation`, {
-        sourcePath: "locales/app.json",
+        sourcePath,
         sourceLocale: "en-US",
         targetLocale,
         key: "greeting",
@@ -665,10 +674,55 @@ describe("the AI suggestion through a task", () => {
 
     expect((await s.suggest("fr-FR")).status).toBe(200);
     expect((await s.suggest("de-DE")).status).toBe(404);
-    expect((await s.suggest("fr-FR", "Only in the other file")).status).toBe(404);
+    expect(
+      (await s.suggest("fr-FR", "Only in the other file", s.otherFile.sourcePath)).status,
+    ).toBe(404);
 
     await db.update(schema.jobs).set({ status: "succeeded" }).where(eq(schema.jobs.id, task));
     expect((await s.suggest("fr-FR")).status).toBe(404);
+    expect((await s.suggest("fr-FR", "Bonjour tout le monde")).status).toBe(404);
+  });
+
+  it("is given for a passage of the task's file, without looking the passage up", async () => {
+    const s = await setUp("vendor");
+    await s.addTask();
+    vi.mocked(loadContentEditorSegmentConcordance).mockClear();
+    vi.mocked(generateContentEditorAiRecommendation).mockClear();
+
+    // A sentence of the translation: no string of the task has it as its source.
+    expect((await s.suggest("fr-FR", "Bonjour tout le monde")).status).toBe(200);
+    expect((await s.suggest("fr-FR", "Only in the other file")).status).toBe(200);
+    expect((await s.suggest("de-DE", "Hallo zusammen")).status).toBe(404);
+
+    expect(loadContentEditorSegmentConcordance).not.toHaveBeenCalled();
+    const calls = vi.mocked(generateContentEditorAiRecommendation).mock.calls;
+    expect(calls).toHaveLength(2);
+    for (const [input] of calls) {
+      // Empty, not missing: missing ones would be looked up by the text.
+      expect(input).toMatchObject({ glossaryTerms: [], translationMemoryMatches: [] });
+    }
+  });
+
+  it("looks up only the task's strings inside a passage", async () => {
+    const s = await setUp("vendor");
+    await s.addTask();
+    vi.mocked(loadContentEditorSegmentConcordance).mockClear();
+
+    expect((await s.suggest("fr-FR", "# Hello\n\nOnly in the other file")).status).toBe(200);
+
+    expect(loadContentEditorSegmentConcordance).toHaveBeenCalledTimes(1);
+    expect(loadContentEditorSegmentConcordance).toHaveBeenCalledWith(
+      expect.objectContaining({ sourceText: "Hello", targetLocale: "fr-FR" }),
+    );
+  });
+
+  it("refuses a passage that is too long", async () => {
+    const s = await setUp("vendor");
+    await s.addTask();
+
+    const response = await s.suggest("fr-FR", "a".repeat(TASK_PASSAGE_MAX_LENGTH + 1));
+    expect(response.status).toBe(400);
+    expect(await s.errorCode(response)).toBe("passage_too_long");
   });
 
   it("follows the person's role: refused to a vendor whose role runs no AI actions", async () => {

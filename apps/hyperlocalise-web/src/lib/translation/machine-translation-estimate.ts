@@ -296,11 +296,12 @@ async function pendingByLocale(
       return (
         pluralFormApplies(string, categories.get(locale)) &&
         !locked.has(id) &&
-        isWritable(saved, group.overwriteUnapproved, {
-          sourceText,
-          sourceLocale: group.sourceLocale,
-          targetLocale: locale,
-        })
+        isWritable(
+          saved,
+          group.overwriteUnapproved,
+          { sourceText, sourceLocale: group.sourceLocale, targetLocale: locale },
+          group.selection.needing === "translation",
+        )
       );
     });
     if (texts.length > 0) pending.set(locale, texts);

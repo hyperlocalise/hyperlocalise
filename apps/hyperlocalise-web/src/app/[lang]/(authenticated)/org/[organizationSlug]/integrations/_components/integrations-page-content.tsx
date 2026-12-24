@@ -548,7 +548,7 @@ function TmsIntegrationRow({
     !isComingSoon &&
     integrationProviderKind !== null &&
     integrationProviderKind !== "crowdin" &&
-    activeExternalProviderKind !== null &&
+    Boolean(activeExternalProviderKind) &&
     activeExternalProviderKind !== integrationProviderKind &&
     !isConnected;
   const showPanel = userIsAdmin && !isComingSoon && !isBlockedByActiveProvider;
@@ -1015,6 +1015,10 @@ export function IntegrationsPageContent({
                   lastWebhookSecret={lastContentfulWebhookSecret}
                   isSaving={saveContentfulConnection.isPending}
                   organizationSlug={organizationSlug}
+                  onDisconnected={() => {
+                    setExpandedContentful(false);
+                    setLastContentfulWebhookSecret("");
+                  }}
                   onSave={() => {
                     const accessToken = contentfulForm.accessToken.trim();
                     const existingConnection = contentfulConnections?.[0];

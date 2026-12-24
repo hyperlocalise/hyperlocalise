@@ -132,7 +132,7 @@ function ConcordanceResults({
             <Box
               tagName="span"
               borderRadius="standard"
-              paddingX="0.75u"
+              paddingX="1u"
               textSize="xxsmall"
               textWeight="medium"
               textNumeric="tabular"
@@ -299,11 +299,11 @@ export function DocumentEditorAssistantPanel({
         alignY="center"
         border="bottom"
         paddingX="2u"
-        paddingY="1.25u"
+        paddingY="1u"
       >
-        <Row spacing="0.75u" alignY="center" width="auto">
+        <Row spacing="1u" alignY="center" width="auto">
           <UnicornIcon className="size-4 text-category-2" weight="fill" />
-          <Title tagName="h2" size="xxsmall" weight="medium">
+          <Title tagName="h2" typographyRole="group-title">
             {intl.formatMessage(messages.assistant)}
           </Title>
         </Row>
@@ -396,7 +396,7 @@ export function DocumentEditorAssistantPanel({
                 glossary.length === 0 ? (
                   <SectionStatus state={lookup} empty />
                 ) : (
-                  <List spacing="0.75u">
+                  <List spacing="1u">
                     {glossary.map(({ term, status }) => (
                       <Row
                         tagName="li"
@@ -410,7 +410,7 @@ export function DocumentEditorAssistantPanel({
                           <Text tagName="span" tone="subtle" size="inherit">
                             {term.source}
                           </Text>
-                          <Box tagName="span" paddingX="0.75u" textTone="subtlest">
+                          <Box tagName="span" paddingX="1u" textTone="subtlest">
                             →
                           </Box>
                           <span className={cn(term.forbidden && "line-through")}>

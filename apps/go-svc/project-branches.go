@@ -309,6 +309,8 @@ func branchFailure(err error) error {
 		return projectFailure(http.StatusBadRequest, code, "The default branch is required.")
 	case "protected_branch":
 		return projectFailure(http.StatusConflict, code, "This branch is protected.")
+	case nativeproject.ArchivedCode:
+		return projectFailure(http.StatusConflict, code, nativeproject.ArchivedMessage)
 	case "cannot_delete_default":
 		return projectFailure(http.StatusConflict, code, "The default branch cannot be deleted.")
 	case "cannot_delete_with_children":
@@ -334,6 +336,11 @@ func (api *projectAPI) assertProjectBranchWritable(r *http.Request, actor projec
 		return branchFailure(err)
 	}
 	return nil
+}
+
+// refuseArchivedProject refuses an upload to, or a new job in, an archived project.
+func refuseArchivedProject(ctx context.Context, db nativeproject.DB, projectID string) error {
+	return branchFailure(nativeproject.AssertNotArchived(ctx, db, projectID))
 }
 
 func (api *projectAPI) rejectProtectedFileSettings(r *http.Request, actor projectActor, projectID, sourcePath string) error {

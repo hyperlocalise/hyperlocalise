@@ -19,23 +19,27 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import { useDomainResearchCatalog } from "./domain-research-context";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 
 import { DomainResearchEmpty } from "./domain-research-empty";
 import { formatSignedDelta } from "./domain-research-format";
 import { DomainResearchTextareaDialog } from "./domain-research-textarea-dialog";
 import { domainRanksViewMessages as messages } from "./domain-ranks-view.messages";
 import { liveDomainResearchQueryKey, useLiveDomainResearch } from "./use-live-domain-research";
-
-const RANK_GRID =
-  "grid grid-cols-[minmax(12rem,1.2fr)_repeat(2,minmax(4rem,0.4fr))_minmax(10rem,1fr)_minmax(4.5rem,0.45fr)_minmax(5rem,0.4fr)] items-center gap-3 px-3 py-2.5";
 
 function parseKeywordLines(value: string) {
   const unique = new Map<string, string>();
@@ -150,74 +154,91 @@ export function DomainRanksView({
           }
         />
       ) : (
-        <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <div
-            className={cn(
-              RANK_GRID,
-              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
-            )}
-          >
-            <Text tagName="span" size="inherit">
-              <FormattedMessage {...messages.columnKeyword} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnPosition} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnChange} />
-            </Text>
-            <Text tagName="span" size="inherit">
-              <FormattedMessage {...messages.columnUrl} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnVolume} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.columnDevice} />
-            </Text>
-          </div>
-          <Rows spacing="0" dividers>
+        <Table
+          frame="outline"
+          layout="fixed"
+          minWidth="xlarge"
+          stackBelow="small"
+          aria-label={intl.formatMessage(messages.ranksTable)}
+        >
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                <FormattedMessage {...messages.columnKeyword} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnPosition} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnChange} />
+              </TableHead>
+              <TableHead>
+                <FormattedMessage {...messages.columnUrl} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnVolume} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.columnDevice} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {ranks.map((row) => {
               const delta =
                 row.position != null && row.previousPosition != null
                   ? row.previousPosition - row.position
                   : 0;
               return (
-                <div key={row.id} className={RANK_GRID}>
-                  <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
-                    {row.keyword}
-                  </Text>
-                  <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
-                    {row.position ?? intl.formatMessage(messages.unranked)}
-                  </Text>
-                  <span
-                    className={cn(
-                      "text-end tabular-nums text-sm",
-                      delta > 0 && "text-success",
-                      delta < 0 && "text-destructive",
-                      delta === 0 && "text-muted-foreground",
-                    )}
+                <TableRow key={row.id}>
+                  <TableRowHeader overflow="truncate">{row.keyword}</TableRowHeader>
+                  <TableCell
+                    label={<FormattedMessage {...messages.columnPosition} />}
+                    numeric
+                    tone="subtle"
                   >
-                    {formatSignedDelta(delta)}
-                  </span>
-                  <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="subtle">
+                    {row.position ?? intl.formatMessage(messages.unranked)}
+                  </TableCell>
+                  <TableCell label={<FormattedMessage {...messages.columnChange} />} numeric>
+                    <Text
+                      tagName="span"
+                      size="inherit"
+                      tone={delta > 0 ? "positive" : delta < 0 ? "critical" : "subtle"}
+                    >
+                      {formatSignedDelta(delta)}
+                    </Text>
+                  </TableCell>
+                  <TableCell
+                    label={<FormattedMessage {...messages.columnUrl} />}
+                    mono
+                    overflow="truncate"
+                    tone="subtle"
+                  >
                     {row.url}
-                  </Text>
-                  <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+                  </TableCell>
+                  <TableCell
+                    label={<FormattedMessage {...messages.columnVolume} />}
+                    numeric
+                    tone="subtle"
+                  >
                     {intl.formatNumber(row.volume)}
-                  </Text>
-                  <Text tagName="span" alignment="end" size="small" tone="subtle">
+                  </TableCell>
+                  <TableCell
+                    label={<FormattedMessage {...messages.columnDevice} />}
+                    align="end"
+                    tone="subtle"
+                  >
                     <FormattedMessage
                       {...(row.device === "mobile"
                         ? messages.deviceMobile
                         : messages.deviceDesktop)}
                     />
-                  </Text>
-                </div>
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </Rows>
-        </Box>
+          </TableBody>
+        </Table>
       )}
 
       <DomainResearchTextareaDialog

@@ -132,8 +132,8 @@ export const membersPageContentMessages = defineMessages({
     description: "Column header for how many projects a workspace member can see",
   },
   projectsFailed: {
-    defaultMessage: "Couldn't load · Retry",
-    id: "IQIGratIS9",
+    defaultMessage: "Couldn't load · Try again",
+    id: "NB0/0OerDE",
     description:
       "Button in a member's Projects cell when loading which projects members can open failed; clicking it loads them again",
   },

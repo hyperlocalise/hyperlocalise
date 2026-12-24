@@ -8,6 +8,7 @@ go_library(
         "gateway.go",
         "http.go",
         "observe.go",
+        "scope.go",
         "subscription.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/harmoniagateway",
@@ -31,6 +32,7 @@ go_test(
     srcs = [
         "drain_test.go",
         "gateway_test.go",
+        "scope_test.go",
     ],
     embed = [":harmoniagateway"],
     deps = [

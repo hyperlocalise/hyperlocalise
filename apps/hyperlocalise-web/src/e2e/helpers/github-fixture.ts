@@ -65,9 +65,14 @@ type PushAnswer = {
   automation?: { outcome: "enqueued" | "skipped"; jobId: string; skipReason?: string };
 };
 
-async function callGithub<T>(path: string, body?: unknown): Promise<T> {
+/** Calls a control of the GitHub mock. With a body it changes something. */
+export async function callGithub<T>(
+  path: string,
+  body?: unknown,
+  method: "GET" | "POST" | "PATCH" = body === undefined ? "GET" : "POST",
+): Promise<T> {
   const response = await fetch(new URL(`/_e2e/${path}`, GITHUB_MOCK_URL), {
-    method: body === undefined ? "GET" : "POST",
+    method,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   expect(response.ok, `${path}: ${response.status}`).toBe(true);

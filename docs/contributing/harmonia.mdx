@@ -70,6 +70,7 @@ Every line has the IDs of what it is about, so one ID finds the whole story in D
 | What happened on one connection? | `@connection_id:…` |
 | What happened to one edit? | `@mutation_id:…` |
 | Who changed one string? | `@translation_key_id:… @locale:fr` |
+| What happened to one query? | `@query_id:…` |
 | What went on in one project? | `@project_id:…` |
 
 Lines hold IDs, codes, counts and times. They never hold the text of a translation or comment, or a token.
@@ -90,12 +91,17 @@ Lines hold IDs, codes, counts and times. They never hold the text of a translati
 | `harmonia_token_rejected` | Why a session token was not accepted |
 | `harmonia_feed_poll_failed`, `harmonia_feed_recovered` | The change log could not be read, and for how long |
 | `harmonia_feed_join_failed` | What someone missed could not be read. It is tried again, and after two timeouts the client loads the file again. |
+| `harmonia_status_poll_failed`, `harmonia_status_poll_recovered` | Which jobs, QA scans and imports are active could not be read. Pages that follow them catch up once it recovers. |
 | `harmonia_drain_started`, `harmonia_drain_progress`, `harmonia_drain_finished` | A task is stopping. `forced` is how many clients were cut off. |
 | `valkey_connect_failed`, `valkey_connected` | Valkey is missing. Sync still works, up to a second slower. |
 
 An HTTP `pull` or `push` has one line instead, with the same IDs.
 
 A connection's `reason` is one of `client_closed`, `connection_lost`, `idle`, `slow_client`, `token_expired`, `auth_failed`, `user_limit`, `version`, `no_hello`, `protocol_error`, `server_draining`, `feed_closed` or `internal_error`.
+
+## Queries
+
+A project's queries sync only when the workspace's plan includes them. Harmonia asks Autumn, with the same `AUTUMN_API_KEY` as go-svc, and keeps each answer for a minute. Without the key nobody can sync queries, and the web app reads and saves them over REST.
 
 ## Metrics
 

@@ -45,7 +45,7 @@ export const Failed: Story = {
   args: { status: { kind: "error" } },
   play: async ({ args, canvas }) => {
     await expect(canvas.getByRole("alert")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Retry" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
     await expect(args.onRetry).toHaveBeenCalledOnce();
   },
 };

@@ -27,6 +27,7 @@ import {
   normalizeSourcePath,
 } from "@/lib/file-storage/records";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { countNativeSourceWords } from "@/lib/projects/locale-progress/native-project-locale-progress";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
@@ -65,6 +66,11 @@ import type {
   GenerateCanvaLocaleResult,
   StartCanvaLocalizationResult,
 } from "./types";
+import {
+  keepDeliverableTranslations,
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 type PublicJobOutputFile = {
   fileId: string;
@@ -385,6 +391,32 @@ async function getTranslationJobSnapshot(input: { jobId: string; organizationId:
   return job;
 }
 
+async function canvaHoldsBackUnreviewedText(organizationId: string, projectId: string) {
+  return requiresApproval(await loadProjectDeliveryRequirement({ organizationId, projectId }));
+}
+
+/** The saved translations a held-back project may deliver, in place of the job's own files. */
+async function loadDeliverableCanvaTranslationsByLocale(input: {
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  locales: string[];
+}): Promise<Record<string, Record<string, string>>> {
+  const loaded = await Promise.all(
+    input.locales.map(async (locale) => {
+      const byPath = await loadCanvaEditorTranslationsBySourcePath({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        locale,
+        sourcePaths: [input.sourcePath],
+        deliverableOnly: true,
+      });
+      return [locale, byPath.get(input.sourcePath) ?? {}] as const;
+    }),
+  );
+  return Object.fromEntries(loaded);
+}
+
 async function toCanvaDesignJob(input: {
   job: CanvaJobSnapshot;
   organizationId: string;
@@ -404,7 +436,14 @@ async function toCanvaDesignJob(input: {
   let translationsByLocale: Record<string, Record<string, string>> = {};
   if (canvaJobHasPullableTranslations(status)) {
     const outputFiles = publicJobOutputFiles(input.job) ?? [];
-    if (outputFiles.length > 0) {
+    if (await canvaHoldsBackUnreviewedText(input.organizationId, projectId)) {
+      translationsByLocale = await loadDeliverableCanvaTranslationsByLocale({
+        organizationId: input.organizationId,
+        projectId,
+        sourcePath,
+        locales: readJobTargetLocales(input.job.inputPayload),
+      });
+    } else if (outputFiles.length > 0) {
       translationsByLocale = await loadTranslationsByLocale({
         organizationId: input.organizationId,
         projectId,
@@ -527,14 +566,18 @@ async function loadCanvaEditorTranslationsBySourcePath(input: {
   projectId: string;
   locale: string;
   sourcePaths: string[];
+  /** Leave out what the project's delivery requirement holds back. */
+  deliverableOnly?: boolean;
 }): Promise<Map<string, Record<string, string>>> {
   const byPath = new Map<string, Record<string, string>>();
   if (input.sourcePaths.length === 0) {
     return byPath;
   }
 
-  const rows = await db
+  const saved = await db
     .select({
+      id: schema.projectTranslations.id,
+      status: schema.projectTranslations.status,
       key: schema.projectTranslationKeys.key,
       text: schema.projectTranslations.text,
       sourcePath: schema.repositorySourceFiles.sourcePath,
@@ -556,6 +599,13 @@ async function loadCanvaEditorTranslationsBySourcePath(input: {
         inArray(schema.repositorySourceFiles.sourcePath, input.sourcePaths),
       ),
     );
+  const rows = input.deliverableOnly
+    ? await keepDeliverableTranslations({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        rows: saved,
+      })
+    : saved;
 
   for (const row of rows) {
     if (row.text.trim().length === 0 || !row.sourcePath) {
@@ -794,6 +844,9 @@ export async function collectCanvaDesign(input: {
   fileStorageAdapter?: FileStorageAdapter;
 }): Promise<CollectCanvaDesignResult> {
   const { apiKey, project } = await resolveCanvaWorkContext(input);
+  if (await projectIsArchived(project.id)) {
+    throw new Error(PROJECT_ARCHIVED_ERROR.code);
+  }
   const grouped = groupSegmentsByPage(input.segments);
   if (grouped.length === 0) {
     throw new Error("canva_no_text_segments");
@@ -1431,6 +1484,7 @@ export async function pullCanvaLocalePageTranslations(input: {
     .filter((page) => !pageNeedsReupload(sourceByPage.get(page.pageIndex) ?? {}))
     .map((page) => page.sourcePath);
 
+  const holdsBack = await canvaHoldsBackUnreviewedText(input.organizationId, input.projectId);
   const [editorTranslationsByPath, knownTextsByPath, jobTranslationsByPage] = await Promise.all([
     localeStatus.isSource
       ? Promise.resolve(new Map<string, Record<string, string>>())
@@ -1439,13 +1493,14 @@ export async function pullCanvaLocalePageTranslations(input: {
           projectId: input.projectId,
           locale: input.locale,
           sourcePaths: pullablePaths,
+          deliverableOnly: true,
         }),
     loadCanvaKnownTextsBySourcePath({
       organizationId: input.organizationId,
       projectId: input.projectId,
       sourcePaths: pullablePaths,
     }),
-    localeStatus.isSource
+    localeStatus.isSource || holdsBack
       ? Promise.resolve(new Map<number, Record<string, string>>())
       : loadCanvaJobTranslationsByPage({
           organizationId: input.organizationId,

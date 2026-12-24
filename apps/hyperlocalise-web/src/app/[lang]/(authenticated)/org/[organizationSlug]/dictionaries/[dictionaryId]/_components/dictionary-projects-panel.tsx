@@ -110,7 +110,7 @@ export function DictionaryProjectsPanel({
                 alignY="center"
                 spacing="1u"
                 paddingX="1.5u"
-                paddingY="1.25u"
+                paddingY="1u"
               >
                 <Skeleton shape="tile" size={5} />
                 <Skeleton height={3.5} width={28} />
@@ -285,7 +285,6 @@ function AssignProjectPicker({
                         onAssign(project.id);
                         setOpen(false);
                       }}
-                      className="gap-2.5"
                     >
                       <ProjectIconTile
                         icon={resolveProjectIcon(project.icon, project.id)}

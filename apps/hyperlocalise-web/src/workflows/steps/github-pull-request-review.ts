@@ -21,3 +21,13 @@ export async function runGithubPullRequestReviewJobStep(input: {
     await import("@/lib/agents/github/github-pull-request-review-job");
   return runGithubPullRequestReviewJob(input.task, input.workflowRunId);
 }
+
+/** Says in the pull request that its review failed, so that nobody waits for it. */
+export async function reportGithubPullRequestReviewFailureStep(
+  task: GithubPullRequestReviewTask,
+): Promise<void> {
+  "use step";
+  const { GITHUB_PULL_REQUEST_REVIEW_FAILED_MESSAGE, postGithubPullRequestReviewComment } =
+    await import("@/lib/agents/github/github-pull-request-review-comment");
+  await postGithubPullRequestReviewComment(task, GITHUB_PULL_REQUEST_REVIEW_FAILED_MESSAGE);
+}

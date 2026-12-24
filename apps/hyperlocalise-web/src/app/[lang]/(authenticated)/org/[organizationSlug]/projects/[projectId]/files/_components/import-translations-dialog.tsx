@@ -639,7 +639,7 @@ function ImportFileRowItem({
         </Grid>
 
         {rowFormatMismatch(row) ? (
-          <Row tagName="p" spacing="0.75u" alignY="center" textSize="xsmall" textTone="critical">
+          <Row tagName="p" spacing="1u" alignY="center" textSize="xsmall" textTone="critical">
             <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <FormattedMessage
               {...messages.formatMismatch}
@@ -647,7 +647,7 @@ function ImportFileRowItem({
             />
           </Row>
         ) : localeMissingFromProject && !row.locale ? (
-          <Row tagName="p" spacing="0.75u" alignY="center" textSize="xsmall" textTone="warn">
+          <Row tagName="p" spacing="1u" alignY="center" textSize="xsmall" textTone="warn">
             <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <FormattedMessage
               {...messages.localeNotInProject}

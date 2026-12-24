@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -26,8 +25,16 @@ type memoryMatchHandler struct {
 	sliceEntries int
 }
 
-// errInvalidRequest marks a request that retrying will not fix.
-var errInvalidRequest = errors.New("invalid memory match request")
+// invalidRequestError marks a request that retrying will not fix. The Lambda runtime reports the
+// name of the error's type to the caller, and the web app does not retry this one, so keep the name
+// the same as INVALID_REQUEST_ERROR_TYPE in the web app's invoke-lambda.ts.
+type invalidRequestError struct{ cause error }
+
+func (e invalidRequestError) Error() string {
+	return fmt.Sprintf("invalid memory match request: %v", e.cause)
+}
+
+func (e invalidRequestError) Unwrap() error { return e.cause }
 
 // Handle matches the request's texts against its scope. Errors fail the invocation, and the web
 // app then matches in its own process.
@@ -43,7 +50,7 @@ func (h *memoryMatchHandler) Handle(ctx context.Context, request memoryMatchRequ
 func (h *memoryMatchHandler) match(ctx context.Context, request memoryMatchRequest) (memoryMatchResponse, lambdalog.Result, error) {
 	if err := request.validate(); err != nil {
 		return memoryMatchResponse{}, lambdalog.Rejected("memory_match_rejected", "invalid_request", "error", err.Error()),
-			fmt.Errorf("%w: %w", errInvalidRequest, err)
+			invalidRequestError{cause: err}
 	}
 	servicelog.Identify(ctx,
 		"organization_id", request.OrganizationID,

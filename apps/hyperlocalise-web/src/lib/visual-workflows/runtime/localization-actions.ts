@@ -20,6 +20,7 @@ import {
   jobUpdatedFields,
 } from "@/lib/activity-log/job-automation-events";
 import { db, schema } from "@/lib/database/client";
+import type { TranslationQaSummary } from "@/lib/database/schema/translation-qa";
 import { getRepositorySourceFileVersionForStoredFile } from "@/lib/file-storage/records";
 import { isErr } from "@/lib/primitives/result/results";
 import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
@@ -908,29 +909,68 @@ export const qaBusyWait = {
 };
 
 /** Why a Run QA step asks for human review, in the order they are reported. */
-export type QaReviewReason = "domain_requires_review" | "qa_failed" | "low_estimated_quality";
+export type QaReviewReason =
+  | "domain_requires_review"
+  | "qa_failed"
+  | "checks_incomplete"
+  | "low_estimated_quality";
+
+/** A part of a QA scan that did not finish, so finding nothing there does not mean it is clean. */
+export type QaIncompleteCheck =
+  | "segments"
+  | "guidelines"
+  | "quality_estimate"
+  | "quality_score"
+  | "review_decisions";
+
+/** The parts of a scan that did not finish. The scan still publishes what it found. */
+export function qaIncompleteChecks(
+  summary: Pick<
+    TranslationQaSummary,
+    | "uncheckedSegmentCount"
+    | "guidelineCheckHaltCode"
+    | "guidelineChecksIncomplete"
+    | "estimationIncomplete"
+    | "scoreUnavailable"
+    | "carryIncomplete"
+  >,
+): QaIncompleteCheck[] {
+  const incomplete: QaIncompleteCheck[] = [];
+  if (summary.uncheckedSegmentCount) incomplete.push("segments");
+  if (summary.guidelineCheckHaltCode || summary.guidelineChecksIncomplete) {
+    incomplete.push("guidelines");
+  }
+  if (summary.estimationIncomplete) incomplete.push("quality_estimate");
+  if (summary.scoreUnavailable) incomplete.push("quality_score");
+  // Errors a reviewer marked by hand are among the decisions that were not carried over.
+  if (summary.carryIncomplete) incomplete.push("review_decisions");
+  return incomplete;
+}
 
 /**
  * Whether a Run QA step passes, and whether its work needs a person before it ships. With
  * quality scoring on, the score decides `passed`: every checked language reaches the threshold
  * and has no critical error. Without it, any error fails.
  *
- * `needsHumanReview` is true when QA did not pass, when the quality estimate flagged segments,
- * or when the project's content domain (medical, legal, financial) always requires review.
+ * `needsHumanReview` is true when QA did not pass, when part of the scan did not finish, when the
+ * quality estimate flagged segments, or when the project's content domain (medical, legal,
+ * financial) always requires review.
  */
 export function qaRunOutcome(input: {
   errorCount: number;
   quality?: TranslationQaQuality;
   estimation?: TranslationQaEstimationSummary;
   domain?: QaDomain;
+  incompleteChecks?: readonly QaIncompleteCheck[];
 }) {
-  const { quality, estimation } = input;
+  const { quality, estimation, incompleteChecks = [] } = input;
   const passed = quality ? quality.passed : input.errorCount === 0;
   const reviewReasons: QaReviewReason[] = [];
   if (input.domain && QA_DOMAIN_PROFILES[input.domain].requiresHumanReview) {
     reviewReasons.push("domain_requires_review");
   }
   if (!passed) reviewReasons.push("qa_failed");
+  if (incompleteChecks.length > 0) reviewReasons.push("checks_incomplete");
   if (estimation && estimation.belowThresholdCount > 0) {
     reviewReasons.push("low_estimated_quality");
   }
@@ -950,6 +990,7 @@ export function qaRunOutcome(input: {
     reviewSegmentCount: estimation ? estimation.belowThresholdCount : 0,
     needsHumanReview: reviewReasons.length > 0,
     reviewReasons,
+    incompleteChecks: [...incompleteChecks],
   };
 }
 
@@ -1045,6 +1086,7 @@ export async function runQaChecksAction(
         quality: run?.summary.quality,
         estimation: run?.summary.estimation,
         domain: run?.summary.qualityDomain,
+        incompleteChecks: run ? qaIncompleteChecks(run.summary) : [],
       }),
       errorCount,
       warningCount: run?.warningCount ?? 0,

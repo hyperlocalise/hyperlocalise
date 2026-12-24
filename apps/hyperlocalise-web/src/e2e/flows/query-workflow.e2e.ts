@@ -145,6 +145,7 @@ async function expectReadOnlyQuery(page: Page, query: Query) {
 describe("query workflow", () => {
   useE2eBrowser();
 
+  // @journey query.work
   it(
     "is edited, given to someone and resolved, and tells the right person each time",
     async () => {
@@ -240,6 +241,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work
   it(
     "tells the old and the new assignee when it moves, and nobody who takes it themselves",
     async () => {
@@ -271,6 +273,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.link
   it(
     "shows a blocking and a duplicate link from both queries, until either side removes it",
     async () => {
@@ -331,6 +334,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.link
   it(
     "refuses a link that would make a circle",
     async () => {
@@ -377,6 +381,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.watch
   it(
     "tells the people who watch it about the next change, and stops when they unwatch",
     async () => {
@@ -428,6 +433,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.find
   it(
     "is found in the workspace by search and filters, also from a copied link",
     async () => {
@@ -516,6 +522,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.many
   it(
     "is given away and resolved together with others",
     async () => {
@@ -578,6 +585,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.roles
   it(
     "stays hidden from someone outside the project, who cannot be given it",
     async () => {
@@ -662,6 +670,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.roles
   it(
     "opens for someone the project is shared with, who changes only what the share allows",
     async () => {
@@ -736,6 +745,7 @@ describe("query workflow", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey query.work.roles
   it(
     "cannot be changed by a member, who can only read it",
     async () => {

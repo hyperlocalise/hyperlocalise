@@ -394,7 +394,7 @@ function qaBadge(row: Locator, message: MessageDescriptor) {
   const names = Array.from({ length: 9 }, (_, index) =>
     escapeRegExp(uiText(message, { count: index + 1 })),
   );
-  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})$`) });
+  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})(?:\\s|$)`) });
 }
 
 /** The row's QA badge for blocking findings, whatever number it counts. */
@@ -498,6 +498,11 @@ const fullName = (name: PersonName) => `${name.firstName} ${name.lastName}`;
 /** Opens the string's Comments panel and posts a comment that mentions this person first. */
 export async function postComment(page: Page, row: Locator, text: string, mention?: PersonName) {
   await openRow(row);
+  await postCommentOnOpen(page, text, mention);
+}
+
+/** As `postComment`, on the string or the image that is open. */
+export async function postCommentOnOpen(page: Page, text: string, mention?: PersonName) {
   await openPanel(page, "comments");
   await commentComposer(page).click({ timeout: UI_TIMEOUT_MS });
   if (mention) {

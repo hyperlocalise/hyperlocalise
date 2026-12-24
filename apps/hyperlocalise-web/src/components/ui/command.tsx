@@ -25,13 +25,13 @@ import {
   type SearchableItem,
 } from "@/components/ui/command-search";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 
 type SlotProps<T extends React.ElementType> = Omit<
-  React.ComponentProps<T>,
-  "className" | "children"
+  WithoutStyling<React.ComponentProps<T>>,
+  "children"
 > & {
-  className?: string;
   children?: React.ReactNode;
 };
 
@@ -39,7 +39,10 @@ type CommandProps = Pick<
   SDK.CommandProps,
   "query" | "defaultQuery" | "onQueryChange" | "autoHighlight" | "loop" | "status" | "onLoadMore"
 > &
-  Omit<React.ComponentProps<"div">, "value" | "defaultValue" | "onChange" | "onSelect"> & {
+  Omit<
+    WithoutStyling<React.ComponentProps<"div">>,
+    "value" | "defaultValue" | "onChange" | "onSelect"
+  > & {
     /** Pass false when the rows are already filtered, such as by a server. */
     filter?: false;
   };
@@ -58,7 +61,6 @@ const RowSearchContext = React.createContext<SearchableItem | null>(null);
  * `keywords`. Render rows from data with `CommandItems`, so the best matches come first. To choose a value for a form field, use Select or Combobox instead.
  */
 function Command({
-  className,
   children,
   filter,
   query: queryProp,
@@ -112,6 +114,7 @@ function Command({
   return (
     <DisabledItemsContext value={disabledItems}>
       <SDK.Command
+        {...withoutLayoutOverrides(props)}
         controller={controller}
         filter={filter ?? scoreItem}
         query={query}
@@ -126,11 +129,7 @@ function Command({
             ? intl.formatMessage(commandMenuMessages.resultCount, { count: change.count })
             : null
         }
-        className={cn(
-          "flex size-full flex-col overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground",
-          className,
-        )}
-        {...props}
+        className="flex size-full flex-col overflow-hidden rounded-lg bg-popover p-1 text-popover-foreground"
       >
         <RankingQueryContext value={filter === false ? "" : (composingFrom ?? query)}>
           {children}
@@ -142,7 +141,6 @@ function Command({
 
 /** The search field. Its placeholder also names it, unless it has an `aria-label`. */
 function CommandInput({
-  className,
   placeholder,
   trailing,
   ...props
@@ -152,15 +150,12 @@ function CommandInput({
 }) {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="h-9 bg-input/30">
+      <InputGroup>
         <SDK.CommandInput
+          {...withoutLayoutOverrides(props)}
           placeholder={placeholder}
           aria-label={placeholder}
-          className={cn(
-            "w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
-            className,
-          )}
-          {...props}
+          className="w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50"
         />
         <InputGroupAddon>
           <MagnifyingGlassIcon className="size-4 shrink-0 opacity-50" />
@@ -172,33 +167,35 @@ function CommandInput({
 }
 
 /** Holds groups and rows only. Messages, spinners and buttons go next to it, not in it. */
-function CommandList(props: Omit<SlotProps<typeof SDK.CommandList>, "className">) {
+function CommandList(props: SlotProps<typeof SDK.CommandList>) {
   return (
-    <ScrollArea overscroll="contain" maxHeight="medium" list={<SDK.CommandList {...props} />} />
+    <ScrollArea
+      overscroll="contain"
+      maxHeight="medium"
+      list={<SDK.CommandList {...withoutLayoutOverrides(props)} />}
+    />
   );
 }
 
 /** Shows while no row matches. Goes after `CommandList`, and screen readers read it out. */
-function CommandEmpty({ className, children, ...props }: SlotProps<typeof SDK.CommandEmpty>) {
+function CommandEmpty({ children, ...props }: SlotProps<typeof SDK.CommandEmpty>) {
   return (
-    <SDK.CommandEmpty {...props}>
-      {(state) =>
-        state.empty ? (
-          <div className={cn("py-6 text-center text-sm", className)}>{children}</div>
-        ) : null
-      }
+    <SDK.CommandEmpty {...withoutLayoutOverrides(props)}>
+      {(state) => (state.empty ? <div className="py-6 text-center text-sm">{children}</div> : null)}
     </SDK.CommandEmpty>
   );
 }
 
 function CommandGroup({
-  className,
   heading,
   children,
   ...props
 }: SlotProps<typeof SDK.CommandGroup> & { heading?: React.ReactNode }) {
   return (
-    <SDK.CommandGroup className={cn("overflow-hidden p-1 text-foreground", className)} {...props}>
+    <SDK.CommandGroup
+      {...withoutLayoutOverrides(props)}
+      className="overflow-hidden p-1 text-foreground"
+    >
       {heading ? (
         <SDK.CommandGroupLabel className="px-3 py-2 text-xs font-medium text-muted-foreground">
           {heading}
@@ -209,8 +206,13 @@ function CommandGroup({
   );
 }
 
-function CommandSeparator({ className, ...props }: SlotProps<typeof SDK.CommandSeparator>) {
-  return <SDK.CommandSeparator className={cn("my-1 h-px bg-border-faint", className)} {...props} />;
+function CommandSeparator(props: SlotProps<typeof SDK.CommandSeparator>) {
+  return (
+    <SDK.CommandSeparator
+      {...withoutLayoutOverrides(props)}
+      className="my-1 h-px bg-border-faint"
+    />
+  );
 }
 
 /**
@@ -247,7 +249,6 @@ function isSearchableItem(
 }
 
 function CommandItem({
-  className,
   children,
   value,
   checked,
@@ -274,16 +275,13 @@ function CommandItem({
 
   return (
     <SDK.CommandItem
+      {...withoutLayoutOverrides(props)}
       value={value}
       label={search?.label}
       keywords={search?.keywords ? [...search.keywords] : undefined}
       disabled={disabled}
       aria-checked={checked}
-      className={cn(
-        "group/command-item relative flex cursor-default items-center gap-2 rounded-lg px-3 py-2 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-highlighted:*:[svg]:text-foreground",
-        className,
-      )}
-      {...props}
+      className="group/command-item relative flex cursor-default items-center gap-2 rounded-lg px-3 py-2 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-accent data-highlighted:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-highlighted:*:[svg]:text-foreground"
     >
       {children}
       {checked === undefined ? null : (
@@ -294,17 +292,14 @@ function CommandItem({
   );
 }
 
-function CommandShortcut({ className, ...props }: React.ComponentProps<"span">) {
+function CommandShortcut(props: WithoutStyling<React.ComponentProps<"span">>) {
   return (
     <span
+      {...withoutLayoutOverrides(props)}
       data-slot="command-shortcut"
       // Keys read left to right in every language. Otherwise ⌘S shows as S⌘.
       dir="ltr"
-      className={cn(
-        "ms-auto text-xs tracking-widest text-muted-foreground group-data-highlighted/command-item:text-foreground",
-        className,
-      )}
-      {...props}
+      className="ms-auto text-xs tracking-widest text-muted-foreground group-data-highlighted/command-item:text-foreground"
     />
   );
 }

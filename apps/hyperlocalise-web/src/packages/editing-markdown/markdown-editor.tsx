@@ -339,7 +339,7 @@ export function MarkdownEditor({
             border="standard"
             background="muted"
             paddingX="1.5u"
-            paddingY="0.75u"
+            paddingY="0.5u"
             textSize="small"
             textTone="subtlest"
             shadow="resting"

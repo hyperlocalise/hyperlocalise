@@ -87,6 +87,7 @@ async function provisionWorld(strings: readonly SeededString[], targetLocales = 
 describe("Spellcheck dictionaries", () => {
   useE2eBrowser();
 
+  // @journey qa.dictionary
   it(
     "stop a product name from being flagged, in the project and language that use it only",
     async () => {
@@ -155,6 +156,7 @@ describe("Spellcheck dictionaries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.dictionary.case
   it(
     "accept only the casing as written when Match case is on",
     async () => {
@@ -186,6 +188,7 @@ describe("Spellcheck dictionaries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.dictionary.phrase
   it(
     "accept a phrase as a whole, and still flag its first word alone",
     async () => {
@@ -233,6 +236,7 @@ describe("Spellcheck dictionaries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.dictionary.long
   it(
     "leave the misspellings of every string of a long file flagged",
     async () => {
@@ -267,6 +271,7 @@ describe("Spellcheck dictionaries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.dictionary.variants
   it(
     "apply en-US words to en-AU and en-GB only while the variants share them",
     async () => {
@@ -316,6 +321,7 @@ describe("Spellcheck dictionaries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.dictionary.file
   it(
     "import a text file without its duplicates, and export the same words",
     async () => {
@@ -381,6 +387,7 @@ describe("Spellcheck dictionaries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.dictionary.remove
   it(
     "flag their words again once removed from the project or deleted",
     async () => {
@@ -445,6 +452,7 @@ describe("Spellcheck dictionaries", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.dictionary.roles
   it(
     "cannot be created or changed by a translator, in the app or the API",
     async () => {

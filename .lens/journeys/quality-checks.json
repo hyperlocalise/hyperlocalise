@@ -1,0 +1,224 @@
+{
+  "title": "Quality checks",
+  "order": 10,
+  "about": "Finding mistakes by machine, deciding about them, and scoring the work.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "check",
+      "title": "Check",
+      "steps": [
+        {
+          "id": "qa.check",
+          "title": "Each check finds its mistake, in the editor and in a scan",
+          "who": "Translator",
+          "bugs": [
+            {
+              "ticket": "HL-1979",
+              "title": "QA reports one empty or only-spaces translation as two or three problems"
+            }
+          ],
+          "steps": [
+            {
+              "id": "qa.check.language",
+              "title": "Punctuation follows the language",
+              "who": "Translator"
+            },
+            {
+              "id": "qa.check.same",
+              "title": "The translation equals the source",
+              "who": "Translator"
+            },
+            { "id": "qa.check.space", "title": "Spaces and end punctuation", "who": "Translator" },
+            { "id": "qa.check.terms", "title": "Wrong and forbidden terms", "who": "Translator" }
+          ]
+        },
+        {
+          "id": "qa.settings",
+          "title": "Set the level of each check",
+          "who": "Admin",
+          "steps": [
+            { "id": "qa.settings.block", "title": "Ask before saving", "who": "Translator" },
+            {
+              "id": "qa.settings.must",
+              "title": "Refuse to save until it is fixed",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "qa.scan",
+          "title": "Scan a project",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "qa.scan.daily",
+              "title": "Every day, and managers hear about new errors",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.scan.failed",
+              "title": "A scan fails, and the project does not look clean",
+              "who": "Manager"
+            },
+            { "id": "qa.scan.stop", "title": "Stop a scan, or it gets stuck", "who": "Manager" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decide",
+      "title": "Decide about a finding",
+      "steps": [
+        { "id": "qa.fix", "title": "Fix it in the editor", "who": "Translator" },
+        {
+          "id": "qa.ignore",
+          "title": "Ignore it with a reason",
+          "who": "Reviewer",
+          "steps": [
+            {
+              "id": "qa.ignore.back",
+              "title": "It comes back when the text changes",
+              "who": "Reviewer"
+            },
+            {
+              "id": "qa.ignore.refused",
+              "title": "A translator can't ignore a Must fix",
+              "who": "Translator"
+            }
+          ]
+        },
+        { "id": "qa.query", "title": "Make a query from it", "who": "Reviewer" },
+        {
+          "id": "qa.linear",
+          "title": "Send findings to Linear",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "qa.linear.failed",
+              "title": "Linear is not connected, is down or takes only some",
+              "who": "Manager"
+            },
+            { "id": "qa.linear.limit", "title": "Too many at once", "who": "Manager" },
+            {
+              "id": "qa.linear.own",
+              "title": "Everyone uses their own account",
+              "who": "Reviewer"
+            }
+          ]
+        },
+        {
+          "id": "qa.workspace",
+          "title": "See the findings of every project you can open",
+          "who": "Manager"
+        }
+      ]
+    },
+    {
+      "id": "score",
+      "title": "Score",
+      "steps": [
+        {
+          "id": "qa.score",
+          "title": "Score a scan, with a scorecard",
+          "who": "Manager",
+          "steps": [
+            { "id": "qa.score.ai", "title": "AI scores the translations", "who": "Manager" },
+            {
+              "id": "qa.score.reviewer",
+              "title": "A reviewer adds and changes errors",
+              "who": "Reviewer"
+            },
+            { "id": "qa.score.export", "title": "Export to Excel or CSV", "who": "Manager" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spell",
+      "title": "Spelling",
+      "steps": [
+        {
+          "id": "qa.dictionary",
+          "title": "Accept a word in a dictionary",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "qa.dictionary.case",
+              "title": "Only as written",
+              "who": "Manager",
+              "bugs": [
+                {
+                  "ticket": "HL-1897",
+                  "title": "QA scans check one string at a time when a glossary or dictionary uses a newer option"
+                }
+              ]
+            },
+            {
+              "id": "qa.dictionary.phrase",
+              "title": "A phrase as a whole",
+              "who": "Manager",
+              "bugs": [
+                {
+                  "ticket": "HL-1900",
+                  "title": "QA scans flag words of a phrase that is in the project's dictionary"
+                }
+              ]
+            },
+            {
+              "id": "qa.dictionary.variants",
+              "title": "American, British and Australian English share words",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.dictionary.long",
+              "title": "Real mistakes in a long file still show",
+              "who": "Translator"
+            },
+            {
+              "id": "qa.dictionary.file",
+              "title": "Import and export a word list",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.dictionary.remove",
+              "title": "Remove or delete it, and the words are flagged again",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.dictionary.manage",
+              "title": "Draft, activate, archive and restore it",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.dictionary.many",
+              "title": "Paste many words and see which are new",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.dictionary.move",
+              "title": "Move or delete ticked words, and see who did",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.dictionary.copy",
+              "title": "Start a new one from a copy",
+              "who": "Manager"
+            },
+            {
+              "id": "qa.dictionary.editor",
+              "title": "Add a word from the editor's warning",
+              "who": "Reviewer"
+            },
+            {
+              "id": "qa.dictionary.roles",
+              "title": "A translator can't change it",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import {
   InputGroup,
   InputGroupAddon,
@@ -42,7 +43,7 @@ import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text, TypographyH4 } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { ViewToolbar, ViewToolbarViews } from "@/components/ui/view-toolbar";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -100,37 +101,45 @@ function PermissionSelector({
         <FormattedMessage {...apiKeysPageContentMessages.permissionsHelp} />
       </Text>
       <Box overflow="hidden" borderRadius="medium" border="standard">
-        <div className="grid grid-cols-[1fr_4rem_4rem] bg-muted px-3 py-2 text-xs font-medium text-muted-foreground">
-          <FormattedMessage {...apiKeysPageContentMessages.resource} />
-          <FormattedMessage {...apiKeysPageContentMessages.read} />
-          <FormattedMessage {...apiKeysPageContentMessages.write} />
-        </div>
+        <Box
+          background="muted"
+          paddingX="1.5u"
+          paddingY="1u"
+          textSize="xsmall"
+          textWeight="medium"
+          textTone="subtle"
+        >
+          <Grid columns={["fill", "4rem", "4rem"]}>
+            <FormattedMessage {...apiKeysPageContentMessages.resource} />
+            <FormattedMessage {...apiKeysPageContentMessages.read} />
+            <FormattedMessage {...apiKeysPageContentMessages.write} />
+          </Grid>
+        </Box>
         {scopeRows.map((row) => (
-          <div
-            key={row.label}
-            className="grid grid-cols-[1fr_4rem_4rem] items-center border-t border-border px-3 py-2.5 text-sm"
-          >
-            <Text tagName="span" size="inherit">
-              {intl.formatMessage(apiKeysPageContentMessages[row.label])}
-            </Text>
-            {[row.read, row.write].map((scope, index) =>
-              scope ? (
-                <input
-                  key={scope}
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  aria-label={scope}
-                  checked={value.includes(scope)}
-                  disabled={!available.includes(scope) && !value.includes(scope)}
-                  onChange={() => toggle(scope)}
-                />
-              ) : (
-                <Text tagName="span" key={index} tone="subtle" size="inherit">
-                  —
-                </Text>
-              ),
-            )}
-          </div>
+          <Box key={row.label} border="top" paddingX="1.5u" paddingY="1u" textSize="small">
+            <Grid columns={["fill", "4rem", "4rem"]} alignY="center">
+              <Text tagName="span" size="inherit">
+                {intl.formatMessage(apiKeysPageContentMessages[row.label])}
+              </Text>
+              {[row.read, row.write].map((scope, index) =>
+                scope ? (
+                  <input
+                    key={scope}
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    aria-label={scope}
+                    checked={value.includes(scope)}
+                    disabled={!available.includes(scope) && !value.includes(scope)}
+                    onChange={() => toggle(scope)}
+                  />
+                ) : (
+                  <Text tagName="span" key={index} tone="subtle" size="inherit">
+                    —
+                  </Text>
+                ),
+              )}
+            </Grid>
+          </Box>
         ))}
       </Box>
     </fieldset>
@@ -332,9 +341,9 @@ export function ApiKeySettingsPageContent({
               />
             </ViewToolbar>
           ) : (
-            <TypographyH4 className="pb-0">
+            <Title tagName="h2" typographyRole="section-title">
               <FormattedMessage {...apiKeysPageContentMessages.activeKeysTitle} />
-            </TypographyH4>
+            </Title>
           )}
           <Box display="flex" flexSize="fixed" flexWrap="wrap" alignX="end" spacing="1u">
             {view !== "hyperlab" ? (

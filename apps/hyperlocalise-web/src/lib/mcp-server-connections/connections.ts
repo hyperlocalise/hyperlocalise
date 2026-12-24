@@ -114,6 +114,14 @@ function maskSecret(authKind: McpServerAuthKind, secret: McpServerAuthSecret): s
   return EMPTY_SECRET_MASK;
 }
 
+/** Drizzle wraps the database's error, which then is the `cause`. */
+function isUniqueViolation(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  if ("code" in error && error.code === "23505") return true;
+  const cause = "cause" in error ? error.cause : null;
+  return typeof cause === "object" && cause !== null && "code" in cause && cause.code === "23505";
+}
+
 function encryptSecret(secret: McpServerAuthSecret) {
   return unwrapProviderCredentialCrypto(encryptProviderCredential(JSON.stringify(secret)));
 }
@@ -280,12 +288,7 @@ export async function createMcpServerConnection(input: {
 
     return ok(serializeConnection(row));
   } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error as { code?: string }).code === "23505"
-    ) {
+    if (isUniqueViolation(error)) {
       return err({
         code: "mcp_server_connection_duplicate_url",
         message: "An MCP server connection with this URL already exists.",
@@ -408,12 +411,7 @@ export async function updateMcpServerConnection(input: {
 
     return ok(row ? serializeConnection(row) : null);
   } catch (error) {
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      (error as { code?: string }).code === "23505"
-    ) {
+    if (isUniqueViolation(error)) {
       return err({
         code: "mcp_server_connection_duplicate_url",
         message: "An MCP server connection with this URL already exists.",

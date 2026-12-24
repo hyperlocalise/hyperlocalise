@@ -225,7 +225,7 @@ export function ProjectTargetLocalesPicker({
         )}
       </FieldLabel>
       <Row
-        spacing="0.75u"
+        spacing="1u"
         wrap="wrap"
         constrainChildren={false}
         width="auto"

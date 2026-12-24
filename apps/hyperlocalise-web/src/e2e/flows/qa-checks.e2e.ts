@@ -246,6 +246,7 @@ async function expectEditorProblem(
 describe("QA checks", () => {
   useE2eBrowser();
 
+  // @journey qa.check
   it(
     "find each mistake in the editor and in a scan, and none once it is corrected",
     async () => {
@@ -325,6 +326,7 @@ describe("QA checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.check.language
   it(
     "accept the ending punctuation of French, Japanese and Arabic, and still find a missing one",
     async () => {
@@ -375,6 +377,7 @@ describe("QA checks", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.check.same
   it(
     "warn about a brand name and a placeholder that equal their source",
     async () => {

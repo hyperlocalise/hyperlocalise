@@ -18,7 +18,13 @@ import {
   type SanityConnectionVariables,
 } from "@/api/auth/sanity-connection";
 import { sanityIntegrationCorsMiddleware } from "@/api/auth/sanity-cors";
-import { badRequestResponse, forbiddenResponse, notFoundResponse } from "@/api/response.schema";
+import {
+  badRequestResponse,
+  conflictResponse,
+  forbiddenResponse,
+  notFoundResponse,
+} from "@/api/response.schema";
+import { PROJECT_ARCHIVED_ERROR } from "@/lib/projects/archived-project";
 import {
   getSanityConnectionSession,
   resolveTeamAccessForSanityConnection,
@@ -172,6 +178,9 @@ function localizeErrorResponse(
   ]);
   if (notFoundCodes.has(message)) {
     return notFoundResponse(c, message);
+  }
+  if (message === PROJECT_ARCHIVED_ERROR.code) {
+    return conflictResponse(c, message, PROJECT_ARCHIVED_ERROR.message);
   }
 
   if (message === "sanity_api_key_unauthorized") {

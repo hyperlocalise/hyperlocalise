@@ -237,5 +237,6 @@ const CASES: RoundTripCase[] = [
 describe("round trips of subtitles and documents", () => {
   useE2eBrowser();
 
+  // @journey files.format
   it.each(CASES)("$name", checkRoundTrip, ROUND_TRIP_TIMEOUT_MS);
 });

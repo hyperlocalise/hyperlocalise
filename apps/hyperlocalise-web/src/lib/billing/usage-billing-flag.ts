@@ -18,6 +18,22 @@ import { WORKSPACE_USAGE_BILLING_FLAG } from "@/lib/flags/workos-flag-entities";
 import { serializeErrorForLog } from "@/lib/log";
 
 const FLAGS_READY_TIMEOUT_MS = 2_000;
+const RETRY_WAIT_AFTER_MS = 30_000;
+
+/** Until then, a charge does not wait for WorkOS, because the last wait ran out. */
+let skipWaitUntil = 0;
+
+/** Waits for the flags to load. While WorkOS is down, one charge in 30 seconds waits, not each. */
+async function waitForFlags(): Promise<boolean> {
+  // The shortest wait still succeeds as soon as the flags have loaded.
+  const timeoutMs = Date.now() < skipWaitUntil ? 1 : FLAGS_READY_TIMEOUT_MS;
+  try {
+    return await waitForWorkosFeatureFlags({ timeoutMs });
+  } catch (error) {
+    if (timeoutMs === FLAGS_READY_TIMEOUT_MS) skipWaitUntil = Date.now() + RETRY_WAIT_AFTER_MS;
+    throw error;
+  }
+}
 
 /**
  * Whether the billing service charges the workspace's AI usage. Off, it is charged the old way.
@@ -30,7 +46,7 @@ export async function isUsageBillingEnabled(
   organizationId: string,
 ): Promise<boolean> {
   try {
-    if (!(await waitForWorkosFeatureFlags({ timeoutMs: FLAGS_READY_TIMEOUT_MS }))) return false;
+    if (!(await waitForFlags())) return false;
 
     const [organization] = await database
       .select({ workosOrganizationId: schema.organizations.workosOrganizationId })

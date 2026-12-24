@@ -155,6 +155,13 @@ func TestTMSTokenFailure(t *testing.T) {
 			wantMsg:    "Reconnect Crowdin in Integrations, then try again",
 		},
 		{
+			name:       "refused credentials are not a missing connection",
+			err:        &tmsauth.Error{Status: http.StatusBadRequest, Code: "smartling_auth_invalid", Message: "Smartling refused the saved credentials."},
+			wantStatus: http.StatusConflict,
+			wantCode:   "smartling_auth_invalid",
+			wantMsg:    "Smartling refused the saved credentials.",
+		},
+		{
 			name:       "server mint error is unreachable",
 			err:        &tmsauth.Error{Status: http.StatusBadGateway, Message: "web app down"},
 			wantStatus: http.StatusBadGateway,

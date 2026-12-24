@@ -53,7 +53,7 @@ export function ContentEditorSideBySideTmSuggestion({
     <Box
       borderRadius="medium"
       background="faint"
-      paddingX="1.25u"
+      paddingX="1.5u"
       paddingY="1u"
       role="group"
       aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.bestTmMatchLabel)}

@@ -110,7 +110,7 @@ export const Group: Story = {
               </Button>
             </ItemTitle>
             <Button size="xs" variant="outline">
-              Retry
+              Try again
             </Button>
           </ItemHeader>
           <ItemFooter>
@@ -128,11 +128,44 @@ export const Group: Story = {
 
     const syncRow = within(items[1]!);
     const link = syncRow.getByRole("link", { name: "Provider sync" });
-    const retry = syncRow.getByRole("button", { name: "Retry" });
+    const retry = syncRow.getByRole("button", { name: "Try again" });
     await expect(link).toHaveAttribute("href", "#sync");
     await userEvent.tab();
     await expect(link).toHaveFocus();
     await userEvent.tab();
     await expect(retry).toHaveFocus();
   },
+};
+
+/** `frame="outline"` puts the items in one box, for a short list beside other lists on a page. */
+export const Framed: Story = {
+  render: () => (
+    <ItemGroup frame="outline">
+      <li>
+        <Item size="xs">
+          <ItemContent>
+            <ItemTitle lineClamp={2}>
+              Translate the autumn campaign landing page, the emails and the push notifications for
+              all European markets
+            </ItemTitle>
+            <ItemDescription size="xsmall">Translation, 12 languages</ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            <Badge variant="secondary">Running</Badge>
+          </ItemActions>
+        </Item>
+      </li>
+      <li>
+        <Item size="xs">
+          <ItemContent>
+            <ItemTitle>Review release notes</ItemTitle>
+            <ItemDescription size="xsmall">Review, French</ItemDescription>
+          </ItemContent>
+          <ItemActions>
+            <Badge variant="secondary">Ready</Badge>
+          </ItemActions>
+        </Item>
+      </li>
+    </ItemGroup>
+  ),
 };

@@ -36,8 +36,8 @@ export const glossariesTableMessages = defineMessages({
     description: "Fallback error when glossaries fail to load without a message",
   },
   retry: {
-    defaultMessage: "Retry",
-    id: "IOmySBLwfP",
+    defaultMessage: "Try again",
+    id: "LQ1t8LzZ5s",
     description: "Button to retry loading one glossary source",
   },
   sourceWorkspace: {

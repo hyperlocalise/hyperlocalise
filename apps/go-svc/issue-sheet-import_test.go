@@ -18,8 +18,8 @@ func requireIssueFailure(t *testing.T, err error, status int, code string) {
 	t.Helper()
 	var failure *issueSheetError
 	require.ErrorAs(t, err, &failure)
-	require.Equal(t, status, failure.status)
-	require.Equal(t, code, failure.code)
+	require.Equal(t, status, failure.Status)
+	require.Equal(t, code, failure.Code)
 }
 
 func TestParseIssueImportCSV(t *testing.T) {
@@ -184,7 +184,7 @@ func TestImportQueriesNeedsToAddQueries(t *testing.T) {
 		// Past the role check, an empty import is refused for what it lacks.
 		var failure *issueSheetError
 		require.ErrorAs(t, err, &failure, role)
-		require.NotEqual(t, http.StatusForbidden, failure.status, role)
+		require.NotEqual(t, http.StatusForbidden, failure.Status, role)
 	}
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{}`))
 	_, _, err := (&issueSheetAPI{}).importQueriesHandler(req, issueSheetActor{role: "member"}, issueSheetProject{})

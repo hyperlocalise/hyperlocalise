@@ -329,6 +329,7 @@ async function limitTeamTranslatorToFrench(page: Page) {
 describe("a project's access list", () => {
   useE2eBrowser();
 
+  // @journey people.share.list
   it(
     "lists each person once with every way in and its languages, the same on the project and the Members page",
     async () => {
@@ -478,6 +479,7 @@ describe("a project's access list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teamonly.languages
   it(
     "keeps a limited owning team to its languages in the app, and widening the list opens the rest",
     async () => {
@@ -592,6 +594,7 @@ describe("a project's access list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teamonly.languages
   it(
     "keeps a limited owning team to its languages through the public API",
     async () => {
@@ -650,6 +653,7 @@ describe("a project's access list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teamonly.languages
   it(
     "keeps a limited owning team to its languages through MCP",
     async () => {
@@ -681,6 +685,7 @@ describe("a project's access list", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey people.teamonly.languages
   it(
     "lets only admins, localization managers and the owning team's managers change its languages",
     async () => {

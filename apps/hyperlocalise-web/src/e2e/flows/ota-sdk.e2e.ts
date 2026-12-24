@@ -69,6 +69,7 @@ async function readPublicHash(page: Page) {
 describe("An app with the JavaScript SDK", () => {
   useE2eBrowser();
 
+  // @journey deliver.app
   it(
     "shows an edit only after the next release, and stops once the distribution is revoked",
     { timeout: TEST_TIMEOUT },
@@ -149,6 +150,7 @@ describe("An app with the JavaScript SDK", () => {
     },
   );
 
+  // @journey deliver.app.offline
   it(
     "finds a release by itself after 15 minutes, and keeps the last one while offline",
     { timeout: TEST_TIMEOUT },
@@ -193,6 +195,7 @@ describe("An app with the JavaScript SDK", () => {
     },
   );
 
+  // @journey deliver.app.address
   it(
     "gets nothing at the old hash after a rotation, and the same release at the new one",
     { timeout: TEST_TIMEOUT },
@@ -228,6 +231,7 @@ describe("An app with the JavaScript SDK", () => {
     },
   );
 
+  // @journey deliver.app.language
   it(
     "loads the closest language, and stops loading one that is turned off without a release",
     { timeout: TEST_TIMEOUT },

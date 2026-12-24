@@ -1,0 +1,231 @@
+{
+  "title": "Workflows and automations",
+  "order": 17,
+  "about": "Letting the product do the routine work, and the AI agent.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "build",
+      "title": "Build a workflow",
+      "steps": [
+        {
+          "id": "flow.build",
+          "title": "Build one on the canvas and publish it",
+          "who": "Manager",
+          "steps": [
+            { "id": "flow.build.template", "title": "Start from a template", "who": "Manager" },
+            {
+              "id": "flow.build.assistant",
+              "title": "Describe it, and the assistant builds it",
+              "who": "Manager"
+            },
+            { "id": "flow.build.try", "title": "Try it with test data", "who": "Manager" },
+            {
+              "id": "flow.build.undo",
+              "title": "Undo, and leave without saving",
+              "who": "Manager"
+            },
+            {
+              "id": "flow.build.manage",
+              "title": "Rename, turn off, delete, or two people edit",
+              "who": "Manager"
+            },
+            {
+              "id": "flow.build.refused",
+              "title": "A loop, a loose step, or a translator",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "title": "What starts it",
+      "steps": [
+        { "id": "flow.upload", "title": "A file is uploaded", "who": "System" },
+        { "id": "flow.webhook", "title": "Another system calls it", "who": "Developer" },
+        { "id": "flow.time", "title": "At a set time", "who": "System" },
+        { "id": "flow.push", "title": "A push to GitHub", "who": "System" },
+        { "id": "flow.review", "title": "A proofread is done", "who": "System" }
+      ]
+    },
+    {
+      "id": "steps",
+      "title": "What it does",
+      "steps": [
+        { "id": "flow.path", "title": "Take one path or several, and join them", "who": "System" },
+        {
+          "id": "flow.error",
+          "title": "A step fails, is tried again or takes the error path",
+          "who": "System"
+        },
+        { "id": "flow.call", "title": "Call another workflow", "who": "System" },
+        { "id": "flow.data", "title": "Work with lists and files", "who": "System" },
+        { "id": "flow.stop", "title": "Stop or fail on purpose", "who": "System" },
+        { "id": "flow.languages", "title": "Use a group of languages", "who": "Manager" },
+        {
+          "id": "flow.people",
+          "title": "Give work to people, from a job template",
+          "who": "System"
+        },
+        {
+          "id": "flow.approval",
+          "title": "Wait until a person approves",
+          "who": "Reviewer"
+        },
+        {
+          "id": "flow.qa",
+          "title": "Check the quality, and take the right path",
+          "who": "System"
+        },
+        { "id": "flow.master", "title": "Promote to a master memory", "who": "System" },
+        { "id": "flow.deliver", "title": "Open a pull or merge request", "who": "System" },
+        { "id": "flow.context", "title": "Look up what strings are for", "who": "System" },
+        {
+          "id": "flow.waiting",
+          "title": "Find work that waits for review, and pick who does it",
+          "who": "System"
+        },
+        {
+          "id": "flow.crowdin.pretranslate",
+          "title": "Pre-translate files in Crowdin",
+          "who": "System"
+        },
+        {
+          "id": "flow.crowdin.tasks",
+          "title": "Create tasks in Crowdin and pick who does them",
+          "who": "System"
+        },
+        {
+          "id": "flow.crowdin.progress",
+          "title": "Go on when Crowdin says the work is done",
+          "who": "System"
+        },
+        { "id": "flow.http", "title": "Call another service", "who": "System" },
+        {
+          "id": "flow.decide",
+          "title": "Let AI decide which path to take",
+          "who": "System"
+        },
+        {
+          "id": "flow.agent",
+          "title": "Let an AI agent do a task",
+          "who": "System"
+        },
+        {
+          "id": "flow.notify.slack",
+          "title": "Send a message to Slack",
+          "who": "System"
+        },
+        {
+          "id": "flow.notify.email",
+          "title": "Send an email",
+          "who": "System"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "title": "Follow a run",
+      "steps": [
+        { "id": "flow.history", "title": "Find a failed run, and run the rest", "who": "Manager" },
+        { "id": "flow.wait", "title": "A run waits, and a person cancels it", "who": "Manager" },
+        {
+          "id": "flow.crash",
+          "title": "The app stops halfway, and the run goes on",
+          "who": "System"
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "title": "Automations and the agent",
+      "steps": [
+        {
+          "id": "flow.automation",
+          "title": "An automation runs by hand or on an upload",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "flow.automation.failed",
+              "title": "A run fails, with the reason",
+              "who": "Manager"
+            },
+            { "id": "flow.automation.clash", "title": "Two people edit it", "who": "Manager" },
+            {
+              "id": "flow.automation.roles",
+              "title": "A translator can't use it",
+              "who": "Translator"
+            },
+            {
+              "id": "flow.automation.schedule",
+              "title": "It runs on a schedule",
+              "who": "Manager"
+            },
+            {
+              "id": "flow.automation.template",
+              "title": "Start from a ready-made one",
+              "who": "Manager"
+            },
+            {
+              "id": "flow.automation.assistant",
+              "title": "Describe it, and the assistant writes it",
+              "who": "Manager"
+            },
+            {
+              "id": "flow.automation.skill",
+              "title": "It follows a skill",
+              "who": "Admin"
+            },
+            {
+              "id": "flow.automation.mcp",
+              "title": "It uses the tools of a connected MCP server",
+              "who": "Admin",
+              "bugs": [
+                {
+                  "ticket": "HL-2247",
+                  "title": "An automation never calls the MCP server it was given"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "flow.chat",
+          "title": "Chat with the agent",
+          "who": "Anyone",
+          "steps": [
+            {
+              "id": "flow.chat.work",
+              "title": "Attach a file, and ask for a translation",
+              "who": "Anyone",
+              "missing": "Only a greeting is tested.",
+              "ticket": "HL-1670"
+            },
+            {
+              "id": "flow.chat.stop",
+              "title": "Stop a reply, or reload during one",
+              "who": "Anyone",
+              "missing": "No test.",
+              "ticket": "HL-1670"
+            },
+            {
+              "id": "flow.chat.private",
+              "title": "A chat is private to its owner and managers",
+              "who": "Anyone"
+            },
+            {
+              "id": "flow.chat.public",
+              "title": "A visitor asks on the public chat page",
+              "who": "Anyone",
+              "missing": "No test opens the public chat page.",
+              "ticket": "HL-1279"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -404,7 +404,7 @@ const TranslationMemoryDetailPageContentView = observer(
                       <TypographyP size="small" weight="medium">
                         <FormattedMessage {...messages.languagesTitle} />
                       </TypographyP>
-                      <List direction="row" spacing="0.75u">
+                      <List direction="row" spacing="1u">
                         {memory.localeCoverage.map((locale) => (
                           <Box tagName="li" key={locale}>
                             <Tooltip>

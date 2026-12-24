@@ -35,6 +35,7 @@ import { toast } from "sonner";
 
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
+import { ContentEditorSourceChangedBadge } from "@/components/content-editor/segment/content-editor-source-changed-badge";
 import {
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
@@ -451,7 +452,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                   disabled={!hasPreviousSegment || !onPrevious}
                   aria-label={intl.formatMessage(contentEditorFileViewMessages.previousFileAria)}
                 >
-                  <ArrowLeftIcon aria-hidden />
+                  <ArrowLeftIcon aria-hidden className="rtl:rotate-180" />
                 </Button>
                 <Button
                   variant="outline"
@@ -460,7 +461,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                   disabled={!hasNextSegment || !onNext}
                   aria-label={intl.formatMessage(contentEditorFileViewMessages.nextFileAria)}
                 >
-                  <ArrowRightIcon aria-hidden />
+                  <ArrowRightIcon aria-hidden className="rtl:rotate-180" />
                 </Button>
               </Row>
             </Column>
@@ -471,7 +472,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             <Row spacing="1u" alignY="center">
               <Tooltip whenTruncated>
                 <TooltipTrigger
-                  render={<Title tagName="h1" size="xxsmall" weight="medium" lineClamp={1} />}
+                  render={<Title tagName="h1" typographyRole="group-title" lineClamp={1} />}
                 >
                   {displayName}
                 </TooltipTrigger>
@@ -482,6 +483,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
               </FileViewLocalePill>
               {shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? (
                 <SegmentStatusBadge status={segment.status} />
+              ) : null}
+              {isMediaViewer && segment.sourceOutdated ? (
+                <ContentEditorSourceChangedBadge file />
               ) : null}
               {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
               {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}

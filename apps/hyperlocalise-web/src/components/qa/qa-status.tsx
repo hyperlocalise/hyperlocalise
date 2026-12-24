@@ -219,7 +219,7 @@ export function QaNotice({
   /** Something the scan could not check, which the counts don't show. */
   intent?: "warning";
   onRetry?: () => void;
-  /** Replaces the default "Retry" label. */
+  /** Replaces the default "Try again" label. */
   actionLabel?: string;
   actionDisabled?: boolean;
 }) {

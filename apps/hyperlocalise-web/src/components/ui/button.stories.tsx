@@ -56,6 +56,7 @@ const meta = {
     align: { control: "inline-radio", options: ["start", "center", "between"] },
     tone: { control: "inline-radio", options: ["default", "muted", "critical"] },
     underline: { control: "inline-radio", options: ["hover", "always"] },
+    flushStart: { control: "boolean" },
     children: { control: "text" },
     pendingLabel: { control: "text" },
     disabledReason: { control: "text" },
@@ -152,7 +153,7 @@ export const AsLink: Story = {
 export const InText: Story = {
   render: () => (
     <Text tone="subtle">
-      Push failed. <Button variant="link">Retry</Button> or{" "}
+      Push failed. <Button variant="link">Try again</Button> or{" "}
       <Button size="xs" variant="link">
         view details
       </Button>
@@ -279,6 +280,22 @@ export const Width: Story = {
     const content = canvas.getByRole("button", { name: "Content width" });
     await expect(full.offsetWidth).toBeGreaterThan(content.offsetWidth * 2);
   },
+};
+
+/** `flushStart` lines a `ghost` or `quiet` button up with the text above it, by its label. */
+export const FlushStart: Story = {
+  render: () => (
+    <Rows spacing="0.5u">
+      <Text size="small">Website localization</Text>
+      <Button variant="quiet" size="sm" width="content" flushStart>
+        Add description
+      </Button>
+      <Button variant="quiet" size="sm" width="content" flushStart>
+        <PlusIcon data-icon="inline-start" />
+        Add language
+      </Button>
+    </Rows>
+  ),
 };
 
 /** Changes the text color without changing the variant, for less or more weight in a row. */

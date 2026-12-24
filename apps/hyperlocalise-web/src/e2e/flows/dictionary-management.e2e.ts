@@ -1,0 +1,751 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Locator, Page } from "playwright";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+import { dictionaryActivityMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-activity-sheet.messages";
+import { dictionaryDetailMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-detail-page-content.messages";
+import { dictionaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-import.messages";
+import { dictionaryWordsPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/_components/dictionary-words-panel.messages";
+import { dictionaryStatusMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/_components/dictionary-status.messages";
+import { contentEditorAddToDictionaryMessages } from "@/components/content-editor/editor/content-editor-add-to-dictionary.messages";
+import { spellcheckDictionaryContextMessages } from "@/components/content-editor/project-file/spellcheck-dictionary-context.messages";
+
+import { getE2ePage, loginAsAdmin, openDialog, useE2eBrowser } from "../fixtures/browser";
+import { fullName, uniqueName, waitForActivityEvents } from "../helpers/activity-log-fixture";
+import {
+  editorRow,
+  openContentEditor,
+  openRow,
+  provisionEditorFixture,
+  SAVED,
+  seedSourceFile,
+  seedTranslations,
+  signInMember,
+  type SeededString,
+} from "../helpers/content-editor-fixture";
+import {
+  addDictionaryWord,
+  chooseDictionaryLocale,
+  countDictionaryWords,
+  editorChecks,
+  expectEditorFlags,
+  fillDictionary,
+  openDictionary,
+  openEditorChecks,
+  readDictionaries,
+  scanForMisspellings,
+  seedDictionary,
+  seedDictionaryWords,
+  waitForDictionary,
+  waitForFlaggedWords,
+} from "../helpers/dictionary-fixture";
+import { callGoSvc, captureGoSvcAuth, goSvcOrgUrl } from "../helpers/glossary-access-fixture";
+import { downloadWith, UI_WAIT } from "../helpers/glossary-interchange-fixture";
+import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
+import { chooseMenuItem, csvFile, waitForPathId } from "../helpers/library-fixture";
+import { uiPattern, uiText } from "../helpers/ui-text";
+
+const TEST_TIMEOUT_MS = 300_000;
+/** The same invented names as `dictionaries.e2e.ts`. `Vexqil` is never accepted. */
+const PRODUCT = "Zorblax";
+const CONTROL = "Vexqil";
+const KEY = "product.open";
+const SOURCE_TEXT = "Open the product to continue.";
+const TOO_LONG = "Zorblax".repeat(10);
+/** The most words a dictionary can hold: `dictionaryMaxWords` in go-svc. */
+const MAX_WORDS = 20_000;
+
+/** Signs in to a new workspace with a project whose file has these strings in French. */
+async function provisionWorld(strings: readonly SeededString[]) {
+  const page = getE2ePage();
+  await page.context().clearCookies();
+  const identity = await loginAsAdmin(page);
+  const { project, file } = await provisionEditorFixture(identity, strings, {
+    targetLocales: ["fr-FR", "de-DE"],
+  });
+  return {
+    page,
+    identity,
+    project,
+    slug: project.organizationSlug,
+    organizationId: project.organizationId,
+    sourcePath: file.sourcePath,
+    string: { project, sourcePath: file.sourcePath, sourceText: SOURCE_TEXT },
+  };
+}
+
+function button(scope: Page | Locator, name: string) {
+  return scope.getByRole("button", { name, exact: true });
+}
+
+function moreActions(page: Page) {
+  return button(page, uiText(dictionaryDetailMessages.moreActions));
+}
+
+/** The words a dictionary has, as `locale word`. */
+async function readWords(organizationId: string, dictionaryName: string) {
+  const dictionary = (await readDictionaries(organizationId)).find(
+    ({ name }) => name === dictionaryName,
+  );
+  return dictionary!.words.map(({ locale, word }) => `${locale} ${word}`);
+}
+
+async function openAddMany(page: Page) {
+  return openDialog(
+    page,
+    button(page, uiText(dictionaryDetailMessages.addMany)),
+    uiText(dictionaryImportMessages.addManyTitle),
+  );
+}
+
+async function openImport(page: Page) {
+  return openDialog(
+    page,
+    button(page, uiText(dictionaryDetailMessages.importWords)),
+    uiText(dictionaryImportMessages.importTitle),
+  );
+}
+
+/** Starts the import in the open dialog, and returns the panel that reports it. */
+async function importChosenFile(page: Page, dialog: Locator, imported: number) {
+  await button(dialog, uiText(dictionaryImportMessages.importWords)).click();
+  await dialog.waitFor({ state: "hidden", ...UI_WAIT });
+  const result = page
+    .getByRole("status")
+    .filter({ hasText: uiText(dictionaryImportMessages.resultTitle, { count: imported }) });
+  await result.waitFor({ state: "visible", ...UI_WAIT });
+  return result;
+}
+
+/** A line that an import or Add many skips, with the reason it shows. */
+function skippedLine(scope: Locator, line: number, word: string, reason: string) {
+  return scope
+    .getByRole("listitem")
+    .filter({ hasText: uiText(dictionaryImportMessages.lineNumber, { line }) })
+    .filter({ hasText: word })
+    .filter({ hasText: reason });
+}
+
+async function tickWords(page: Page, words: readonly string[]) {
+  for (const word of words) {
+    await page
+      .getByRole("checkbox", { name: uiText(dictionaryWordsPanelMessages.selectWord, { word }) })
+      .click();
+  }
+  await page
+    .getByText(uiText(dictionaryWordsPanelMessages.selectedCount, { count: words.length }))
+    .waitFor({ state: "visible", ...UI_WAIT });
+}
+
+/** The button under the spelling warning of the open string's word. */
+function addToDictionaryButton(page: Page, word: string) {
+  return editorChecks(page)
+    .getByRole("listitem")
+    .filter({ hasText: `"${word}" may be misspelled` })
+    .getByRole("button", { name: uiText(contentEditorAddToDictionaryMessages.trigger) });
+}
+
+/** Opens "Add to dictionary" for a flagged word of the open string. */
+async function openAddToDictionary(page: Page, word: string) {
+  await addToDictionaryButton(page, word).click();
+  const popover = page.getByRole("dialog").filter({
+    hasText: uiText(contentEditorAddToDictionaryMessages.title, { word, locale: "fr-FR" }),
+  });
+  await popover.waitFor({ state: "visible", ...UI_WAIT });
+  return popover;
+}
+
+function addWordButton(popover: Locator) {
+  return button(popover, uiText(contentEditorAddToDictionaryMessages.add));
+}
+
+describe("Managing a spellcheck dictionary", () => {
+  useE2eBrowser();
+
+  // @journey qa.dictionary.manage
+  it(
+    "accepts its words only while it is active, and cannot be changed while archived",
+    async () => {
+      const { page, project, slug, organizationId, string } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT, text: `Ouvrez ${PRODUCT} et ${CONTROL}.` },
+      ]);
+      const dictionary = await seedDictionary(organizationId, {
+        words: [{ locale: "fr-FR", word: PRODUCT }],
+        projects: [project],
+      });
+      expect(await scanForMisspellings(page, project)).toEqual([`${KEY} fr-FR ${CONTROL}`]);
+
+      const auth = await captureGoSvcAuth(page, new RegExp(`/dictionaries/${dictionary.id}$`), () =>
+        openDictionary(page, slug, dictionary.id),
+      );
+      await chooseMenuItem(
+        page,
+        button(
+          page,
+          uiText(dictionaryStatusMessages.changeStatus, {
+            status: uiText(dictionaryStatusMessages.active),
+          }),
+        ),
+        // A choice's name is its label and what it means.
+        `${uiText(dictionaryStatusMessages.draft)} ${uiText(dictionaryStatusMessages.draftDescription)}`,
+      );
+      await waitForDictionary(organizationId, { status: "draft" });
+      await expectEditorFlags(page, string, [PRODUCT, CONTROL]);
+
+      // A draft can be prepared before anyone uses it.
+      await openDictionary(page, slug, dictionary.id);
+      await addDictionaryWord(page, "Quuxify");
+      await vi.waitFor(async () => {
+        expect(await readWords(organizationId, dictionary.name)).toEqual([
+          "fr-FR Quuxify",
+          `fr-FR ${PRODUCT}`,
+        ]);
+      }, SAVED);
+      await button(page, uiText(dictionaryStatusMessages.activate)).click();
+      await waitForDictionary(organizationId, { status: "active" });
+      await expectEditorFlags(page, string, [CONTROL]);
+
+      await openDictionary(page, slug, dictionary.id);
+      await chooseMenuItem(page, moreActions(page), uiText(dictionaryDetailMessages.archive));
+      await waitForDictionary(organizationId, { status: "archived" });
+      await openDictionary(page, slug, dictionary.id);
+      await page
+        .getByText(uiText(dictionaryDetailMessages.archivedReadOnly))
+        .waitFor({ state: "visible", ...UI_WAIT });
+      for (const control of [
+        page.getByLabel(uiText(dictionaryDetailMessages.wordLabel), { exact: true }),
+        button(page, uiText(dictionaryDetailMessages.addMany)),
+        button(page, uiText(dictionaryDetailMessages.importWords)),
+        button(page, uiText(dictionaryWordsPanelMessages.removeWord, { word: PRODUCT })),
+      ]) {
+        expect(await control.count(), String(control)).toBe(0);
+      }
+      // A page that was open before, an agent or the desktop app can still send a change.
+      const words = goSvcOrgUrl(auth, slug, "dictionaries", dictionary.id, "words");
+      const before = await readDictionaries(organizationId);
+      for (const [url, body] of [
+        [words, { locale: "fr-FR", word: CONTROL }],
+        [`${words}/import`, { locale: "fr-FR", content: CONTROL }],
+      ] as const) {
+        const refused = await callGoSvc(auth, "POST", url, body);
+        expect(refused.status, refused.text).toBe(409);
+        expect(JSON.parse(refused.text)).toMatchObject({ error: "dictionary_archived" });
+      }
+      expect(await readDictionaries(organizationId)).toEqual(before);
+      expect(await scanForMisspellings(page, project)).toEqual([
+        `${KEY} fr-FR ${CONTROL}`,
+        `${KEY} fr-FR ${PRODUCT}`,
+      ]);
+      await expectEditorFlags(page, string, [PRODUCT, CONTROL]);
+
+      await openDictionary(page, slug, dictionary.id);
+      await button(page, uiText(dictionaryStatusMessages.restore)).click();
+      await waitForDictionary(organizationId, { status: "active" });
+      await page
+        .getByLabel(uiText(dictionaryDetailMessages.wordLabel), { exact: true })
+        .waitFor({ state: "visible", ...UI_WAIT });
+      await expectEditorFlags(page, string, [CONTROL]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary.many
+  it(
+    "shows which pasted words are new before it adds only those",
+    async () => {
+      const { page, project, slug, organizationId, string } = await provisionWorld([
+        {
+          key: KEY,
+          sourceText: SOURCE_TEXT,
+          text: `Ouvrez ${PRODUCT}, Quuxify, Kubrolo Welkora et ${CONTROL}.`,
+        },
+      ]);
+      const dictionary = await seedDictionary(organizationId, {
+        words: [{ locale: "fr-FR", word: PRODUCT }],
+        projects: [project],
+      });
+      await openDictionary(page, slug, dictionary.id);
+      const dialog = await openAddMany(page);
+      await dialog
+        .getByLabel(uiText(dictionaryImportMessages.wordsLabel), { exact: true })
+        .fill(`${PRODUCT.toLowerCase()}\nQuuxify, Kubrolo Welkora\nC++\n${TOO_LONG}\nquuxify`);
+      const count = (message: keyof typeof dictionaryImportMessages, value: number) =>
+        dialog
+          .getByText(uiText(dictionaryImportMessages[message], { count: value }), { exact: true })
+          .waitFor({ state: "visible", ...UI_WAIT });
+      await count("newCount", 2);
+      // The word the list has in another casing, and the one pasted twice.
+      await count("alreadyCount", 2);
+      await count("invalidCount", 2);
+      for (const [line, word, reason] of [
+        [3, "C++", dictionaryImportMessages.reasonInvalid],
+        [4, TOO_LONG, dictionaryImportMessages.reasonTooLong],
+      ] as const) {
+        await skippedLine(dialog, line, word, uiText(reason)).waitFor({
+          state: "visible",
+          ...UI_WAIT,
+        });
+      }
+      expect(await readWords(organizationId, dictionary.name)).toEqual([`fr-FR ${PRODUCT}`]);
+
+      await button(dialog, uiText(dictionaryImportMessages.addCount, { count: 2 })).click();
+      await dialog.waitFor({ state: "hidden", ...UI_WAIT });
+      await waitForDictionary(organizationId, {
+        words: [
+          { locale: "fr-FR", word: "Kubrolo Welkora", matchCase: false, source: "manual" },
+          { locale: "fr-FR", word: "Quuxify", matchCase: false, source: "manual" },
+          { locale: "fr-FR", word: PRODUCT, matchCase: false, source: "manual" },
+        ],
+      });
+      await expectEditorFlags(page, string, [CONTROL]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary.file
+  it(
+    "imports a CSV by its locale column and a .dic file, and names the lines it skipped",
+    async () => {
+      const { page, project, slug, organizationId, string } = await provisionWorld([
+        {
+          key: KEY,
+          sourceText: SOURCE_TEXT,
+          text: `Ouvrez ${PRODUCT}, Quuxify, Brimzo, Welkora et ${CONTROL}.`,
+        },
+      ]);
+      await seedTranslations(project, "de-DE", {
+        [KEY]: { text: `Öffnen Sie Krandova und ${CONTROL}.`, status: "needs_review" },
+      });
+      const dictionary = await seedDictionary(organizationId, {
+        words: [{ locale: "fr-FR", word: PRODUCT }],
+        projects: [project],
+      });
+      await openDictionary(page, slug, dictionary.id);
+
+      let dialog = await openImport(page);
+      const file = dialog.locator('input[type="file"]');
+      await file.setInputFiles({
+        name: "words.pdf",
+        mimeType: "application/pdf",
+        buffer: Buffer.from("%PDF-1.7"),
+      });
+      await dialog
+        .getByText(uiText(dictionaryImportMessages.unsupportedFile))
+        .waitFor({ state: "visible", ...UI_WAIT });
+      await file.setInputFiles(
+        csvFile("names.csv", [
+          "locale,word",
+          "fr-FR,Quuxify",
+          "de-DE,Krandova",
+          'fr-FR,"C++, C#"',
+          `fr-FR,${PRODUCT}`,
+        ]),
+      );
+      const everyLocale = dialog.getByRole("radio", {
+        name: uiPattern(dictionaryImportMessages.allLocales),
+      });
+      await everyLocale.waitFor({ state: "visible", ...UI_WAIT });
+      expect(await everyLocale.isChecked()).toBe(true);
+      const result = await importChosenFile(page, dialog, 2);
+      for (const [line, word, reason] of [
+        [4, "C++, C#", uiText(dictionaryImportMessages.reasonInvalid)],
+        [5, PRODUCT, uiText(dictionaryImportMessages.reasonAlready, { locale: "fr-FR" })],
+      ] as const) {
+        await skippedLine(result, line, word, reason).waitFor({ state: "visible", ...UI_WAIT });
+      }
+      const skipped = await downloadWith(
+        page,
+        button(result, uiText(dictionaryImportMessages.downloadSkipped)),
+      );
+      expect(skipped.filename).toBe("names-skipped.csv");
+      expect(String(skipped.body).trim().split("\n")).toEqual([
+        uiText(dictionaryImportMessages.skippedCsvHeader),
+        `4,fr-FR,"C++, C#","${uiText(dictionaryImportMessages.reasonInvalid)}"`,
+        `5,fr-FR,${PRODUCT},${uiText(dictionaryImportMessages.reasonAlready, { locale: "fr-FR" })}`,
+      ]);
+      await button(result, uiText(dictionaryImportMessages.dismiss)).click();
+      expect(await readWords(organizationId, dictionary.name)).toEqual([
+        "de-DE Krandova",
+        "fr-FR Quuxify",
+        `fr-FR ${PRODUCT}`,
+      ]);
+
+      // A Hunspell file: the number of words first, then each with its flags and details.
+      await chooseDictionaryLocale(page, "fr-FR");
+      dialog = await openImport(page);
+      await dialog.locator('input[type="file"]').setInputFiles({
+        name: "team.dic",
+        mimeType: "text/plain",
+        buffer: Buffer.from("2\nWelkora/S.()\tpo:nom\nBrimzo\n"),
+      });
+      await importChosenFile(page, dialog, 2);
+      expect(await readWords(organizationId, dictionary.name)).toEqual([
+        "de-DE Krandova",
+        "fr-FR Brimzo",
+        "fr-FR Quuxify",
+        "fr-FR Welkora",
+        `fr-FR ${PRODUCT}`,
+      ]);
+      await expectEditorFlags(page, string, [CONTROL]);
+      await expectEditorFlags(page, { ...string, locale: "de-DE" }, [CONTROL]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary.move
+  it(
+    "moves and deletes ticked words, undoes a delete, and its activity says who did what",
+    async () => {
+      const { page, identity, project, slug, organizationId, string } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT, text: `Ouvrez ${PRODUCT} et ${CONTROL}.` },
+      ]);
+      await seedTranslations(project, "de-DE", {
+        [KEY]: { text: `Öffnen Sie ${PRODUCT} und ${CONTROL}.`, status: "needs_review" },
+      });
+      // Words can be ticked once a locale has more than 24 of them.
+      const dictionary = await seedDictionary(organizationId, {
+        words: [
+          { locale: "de-DE", word: "Quuxify" },
+          { locale: "fr-FR", word: "Quuxify" },
+          { locale: "fr-FR", word: PRODUCT },
+        ],
+        projects: [project],
+      });
+      await fillDictionary(dictionary.id, "fr-FR", 25);
+      await expectEditorFlags(page, { ...string, locale: "de-DE" }, [PRODUCT, CONTROL]);
+
+      const lead = uniqueName("Lena");
+      await signInMember(page, identity, "localization_manager", lead);
+      await openDictionary(page, slug, dictionary.id);
+      await tickWords(page, ["Quuxify", PRODUCT]);
+      await chooseMenuItem(
+        page,
+        button(page, uiText(dictionaryWordsPanelMessages.moveToLocale)),
+        "de-DE",
+      );
+      await page
+        .getByText(uiText(dictionaryDetailMessages.wordsMoved, { count: 1, locale: "de-DE" }))
+        .waitFor({ state: "visible", ...UI_WAIT });
+      await page
+        .getByText(uiText(dictionaryDetailMessages.wordsMovedSkipped, { count: 1 }))
+        .waitFor({ state: "visible", ...UI_WAIT });
+      const named = async () =>
+        (await readWords(organizationId, dictionary.name)).filter((word) => !word.includes(" mot"));
+      expect(await named()).toEqual(["de-DE Quuxify", `de-DE ${PRODUCT}`, "fr-FR Quuxify"]);
+
+      const deleteTicked = () => button(page, uiText(dictionaryWordsPanelMessages.delete)).click();
+      await tickWords(page, ["Quuxify"]);
+      await deleteTicked();
+      await vi.waitFor(
+        async () => expect(await named()).toEqual(["de-DE Quuxify", `de-DE ${PRODUCT}`]),
+        SAVED,
+      );
+      await button(page, uiText(dictionaryDetailMessages.undo)).click();
+      await vi.waitFor(
+        async () =>
+          expect(await named()).toEqual(["de-DE Quuxify", `de-DE ${PRODUCT}`, "fr-FR Quuxify"]),
+        SAVED,
+      );
+
+      await waitForActivityEvents(organizationId, "dictionary_words_added", 1);
+      await waitForActivityEvents(organizationId, "dictionary_words_removed", 1);
+      await waitForActivityEvents(organizationId, "dictionary_words_moved", 1);
+      await openDictionary(page, slug, dictionary.id);
+      await chooseMenuItem(page, moreActions(page), uiText(dictionaryDetailMessages.activity));
+      const activity = page.getByRole("dialog", { name: uiText(dictionaryActivityMessages.title) });
+      const entries = activity.getByRole("listitem").getByRole("paragraph");
+      await vi.waitFor(async () => {
+        const texts = (await entries.allInnerTexts()).map((text) => text.replace(/\s+/g, " "));
+        expect(texts.filter((text) => text.includes(fullName(lead)))).toEqual([
+          `${fullName(lead)} added Quuxify to fr-FR`,
+          `${fullName(lead)} removed Quuxify from fr-FR`,
+          `${fullName(lead)} moved 1 word to de-DE`,
+        ]);
+      }, UI_WAIT);
+
+      await expectEditorFlags(page, string, [PRODUCT, CONTROL]);
+      await expectEditorFlags(page, { ...string, locale: "de-DE" }, [CONTROL]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary.move
+  it(
+    "deletes more words at once than one request can take",
+    async () => {
+      const { page, project, slug, organizationId } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT },
+      ]);
+      const dictionary = await seedDictionary(organizationId, {
+        words: [{ locale: "de-DE", word: PRODUCT }],
+        projects: [project],
+      });
+      await fillDictionary(dictionary.id, "fr-FR", 510);
+      await openDictionary(page, slug, dictionary.id);
+      const rows = page.getByRole("table").getByRole("row");
+      // A heading row, and 50 words at a time.
+      for (let shown = 50; shown < 510; shown = Math.min(shown + 50, 510)) {
+        await vi.waitFor(async () => expect(await rows.count()).toBe(shown + 1), UI_WAIT);
+        await page
+          .getByRole("button", {
+            name: uiPattern(dictionaryWordsPanelMessages.showMore),
+          })
+          .click();
+      }
+      await vi.waitFor(async () => expect(await rows.count()).toBe(511), UI_WAIT);
+      await page
+        .getByRole("checkbox", { name: uiText(dictionaryWordsPanelMessages.selectAll) })
+        .click();
+      await button(page, uiText(dictionaryWordsPanelMessages.delete)).click();
+      await page
+        .getByText(uiText(dictionaryDetailMessages.wordsRemoved, { count: 510, locale: "fr-FR" }))
+        .waitFor({ state: "visible", ...UI_WAIT });
+      expect(await readWords(organizationId, dictionary.name)).toEqual([`de-DE ${PRODUCT}`]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary.copy
+  it(
+    "makes a draft copy that changes on its own, and exports every language",
+    async () => {
+      const { page, project, slug, organizationId } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT },
+      ]);
+      const dictionary = await seedDictionary(organizationId, {
+        words: [
+          { locale: "de-DE", word: "Krandova" },
+          { locale: "fr-FR", word: PRODUCT, matchCase: true },
+        ],
+        projects: [project],
+        sharedLocales: ["fr-FR"],
+      });
+      const [original] = await readDictionaries(organizationId);
+
+      await openDictionary(page, slug, dictionary.id);
+      await chooseMenuItem(page, moreActions(page), uiText(dictionaryDetailMessages.duplicate));
+      const copyName = uiText(dictionaryDetailMessages.copyName, { name: dictionary.name });
+      await page
+        .getByRole("heading", { name: copyName, exact: true })
+        .waitFor({ state: "visible", timeout: 60_000 });
+      const copyId = await waitForPathId(page, /\/dictionaries\/[^/]+$/);
+      expect(copyId).not.toBe(dictionary.id);
+      expect(await readDictionaries(organizationId)).toEqual([
+        original,
+        { ...original, name: copyName, status: "draft", projectIds: [] },
+      ]);
+
+      await openDictionary(page, slug, copyId);
+      await chooseDictionaryLocale(page, "fr-FR");
+      await addDictionaryWord(page, "Quuxify");
+      await vi.waitFor(async () => {
+        expect(await readWords(organizationId, copyName)).toEqual([
+          "de-DE Krandova",
+          "fr-FR Quuxify",
+          `fr-FR ${PRODUCT}`,
+        ]);
+      }, SAVED);
+      expect((await readDictionaries(organizationId))[0]).toEqual(original);
+
+      const exportAll = page.getByRole("menuitem", {
+        name: uiText(dictionaryDetailMessages.exportAll),
+      });
+      await moreActions(page).click();
+      const { filename, body } = await downloadWith(page, exportAll);
+      expect(filename).toBe(`${copyName}.csv`);
+      expect(String(body).trim().split("\n")).toEqual([
+        "locale,word",
+        "de-DE,Krandova",
+        "fr-FR,Quuxify",
+        `fr-FR,${PRODUCT}`,
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary.many
+  it(
+    "takes 20,000 words and says that it is full at the next one",
+    async () => {
+      const { page, project, slug, organizationId } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT },
+      ]);
+      const dictionary = await seedDictionary(organizationId, {
+        words: [{ locale: "fr-FR", word: PRODUCT }],
+        projects: [project],
+      });
+      await fillDictionary(dictionary.id, "fr-FR", MAX_WORDS - 2);
+      await openDictionary(page, slug, dictionary.id);
+      const dialog = await openAddMany(page);
+      await dialog
+        .getByLabel(uiText(dictionaryImportMessages.wordsLabel), { exact: true })
+        .fill("Quuxify\nBrimzo");
+      await skippedLine(dialog, 2, "Brimzo", uiText(dictionaryImportMessages.reasonLimit)).waitFor({
+        state: "visible",
+        ...UI_WAIT,
+      });
+      await button(dialog, uiText(dictionaryImportMessages.addCount, { count: 1 })).click();
+      await dialog.waitFor({ state: "hidden", ...UI_WAIT });
+      expect(await countDictionaryWords(dictionary.id)).toBe(MAX_WORDS);
+
+      await addDictionaryWord(page, "Brimzo");
+      // The reason comes from go-svc: the app has no message to import for it.
+      await page
+        .getByText("This dictionary is full. It can hold 20,000 words.")
+        .waitFor({ state: "visible", ...UI_WAIT });
+      expect(await countDictionaryWords(dictionary.id)).toBe(MAX_WORDS);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("Adding a word from the editor's spelling warning", () => {
+  useE2eBrowser();
+
+  const otherText = "Close the product to finish.";
+
+  // @journey qa.dictionary.editor
+  it(
+    "clears the warning on every string, and uses the dictionary with the higher priority",
+    async () => {
+      const { page, project, slug, organizationId, sourcePath, string } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT, text: `Ouvrez ${PRODUCT}, Quuxify et ${CONTROL}.` },
+        { key: "product.close", sourceText: otherText, text: `Fermez ${PRODUCT} et ${CONTROL}.` },
+      ]);
+      const seed = (word: string) =>
+        seedDictionary(organizationId, {
+          words: [
+            { locale: "fr-FR", word },
+            { locale: "de-DE", word },
+          ],
+          projects: [project],
+        });
+      const first = await seed("Brimzo");
+      const second = await seed("Krandova");
+
+      await expectEditorFlags(page, string, [PRODUCT, "Quuxify", CONTROL]);
+      let popover = await openAddToDictionary(page, PRODUCT);
+      const choice = (name: string) => popover.getByRole("radio", { name: new RegExp(name) });
+      expect(await choice(first.name).isChecked()).toBe(true);
+      await addWordButton(popover).click();
+      await page
+        .getByText(
+          uiText(spellcheckDictionaryContextMessages.addSuccess, {
+            word: PRODUCT,
+            dictionary: first.name,
+          }),
+        )
+        .waitFor({ state: "visible", ...UI_WAIT });
+      // Neither string was opened again or reloaded.
+      await waitForFlaggedWords(page, ["Quuxify", CONTROL]);
+      await openRow(editorRow(page, otherText));
+      await waitForFlaggedWords(page, [CONTROL]);
+      expect(await readWords(organizationId, first.name)).toEqual([
+        "de-DE Brimzo",
+        "fr-FR Brimzo",
+        `fr-FR ${PRODUCT}`,
+      ]);
+
+      // The other dictionary, and each of its languages.
+      await openRow(editorRow(page, SOURCE_TEXT));
+      await waitForFlaggedWords(page, ["Quuxify", CONTROL]);
+      popover = await openAddToDictionary(page, "Quuxify");
+      await choice(second.name).click();
+      await popover
+        .getByRole("checkbox", { name: uiText(contentEditorAddToDictionaryMessages.allLocales) })
+        .click();
+      await addWordButton(popover).click();
+      await waitForFlaggedWords(page, [CONTROL]);
+      expect(await readWords(organizationId, second.name)).toEqual([
+        "de-DE Krandova",
+        "de-DE Quuxify",
+        "fr-FR Krandova",
+        "fr-FR Quuxify",
+      ]);
+      await openContentEditor(page, project, sourcePath);
+      await openRow(editorRow(page, SOURCE_TEXT));
+      await openEditorChecks(page);
+      await waitForFlaggedWords(page, [CONTROL]);
+      await openDictionary(page, slug, second.id);
+      await button(page, "Quuxify").waitFor({ state: "visible", ...UI_WAIT });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary.editor
+  it(
+    "clears the warning of a word that someone else added in the meantime",
+    async () => {
+      const { page, project, organizationId, string } = await provisionWorld([
+        {
+          key: KEY,
+          sourceText: SOURCE_TEXT,
+          text: `Ouvrez ${PRODUCT} et ${CONTROL}.`,
+        },
+      ]);
+      const dictionary = await seedDictionary(organizationId, {
+        words: [{ locale: "fr-FR", word: "Brimzo" }],
+        projects: [project],
+      });
+      await expectEditorFlags(page, string, [PRODUCT, CONTROL]);
+
+      const popover = await openAddToDictionary(page, PRODUCT);
+      await seedDictionaryWords(dictionary.id, [{ locale: "fr-FR", word: PRODUCT }]);
+      await addWordButton(popover).click();
+      await page
+        // The reason comes from go-svc: the app has no message to import for it.
+        .getByText("That word is already in this locale")
+        .waitFor({ state: "visible", ...UI_WAIT });
+      await waitForFlaggedWords(page, [CONTROL]);
+      expect(await readWords(organizationId, dictionary.name)).toEqual([
+        "fr-FR Brimzo",
+        `fr-FR ${PRODUCT}`,
+      ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.dictionary.editor > qa.dictionary.roles
+  it(
+    "is not offered to a translator, or in a project without a dictionary",
+    async () => {
+      const text = `Ouvrez ${PRODUCT} et ${CONTROL}.`;
+      const { page, identity, project, organizationId, string } = await provisionWorld([
+        { key: KEY, sourceText: SOURCE_TEXT, text },
+      ]);
+      const other = await provisionNativeProjectFixture(identity, "No dictionary");
+      const otherFile = await seedSourceFile(other, "locales/other.json", [
+        { key: KEY, sourceText: SOURCE_TEXT, text },
+      ]);
+      await seedDictionary(organizationId, {
+        words: [{ locale: "fr-FR", word: "Brimzo" }],
+        projects: [project],
+      });
+      await expectEditorFlags(page, string, [PRODUCT, CONTROL]);
+      await addToDictionaryButton(page, PRODUCT).waitFor({ state: "visible", ...UI_WAIT });
+
+      await expectEditorFlags(
+        page,
+        { project: other, sourcePath: otherFile.sourcePath, sourceText: SOURCE_TEXT },
+        [PRODUCT, CONTROL],
+      );
+      expect(await addToDictionaryButton(page, PRODUCT).count()).toBe(0);
+
+      await signInMember(page, identity, "translator");
+      await expectEditorFlags(page, string, [PRODUCT, CONTROL]);
+      expect(await addToDictionaryButton(page, PRODUCT).count()).toBe(0);
+    },
+    TEST_TIMEOUT_MS,
+  );
+});

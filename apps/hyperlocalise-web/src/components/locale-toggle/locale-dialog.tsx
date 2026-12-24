@@ -59,7 +59,7 @@ export function LocaleDialog({ open, onOpenChange }: LocaleDialogProps) {
       <DialogContent
         initialFocus={() => searchInputRef.current}
         size="3xl"
-        spacing="2.5u"
+        spacing="3u"
         scroll="body"
       >
         <DialogHeader>

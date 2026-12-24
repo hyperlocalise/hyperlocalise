@@ -158,7 +158,7 @@ function qaBadge(row: Locator, message: MessageDescriptor) {
   const names = Array.from({ length: MAX_ROW_FINDINGS }, (_, index) =>
     escapeRegExp(uiText(message, { count: index + 1 })),
   );
-  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})$`) });
+  return row.getByRole("button", { name: new RegExp(`^(?:${names.join("|")})(?:\\s|$)`) });
 }
 
 function escapeRegExp(text: string) {
@@ -416,6 +416,7 @@ function characterMeter(page: Page, count: number, maxLength: number) {
 describe("placeholders and tags in the editor", () => {
   useE2eBrowser();
 
+  // @journey editor.placeholder
   it(
     "saves a translation that keeps them, with no finding, and downloads the same tokens",
     async () => {
@@ -448,6 +449,7 @@ describe("placeholders and tags in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.placeholder.lost
   it(
     "asks before saving a dropped placeholder, and keeps the finding after Save anyway",
     async () => {
@@ -485,6 +487,7 @@ describe("placeholders and tags in the editor", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.placeholder.lost
   it(
     "flags a wrong placeholder and broken markup, and still writes a well-formed file",
     async () => {
@@ -537,6 +540,7 @@ describe("whitespace and ending punctuation", () => {
   const BACK_SOURCE = "Welcome back.";
   const BACK = { back: BACK_SOURCE };
 
+  // @journey qa.check.space
   it(
     "warns about a leading space and different ending punctuation without blocking the save",
     async () => {
@@ -583,6 +587,7 @@ describe("whitespace and ending punctuation", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.settings.block
   it(
     "still asks before saving broken markup in the same default project",
     async () => {
@@ -601,6 +606,7 @@ describe("whitespace and ending punctuation", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.settings.must
   it(
     "refuses a leading space in the editor and the public API when whitespace is Must fix",
     async () => {
@@ -633,6 +639,7 @@ describe("whitespace and ending punctuation", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.check.space
   it(
     "lists the leading space as a whitespace finding after a QA scan, under its own filter",
     async () => {
@@ -678,6 +685,7 @@ describe("whitespace and ending punctuation", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.settings.block
   it(
     "asks before saving a leading space once a manager makes whitespace blocking",
     async () => {
@@ -720,6 +728,7 @@ describe("placeholders used more or fewer times than in the source", () => {
     other: "{name} ma # elementu",
   };
 
+  // @journey editor.placeholder.lost
   it(
     "asks before saving a repeated placeholder, and the QA scan lists it after Save anyway",
     async () => {
@@ -756,6 +765,7 @@ describe("placeholders used more or fewer times than in the source", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.placeholder.lost
   it(
     "flags a translation that drops one of two uses of a placeholder",
     async () => {
@@ -774,6 +784,7 @@ describe("placeholders used more or fewer times than in the source", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.placeholder.lost
   it(
     "flags a placeholder repeated inside one plural form, and accepts it once in every form",
     async () => {
@@ -818,6 +829,7 @@ describe("placeholders used more or fewer times than in the source", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.settings.must
   it(
     "refuses a repeated placeholder in the editor and the public API when it is Must fix",
     async () => {
@@ -860,6 +872,7 @@ describe("ICU plurals in the editor", () => {
   const POLISH =
     "{count, plural, one {# element} few {# elementy} many {# elementów} other {# elementu}}";
 
+  // @journey editor.plural
   it(
     "needs every form the language uses, refuses broken ICU, and downloads valid ICU",
     async () => {
@@ -927,6 +940,7 @@ describe("plural forms, one field per form", () => {
 
   const SOURCE = "{count, plural, one {# item} other {# items}}";
 
+  // @journey editor.plural
   it(
     "translates into Polish form by form, switches to ICU and back, and downloads valid ICU",
     async () => {
@@ -975,6 +989,7 @@ describe("plural forms, one field per form", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.plural.arabic
   it(
     "translates into Arabic with all six forms in CLDR order",
     async () => {
@@ -1007,6 +1022,7 @@ describe("plural forms, one field per form", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.plural.exact
   it(
     "keeps an exact =0 form and text around a plural through save and download",
     async () => {
@@ -1056,6 +1072,7 @@ describe("plural forms, one field per form", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.plural.missing
   it(
     "flags a placeholder dropped from one form on that form",
     async () => {
@@ -1093,6 +1110,7 @@ describe("plural forms, one field per form", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey editor.plural.missing
   it(
     "shows an Android <plurals> as one row, blocks Approve on an empty form, and exports every form",
     async () => {
@@ -1170,6 +1188,7 @@ describe("plural forms, one field per form", () => {
 describe("character limits in the editor", () => {
   useE2eBrowser();
 
+  // @journey editor.limit
   it(
     "counts against a limit a manager sets, flags a longer translation, and rechecks approved ones",
     async () => {

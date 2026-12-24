@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
@@ -255,6 +256,19 @@ func TestPublicFileUploadAndDownload(t *testing.T) {
 		require.Equal(t, "noopen", rec.Header().Get("X-Download-Options"))
 	})
 
+	t.Run("refuses a file for an archived project", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		f := newPublicFilesFixture(t)
+		_, err := f.scope.Pool.Exec(t.Context(), `update projects set is_active = false where id = $1`, f.scope.ProjectID)
+		require.NoError(t, err)
+		rec := publicFileCall(f.api, f.api.upload, f.admin, publicUploadRequest(t, map[string]string{
+			"projectId": f.scope.ProjectID, "sourcePath": "locales/en.json",
+		}, "en.json", []byte(`{}`)))
+		require.Equal(t, http.StatusConflict, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), "project_archived")
+		require.Empty(t, calls.all())
+	})
+
 	t.Run("refuses an unsupported file, a missing project and an unknown file", func(t *testing.T) {
 		f := newPublicFilesFixture(t)
 		rec := publicFileCall(f.api, f.api.upload, f.admin, publicUploadRequest(t, map[string]string{
@@ -290,6 +304,82 @@ func TestPublicFileUploadAndDownload(t *testing.T) {
 		rec := publicFileCall(f.api, f.api.downloadStoredFile, f.admin, req)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 		require.Equal(t, `{"hello":"Bonjour"}`, rec.Body.String())
+	})
+
+	t.Run("holds job outputs and saved files back until the project may deliver them", func(t *testing.T) {
+		f := newPublicFilesFixture(t)
+		exec := func(sql string, args ...any) {
+			t.Helper()
+			_, err := f.scope.Pool.Exec(t.Context(), sql, args...)
+			require.NoError(t, err)
+		}
+		versionID := mustRepositoryFileVersion(t, f.api.projects, f.scope.OrganizationID, f.scope.ProjectID, "hero.png", "hero.png", time.Now().Add(-time.Hour))
+		record, err := f.api.projects.storedFiles.Create(t.Context(), storedFileCreateInput{
+			OrganizationID: f.scope.OrganizationID, ProjectID: &f.scope.ProjectID, Role: "output", SourceKind: "job_output",
+			Filename: "hero-fr.png", ContentType: "image/png", Body: strings.NewReader("png"), Size: 3,
+		})
+		require.NoError(t, err)
+		exec(`
+            insert into project_image_variants (organization_id, project_id, repository_source_file_id, source_path,
+                target_locale, stored_file_id, status, created_at, updated_at)
+            select $1, $2, v.repository_source_file_id, 'hero.png', 'fr', $3, 'needs_review',
+                now() - interval '50 minutes', now() - interval '50 minutes'
+            from repository_source_file_versions v where v.id = $4`,
+			f.scope.OrganizationID, f.scope.ProjectID, record.ID, versionID)
+		setRequirement := func(requirement string) {
+			t.Helper()
+			exec(`update projects set delivery_requirement = $2 where id = $1`, f.scope.ProjectID, requirement)
+		}
+		image := func() int {
+			req := httptest.NewRequest(http.MethodGet, "/v1/projects/"+f.scope.ProjectID+"/images/download?sourcePath=hero.png&locale=fr", nil)
+			req.SetPathValue("projectId", f.scope.ProjectID)
+			return publicFileCall(f.api, f.api.downloadImageVariant, f.admin, req).Code
+		}
+		output := func() *httptest.ResponseRecorder {
+			req := httptest.NewRequest(http.MethodGet, "/v1/files/"+record.ID+"/download", nil)
+			req.SetPathValue("fileId", record.ID)
+			return publicFileCall(f.api, f.api.downloadStoredFile, f.admin, req)
+		}
+		task := func(minutesAgo int, kind, step string, after *string) string {
+			t.Helper()
+			var owner string
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+                insert into users (workos_user_id, email) values ($1, $1 || '@example.com') returning id`,
+				uuid.NewString()).Scan(&owner))
+			t.Cleanup(func() { _, _ = f.scope.Pool.Exec(context.Background(), `delete from users where id = $1`, owner) })
+			jobID := "job_" + uuid.NewString()
+			exec(`
+                insert into jobs (id, organization_id, project_id, kind, status, owner_user_id, assignee_type, completed_at, input_payload, after_job_id)
+                values ($1, $2, $3, $7::job_kind, 'succeeded', $4, 'user', now() - make_interval(mins => $5),
+                    jsonb_build_object('targetLocales', jsonb_build_array('fr'), 'metadata', jsonb_build_object('workflowTaskStep', $6::text)), $8)`,
+				jobID, f.scope.OrganizationID, f.scope.ProjectID, owner, minutesAgo, step, kind, after)
+			exec(`insert into translation_job_details (job_id, type, source_file_version_id) values ($1, 'file', $2)`, jobID, versionID)
+			return jobID
+		}
+
+		require.Equal(t, http.StatusOK, image(), "as before, whatever its review status")
+		require.Equal(t, http.StatusOK, output().Code)
+
+		setRequirement("approved")
+		require.Equal(t, http.StatusNotFound, image())
+		held := output()
+		require.Equal(t, http.StatusConflict, held.Code)
+		require.Contains(t, held.Body.String(), `"translations_need_review"`)
+		exec(`update project_image_variants set status = 'approved', reviewed_at = now() - interval '40 minutes' where stored_file_id = $1`, record.ID)
+		require.Equal(t, http.StatusOK, image())
+
+		setRequirement("two_reviews")
+		task(30, "proofread", "proofread", nil)
+		aiJob := task(28, "translation", "", nil)
+		task(25, "proofread", "edit", &aiJob)
+		require.Equal(t, http.StatusNotFound, image(), "a post-edit of AI work is no review")
+		translated := task(24, "translation", "translate", nil)
+		task(20, "proofread", "edit", &translated)
+		require.Equal(t, http.StatusOK, image(), "an edit of another person's translation is one")
+
+		exec(`update project_image_variants set reviewed_at = now() - interval '10 minutes' where stored_file_id = $1`, record.ID)
+		require.Equal(t, http.StatusNotFound, image(), "a change approved after the last review waits for one more")
+		require.Equal(t, http.StatusConflict, output().Code, "the job's own file is never the reviewed one")
 	})
 
 	t.Run("answers not found for a variant that was never saved", func(t *testing.T) {

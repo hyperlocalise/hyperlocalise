@@ -12,15 +12,23 @@
  */
 import { randomUUID } from "node:crypto";
 
-import type { Locator, Page } from "playwright";
-import { expect, vi } from "vite-plus/test";
+import type { Page } from "playwright";
+import { expect } from "vite-plus/test";
 
 import { gitlabServerConnectionPanelMessages as connectionMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/gitlab-server-connection-panel.messages";
 import { integrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-row.messages";
-import { projectContentSyncPanelMessages as syncMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/settings/_components/project-content-sync-panel.messages";
 
-import { e2eUrl, organizationPath } from "../constants";
-import { loginAsAdmin, openPage } from "../fixtures/browser";
+import { e2eUrl } from "../constants";
+import { loginAsAdmin } from "../fixtures/browser";
+import {
+  chooseOption,
+  contentSyncUrl,
+  PATH_TEMPLATE,
+  REPOSITORY_FOLDER,
+  type RepositoryFiles,
+  type SyncSchedule,
+  type SyncWorld,
+} from "./content-sync-fixture";
 import type { EmulatorIdentity } from "./emulator-identity";
 import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
 import { gatewayRequests } from "./mock-gateway";
@@ -33,16 +41,6 @@ const GITLAB_MOCK_URL = process.env.E2E_GITLAB_MOCK_URL ?? "http://localhost:415
 export const GITLAB_HOST = "gitlab.com";
 export const GITLAB_URL = `https://${GITLAB_HOST}`;
 const UI_TIMEOUT = 30_000;
-/** Time for a sync to end. It waits up to two minutes for its files to be read. */
-const SYNC_WORK = { timeout: 180_000, interval: 1_000 };
-
-/** The folder a sync reads in the repository, and how a language names its file there. */
-const REPOSITORY_FOLDER = "locales";
-const PATH_TEMPLATE = "{{locale}}.json";
-
-/** Files by path. */
-export type RepositoryFiles = Record<string, string>;
-
 /** An access token for GitLab, and the one project it can reach. */
 export type GitLabAccount = { token: string; username: string; projectPath: string };
 
@@ -65,26 +63,8 @@ export type GitLabProject = {
   mergeRequests: GitLabMergeRequest[];
 };
 
-/** A sync run, as the app reports it. */
-export type SyncRun = {
-  id: string;
-  status: "running" | "succeeded" | "failed";
-  pulled: { uploaded: number; skipped: number; failed: number; unmatched: number } | null;
-  hiddenKeys: { path: string; keys: string[] }[];
-  written: number | null;
-  pushError: { code: string; message: string } | null;
-  pullRequestUrl: string | null;
-  errorCode: string | null;
-  errorMessage: string | null;
-};
-
 /** A project that syncs with GitLab, and the person signed in as its admin. */
-export type GitLabSyncWorld = {
-  page: Page;
-  identity: EmulatorIdentity;
-  project: NativeProjectFixture;
-  gitlab: GitLabAccount;
-};
+export type GitLabSyncWorld = SyncWorld & { identity: EmulatorIdentity; gitlab: GitLabAccount };
 
 function gitlabMock(path: string, method = "GET", body?: unknown) {
   return fetch(new URL(path, GITLAB_MOCK_URL), {
@@ -121,8 +101,14 @@ export async function createGitLabProject(
   return account;
 }
 
-/** How GitLab answers this token from now on. "expired" refuses it, "down" is an outage. */
-export async function setGitLabMode({ token }: GitLabAccount, mode: "normal" | "expired" | "down") {
+/**
+ * How GitLab answers this token from now on. "expired" refuses it, "down" is an outage. "held" lets
+ * every call wait until the next mode. The app gives up on a call after 15 seconds.
+ */
+export async function setGitLabMode(
+  { token }: GitLabAccount,
+  mode: "normal" | "expired" | "down" | "held",
+) {
   expect((await gitlabMock(`/tokens/${token}/mode`, "PUT", { mode })).status).toBe(204);
 }
 
@@ -201,88 +187,9 @@ export async function connectGitLab(page: Page, identity: EmulatorIdentity, gitl
     .waitFor({ state: "visible", timeout: UI_TIMEOUT });
 }
 
-/** Opens the Sync section of a project's settings. */
-export async function openSyncSettings(page: Page, project: NativeProjectFixture) {
-  await openPage(
-    page,
-    organizationPath(
-      project.organizationSlug,
-      `/projects/${project.projectId}/settings?section=sync`,
-    ),
-    "page-project-settings",
-  );
-}
-
-/** Sets up a project's sync with a GitLab project in its settings, which stay open. */
-export async function setUpSync(page: Page, project: NativeProjectFixture, gitlab: GitLabAccount) {
-  await openSyncSettings(page, project);
-  await chooseOption(
-    page.getByRole("combobox", { name: uiText(syncMessages.repositoryLabel), exact: true }),
-    gitlab.projectPath,
-  );
-  await page
-    .getByRole("textbox", { name: uiText(syncMessages.providerFolderLabel), exact: true })
-    .fill(REPOSITORY_FOLDER);
-  await page
-    .getByRole("textbox", { name: uiText(syncMessages.pathTemplateLabel), exact: true })
-    .fill(PATH_TEMPLATE);
-  await page.getByRole("button", { name: uiText(syncMessages.save), exact: true }).click();
-  // Only a saved sync can be started.
-  await syncNowButton(page).waitFor({ state: "visible", timeout: UI_TIMEOUT });
-}
-
-function syncNowButton(page: Page) {
-  return page.getByRole("button", { name: uiText(syncMessages.syncNow), exact: true });
-}
-
-/** Starts a sync with the button on the open settings page, and waits until it ends. */
-export async function syncNowInBrowser(page: Page, project: NativeProjectFixture) {
-  const earlier = await readSyncRuns(page, project);
-  await syncNowButton(page).click({ timeout: UI_TIMEOUT });
-  return waitForSync(page, project, earlier);
-}
-
-/** The newest run in the list on the open settings page. */
-export function newestSyncRun(page: Page): Locator {
-  return page
-    .getByRole("listitem")
-    .filter({ hasText: uiText(syncMessages.runManual) })
-    .first();
-}
-
 /** Where a sync puts the files of the repository's folder in the project, by default. */
 export function syncedPath({ projectPath }: GitLabAccount, filename: string) {
   return `gitlab/${projectPath}/${filename}`;
-}
-
-function contentSyncUrl(project: NativeProjectFixture, path = "") {
-  return e2eUrl(
-    `/api/orgs/${project.organizationSlug}/projects/${project.projectId}/content-sync${path}`,
-  );
-}
-
-async function readSyncRuns(page: Page, project: NativeProjectFixture): Promise<SyncRun[]> {
-  const response = await page.request.get(contentSyncUrl(project));
-  expect(response.status(), await response.text()).toBe(200);
-  return ((await response.json()) as { contentSync: { runs: SyncRun[] } }).contentSync.runs;
-}
-
-async function waitForSync(page: Page, project: NativeProjectFixture, earlier: SyncRun[]) {
-  const known = new Set(earlier.map(({ id }) => id));
-  return vi.waitFor(async () => {
-    const run = (await readSyncRuns(page, project)).find(({ id }) => !known.has(id));
-    expect(run, "a new sync run").toBeDefined();
-    expect(run!.status).not.toBe("running");
-    return run!;
-  }, SYNC_WORK);
-}
-
-/** Starts a sync as the signed-in person, without a page, and waits until it ends. */
-export async function runSync({ page, project }: GitLabSyncWorld): Promise<SyncRun> {
-  const earlier = await readSyncRuns(page, project);
-  const response = await page.request.post(contentSyncUrl(project, "/runs"));
-  expect(response.status(), await response.text()).toBe(202);
-  return waitForSync(page, project, earlier);
 }
 
 /**
@@ -293,7 +200,7 @@ export async function runSync({ page, project }: GitLabSyncWorld): Promise<SyncR
 export async function provisionGitLabSync(
   page: Page,
   files: RepositoryFiles,
-  options?: { scopes?: string[] },
+  { schedule = "manual", ...options }: { scopes?: string[]; schedule?: SyncSchedule } = {},
 ): Promise<GitLabSyncWorld> {
   const identity = await loginAsAdmin(page);
   const project = await provisionNativeProjectFixture(identity, "GitLab sync");
@@ -305,7 +212,7 @@ export async function provisionGitLabSync(
   expect(connected.status(), await connected.text()).toBe(201);
   const saved = await page.request.put(contentSyncUrl(project), {
     data: {
-      schedule: "manual",
+      schedule,
       syncConfig: {
         provider: "gitlab",
         connectionId: String((await readGitLabProject(gitlab)).id),
@@ -318,9 +225,4 @@ export async function provisionGitLabSync(
   });
   expect(saved.status(), await saved.text()).toBe(200);
   return { page, identity, project, gitlab };
-}
-
-async function chooseOption(combobox: Locator, name: string) {
-  await combobox.click({ timeout: UI_TIMEOUT });
-  await combobox.page().getByRole("option", { name, exact: true }).click({ timeout: UI_TIMEOUT });
 }

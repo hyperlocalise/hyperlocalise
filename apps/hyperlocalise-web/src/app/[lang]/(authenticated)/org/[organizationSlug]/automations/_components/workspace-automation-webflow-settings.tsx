@@ -112,18 +112,34 @@ export function WorkspaceAutomationWebflowSettings({
   // least one Webflow collection"), so pre-check all of them once per
   // connection. The applied key lets the user uncheck everything afterwards
   // without the default fighting back.
+  //
+  // The source locale is the live site primary locale, never a saved snapshot:
+  // always sync it from discovery so a changed site primary flows through. Both
+  // go in one change: a second one would start from the same form and undo the
+  // first.
   const autoSelectedCollectionsKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (collections.length === 0 || form.webflowCollectionIds.length > 0) {
-      return;
+    const next = { ...form };
+    const collectionIds = collections.map((collection) => collection.id);
+    const key = `${form.webflowConnectionId ?? ""}|${collectionIds.join(",")}`;
+    if (
+      collectionIds.length > 0 &&
+      form.webflowCollectionIds.length === 0 &&
+      autoSelectedCollectionsKeyRef.current !== key
+    ) {
+      autoSelectedCollectionsKeyRef.current = key;
+      next.webflowCollectionIds = collectionIds;
     }
-    const key = `${form.webflowConnectionId ?? ""}|${collections.map((collection) => collection.id).join(",")}`;
-    if (autoSelectedCollectionsKeyRef.current === key) {
-      return;
+    if (primaryTag) {
+      next.webflowSourceLocale = primaryTag;
     }
-    autoSelectedCollectionsKeyRef.current = key;
-    onChange({ ...form, webflowCollectionIds: collections.map((collection) => collection.id) });
-  }, [collections, form, onChange]);
+    if (
+      next.webflowCollectionIds !== form.webflowCollectionIds ||
+      next.webflowSourceLocale !== form.webflowSourceLocale
+    ) {
+      onChange(next);
+    }
+  }, [collections, form, onChange, primaryTag]);
 
   useEffect(() => {
     if (!form.webflowEnabled || !webflowConnected || form.webflowConnectionId) {
@@ -142,15 +158,6 @@ export function WorkspaceAutomationWebflowSettings({
     }
     onChange({ ...form, webflowSiteId: selectedConnection.siteId });
   }, [form, onChange, selectedConnection]);
-
-  // The source locale is the live site primary locale, never a saved snapshot:
-  // always sync it from discovery so a changed site primary flows through.
-  useEffect(() => {
-    if (!primaryTag || form.webflowSourceLocale === primaryTag) {
-      return;
-    }
-    onChange({ ...form, webflowSourceLocale: primaryTag });
-  }, [form, onChange, primaryTag]);
 
   const localeMappingRows = useMemo(() => {
     const secondary: WebflowLocale[] = discovery?.locales?.secondary ?? [];
@@ -274,7 +281,7 @@ export function WorkspaceAutomationWebflowSettings({
             <FormattedMessage {...connectorSettingsMessages.noWebflowCollections} />
           </Text>
         ) : (
-          <List spacing="0.75u">
+          <List spacing="1u">
             {collections.map((collection) => {
               const checked = form.webflowCollectionIds.includes(collection.id);
               return (

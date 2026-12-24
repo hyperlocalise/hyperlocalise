@@ -111,7 +111,9 @@ type screenshot struct {
 	Width       *int    `json:"width"`
 	Height      *int    `json:"height"`
 	ImageURL    *string `json:"imageUrl"`
-	FigmaURL    *string `json:"figmaUrl"`
+	// SHA256 is the image's checksum, so a client can skip an upload that changes nothing.
+	SHA256   *string `json:"sha256"`
+	FigmaURL *string `json:"figmaUrl"`
 	// Branch is the version branch the screenshot belongs to; null on the default branch.
 	Branch *string `json:"branch"`
 	// Source is upload, figma, api or capture.
@@ -278,7 +280,7 @@ func (s *postgresStore) listScreenshots(ctx context.Context, actor principal, pr
 	rows, err := s.pool.Query(ctx, `SELECT s.id, s.name, s.filename, s.content_type, s.status, s.width, s.height,
 			s.object_location, s.object_key, s.figma_url,
 			CASE WHEN s.figma_file_key IS NOT NULL THEN 'figma' ELSE s.source END, s.created_at, s.updated_at,
-			`+screenshotBranchNameSQL+`
+			`+screenshotBranchNameSQL+`, `+screenshotSHA256SQL+`
 		`+from+` WHERE `+where.sql()+`
 		ORDER BY `+branchOrder+`s.created_at DESC, s.id ASC`+pageSQL, where.args...)
 	if err != nil {
@@ -319,6 +321,16 @@ func (s *postgresStore) getScreenshot(ctx context.Context, actor principal, proj
 	return items[0], nil
 }
 
+// loadScreenshotWriteScope loads a project for a change to its screenshots. They belong to every
+// language, so a person whose team works on some of them only reads them, as in the Content Editor.
+func loadScreenshotWriteScope(ctx context.Context, db queryRower, actor principal, projectID string) (projectScope, error) {
+	scope, err := loadProjectScope(ctx, db, actor, projectID)
+	if err != nil {
+		return projectScope{}, err
+	}
+	return scope, scope.requireAllLanguages(projectGrantEdit)
+}
+
 func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, projectID string, input screenshotCreate) (screenshotCreateResult, error) {
 	if s.objects.ObjectStorage() == nil {
 		return screenshotCreateResult{}, errScreenshotStorageUnavailable
@@ -341,7 +353,7 @@ func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, p
 			return screenshotCreateResult{}, err
 		}
 	}
-	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
+	scope, err := loadScreenshotWriteScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return screenshotCreateResult{}, err
 	}
@@ -392,7 +404,7 @@ func (s *postgresStore) createScreenshot(ctx context.Context, actor principal, p
 		CreatedAt:   now,
 		UpdatedAt:   now,
 	}
-	err = s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	err = s.withNativeProjectLoadedBy(ctx, actor, projectID, loadScreenshotWriteScope, func(tx pgx.Tx, scope projectScope) error {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO project_visual_context_screenshots (
 				id, organization_id, project_id, name, filename, content_type,
@@ -431,7 +443,7 @@ func (s *postgresStore) finalizeScreenshot(ctx context.Context, actor principal,
 	if err := validateScreenshotDimensions(input.Width, input.Height); err != nil {
 		return screenshot{}, err
 	}
-	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
+	scope, err := loadScreenshotWriteScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return screenshot{}, err
 	}
@@ -441,20 +453,23 @@ func (s *postgresStore) finalizeScreenshot(ctx context.Context, actor principal,
 	if _, err := uuid.Parse(screenshotID); err != nil {
 		return screenshot{}, errScreenshotNotFound
 	}
-	var location, key, filename, contentType string
+	var location, key, filename, contentType, status string
 	var storedName *string
 	var width, height *int
 	err = s.pool.QueryRow(ctx, `
-		SELECT object_location, object_key, filename, content_type, name, width, height
+		SELECT object_location, object_key, filename, content_type, name, width, height, status
 		FROM project_visual_context_screenshots
-		WHERE id=$1 AND organization_id=$2 AND project_id=$3 AND status='upload_pending'`,
+		WHERE id=$1 AND organization_id=$2 AND project_id=$3`,
 		screenshotID, actor.OrganizationID, scope.ID,
-	).Scan(&location, &key, &filename, &contentType, &storedName, &width, &height)
+	).Scan(&location, &key, &filename, &contentType, &storedName, &width, &height, &status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return screenshot{}, errScreenshotNotFound
 	}
 	if err != nil {
 		return screenshot{}, fmt.Errorf("load pending screenshot: %w", err)
+	}
+	if status != "upload_pending" {
+		return screenshot{}, errScreenshotNotPending
 	}
 	store, err := s.objects.Resolve(location)
 	if err != nil {
@@ -497,7 +512,7 @@ func (s *postgresStore) finalizeScreenshot(ctx context.Context, actor principal,
 	}
 	storedFileID := "file_" + uuid.NewString()
 	storageURL := fmt.Sprintf("object://%s/%s", location, key)
-	err = s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	err = s.withNativeProjectLoadedBy(ctx, actor, projectID, loadScreenshotWriteScope, func(tx pgx.Tx, scope projectScope) error {
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO stored_files (
 				id, organization_id, project_id, created_by_user_id, role, source_kind,
@@ -529,7 +544,7 @@ func (s *postgresStore) finalizeScreenshot(ctx context.Context, actor principal,
 }
 
 func (s *postgresStore) deleteScreenshot(ctx context.Context, actor principal, projectID, screenshotID string) error {
-	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
+	scope, err := loadScreenshotWriteScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return err
 	}
@@ -553,7 +568,7 @@ func (s *postgresStore) deleteScreenshot(ctx context.Context, actor principal, p
 	if err != nil {
 		return fmt.Errorf("load screenshot: %w", err)
 	}
-	err = s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	err = s.withNativeProjectLoadedBy(ctx, actor, projectID, loadScreenshotWriteScope, func(tx pgx.Tx, scope projectScope) error {
 		if _, err := tx.Exec(ctx, `
 			DELETE FROM project_visual_context_screenshots
 			WHERE id=$1 AND organization_id=$2 AND project_id=$3`,
@@ -589,7 +604,7 @@ func (s *postgresStore) upsertScreenshotMarkers(ctx context.Context, actor princ
 		}
 	}
 	var markers []screenshotMarker
-	err := s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	err := s.withNativeProjectLoadedBy(ctx, actor, projectID, loadScreenshotWriteScope, func(tx pgx.Tx, scope projectScope) error {
 		if err := requireScreenshotRow(ctx, tx, actor, scope, screenshotID); err != nil {
 			return err
 		}
@@ -601,7 +616,7 @@ func (s *postgresStore) upsertScreenshotMarkers(ctx context.Context, actor princ
 }
 
 func (s *postgresStore) deleteScreenshotMarker(ctx context.Context, actor principal, projectID, screenshotID, markerID string) error {
-	return s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	return s.withNativeProjectLoadedBy(ctx, actor, projectID, loadScreenshotWriteScope, func(tx pgx.Tx, scope projectScope) error {
 		if _, err := uuid.Parse(screenshotID); err != nil {
 			return errScreenshotNotFound
 		}
@@ -683,7 +698,7 @@ func (s *postgresStore) loadScreenshot(ctx context.Context, db queryRower, actor
 		SELECT s.id, s.name, s.filename, s.content_type, s.status, s.width, s.height,
 			s.object_location, s.object_key, s.figma_url,
 			CASE WHEN s.figma_file_key IS NOT NULL THEN 'figma' ELSE s.source END, s.created_at, s.updated_at,
-			`+screenshotBranchNameSQL+`
+			`+screenshotBranchNameSQL+`, `+screenshotSHA256SQL+`
 		FROM project_visual_context_screenshots s
 		WHERE s.id=$1 AND s.organization_id=$2 AND s.project_id=$3`,
 		screenshotID, actor.OrganizationID, scope.ID))
@@ -695,6 +710,9 @@ func (s *postgresStore) loadScreenshot(ctx context.Context, db queryRower, actor
 
 // screenshotBranchNameSQL reads the branch name of screenshot row s; null on the default branch.
 const screenshotBranchNameSQL = `(SELECT br.name FROM project_branches br WHERE br.id = s.branch_id)`
+
+// screenshotSHA256SQL reads the checksum of screenshot row s's image; null before it is uploaded.
+const screenshotSHA256SQL = `(SELECT sf.sha256 FROM stored_files sf WHERE sf.id = s.stored_file_id)`
 
 // resolveScreenshotBranch returns the branch_id screenshots on the named branch carry: nil
 // for the default branch (an empty name is main).
@@ -731,7 +749,7 @@ func scanScreenshotRow(row rowScanner) (screenshot, error) {
 	if err := row.Scan(
 		&item.ID, &item.Name, &item.Filename, &item.ContentType, &item.Status, &item.Width, &item.Height,
 		&item.location, &item.key, &item.FigmaURL, &item.Source, &item.CreatedAt, &item.UpdatedAt,
-		&item.Branch,
+		&item.Branch, &item.SHA256,
 	); err != nil {
 		return screenshot{}, err
 	}
@@ -1334,7 +1352,7 @@ func (s *postgresStore) createScreenshotReplacement(ctx context.Context, actor p
 	if input.ByteSize <= 0 || input.ByteSize > screenshotMaxBytes {
 		return screenshotReplacementCreateResult{}, errScreenshotUploadTooLarge
 	}
-	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
+	scope, err := loadScreenshotWriteScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return screenshotReplacementCreateResult{}, err
 	}
@@ -1386,7 +1404,7 @@ func (s *postgresStore) finalizeScreenshotReplacement(ctx context.Context, actor
 	if err := validateScreenshotDimensions(input.Width, input.Height); err != nil {
 		return screenshotReplacementResult{}, err
 	}
-	scope, err := loadProjectScope(ctx, s.pool, actor, projectID)
+	scope, err := loadScreenshotWriteScope(ctx, s.pool, actor, projectID)
 	if err != nil {
 		return screenshotReplacementResult{}, err
 	}
@@ -1438,7 +1456,7 @@ func (s *postgresStore) finalizeScreenshotReplacement(ctx context.Context, actor
 	var match *screenshotMatch
 	storedFileID := "file_" + uuid.NewString()
 	storageURL := fmt.Sprintf("object://%s/%s", location, newKey)
-	err = s.withNativeProject(ctx, actor, projectID, func(tx pgx.Tx, scope projectScope) error {
+	err = s.withNativeProjectLoadedBy(ctx, actor, projectID, loadScreenshotWriteScope, func(tx pgx.Tx, scope projectScope) error {
 		// Hold the screenshot row before checking the upload: a failed finalize of the same
 		// replacement deletes it only while holding this lock (discardReplacementUpload), so the
 		// upload is either gone now or kept until this transaction ends.

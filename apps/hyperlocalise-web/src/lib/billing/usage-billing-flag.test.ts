@@ -16,7 +16,7 @@ import { createAuthTestFixture } from "@/api/test-auth.fixture";
 import { db } from "@/lib/database/client";
 
 const flags = vi.hoisted(() => ({
-  waitForWorkosFeatureFlags: vi.fn(async () => true),
+  waitForWorkosFeatureFlags: vi.fn(async (_options: { timeoutMs: number }) => true),
   readWorkosFeatureFlag: vi.fn(async (_key: string, _entities: unknown) => false),
 }));
 vi.mock("@/lib/flags/workos-adapter", () => flags);
@@ -52,5 +52,22 @@ describe("isUsageBillingEnabled", () => {
     flags.waitForWorkosFeatureFlags.mockRejectedValue(new Error("timed out"));
     expect(await enabledWith("workspace-usage-billing")).toBe(false);
     expect(logged).toHaveBeenCalledOnce();
+  });
+
+  it("waits for WorkOS once while it is down, and follows the flag when it is back", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // Past the pause that the test above started.
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
+    flags.waitForWorkosFeatureFlags.mockClear();
+    flags.waitForWorkosFeatureFlags.mockRejectedValue(new Error("timed out"));
+    await enabledWith("workspace-usage-billing");
+    await enabledWith("workspace-usage-billing");
+    flags.waitForWorkosFeatureFlags.mockResolvedValue(true);
+    expect(await enabledWith("workspace-usage-billing")).toBe(true);
+    now.mockReturnValue(Date.now() + 60_000);
+    await enabledWith("workspace-usage-billing");
+    expect(
+      flags.waitForWorkosFeatureFlags.mock.calls.map(([options]) => options.timeoutMs),
+    ).toEqual([2_000, 1, 1, 2_000]);
   });
 });

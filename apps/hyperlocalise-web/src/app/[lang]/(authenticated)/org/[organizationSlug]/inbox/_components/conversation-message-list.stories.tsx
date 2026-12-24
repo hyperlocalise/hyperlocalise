@@ -53,7 +53,7 @@ export const Default: Story = {
       "Can you localize the hero section for French and German?",
     );
     await expect(userMessage).toBeInTheDocument();
-    await expect(userMessage.closest(".bg-primary-solid")).toBeInTheDocument();
+    await expect(userMessage.closest('[data-slot="message-bubble"]')).toBeInTheDocument();
     await expect(
       canvas.getByText(
         "I'll start by extracting the hero strings and creating translation jobs for French and German.",
@@ -82,6 +82,22 @@ export const Streaming: Story = {
   args: {
     isStreaming: true,
     streamedAssistant: createStreamedAssistantMessage(),
+  },
+};
+
+/** Before the first words of a reply arrive. */
+export const Working: Story = {
+  args: {
+    messages: [messagesFixture[0]],
+    isStreaming: true,
+    streamedAssistant: createStreamedAssistantMessage({
+      message: { id: "stream-working", role: "assistant", parts: [] },
+    }),
+  },
+  play: async ({ canvas }) => {
+    const text = await canvas.findByText("Hyperlocalise is working…");
+    await expect(text).toBeVisible();
+    await expect(text.closest('[data-slot="marker"]')).toHaveAttribute("role", "status");
   },
 };
 

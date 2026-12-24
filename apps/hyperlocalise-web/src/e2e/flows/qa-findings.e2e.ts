@@ -68,6 +68,7 @@ const ALL_KEYS = Object.values(PROBLEM_KEYS);
 describe("QA scan findings", () => {
   useE2eBrowser();
 
+  // @journey qa.scan
   it(
     "lists one finding for each problem, and filters and counts them",
     async () => {
@@ -107,6 +108,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.ignore
   it(
     "keeps an ignored finding ignored through the next scan, until someone reopens it",
     async () => {
@@ -147,6 +149,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.ignore.back
   it(
     "brings an ignored finding back when its translation changes",
     async () => {
@@ -171,6 +174,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.fix
   it(
     "drops a finding once Fix in editor led to the fix",
     async () => {
@@ -214,6 +218,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.query
   it(
     "creates a query that links back to the string",
     async () => {
@@ -273,6 +278,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.score
   it(
     "scores a scan from its findings, on the page and in the scorecard",
     async () => {
@@ -344,6 +350,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.ignore
   it(
     "ignores several findings together or none of them",
     async () => {
@@ -402,6 +409,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.ignore.refused
   it(
     "does not let a translator ignore a finding that must be fixed",
     async () => {
@@ -445,6 +453,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.workspace
   it(
     "shows on the workspace page only the projects the person can open",
     async () => {
@@ -507,6 +516,7 @@ describe("QA scan findings", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey qa.score.ai
   it(
     "scores translations with AI, marks a serious error and asks about each text once",
     async () => {

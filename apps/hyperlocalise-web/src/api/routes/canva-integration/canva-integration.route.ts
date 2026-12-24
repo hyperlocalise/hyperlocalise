@@ -19,7 +19,12 @@ import {
 } from "@/api/auth/canva-connection";
 import { canvaCorsMiddleware } from "@/api/auth/canva-cors";
 import { createCanvaJwtMiddleware } from "@/api/auth/canva-jwt";
-import { badRequestResponse, forbiddenResponse, notFoundResponse } from "@/api/response.schema";
+import {
+  badRequestResponse,
+  conflictResponse,
+  forbiddenResponse,
+  notFoundResponse,
+} from "@/api/response.schema";
 import {
   bindCanvaConnectionBrand,
   bindCanvaConnectionProject,
@@ -44,6 +49,7 @@ import {
 } from "@/lib/canva/localize-design";
 import type { CanvaVerifiedUser } from "@/lib/canva/types";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
+import { PROJECT_ARCHIVED_ERROR } from "@/lib/projects/archived-project";
 import type { JobQueue, TranslationJobEventData } from "@/lib/workflow/types";
 import { env } from "@/lib/env";
 
@@ -189,6 +195,9 @@ function localizeErrorResponse(c: Parameters<typeof badRequestResponse>[0], erro
   ]);
   if (notFoundCodes.has(message)) {
     return notFoundResponse(c, message);
+  }
+  if (message === PROJECT_ARCHIVED_ERROR.code) {
+    return conflictResponse(c, message, PROJECT_ARCHIVED_ERROR.message);
   }
 
   const badRequestCodes = new Set([

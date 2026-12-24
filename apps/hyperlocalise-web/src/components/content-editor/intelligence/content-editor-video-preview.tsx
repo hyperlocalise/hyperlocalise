@@ -231,7 +231,7 @@ const VideoCapture = observer(function VideoCapture(
         <Row spacing="1u" alignY="center">
           <RowLabel label={messages.captionsLabel} />
           <ToggleGroup
-            size="sm"
+            size="compact"
             aria-label={intl.formatMessage(messages.captionsLabel)}
             value={[mode]}
             onValueChange={(values: string[]) => {
@@ -241,13 +241,13 @@ const VideoCapture = observer(function VideoCapture(
               }
             }}
           >
-            <ToggleGroupItem value="target" className="text-xs">
+            <ToggleGroupItem value="target">
               <FormattedMessage {...messages.captionsTranslation} />
             </ToggleGroupItem>
-            <ToggleGroupItem value="source" className="text-xs">
+            <ToggleGroupItem value="source">
               <FormattedMessage {...messages.captionsSource} />
             </ToggleGroupItem>
-            <ToggleGroupItem value="off" className="text-xs">
+            <ToggleGroupItem value="off">
               <FormattedMessage {...messages.captionsOff} />
             </ToggleGroupItem>
           </ToggleGroup>
@@ -378,7 +378,7 @@ function TimeRow({
   const intl = useIntl();
   return (
     <Row
-      spacing="0.75u"
+      spacing="1u"
       alignY="center"
       wrap="wrap"
       constrainChildren={false}

@@ -108,13 +108,14 @@ type fakeFeed struct {
 	mu      sync.Mutex
 	subs    []*fakeFeedSub
 	cursors []string
+	filters []harmoniafeed.Filter
 	fail    error
 	created chan *fakeFeedSub
 }
 
 func newFakeFeed() *fakeFeed { return &fakeFeed{created: make(chan *fakeFeedSub, 16)} }
 
-func (f *fakeFeed) Subscribe(ctx context.Context, _, _, cursor string) (FeedSubscription, error) {
+func (f *fakeFeed) Subscribe(ctx context.Context, filter harmoniafeed.Filter, cursor string) (FeedSubscription, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.fail != nil {
@@ -123,6 +124,7 @@ func (f *fakeFeed) Subscribe(ctx context.Context, _, _, cursor string) (FeedSubs
 	sub := &fakeFeedSub{batches: make(chan harmoniafeed.Batch, 8)}
 	f.subs = append(f.subs, sub)
 	f.cursors = append(f.cursors, cursor)
+	f.filters = append(f.filters, filter)
 	// Like the real feed, the first batch catches up from the cursor.
 	sub.batches <- harmoniafeed.Batch{Cursor: cursor}
 	context.AfterFunc(ctx, sub.Close)
@@ -713,12 +715,29 @@ func TestSplitBatch(t *testing.T) {
 		{Kind: harmoniafeed.KindSegmentLock, Locale: "fr"},
 		{Kind: harmoniafeed.KindTranslationComment, Locale: "fr", Deleted: true},
 	}
-	kept, reset := splitBatch(testScope, changes)
+	sources, err := scopeSources(Config{})
+	require.NoError(t, err)
+	file := sources[kindFile]
+	kept, reset := splitBatch(file, testScope, changes)
 	require.False(t, reset)
 	require.Len(t, kept, 4)
 
-	_, reset = splitBatch(testScope, []harmoniafeed.Change{{Kind: harmoniafeed.KindReset}})
-	require.True(t, reset, "a project or organization reset covers every branch")
+	for _, test := range []struct {
+		name   string
+		marker harmoniafeed.Change
+		reset  bool
+	}{
+		{"a project or organization", harmoniafeed.Change{}, true},
+		{"the editor's rows", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor}, true},
+		{"this branch", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, Branch: "main"}, true},
+		{"another branch", harmoniafeed.Change{ResetFamily: harmoniafeed.FamilyEditor, Branch: "feature"}, false},
+		{"other rows", harmoniafeed.Change{ResetFamily: "queries"}, false},
+		{"a deleted project", harmoniafeed.Change{ResetFamily: "queries", Deleted: true}, true},
+	} {
+		test.marker.Kind = harmoniafeed.KindReset
+		_, reset = splitBatch(file, testScope, []harmoniafeed.Change{test.marker})
+		require.Equal(t, test.reset, reset, test.name)
+	}
 }
 
 // slowStore's first snapshot outlives its context by a while, like a database call that is slow
@@ -867,7 +886,7 @@ func slowLeaveClient(t *testing.T) (*client, *fakeFeedSub, slowLeave) {
 	c := h.connect(t, testToken)
 	c.write(subscribe(2, "s1", cursor(t, testCursorA)))
 	sub := h.feed.next(t)
-	require.Eventually(t, func() bool { return presence.only(presenceScope(testScope)).ConnectionID != "" }, 2*time.Second, 5*time.Millisecond)
+	require.Eventually(t, func() bool { return presence.only(scopeKey(testScope)).ConnectionID != "" }, 2*time.Second, 5*time.Millisecond)
 	return c, sub, presence
 }
 
@@ -941,13 +960,13 @@ func presenceHarnessFor(t *testing.T, people People, quiet time.Duration) (*harn
 	c := h.connect(t, testToken)
 	c.write(subscribe(2, "s1", cursor(t, testCursorA)))
 	h.feed.next(t)
-	require.Eventually(t, func() bool { return presence.only(presenceScope(testScope)).ConnectionID != "" }, 2*time.Second, 5*time.Millisecond)
+	require.Eventually(t, func() bool { return presence.only(scopeKey(testScope)).ConnectionID != "" }, 2*time.Second, 5*time.Millisecond)
 	return h, presence, c
 }
 
 func TestPresenceUpdateSkipsUnchangedFocus(t *testing.T) {
 	_, presence, c := presenceHarness(t)
-	scope := presenceScope(testScope)
+	scope := scopeKey(testScope)
 	c.write(presenceUpdate("k1", true))
 	require.Eventually(t, func() bool { return presence.only(scope).KeyID == "k1" }, 2*time.Second, 5*time.Millisecond)
 	before, _ := presence.counts()
@@ -965,7 +984,7 @@ func TestPresenceUpdateSkipsUnchangedFocus(t *testing.T) {
 
 func TestPresenceUpdatesAreThrottled(t *testing.T) {
 	_, presence, c := presenceHarness(t)
-	scope := presenceScope(testScope)
+	scope := scopeKey(testScope)
 	before, _ := presence.counts()
 
 	const updates = 100
@@ -987,7 +1006,7 @@ func TestPresenceUpdatesAreThrottled(t *testing.T) {
 
 func TestPresenceChangesAreMergedPerScope(t *testing.T) {
 	h, presence, _ := presenceHarness(t)
-	scope := presenceScope(testScope)
+	scope := scopeKey(testScope)
 	require.Eventually(t, func() bool {
 		h.gateway.mu.Lock()
 		defer h.gateway.mu.Unlock()
@@ -1019,7 +1038,7 @@ func (c *client) peersUntil(match func(peers []*harmoniav1.Peer) bool) []*harmon
 
 func TestPresenceNamesPeople(t *testing.T) {
 	_, presence, c := presenceHarness(t)
-	_, err := presence.Put(t.Context(), presenceScope(testScope), harmoniafeed.Peer{
+	_, err := presence.Put(t.Context(), scopeKey(testScope), harmoniafeed.Peer{
 		ConnectionID: "other", UserID: "grace", UserName: "Grace Hopper", KeyID: "k2", Editing: true,
 	})
 	require.NoError(t, err)
@@ -1044,7 +1063,7 @@ func TestMaySeePeer(t *testing.T) {
 
 func TestPresenceHidesOthersFromVendors(t *testing.T) {
 	_, presence, c := presenceHarnessFor(t, fakePeople{Person{Name: "Ada Lovelace", VendorTeamID: "team-1"}}, 0)
-	scope := presenceScope(testScope)
+	scope := scopeKey(testScope)
 	for id, team := range map[string]string{"member": "", "other-vendor": "team-2", "teammate": "team-1"} {
 		_, err := presence.Put(t.Context(), scope, harmoniafeed.Peer{ConnectionID: id, UserID: id, VendorTeamID: team})
 		require.NoError(t, err)
@@ -1058,7 +1077,7 @@ func TestPresenceHidesOthersFromVendors(t *testing.T) {
 
 func TestQuietClientLeavesPresence(t *testing.T) {
 	_, presence, c := presenceHarnessFor(t, fakePeople{}, 80*time.Millisecond)
-	scope := presenceScope(testScope)
+	scope := scopeKey(testScope)
 	time.Sleep(200 * time.Millisecond)
 	require.NotEmpty(t, presence.only(scope).ConnectionID, "a client that never reports its focus stays listed")
 

@@ -217,6 +217,11 @@ function hasConfiguredHumanApprovalField(
     return true;
   }
 
+  // Hours to decide in stand in for a fixed deadline.
+  if (field === "deadline" && node.config.dueInHours !== undefined) {
+    return true;
+  }
+
   const binding = node.inputs?.[field];
   if (!binding) return false;
 

@@ -3,8 +3,10 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "nativeproject",
     srcs = [
+        "archived.go",
         "branch.go",
         "branch-apply.go",
+        "branch-queries.go",
         "branch-settings.go",
         "branch-synced-keys.go",
         "branch-unchanged.go",
@@ -20,6 +22,7 @@ go_library(
     deps = [
         "//internal/i18n/memoryinterchange",
         "//internal/projectmemory",
+        "//internal/querylog",
         "//internal/synctag",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",

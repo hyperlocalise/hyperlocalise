@@ -12,14 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { RemovableChip } from "@/components/ui/removable-chip";
 import { DateRangeInput } from "@/components/ui/date-input";
 import { useEffect, useState } from "react";
-import {
-  CaretDownIcon,
-  FunnelSimpleIcon,
-  SlidersHorizontalIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { CaretDownIcon, FunnelSimpleIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Grid } from "@/components/ui/layout/grid";
@@ -223,7 +219,7 @@ export function TmEntryListToolbar({
 
   return (
     <Rows spacing="1u">
-      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <SegmentedControl
           aria-label={intl.formatMessage(messages.reviewTabsLabel)}
           variant="pill"
@@ -240,7 +236,7 @@ export function TmEntryListToolbar({
           ))}
         </SegmentedControl>
 
-        <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
+        <Row spacing="1u" pushToEnd alignY="center" width="auto">
           <ExpandingSearchField
             pageSearch
             value={searchDraft}
@@ -480,35 +476,24 @@ export function TmEntryListToolbar({
       </Row>
 
       {chips.length > 0 ? (
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => {
             const label = formatChipLabel(intl, chip);
             return (
-              <span
+              <RemovableChip
                 key={chip.key}
-                className="inline-flex h-6 max-w-72 items-center gap-1.5 rounded-md bg-muted ps-2 pe-0.5 text-xs text-foreground"
+                removeLabel={intl.formatMessage(messages.removeChipAriaLabel, { label })}
+                onRemove={() => {
+                  if (chip.key === "search") {
+                    onSearchDraftChange("");
+                  }
+                  onStateChange({
+                    [chip.key]: chip.key === "search" ? "" : undefined,
+                  });
+                }}
               >
-                <Text tagName="span" lineClamp={1} size="inherit">
-                  {label}
-                </Text>
-                <Button
-                  type="button"
-                  variant="quiet"
-                  size="icon-xs"
-                  className="size-5 rounded-sm hover:bg-background/60"
-                  aria-label={intl.formatMessage(messages.removeChipAriaLabel, { label })}
-                  onClick={() => {
-                    if (chip.key === "search") {
-                      onSearchDraftChange("");
-                    }
-                    onStateChange({
-                      [chip.key]: chip.key === "search" ? "" : undefined,
-                    });
-                  }}
-                >
-                  <XIcon aria-hidden className="size-3" />
-                </Button>
-              </span>
+                {label}
+              </RemovableChip>
             );
           })}
           <Button

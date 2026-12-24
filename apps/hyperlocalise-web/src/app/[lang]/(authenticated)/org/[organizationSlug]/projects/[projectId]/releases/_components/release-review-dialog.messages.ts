@@ -274,11 +274,6 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "ZplAySmpsW",
     description: "Badge on a live string the release removes",
   },
-  badgeExcluded: {
-    defaultMessage: "Not published",
-    id: "lz0PgDzRXA",
-    description: "Badge on a string the release leaves out that has never been live",
-  },
   reasonLostApproval: {
     defaultMessage: "Lost approval",
     id: "vU254UQJO9",
@@ -308,6 +303,12 @@ export const releaseReviewDialogMessages = defineMessages({
     defaultMessage: "Not approved",
     id: "4GM8RBZR68",
     description: "Why a string is left out: its translation is not approved",
+  },
+  reasonWaitingForReviews: {
+    defaultMessage: "Waiting for review tasks",
+    id: "xFqrIW5ctr",
+    description:
+      "Why a string is left out: it is approved, but the project also asks for finished review tasks",
   },
   reasonSourceOutdated: {
     defaultMessage: "Source changed, needs review",

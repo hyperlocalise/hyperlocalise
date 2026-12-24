@@ -45,7 +45,7 @@ export function AiEngineAgentCapabilityRow({
       )}
     >
       <Box display="flex" flexDirection="column" spacing="0.25u" minWidth="0" flexSize="grow">
-        <Title tagName="p" size="xsmall" weight="medium" tone="content">
+        <Title tagName="p" typographyRole="card-title" tone="content">
           {name}
         </Title>
         <Text lineHeight="loose" size="small" tone="subtle">

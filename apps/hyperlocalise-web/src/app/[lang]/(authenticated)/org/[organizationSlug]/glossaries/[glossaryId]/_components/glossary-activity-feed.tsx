@@ -221,7 +221,7 @@ export function GlossaryActivityFeed({
   });
 
   return (
-    <Box display="grid" spacing="2.5u" data-testid="glossary-activity">
+    <Box display="grid" spacing="3u" data-testid="glossary-activity">
       <Box>
         <ViewToolbar variant="page">
           <SearchField
@@ -313,7 +313,7 @@ export function GlossaryActivityFeed({
           ) : null}
           {days.map((day) => (
             <Box tagName="section" key={day.key} display="grid" spacing="0.5u">
-              <Title tagName="h2" size="xxsmall" tone="content">
+              <Title tagName="h2" typographyRole="group-title" tone="content">
                 {glossaryDayLabel(day.occurredAt, intl)}
               </Title>
               <Rows spacing="0" dividers>
@@ -362,7 +362,7 @@ function ActivityRow({
       : null;
 
   return (
-    <Box tagName="article" display="grid" spacing="1u" paddingY="1.25u" textSize="small">
+    <Box tagName="article" display="grid" spacing="1u" paddingY="1u" textSize="small">
       <Row spacing="1.5u" spacingY="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Tooltip>
           <TooltipTrigger

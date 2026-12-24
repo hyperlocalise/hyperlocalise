@@ -463,7 +463,8 @@ export class ContentEditorLiveSync {
 
   /** Whether the feed keeps this file's strings current in this language. */
   isLive(sourcePath: string, targetLocale: string) {
-    return this.liveFile(sourcePath, targetLocale) !== undefined;
+    // The feed carries strings. A whole image, video or document has none, and is read over REST.
+    return Boolean(this.liveFile(sourcePath, targetLocale)?.view?.keys.size);
   }
 
   /**
@@ -1575,7 +1576,7 @@ function pendingSave(view: ScopeView | undefined, segmentId: string) {
 /** The string an edit is about. */
 function editedKey(view: ScopeView | undefined, { mutation: { intent } }: Pending) {
   if (intent.case === "resolveComment") return view?.comments.get(intent.value.commentId)?.keyId;
-  return intent.value?.keyId;
+  return intent.value && "keyId" in intent.value ? intent.value.keyId : undefined;
 }
 
 /** Keys whose record was added, replaced or removed. Records are never changed in place. */

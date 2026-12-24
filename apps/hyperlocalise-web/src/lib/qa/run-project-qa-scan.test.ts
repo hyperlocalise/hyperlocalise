@@ -2771,6 +2771,76 @@ describe("quality estimation", () => {
     ]);
   });
 
+  it("asks for the errors of a stored estimate that a raised threshold turns into a finding", async () => {
+    const { organization, project, runId, keyId } = await setUpEstimatedProject();
+    const input = { runId, organizationId: organization.id, projectId: project.id };
+    const scan = async (generate: QeGenerate) => {
+      const decide = classifier((translation) => ({
+        level: translation.includes("3 Tabletten") ? 3 : 4,
+        severity: translation.includes("3 Tabletten") ? "minor" : "none",
+        dimensions: translation.includes("3 Tabletten") ? ["accuracy"] : [],
+      }));
+      await estimateTranslationQaQualityPage({
+        ...input,
+        afterTranslationId: null,
+        decide,
+        generate,
+      });
+      const findings = await db
+        .select({
+          translationKeyId: schema.translationQaFindings.translationKeyId,
+          message: schema.translationQaFindings.message,
+        })
+        .from(schema.translationQaFindings)
+        .where(eq(schema.translationQaFindings.runId, runId));
+      return {
+        decisions: decide.mock.calls.length,
+        findings: new Map(findings.map((row) => [row.translationKeyId, row.message])),
+      };
+    };
+    const raiseThreshold = async (estimationThreshold: number) => {
+      const [current] = await db
+        .select({ policy: schema.projects.qaScoringPolicy })
+        .from(schema.projects)
+        .where(eq(schema.projects.id, project.id));
+      await db
+        .update(schema.projects)
+        .set({ qaScoringPolicy: { ...current!.policy!, estimationThreshold } })
+        .where(eq(schema.projects.id, project.id));
+    };
+
+    // 88 and 97 are above the 85 of legal content, so nobody asks for errors.
+    const unused = scoringModel();
+    expect(await scan(unused)).toEqual({ decisions: 1, findings: new Map() });
+    expect(unused).not.toHaveBeenCalled();
+
+    await raiseThreshold(90);
+    // While the model is down, the stored score still gives a finding.
+    const down = await scan(async () => {
+      throw new Error("model down");
+    });
+    expect([...down.findings.keys()]).toEqual([keyId("dose")]);
+    const dose = "Estimated quality 88/100, below the threshold of 90. Dosage changed.";
+    const explain = scoringModel();
+    expect(await scan(explain)).toEqual({
+      decisions: 1,
+      findings: new Map([[keyId("dose"), dose]]),
+    });
+    expect(vi.mocked(explain).mock.calls[0]![0].prompt).not.toContain("Speichern");
+
+    // The model finds nothing in "Speichern", which the finding says and no scan asks again.
+    await raiseThreshold(98);
+    const expected = new Map([
+      [keyId("dose"), dose.replace("of 90", "of 98")],
+      [
+        keyId("save"),
+        "Estimated quality 97/100, below the threshold of 98. The estimate is low, but no single error was marked.",
+      ],
+    ]);
+    expect(await scan(scoringModel())).toEqual({ decisions: 1, findings: expected });
+    expect(await scan(scoringModel())).toEqual({ decisions: 0, findings: expected });
+  });
+
   it("keeps the classifier's flags when the explanation fails, and asks again next scan", async () => {
     const { organization, project, runId, keyId } = await setUpEstimatedProject();
     const input = { runId, organizationId: organization.id, projectId: project.id };

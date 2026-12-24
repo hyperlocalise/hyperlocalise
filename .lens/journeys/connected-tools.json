@@ -1,0 +1,696 @@
+{
+  "title": "Connected tools",
+  "order": 18,
+  "about": "Repositories, other translation systems, chat and design tools.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "git",
+      "title": "Repositories",
+      "steps": [
+        {
+          "id": "connect.github",
+          "title": "Take in a push, and open a pull request",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.github.once",
+              "title": "One run for each push, and none for a forged one",
+              "who": "System"
+            },
+            {
+              "id": "connect.github.check",
+              "title": "Check the translations in a commit",
+              "who": "Developer"
+            },
+            {
+              "id": "connect.github.review",
+              "title": "The bot reviews a new pull request, and each new commit",
+              "who": "Developer",
+              "steps": [
+                {
+                  "id": "connect.github.review.which",
+                  "title": "It leaves out drafts, code-only changes and repeated or forged events",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.github.review.failed",
+                  "title": "It says so when the AI fails",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.github.review.setting",
+                  "title": "Turn Auto-review on or off",
+                  "who": "Admin"
+                }
+              ]
+            },
+            {
+              "id": "connect.github.commands",
+              "title": "Ask the bot for a review or an answer in a comment",
+              "who": "Developer",
+              "steps": [
+                {
+                  "id": "connect.github.commands.people",
+                  "title": "Only people with write access get one",
+                  "who": "System"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "connect.gitlab",
+          "title": "Sync with GitLab",
+          "who": "Developer",
+          "bugs": [
+            {
+              "ticket": "HL-1194",
+              "title": "GitLab and Bitbucket delivery reopens an empty pull request every run for .xls files"
+            }
+          ],
+          "steps": [
+            {
+              "id": "connect.gitlab.changes",
+              "title": "A colleague changes the files in the repository",
+              "who": "Developer"
+            },
+            {
+              "id": "connect.gitlab.failed",
+              "title": "The token is refused or read-only, or GitLab is down",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "connect.bitbucket",
+          "title": "Sync with Bitbucket",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.bitbucket.push",
+              "title": "A push starts a sync, and a forged one does not",
+              "who": "System",
+              "bugs": [
+                {
+                  "ticket": "HL-2235",
+                  "title": "A push to Bitbucket during a running sync is not synced until the next push"
+                }
+              ]
+            },
+            {
+              "id": "connect.bitbucket.left",
+              "title": "The admin who connected it leaves, and another one connects again",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.bitbucket.failed",
+              "title": "The account is refused or read-only, or the repository is another one",
+              "who": "Developer"
+            }
+          ]
+        },
+        {
+          "id": "connect.schedule",
+          "title": "Sync on a schedule",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "connect.schedule.trouble",
+              "title": "A run fails or is still going, or its connection is removed",
+              "who": "System"
+            }
+          ]
+        },
+        {
+          "id": "connect.schedule.remove",
+          "title": "Remove a sync, and keep the files",
+          "who": "Developer"
+        }
+      ]
+    },
+    {
+      "id": "tms",
+      "title": "Other translation systems",
+      "steps": [
+        {
+          "id": "connect.crowdin",
+          "title": "Work on a Crowdin project",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "connect.crowdin.jobs",
+              "title": "See Crowdin's jobs, and change them",
+              "who": "Manager"
+            },
+            { "id": "connect.crowdin.down", "title": "Crowdin is down", "who": "Translator" },
+            {
+              "id": "connect.crowdin.agent",
+              "title": "The agent proposes, and a person accepts",
+              "who": "Reviewer",
+              "missing": "No test runs the agent on a Crowdin job.",
+              "ticket": "HL-2025",
+              "bugs": [
+                {
+                  "ticket": "HL-2119",
+                  "title": "No page starts the agent on a Crowdin job or shows its proposals"
+                }
+              ]
+            },
+            {
+              "id": "connect.crowdin.connect",
+              "title": "Connect Crowdin",
+              "who": "Admin",
+              "missing": "Tests start with a saved connection.",
+              "ticket": "HL-1284"
+            },
+            {
+              "id": "connect.crowdin.disconnect",
+              "title": "Disconnect it, and access ends",
+              "who": "Admin",
+              "missing": "No test disconnects it.",
+              "ticket": "HL-1284"
+            }
+          ]
+        },
+        {
+          "id": "connect.lokalise",
+          "title": "Work on a Lokalise project",
+          "who": "Translator",
+          "steps": [
+            {
+              "id": "connect.lokalise.connect",
+              "title": "Connect Lokalise, and disconnect it",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.lokalise.refused",
+              "title": "Lokalise is down, or access is refused",
+              "who": "Translator"
+            },
+            {
+              "id": "connect.lokalise.changed",
+              "title": "Someone changed the translation in Lokalise meanwhile",
+              "who": "Translator"
+            }
+          ]
+        },
+        {
+          "id": "connect.smartling",
+          "title": "Connect Smartling and see its projects",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.smartling.refused",
+              "title": "Smartling is down, or refuses the credentials",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
+          "id": "connect.phrase",
+          "title": "Connect Phrase, and disconnect it",
+          "who": "Admin",
+          "bugs": [
+            {
+              "ticket": "HL-2159",
+              "title": "A Phrase connection can't show projects, though the Integrations page promises it"
+            }
+          ],
+          "steps": [
+            {
+              "id": "connect.phrase.refused",
+              "title": "Phrase is down, or access is refused",
+              "who": "Admin"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "title": "Content and design",
+      "steps": [
+        {
+          "id": "connect.cms",
+          "title": "Translate Contentful, Webflow, Storyblok, Sanity or Intercom",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.cms.contentful",
+              "title": "Translate Contentful entries",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.contentful.connect",
+                  "title": "Connect a space",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.contentful.publish",
+                  "title": "A published entry gets a translated draft",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.again",
+                  "title": "The entry changes, or already has a translation",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.contentful.languages",
+                  "title": "Regions of a language, and a language the space does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.trouble",
+                  "title": "Contentful is busy, refuses the token or lost the entry",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.webhook",
+                  "title": "A forged or repeated event starts nothing",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.contentful.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.webflow",
+              "title": "Translate Webflow items",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.webflow.connect",
+                  "title": "Connect a site",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.webflow.publish",
+                  "title": "Import a post, approve its translation and push it back",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.webflow.existing",
+                  "title": "Posts already have translations in Webflow",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.webflow.again",
+                  "title": "The post changes, and only that is translated again",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.webflow.languages",
+                  "title": "A language the site does not have, or has turned off",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.webflow.trouble",
+                  "title": "Webflow is busy, fails half way or lost the post",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.webflow.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.storyblok",
+              "title": "Translate Storyblok stories",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.storyblok.connect",
+                  "title": "Connect a space",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.storyblok.publish",
+                  "title": "Import a story, approve its translation and push it back",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.storyblok.existing",
+                  "title": "Stories already have translations in Storyblok",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.storyblok.again",
+                  "title": "The story changes, and only that is translated again",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.storyblok.languages",
+                  "title": "A language that Storyblok does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.storyblok.trouble",
+                  "title": "Storyblok is busy, fails half way or lost the story",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.storyblok.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.sanity",
+              "title": "Translate Sanity documents",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.sanity.connect",
+                  "title": "Connect a dataset",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.sanity.publish",
+                  "title": "Import a document, approve its translation and push it back",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.sanity.existing",
+                  "title": "Documents already have translations in Sanity",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.sanity.again",
+                  "title": "The document changes, and only that is translated again",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.sanity.languages",
+                  "title": "A language that Sanity does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.sanity.trouble",
+                  "title": "Sanity is busy, fails half way or lost the document",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.sanity.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                }
+              ]
+            },
+            {
+              "id": "connect.cms.intercom",
+              "title": "Translate Intercom articles",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.intercom.connect",
+                  "title": "Connect a workspace",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.intercom.publish",
+                  "title": "Import an article, approve its translation and push it back",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.intercom.existing",
+                  "title": "Articles already have translations in Intercom",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.intercom.again",
+                  "title": "The article changes, and only that is translated again",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.intercom.languages",
+                  "title": "A language that Intercom does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.intercom.trouble",
+                  "title": "Intercom is busy, fails half way or lost the article",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.intercom.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "connect.figma",
+          "title": "Send pages from Figma, and put the translations back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2042",
+          "steps": [
+            {
+              "id": "connect.figma.signin",
+              "title": "Sign in from the Figma plugin",
+              "who": "Manager",
+              "missing": "No test goes through the consent page.",
+              "ticket": "HL-1667"
+            }
+          ]
+        },
+        {
+          "id": "connect.canva",
+          "title": "Send designs from Canva, and put the translations back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2042",
+          "steps": [
+            {
+              "id": "connect.canva.signin",
+              "title": "Sign in from the Canva app",
+              "who": "Manager",
+              "missing": "No test goes through the consent page.",
+              "ticket": "HL-1667"
+            }
+          ]
+        },
+        {
+          "id": "connect.plugin.wordpress",
+          "title": "Use the WordPress plugin",
+          "who": "Developer",
+          "missing": "No test runs it against the API.",
+          "ticket": "HL-2043"
+        },
+        {
+          "id": "connect.plugin.sanity",
+          "title": "Use the Sanity Studio plugin",
+          "who": "Developer",
+          "missing": "No test runs it against the API.",
+          "ticket": "HL-2043"
+        },
+        {
+          "id": "connect.plugin.hubspot",
+          "title": "Use the HubSpot app",
+          "who": "Developer",
+          "missing": "No test runs it against the API.",
+          "ticket": "HL-2043"
+        },
+        {
+          "id": "connect.plugin.storybook",
+          "title": "Use the Storybook addon",
+          "who": "Developer",
+          "missing": "No test runs it against the API.",
+          "ticket": "HL-2043"
+        }
+      ]
+    },
+    {
+      "id": "email",
+      "title": "Marketing emails",
+      "steps": [
+        {
+          "id": "connect.hubspot",
+          "title": "Connect a HubSpot account, and disconnect it",
+          "who": "Admin"
+        },
+        {
+          "id": "connect.email.hubspot",
+          "title": "Translate HubSpot emails and send them back",
+          "who": "Manager",
+          "missing": "Tests only connect a HubSpot account.",
+          "ticket": "HL-2022"
+        },
+        {
+          "id": "connect.email.braze",
+          "title": "Translate Braze emails and send them back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2022"
+        },
+        {
+          "id": "connect.email.mailchimp",
+          "title": "Translate Mailchimp emails and send them back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2022"
+        },
+        {
+          "id": "connect.email.iterable",
+          "title": "Translate Iterable emails and send them back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2022"
+        },
+        {
+          "id": "connect.email.customerio",
+          "title": "Translate Customer.io emails and send them back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2022"
+        },
+        {
+          "id": "connect.email.loops",
+          "title": "Translate Loops emails and send them back",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2022"
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "title": "Chat and mail",
+      "steps": [
+        {
+          "id": "connect.slack",
+          "title": "Ask the bot in Slack",
+          "who": "Anyone",
+          "bugs": [{ "ticket": "HL-1762", "title": "The Slack bot cannot show its reactions" }],
+          "steps": [
+            {
+              "id": "connect.slack.channel",
+              "title": "Get a shared channel with us",
+              "who": "Admin"
+            },
+            {
+              "id": "connect.slack.file",
+              "title": "Post a file, and get it back translated",
+              "who": "Anyone",
+              "bugs": [
+                {
+                  "ticket": "HL-2236",
+                  "title": "The Slack bot never posts a translated file, or a failure, back to the thread"
+                }
+              ]
+            },
+            {
+              "id": "connect.slack.image",
+              "title": "Post an image, and get it back translated",
+              "who": "Anyone"
+            },
+            {
+              "id": "connect.slack.screenshot",
+              "title": "Post a screenshot, and the bot finds the string",
+              "who": "Anyone",
+              "missing": "No test, because the bot cannot do this yet.",
+              "bugs": [
+                {
+                  "ticket": "HL-2238",
+                  "title": "The Slack bot treats a screenshot with a question as an image to translate"
+                }
+              ]
+            },
+            {
+              "id": "connect.slack.query",
+              "title": "Raise a query from a channel",
+              "who": "Anyone",
+              "missing": "No test, because the bot cannot do this yet.",
+              "bugs": [{ "ticket": "HL-2237", "title": "People cannot raise a query from Slack" }]
+            }
+          ]
+        },
+        {
+          "id": "connect.mail",
+          "title": "Translate a file by email",
+          "who": "Anyone"
+        }
+      ]
+    },
+    {
+      "id": "market",
+      "title": "Search and websites",
+      "steps": [
+        {
+          "id": "connect.domain.dns",
+          "title": "Claim a domain, and verify it by DNS",
+          "who": "Admin",
+          "missing": "No test.",
+          "ticket": "HL-1281"
+        },
+        {
+          "id": "connect.domain.file",
+          "title": "Verify it by a file",
+          "who": "Admin",
+          "missing": "No test.",
+          "ticket": "HL-1281"
+        },
+        {
+          "id": "connect.domain.tag",
+          "title": "Verify it by a tag",
+          "who": "Admin",
+          "missing": "No test.",
+          "ticket": "HL-1281"
+        },
+        {
+          "id": "connect.domain.taken",
+          "title": "Another team's domain can't be claimed or seen",
+          "who": "Admin",
+          "missing": "No test.",
+          "ticket": "HL-1281"
+        },
+        {
+          "id": "connect.seo.keywords",
+          "title": "Research keywords for a market",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2038"
+        },
+        {
+          "id": "connect.seo.ranks",
+          "title": "Follow the rankings of saved keywords",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2038"
+        },
+        {
+          "id": "connect.seo.prompts",
+          "title": "See whether AI answers name the brand",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2038"
+        },
+        {
+          "id": "connect.seo.console",
+          "title": "Connect Search Console and see its queries",
+          "who": "Manager",
+          "missing": "No test.",
+          "ticket": "HL-2038"
+        },
+        {
+          "id": "connect.audit",
+          "title": "Check a website's localisation from its address",
+          "who": "Anyone",
+          "missing": "No test goes from the address to the report.",
+          "ticket": "HL-2039"
+        }
+      ]
+    }
+  ]
+}

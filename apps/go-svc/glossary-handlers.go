@@ -175,7 +175,7 @@ func (api *glossaryAPI) listGlossaries(r *http.Request, actor glossaryActor) (an
 	args := []any{actor.organizationID, actor.userID, actor.orgWideAccess()}
 	if search != "" {
 		where += ` and (g.name ilike $4 or coalesce(g.external_project_id,'') ilike $4 or coalesce(g.external_glossary_id,'') ilike $4)`
-		args = append(args, "%"+search+"%")
+		args = append(args, containsPattern(search))
 	}
 	source := trimGlossaryInput(r.URL.Query().Get("source"))
 	if source == "native" || source == "external_tms" {

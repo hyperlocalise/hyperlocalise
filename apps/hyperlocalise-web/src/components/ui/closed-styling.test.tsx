@@ -13,8 +13,10 @@
 // @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "./accordion";
+import { AgentLoader, AgentProgress, AgentProgressFinish } from "./agent-progress";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
 import {
   AlertDialog,
@@ -31,6 +33,15 @@ import {
   AvatarImage,
 } from "./avatar";
 import { Badge } from "./badge";
+import {
+  Breadcrumb,
+  BreadcrumbEllipsis,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "./breadcrumb";
 import { ButtonGroupSeparator } from "./button-group";
 import {
   Card,
@@ -43,8 +54,53 @@ import {
 } from "./card";
 import { Checkbox } from "./checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./collapsible";
+import {
+  Combobox,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+} from "./combobox";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+  CommandShortcut,
+} from "./command";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "./empty";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "./hover-card";
 import { Input } from "./input";
-import { InputGroupInput, InputGroupTextarea } from "./input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+  InputGroupTextarea,
+} from "./input-group";
+import {
+  Message,
+  MessageAvatar,
+  MessageBubble,
+  MessageContent,
+  MessageFooter,
+  MessageGroup,
+  MessageHeader,
+} from "./message";
 import {
   Popover,
   PopoverClose,
@@ -54,6 +110,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "./popover";
+import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { Textarea } from "./textarea";
 import {
@@ -98,8 +155,31 @@ import {
   FieldSet,
   FieldTitle,
 } from "./field";
-import { ItemSeparator } from "./item";
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemFooter,
+  ItemGroup,
+  ItemHeader,
+  ItemMedia,
+  ItemSeparator,
+  ItemStack,
+  ItemTitle,
+} from "./item";
+import { Kbd, KbdGroup } from "./kbd";
 import { Label } from "./label";
+import { Marker, MarkerContent, MarkerIcon } from "./marker";
+import {
+  MessageScroller,
+  MessageScrollerButton,
+  MessageScrollerContent,
+  MessageScrollerItem,
+  MessageScrollerProvider,
+  MessageScrollerViewport,
+} from "./message-scroller";
+import { DROPPED_STYLES_MESSAGE } from "./layout/tokens";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import {
   Sheet,
@@ -123,10 +203,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./select";
+import { Progress, ProgressLabel, ProgressValue } from "./progress";
 import { Separator } from "./separator";
 import { SidebarSeparator } from "./sidebar";
 import { Skeleton } from "./skeleton";
 import { Spinner } from "./spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -139,6 +221,31 @@ import {
  * `className` or `style` comes back to the types.
  */
 describe("components without className", () => {
+  // Every test here drops styles on purpose, and each one is reported.
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("reports styles that arrive inside spread props, which the types can't see", () => {
+    const look = { "aria-hidden": true, className: "bg-primary-solid" };
+    render(<Skeleton {...look} />);
+
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining(DROPPED_STYLES_MESSAGE),
+      "bg-primary-solid",
+      expect.any(String),
+    );
+  });
+
+  it("reports nothing when there are no styles to drop", () => {
+    render(<Skeleton width="full" />);
+
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
   it("ignores styling passed to a skeleton", () => {
     render(
       <>
@@ -192,6 +299,422 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of a marker", () => {
+    render(
+      // @ts-expect-error A marker takes no className
+      <Marker data-testid="root" className="p-9">
+        {/* @ts-expect-error A marker icon takes no className */}
+        <MarkerIcon data-testid="icon" className="p-9" />
+        {/* @ts-expect-error A marker content takes no className */}
+        <MarkerContent data-testid="content" className="p-9" style={{ color: "red" }}>
+          Synced
+        </MarkerContent>
+      </Marker>,
+    );
+
+    for (const part of ["root", "icon", "content"]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("content").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the parts of a message scroller", () => {
+    render(
+      <IntlProvider locale="en" onError={() => undefined}>
+        <MessageScrollerProvider>
+          {/* @ts-expect-error A message scroller takes no className */}
+          <MessageScroller data-testid="root" className="p-9">
+            {/* @ts-expect-error A message scroller viewport takes no className */}
+            <MessageScrollerViewport data-testid="viewport" className="p-9">
+              <MessageScrollerContent
+                data-testid="content"
+                // @ts-expect-error A message scroller content takes no className
+                className="p-9"
+                style={{ color: "red" }}
+              >
+                {/* @ts-expect-error A message scroller item takes no className */}
+                <MessageScrollerItem data-testid="item" messageId="one" className="p-9">
+                  Translated
+                </MessageScrollerItem>
+              </MessageScrollerContent>
+            </MessageScrollerViewport>
+            {/* @ts-expect-error A message scroller button takes no className */}
+            <MessageScrollerButton data-testid="button" className="p-9" />
+          </MessageScroller>
+        </MessageScrollerProvider>
+      </IntlProvider>,
+    );
+
+    for (const part of ["root", "viewport", "content", "item", "button"]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("content").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the parts of a hover card", () => {
+    render(
+      <HoverCard open>
+        {/* @ts-expect-error A hover card trigger takes no className */}
+        <HoverCardTrigger data-testid="trigger" href="/team" className="p-9">
+          Team
+        </HoverCardTrigger>
+        {/* @ts-expect-error A hover card content takes no className */}
+        <HoverCardContent data-testid="content" className="p-9" style={{ color: "red" }}>
+          Owns the glossary
+        </HoverCardContent>
+      </HoverCard>,
+    );
+
+    expect(screen.getByTestId("trigger")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("content")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("content").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the parts of an accordion", () => {
+    render(
+      // @ts-expect-error An accordion takes no className
+      <Accordion data-testid="accordion" className="p-9" defaultValue={["files"]}>
+        {/* @ts-expect-error An accordion item takes no className */}
+        <AccordionItem data-testid="item" value="files" className="p-9">
+          {/* @ts-expect-error An accordion trigger takes no className */}
+          <AccordionTrigger data-testid="trigger" className="p-9" style={{ color: "red" }}>
+            Files
+          </AccordionTrigger>
+          {/* @ts-expect-error An accordion content takes no className */}
+          <AccordionContent data-testid="content" className="p-9">
+            JSON
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>,
+    );
+
+    for (const id of ["accordion", "item", "trigger", "content"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByText("JSON")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("trigger").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the progress of an agent", () => {
+    render(
+      <>
+        {/* @ts-expect-error The mark of an agent takes no className */}
+        <AgentLoader label="Working" className="p-9" />
+        {/* @ts-expect-error The progress of an agent takes no className */}
+        <AgentProgress value={40} aria-label="German" className="p-9" />
+        {/* @ts-expect-error The progress of an agent takes no className */}
+        <AgentProgress value={null} aria-label="Preparing" className="p-9" />
+        {/* @ts-expect-error The end of a progress takes no className */}
+        <AgentProgressFinish aria-label="French" onDone={() => {}} className="p-9" />
+      </>,
+    );
+
+    expect(screen.getByRole("img", { name: "Working" })).not.toHaveClass("p-9");
+    for (const name of ["German", "Preparing", "French"]) {
+      expect(screen.getByRole("progressbar", { name })).not.toHaveClass("p-9");
+    }
+  });
+
+  it("ignores styling passed to the parts of a progress bar", () => {
+    render(
+      // @ts-expect-error A progress bar takes no className
+      <Progress value={40} data-testid="progress" className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error A progress label takes no className */}
+        <ProgressLabel data-testid="label" className="p-9">
+          German
+        </ProgressLabel>
+        {/* @ts-expect-error A progress value takes no className */}
+        <ProgressValue data-testid="value" className="p-9" />
+      </Progress>,
+    );
+
+    for (const id of ["progress", "label", "value"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("progress").style.color).toBe("");
+  });
+
+  it("ignores styling passed to keys", () => {
+    render(
+      // @ts-expect-error A key group takes no className
+      <KbdGroup data-testid="group" className="p-9">
+        {/* @ts-expect-error A key takes no className */}
+        <Kbd data-testid="key" className="p-9" style={{ color: "red" }}>
+          K
+        </Kbd>
+      </KbdGroup>,
+    );
+
+    expect(screen.getByTestId("group")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("key")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("key")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of a breadcrumb", () => {
+    render(
+      <IntlProvider locale="en">
+        {/* @ts-expect-error A breadcrumb takes no className */}
+        <Breadcrumb data-testid="breadcrumb" className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error A breadcrumb list takes no className */}
+          <BreadcrumbList data-testid="list" className="p-9">
+            {/* @ts-expect-error A breadcrumb item takes no className */}
+            <BreadcrumbItem data-testid="item" className="p-9">
+              {/* @ts-expect-error A breadcrumb link takes no className */}
+              <BreadcrumbLink data-testid="link" href="/projects" className="p-9" />
+              {/* @ts-expect-error A breadcrumb page takes no className */}
+              <BreadcrumbPage data-testid="page" className="p-9" />
+              {/* @ts-expect-error A breadcrumb ellipsis takes no className */}
+              <BreadcrumbEllipsis data-testid="ellipsis" className="p-9" />
+            </BreadcrumbItem>
+            {/* @ts-expect-error A breadcrumb separator takes no className */}
+            <BreadcrumbSeparator data-testid="separator" className="p-9" />
+          </BreadcrumbList>
+        </Breadcrumb>
+      </IntlProvider>,
+    );
+
+    for (const id of ["breadcrumb", "list", "item", "link", "page", "ellipsis", "separator"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("breadcrumb")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of an item", () => {
+    render(
+      // @ts-expect-error An item group takes no className
+      <ItemGroup data-testid="group" className="p-9">
+        <li>
+          {/* @ts-expect-error An item stack takes no className */}
+          <ItemStack data-testid="stack" className="p-9">
+            {/* @ts-expect-error An item takes no className */}
+            <Item data-testid="item" className="p-9" style={{ color: "red" }}>
+              {/* @ts-expect-error Item content takes no className */}
+              <ItemContent data-testid="content" className="p-9" />
+              {/* @ts-expect-error An item media takes no className */}
+              <ItemMedia data-testid="media" className="p-9" />
+              {/* @ts-expect-error An item title takes no className */}
+              <ItemTitle data-testid="title" className="p-9" />
+              {/* @ts-expect-error An item description takes no className */}
+              <ItemDescription data-testid="description" className="p-9" />
+              {/* @ts-expect-error An item actions takes no className */}
+              <ItemActions data-testid="actions" className="p-9" />
+              {/* @ts-expect-error An item header takes no className */}
+              <ItemHeader data-testid="header" className="p-9" />
+              {/* @ts-expect-error An item footer takes no className */}
+              <ItemFooter data-testid="footer" className="p-9" />
+            </Item>
+          </ItemStack>
+        </li>
+      </ItemGroup>,
+    );
+
+    for (const id of [
+      "group",
+      "stack",
+      "item",
+      "content",
+      "media",
+      "title",
+      "description",
+      "actions",
+      "header",
+      "footer",
+    ]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("item")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of a message", () => {
+    render(
+      // @ts-expect-error A message group takes no className
+      <MessageGroup data-testid="group" className="p-9">
+        {/* @ts-expect-error A message takes no className */}
+        <Message data-testid="message" className="p-9" style={{ color: "red" }}>
+          {/* @ts-expect-error A message avatar takes no className */}
+          <MessageAvatar data-testid="avatar" className="p-9" />
+          {/* @ts-expect-error Message content takes no className */}
+          <MessageContent data-testid="content" className="p-9">
+            {/* @ts-expect-error A message header takes no className */}
+            <MessageHeader data-testid="header" className="p-9" />
+            {/* @ts-expect-error A message bubble takes no className */}
+            <MessageBubble data-testid="bubble" className="p-9" />
+            {/* @ts-expect-error A message footer takes no className */}
+            <MessageFooter data-testid="footer" className="p-9" />
+          </MessageContent>
+        </Message>
+      </MessageGroup>,
+    );
+
+    for (const id of ["group", "message", "avatar", "content", "header", "bubble", "footer"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("message")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of an empty state", () => {
+    render(
+      // @ts-expect-error An empty state takes no className
+      <Empty data-testid="empty" className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error An empty state header takes no className */}
+        <EmptyHeader data-testid="header" className="p-9">
+          {/* @ts-expect-error An empty state icon takes no className */}
+          <EmptyMedia data-testid="media" className="p-9" />
+          {/* @ts-expect-error An empty state title takes no className */}
+          <EmptyTitle data-testid="title" className="p-9">
+            No files yet
+          </EmptyTitle>
+          {/* @ts-expect-error An empty state description takes no className */}
+          <EmptyDescription data-testid="description" className="p-9">
+            Upload one to start.
+          </EmptyDescription>
+        </EmptyHeader>
+        {/* @ts-expect-error Empty state content takes no className */}
+        <EmptyContent data-testid="content" className="p-9" />
+      </Empty>,
+    );
+
+    for (const id of ["empty", "header", "media", "title", "description", "content"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("empty")).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of a command list", () => {
+    render(
+      <IntlProvider locale="en" onError={() => undefined}>
+        {/* @ts-expect-error A command list takes no className */}
+        <Command data-testid="command" className="p-9">
+          {/* @ts-expect-error A command input takes no className */}
+          <CommandInput placeholder="Search" className="p-9" />
+          <CommandList>
+            {/* @ts-expect-error A command group takes no className */}
+            <CommandGroup data-testid="group" className="p-9">
+              {/* @ts-expect-error A command item takes no className */}
+              <CommandItem value="sync" className="p-9">
+                Sync
+                {/* @ts-expect-error A command shortcut takes no className */}
+                <CommandShortcut data-testid="shortcut" className="p-9">
+                  S
+                </CommandShortcut>
+              </CommandItem>
+            </CommandGroup>
+            {/* @ts-expect-error A command separator takes no className */}
+            <CommandSeparator data-testid="separator" className="p-9" />
+          </CommandList>
+          {/* @ts-expect-error An empty state takes no className */}
+          <CommandEmpty className="p-9">Nothing found</CommandEmpty>
+        </Command>
+      </IntlProvider>,
+    );
+
+    for (const id of ["command", "group", "shortcut", "separator"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByRole("combobox", { name: "Search" })).not.toHaveClass("p-9");
+    expect(screen.getByRole("option")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to the parts of a combobox", () => {
+    const locale = { code: "fr", name: "French" };
+    render(
+      <Combobox
+        items={[locale]}
+        itemToValue={(item) => item.code}
+        itemToLabel={(item) => item.name}
+        multiple
+        defaultValue={[locale]}
+        defaultOpen
+      >
+        {/* @ts-expect-error Combobox chips take no className */}
+        <ComboboxChips data-testid="chips" className="p-9">
+          {/* @ts-expect-error A combobox chip takes no className */}
+          <ComboboxChip data-testid="chip" value={locale} removeLabel="Remove" className="p-9">
+            French
+          </ComboboxChip>
+          {/* @ts-expect-error A combobox chips input takes no className */}
+          <ComboboxChipsInput aria-label="Locales" className="p-9" />
+        </ComboboxChips>
+        {/* @ts-expect-error Combobox content takes no className */}
+        <ComboboxContent data-testid="content" className="p-9">
+          {/* @ts-expect-error An empty state takes no className */}
+          <ComboboxEmpty data-testid="empty" className="p-9">
+            Nothing found
+          </ComboboxEmpty>
+          <ComboboxList>
+            {(item: typeof locale) => (
+              // @ts-expect-error A combobox item takes no className
+              <ComboboxItem data-testid="item" key={item.code} value={item} className="p-9">
+                {item.name}
+              </ComboboxItem>
+            )}
+          </ComboboxList>
+        </ComboboxContent>
+      </Combobox>,
+    );
+
+    for (const id of ["chips", "chip", "content", "empty", "item"]) {
+      expect(screen.getByTestId(id)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByRole("combobox", { name: "Locales" })).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to a toggle group and its items", () => {
+    render(
+      // @ts-expect-error A toggle group takes no className
+      <ToggleGroup aria-label="Locales" className="p-9">
+        {/* @ts-expect-error A toggle group item takes no className */}
+        <ToggleGroupItem value="fr" className="p-9" style={{ color: "red" }}>
+          French
+        </ToggleGroupItem>
+      </ToggleGroup>,
+    );
+
+    expect(screen.getByRole("group", { name: "Locales" })).not.toHaveClass("p-9");
+    const item = screen.getByRole("button", { name: "French" });
+    expect(item).not.toHaveClass("p-9");
+    expect(item).not.toHaveAttribute("style");
+  });
+
+  it("ignores styling passed to the parts of an input group", () => {
+    render(
+      // @ts-expect-error className and style are not props
+      <InputGroup data-testid="group" className="p-9" style={{ color: "red" }}>
+        {/* @ts-expect-error className is not a prop */}
+        <InputGroupAddon data-testid="addon" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <InputGroupText data-testid="text" className="p-9">
+            https://
+          </InputGroupText>
+          {/* @ts-expect-error className is not a prop */}
+          <InputGroupButton className="p-9">Copy</InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>,
+    );
+    for (const part of ["group", "addon", "text"]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("group")).not.toHaveAttribute("style");
+    expect(screen.getByRole("button", { name: "Copy" })).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to the parts of a tooltip", () => {
+    render(
+      <Tooltip defaultOpen>
+        {/* @ts-expect-error className is not a prop */}
+        <TooltipTrigger className="p-9">Sync</TooltipTrigger>
+        {/* @ts-expect-error className and style are not props */}
+        <TooltipContent className="p-9" style={{ color: "red" }}>
+          Syncs source strings
+        </TooltipContent>
+      </Tooltip>,
+    );
+    expect(screen.getByRole("button", { name: "Sync" })).not.toHaveClass("p-9");
+    const content = document.querySelector<HTMLElement>("[data-slot=tooltip-content]");
+    expect(content).not.toHaveClass("p-9");
+    expect(content?.style.color).toBe("");
   });
 
   it("ignores styling passed to a separator", () => {

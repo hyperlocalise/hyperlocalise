@@ -974,6 +974,7 @@ export class ContentEditorWorkspaceOrchestrator {
   }
 
   addSaveFailureCheck(segmentId: string, message: string, label: string) {
+    this.segments.recordFailedWrite();
     const saveFailureCheck: ContentEditorFormatCheck = {
       id: `save-failed-${segmentId}`,
       label,

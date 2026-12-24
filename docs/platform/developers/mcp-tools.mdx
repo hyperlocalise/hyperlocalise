@@ -67,7 +67,7 @@ Optional filters match the Content Editor queue:
 - `queueFilter` — `all`, `untranslated`, `needs_review`, `approved` (same as CAT `reviewed`), `has_issues`, `hidden`, `not_hidden`, plus the other Content Editor filters.
 - `queueSort` — `file_order` (default) or `untranslated_first`.
 
-`update_translation` uses the same text constraints, segment locks, permissions, and native save/approve path as the Content Editor. It saves drafts by default; pass `approve: true` to save and approve as the authenticated MCP user. Placeholder or ICU failures return `invalid_translation` with structured `issues` and do not save. A translator can save, or send back to `needs_review`, only the strings and languages of [an open task assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team); other strings return `outside_assigned_task`, and in `update_translations` only those rows fail. Provider-only live CAT writes return `provider_cat_unsupported` unless a native overlay is available.
+`update_translation` uses the same text constraints, segment locks, permissions, and native save/approve path as the Content Editor. It saves drafts by default; pass `approve: true` to save and approve as the authenticated MCP user. Placeholder or ICU failures return `invalid_translation` with structured `issues` and do not save. Text that fails a QA check the project marks as must fix returns `qa_must_fix_failed` and does not save. A translator can save, or send back to `needs_review`, only the strings and languages of [an open task assigned to them](/platform/workspace/roles#choose-roles-for-a-translation-team); other strings return `outside_assigned_task`, and in `update_translations` only those rows fail. Provider-only live CAT writes return `provider_cat_unsupported` unless a native overlay is available.
 
 Read-only roles may list. Saving translations requires a translator, reviewer, developer, localization manager, or admin; approving requires a reviewer, localization manager, or admin. Missing or inaccessible projects, including cross-team and cross-organization reads, return `project_not_found`.
 
@@ -258,7 +258,7 @@ The tools below act with your own workspace role, team, project and language acc
 
 | Tool                      | Description                                                                                   |
 | ------------------------- | --------------------------------------------------------------------------------------------- |
-| `create_project`          | Create a native project, or create one from a project template                                |
+| `create_project`          | Create a native project, or create one from a project template. The same call within ten minutes returns the project it already made, with `alreadyCreated: true` |
 | `update_project`          | Change a project's name, identifier, description, brief or locales, or archive and restore it. Restoring needs the project's ID |
 | `project_templates`       | List project templates                                                                        |
 | `create_project_template` | Save a project template, copied from a project or with its own languages                      |
@@ -306,7 +306,7 @@ The tools below act with your own workspace role, team, project and language acc
 | `list_activity_logs`        | List what happened to a file's strings                                                    |
 | `resolve_comment`           | Resolve a comment thread on a string                                                      |
 | `import_translations`       | Import a translated file into one locale                                                  |
-| `translate_file`            | Queue AI translation of one file. Uses AI credit                                          |
+| `translate_file`            | Queue AI translation of one file. Uses AI credit. The same call while that job is open returns it, with `alreadyQueued: true` |
 | `file_settings`             | Read or change a file's segmentation, placeholder or import settings                      |
 | `use_translation_as_source` | Use one locale of a Word or Excel file as a source file of another project                |
 | `export_editor_strings`     | Export strings as CSV, TMX or XLIFF text (at most 500 a call; continue from `nextOffset`) |

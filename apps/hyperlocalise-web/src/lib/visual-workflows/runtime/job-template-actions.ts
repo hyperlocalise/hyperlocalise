@@ -35,6 +35,8 @@ export type ApplyJobTemplateActionInput = {
   organizationId: string;
   /** Run, node and iteration: a retried slice gets back the chains its first try made. */
   idempotencyKey?: string;
+  /** The workflow that runs the step; its author is told about the tasks as their maker. */
+  visualWorkflowId?: string;
   templateId: string;
   templateRevision?: number;
   projectId: string;
@@ -268,6 +270,7 @@ export async function runApplyJobTemplateAction(
     templateId: input.templateId,
     body: parsedBody.data,
     idempotencyKey,
+    visualWorkflowId: input.visualWorkflowId,
     jobQueue: resolvedDeps.createJobQueue(),
     now: input.now,
   });

@@ -59,6 +59,23 @@ export const Default: Story = {
   },
 };
 
+/** `width="auto"` with a smaller `padding` is for a line or two. */
+export const Small: Story = {
+  render: (args) => (
+    <HoverCard {...args} openDelay={0}>
+      <HoverCardTrigger render={<Button variant="link" />}>Priority</HoverCardTrigger>
+      <HoverCardContent width="auto" padding="1.5u">
+        Change priority
+      </HoverCardContent>
+    </HoverCard>
+  ),
+  play: async ({ canvas }) => {
+    await userEvent.hover(canvas.getByRole("button", { name: "Priority" }));
+    const text = await screen.findByText("Change priority");
+    await waitFor(() => expect(text).toBeVisible());
+  },
+};
+
 export const OpensOnHoverAndFocus: Story = {
   tags: ["!autodocs"],
   render: () => (

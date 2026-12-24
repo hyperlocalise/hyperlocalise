@@ -13,7 +13,8 @@ A template is a recipe. Nothing reads it once the jobs are made: editing a templ
 Open **Settings → Job templates** and choose **New template**. Under **Start from**, pick one of these:
 
 - **MTPE**: AI translation, then a post-edit step, then a proofread step.
-- **TEP**: a post-edit step and then a proofread step on a translation you already have.
+- **TEP**: a post-edit step and then a proofread step on a translation you already have. If a person translates as part of the chain, add a **Translate** step at the top. The post-edit then also counts as a review where a project [delivers translations only after reviews](/platform/projects/settings#choose-when-translations-are-delivered).
+- **Two-step review**: AI translation, then a first and a second review. Both are proofread steps, and nobody who did the first can do the second. If a person translates, turn off **Start with AI translation**, add a step, move it to the top and set its task to **Translate**.
 - **Blank**: one post-edit step.
 
 For each template, set:

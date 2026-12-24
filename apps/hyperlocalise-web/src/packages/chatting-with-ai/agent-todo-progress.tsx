@@ -97,7 +97,7 @@ export function AgentTodoProgress({ items }: { items: AgentTodoItem[] }) {
         <Text weight="medium" size="small" tone="content">
           <FormattedMessage {...agentTodoProgressMessages.title} />
         </Text>
-        <List spacing="0.75u">
+        <List spacing="1u">
           {items.map((item) => (
             <Row
               tagName="li"

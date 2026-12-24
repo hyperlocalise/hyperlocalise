@@ -113,6 +113,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   const projectId = pageStore.projectId;
   const severity = pageStore.severity;
   const status = pageStore.status;
+  const search = pageStore.search.text;
   const tab = pageStore.tab;
   const filtered = pageStore.isFiltered;
   const reportsQuery = useWorkspaceQaReports(organizationSlug, { staleTime: 0 });
@@ -145,6 +146,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
       projectId,
       severity,
       status,
+      search,
     ],
     enabled: reportsQuery.isSuccess,
     initialPageParam: 0,
@@ -159,6 +161,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           projectId: projectId === QA_FILTER_ALL ? undefined : projectId,
           severity: severity === QA_FILTER_ALL ? undefined : severity,
           status,
+          search,
           limit: "50",
           offset: String(pageParam),
         },
@@ -288,7 +291,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
           <TabsTrigger value="findings">{intl.formatMessage(m.findings)}</TabsTrigger>
           <TabsTrigger value="projects">{intl.formatMessage(m.projects)}</TabsTrigger>
         </TabsList>
-        <TabsContent value="findings" spacing="2.5u">
+        <TabsContent value="findings" spacing="3u">
           <Grid columns={{ base: 1, large: ["14rem", "fill"] }} spacing="3u" alignY="start">
             <QaBreakdownRail note={checkRows.length > 0}>
               <QaBreakdown
@@ -332,6 +335,8 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
             <Rows spacing="1.5u" minWidth="0">
               <QaFindingFilterBar
                 values={{ projectId, locale, checkType, severity, status }}
+                search={pageStore.search}
+                isSearching={findingsQuery.isPlaceholderData}
                 projects={summary.projects.map((project) => ({
                   value: project.projectId,
                   label: project.projectName,
@@ -383,7 +388,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                 <Box entrance="fade" pending={findingsQuery.isPlaceholderData}>
                   <QaFindingsTable
                     showsOpenOnly={status === "open"}
-                    key={`${projectId}-${locale}-${checkType}-${severity}-${status}`}
+                    key={`${projectId}-${locale}-${checkType}-${severity}-${status}-${search}`}
                     organizationSlug={organizationSlug}
                     findings={findings}
                     total={findingsQuery.data?.pages[0]?.total ?? 0}

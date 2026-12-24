@@ -145,11 +145,11 @@ export function ContentEditorVisualEditorDetailPanel({
         paddingX="2u"
         paddingY="1.5u"
       >
-        <Rows spacing="0.75u" minWidth="0">
-          <Title tagName="h2" lineClamp={1} size="xxsmall" tone="content">
+        <Rows spacing="1u" minWidth="0">
+          <Title tagName="h2" lineClamp={1} typographyRole="group-title" tone="content">
             {heading}
           </Title>
-          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             {shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? (
               <SegmentStatusBadge status={segment.status} />
             ) : null}
@@ -185,7 +185,7 @@ export function ContentEditorVisualEditorDetailPanel({
             disabled={!hasPreviousSegment}
             aria-label={intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentAria)}
           >
-            <ArrowLeftIcon className="size-4" />
+            <ArrowLeftIcon className="size-4 rtl:rotate-180" />
           </Button>
           <Button
             variant="ghost"
@@ -194,13 +194,13 @@ export function ContentEditorVisualEditorDetailPanel({
             disabled={!hasNextSegment}
             aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}
           >
-            <ArrowRightIcon className="size-4" />
+            <ArrowRightIcon className="size-4 rtl:rotate-180" />
           </Button>
         </Box>
       </Box>
 
       <ScrollArea height="fill">
-        <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="2.5u">
+        <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="3u">
           <ContentEditorEditorSourceSection
             sourceText={segment.sourceText}
             targetText={segment.targetText}
@@ -286,11 +286,7 @@ export function ContentEditorVisualEditorDetailPanel({
           disabled={!canApprove}
         >
           <FormattedMessage {...contentEditorEditorPanelMessages.approve} />
-          <ContentEditorEditorShortcutKbd
-            shortcut="approve"
-            isMac={isMac}
-            className="bg-primary-foreground/15 text-primary-foreground"
-          />
+          <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
         </Button>
         {onSaveDraft ? (
           <Button

@@ -439,6 +439,17 @@ func writableBranchSteps(protected bool) []dbStep {
 	}
 }
 
+// sourceUploadSteps are writableBranchSteps for a source upload, which first checks that the
+// project is not archived.
+func sourceUploadSteps(archived, protected bool) []dbStep {
+	steps := writableBranchSteps(protected)
+	check := dbStep{op: opQueryRow, scan: []any{archived}}
+	if archived {
+		return []dbStep{steps[0], check}
+	}
+	return append([]dbStep{steps[0], check}, steps[1:]...)
+}
+
 func TestBilingualImportStoresThenForwards(t *testing.T) {
 	inserted := dbStep{op: opExec, tag: pgconn.NewCommandTag("INSERT 0 1")}
 	deleted := dbStep{op: opExec, tag: pgconn.NewCommandTag("DELETE 1")}

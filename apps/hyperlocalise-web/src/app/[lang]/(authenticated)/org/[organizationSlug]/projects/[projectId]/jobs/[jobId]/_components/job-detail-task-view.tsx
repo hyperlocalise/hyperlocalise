@@ -22,7 +22,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyH4 } from "@/components/ui/typography";
+import { Title } from "@/components/ui/typography";
 
 import {
   defaultRenderError,
@@ -132,9 +132,9 @@ export function JobDetailTaskView({
         background="surface"
         padding="2u"
       >
-        <TypographyH4 tagName="h2">
+        <Title tagName="h2" typographyRole="card-title">
           <FormattedMessage {...messages.descriptionHeading} />
-        </TypographyH4>
+        </Title>
         <Box>
           {renderDescriptionField({
             description,
@@ -150,7 +150,7 @@ export function JobDetailTaskView({
         variant="quiet"
         size="sm"
         width="content"
-        className="-ms-2"
+        flushStart
         onClick={() => setAddingDescription(true)}
       >
         <PlusIcon data-icon="inline-start" />

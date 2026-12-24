@@ -55,7 +55,7 @@ export type JobTemplateFormValues = {
   steps: JobTemplateStepDraft[];
 };
 
-export type JobTemplatePreset = "mtpe" | "tep" | "blank";
+export type JobTemplatePreset = "mtpe" | "tep" | "two_step_review" | "blank";
 
 export type JobTemplateStepErrors = {
   title?: "too_long";
@@ -122,13 +122,29 @@ export function newStepDraft(
   };
 }
 
-/** The starting points offered when making a template: MTPE, TEP, or an empty one. */
+/**
+ * The starting points offered when making a template: MTPE, TEP, two reviews by different people,
+ * or an empty one. Both reviews are proofread steps, so `reviewTitles` tell them apart.
+ */
 export function createJobTemplatePreset(
   preset: JobTemplatePreset,
   name = "",
+  reviewTitles = { first: "", second: "" },
 ): JobTemplateFormValues {
   if (preset === "blank") {
     return { name, description: "", startWithAi: false, steps: [newStepDraft("post_edit", [])] };
+  }
+  if (preset === "two_step_review") {
+    const first = newStepDraft("proofread", [], {
+      title: reviewTitles.first,
+      // Ignored while it is the first step; counts once a translate step is put before it.
+      differentReviewer: "all_earlier",
+    });
+    const second = newStepDraft("proofread", [first], {
+      title: reviewTitles.second,
+      differentReviewer: "all_earlier",
+    });
+    return { name, description: "", startWithAi: true, steps: [first, second] };
   }
   const postEdit = newStepDraft("post_edit", [], { differentReviewer: "none" });
   const proofread = newStepDraft("proofread", [postEdit], { differentReviewer: "all_earlier" });

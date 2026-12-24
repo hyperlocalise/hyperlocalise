@@ -171,7 +171,7 @@ export function TextTemplateConfig({
   const intl = useIntl();
   return (
     <Box display="grid" spacing="1.5u">
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor="vw-text-template">
           <FormattedMessage {...messages.textTemplateValue} />
         </Label>
@@ -339,7 +339,7 @@ export function ConcatenateConfig({
     });
   return (
     <Box display="grid" spacing="1.5u">
-      <Box display="grid" spacing="0.75u">
+      <Box display="grid" spacing="1u">
         <Label htmlFor="vw-concatenate-separator">
           <FormattedMessage {...messages.concatenateSeparator} />
         </Label>

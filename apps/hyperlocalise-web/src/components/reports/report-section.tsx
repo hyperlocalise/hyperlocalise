@@ -26,7 +26,6 @@ import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiResponseError } from "@/lib/api-error";
 import type { GoSvcDownload } from "@/lib/go-svc/go-svc-client.types";
-import { cn } from "@/lib/primitives/cn";
 
 import { reportsPageMessages as messages } from "./reports-page.messages";
 import { isRefusedRead } from "./reports-queries";
@@ -37,16 +36,14 @@ export function ReportSection({
   description,
   actions,
   children,
-  className,
 }: {
   title?: string;
   description?: string;
   actions?: React.ReactNode;
   children: React.ReactNode;
-  className?: string;
 }) {
   return (
-    <section aria-label={title} className={cn("flex min-w-0 flex-col gap-4", className)}>
+    <Rows tagName="section" aria-label={title} spacing="2u" minWidth="0">
       {title || actions ? (
         <Row
           spacing="1.5u"
@@ -57,8 +54,8 @@ export function ReportSection({
           width="auto"
         >
           {title ? (
-            <Rows spacing="0.5u">
-              <Title tagName="h2" size="xxsmall" weight="medium" tone="content">
+            <Rows spacing="0.25u">
+              <Title tagName="h2" typographyRole="group-title" tone="content">
                 {title}
               </Title>
               {description ? (
@@ -76,7 +73,7 @@ export function ReportSection({
         </Row>
       ) : null}
       {children}
-    </section>
+    </Rows>
   );
 }
 

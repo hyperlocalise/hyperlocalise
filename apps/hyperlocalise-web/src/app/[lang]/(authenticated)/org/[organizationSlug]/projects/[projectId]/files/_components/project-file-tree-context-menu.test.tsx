@@ -97,6 +97,20 @@ describe("ProjectFileTreeContextMenu", () => {
     expect(screen.queryAllByRole("separator")).toHaveLength(0);
   });
 
+  it("takes the focus again when the tree puts it back on the file's row", async () => {
+    renderMenu();
+    await waitFor(() =>
+      expect(screen.getByRole("menu").contains(document.activeElement)).toBe(true),
+    );
+
+    const row = document.body.appendChild(document.createElement("button"));
+    row.focus();
+    await waitFor(() =>
+      expect(screen.getByRole("menu").contains(document.activeElement)).toBe(true),
+    );
+    row.remove();
+  });
+
   it("hides a native file, and unhides one a manager hid", () => {
     vi.useFakeTimers();
     try {
@@ -106,7 +120,7 @@ describe("ProjectFileTreeContextMenu", () => {
 
       screen.getByRole("menuitem", { name: "Hide file" }).click();
       vi.runAllTimers();
-      expect(close).toHaveBeenCalledWith({ restoreFocus: false });
+      expect(close).toHaveBeenCalledWith({ restoreFocus: true });
       expect(onSetFileHidden).toHaveBeenCalledWith(pricingFile, true);
       unmount();
 
@@ -164,7 +178,7 @@ describe("ProjectFileTreeContextMenu", () => {
     await waitFor(() => {
       expect(onTranslateFile).toHaveBeenCalledWith(pricingFile);
     });
-    expect(close).toHaveBeenCalledWith({ restoreFocus: false });
+    expect(close).toHaveBeenCalledWith({ restoreFocus: true });
     expect(events).toEqual(["close", "translate"]);
   });
 
@@ -225,7 +239,7 @@ describe("ProjectFileTreeContextMenu", () => {
 
       fireEvent.click(screen.getByRole("menuitem", { name: "Segmentation" }));
       vi.runAllTimers();
-      expect(close).toHaveBeenCalledWith({ restoreFocus: false });
+      expect(close).toHaveBeenCalledWith({ restoreFocus: true });
       expect(onSegmentationSettings).toHaveBeenCalledWith(pricingFile);
     } finally {
       vi.useRealTimers();

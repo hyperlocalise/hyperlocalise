@@ -754,7 +754,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
       maxWidth="page"
       display="flex"
       flexDirection="column"
-      spacing="2.5u"
+      spacing="3u"
       data-testid="page-glossary"
     >
       <Rows tagName="section" spacing="1.5u">
@@ -762,7 +762,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           variant="ghost"
           size="sm"
           width="content"
-          className="-ms-2"
+          flushStart
           render={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
         >
           <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
@@ -816,7 +816,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               {metaLine}
             </Text>
           </Box>
-          <Row spacing="0.75u" alignY="center" width="auto">
+          <Row spacing="1u" alignY="center" width="auto">
             {canManage ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -886,7 +886,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             ) : null}
           </Row>
         </Row>
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Box tagName="span" paddingEnd="0.5u" textSize="xsmall" textTone="subtle">
             <FormattedMessage {...messages.usedInLabel} />
           </Box>
@@ -952,7 +952,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             border="standard"
             background="muted"
             paddingX="1.5u"
-            paddingY="1.25u"
+            paddingY="1u"
             textSize="small"
             textTone="subtle"
           >
@@ -1009,7 +1009,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <VisuallyHidden tagName="h2" id="glossary-terms-heading">
             <FormattedMessage {...tableMessages.termsTitle} />
           </VisuallyHidden>
-          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <GlossaryTermStatusChips
               active={store.conceptUsageStatus}
               total={conceptsQuery.data?.total ?? 0}
@@ -1028,7 +1028,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 <Spinner size="sm" tone="subtle" />
               </Text>
             ) : null}
-            <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
+            <Row spacing="1u" pushToEnd alignY="center" width="auto">
               <ExpandingSearchField
                 pageSearch
                 value={store.conceptSearch}

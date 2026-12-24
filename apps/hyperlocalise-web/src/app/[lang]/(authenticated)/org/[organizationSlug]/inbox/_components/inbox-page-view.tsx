@@ -294,7 +294,7 @@ function InboxIssuePanelSkeleton() {
         spacing="2u"
         overflow="scrollY"
         paddingX="3u"
-        paddingY="2.5u"
+        paddingY="2u"
       >
         <Skeleton height={8} width="2/3" />
         <Skeleton height={40} width="full" />

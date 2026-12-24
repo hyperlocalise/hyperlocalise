@@ -121,7 +121,7 @@ export function TaskJobContentEditor({
           borderRadius="medium"
           border="standard"
           background="surface"
-          padding="2.5u"
+          padding="2u"
         >
           <Spinner />
           <TypographyP size="small" tone="subtle">
@@ -151,7 +151,7 @@ export function TaskJobContentEditor({
   if (jobQuery.isError || !job || !file || !sourceLocale) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP tone="critical" size="small">
             {jobQuery.error instanceof Error ? (
               jobQuery.error.message
@@ -169,7 +169,7 @@ export function TaskJobContentEditor({
   if (!activeTargetLocale) {
     return (
       <ProjectPageShell>
-        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTaskFile} />
           </TypographyP>

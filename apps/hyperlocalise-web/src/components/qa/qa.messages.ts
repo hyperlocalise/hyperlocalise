@@ -63,16 +63,16 @@ export const qaMessages = defineMessages({
     description: "QA review: warning",
     id: "yV7FDK28Bk",
   },
-  retry: { defaultMessage: "Retry", description: "QA review: retry", id: "z9/avTRfh4" },
+  retry: { defaultMessage: "Try again", description: "QA review: retry", id: "iw+g54qR1v" },
   loading: {
     defaultMessage: "Loading QA results\u2026",
     description: "QA review: loading",
     id: "mvMvqeOkdF",
   },
   loadError: {
-    defaultMessage: "Could not load QA results. Retry to see the current state.",
+    defaultMessage: "Could not load QA results. Try again to see the current state.",
     description: "QA review: loadError",
-    id: "afqH1Griyu",
+    id: "4m5zS2dQni",
   },
   scanFailed: {
     defaultMessage: "QA scan failed",
@@ -230,6 +230,16 @@ export const qaMessages = defineMessages({
     defaultMessage: "No issues found by the completed checks.",
     description: "QA review: clean",
     id: "u3BZBQaICF",
+  },
+  searchFindings: {
+    defaultMessage: "Search findings",
+    id: "u1qekB+Ja8",
+    description: "QA review: accessible label of the search field above the findings",
+  },
+  searchFindingsPlaceholder: {
+    defaultMessage: "Search keys and text",
+    id: "YkPEk8fC7N",
+    description: "QA review: placeholder of the search field above the findings",
   },
   noMatches: {
     defaultMessage: "No findings match these filters.",

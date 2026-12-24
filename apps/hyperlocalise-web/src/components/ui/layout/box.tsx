@@ -65,6 +65,7 @@ const heightClassNames = {
 } as const;
 
 const maxWidthClassNames = {
+  step: "max-w-[460px]",
   form: "max-w-xl",
   article: "max-w-3xl",
   detail: "max-w-4xl",

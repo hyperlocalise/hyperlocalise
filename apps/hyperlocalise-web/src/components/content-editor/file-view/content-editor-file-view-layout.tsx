@@ -129,7 +129,7 @@ export function FileViewPane({
 
 function FileViewPaneLabel({ children }: { children: ReactNode }) {
   return (
-    <Title tagName="h3" size="xxsmall" weight="medium" tone="subtle">
+    <Title tagName="h3" typographyRole="group-title" tone="subtle">
       {children}
     </Title>
   );
@@ -154,7 +154,7 @@ export function FileViewPage({ toolbar, children }: { toolbar?: ReactNode; child
           borderTone="faint"
           background="faint"
           paddingX="1.5u"
-          paddingY="0.75u"
+          paddingY="0.5u"
         >
           <Row spacing="1u" alignY="center">
             {toolbar}

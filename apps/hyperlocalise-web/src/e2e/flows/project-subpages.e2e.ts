@@ -46,6 +46,7 @@ const PROJECT_PAGES: ProjectPage[] = [
 describe("project sub-pages", () => {
   useE2eBrowser();
 
+  // @journey project.pages
   it("opens strings, jobs, branches, QA, reports, guideline, and automations", async () => {
     const page = getE2ePage();
     const identity = await loginAsAdmin(page);
@@ -64,6 +65,7 @@ describe("project sub-pages", () => {
     }
   }, 300_000);
 
+  // @journey project.edit
   it("saves the project description and keeps it after reload", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

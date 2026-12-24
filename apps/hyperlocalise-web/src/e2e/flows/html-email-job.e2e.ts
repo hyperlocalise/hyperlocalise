@@ -120,6 +120,7 @@ const withoutTranslations = (html: string) =>
 describe("translating an HTML email with a job", () => {
   useE2eBrowser();
 
+  // @journey files.format.html
   it(
     "translates every text and leaves the markup, links, tokens and layout as they were",
     async () => {
@@ -164,6 +165,7 @@ describe("translating an HTML email with a job", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey files.filters.html
   it(
     "translates the meta tags named in the import filters, and the subject once",
     async () => {
@@ -198,6 +200,7 @@ describe("translating an HTML email with a job", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey translate.file.rules
   it(
     "asks the model again when it drops an inline tag",
     async () => {
@@ -227,6 +230,7 @@ describe("translating an HTML email with a job", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey translate.file.rules
   it(
     "leaves a sentence in the source language when the model keeps dropping its tag",
     async () => {

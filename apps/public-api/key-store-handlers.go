@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/keymeta"
+	"github.com/hyperlocalise/hyperlocalise/internal/nativejob"
 )
 
 var keyStoreErrorResponses = []storeErrorResponse{
@@ -23,6 +24,11 @@ var keyStoreErrorResponses = []storeErrorResponse{
 }
 
 func writeKeyStoreError(w http.ResponseWriter, err error, operation string) {
+	var clash nativejob.StringsInActiveTaskError
+	if errors.As(err, &clash) {
+		writeStringsInActiveTask(w, clash)
+		return
+	}
 	for _, response := range keyStoreErrorResponses {
 		if errors.Is(err, response.err) {
 			writeError(w, response.status, response.code, response.message)

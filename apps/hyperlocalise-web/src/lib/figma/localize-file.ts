@@ -28,6 +28,7 @@ import { figmaProjectLocalesMatch, isProjectSourceLocale } from "@/lib/figma/fig
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { isErr } from "@/lib/primitives/result/results";
+import { PROJECT_ARCHIVED_ERROR, projectIsArchived } from "@/lib/projects/archived-project";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   isSourceFileIngestInProgress,
@@ -69,6 +70,11 @@ import type {
   FigmaSourcePullPage,
   StartFigmaLocalizationResult,
 } from "./types";
+import {
+  keepDeliverableTranslations,
+  loadProjectDeliveryRequirement,
+  requiresApproval,
+} from "@/lib/projects/delivery/delivery-requirement";
 
 type PublicJobOutputFile = {
   fileId: string;
@@ -244,6 +250,8 @@ async function loadFigmaEditorTranslationsBySourcePaths(input: {
   projectId: string;
   locales: string[];
   sourcePaths: string[];
+  /** Leave out what the project's delivery requirement holds back. */
+  deliverableOnly?: boolean;
 }): Promise<Map<string, Record<string, string>>> {
   const locales = [...new Set(input.locales.map((locale) => locale.trim()).filter(Boolean))];
   const sourcePaths = [...new Set(input.sourcePaths.filter((path) => path.trim().length > 0))];
@@ -252,8 +260,10 @@ async function loadFigmaEditorTranslationsBySourcePaths(input: {
     return result;
   }
 
-  const rows = await db
+  const saved = await db
     .select({
+      id: schema.projectTranslations.id,
+      status: schema.projectTranslations.status,
       key: schema.projectTranslationKeys.key,
       text: schema.projectTranslations.text,
       locale: schema.projectTranslations.targetLocale,
@@ -276,6 +286,13 @@ async function loadFigmaEditorTranslationsBySourcePaths(input: {
         inArray(schema.repositorySourceFiles.sourcePath, sourcePaths),
       ),
     );
+  const rows = input.deliverableOnly
+    ? await keepDeliverableTranslations({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        rows: saved,
+      })
+    : saved;
 
   for (const row of rows) {
     if (row.text.trim().length === 0 || !isFigmaStampSegmentKey(row.key)) {
@@ -297,12 +314,14 @@ async function loadFigmaEditorTranslationsBySourcePath(input: {
   projectId: string;
   locale: string;
   sourcePath: string;
+  deliverableOnly?: boolean;
 }): Promise<Record<string, string>> {
   const batched = await loadFigmaEditorTranslationsBySourcePaths({
     organizationId: input.organizationId,
     projectId: input.projectId,
     locales: [input.locale],
     sourcePaths: [input.sourcePath],
+    deliverableOnly: input.deliverableOnly,
   });
   return batched.get(figmaEditorTranslationLookupKey(input.locale, input.sourcePath)) ?? {};
 }
@@ -314,6 +333,8 @@ async function mergeFigmaTranslationsWithEditor(input: {
   jobTranslations: Record<string, Record<string, string>>;
   targetLocales: string[];
   sourceByKey?: Record<string, string>;
+  /** A string's text may fill others with the same source. */
+  shareBySource: boolean;
 }): Promise<Record<string, Record<string, string>>> {
   const localeSet = new Set<string>([
     ...Object.keys(input.jobTranslations),
@@ -328,10 +349,15 @@ async function mergeFigmaTranslationsWithEditor(input: {
         projectId: input.projectId,
         locale,
         sourcePath: input.sourcePath,
+        deliverableOnly: true,
       });
       const jobForLocale = input.jobTranslations[locale] ?? {};
       let merged = mergeFigmaPullTranslations(editor, jobForLocale, input.sourceByKey);
-      if (input.sourceByKey && countNonEmptyTranslations(input.sourceByKey) > 0) {
+      if (
+        input.shareBySource &&
+        input.sourceByKey &&
+        countNonEmptyTranslations(input.sourceByKey) > 0
+      ) {
         merged = propagateFigmaTranslationsBySharedSource(input.sourceByKey, merged);
       }
       if (countNonEmptyTranslations(merged) > 0) {
@@ -564,7 +590,12 @@ async function toFigmaPageJob(input: {
       }
     }
 
-    const outputFiles = publicJobOutputFiles(input.job) ?? [];
+    // The job's own files hold text no one approved, and a text copied to another string with the
+    // same source would skip that string's reviews.
+    const holdsBack = requiresApproval(
+      await loadProjectDeliveryRequirement({ organizationId: input.organizationId, projectId }),
+    );
+    const outputFiles = holdsBack ? [] : (publicJobOutputFiles(input.job) ?? []);
     const jobTranslations =
       outputFiles.length > 0
         ? await loadTranslationsByLocale({
@@ -581,6 +612,7 @@ async function toFigmaPageJob(input: {
       jobTranslations,
       targetLocales,
       sourceByKey,
+      shareBySource: !holdsBack,
     });
 
     if (jobSourceLocale && countNonEmptyTranslations(sourceByKey) > 0) {
@@ -666,6 +698,9 @@ export async function collectFigmaPage(input: {
   const project = await getAccessibleFigmaProject(input.auth, input.projectId);
   if (!project) {
     throw new Error("figma_project_not_found");
+  }
+  if (await projectIsArchived(project.id)) {
+    throw new Error(PROJECT_ARCHIVED_ERROR.code);
   }
 
   const organizationId = input.auth.organization.localOrganizationId;
@@ -1553,11 +1588,13 @@ export async function pullFigmaTranslationsForPage(input: {
     projectId: project.id,
     locale: requestedLocale,
     sourcePath: collected.sourcePath,
+    deliverableOnly: true,
   });
-  const merged = propagateFigmaTranslationsBySharedSource(
-    sourceByKey,
-    mergeFigmaPullTranslations(editor, {}, sourceByKey),
+  const holdsBack = requiresApproval(
+    await loadProjectDeliveryRequirement({ organizationId, projectId: project.id }),
   );
+  const pulled = mergeFigmaPullTranslations(editor, {}, sourceByKey);
+  const merged = holdsBack ? pulled : propagateFigmaTranslationsBySharedSource(sourceByKey, pulled);
   if (countNonEmptyTranslations(merged) === 0) {
     return { jobId: null, status: "not_found" };
   }

@@ -2,7 +2,7 @@
 
 ## Summary
 
-Hyperlocalise writes staged CMS item variants with `PATCH /v2/collections/{collection_id}/items/{item_id}?cmsLocaleId={target}` and publishes with `POST .../items/{item_id}/publish` body `{ cmsLocaleIds: [target] }`.
+Hyperlocalise writes staged CMS item variants with `PATCH /v2/collections/{collection_id}/items/{item_id}` and publishes with `POST /v2/collections/{collection_id}/items/publish` body `{ items: [{ id, cmsLocaleIds: [target] }] }`. The PATCH names the locale in its body, as `cmsLocaleId`. In the query, Webflow ignores it and changes the primary locale.
 
 ## Version conflicts
 

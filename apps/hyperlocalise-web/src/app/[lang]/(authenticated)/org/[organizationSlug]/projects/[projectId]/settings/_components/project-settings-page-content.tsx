@@ -583,7 +583,7 @@ export function ProjectSettingsPageContent({
     <ProjectPageShell data-testid="page-project-settings">
       <ProjectSectionHeader section="Settings" />
 
-      <div className="flex flex-col gap-6 md:flex-row md:items-start">
+      <Row spacing="3u" alignY="start" collapseBelow="medium" width="auto">
         <ProjectSettingsNav
           visibleItems={visibleNavItems}
           activeItem={activeNavItem}
@@ -591,7 +591,7 @@ export function ProjectSettingsPageContent({
           onSelect={selectNavItem}
         />
 
-        <Box display="grid" maxWidth="article" flexSize="grow" spacing="2.5u">
+        <Box display="grid" maxWidth="article" flexSize="grow" spacing="3u">
           {activeNavItem === "general" ? (
             <>
               <Box
@@ -918,6 +918,8 @@ export function ProjectSettingsPageContent({
             <ProjectNativeConnectCliPanel
               organizationSlug={organizationSlug}
               projectId={projectId}
+              sourceLocale={project.sourceLocale}
+              targetLocales={project.targetLocales ?? []}
             />
           ) : null}
 
@@ -933,7 +935,7 @@ export function ProjectSettingsPageContent({
             <ProjectPeoplePanel organizationSlug={organizationSlug} projectId={projectId} />
           ) : null}
         </Box>
-      </div>
+      </Row>
 
       {leaveGuardDialog}
     </ProjectPageShell>

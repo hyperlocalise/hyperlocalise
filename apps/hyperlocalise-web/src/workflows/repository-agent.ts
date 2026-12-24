@@ -146,6 +146,17 @@ async function runRepositoryAgentStep(input: {
   return result.text.trim() || "Completed repository agent task.";
 }
 
+/** Posts the answer in the thread of the pull request where the person asked. */
+async function postRepositoryAnswerStep(task: RepositoryAgentTask, text: string): Promise<void> {
+  "use step";
+  const { postGitHubRepositoryAnswer } = await import("@/lib/agents/github/bot");
+  await postGitHubRepositoryAnswer({
+    organizationId: task.organizationId,
+    sourceThreadId: task.sourceThreadId,
+    text,
+  });
+}
+
 export async function repositoryAgentWorkflow(
   task: RepositoryAgentTask,
 ): Promise<RepositoryWorkflowResult> {
@@ -154,6 +165,7 @@ export async function repositoryAgentWorkflow(
   const { workflowRunId } = getWorkflowMetadata();
 
   let sandboxId: string | null = null;
+  let result: RepositoryWorkflowResult;
 
   try {
     if (task.githubContext?.resolved) {
@@ -166,7 +178,7 @@ export async function repositoryAgentWorkflow(
       sandboxId,
     });
 
-    return {
+    result = {
       ok: true,
       workflowRunId,
       sourceReplyTarget: { source: task.source, threadId: task.sourceThreadId },
@@ -174,7 +186,7 @@ export async function repositoryAgentWorkflow(
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    return {
+    result = {
       ok: false,
       workflowRunId,
       sourceReplyTarget: { source: task.source, threadId: task.sourceThreadId },
@@ -190,4 +202,14 @@ export async function repositoryAgentWorkflow(
       }
     }
   }
+
+  if (task.source === "github") {
+    await postRepositoryAnswerStep(
+      task,
+      result.ok
+        ? result.summary
+        : "I could not finish this request. Mention `@hyperlocalise` with it again to try once more.",
+    );
+  }
+  return result;
 }

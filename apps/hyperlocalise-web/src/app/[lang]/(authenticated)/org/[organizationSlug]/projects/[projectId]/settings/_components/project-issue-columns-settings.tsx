@@ -429,7 +429,7 @@ export function ProjectIssueColumnsSettings({
       ) : null}
 
       {columnsQuery.isSuccess ? (
-        <Box display="grid" spacing="2.5u">
+        <Box display="grid" spacing="3u">
           <Rows spacing="1u">
             <Rows spacing="0.5u">
               <TypographyP size="small" weight="medium" tone="content">
@@ -520,7 +520,7 @@ export function ProjectIssueColumnsSettings({
                 flexSize="fixed"
                 flexDirection="column"
                 alignY="start"
-                spacing="0.75u"
+                spacing="1u"
               >
                 <FieldLabel>
                   <FormattedMessage {...messages.iconField} />

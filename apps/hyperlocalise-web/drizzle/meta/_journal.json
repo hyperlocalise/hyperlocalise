@@ -2122,6 +2122,55 @@
       "when": 1798029557141,
       "tag": "0302_bumpy_gunslinger",
       "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1798078191664,
+      "tag": "0303_vengeful_harrier",
+      "breakpoints": true
+    },
+    {
+      "idx": 304,
+      "version": "7",
+      "when": 1798080953103,
+      "tag": "0304_amused_tarot",
+      "breakpoints": true
+    },
+    {
+      "idx": 305,
+      "version": "7",
+      "when": 1798080964011,
+      "tag": "0305_clear_variants_source_outdated",
+      "breakpoints": true
+    },
+    {
+      "idx": 306,
+      "version": "7",
+      "when": 1798084661097,
+      "tag": "0306_delivery_requirement",
+      "breakpoints": true
+    },
+    {
+      "idx": 307,
+      "version": "7",
+      "when": 1798086278738,
+      "tag": "0307_project_template_delivery_requirement",
+      "breakpoints": true
+    },
+    {
+      "idx": 308,
+      "version": "7",
+      "when": 1798090424126,
+      "tag": "0308_sync_change_scopes",
+      "breakpoints": true
+    },
+    {
+      "idx": 309,
+      "version": "7",
+      "when": 1798090783921,
+      "tag": "0309_sync_query_changes",
+      "breakpoints": true
     }
   ]
 }

@@ -54,6 +54,9 @@ func (api *projectAPI) useTranslationAsSourceHandler(r *http.Request, actor proj
 	if err := api.requireAccessibleNativeProject(ctx, actor, destinationID); err != nil {
 		return nil, 0, err
 	}
+	if err := refuseArchivedProject(ctx, api.pool, destinationID); err != nil {
+		return nil, 0, err
+	}
 	// A send always writes the destination's default branch.
 	if _, err := api.writableProjectBranch(ctx, actor, destinationID, ""); err != nil {
 		return nil, 0, err

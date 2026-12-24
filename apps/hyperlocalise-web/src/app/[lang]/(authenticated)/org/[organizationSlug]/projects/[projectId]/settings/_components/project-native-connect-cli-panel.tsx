@@ -25,9 +25,39 @@ import { TypographyP } from "@/components/ui/typography";
 import { projectNativeConnectCliPanelMessages } from "./project-native-connect-cli-panel.messages";
 import { ProjectSettingsSectionHeading } from "./project-settings-section-heading";
 
-function buildSampleI18nYaml(projectId: string) {
-  return `hyperlocalise:
-  project_id: ${projectId}
+/** Languages for a project that has none yet: `hl` refuses a config without them. */
+const EXAMPLE_SOURCE_LOCALE = "en";
+const EXAMPLE_TARGET_LOCALE = "fr";
+
+/**
+ * A whole `i18n.yml` that `hl` accepts as it is. The file mapping is an example to adjust. The CLI
+ * also requires an `llm` profile, which `hl sync` does not use.
+ */
+function buildSampleI18nYaml(input: {
+  projectId: string;
+  sourceLocale: string | null;
+  targetLocales: readonly string[];
+}) {
+  const targets = input.targetLocales.length > 0 ? input.targetLocales : [EXAMPLE_TARGET_LOCALE];
+  return `locales:
+  source: ${input.sourceLocale || EXAMPLE_SOURCE_LOCALE}
+  targets:
+${targets.map((locale) => `    - ${locale}`).join("\n")}
+
+buckets:
+  app:
+    files:
+      - from: locales/{{source}}.json
+        to: locales/{{target}}.json
+
+llm:
+  profiles:
+    default:
+      provider: openai
+      model: gpt-5.2
+
+hyperlocalise:
+  project_id: ${input.projectId}
   api_base_url: https://hyperlocalise.com/api
   api_key_env: HYPERLOCALISE_API_KEY
   timeout_seconds: 1200
@@ -37,11 +67,15 @@ function buildSampleI18nYaml(projectId: string) {
 export function ProjectNativeConnectCliPanel({
   organizationSlug,
   projectId,
+  sourceLocale,
+  targetLocales,
 }: {
   organizationSlug: string;
   projectId: string;
+  sourceLocale: string | null;
+  targetLocales: readonly string[];
 }) {
-  const sampleConfig = buildSampleI18nYaml(projectId);
+  const sampleConfig = buildSampleI18nYaml({ projectId, sourceLocale, targetLocales });
 
   return (
     <Box

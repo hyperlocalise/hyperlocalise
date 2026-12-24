@@ -69,6 +69,7 @@ function cloneRepository({ token, projectPath }: GitLabAccount) {
 }
 
 describe("GitLab repositories", () => {
+  // @journey connect.gitlab
   it("lets go-svc clone a repository", async () => {
     const gitlab = await createGitLabProject(FILES);
 
@@ -80,6 +81,7 @@ describe("GitLab repositories", () => {
     ).toEqual(FILES);
   });
 
+  // @journey connect.gitlab.failed
   it("refuses to clone with a token that GitLab does not know", async () => {
     const gitlab = await createGitLabProject(FILES);
 
@@ -88,6 +90,7 @@ describe("GitLab repositories", () => {
     ).rejects.toMatchObject({ code: expect.stringMatching(/^gitlab_/) });
   });
 
+  // @journey connect.gitlab
   it("opens a merge request that can be read", async () => {
     const gitlab = await createGitLabProject(FILES);
 

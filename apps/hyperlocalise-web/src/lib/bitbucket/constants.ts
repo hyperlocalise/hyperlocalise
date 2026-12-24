@@ -19,6 +19,9 @@ export const BITBUCKET_REPOSITORY_PAGE_SIZE = 100;
 
 export const BITBUCKET_REPOSITORY_MAX_PAGES = 3;
 
+/** Workspaces whose repositories are listed at the same time. */
+export const BITBUCKET_WORKSPACE_CONCURRENCY = 5;
+
 export const BITBUCKET_REQUEST_TIMEOUT_MS = 15_000;
 
 /** A commit of many files takes Bitbucket longer to apply than a read; the answer is waited for. */

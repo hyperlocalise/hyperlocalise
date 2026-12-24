@@ -603,6 +603,7 @@ function buildLiveProviderProject(input: {
     issueTemplateConfig: {},
     automaticallyGroupIdenticalStrings: false,
     approvedTranslationsOnSourceChange: "stay_approved",
+    deliveryRequirement: "any",
     sourceTextEditable: false,
     pretranslationMemoryThreshold: DEFAULT_PRETRANSLATION_POLICY.memoryThreshold,
     pretranslationConfirmExactMatches: DEFAULT_PRETRANSLATION_POLICY.confirmExactMatches,

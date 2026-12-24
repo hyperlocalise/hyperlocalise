@@ -186,7 +186,7 @@ describe("visual workflow live third-party scenarios", () => {
     expect(generateTextMock).toHaveBeenCalledTimes(2);
     expect(generateTextMock.mock.calls[0]?.[0]).toMatchObject({
       prompt: "Draft a landing page from the uploaded campaign brief.",
-      maxRetries: 0,
+      maxRetries: 2,
     });
     expect(resolveLanguageModelMock).toHaveBeenCalledWith({ organizationId: ORGANIZATION_ID });
     expect(withPublicHttpFetchMock).toHaveBeenCalledWith(

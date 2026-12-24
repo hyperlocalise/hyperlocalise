@@ -489,11 +489,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "BERSauR8KR",
     description: "Label for the concept translatable toggle",
   },
-  conceptDetails: {
-    defaultMessage: "Concept details",
-    id: "s7FQK+830n",
-    description: "Expandable section for additional concept metadata",
-  },
   noteLabel: {
     defaultMessage: "Note",
     id: "PO+O1tp1vE",

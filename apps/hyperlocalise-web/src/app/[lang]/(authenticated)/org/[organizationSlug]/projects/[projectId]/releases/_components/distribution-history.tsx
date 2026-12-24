@@ -30,7 +30,6 @@ import {
   type ViewToolbarActiveFilter,
 } from "@/components/ui/view-toolbar";
 import type { OtaReleaseHistoryItem } from "@/lib/ota/release-history";
-import { cn } from "@/lib/primitives/cn";
 
 import {
   HyperlabTable,
@@ -167,7 +166,7 @@ export function DistributionHistory({
       <Box>
         <ViewToolbar variant="page">
           <Row spacing="1u" alignY="baseline" wrap="wrap" constrainChildren={false} width="auto">
-            <Title tagName="h3" size="xxsmall" weight="medium">
+            <Title tagName="h3" typographyRole="group-title">
               <FormattedMessage {...messages.historyTitle} />
             </Title>
             <TypographyP size="small" tone="subtle" aria-live="polite">
@@ -207,7 +206,7 @@ export function DistributionHistory({
       {total === 0 ? (
         <ReleasesNoMatches onClear={() => updateFilters(EMPTY_HISTORY_FILTERS)} />
       ) : (
-        <div className={cn("flex flex-col gap-3", query.isPlaceholderData && "opacity-60")}>
+        <Box display="flex" flexDirection="column" spacing="1.5u" pending={query.isPlaceholderData}>
           <HyperlabTable
             headers={[
               <FormattedMessage key="release" {...messages.columnRelease} />,
@@ -242,7 +241,7 @@ export function DistributionHistory({
               }
             }}
           />
-        </div>
+        </Box>
       )}
     </Rows>
   );

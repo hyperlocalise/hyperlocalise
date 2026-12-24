@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import { Grid } from "@/components/ui/layout/grid";
-import { Rows } from "@/components/ui/layout/rows";
 import { StatGroup } from "@/components/ui/stat";
 import { useId, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
@@ -36,7 +35,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   GSC_DATE_RANGES,
   GSC_DEFAULT_DATE_RANGE,
@@ -51,7 +59,6 @@ import type {
 } from "@/lib/gsc/types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
 
 import { useDomainResearch } from "./domain-research-context";
 import { DomainStat } from "./domain-stat";
@@ -59,9 +66,6 @@ import { DomainResearchEmpty } from "./domain-research-empty";
 import { DomainSearchConsoleConnect } from "./domain-search-console-connect";
 import { domainSearchConsoleViewMessages as messages } from "./domain-search-console-view.messages";
 import { useDomainSearchConsole } from "./use-domain-search-console";
-
-const QUERY_GRID =
-  "grid grid-cols-[minmax(12rem,1.6fr)_repeat(4,minmax(4.5rem,0.5fr))] items-center gap-3 px-3 py-2.5";
 
 function dateRangeMessage(range: GscDateRange) {
   switch (range) {
@@ -307,9 +311,9 @@ export function DomainSearchConsoleView({
 
       {snapshot.status === "ready" ? (
         <Box tagName="section" display="grid" spacing="1.5u">
-          <TypographyH2 className="pb-0" size="xlarge">
+          <Title tagName="h2" typographyRole="section-title">
             <FormattedMessage {...messages.inspectHeading} />
-          </TypographyH2>
+          </Title>
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.inspectDescription} />
           </TypographyP>
@@ -369,6 +373,7 @@ function SearchConsoleTables({
   tab: DomainSearchConsoleTab;
   onTabChange: (tab: DomainSearchConsoleTab) => void;
 }) {
+  const intl = useIntl();
   const rows = tab === "queries" ? snapshot.queries : snapshot.pages;
 
   return (
@@ -402,39 +407,41 @@ function SearchConsoleTables({
           }
         />
       ) : (
-        <Box overflow="scrollX" borderRadius="medium" border="standard">
-          <div
-            className={cn(
-              QUERY_GRID,
-              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
-            )}
-          >
-            <Text tagName="span" size="inherit">
-              {tab === "pages" ? (
-                <FormattedMessage {...messages.columnPage} />
-              ) : (
-                <FormattedMessage {...messages.columnQuery} />
-              )}
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.clicks} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.impressions} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.ctr} />
-            </Text>
-            <Text tagName="span" alignment="end" size="inherit">
-              <FormattedMessage {...messages.position} />
-            </Text>
-          </div>
-          <Rows spacing="0" dividers>
+        <Table
+          frame="outline"
+          layout="fixed"
+          minWidth="large"
+          aria-label={intl.formatMessage(tab === "pages" ? messages.pagesTab : messages.queriesTab)}
+        >
+          <TableHeader background="muted">
+            <TableRow>
+              <TableHead>
+                {tab === "pages" ? (
+                  <FormattedMessage {...messages.columnPage} />
+                ) : (
+                  <FormattedMessage {...messages.columnQuery} />
+                )}
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.clicks} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.impressions} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.ctr} />
+              </TableHead>
+              <TableHead numeric width="narrow">
+                <FormattedMessage {...messages.position} />
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {tab === "queries"
               ? snapshot.queries.map((row) => <SearchConsoleQueryRow key={row.query} row={row} />)
               : snapshot.pages.map((row) => <SearchConsolePageRow key={row.page} row={row} />)}
-          </Rows>
-        </Box>
+          </TableBody>
+        </Table>
       )}
     </Box>
   );
@@ -442,33 +449,31 @@ function SearchConsoleTables({
 
 function SearchConsoleQueryRow({ row }: { row: GscQueryRow }) {
   return (
-    <div className={QUERY_GRID}>
-      <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
-        {row.query}
-      </Text>
+    <TableRow>
+      <TableRowHeader overflow="truncate">{row.query}</TableRowHeader>
       <SearchConsoleMetricCells
         clicks={row.clicks}
         impressions={row.impressions}
         ctr={row.ctr}
         position={row.position}
       />
-    </div>
+    </TableRow>
   );
 }
 
 function SearchConsolePageRow({ row }: { row: GscPageRow }) {
   return (
-    <div className={QUERY_GRID}>
-      <Text tagName="span" lineClamp={1} font="mono" size="small">
+    <TableRow>
+      <TableRowHeader overflow="truncate" mono weight="regular">
         {row.page}
-      </Text>
+      </TableRowHeader>
       <SearchConsoleMetricCells
         clicks={row.clicks}
         impressions={row.impressions}
         ctr={row.ctr}
         position={row.position}
       />
-    </div>
+    </TableRow>
   );
 }
 
@@ -486,18 +491,18 @@ function SearchConsoleMetricCells({
   const intl = useIntl();
   return (
     <>
-      <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+      <TableCell numeric tone="subtle">
         {intl.formatNumber(clicks)}
-      </Text>
-      <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+      </TableCell>
+      <TableCell numeric tone="subtle">
         {intl.formatNumber(impressions)}
-      </Text>
-      <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+      </TableCell>
+      <TableCell numeric tone="subtle">
         {intl.formatNumber(ctr, { style: "percent", maximumFractionDigits: 2 })}
-      </Text>
-      <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
+      </TableCell>
+      <TableCell numeric tone="subtle">
         {intl.formatNumber(position, { maximumFractionDigits: 1 })}
-      </Text>
+      </TableCell>
     </>
   );
 }

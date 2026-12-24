@@ -135,7 +135,7 @@ export function DictionaryWordsPanel({
   if (loading) {
     return (
       <Box overflow="hidden" borderRadius="panel" border="standard">
-        <Box border="bottom" background="muted" paddingX="1.5u" paddingY="1.25u">
+        <Box border="bottom" background="muted" paddingX="1.5u" paddingY="1u">
           <Skeleton height={4} width={28} />
         </Box>
         <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-3 xl:grid-cols-4">
@@ -209,7 +209,7 @@ export function DictionaryWordsPanel({
         spacing="1.5u"
         border="top"
         paddingX="1.5u"
-        paddingY="1.25u"
+        paddingY="1u"
         textSize="xsmall"
         textTone="subtle"
       >
@@ -275,7 +275,7 @@ export function DictionaryWordsPanel({
         spacing="1u"
         border="bottom"
         paddingX="1.5u"
-        paddingY="1.25u"
+        paddingY="1u"
       >
         <Column minWidth="12rem" alignY="center">
           <SearchField
@@ -325,7 +325,7 @@ export function DictionaryWordsPanel({
           border="bottom"
           background="primary"
           paddingX="1.5u"
-          paddingY="0.75u"
+          paddingY="0.5u"
         >
           <Checkbox
             checked={allShownSelected ? true : "indeterminate"}

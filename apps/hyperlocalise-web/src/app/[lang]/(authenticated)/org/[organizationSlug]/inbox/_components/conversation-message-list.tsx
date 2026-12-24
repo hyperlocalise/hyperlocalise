@@ -46,6 +46,7 @@ import {
   SourcesContent,
   SourcesTrigger,
 } from "@/packages/chatting-with-ai/sources";
+import { Shimmer } from "@/packages/chatting-with-ai/shimmer";
 import { ExploreToolActivity } from "@/packages/chatting-with-ai/explore-tool-activity";
 import {
   getImageToolOutput,
@@ -65,7 +66,13 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
-import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message";
+import {
+  Message,
+  MessageAvatar,
+  MessageBubble,
+  MessageContent,
+  MessageFooter,
+} from "@/components/ui/message";
 import {
   MessageScroller,
   MessageScrollerButton,
@@ -152,9 +159,9 @@ export function ConversationMessageList({
       defaultScrollPosition="last-anchor"
       scrollPreviousItemPeek={64}
     >
-      <MessageScroller className="min-h-0 flex-1">
+      <MessageScroller>
         <MessageScrollerViewport>
-          <MessageScrollerContent className="mx-auto w-full max-w-4xl gap-4 px-4 py-5 sm:px-6">
+          <MessageScrollerContent>
             {isLoading ? (
               <MessageScrollerItem messageId="loading">
                 <MessageListSkeleton />
@@ -491,10 +498,10 @@ function MessageFrame({
 
   if (role === "assistant") {
     return (
-      <Message className="w-full max-w-full">
-        <MessageContent className="w-full max-w-full leading-6">
+      <Message>
+        <MessageContent>
           {children}
-          <MessageFooter className="px-0">
+          <MessageFooter>
             <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
           </MessageFooter>
         </MessageContent>
@@ -503,8 +510,8 @@ function MessageFrame({
   }
 
   return (
-    <Message align="end" className="max-w-[85%]">
-      <MessageAvatar className="size-8 self-start">
+    <Message align="end">
+      <MessageAvatar>
         <Avatar>
           {avatarImageUrl ? (
             <AvatarImage src={avatarImageUrl} alt={avatarAlt ?? avatarLabel} />
@@ -512,11 +519,9 @@ function MessageFrame({
           <AvatarFallback>{avatarLabel}</AvatarFallback>
         </Avatar>
       </MessageAvatar>
-      <MessageContent className="leading-6">
-        <div className="w-fit max-w-full rounded-2xl bg-primary-solid px-4 py-3 text-primary-foreground">
-          {children}
-        </div>
-        <MessageFooter className="px-0">
+      <MessageContent>
+        <MessageBubble>{children}</MessageBubble>
+        <MessageFooter>
           <TypographyMuted size="xsmall">{timestamp}</TypographyMuted>
         </MessageFooter>
       </MessageContent>
@@ -689,10 +694,12 @@ function AssistantMessageParts({
           <MarkerIcon>
             <AgentPulse />
           </MarkerIcon>
-          <MarkerContent className="agent-shimmer">
-            {statusPart?.data.message ?? (
-              <FormattedMessage {...conversationMessageListMessages.workingMarker} />
-            )}
+          <MarkerContent>
+            <Shimmer as="span">
+              {statusPart?.data.message ?? (
+                <FormattedMessage {...conversationMessageListMessages.workingMarker} />
+              )}
+            </Shimmer>
           </MarkerContent>
         </Marker>
       ) : null}
@@ -879,7 +886,7 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
               borderRadius="standard"
               background="muted"
               paddingX="1u"
-              paddingY="0.75u"
+              paddingY="0.5u"
               textSize="xsmall"
             >
               <TypographySmall size="xsmall">

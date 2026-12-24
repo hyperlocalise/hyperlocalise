@@ -18,9 +18,8 @@ import type { ReactNode } from "react";
 
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 
-import { ProjectSectionTitle } from "../../_components/project-page-shell";
 import { createElement } from "react";
 
 export const projectSettingsSectionTones = {
@@ -32,6 +31,7 @@ export const projectSettingsSectionTones = {
 
 export type ProjectSettingsSectionTone = keyof typeof projectSettingsSectionTones;
 
+/** The title of a framed group of project settings, so it takes the size of a card's title. */
 export function ProjectSettingsSectionHeading({
   icon,
   tone,
@@ -59,11 +59,13 @@ export function ProjectSettingsSectionHeading({
           {createElement(icon, { className: "size-4" })}
         </IconTile>
         <Rows spacing="0.5u" minWidth="0">
-          <ProjectSectionTitle>{title}</ProjectSectionTitle>
+          <Title tagName="h2" typographyRole="card-title">
+            {title}
+          </Title>
           {description ? (
-            <TypographyP size="small" tone="subtle">
+            <Text size="small" tone="subtle">
               {description}
-            </TypographyP>
+            </Text>
           ) : null}
         </Rows>
       </Row>

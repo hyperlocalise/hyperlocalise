@@ -108,7 +108,7 @@ export function TaskPricingDialog({
           <DialogDescription>{intl.formatMessage(messages.pricingDescription)}</DialogDescription>
         </DialogHeader>
         <Box display="grid" spacing="2u">
-          <Box display="grid" spacing="0.75u">
+          <Box display="grid" spacing="1u">
             <ReportSelect
               width="full"
               label={intl.formatMessage(messages.rateCardField)}

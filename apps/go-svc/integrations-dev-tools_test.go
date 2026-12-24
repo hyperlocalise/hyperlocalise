@@ -149,34 +149,80 @@ func TestDeleteBitbucketConnection(t *testing.T) {
 func TestListBitbucketRepositories(t *testing.T) {
 	connected := bitbucketAccount(workos.ConnectedAccountStateConnected, "user_admin", "", "")
 
-	t.Run("reads pages with the token of who connected it", func(t *testing.T) {
+	const workspaces = `{"values":[{"administrator":true,"workspace":{"slug":"acme"}},{"administrator":false,"workspace":{"slug":"harbour"}}]}`
+	list := func(provider *devToolsProvider, accounts *stubPipesAccounts) (any, int, error) {
+		return (&pipesAPI{accounts: accounts, providerHTTP: provider}).listBitbucketRepositories(devToolsRequest(http.MethodGet, ""), devToolsActor())
+	}
+
+	t.Run("reads each workspace with the token of who connected it, newest first", func(t *testing.T) {
 		accounts := &stubPipesAccounts{orgAccounts: connected}
 		provider := &devToolsProvider{answer: func(call devToolsCall) (int, string, error) {
-			if strings.Contains(call.url, "page=2") {
-				return 200, `{"values":[{"uuid":"{b}","full_name":"acme/docs"},{"uuid":"","full_name":"acme/skipped"}]}`, nil
+			switch {
+			case strings.Contains(call.url, "/2.0/user/workspaces"):
+				return 200, workspaces, nil
+			case strings.Contains(call.url, "page=2"):
+				return 200, `{"values":[{"uuid":"{b}","full_name":"acme/docs","updated_on":"2026-01-01T00:00:00.000000+00:00"},{"uuid":"","full_name":"acme/skipped"}]}`, nil
+			case strings.Contains(call.url, "/2.0/repositories/acme"):
+				return 200, `{"next":"https://api.bitbucket.org/2.0/repositories/acme?page=2","values":[{"uuid":"{a}","full_name":"acme/web","mainbranch":{"name":"main"},"updated_on":"2026-03-01T00:00:00.000000+00:00"}]}`, nil
+			case strings.Contains(call.url, "/2.0/repositories/harbour"):
+				return 200, `{"values":[{"uuid":"{c}","full_name":"harbour/shop","updated_on":"2026-02-01T00:00:00.000000+00:00"}]}`, nil
 			}
-			return 200, `{"next":"https://api.bitbucket.org/2.0/repositories?page=2","values":[{"uuid":"{a}","full_name":"acme/web","mainbranch":{"name":"main"}}]}`, nil
+			return 404, `{}`, nil
 		}}
-		value, status, err := (&pipesAPI{accounts: accounts, providerHTTP: provider}).listBitbucketRepositories(devToolsRequest(http.MethodGet, ""), devToolsActor())
+		value, status, err := list(provider, accounts)
 		require.NoError(t, err)
 		require.Equal(t, http.StatusOK, status)
 		require.JSONEq(t, `{"connected":true,"repositories":[
             {"uuid":"{a}","fullName":"acme/web","mainBranch":"main"},
+            {"uuid":"{c}","fullName":"harbour/shop","mainBranch":null},
             {"uuid":"{b}","fullName":"acme/docs","mainBranch":null}]}`, devToolsJSON(t, value))
-		require.Len(t, provider.calls, 2)
-		require.Equal(t, "Bearer drive-token", provider.calls[0].auth)
-		first, err := url.Parse(provider.calls[0].url)
-		require.NoError(t, err)
-		require.Equal(t, "member", first.Query().Get("role"))
-		require.Equal(t, "-updated_on", first.Query().Get("sort"))
+		require.Len(t, provider.calls, 4)
+		for _, call := range provider.calls {
+			require.Equal(t, "Bearer drive-token", call.auth)
+			target, err := url.Parse(call.url)
+			require.NoError(t, err)
+			// Bitbucket removed the list across workspaces.
+			require.NotEqual(t, "/2.0/repositories", target.Path)
+			if strings.HasPrefix(target.Path, "/2.0/repositories/") && target.Query().Get("page") == "" {
+				require.Equal(t, "member", target.Query().Get("role"))
+				require.Equal(t, "-updated_on", target.Query().Get("sort"))
+			}
+		}
 		require.Equal(t, "user_admin", accounts.tokenParams[0].UserID)
 		require.Equal(t, workos.CreateDataIntegrationOwnershipOrganization, *accounts.tokenParams[0].ConnectionOwner)
 	})
 
-	t.Run("stops after three pages", func(t *testing.T) {
-		provider := devToolsAnswer(200, `{"next":"https://api.bitbucket.org/2.0/repositories?page=9","values":[]}`)
-		_, _, err := (&pipesAPI{accounts: &stubPipesAccounts{orgAccounts: connected}, providerHTTP: provider}).listBitbucketRepositories(devToolsRequest(http.MethodGet, ""), devToolsActor())
+	t.Run("leaves out a workspace that refuses the account", func(t *testing.T) {
+		provider := &devToolsProvider{answer: func(call devToolsCall) (int, string, error) {
+			switch {
+			case strings.Contains(call.url, "/2.0/user/workspaces"):
+				return 200, workspaces, nil
+			case strings.Contains(call.url, "/2.0/repositories/acme"):
+				return 403, `{}`, nil
+			}
+			return 200, `{"values":[{"uuid":"{c}","full_name":"harbour/shop"}]}`, nil
+		}}
+		value, _, err := list(provider, &stubPipesAccounts{orgAccounts: connected})
 		require.NoError(t, err)
+		require.JSONEq(t, `{"connected":true,"repositories":[{"uuid":"{c}","fullName":"harbour/shop","mainBranch":null}]}`, devToolsJSON(t, value))
+	})
+
+	t.Run("fails when every workspace refuses the account", func(t *testing.T) {
+		provider := &devToolsProvider{answer: func(call devToolsCall) (int, string, error) {
+			if strings.Contains(call.url, "/2.0/user/workspaces") {
+				return 200, workspaces, nil
+			}
+			return 403, `{}`, nil
+		}}
+		_, _, err := list(provider, &stubPipesAccounts{orgAccounts: connected})
+		requirePipesFailure(t, err, http.StatusServiceUnavailable, "bitbucket_unavailable")
+	})
+
+	t.Run("stops after three pages of a list", func(t *testing.T) {
+		provider := devToolsAnswer(200, `{"next":"https://api.bitbucket.org/2.0/user/workspaces?page=9","values":[]}`)
+		value, _, err := list(provider, &stubPipesAccounts{orgAccounts: connected})
+		require.NoError(t, err)
+		require.JSONEq(t, `{"connected":true,"repositories":[]}`, devToolsJSON(t, value))
 		require.Len(t, provider.calls, 3)
 	})
 

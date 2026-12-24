@@ -16,7 +16,7 @@
  */
 import { createHmac, randomUUID } from "node:crypto";
 
-import { desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, isNull, or } from "drizzle-orm";
 import type { Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
@@ -42,7 +42,9 @@ const UI_TIMEOUT_MS = 30_000;
 const SEND_WORK = { timeout: 90_000, interval: 500 };
 
 /** How an inbox answers one request. `hang` never answers. */
-export type WebhookAnswer = { status: number; headers?: Record<string, string> } | { hang: true };
+export type WebhookAnswer =
+  | { status: number; headers?: Record<string, string>; body?: string }
+  | { hang: true };
 
 export type ReceivedWebhook = {
   method: string;
@@ -199,6 +201,29 @@ export async function sendDueWebhooks(endpointId: string) {
       ({ status, nextAttemptAt }) => status === "pending" && nextAttemptAt <= new Date(),
     );
     expect(due).toEqual([]);
+  }, SEND_WORK);
+}
+
+/**
+ * Sends what a workspace's content changes lead to. A 100% event is only written by the run after
+ * the change, so this goes on until no change waits to be handed out or counted.
+ */
+export async function sendContentWebhooks(organizationId: string, endpointIds: readonly string[]) {
+  const { contentChangeEvents: events } = schema;
+  await vi.waitFor(async () => {
+    for (const endpointId of endpointIds) {
+      await sendDueWebhooks(endpointId);
+    }
+    const [waiting] = await db
+      .select({ total: count() })
+      .from(events)
+      .where(
+        and(
+          eq(events.organizationId, organizationId),
+          or(isNull(events.dispatchedAt), isNull(events.progressCheckedAt)),
+        ),
+      );
+    expect(waiting!.total).toBe(0);
   }, SEND_WORK);
 }
 

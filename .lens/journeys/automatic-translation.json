@@ -1,0 +1,189 @@
+{
+  "title": "Automatic translation",
+  "order": 6,
+  "about": "What AI and the memory do with a file, before people see it.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "settings",
+      "title": "Decide what may be automatic",
+      "steps": [
+        {
+          "id": "translate.pre",
+          "title": "Fill from the memory first, and AI does the rest",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "translate.pre.off",
+              "title": "AI is off, so strings without a match wait for people",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.pre.job",
+              "title": "One job uses settings of its own",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.pre.force",
+              "title": "Translate again without the memory",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.pre.keep",
+              "title": "Approved and locked strings are never replaced",
+              "who": "System"
+            },
+            {
+              "id": "translate.pre.refused",
+              "title": "A wrong threshold, or a person who may not change it",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "translate.key",
+          "title": "Use the company's own AI key",
+          "who": "Admin",
+          "steps": [
+            {
+              "id": "translate.key.rejected",
+              "title": "The provider rejects the key, now or later",
+              "who": "Admin"
+            },
+            {
+              "id": "translate.key.secret",
+              "title": "The key never shows again, and no other workspace uses it",
+              "who": "Admin"
+            }
+          ]
+        },
+        {
+          "id": "translate.lara",
+          "title": "Translate with Lara instead of a model",
+          "who": "Manager",
+          "steps": [
+            { "id": "translate.lara.file", "title": "A whole file", "who": "Manager" },
+            {
+              "id": "translate.lara.refused",
+              "title": "Not switched on, or a file it can't take",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "title": "Translate a file",
+      "steps": [
+        {
+          "id": "translate.file",
+          "title": "Translate a file into its languages",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "translate.file.memory",
+              "title": "Reuse saved translations and matches",
+              "who": "System"
+            },
+            {
+              "id": "translate.file.structure",
+              "title": "Comments, quotes and structure stay",
+              "who": "System"
+            },
+            {
+              "id": "translate.file.rules",
+              "title": "A broken placeholder, limit or term is tried once more",
+              "who": "System"
+            },
+            {
+              "id": "translate.file.glossary",
+              "title": "A strict glossary leaves the string for people",
+              "who": "System"
+            }
+          ]
+        },
+        {
+          "id": "translate.strings",
+          "title": "Translate chosen strings",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "translate.strings.refused",
+              "title": "It does not start, and the reason shows",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "translate.image",
+          "title": "Translate an image",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "translate.image.terms",
+              "title": "The text in it uses the glossary",
+              "who": "System"
+            },
+            {
+              "id": "translate.image.failed",
+              "title": "The AI service refuses it",
+              "who": "Manager"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trouble",
+      "title": "When something goes wrong",
+      "steps": [
+        {
+          "id": "translate.busy",
+          "title": "The AI service is busy, and the job goes on later",
+          "who": "System"
+        },
+        {
+          "id": "translate.language",
+          "title": "One language fails, and the others finish",
+          "who": "Manager"
+        },
+        {
+          "id": "translate.failed",
+          "title": "Every language fails, with the reason",
+          "who": "Manager"
+        },
+        { "id": "translate.lost", "title": "A message is lost or arrives twice", "who": "System" },
+        {
+          "id": "translate.people",
+          "title": "A person works on a string while the job runs",
+          "who": "Translator"
+        }
+      ]
+    },
+    {
+      "id": "numbers",
+      "title": "Count the work",
+      "steps": [
+        {
+          "id": "translate.numbers",
+          "title": "The job says what the memory and AI did",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "translate.numbers.nothing",
+              "title": "There was nothing left to do",
+              "who": "Manager"
+            },
+            {
+              "id": "translate.numbers.later",
+              "title": "People edit the result, and the count stays",
+              "who": "System"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

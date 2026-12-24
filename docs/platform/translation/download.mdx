@@ -21,6 +21,8 @@ One file in one locale downloads as that file. Several files, or all locales, do
 
 String files such as CSV, YAML, XLIFF, PO, `.strings` and properties download in their own format, with ready translations filled in and other strings left as the source has them. A CSV or TSV file gets the translations in the column its source text was read from; other columns stay as they are. If a file cannot be written in its own format, its translations download as a `.json` file instead.
 
+A project can hold text back until it is approved, or until one or two people have reviewed it. The dialog then says so, and **Approved translations only** stays ticked. See [Choose when translations are delivered](/platform/projects/settings#choose-when-translations-are-delivered).
+
 You need source files and at least one target locale. Check the generated files in the destination application, including placeholders and formatting, before publishing them. A downloadable file is not a guarantee that every segment has been reviewed.
 
 ## Export a filtered queue

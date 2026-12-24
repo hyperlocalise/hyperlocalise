@@ -70,6 +70,7 @@ async function readNewFileUploads(projectId: string, branchName: string) {
 describe("bringing a new file to the other branch", () => {
   useE2eBrowser();
 
+  // @journey branch.merge.files
   it.each([
     { action: "merge", from: BRANCH, to: "main" },
     { action: "sync", from: "main", to: BRANCH },

@@ -455,6 +455,13 @@ export const contentEditorSourceChangedMessages = defineMessages({
     id: "YaLYVZm1d5",
     description: "Tooltip on the CAT segment badge for a translation whose source text changed",
   },
+  fileTooltip: {
+    defaultMessage:
+      "The source file changed after this translation was made. Check it, then replace it or approve it again.",
+    id: "40w0XWIx8F",
+    description:
+      "Tooltip on the badge of a translated image or video whose source image or video changed",
+  },
 });
 
 export const contentEditorLockedStringMessages = defineMessages({
@@ -1390,6 +1397,13 @@ export const contentEditorEditorPanelMessages = defineMessages({
     id: "jSRe68HWab",
     description: "Tooltip for the find repository context button when unavailable",
   },
+  findContextNoRepositoryTitle: {
+    defaultMessage:
+      "This project has no code repository. Connect one in the project settings to look up where strings appear.",
+    id: "8tHdSQcZWB",
+    description:
+      "Tooltip for the disabled find repository context button when the project has no connected repository",
+  },
   findingContext: {
     defaultMessage: "Finding context…",
     id: "rjJJmHDMJh",
@@ -1968,10 +1982,5 @@ export const contentEditorSideBySidePanelMessages = defineMessages({
     defaultMessage: "Fix",
     id: "uuh4ULLgCz",
     description: "Button to apply the suggested QA replacement",
-  },
-  qaIssueMore: {
-    defaultMessage: "+{count} more",
-    id: "55UxBxUnw3",
-    description: "Button showing additional QA issues and opening the full QA details",
   },
 });

@@ -292,6 +292,7 @@ func TestIssueSheetListFilters(t *testing.T) {
 		"?issueType=source_mistake":     {"source 100% wrong"},
 		"?locale=fr":                    {"qa"},
 		"?search=100%25":                {"source 100% wrong"},
+		"?search=source_100":            {},
 		"?assignee=" + scope.UserID:     {"mine", "mine done"},
 	} {
 		require.ElementsMatch(t, want, list(query), query)

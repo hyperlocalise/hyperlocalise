@@ -60,6 +60,7 @@ function newBucketName() {
 describe("Releases: publishing", () => {
   useE2eBrowser();
 
+  // @journey deliver.release
   it(
     "publishes a first release with working receipt links, then shows what lost approval removes",
     { timeout: TEST_TIMEOUT },
@@ -133,6 +134,7 @@ describe("Releases: publishing", () => {
     },
   );
 
+  // @journey deliver.release.stale
   it(
     "refuses to publish a review that went stale, and publishes the updated one",
     { timeout: TEST_TIMEOUT },
@@ -174,6 +176,7 @@ describe("Releases: publishing", () => {
     },
   );
 
+  // @journey deliver.release.failed
   it(
     "says nothing went live when the bucket refuses the files, and publishes on a retry",
     { timeout: TEST_TIMEOUT },
@@ -208,6 +211,7 @@ describe("Releases: publishing", () => {
     },
   );
 
+  // @journey deliver.release.settings
   it(
     "keeps the live release when settings are saved without publishing",
     { timeout: TEST_TIMEOUT },
@@ -258,6 +262,7 @@ describe("Releases: publishing", () => {
 describe("Releases: moving a distribution", () => {
   useE2eBrowser();
 
+  // @journey deliver.release.move
   it(
     "keeps apps on the old address when the new one cannot be checked",
     { timeout: TEST_TIMEOUT },
@@ -287,6 +292,7 @@ describe("Releases: moving a distribution", () => {
     },
   );
 
+  // @journey deliver.release.move
   it(
     "serves both addresses after a move, until the old files are deleted",
     { timeout: TEST_TIMEOUT },

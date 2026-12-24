@@ -356,7 +356,7 @@ paths:
         canonicalized (`pt-br` becomes `pt-BR`), duplicates are dropped, at most 50 are kept, and
         the source locale is rejected. `active: false` archives the project. Archived projects
         don't count toward the workspace's project limit and are hidden from the app's project
-        list. Only the API can restore them, with `active: true`, which needs a free project slot
+        list. They refuse source file uploads and new jobs with `409 project_archived`. Only the API can restore them, with `active: true`, which needs a free project slot
         (`403 workspace_resource_limit_reached` otherwise). `localeCodeMapping` replaces the export
         code mapping: at most 200 entries, each from a project locale to a code of 1 to 64 letters,
         digits, `_`, `+`, `.` or `-` (`400 invalid_locale_code_mapping` otherwise).
@@ -2096,8 +2096,8 @@ paths:
         `file.id` as a file job's `fileInput.sourceFileId`. The file must be 25 MiB or smaller
         (`413 file_upload_too_large`) and its `sourcePath` must end in a supported extension
         (`400 unsupported_file`). A project linked to another TMS returns `409 project_not_native`;
-        a protected branch `409 protected_branch`, and a branch the project does not have
-        `404 branch_not_found`. `sourceLocale` and `format` are accepted and ignored: a native
+        an archived project `409 project_archived`, a protected branch `409 protected_branch`, and a
+        branch the project does not have `404 branch_not_found`. `sourceLocale` and `format` are accepted and ignored: a native
         project's source locale is the project's, and the path's extension picks the format.
         Returns `503 file_upload_unavailable` when file storage is not configured.
 
@@ -2190,8 +2190,9 @@ paths:
         `sourceFile.fileId` (the original upload) or an `outputFiles[].fileId` (a translated file
         a finished file job wrote). A file in a project needs access to that project. A file in no
         project needs an admin or localization manager, or the person who uploaded it. Always an
-        attachment, never cached. Returns `503 file_storage_unavailable` when this service has no
-        Vercel Blob token.
+        attachment, never cached. Returns `409 translations_need_review` for an output file of a
+        project that delivers translations only after review: download the translated file instead.
+        Returns `503 file_storage_unavailable` when this service has no Vercel Blob token.
       responses:
         "200":
           description: The file's bytes.
@@ -2205,6 +2206,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /v1/string-metadata-keys:
     get:
@@ -2418,8 +2420,9 @@ paths:
       description: >-
         Requires `strings:write`. Native projects only. Call after the PUT to the upload URL
         succeeds. Verifies the object is a PNG, JPEG, or WebP of the declared size and marks
-        the screenshot `ready`. Missing uploads return `409 screenshot_upload_missing`. Invalid
-        images are discarded and return `415 screenshot_invalid_image`. Send `{}` when there is
+        the screenshot `ready`. Missing uploads return `409 screenshot_upload_missing`, and a
+        screenshot that is ready already returns `409 screenshot_not_pending`. Invalid images are
+        discarded and return `415 screenshot_invalid_image`. Send `{}` when there is
         nothing to change.
       requestBody:
         required: true
@@ -3269,6 +3272,7 @@ paths:
         reserves its usage and starts it, so it returns `queued` and moves on to `running` and
         `succeeded` (poll `GET /v1/jobs/{jobId}` or register a webhook). Its errors are that
         route's, passed through, and `503 job_queue_unavailable` when the job cannot be queued.
+        An archived project returns `409 project_archived`.
         Upload a file job's source with `POST /v1/files` first. A `file` job with
         `fileInput.step` is a task for a person on that file instead: it starts as
         `waiting_for_review`, or as `queued` when `fileInput.after` names a job of the same project
@@ -3529,8 +3533,11 @@ paths:
       summary: Add strings to an open key job
       description: >-
         Requires `jobs:write`. Adds the picked visible strings in the files of the job's project
-        (hidden strings and strings in no file are skipped). A tag picks
-        the strings carrying it now. A job holds at most 5,000 strings.
+        (hidden strings, strings in no file and strings on another branch than the job's are
+        skipped). A tag picks the strings carrying it now. A job holds at most 5,000 strings.
+        Adding strings to a task for people that another unfinished task of the same step and
+        locale already holds is refused with `409 strings_in_active_task`; `details.jobIds` names
+        the tasks in the way.
       requestBody:
         required: true
         content:
@@ -3605,7 +3612,11 @@ paths:
       operationId: addJobLocale
       tags: [Jobs]
       summary: Add a locale to an open key job
-      description: Requires `jobs:write`. The locale must be a project target locale. A job holds at most 40 locales.
+      description: >-
+        Requires `jobs:write`. The locale must be a project target locale. A job holds at most 40
+        locales. When another unfinished task for people of the same step already holds any of the
+        job's strings in this locale, the request fails with `409 strings_in_active_task`;
+        `details.jobIds` names the tasks in the way.
       requestBody:
         required: true
         content:
@@ -5003,6 +5014,10 @@ components:
         automaticallyGroupIdenticalStrings: { type: boolean }
         sourceTextEditable: { type: boolean }
         approvedTranslationsOnSourceChange: { type: string, enum: [stay_approved, needs_review] }
+        deliveryRequirement:
+          type: string
+          enum: [any, approved, one_review, two_reviews]
+          description: What a translation needs before new projects deliver it. The review values also need an approval.
         pretranslation: { $ref: "#/components/schemas/PretranslationInput" }
         memoryIds:
           type: array
@@ -5036,7 +5051,7 @@ components:
           items: { type: string, maxLength: 200 }
     ProjectTemplate:
       type: object
-      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, pretranslation, memoryIds, glossaryIds, defaultJobTemplateId, qaCheckPolicy, qaScoringPolicy, placeholderPatterns, createdAt, updatedAt]
+      required: [id, name, description, sourceLocale, targetLocales, projectDescription, translationContext, teamId, automaticallyGroupIdenticalStrings, sourceTextEditable, approvedTranslationsOnSourceChange, deliveryRequirement, pretranslation, memoryIds, glossaryIds, defaultJobTemplateId, qaCheckPolicy, qaScoringPolicy, placeholderPatterns, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -5049,6 +5064,10 @@ components:
         automaticallyGroupIdenticalStrings: { type: boolean }
         sourceTextEditable: { type: boolean }
         approvedTranslationsOnSourceChange: { type: string, enum: [stay_approved, needs_review] }
+        deliveryRequirement:
+          type: string
+          enum: [any, approved, one_review, two_reviews]
+          description: What a translation needs before new projects deliver it. The review values also need an approval.
         pretranslation: { $ref: "#/components/schemas/Pretranslation" }
         memoryIds: { type: array, items: { type: string, format: uuid } }
         glossaryIds: { type: array, items: { type: string, format: uuid } }
@@ -5263,7 +5282,7 @@ components:
           description: A relocation run did not find this string's text on the screenshot's current image.
     Screenshot:
       type: object
-      required: [id, name, filename, contentType, status, width, height, imageUrl, figmaUrl, branch, source, markers, createdAt, updatedAt]
+      required: [id, name, filename, contentType, status, width, height, imageUrl, sha256, figmaUrl, branch, source, markers, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         name: { type: [string, "null"] }
@@ -5279,6 +5298,11 @@ components:
           type: [string, "null"]
           format: uri
           description: Time-limited download URL for `ready` screenshots.
+        sha256:
+          type: [string, "null"]
+          description: >-
+            SHA-256 of the image, in lowercase hex. Compare it with your file's to skip an upload that
+            changes nothing. Null until the image is uploaded.
         figmaUrl:
           type: [string, "null"]
           format: uri

@@ -102,14 +102,22 @@ function TimelineItem({
     <li className="relative flex gap-2 pb-3 last:pb-0">
       <StatusDot tone={DOT_TONES[tone]} align="text" />
       <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <Row
+          spacing="1u"
+          spacingY="0"
+          alignX="spaceBetween"
+          alignY="baseline"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <Text size="small" weight="medium" tone="content">
             {title}
           </Text>
           <Text size="xsmall" tone="subtle">
             <time dateTime={at}>{formatAt(intl, at)}</time>
           </Text>
-        </div>
+        </Row>
         {children}
       </Box>
     </li>
@@ -142,7 +150,7 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
             <Row
               tagName="li"
               key={finding.id}
-              spacing="0.75u"
+              spacing="1u"
               alignY="center"
               wrap="wrap"
               constrainChildren={false}
@@ -270,7 +278,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
         flexDirection="column"
         spacing="0.25u"
         border="bottom"
-        paddingBottom="0.75u"
+        paddingBottom="0.5u"
       >
         <Text size="xsmall" weight="medium" tone="subtle" capitalization="uppercase">
           {revision ? (

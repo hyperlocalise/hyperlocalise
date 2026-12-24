@@ -16,7 +16,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
-import { TypographyH4, TypographyMuted } from "@/components/ui/typography";
+import { Title, TypographyMuted } from "@/components/ui/typography";
 
 import { inboxNotificationsMessages as messages } from "./inbox-notifications.messages";
 
@@ -51,9 +51,9 @@ export function InboxNotificationUnavailablePanel({ onRetry }: { onRetry?: () =>
         />
       ) : (
         <>
-          <TypographyH4>
+          <Title tagName="h2" typographyRole="section-title">
             <FormattedMessage {...messages.notificationUnavailableTitle} />
-          </TypographyH4>
+          </Title>
           <TypographyMuted>
             <FormattedMessage {...messages.notificationUnavailableDescription} />
           </TypographyMuted>

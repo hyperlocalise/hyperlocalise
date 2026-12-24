@@ -21,6 +21,7 @@ var branchErrorResponses = map[string]struct {
 	"branch_busy":                {http.StatusConflict, "Strings on these branches keep changing. Nothing was merged. Try again in a moment"},
 	"has_child_branches":         {http.StatusConflict, "Merge or delete child branches first"},
 	"default_branch_required":    {http.StatusBadRequest, "The default branch is required"},
+	nativeproject.ArchivedCode:   {http.StatusConflict, nativeproject.ArchivedMessage},
 }
 
 func writeBranchStoreError(w http.ResponseWriter, err error, operation string) {

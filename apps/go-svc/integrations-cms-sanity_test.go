@@ -43,19 +43,37 @@ func (s *sanityGroq) Do(req *http.Request) (*http.Response, error) {
 }
 
 func TestPutSanityToken(t *testing.T) {
+	const projects = "api.sanity.io/v2025-02-19/projects"
+	put := func(accounts *stubPipesAccounts, projectsAnswer []cmsAnswer, body string) (map[string]any, error) {
+		api := &pipesAPI{providerHTTP: &cmsProvider{answers: map[string][]cmsAnswer{projects: projectsAnswer}}}
+		if accounts != nil {
+			api.accounts = accounts
+		}
+		_, answer, err := callCMS(t, api.putSanityToken, "/", body)
+		return answer, err
+	}
 	accounts := &stubPipesAccounts{}
-	_, body, err := callCMS(t, (&pipesAPI{accounts: accounts}).putSanityToken, "/", `{"apiToken":" sk "}`)
+	body, err := put(accounts, cmsOK(`[]`), `{"apiToken":" sk "}`)
 	require.NoError(t, err)
 	require.Equal(t, map[string]any{"sanity": map[string]any{"connected": true, "needsReauthorization": false}}, body)
 	require.Equal(t, []string{sanityPipesSlug}, accounts.updated)
 
 	for _, invalid := range []string{``, `{}`, `{"apiToken":" "}`, `{"apiToken":"` + strings.Repeat("x", cmsMaxSecret+1) + `"}`} {
-		_, _, err = callCMS(t, (&pipesAPI{accounts: accounts}).putSanityToken, "/", invalid)
+		_, err = put(accounts, cmsOK(`[]`), invalid)
 		requirePipesFailure(t, err, http.StatusBadRequest, "sanity_api_token_required")
 	}
-	_, _, err = callCMS(t, (&pipesAPI{}).putSanityToken, "/", `{"apiToken":"sk"}`)
+	// Neither a token that Sanity refuses nor one that could not be tried takes the saved one's place.
+	for _, status := range []int{http.StatusUnauthorized, http.StatusForbidden} {
+		_, err = put(accounts, cmsStatus(status, `{}`), `{"apiToken":"sk"}`)
+		requirePipesFailure(t, err, http.StatusBadRequest, "sanity_unauthorized")
+	}
+	_, err = put(accounts, cmsStatus(http.StatusBadGateway, `{}`), `{"apiToken":"sk"}`)
+	requirePipesFailure(t, err, http.StatusServiceUnavailable, "sanity_unavailable")
+	require.Len(t, accounts.updated, 1)
+
+	_, err = put(nil, cmsOK(`[]`), `{"apiToken":"sk"}`)
 	requirePipesFailure(t, err, http.StatusServiceUnavailable, "sanity_pipes_unavailable")
-	_, _, err = callCMS(t, (&pipesAPI{accounts: cmsReauthorizeAccounts()}).putSanityToken, "/", `{"apiToken":"sk"}`)
+	_, err = put(cmsReauthorizeAccounts(), cmsOK(`[]`), `{"apiToken":"sk"}`)
 	requirePipesFailure(t, err, http.StatusServiceUnavailable, "sanity_pipes_needs_reauthorization")
 }
 

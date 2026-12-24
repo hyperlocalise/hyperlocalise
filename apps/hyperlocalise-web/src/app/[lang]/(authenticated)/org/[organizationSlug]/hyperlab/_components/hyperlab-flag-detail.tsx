@@ -27,7 +27,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyH4, TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
 import { HyperlabFlagQueryBridge } from "../store/hyperlab-query-bridge";
@@ -210,9 +210,9 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
             </Box>
             {flag.kind === "config" ? (
               <Rows tagName="section" spacing="1.5u">
-                <TypographyH4 tagName="h2" id="hyperlab-flag-config-label" className="pb-0">
+                <Title tagName="h2" typographyRole="section-title" id="hyperlab-flag-config-label">
                   <FormattedMessage {...messages.jsonTitle} />
-                </TypographyH4>
+                </Title>
                 <Alert intent="warning" announce="static">
                   <AlertDescription>
                     <FormattedMessage {...messages.configNotice} />

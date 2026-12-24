@@ -11,11 +11,15 @@
  * Version 2.0 or later.
  */
 import { eq } from "drizzle-orm";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 
+import { ok } from "@/lib/primitives/result/results";
+
+import { ContentfulManagementClient } from "./client";
+import * as connectionAccess from "./contentful-connection-access";
 import { isContentfulPublishFromRecentHyperlocaliseWriteback } from "./events";
 
 const organizationIds: string[] = [];
@@ -102,6 +106,7 @@ async function seedTranslationRun(input: {
 
 describe("contentful webhook events", () => {
   afterEach(async () => {
+    vi.restoreAllMocks();
     for (const organizationId of organizationIds.splice(0)) {
       await db.delete(schema.organizations).where(eq(schema.organizations.id, organizationId));
     }
@@ -127,6 +132,36 @@ describe("contentful webhook events", () => {
       }),
     ).resolves.toBe(true);
   });
+
+  it.each([
+    { version: 12, ours: true },
+    { version: 13, ours: false },
+  ])(
+    "reads the published version $version when the event has only a revision",
+    async ({ version, ours }) => {
+      const scope = await seedContentfulWritebackScope();
+      await seedTranslationRun({
+        ...scope,
+        completedAt: new Date(),
+        writebackSummary: { contentfulVersion: 12, localeValuesWritten: 2 },
+      });
+      vi.spyOn(connectionAccess, "loadContentfulConnectionWithToken").mockResolvedValue({
+        connection: { spaceId: "space", environmentId: "master" },
+        token: "token",
+      } as never);
+      vi.spyOn(ContentfulManagementClient.prototype, "getEntry").mockResolvedValue(
+        ok({ sys: { id: "entry-1", version: version + 1, publishedVersion: version }, fields: {} }),
+      );
+
+      await expect(
+        isContentfulPublishFromRecentHyperlocaliseWriteback({
+          ...scope,
+          entryId: "entry-1",
+          publishedVersion: null,
+        }),
+      ).resolves.toBe(ours);
+    },
+  );
 
   it("detects recent writebacks with succeeded_with_warnings status", async () => {
     const scope = await seedContentfulWritebackScope();

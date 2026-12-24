@@ -2,6 +2,11 @@
 // knows what to expect:
 //
 // - a translation is the source text after its target language: "[fr-FR] Welcome back"
+// - a JSON list of strings, which is how the texts of a rich text field are sent, gets it in each
+//   string
+// - a block of a document, or a selected passage, keeps its Markdown. Each line gets the language
+//   after its heading, list or quote marks, and each table cell its own: "- [fr-FR] First item"
+// - "Use glossary" on a passage puts each glossary term's translation in place of the term
 // - a chat message "hello" is answered "Mock reply to: hello"
 // - a file's string that contains MOCK_AI_DROP_TAGS comes back without its inline tags, every time
 // - MOCK_AI_DROP_TAGS_ONCE does so until `hl` says the reply failed its checks
@@ -14,8 +19,15 @@
 //   issue it creates is titled "Filed by <automation name>"
 // - the workflow assistant makes the changes it is given as JSON after MOCK_AI_EDIT_WORKFLOW, the
 //   operations of its tool: MOCK_AI_EDIT_WORKFLOW [{ "op": "rename_workflow", "name": "Nightly" }]
-// - an automation that looks up what strings are for in a repository is told "What it is: the string
-//   checkout.pay" for each, and nothing for a string with MOCK_AI_NO_CONTEXT in its text
+// - a question of a workflow's Decide step gets the answer written for it in the step's inputs, or in an
+//   image's text: MOCK_AI_ANSWER_<question id>=legal@0.9 is an option and how likely it is, "yes" and
+//   "no" answer a yes or no question, and a number is the level of a score, counted from 0. Without
+//   "@" the likelihood is 0.95. A question without an answer gets an unsure one. MOCK_AI_REFUSE makes
+//   the model decline, and MOCK_AI_FAIL and MOCK_AI_BUSY_2 work as above
+// - a workflow's AI Agent step answers with what follows MOCK_AI_AGENT_ANSWER in its prompt, up to the
+//   end of the line
+// - MOCK_AI_CALL_TOOL <name> <JSON input> in a prompt makes an agent call that tool, and answer with
+//   what the tool returned. Without that tool it answers "No such tool: <name>, only <names>"
 // - the public chat of an automation answers "hello" with "<automation name> replies to: hello". When
 //   the automation has knowledge files it looks "hello" up in them first, and the answer ends with
 //   the files that had something: "(from returns.md)"
@@ -26,15 +38,42 @@
 //   too low to be sent with a translation, and from 0.5 to 1 by how many of the text's words it has
 // - a quality estimate of a translation is "excellent", 97 of 100. MOCK_AI_MQM_minor in it gives 75,
 //   MOCK_AI_MQM_major 55 and MOCK_AI_MQM_critical 25, with one mistranslation on that marker
+// - the repository agent, which finds where a string is used, searches the clone for the string's text
+//   with its own tool and names every place, such as `src/cart.tsx:3`. With no place it answers "not
+//   found". A question in a query names its string in quotes. MOCK_AI_FAIL and MOCK_AI_BUSY_2 in what
+//   it is asked work as above
+// - a review of a pull request names every added line of a JSON file. One with an unclosed "{" is a
+//   high-priority finding, with its file and line, and the others are fine
+// - a request to the bot in a pull request names its string in quotes, and is answered with the
+//   places where the clone has it: "Your cart" is in `locales/en.json:3`
 // - a translated image is the source PNG with other text in it. No pixels change: the text is in a
 //   MockText chunk of the file. "Sign out" becomes "[fr-FR] Sign out", which is also what the mock
-//   reads in the image when it is asked for its text. An image without that chunk has no text
+//   reads in the image when it is asked for its text. An image without that chunk has no text. Where
+//   a reviewer wrote the wording for a line, the image gets that wording instead
+// - an edited image says in its text what was asked for, on one line after the text it had:
+//   "Changed: <instruction>", "Noted: 1. <note>; 2. <note>", "Erased: <instruction>" or "Background
+//   removed". Reference images are counted: "(reference images: 1)". The editor redraws the
+//   image before it sends it, so the text it had is gone. MOCK_AI_FAIL in an instruction or a note
+//   fails the edit
+// - a translated video is the source MP4 with other text in it. No frames change: the text is in a box
+//   at the end of the file, translated as an image's text is. MOCK_AI_FAIL in it fails the video
+// - text recognition finds the lines of the same MockText chunk, from top to bottom. A line that
+//   ends with "@ 10,20,30,5" is found there: left, top, width and height in percent of the image.
+//   MOCK_AI_FAIL in the text makes the image one that cannot be read
+// - the email agent is asked what an email wants: to translate when it says "translate", else to
+//   "check" when it says "check", or something unknown. Its target language is the locale or the
+//   language in REQUEST_LOCALES that the email names, and MOCK_AI_UNSURE in it makes the answer unsure
+// - the Slack bot reads the target language of an image in the same way. When a message leaves it out,
+//   it is the last one the thread named
+// - the assistant, when files come with a message, looks for the project the message names, attaches it
+//   to the conversation and starts a translation job for each file. It says which it queued, or why not
 // - a request that matches nothing here gets an error, so a new kind of call does not pass unnoticed
 //
 // It answers at two kinds of address and records which one each request used, and with which key:
 //
 // - 4010, plain HTTP: the managed gateway (AI_GATEWAY_BASE_URL), and its decision models
-//   (AI_GATEWAY_EVALUATE_BASE_URL)
+//   (AI_GATEWAY_EVALUATE_BASE_URL). Also AWS Textract, which matches screenshots to strings:
+//   setup-aws.sh points visual-context-match-lambda here
 // - 443, HTTPS: the AI providers in PROVIDER_HOSTS, which the web app calls with a workspace's own
 //   key. docker-compose.e2e.yml points those names here, so such a key never leaves the stack.
 //
@@ -50,6 +89,7 @@ import { createServer as createHttpServer, request as httpRequest } from "node:h
 import { createServer as createHttpsServer } from "node:https";
 import { crc32 } from "node:zlib";
 
+import { decodeCbor, encodeCbor } from "./cbor.mjs";
 import { LLMock } from "./dist/index.js";
 
 const GATEWAY_PORT = 4010;
@@ -74,6 +114,19 @@ const RERANK_PATH = "/v1/rerank";
 const FORBID_MARKER = /MOCK_AI_FORBID_([\p{L}\p{N}]+)/gu;
 /** Where images are translated: `generateImage` in the web app sends the source image along. */
 const IMAGE_EDIT_PATH = "/v1/images/edits";
+/** Where the gateway makes videos: `generateVideo` in the web app sends the source video along. */
+const VIDEO_PATH = "/v1/video-model";
+/** Where AWS Textract reads text: `DetectLines` in textract.go of visual-context-match-lambda. */
+const TEXT_DETECTION_PATH = "/service/Textract/operation/DetectDocumentText";
+/** Where a line of an image's text is, in percent: left, top, width and height. */
+const LINE_POSITION = / @ ([\d.]+),([\d.]+),([\d.]+),([\d.]+)$/;
+/** The languages people name in a message to an agent. A locale such as "fr-FR" works too. */
+const REQUEST_LOCALES = {
+  French: "fr-FR",
+  German: "de-DE",
+  Japanese: "ja-JP",
+  Spanish: "es-ES",
+};
 const PNG_SIGNATURE = Buffer.from("89504e470d0a1a0a", "hex");
 /** The keyword of the PNG chunk that holds an image's text: `pngWithText` in the e2e helpers. */
 const IMAGE_TEXT_KEYWORD = "MockText";
@@ -86,6 +139,12 @@ const ONE_PIXEL_PNG = Buffer.from(
 const MQM_MARKER = /MOCK_AI_MQM_(minor|major|critical)/;
 /** The quality level of each severity: an index in `QE_QUALITY_LEVELS` in the web app. */
 const QUALITY_LEVELS = { critical: 0, major: 1, minor: 2, none: 4 };
+const REFUSE_MARKER = "MOCK_AI_REFUSE";
+/** An answer for a workflow's Decide step: question ID, answer and likelihood. */
+const ANSWER_MARKER = /MOCK_AI_ANSWER_([a-z][a-z0-9_]*)=([\w.-]+)(?:@([\d.]+))?/g;
+const DEFAULT_LIKELIHOOD = 0.95;
+const AGENT_ANSWER = /MOCK_AI_AGENT_ANSWER (.+)/;
+const AGENT_TOOL_CALL = /MOCK_AI_CALL_TOOL (\S+) (\{.*\})/;
 const BUSY_MARKER = /MOCK_AI_BUSY_(\d+)/;
 const FAIL_MARKER = /MOCK_AI_FAIL(?:_([A-Za-z]{2,3}(?:-[A-Za-z0-9]+)*))?/;
 
@@ -98,6 +157,61 @@ function textOf(message) {
 
 const translate = (locale, source) =>
   source.includes("MOCK_AI_KEEP") ? source : `[${locale}] ${source}`;
+/** Translates a string, or each string of a JSON list: the texts of a rich text field from a CMS. */
+function translateTexts(locale, source) {
+  try {
+    const texts = JSON.parse(source);
+    if (Array.isArray(texts) && texts.every((text) => typeof text === "string")) {
+      return JSON.stringify(texts.map((text) => translate(locale, text)));
+    }
+  } catch {
+    // Not a list.
+  }
+  return translate(locale, source);
+}
+
+/** The heading, list and quote marks that a line of Markdown starts with, and its text. */
+const MARKDOWN_LINE = /^(\s*(?:(?:#{1,6}|[-*+]|\d+[.)]|>)\s+)*)(.*)$/;
+
+/** Translates Markdown line by line, and leaves its structure as it is. */
+function translateMarkdown(locale, source) {
+  return source
+    .split("\n")
+    .map((text) => {
+      // An empty line, a divider, or the line under a table's header.
+      if (/^[\s|:-]*$/.test(text)) {
+        return text;
+      }
+      if (text.startsWith("|")) {
+        const cells = text.split("|").slice(1, -1);
+        return `|${cells.map((cell) => ` ${translate(locale, cell.trim())} `).join("|")}|`;
+      }
+      const [, marks, rest] = MARKDOWN_LINE.exec(text);
+      return `${marks}${translate(locale, rest)}`;
+    })
+    .join("\n");
+}
+
+/** Puts the prompt's glossary terms in a passage: "- workspace -> espace de travail (fr-FR)". */
+function withGlossaryTerms(passage, prompt) {
+  const terms = /^Glossary terms:\n((?:- .+\n?)+)/m.exec(prompt)?.[1] ?? "";
+  return [...terms.matchAll(/^- (.+?) -> (.+?) \([^()]+\)$/gm)].reduce(
+    (text, [, term, translation]) => text.replaceAll(term, translation),
+    passage,
+  );
+}
+
+/** The suggestion for one string, one block of a document, or a passage selected in it. */
+function suggest(locale, source, system) {
+  if (system.includes("Reviewer action: Align the selected passage")) {
+    return withGlossaryTerms(source, system);
+  }
+  // `translateBlock` and `selectionAi` in content-editor-file-preview-view.tsx.
+  return /Translate this one Markdown block|Reviewer action: /.test(system)
+    ? translateMarkdown(locale, source)
+    : translate(locale, source);
+}
+
 const json = (value) => ({ content: JSON.stringify(value) });
 const line = (text, label) => new RegExp(`^${label}: (.+)$`, "m").exec(text)?.[1].trim();
 
@@ -162,9 +276,28 @@ function automationToolCall(automationName, request) {
   if (!name) {
     return refuse("The AI mock only plays an automation whose tools are forced");
   }
-  const input =
-    name === "create_issue" ? { issues: [{ title: `Filed by ${automationName}` }] } : {};
+  const inputs = {
+    create_issue: { issues: [{ title: `Filed by ${automationName}` }] },
+    use_web_search: { objective: `What is new for ${automationName}?` },
+  };
+  const input = inputs[name] ?? {};
   return { toolCalls: [{ name, arguments: JSON.stringify(input) }] };
+}
+
+/** What an agent does that is told which tool to call: a tool call, then what the tool returned. */
+function toldToolCall(prompt, request) {
+  const [, name, input] = AGENT_TOOL_CALL.exec(prompt) ?? [];
+  if (!name) {
+    return undefined;
+  }
+  const last = request.messages.at(-1);
+  if (last.role === "tool") {
+    return { content: `The tool returned: ${textOf(last)}` };
+  }
+  const offered = (request.tools ?? []).map((tool) => (tool.function ?? tool).name);
+  return offered.includes(name)
+    ? { toolCalls: [{ name, arguments: input }] }
+    : { content: `No such tool: ${name}, only ${offered.join(", ") || "none"}` };
 }
 
 /** The first word this guideline passage forbids that the text contains. */
@@ -184,7 +317,64 @@ function decide({ stateParts, questions }) {
   if (ids.length > 0 && Array.isArray(state) && ids.includes("s0_quality")) {
     return decideQuality(state, questions, ids);
   }
-  return refuse("The AI mock only decides guideline checks and quality estimates");
+  return ids.length > 0
+    ? decideWorkflowStep(stateParts ?? [], questions)
+    : refuse("The AI mock decides at least one question");
+}
+
+/** A workflow's Decide step: `executeVisualDecideNode` in the web app. */
+function decideWorkflowStep(stateParts, questions) {
+  const text = stateParts.map(readStatePart).join("\n");
+  // The busy count is for the whole request, so a step that asks again is counted once.
+  const error = trouble(text, text);
+  if (error) {
+    return error;
+  }
+  const written = new Map(
+    [...text.matchAll(ANSWER_MARKER)].map(([, id, answer, likelihood]) => [
+      id,
+      { answer, likelihood: Number(likelihood ?? DEFAULT_LIKELIHOOD) },
+    ]),
+  );
+  const refused = text.includes(REFUSE_MARKER);
+  const answers = Object.fromEntries(
+    Object.entries(questions).map(([id, question]) => [
+      id,
+      refused ? { type: "refusal" } : answerQuestion(question, written.get(id)),
+    ]),
+  );
+  return { answers, usage: { inputTokens: 1, outputTokens: 1 } };
+}
+
+/** The text of a part of what is decided on. An image counts as the text in it. */
+function readStatePart(part) {
+  if (part.type === "text") {
+    return part.text;
+  }
+  if (part.type === "json") {
+    return JSON.stringify(part.value);
+  }
+  const data = part.data?.data ?? part.data;
+  return typeof data === "string" ? textInImage(Buffer.from(data, "base64")) : "";
+}
+
+function answerQuestion({ type, criteria }, written) {
+  if (type === "boolean") {
+    const likelihood = written?.likelihood ?? 0.5;
+    return { type, probability: written?.answer === "no" ? 1 - likelihood : likelihood };
+  }
+  if (type === "score") {
+    return { type, score: written ? Number(written.answer) : (criteria.length - 1) / 2 };
+  }
+  const options = Object.keys(criteria);
+  const choice = written?.answer ?? options[0];
+  const likelihood = written?.likelihood ?? 1 / options.length;
+  // The rest is shared by the other options.
+  const probabilities = options.map((option) => [
+    option,
+    option === choice ? likelihood : (1 - likelihood) / (options.length - 1),
+  ]);
+  return { type, choice, probabilities: Object.fromEntries(probabilities) };
 }
 
 /**
@@ -327,31 +517,146 @@ function imageWithText(image, text) {
   return Buffer.concat([PNG_SIGNATURE, ...kept.slice(0, -1), length, body, checksum, kept.at(-1)]);
 }
 
-/** Translates the text in an image: `buildImageLocalizationPrompt` in the web app. */
+/**
+ * What an edit of a translated image asks for, or undefined for any other prompt: `imageEditPrompt`
+ * in the web app.
+ */
+function askedImageEdit(prompt, hasMask) {
+  const change = /brush strokes drawn over the image[^\n]*\nChange: ([\s\S]+?)\nApply the change/;
+  if (change.test(prompt)) {
+    return `Changed: ${change.exec(prompt)[1]}`;
+  }
+  if (/^Numbered \S+ markers are pinned to /.test(prompt)) {
+    return `Noted: ${prompt.match(/^\d+\. .+$/gm).join("; ")}`;
+  }
+  if (hasMask && prompt.startsWith("Remove what is in the transparent area of the mask")) {
+    return `Erased: ${prompt.split("\n").slice(1).join(" ")}`.trim();
+  }
+  return prompt.startsWith("Remove the background completely") ? "Background removed" : undefined;
+}
+
+/** The wording reviewers wrote for the texts of an image: `imageTextLayerPrompt` in the web app. */
+function reviewedWording(prompt) {
+  const regions = JSON.parse(/^\[\{"id":.*\}\]$/m.exec(prompt)?.[0] ?? "[]");
+  return new Map(
+    regions
+      .filter(({ replacementText }) => replacementText)
+      .map(({ sourceText, replacementText }) => [sourceText, replacementText]),
+  );
+}
+
+const imageReply = (image) => ({
+  created: 0,
+  output_format: "png",
+  data: [{ b64_json: image.toString("base64") }],
+  usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+});
+
+/** Translates the text in an image: `buildImageLocalizationPrompt` in the web app. Or edits it. */
 async function editImage(form) {
   const prompt = String(form.get("prompt") ?? "");
-  const locale = line(prompt, "Target locale");
-  const file = form.get("image") ?? form.get("image[]");
-  if (!locale || !file) {
-    return refuse("The AI mock only translates images");
+  // The image to work on, then the reference images of an edit.
+  const files = [...form.getAll("image"), ...form.getAll("image[]")];
+  const references = files.length - 1;
+  const [file] = files;
+  if (!file) {
+    return refuse("The AI mock only works on an image");
   }
   const image = Buffer.from(await file.arrayBuffer());
   const source = textInImage(image);
+
+  const edit = askedImageEdit(prompt, form.has("mask"));
+  if (edit) {
+    const counted = references === 0 ? "" : ` (reference images: ${references})`;
+    return (
+      trouble(prompt, prompt) ??
+      imageReply(imageWithText(image, `${source}\n${edit}${counted}`.trim()))
+    );
+  }
+
+  const locale = line(prompt, "Target locale");
+  if (!locale) {
+    return refuse("The AI mock only translates and edits images");
+  }
   // The prompt has the file's name, so a marker works there as well.
   const error = trouble(`${source}\n${prompt}`, `${source}\n${prompt}`, locale);
+  if (error) {
+    return error;
+  }
+  const wording = reviewedWording(prompt);
+  const translated = source
+    .split("\n")
+    .map((text) => wording.get(text) ?? translate(locale, text))
+    .join("\n")
+    .trim();
+  return imageReply(imageWithText(image, translated));
+}
+
+// An MP4 box of the type players skip, with the keyword and a zero byte: `mp4WithText` in the e2e
+// helpers writes it last.
+const VIDEO_TEXT_HEADER = Buffer.from(`free${IMAGE_TEXT_KEYWORD}\0`, "latin1");
+
+/** Translates the text in a video: `buildVideoLocalizationPrompt` in the web app. */
+function translateVideo({ prompt, inputReferences }) {
+  const locale = line(prompt, "Target locale");
+  const [reference] = inputReferences ?? [];
+  if (!locale || !reference) {
+    return refuse("The AI mock only translates videos");
+  }
+  const video = Buffer.from(reference.data, "base64");
+  const header = video.lastIndexOf(VIDEO_TEXT_HEADER);
+  const source = header === -1 ? "" : video.toString("utf8", header + VIDEO_TEXT_HEADER.length);
+  const error = trouble(source, `${source}\n${prompt}`, locale);
   if (error) {
     return error;
   }
   const translated = source
     .split("\n")
     .map((text) => translate(locale, text))
-    .join("\n")
-    .trim();
+    .join("\n");
+  const body = Buffer.concat([VIDEO_TEXT_HEADER, Buffer.from(translated)]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(body.length + 4);
+  // The box starts with its length.
+  const frames = header === -1 ? video : video.subarray(0, header - 4);
+  return { video: Buffer.concat([frames, length, body]) };
+}
+
+/** Finds the lines of text in an image, as AWS Textract does: `DetectDocumentText`. */
+function detectText({ Document: document }) {
+  const text = textInImage(document.Bytes);
+  if (FAIL_MARKER.test(text)) {
+    return {
+      __type: "com.amazonaws.textract#UnsupportedDocumentException",
+      message: "The AI mock was asked to fail",
+    };
+  }
+  const lines = text.split("\n").filter(Boolean);
   return {
-    created: 0,
-    output_format: "png",
-    data: [{ b64_json: imageWithText(image, translated).toString("base64") }],
-    usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 },
+    Blocks: lines.map((found, index) => {
+      // Without a position, each line has its own row, with space around it.
+      const row = 100 / lines.length;
+      const [left, top, width, height] = LINE_POSITION.exec(found)?.slice(1).map(Number) ?? [
+        10,
+        (index + 0.25) * row,
+        80,
+        row / 4,
+      ];
+      return {
+        BlockType: "LINE",
+        Id: `line-${index}`,
+        Text: found.replace(LINE_POSITION, ""),
+        Confidence: 99,
+        Geometry: {
+          BoundingBox: {
+            Left: left / 100,
+            Top: top / 100,
+            Width: width / 100,
+            Height: height / 100,
+          },
+        },
+      };
+    }),
   };
 }
 
@@ -448,24 +753,213 @@ function workflowEditCall(prompt, request) {
 }
 
 /**
- * What strings are for, in the format of `buildBatchFindContextRequest` in the web app. It asks in
- * the instructions, and its prompt is the same for every subagent.
+ * The agent that searches a repository for the use of strings: `buildBatchFindContextRequest` and
+ * `buildQuestionFindContextRequest` in the web app. Its request is in the system prompt.
  */
-function stringContexts(instructions) {
-  const [, batch] = instructions.split("\nFind context request (batch):\n");
-  const strings = [...(batch ?? "").matchAll(/^\[(\d+)\] (\{.*\})$/gm)];
-  const blocks = strings.map(([, id, string]) => {
-    const { key, sourceText } = JSON.parse(string);
-    return sourceText.includes("MOCK_AI_NO_CONTEXT")
-      ? `<string-context id="${id}" status="not_found">Nothing uses it.</string-context>`
-      : `<string-context id="${id}">**What it is:** the string ${key}</string-context>`;
+function repositoryAgentReply(asked, request) {
+  const error = trouble(asked, asked);
+  if (error) {
+    return error;
+  }
+  const questionLine = /^\{"comment":.*\}$/m.exec(asked)?.[0];
+  let texts;
+  if (questionLine) {
+    const { comment, queryTitle, queryDescription } = JSON.parse(questionLine);
+    const named = [comment, queryTitle, queryDescription]
+      .map((text) => /["“”]([^"“”]+)["“”]/.exec(text)?.[1])
+      .find(Boolean);
+    if (!named) {
+      return { content: stringContext(0, "Name the string in quotes.", "not_found") };
+    }
+    texts = [named];
+  } else {
+    texts = [...asked.matchAll(/^\[\d+\] (\{.*\})$/gm)].map(([, item]) => JSON.parse(item).sourceText);
+  }
+  const answers = request.messages.filter((message) => message.role === "tool");
+  if (answers.length === 0) {
+    return {
+      toolCalls: texts.map((pattern) => ({
+        name: "grep",
+        arguments: JSON.stringify({ pattern }),
+      })),
+    };
+  }
+  const blocks = texts.map((text, index) => {
+    const { success, matches = [], error: problem } = JSON.parse(textOf(answers[index]));
+    if (!success) {
+      throw new Error(`The repository agent could not search: ${problem}`);
+    }
+    if (matches.length === 0) {
+      return stringContext(index, `Searched every file for "${text}".`, "not_found");
+    }
+    const places = matches.map(({ path, line }) => `\`${path}:${line}\``).join(", ");
+    return stringContext(
+      index,
+      [
+        `**What it is:** The text "${text}".`,
+        `**Where/how it shows:** ${places}`,
+        `**Translation guidance:** Number of places that use it: ${matches.length}.`,
+      ].join("\n\n"),
+    );
   });
-  return blocks.length > 0 ? { content: blocks.join("\n") } : undefined;
+  return { content: blocks.join("\n") };
+}
+
+/**
+ * The review of a pull request: `runGithubPullRequestReviewAgent` in the web app. Every added line
+ * of a JSON file is a key, and one whose text has an unclosed `{` is a high-priority finding.
+ */
+function reviewPullRequest(prompt) {
+  const findings = [];
+  const correct = [];
+  let file = "";
+  let line = 0;
+  for (const text of prompt.split("\n")) {
+    file = /^\+\+\+ b\/(.+)$/.exec(text)?.[1] ?? file;
+    const start = /^@@ -\S+ \+(\d+)/.exec(text)?.[1];
+    if (start) {
+      line = Number(start) - 1;
+      continue;
+    }
+    if (/^[+ ]/.test(text) && !text.startsWith("+++")) line += 1;
+    const [, key, value] = /^\+\s*"([^"]+)": "(.*)",?$/.exec(text) ?? [];
+    if (!key) continue;
+    if (/\{[^}]*$/.test(value)) {
+      findings.push(
+        `- **\`${key}\` · \`${file}:${line}\`** — The placeholder in "${value}" is not closed, so the app shows an error\n  > Recommendation: Close the placeholder`,
+      );
+    } else {
+      correct.push(`- **\`${key}\` · \`${file}\`** — "${value}"`);
+    }
+  }
+  return {
+    content: [
+      "## Translation Review Results",
+      `**Keys reviewed**: ${findings.length + correct.length}\n**Issues found**: ${findings.length} high priority / 0 medium priority / 0 low priority`,
+      `### High Priority (P0)\n\n${findings.join("\n") || "None."}`,
+      "### Medium Priority (P1)\n\nNone.",
+      "### Low Priority (P2)\n\nNone.",
+      `### Keys OK\n\n${correct.join("\n") || "None."}`,
+    ].join("\n\n"),
+  };
+}
+
+/**
+ * A request in a comment on a pull request: `runRepositoryAgentStep` in the web app. The agent looks
+ * for the string in quotes in the clone, and says where it is.
+ */
+function repositoryRequestReply(prompt, request) {
+  const text = /"([^"]+)"/.exec(prompt)?.[1];
+  const last = request.messages.at(-1);
+  if (last.role !== "tool") {
+    return text
+      ? { toolCalls: [{ name: "grep", arguments: JSON.stringify({ pattern: text }) }] }
+      : { content: "Name the string in quotes." };
+  }
+  const { success, matches = [], error } = JSON.parse(textOf(last));
+  if (!success) {
+    throw new Error(`The repository agent could not search: ${error}`);
+  }
+  const places = matches.map(({ path, line }) => `\`${path}:${line}\``).join(", ");
+  return { content: places ? `"${text}" is in ${places}.` : `"${text}" is in no file.` };
+}
+
+function stringContext(id, text, status) {
+  return `<string-context id="${id}"${status ? ` status="${status}"` : ""}>\n${text}\n</string-context>`;
+}
+
+/** The target locale a person names in a message, or null. */
+function requestedLocale(text) {
+  const named = Object.keys(REQUEST_LOCALES).find((language) => text.includes(language));
+  return named ? REQUEST_LOCALES[named] : (/\b[a-z]{2}-[A-Z]{2}\b/.exec(text)?.[0] ?? null);
+}
+
+/** What a Slack message with an image asks for: `slackImageRequestIntentSchema` in the web app. */
+function slackImageIntent(prompt) {
+  const [history, message] = prompt
+    .slice(prompt.indexOf("\nRecent conversation:\n"))
+    .split("\nCurrent Slack message:\n");
+  const asked = history.split("\n").filter((text) => text.startsWith("User: "));
+  const targetLocale =
+    requestedLocale(message) ?? asked.map(requestedLocale).findLast(Boolean) ?? null;
+  return json({
+    targetLocale,
+    // The bot is told to leave out what is not an instruction. The mock takes what is after a dash.
+    instructions: / - (.+)$/m.exec(message)?.[1] ?? null,
+    confidence: 1,
+    missingFields: targetLocale ? [] : ["targetLocale"],
+  });
+}
+
+/** Files that came with a chat message: `buildStoredFileContext` in the web app. */
+const CHAT_FILE = /^- (.+): sourceFileId=(\S+), fileFormat=(\w+), contentType=/gm;
+
+/** The assistant's work on files that came with a message, one tool call after another. */
+function chatFileReply(prompt, request) {
+  const files = [...prompt.matchAll(CHAT_FILE)];
+  const targetLocale = requestedLocale(prompt.slice(0, prompt.search(CHAT_FILE)));
+  if (files.length === 0 || !targetLocale) {
+    return null;
+  }
+  const asked = request.messages.findLastIndex(({ role }) => role === "user");
+  const results = request.messages
+    .slice(asked)
+    .filter(({ role }) => role === "tool")
+    .map((message) => JSON.parse(textOf(message)));
+  const call = (name, input) => ({ toolCalls: [{ name, arguments: JSON.stringify(input) }] });
+  const [list, attached, ...jobs] = results;
+  if (!list) {
+    return call("list_projects", { limit: 50 });
+  }
+  const project = list.projects.find(({ name }) => prompt.includes(name));
+  if (!project) {
+    return { content: "I can't find that project." };
+  }
+  if (!attached) {
+    return call("update_interaction_project", { projectId: project.id });
+  }
+  const next = files[jobs.length];
+  if (next) {
+    const [, , sourceFileId, fileFormat] = next;
+    return call("createTranslationJob", {
+      type: "file",
+      sourceFileId,
+      fileFormat,
+      sourceLocale: "auto",
+      targetLocales: [targetLocale],
+    });
+  }
+  const outcomes = files.map(([, name], index) =>
+    jobs[index].success
+      ? `I queued ${name} for ${targetLocale}.`
+      : `I can't translate ${name}: ${jobs[index].error}`,
+  );
+  return { content: outcomes.join("\n") };
+}
+
+/** What an email to the email agent asks for: `emailRequestIntentSchema` in the web app. */
+function emailIntent(text, kind) {
+  const targetLocale = requestedLocale(text);
+  return json({
+    kind,
+    sourceLocale: null,
+    targetLocale,
+    instructions: null,
+    confidence: text.includes("MOCK_AI_UNSURE") ? 0.5 : 1,
+    missingFields: targetLocale ? ["sourceLocale"] : ["sourceLocale", "targetLocale"],
+  });
 }
 
 function reply(request) {
   const prompt = textOf(request.messages.findLast((message) => message.role === "user"));
+  const system = textOf(request.messages.find((message) => message.role === "system"));
 
+  if (system.startsWith("You are the Hyperlocalise localization repository explorer.")) {
+    const start = system.search(/^Find context request \((batch|question)\):$/m);
+    return start === -1
+      ? refuse("The AI mock only plays the repository agent when it finds the use of strings")
+      : repositoryAgentReply(system.slice(start), request);
+  }
   // `hl run` in a sandbox: `buildMultiFileConfig` in src/lib/translation/sandbox.ts.
   const fileString = /^Translate from \S+ to (\S+)\.\n\n([\s\S]+)$/.exec(prompt);
   // A string job (`stringTranslationPrompt`) and an editor suggestion (`editorCatRecommendationUser`
@@ -477,14 +971,9 @@ function reply(request) {
   }
   // `composeWebChatInstructions` in the web app. Before the replies below, which go by the message:
   // a visitor may write anything.
-  const system = request.messages.find((message) => message.role === "system");
-  const chatName = /^You are (.+), a public web-chat agent\.$/m.exec(textOf(system))?.[1];
+  const chatName = /^You are (.+), a public web-chat agent\.$/m.exec(system)?.[1];
   if (chatName) {
     return publicChatReply(chatName, prompt, request);
-  }
-  const contexts = stringContexts(textOf(system));
-  if (contexts) {
-    return contexts;
   }
   if (fileString) {
     const translation = translate(fileString[1], source);
@@ -494,13 +983,13 @@ function reply(request) {
   if (source && targetLocales) {
     const translations = targetLocales
       .split(", ")
-      .map((locale) => ({ locale, text: translate(locale, source) }));
+      .map((locale) => ({ locale, text: translateTexts(locale, source) }));
     return json({ translations });
   }
   const targetLocale = line(prompt, "Target locale");
   if (source && targetLocale) {
     return json({
-      suggestion: translate(targetLocale, source),
+      suggestion: suggest(targetLocale, source, textOf(system)),
       reasoning: "Suggested by the AI mock.",
     });
   }
@@ -519,6 +1008,22 @@ function reply(request) {
     return { content: "pong" };
   }
 
+  // An email to the email agent, or the answer to its question: `buildIntentPrompt` and
+  // `buildClarificationPrompt` in the web app.
+  if (prompt.startsWith("Classify the user's email-agent request")) {
+    const email = prompt.slice(prompt.indexOf("\nSubject: "));
+    const kind = ["translate", "check"].find((word) => email.toLowerCase().includes(word));
+    return emailIntent(email, kind ?? "unknown");
+  }
+  if (prompt.startsWith("The user is replying to a request for missing translation locale")) {
+    return emailIntent(prompt.slice(prompt.indexOf("\nUser reply:\n")), "translate");
+  }
+
+  // `buildSlackImageRequestPrompt` in the web app.
+  if (prompt.startsWith("Extract the target locale and actionable localization instructions")) {
+    return slackImageIntent(prompt);
+  }
+
   // `classifyConversation` before a chat turn.
   if (prompt.startsWith("Classify this Hyperlocalise agent conversation")) {
     return json({
@@ -535,12 +1040,36 @@ function reply(request) {
   if (automationName) {
     return automationToolCall(automationName, request);
   }
+  // The agent of a Contentful run: `runContentfulAgent` in the web app. Its one tool does the work.
+  if (prompt.startsWith("Translate Contentful entry ")) {
+    return request.messages.at(-1).role === "tool"
+      ? { content: "The entry is translated." }
+      : automationToolCall("Contentful", request);
+  }
+  if (/^Review pull request #\d+ \(/.test(prompt)) {
+    return reviewPullRequest(prompt);
+  }
+  if (system.includes("\n\nThis workflow is read-only. Gather repository context")) {
+    return repositoryRequestReply(prompt, request);
+  }
   const workflowEdit = workflowEditCall(prompt, request);
   if (workflowEdit) {
     return workflowEdit;
   }
+  const toolCall = toldToolCall(prompt, request);
+  if (toolCall) {
+    return toolCall;
+  }
+  const agentAnswer = AGENT_ANSWER.exec(prompt)?.[1];
+  if (agentAnswer) {
+    return { content: agentAnswer.trim() };
+  }
   // The assistant, which always has tools.
   if (request.tools?.length) {
+    const fileReply = chatFileReply(prompt, request);
+    if (fileReply) {
+      return fileReply;
+    }
     return { content: `Mock reply to: ${prompt.trim()}` };
   }
   return refuse(`The AI mock has no reply for this request: ${prompt.slice(0, 200)}`);
@@ -630,6 +1159,32 @@ async function answer(service, req, res) {
   // aimock does not rank by the words of the request.
   if (service === "gateway" && req.method === "POST" && req.url === RERANK_PATH) {
     sendReply(res, entry, rerank(JSON.parse(entry.body)));
+    return;
+  }
+  if (service === "gateway" && req.method === "POST" && req.url === VIDEO_PATH) {
+    entry.model = req.headers["ai-model-id"] ?? null;
+    const made = translateVideo(JSON.parse(entry.body));
+    if (made.error) {
+      sendReply(res, entry, made);
+      return;
+    }
+    // The gateway keeps the connection open while a video is made, so it answers with one event.
+    entry.status = 200;
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    const videos = [
+      { type: "base64", data: made.video.toString("base64"), mediaType: "video/mp4" },
+    ];
+    res.end(`data: ${JSON.stringify({ type: "result", videos })}\n\n`);
+    return;
+  }
+  if (service === "gateway" && req.method === "POST" && req.url === TEXT_DETECTION_PATH) {
+    const found = detectText(decodeCbor(body));
+    entry.status = found.__type ? 400 : 200;
+    res.writeHead(entry.status, {
+      "content-type": "application/cbor",
+      "smithy-protocol": "rpc-v2-cbor",
+    });
+    res.end(encodeCbor(found));
     return;
   }
   if (req.method === "POST" && req.url === IMAGE_EDIT_PATH) {

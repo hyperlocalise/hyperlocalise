@@ -28,6 +28,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
+import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatRevisionActorKind } from "@/lib/go-svc/go-svc-cat-revisions.types";
 import { fetchProjectFileContentEditorSegmentTarget } from "../project-file/use-content-editor-segment-target";
@@ -332,7 +333,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 </Text>
               ) : null}
               <Text size="xsmall" tone="subtle">
-                {intl.formatDate(event.createdAt)} · {intl.formatTime(event.createdAt)}
+                {formatTimestamp(event.createdAt, intl)}
               </Text>
               {event.payload.operationId ? (
                 <Text size="xsmall">

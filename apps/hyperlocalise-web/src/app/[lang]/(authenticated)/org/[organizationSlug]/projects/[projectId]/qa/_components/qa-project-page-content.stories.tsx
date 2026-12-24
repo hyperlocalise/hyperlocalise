@@ -257,7 +257,7 @@ export const LoadError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Retry to see the current state."),
+          canvas.getByText("Could not load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
@@ -275,7 +275,7 @@ export const FindingsError: Story = {
     await waitFor(
       () =>
         expect(
-          canvas.getByText("Could not load QA results. Retry to see the current state."),
+          canvas.getByText("Could not load QA results. Try again to see the current state."),
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
@@ -344,6 +344,8 @@ export const History: Story = {
 };
 
 export const Settings: Story = {
+  // This story saves settings, so it needs its own copy.
+  parameters: { msw: { handlers: createQaMswHandlers() } },
   play: async ({ canvas, canvasElement }) => {
     await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
@@ -434,7 +436,8 @@ export const SettingsLocked: Story = {
     },
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByRole("button", { name: "QA settings" })).toBeInTheDocument();
+    // Open the dialog over a finished page: it dims and blocks only what is there when it opens.
+    await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Run QA check" })).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
@@ -456,7 +459,8 @@ export const SettingsError: Story = {
     },
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(await canvas.findByRole("button", { name: "QA settings" })).toBeInTheDocument();
+    // Open the dialog over a finished page: it dims and blocks only what is there when it opens.
+    await expect(await canvas.findByText("dashboard.reviews.pending")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: "QA settings" }));
     const dialog = within(await within(canvasElement.ownerDocument.body).findByRole("dialog"));
     await userEvent.click(dialog.getByRole("tab", { name: "Schedule" }));
@@ -469,6 +473,8 @@ export const SettingsError: Story = {
 };
 
 export const RunScan: Story = {
+  // This story starts a scan, so it needs its own copy.
+  parameters: { msw: { handlers: createQaMswHandlers() } },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "Run QA check" })).toBeEnabled();
     await userEvent.click(await canvas.findByRole("button", { name: "Run QA check" }));
@@ -494,7 +500,7 @@ export const RunError: Story = {
     await expect(await canvas.findByRole("button", { name: "Run QA check" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: "Run QA check" }));
     await expect(await canvas.findByText("Could not start the QA scan.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };
 
@@ -546,6 +552,19 @@ export const ChangeCheckSetting: Story = {
       "true",
     );
     await expect(dialog.getAllByText(/findings? in this scan/).length).toBeGreaterThan(0);
+  },
+};
+
+export const SearchFindings: Story = {
+  play: async ({ canvas }) => {
+    const search = await canvas.findByRole("searchbox", { name: "Search findings" });
+    await expect(await canvas.findByText("checkout.pay_now")).toBeInTheDocument();
+    await userEvent.type(search, "pay_now");
+    await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("1 finding"));
+    // Escape empties the field, which brings every finding back at once.
+    await userEvent.keyboard("{Escape}");
+    await expect(search).toHaveValue("");
+    await waitFor(() => expect(canvas.getByRole("status")).not.toHaveTextContent("1 finding"));
   },
 };
 

@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { createApiClient } from "@/lib/api-client";
+import { readApiError } from "@/lib/api-error";
 import type {
   McpServerAuthKind,
   McpServerConnectionSummary,
@@ -147,7 +148,12 @@ export function McpServerConnectionPanel({
       });
 
       if (!response.ok) {
-        throw new Error(intl.formatMessage(mcpServerConnectionPanelMessages.saveFailed));
+        throw new Error(
+          await readApiError(
+            response,
+            intl.formatMessage(mcpServerConnectionPanelMessages.saveFailed),
+          ),
+        );
       }
 
       return response.json();
@@ -215,7 +221,7 @@ export function McpServerConnectionPanel({
       isLoading={connectionsQuery.isLoading}
       isLast={isLast}
     >
-      <Rows spacing="2.5u">
+      <Rows spacing="3u">
         {connections.length > 0 ? (
           <List spacing="1u">
             {connections.map((connection) => (

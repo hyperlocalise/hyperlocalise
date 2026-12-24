@@ -719,7 +719,7 @@ func TestEditorCatQueueHTMLKeysAndDocumentView(t *testing.T) {
 	require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 	require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 	require.Equal(t,
-		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape("pages/formatting-test.html")+"&locale=fr",
+		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape("pages/formatting-test.html")+"&locale=fr&preview=true",
 		*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 }
 
@@ -807,7 +807,7 @@ func TestEditorCatQueueOfficeKeysAndGeneratedFileView(t *testing.T) {
 			require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 			require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 			require.Equal(t,
-				"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr",
+				"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr&preview=true",
 				*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 
 			target := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/target?sourcePath="+sourcePath+"&targetLocale=fr"), "")
@@ -833,7 +833,7 @@ func TestEditorCatQueuePdfKeysAndGeneratedFileView(t *testing.T) {
 	require.Equal(t, fileID, body.ContentEditorQueue.DocumentView.ExternalStringID)
 	require.NotNil(t, body.ContentEditorQueue.DocumentView.TargetAssetURL)
 	require.Equal(t,
-		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr",
+		"/api/orgs/"+scope.Slug+"/projects/"+scope.ProjectID+"/files/translations/download?sourcePath="+url.QueryEscape(sourcePath)+"&locale=fr&preview=true",
 		*body.ContentEditorQueue.DocumentView.TargetAssetURL)
 
 	target := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/segments/"+keyID+"/target?sourcePath="+sourcePath+"&targetLocale=fr"), "")

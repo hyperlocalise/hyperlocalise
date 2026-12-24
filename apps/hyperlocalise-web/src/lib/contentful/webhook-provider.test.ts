@@ -36,16 +36,15 @@ describe("contentful webhook provider helpers", () => {
 
   it("builds provider webhook names and filters", () => {
     expect(buildContentfulProviderWebhookName("Help Center")).toBe("Hyperlocalise: Help Center");
-    expect(buildContentfulProviderWebhookFilters([])).toEqual([]);
-    expect(buildContentfulProviderWebhookFilters(["article"])).toEqual([
-      {
-        equals: [{ doc: "sys.contentType.sys.id" }, "article"],
-      },
-    ]);
-    expect(buildContentfulProviderWebhookFilters(["article", "blogPost"])).toEqual([
-      {
-        in: [{ doc: "sys.contentType.sys.id" }, ["article", "blogPost"]],
-      },
-    ]);
+    const environment = { equals: [{ doc: "sys.environment.sys.id" }, "staging"] };
+    expect(
+      buildContentfulProviderWebhookFilters({ environmentId: "staging", contentTypeIds: [] }),
+    ).toEqual([environment]);
+    expect(
+      buildContentfulProviderWebhookFilters({
+        environmentId: "staging",
+        contentTypeIds: ["article", "blogPost"],
+      }),
+    ).toEqual([environment, { in: [{ doc: "sys.contentType.sys.id" }, ["article", "blogPost"]] }]);
   });
 });

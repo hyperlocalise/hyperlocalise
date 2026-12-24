@@ -202,6 +202,15 @@ func loadProjectScope(ctx context.Context, db queryRower, actor principal, proje
 	return scope, nil
 }
 
+// requireAllLanguages fails unless the person may do action in every language of a project loaded by
+// loadProjectScope. A change that names no language, such as to a screenshot, needs that.
+func (scope projectScope) requireAllLanguages(action projectGrantAction) error {
+	if scope.LanguageLimit != nil && !scope.LanguageLimit.allowsAllLocales(action) {
+		return errLocaleForbidden
+	}
+	return nil
+}
+
 // requireLanguage fails unless the person may do action in locale on a project loaded by
 // loadProjectScope, whose owning team may be limited to some languages.
 func (scope projectScope) requireLanguage(action projectGrantAction, locale string) error {

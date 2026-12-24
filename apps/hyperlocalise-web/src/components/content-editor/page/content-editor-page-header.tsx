@@ -219,7 +219,7 @@ function ContentEditorPanelToggle({
       >
         {icon}
       </TooltipTrigger>
-      <TooltipContent side="bottom" className="flex items-center gap-2">
+      <TooltipContent side="bottom">
         <Text tagName="span" size="inherit">
           {label}
         </Text>

@@ -199,6 +199,7 @@ async function conceptsById(glossaryId: string) {
 describe("TBX 2 termbase imports", () => {
   useE2eBrowser();
 
+  // @journey term.import.tbx
   it(
     "keeps every term's status and forbidden flag in the app, and finds nothing to add the second time",
     async () => {
@@ -229,6 +230,7 @@ describe("TBX 2 termbase imports", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.tbx
   it(
     "does the same through the public API with its default options",
     async () => {
@@ -247,6 +249,7 @@ describe("TBX 2 termbase imports", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.tbx
   it(
     "carries statuses, forbidden flags and reviews into a new glossary through a TBX export",
     async () => {
@@ -266,6 +269,7 @@ describe("TBX 2 termbase imports", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.tbx
   it(
     "adds a corrected term to its concept instead of a second concept",
     async () => {
@@ -287,6 +291,7 @@ describe("TBX 2 termbase imports", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.tbx
   it(
     "flags the forbidden term in the editor when a translation uses it",
     async () => {
@@ -317,6 +322,7 @@ describe("TBX 2 termbase imports", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey term.import.tbx.roles
   it(
     "leaves every term for review when a translator imports the file, also the second time",
     async () => {

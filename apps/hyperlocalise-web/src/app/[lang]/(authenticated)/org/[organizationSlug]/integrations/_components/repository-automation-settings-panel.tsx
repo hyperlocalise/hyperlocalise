@@ -57,7 +57,6 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { AutomationTimeZoneSelect } from "@/components/automation/automation-time-zone-select";
 import type { GithubRepositoryAutomationSettings } from "@/lib/agents/github/github-repository-automation-settings";
-import { cn } from "@/lib/primitives/cn";
 import { ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 
 const MULTIPLICATION_SIGN = "×";
@@ -88,11 +87,11 @@ type RepositoryAutomationSettingsPanelProps = {
 
 function SectionHeading({ title, description }: { title: string; description: string }) {
   return (
-    <Rows spacing="0.5u">
-      <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+    <Rows spacing="0.25u">
+      <Title tagName="h3" typographyRole="group-title" tone="content">
         {title}
       </Title>
-      <Text lineHeight="loose" size="xsmall" tone="subtle">
+      <Text size="small" tone="subtle">
         {description}
       </Text>
     </Rows>
@@ -976,7 +975,7 @@ export function RepositoryAutomationSettingsPanel({
               </Text>
             ) : null}
             {formattedNextRun ? (
-              <p className={cn(metadata.configVersion > 0 && "mt-1")}>
+              <Box tagName="p" paddingTop={metadata.configVersion > 0 ? "0.5u" : undefined}>
                 <FormattedMessage
                   {...repositoryAutomationSettingsPanelMessages.nextScheduledRun}
                   values={{
@@ -988,7 +987,7 @@ export function RepositoryAutomationSettingsPanel({
                     ),
                   }}
                 />
-              </p>
+              </Box>
             ) : null}
           </Box>
         )}

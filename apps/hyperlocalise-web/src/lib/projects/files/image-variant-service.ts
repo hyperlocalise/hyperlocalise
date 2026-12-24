@@ -15,7 +15,7 @@ import path from "node:path";
 import { imageEditPrompt, imageEditUsesMask, type ImageEditRequest } from "./image-edit";
 import { imageTextLayerPrompt, readImageTextLayers } from "./image-text-layers";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { createStoredFile, getStoredFileContent } from "@/lib/file-storage/records";
@@ -675,16 +675,23 @@ export async function editAndStoreImageVariant(input: {
   repositorySourceFileId?: string | null;
   createdByUserId?: string | null;
   force?: boolean;
+  /** The image the person drew on. Left out by older clients. */
+  baseStoredFileId?: FileVariantBase;
   signal?: AbortSignal;
 }): Promise<Result<typeof schema.projectImageVariants.$inferSelect, ImageVariantError>> {
   const existing = await getImageVariant(input);
   if (!existing?.storedFileId) {
     return err({ code: "variant_not_found" });
   }
+  const currentStoredFileId = existing.storedFileId;
   if (
     variantBoundToOtherSourceFile(existing.repositorySourceFileId, input.repositorySourceFileId)
   ) {
     return err({ code: "variant_branch_conflict" });
+  }
+  // Checked before the approval: that is about an image the person has not seen.
+  if (input.baseStoredFileId !== undefined && input.baseStoredFileId !== currentStoredFileId) {
+    return err({ code: "stale_base", currentStoredFileId });
   }
   if (existing.status === "approved" && !input.force) {
     return err({ code: "approved_locked" });
@@ -758,11 +765,24 @@ export async function editAndStoreImageVariant(input: {
       reviewedAt: null,
       updatedAt: new Date(),
     })
-    .where(eq(schema.projectImageVariants.id, existing.id))
+    .where(
+      and(
+        eq(schema.projectImageVariants.id, existing.id),
+        // The edit took a while: someone may have saved or approved an image meanwhile.
+        fileVariantStillAt(schema.projectImageVariants.storedFileId, currentStoredFileId),
+        input.force ? undefined : ne(schema.projectImageVariants.status, "approved"),
+      ),
+    )
     .returning();
 
   if (!updated) {
-    return err({ code: "variant_not_found" });
+    const latest = await getImageVariant(input);
+    if (!latest) {
+      return err({ code: "variant_not_found" });
+    }
+    return latest.storedFileId === currentStoredFileId
+      ? err({ code: "approved_locked" })
+      : err({ code: "stale_base", currentStoredFileId: latest.storedFileId });
   }
 
   return ok(updated);

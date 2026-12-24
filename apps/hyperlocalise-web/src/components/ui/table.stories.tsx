@@ -10,17 +10,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { useState } from "react";
 import { expect, userEvent, within } from "storybook/test";
 
 import { Badge } from "./badge";
 import { Button } from "./button";
+import { Checkbox } from "./checkbox";
 import { Rows } from "./layout/rows";
 import {
   Table,
   TableBody,
   TableCell,
+  TableDetailRow,
   TableGroupRow,
   TableHead,
   TableHeader,
@@ -41,6 +43,7 @@ const meta = {
     TableHead,
     TableCell,
     TableRowHeader,
+    TableDetailRow,
     TableGroupRow,
     TableStateRow,
     TableLoadingRows,
@@ -277,6 +280,51 @@ export const Groups: Story = {
   },
 };
 
+/** `TableDetailRow` slides open under a row. The row's name is the button that opens it. */
+export const DetailRows: Story = {
+  render: function Render(args) {
+    const [open, setOpen] = useState<string | null>("ja-JP");
+    return (
+      <Table {...args} aria-label="Languages">
+        <LanguageHeader />
+        <TableBody>
+          {LANGUAGES.flatMap((language) => [
+            <TableRow key={language.code}>
+              <TableRowHeader>
+                <Button
+                  variant="link"
+                  size="xs"
+                  aria-expanded={open === language.code}
+                  onClick={() => setOpen(open === language.code ? null : language.code)}
+                >
+                  {language.name}
+                </Button>
+              </TableRowHeader>
+              <TableCell mono>{language.code}</TableCell>
+              <TableCell numeric>{language.strings}</TableCell>
+              <TableCell numeric>{language.reviewed}</TableCell>
+              <TableCell>{language.status}</TableCell>
+            </TableRow>,
+            <TableDetailRow
+              key={`${language.code}-details`}
+              colSpan={5}
+              open={open === language.code}
+            >
+              {`${language.strings - language.reviewed} strings still need review.`}
+            </TableDetailRow>,
+          ])}
+        </TableBody>
+      </Table>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("644 strings still need review.")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "French" }));
+    await expect(canvas.getByText("94 strings still need review.")).toBeInTheDocument();
+  },
+};
+
 /** On a phone each row stacks its cells, and every value shows its column's name. */
 export const StackedOnPhones: Story = {
   tags: ["!autodocs"],
@@ -299,6 +347,38 @@ export const StackedOnPhones: Story = {
             </TableCell>
             <TableCell label="Status">
               <Badge variant="outline">{language.status}</Badge>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+};
+
+/** With `stackAtStart`, a checkbox stays beside the values of its row. */
+export const StackedWithSelection: Story = {
+  tags: ["!autodocs"],
+  globals: { viewport: { value: "mobile1", isRotated: false } },
+  render: () => (
+    <Table frame="outline" rowHover stackBelow="medium" aria-label="Languages">
+      <TableHeader background="muted">
+        <TableRow>
+          <TableHead width="icon" hideLabel>
+            Select
+          </TableHead>
+          <TableHead>Language</TableHead>
+          <TableHead numeric>Strings</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {LANGUAGES.map((language, index) => (
+          <TableRow key={language.code} selected={index === 0}>
+            <TableCell stackAtStart>
+              <Checkbox defaultChecked={index === 0} aria-label={`Select ${language.name}`} />
+            </TableCell>
+            <TableRowHeader>{language.name}</TableRowHeader>
+            <TableCell label="Strings" numeric>
+              {language.strings}
             </TableCell>
           </TableRow>
         ))}

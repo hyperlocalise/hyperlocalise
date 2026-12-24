@@ -158,6 +158,7 @@ function memoryMatch(page: Page, target: string) {
 describe("translation memory imports", () => {
   useE2eBrowser();
 
+  // @journey tm.import
   it(
     "imports a file, offers its drafts for review in the editor, and uses an approved match",
     async () => {
@@ -237,6 +238,7 @@ describe("translation memory imports", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey tm.approve
   it(
     "writes approved translations only to a memory the project writes to",
     async () => {

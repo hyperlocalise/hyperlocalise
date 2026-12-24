@@ -17,6 +17,7 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -28,8 +29,23 @@ import type { ContentEditorFormatCheck } from "@/components/content-editor/share
 
 import {
   actionableFormatChecks,
+  errorsFirst,
+  presentQaIssue,
   worstActionableFormatCheckStatus,
 } from "./content-editor-side-by-side-qa";
+
+/** "Format & QA failed: 2 issues", or "No QA issues". */
+export function useQaStatusLabel(issues: ContentEditorFormatCheck[]) {
+  const intl = useIntl();
+  const status = worstActionableFormatCheckStatus(issues);
+  if (!status) return intl.formatMessage(contentEditorSideBySidePanelMessages.qaStatusClear);
+  return intl.formatMessage(
+    status === "fail"
+      ? contentEditorSideBySidePanelMessages.formatCheckFail
+      : contentEditorSideBySidePanelMessages.formatCheckWarn,
+    { count: issues.length },
+  );
+}
 
 export function ContentEditorSideBySideQaStatus({
   formatChecks,
@@ -41,8 +57,9 @@ export function ContentEditorSideBySideQaStatus({
   onActivate?: () => void;
 }) {
   const intl = useIntl();
-  const issues = useMemo(() => actionableFormatChecks(formatChecks), [formatChecks]);
+  const issues = useMemo(() => errorsFirst(actionableFormatChecks(formatChecks)), [formatChecks]);
   const status = worstActionableFormatCheckStatus(issues);
+  const label = useQaStatusLabel(issues);
 
   if (isLoading) {
     return (
@@ -59,15 +76,6 @@ export function ContentEditorSideBySideQaStatus({
   if (formatChecks.length === 0) {
     return null;
   }
-
-  const label = status
-    ? intl.formatMessage(
-        status === "fail"
-          ? contentEditorSideBySidePanelMessages.formatCheckFail
-          : contentEditorSideBySidePanelMessages.formatCheckWarn,
-        { count: issues.length },
-      )
-    : intl.formatMessage(contentEditorSideBySidePanelMessages.qaStatusClear);
 
   return (
     <Tooltip>
@@ -98,7 +106,19 @@ export function ContentEditorSideBySideQaStatus({
           ) : null}
         </Box>
       </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent>
+        {issues.length > 0 ? (
+          <Rows spacing="0.5u">
+            {issues.map((check) => (
+              <Text key={check.id} tagName="span" size="inherit" tone="inherit">
+                {presentQaIssue(check).message}
+              </Text>
+            ))}
+          </Rows>
+        ) : (
+          label
+        )}
+      </TooltipContent>
     </Tooltip>
   );
 }

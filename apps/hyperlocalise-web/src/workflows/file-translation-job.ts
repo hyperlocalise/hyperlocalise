@@ -419,6 +419,14 @@ function jobFailureDetails(counts: FailureCounts, error: unknown) {
   };
 }
 
+/**
+ * Why an image or a video failed. The message of a failed step names its function, so the job page
+ * shows the cause's own text in its place.
+ */
+function mediaFailureCause(code: string, message: string): string {
+  return message.includes("ai_credit_insufficient") ? "ai_credit_exhausted" : code;
+}
+
 /** The recorded reason of a cause, or null when the error's own message is better. */
 function jobFailureCauseMessage(cause: FailureCause | "parse_failed" | undefined): string | null {
   return cause && cause !== "parse_failed" ? failureCauseMessage(cause) : null;
@@ -1335,6 +1343,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         projectId: claim.job.projectId,
         workflowRunId: claim.job.workflowRunId,
         code: "image_translation_failed",
+        cause: mediaFailureCause("image_translation_failed", message),
         message,
       });
       throw error;
@@ -1406,6 +1415,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         projectId: claim.job.projectId,
         workflowRunId: claim.job.workflowRunId,
         code,
+        cause: mediaFailureCause(code, message),
         message,
       });
       throw error;

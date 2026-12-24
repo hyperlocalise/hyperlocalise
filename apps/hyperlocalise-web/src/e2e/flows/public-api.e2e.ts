@@ -45,6 +45,7 @@ import { readSourceFiles } from "../helpers/project-files";
 describe("public API", () => {
   useE2eBrowser();
 
+  // @journey dev.key
   it("accepts a key until it is revoked, and refuses a missing or unknown one", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -68,6 +69,7 @@ describe("public API", () => {
     expect((await publicApiRequest(secret, "/v1/me")).status).toBe(401);
   }, 180_000);
 
+  // @journey dev.key.workspace
   it("shows a key its own workspace's projects only", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -99,6 +101,7 @@ describe("public API", () => {
     expect(upload.status).toBe(404);
   }, 240_000);
 
+  // @journey dev.key.role
   it("refuses a translator's and a reviewer's key that would change source files", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -166,6 +169,7 @@ describe("public API", () => {
     expect(await readSourceFiles(project.projectId)).toEqual([]);
   }, 300_000);
 
+  // @journey dev.file
   it("imports an uploaded file, returns the same bytes, and shows a saved translation in the editor", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();
@@ -210,6 +214,7 @@ describe("public API", () => {
     await row.getByText(translation).first().waitFor({ state: "visible", timeout: 30_000 });
   }, 300_000);
 
+  // @journey term.import
   it("imports a glossary file through the worker", async () => {
     const page = getE2ePage();
     await page.context().clearCookies();

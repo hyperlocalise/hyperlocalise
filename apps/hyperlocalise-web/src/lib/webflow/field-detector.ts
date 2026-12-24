@@ -12,11 +12,8 @@
  */
 import type { WebflowCollection, WebflowCollectionFieldType } from "./types";
 
-const TRANSLATABLE_FIELD_TYPES = new Set<WebflowCollectionFieldType>([
-  "PlainText",
-  "RichText",
-  "Option",
-]);
+/** An Option is left out: its value is the id of a choice, not the text people read. */
+const TRANSLATABLE_FIELD_TYPES = new Set<WebflowCollectionFieldType>(["PlainText", "RichText"]);
 
 export function listTranslatableWebflowFields(collection: WebflowCollection): Array<{
   id: string;

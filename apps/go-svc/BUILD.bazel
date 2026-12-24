@@ -34,6 +34,7 @@ go_library(
         "cors.go",
         "database_pool.go",
         "delegated-user-token.go",
+        "delivery-requirement.go",
         "dictionary.go",
         "dictionary-cache.go",
         "dictionary-handlers.go",
@@ -170,7 +171,6 @@ go_library(
         "issue-org-dispatch.go",
         "issue-org-list.go",
         "issue-org-lookup.go",
-        "issue-org-notify.go",
         "issue-sheet.go",
         "issue-sheet-access.go",
         "issue-sheet-columns.go",
@@ -296,6 +296,7 @@ go_library(
         "qa-report-bridge.go",
         "qa-report-explain.go",
         "qa-report-handlers.go",
+        "qa-report-locales.go",
         "qa-report-mqm.go",
         "qa-report-project.go",
         "qa-report-promote.go",
@@ -407,6 +408,8 @@ go_library(
         "//internal/projecttemplate",
         "//internal/publicauth",
         "//internal/qapolicy",
+        "//internal/queries",
+        "//internal/querylog",
         "//internal/reporting",
         "//internal/rerank",
         "//internal/servicelog",
@@ -555,6 +558,7 @@ go_integration_test(
         "editor-cat-visual-context-match_test.go",
         "editor-cat-visual-context-video_test.go",
         "editor-cat-visual-context_test.go",
+        "editor-cat-whole-files_test.go",
         "editor-cat_benchmark_test.go",
         "editor-cat_test.go",
         "editor-export-internal_test.go",
@@ -593,6 +597,8 @@ go_integration_test(
         "harmonia-drain_test.go",
         "harmonia-gateway_test.go",
         "harmonia-mutator_test.go",
+        "harmonia-queries_test.go",
+        "harmonia-status_test.go",
         "hyperlab-lifecycle_test.go",
         "hyperlab-usage_test.go",
         "hyperlab_find_unit_test.go",
@@ -768,6 +774,7 @@ go_integration_test(
         "qa-report-explain_test.go",
         "qa-report-handlers_test.go",
         "qa-report-integration_test.go",
+        "qa-report-locales_test.go",
         "qa-report-mqm_test.go",
         "qa-report-project_test.go",
         "qa-report-quality_test.go",
@@ -856,6 +863,7 @@ go_integration_test(
         "//internal/harmoniaservice:sources",  # keep
         "//internal/i18n/translationfileparser:testdata_ooxml_docx_basic",  # keep
         "//internal/previewbundle:testdata_figma_product_card",  # keep
+        "//internal/queries:sources",  # keep
         "//proto/billing/v1:line-items.json",  # keep
     ] + glob(
         # keep
@@ -907,6 +915,7 @@ go_integration_test(
         "//internal/projectmemory",
         "//internal/publicauth",
         "//internal/qapolicy",
+        "//internal/queries",
         "//internal/reporting",
         "//internal/servicelog",
         "//internal/testenv",

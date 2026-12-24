@@ -16,7 +16,7 @@ import * as React from "react";
 import * as SDK from "@ui-sdk/react/tooltip";
 
 import { PopoutDocumentContext } from "@/components/ui/popout-document";
-import { cn } from "@/lib/primitives/cn";
+import { withoutLayoutOverrides, type WithoutStyling } from "@/components/ui/layout/tokens";
 
 /** Long enough that crossing a control on the way elsewhere opens nothing. */
 const TOOLTIP_DELAY_MS = 400;
@@ -97,15 +97,14 @@ function Tooltip({
   );
 }
 
-function TooltipTrigger(props: React.ComponentProps<typeof SDK.TooltipTrigger>) {
-  return <SDK.TooltipTrigger data-slot="tooltip-trigger" {...props} />;
+/** Has no look of its own: pass the control to `render`. */
+function TooltipTrigger(props: WithoutStyling<React.ComponentProps<typeof SDK.TooltipTrigger>>) {
+  return <SDK.TooltipTrigger data-slot="tooltip-trigger" {...withoutLayoutOverrides(props)} />;
 }
 
-type TooltipContentProps = Omit<
-  React.ComponentProps<typeof SDK.TooltipContent>,
-  "className" | "children" | "container"
+type TooltipContentProps = WithoutStyling<
+  Omit<React.ComponentProps<typeof SDK.TooltipContent>, "children" | "container">
 > & {
-  className?: string;
   children?: React.ReactNode;
   /**
    * Stays in the page while closed, so screen readers find it without moving focus to the trigger.
@@ -128,19 +127,16 @@ function TooltipContent({ keepMounted = false, ...props }: TooltipContentProps) 
   ) : null;
 }
 
-function TooltipPopup({ className, children, ...props }: Omit<TooltipContentProps, "keepMounted">) {
+function TooltipPopup({ children, ...props }: Omit<TooltipContentProps, "keepMounted">) {
   const popoutDocument = React.useContext(PopoutDocumentContext);
   return (
     <SDK.TooltipContent
+      {...withoutLayoutOverrides(props)}
       // In the body, so it takes no text styles from around the trigger and never counts as a
       // sibling there (`last:`, `space-y-*`).
       container={(popoutDocument ?? document).body}
       data-slot="tooltip-content"
-      className={cn(
-        "inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 overflow-visible rounded-2xl bg-foreground px-3 py-1.5 text-xs text-background transition-[opacity,scale] duration-125 ease-out-quint has-data-[slot=kbd]:pe-1.5 **:data-[slot=kbd]:rounded-lg data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97 data-instant:transition-none",
-        className,
-      )}
-      {...props}
+      className="inline-flex w-fit max-w-xs origin-(--transform-origin) items-center gap-1.5 overflow-visible rounded-2xl bg-foreground px-3 py-1.5 text-xs text-pretty text-background transition-[opacity,scale] duration-125 ease-out-quint has-data-[slot=kbd]:pe-1.5 **:data-[slot=kbd]:rounded-lg data-starting-style:opacity-0 data-ending-style:opacity-0 motion-safe:data-starting-style:scale-97 motion-safe:data-ending-style:scale-97 data-instant:transition-none"
     >
       {children}
       <SDK.TooltipArrow className="size-2.5 rotate-45 rounded-[2px] bg-foreground data-[side=bottom]:-top-1 data-[side=left]:-right-1 data-[side=right]:-left-1 data-[side=top]:-bottom-1" />

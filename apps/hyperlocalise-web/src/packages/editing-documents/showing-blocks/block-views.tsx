@@ -264,7 +264,7 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
         border="bottom"
         borderTone="faint"
         paddingX="1.5u"
-        paddingY="0.75u"
+        paddingY="0.5u"
       >
         <BracketsAngleIcon className="size-3.5 text-muted-foreground" aria-hidden />
         <Text tagName="span" font="mono" size="xsmall" weight="medium" tone="subtle">

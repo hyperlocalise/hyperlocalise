@@ -220,7 +220,7 @@ export function ContentEditorSegmentMaxLengthEditor({
     const shownLimit = showEditor ? (parsedDraft ?? maxLength) : maxLength;
     return (
       <Rows spacing={showEditor ? "1u" : "0"}>
-        <Row spacing="0.75u" alignY="center" minWidth="0">
+        <Row spacing="1u" alignY="center" minWidth="0">
           {characterCount != null ? (
             <ContentEditorCharacterMeter
               count={characterCount}
@@ -228,6 +228,8 @@ export function ContentEditorSegmentMaxLengthEditor({
               variant="inline"
               unit={false}
               countOnly={showEditor}
+              // As tall as the label's line, so they stay level without the buttons beside it.
+              className="h-5"
             />
           ) : showEditor ? null : (
             <Text tagName="span" size="small" tone="subtlest">

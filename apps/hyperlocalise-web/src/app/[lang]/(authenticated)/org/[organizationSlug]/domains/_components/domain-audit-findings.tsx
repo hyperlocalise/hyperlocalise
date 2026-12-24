@@ -32,7 +32,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { List, ListItem } from "@/components/ui/list";
-import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   buildLocalisationAuditCriteria,
   groupLocalisationAuditCriteria,
@@ -185,73 +185,75 @@ function CheckGroup({
 
 function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) {
   return (
-    <li className="grid gap-1.5 border-b border-border py-3 last:border-b-0">
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        <Badge variant={severityVariant(finding.severity)}>
-          <FormattedMessage {...severityMessage(finding.severity)} />
-        </Badge>
-        {finding.diffState === "new" ? (
-          <Badge variant="secondary">
-            <FormattedMessage {...messages.diffNew} />
+    <ListItem>
+      <Box display="grid" spacing="1u">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+          <Badge variant={severityVariant(finding.severity)}>
+            <FormattedMessage {...severityMessage(finding.severity)} />
           </Badge>
-        ) : null}
-        {finding.diffState === "fixed" ? (
-          <Badge variant="success">
-            <FormattedMessage {...messages.diffFixed} />
-          </Badge>
-        ) : null}
-        <TypographyP size="small" weight="medium">
-          {finding.title}
-        </TypographyP>
-      </Row>
-      <TypographyP size="small" tone="subtle">
-        {finding.summary}
-      </TypographyP>
-      {finding.url ? (
-        <a
-          href={finding.url}
-          target="_blank"
-          rel="noreferrer"
-          className="truncate text-sm text-primary underline-offset-4 hover:underline"
-        >
-          {finding.url}
-        </a>
-      ) : null}
-      <Row
-        spacing="1u"
-        wrap="wrap"
-        constrainChildren={false}
-        textSize="xsmall"
-        textTone="subtle"
-        width="auto"
-      >
-        {finding.templateKey ? (
-          <Text tagName="span" font="mono" size="inherit">
-            {finding.templateKey}
-          </Text>
-        ) : null}
-        {finding.locale ? (
-          <Text tagName="span" font="mono" size="inherit">
-            {finding.locale}
-          </Text>
-        ) : null}
-        {finding.location ? (
-          <Text tagName="span" size="inherit">
-            {finding.location}
-          </Text>
-        ) : null}
-      </Row>
-      {finding.evidence ? (
+          {finding.diffState === "new" ? (
+            <Badge variant="secondary">
+              <FormattedMessage {...messages.diffNew} />
+            </Badge>
+          ) : null}
+          {finding.diffState === "fixed" ? (
+            <Badge variant="success">
+              <FormattedMessage {...messages.diffFixed} />
+            </Badge>
+          ) : null}
+          <TypographyP size="small" weight="medium">
+            {finding.title}
+          </TypographyP>
+        </Row>
         <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.evidenceLabel} />: {finding.evidence}
+          {finding.summary}
         </TypographyP>
-      ) : null}
-      {finding.advice ? (
-        <TypographyP size="small">
-          <FormattedMessage {...messages.adviceLabel} />: {finding.advice}
-        </TypographyP>
-      ) : null}
-    </li>
+        {finding.url ? (
+          <a
+            href={finding.url}
+            target="_blank"
+            rel="noreferrer"
+            className="truncate text-sm text-primary underline-offset-4 hover:underline"
+          >
+            {finding.url}
+          </a>
+        ) : null}
+        <Row
+          spacing="1u"
+          wrap="wrap"
+          constrainChildren={false}
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
+          {finding.templateKey ? (
+            <Text tagName="span" font="mono" size="inherit">
+              {finding.templateKey}
+            </Text>
+          ) : null}
+          {finding.locale ? (
+            <Text tagName="span" font="mono" size="inherit">
+              {finding.locale}
+            </Text>
+          ) : null}
+          {finding.location ? (
+            <Text tagName="span" size="inherit">
+              {finding.location}
+            </Text>
+          ) : null}
+        </Row>
+        {finding.evidence ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.evidenceLabel} />: {finding.evidence}
+          </TypographyP>
+        ) : null}
+        {finding.advice ? (
+          <TypographyP size="small">
+            <FormattedMessage {...messages.adviceLabel} />: {finding.advice}
+          </TypographyP>
+        ) : null}
+      </Box>
+    </ListItem>
   );
 }
 
@@ -367,12 +369,12 @@ export function DomainAuditFindings({
   };
 
   return (
-    <Grid columns={{ base: 1, large: [{ min: "18rem", max: "2fr" }, "3fr"] }} spacing="2.5u">
+    <Grid columns={{ base: 1, large: [{ min: "18rem", max: "2fr" }, "3fr"] }} spacing="3u">
       <Card size="sm">
         <CardContent spacing="2u">
-          <TypographyH2 className="text-base">
+          <Title tagName="h2" typographyRole="card-title">
             <FormattedMessage {...messages.checksTitle} />
-          </TypographyH2>
+          </Title>
           <CheckGroup
             title={messages.groupFailed}
             criteria={groups.failed}
@@ -416,9 +418,9 @@ export function DomainAuditFindings({
             constrainChildren={false}
             width="auto"
           >
-            <TypographyH2 className="text-base">
+            <Title tagName="h2" typographyRole="card-title">
               <FormattedMessage {...messages.findingsTitle} />
-            </TypographyH2>
+            </Title>
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...messages.findingsCount} values={{ count: total }} />
             </TypographyP>
@@ -492,11 +494,13 @@ export function DomainAuditFindings({
               <FormattedMessage {...messages.noFindings} />
             </TypographyP>
           ) : (
-            <ul className={detail.isPlaceholderData ? "opacity-60" : undefined}>
-              {findings.map((finding) => (
-                <FindingItem key={finding.id} finding={finding} />
-              ))}
-            </ul>
+            <Box pending={detail.isPlaceholderData}>
+              <List variant="divided">
+                {findings.map((finding) => (
+                  <FindingItem key={finding.id} finding={finding} />
+                ))}
+              </List>
+            </Box>
           )}
 
           {total > FINDINGS_PAGE_SIZE ? (

@@ -714,7 +714,7 @@ export function ContentEditorIcuStructureSummary({
       border="standard"
       background="muted"
       paddingX="1.5u"
-      paddingY="1.25u"
+      paddingY="1u"
       display="flex"
       flexDirection="column"
       spacing="1u"
@@ -751,7 +751,7 @@ export function ContentEditorIcuStructureSummary({
                   borderRadius="standard"
                   border="standard"
                   background="canvas"
-                  paddingX="0.75u"
+                  paddingX="1u"
                   paddingY="0.25u"
                   display="flex"
                 >
@@ -1093,7 +1093,7 @@ export function ContentEditorTargetEditor({
             alignX="end"
             border="top"
             borderTone="faint"
-            paddingX="1.25u"
+            paddingX="1.5u"
             paddingY="0.5u"
           >
             {characterCountLabel}
@@ -1108,7 +1108,7 @@ export function ContentEditorTargetEditor({
       ) : null}
 
       {sourceTokens.length > 0 && !inline && !officeRunMode ? (
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Box
             tagName="span"
             paddingEnd="0.5u"

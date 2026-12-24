@@ -96,13 +96,7 @@ export const VisualWorkflowCanvasShortcutHints = observer(
       >
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-full border border-border bg-popover/95 px-3 py-1.5 text-xs text-muted-foreground shadow-resting">
           {CANVAS_HINTS.map(({ shortcut, label }) => (
-            <Box
-              tagName="span"
-              key={shortcut}
-              display="inline-flex"
-              alignY="center"
-              spacing="0.75u"
-            >
+            <Box tagName="span" key={shortcut} display="inline-flex" alignY="center" spacing="1u">
               <Shortcut keys={AUTOMATION_SHORTCUT_KEYS[shortcut]} />
               <Text tagName="span" size="inherit">
                 {intl.formatMessage(label)}

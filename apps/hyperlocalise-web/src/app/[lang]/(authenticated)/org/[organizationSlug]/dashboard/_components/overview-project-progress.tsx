@@ -25,7 +25,7 @@ import { overviewStateMessages as messages } from "./overview-state.messages";
 
 function LegendItem({ tone, children }: { tone: MeterTone; children: string }) {
   return (
-    <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+    <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
       <MeterSwatch tone={tone} />
       {children}
     </Box>

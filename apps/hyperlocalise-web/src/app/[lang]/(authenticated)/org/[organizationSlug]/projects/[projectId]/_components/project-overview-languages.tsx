@@ -12,8 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableDetailRow,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { StatusDot } from "@/components/ui/status-dot";
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   CaretDownIcon,
   CaretLeftIcon,
@@ -46,8 +56,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -134,17 +142,17 @@ function actionLabel(action: LanguageRowAction, mode: LanguagesMode, intl: IntlS
 function statusTone(status: LanguageStatus) {
   switch (status.kind) {
     case "failed":
-      return { dot: "destructive" as const, text: "text-destructive" };
+      return { dot: "destructive" as const, text: "critical" as const };
     case "retry-queued":
     case "translating":
     case "review-job":
     case "needs-review":
-      return { dot: "primary" as const, text: "text-primary" };
+      return { dot: "primary" as const, text: "info" as const };
     case "approved":
-      return { dot: "success" as const, text: "text-success" };
+      return { dot: "success" as const, text: "positive" as const };
     case "not-started":
     case "words-left":
-      return { dot: "neutral" as const, text: "text-muted-foreground" };
+      return { dot: "neutral" as const, text: "subtle" as const };
     default:
       return assertNever(status);
   }
@@ -235,12 +243,9 @@ export function LanguageProgressBar({
   );
 }
 
-const GRID_CLASS =
-  "grid items-center gap-x-4 px-4 [grid-template-columns:minmax(10rem,1.3fr)_minmax(6rem,1.6fr)_4.5rem_4.5rem_minmax(7.5rem,1fr)_minmax(7rem,auto)]";
-const GRID_SELECT_CLASS =
-  "grid items-center gap-x-4 px-4 [grid-template-columns:1rem_minmax(10rem,1.3fr)_minmax(6rem,1.6fr)_4.5rem_4.5rem_minmax(7.5rem,1fr)_minmax(7rem,auto)]";
+const COLUMN_COUNT = 6;
 
-function HeaderRow({
+function LanguagesHeader({
   selecting,
   allChecked,
 }: {
@@ -249,66 +254,65 @@ function HeaderRow({
 }) {
   const intl = useIntl();
   return (
-    <div
-      role="row"
-      className={cn(
-        selecting ? GRID_SELECT_CLASS : GRID_CLASS,
-        "h-10 border-b border-border-faint bg-muted-faint text-xs text-muted-foreground",
-      )}
-    >
-      {selecting ? (
-        <Row tagName="span" role="columnheader" spacing="0" width="auto">
-          <Checkbox
-            checked={allChecked}
-            onCheckedChange={(checked) => selecting.onToggleAll(checked === true)}
-            aria-label={intl.formatMessage(messages.selectAll)}
-          />
-        </Row>
-      ) : null}
-      <Text tagName="span" size="inherit" role="columnheader">
-        <FormattedMessage {...messages.columnLanguage} />
-      </Text>
-      <Text tagName="span" size="inherit" role="columnheader">
-        <FormattedMessage {...messages.columnProgress} />
-      </Text>
-      <Text tagName="span" role="columnheader" alignment="end" size="inherit">
-        <FormattedMessage {...messages.columnTranslated} />
-      </Text>
-      <Text tagName="span" role="columnheader" alignment="end" size="inherit">
-        <FormattedMessage {...messages.columnApproved} />
-      </Text>
-      <Text tagName="span" size="inherit" role="columnheader">
-        <FormattedMessage {...messages.columnStatus} />
-      </Text>
-      <VisuallyHidden role="columnheader">
-        <FormattedMessage {...messages.columnAction} />
-      </VisuallyHidden>
-    </div>
+    <TableHeader background="muted">
+      <TableRow>
+        {selecting ? (
+          <TableHead width="icon">
+            <Checkbox
+              checked={allChecked}
+              onCheckedChange={(checked) => selecting.onToggleAll(checked === true)}
+              aria-label={intl.formatMessage(messages.selectAll)}
+            />
+          </TableHead>
+        ) : null}
+        <TableHead width="quarter">
+          <FormattedMessage {...messages.columnLanguage} />
+        </TableHead>
+        <TableHead width="quarter">
+          <FormattedMessage {...messages.columnProgress} />
+        </TableHead>
+        <TableHead numeric>
+          <FormattedMessage {...messages.columnTranslated} />
+        </TableHead>
+        <TableHead numeric>
+          <FormattedMessage {...messages.columnApproved} />
+        </TableHead>
+        <TableHead>
+          <FormattedMessage {...messages.columnStatus} />
+        </TableHead>
+        <TableHead hideLabel>
+          <FormattedMessage {...messages.columnAction} />
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }
 
 function SkeletonRows({ count, selecting }: { count: number; selecting: boolean }) {
-  return (
-    <>
-      {Array.from({ length: count }, (_, index) => (
-        <div
-          key={index}
-          className={cn(
-            selecting ? GRID_SELECT_CLASS : GRID_CLASS,
-            "h-12 border-b border-border-faint last:border-b-0",
-          )}
-        >
-          {selecting ? <Text tagName="span" size="inherit" /> : null}
-          <Skeleton height={2.5} width={28} />
-          <Skeleton height={2.5} width="full" />
-          <Skeleton height={2.5} width={10} align="end" />
-          <Skeleton height={2.5} width={10} align="end" />
-          <Skeleton height={2.5} width={24} />
-          <Skeleton height={2.5} width={16} align="end" />
-        </div>
-      ))}
-    </>
-  );
+  return Array.from({ length: count }, (_, index) => (
+    <TableRow key={index} aria-hidden="true">
+      {selecting ? <TableCell /> : null}
+      <TableCell>
+        <Skeleton height={2.5} width={28} />
+      </TableCell>
+      <TableCell>
+        <Skeleton height={2.5} width="full" />
+      </TableCell>
+      <TableCell>
+        <Skeleton height={2.5} width={10} align="end" />
+      </TableCell>
+      <TableCell>
+        <Skeleton height={2.5} width={10} align="end" />
+      </TableCell>
+      <TableCell>
+        <Skeleton height={2.5} width={24} />
+      </TableCell>
+      {/* As tall as the action it stands in for, so the rows keep their height. */}
+      <TableCell>
+        <Skeleton height={7} width={16} align="end" />
+      </TableCell>
+    </TableRow>
+  ));
 }
 
 type SelectionProps = {
@@ -342,82 +346,73 @@ function LanguageRow({
   const canExpand = Boolean(details) && !selecting;
 
   return (
-    <div
-      role="rowgroup"
-      className={cn(
-        "border-b border-border-faint last:border-b-0",
-        checked && "bg-primary-muted/60",
-        expanded && "bg-muted/25",
-      )}
-    >
-      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The language name in the row is a button that does the same. */}
-      <div
-        role="row"
-        aria-expanded={canExpand ? expanded : undefined}
-        className={cn(
-          selecting ? GRID_SELECT_CLASS : GRID_CLASS,
-          "min-h-12 py-2 text-sm",
-          canExpand && "cursor-pointer hover:bg-accent-muted",
-        )}
-        onClick={(event) => {
-          if (!canExpand) return;
-          // The trailing action and its link handle their own clicks.
-          if ((event.target as HTMLElement).closest("a,button,[role=checkbox]")) return;
-          onToggleExpanded();
-        }}
+    <>
+      <TableRow
+        selected={checked}
+        onClick={
+          canExpand
+            ? (event) => {
+                // The trailing action and its link handle their own clicks.
+                if ((event.target as HTMLElement).closest("a,button,[role=checkbox]")) return;
+                onToggleExpanded();
+              }
+            : undefined
+        }
       >
         {selecting ? (
-          <Row tagName="span" role="cell" spacing="0" width="auto">
+          <TableCell width="icon">
             <Checkbox
               checked={checked}
               onCheckedChange={(next) => selecting.onToggle(row.locale, next === true)}
               aria-label={intl.formatMessage(messages.selectLanguage, { language: model.label })}
             />
-          </Row>
+          </TableCell>
         ) : null}
-        <Row tagName="span" role="cell" spacing="1.25u" alignY="center" width="auto" minWidth="0">
-          <LocaleFlag locale={row.locale} />
-          {canExpand ? (
-            <button
-              type="button"
-              onClick={onToggleExpanded}
-              aria-expanded={expanded}
-              className="-mx-1 min-w-0 truncate rounded-sm px-1 text-start font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-            >
-              {model.label}
-            </button>
-          ) : (
-            <Text
-              tagName="span"
-              minWidth="0"
-              lineClamp={1}
-              weight="medium"
-              tone="content"
-              size="inherit"
-            >
-              {model.label}
-            </Text>
-          )}
-        </Row>
-        <Text tagName="span" size="inherit" role="cell">
+        <TableRowHeader>
+          <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
+            <LocaleFlag locale={row.locale} />
+            {canExpand ? (
+              <button
+                type="button"
+                onClick={onToggleExpanded}
+                aria-expanded={expanded}
+                className="-mx-1 min-w-0 truncate rounded-sm px-1 text-start font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+              >
+                {model.label}
+              </button>
+            ) : (
+              <Text
+                tagName="span"
+                minWidth="0"
+                lineClamp={1}
+                weight="medium"
+                tone="content"
+                size="inherit"
+              >
+                {model.label}
+              </Text>
+            )}
+          </Row>
+        </TableRowHeader>
+        <TableCell>
           <LanguageProgressBar
             row={row}
             label={intl.formatMessage(messages.progressLabel, { language: model.label })}
           />
-        </Text>
-        <Text tagName="span" role="cell" alignment="end" font="mono" size="small" numeric="tabular">
+        </TableCell>
+        <TableCell numeric>
           <FormattedMessage {...messages.percent} values={{ percent: row.translationProgress }} />
-        </Text>
-        <Text tagName="span" role="cell" alignment="end" font="mono" size="small" numeric="tabular">
+        </TableCell>
+        <TableCell numeric>
           <FormattedMessage {...messages.percent} values={{ percent: row.approvalProgress }} />
-        </Text>
-        <span role="cell" className={cn("flex min-w-0 items-center gap-2 text-sm", tone.text)}>
-          <StatusDot tone={tone.dot} size="small" />
-          <Text tagName="span" lineClamp={1} size="inherit">
+        </TableCell>
+        <TableCell overflow="nowrap">
+          <Row tagName="span" spacing="1u" alignY="center" width="auto" textTone={tone.text}>
+            <StatusDot tone={tone.dot} size="small" />
             {languageStatusLabel(status, mode, intl)}
-          </Text>
-        </span>
-        <Row tagName="span" role="cell" spacing="0" alignX="end" width="auto">
+          </Row>
+        </TableCell>
+        <TableCell align="end">
           <button
             type="button"
             onClick={() => onAction(action)}
@@ -426,16 +421,14 @@ function LanguageRow({
             {actionLabel(action, mode, intl)}
             <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </button>
-        </Row>
-      </div>
-      <Collapsible open={canExpand && expanded}>
-        <CollapsibleContent>
-          <Box border="top" borderTone="faint" padding="2u">
-            {details}
-          </Box>
-        </CollapsibleContent>
-      </Collapsible>
-    </div>
+        </TableCell>
+      </TableRow>
+      {canExpand ? (
+        <TableDetailRow colSpan={COLUMN_COUNT} open={expanded}>
+          {details}
+        </TableDetailRow>
+      ) : null}
+    </>
   );
 }
 
@@ -468,7 +461,7 @@ function MobileLanguageRow({
           <Text tagName="span" weight="medium" lineClamp={1}>
             {model.label}
           </Text>
-          <Text tagName="span" size="xsmall" weight="medium" className={cn("shrink-0", tone.text)}>
+          <Text tagName="span" size="xsmall" weight="medium" flexSize="fixed" tone={tone.text}>
             {languageStatusLabel(model.status, mode, intl)}
           </Text>
         </Row>
@@ -879,48 +872,46 @@ export function ProjectOverviewLanguages({
       ) : (
         <>
           {/* Desktop table */}
-          <Box
-            role="table"
-            aria-label={intl.formatMessage(messages.title)}
-            aria-busy={busy || undefined}
-            overflow="scrollX"
-            borderRadius="panel"
-            border="standard"
-            background="surface"
-            hideBelow="small"
-          >
-            <div className="min-w-[44rem]">
-              <HeaderRow selecting={selecting} allChecked={allChecked} />
+          <Box hideBelow="small">
+            <Table
+              frame="card"
+              minWidth="large"
+              rowHover={Boolean(renderDetails) && !selecting}
+              aria-label={intl.formatMessage(messages.title)}
+              busy={busy}
+            >
+              <LanguagesHeader selecting={selecting} allChecked={allChecked} />
               {busy ? (
-                <SkeletonRows
-                  count={Math.min(
-                    Math.max(expectedLocaleCount, 1),
-                    PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
-                  )}
-                  selecting={Boolean(selecting)}
-                />
+                <TableBody>
+                  <SkeletonRows
+                    count={Math.min(
+                      Math.max(expectedLocaleCount, 1),
+                      PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
+                    )}
+                    selecting={Boolean(selecting)}
+                  />
+                </TableBody>
               ) : (
-                <div className="fade-in-on-mount">
+                <TableBody fadeIn>
                   {paged.items.map((model) => (
-                    <Fragment key={model.row.locale}>
-                      <LanguageRow
-                        model={model}
-                        mode={mode}
-                        expanded={expandedLocale === model.row.locale}
-                        onToggleExpanded={() =>
-                          setExpandedLocale((current) =>
-                            current === model.row.locale ? null : model.row.locale,
-                          )
-                        }
-                        onAction={onAction}
-                        details={renderDetails?.(model, () => setExpandedLocale(null)) ?? null}
-                        selecting={selecting}
-                      />
-                    </Fragment>
+                    <LanguageRow
+                      key={model.row.locale}
+                      model={model}
+                      mode={mode}
+                      expanded={expandedLocale === model.row.locale}
+                      onToggleExpanded={() =>
+                        setExpandedLocale((current) =>
+                          current === model.row.locale ? null : model.row.locale,
+                        )
+                      }
+                      onAction={onAction}
+                      details={renderDetails?.(model, () => setExpandedLocale(null)) ?? null}
+                      selecting={selecting}
+                    />
                   ))}
-                </div>
+                </TableBody>
               )}
-            </div>
+            </Table>
           </Box>
 
           {/* Mobile list */}

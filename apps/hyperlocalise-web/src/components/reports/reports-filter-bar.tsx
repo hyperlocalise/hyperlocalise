@@ -12,7 +12,8 @@
  */
 "use client";
 
-import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
+import { RemovableChip } from "@/components/ui/removable-chip";
+import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -313,10 +314,10 @@ export function ReportsFilterBar({
 
   return (
     <Rows spacing="1u">
-      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         {leading}
         <Row
-          spacing="0.75u"
+          spacing="1u"
           pushToEnd
           alignY="center"
           wrap="wrap"
@@ -366,28 +367,16 @@ export function ReportsFilterBar({
         />
       ) : null}
       {chips.length ? (
-        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => (
-            <span
+            <RemovableChip
               key={chip.key}
-              className="inline-flex h-6 max-w-72 items-center gap-1 rounded-full border border-border-faint bg-muted-faint ps-2.5 pe-0.5 text-xs"
+              label={chip.filter}
+              removeLabel={intl.formatMessage(messages.removeFilter, { filter: chip.filter })}
+              onRemove={() => onChange(chip.clear)}
             >
-              {intl.formatMessage(messages.activeFilter, {
-                filter: chip.filter,
-                value: chip.value,
-              })}
-              <Button
-                type="button"
-                variant="quiet"
-                size="icon-xs"
-                aria-label={intl.formatMessage(messages.removeFilter, { filter: chip.filter })}
-                shape="pill"
-                className="size-5 hover:bg-background"
-                onClick={() => onChange(chip.clear)}
-              >
-                <XIcon aria-hidden className="size-3" />
-              </Button>
-            </span>
+              {chip.value}
+            </RemovableChip>
           ))}
           {chips.length > 1 ? (
             <Button
@@ -722,7 +711,6 @@ function TaskPicker({
           }
           showClear={Boolean(value)}
           clearLabel={intl.formatMessage(messages.clearTask)}
-          className="w-full"
         />
         <TaskOptions search={search} settings={settings.data} />
       </Combobox>
@@ -801,7 +789,7 @@ function TasksPicker({
           );
         }}
       >
-        <ComboboxChips className="max-h-28 w-full overflow-y-auto">
+        <ComboboxChips maxHeight="small">
           <ComboboxValue>
             {selected.map((task) => (
               <Tooltip whenTruncated key={task.id}>

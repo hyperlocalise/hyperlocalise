@@ -19,7 +19,9 @@ import { validator } from "hono/validator";
 
 import { isInVendorTeam } from "@/api/auth/vendor-access";
 import {
+  resolveTaskRouteAiText,
   resolveTaskRouteProjectAccess,
+  TASK_PASSAGE_MAX_LENGTH,
   taskRouteAccessCovers,
   taskRouteAccessIsTaskScoped,
   taskRouteAccessHasSourceText,
@@ -281,6 +283,7 @@ import {
   isProjectContentEditorBehaviorMutationAllowed,
 } from "@/api/auth/capability-guards";
 import {
+  canEditProjectLocale,
   projectForbiddenResponse,
   getOwnedProject,
   getOwnedProjectRecord,
@@ -308,6 +311,7 @@ import {
   toLookupOnlyConcordance,
   loadContentEditorSegmentVisualContext,
 } from "@/lib/translation/content-editor-core";
+import { mapCatConcordanceForAiRecommendation } from "@/lib/translation/content-editor-recommendation-mapper";
 import {
   deleteContentEditorExternalTmSegmentRecord,
   loadContentEditorExternalTmSegment,
@@ -1697,6 +1701,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             externalStringId: body.externalStringId,
             externalResourceId: body.externalResourceId,
             text: body.text,
+            baseText: body.baseText,
           },
           { actorUserId: c.var.auth.user.localUserId },
         );
@@ -2166,22 +2171,55 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         }
 
         let recommendationProjectId = params.projectId;
+        let { glossaryTerms, translationMemoryMatches } = body;
 
         if (target.kind === "native") {
           // Open to the owner of an open task in the project, a vendor included
-          // (`vendor-access.ts`): only for the text of a string of the task, in its languages.
+          // (`vendor-access.ts`), in the task's languages: for a string of the task, or for a
+          // passage of its file, whose own words are never looked up.
           const access = await resolveTaskRouteProjectAccess(c.var.auth, params.projectId);
-          if (
-            !access ||
-            !taskRouteAccessCovers(access, { locale: body.targetLocale }) ||
-            !(await taskRouteAccessHasSourceText(access, {
-              organizationId: c.var.auth.organization.localOrganizationId,
-              projectId: params.projectId,
-              sourceText: body.sourceText,
-              locale: body.targetLocale,
-            }))
-          ) {
+          const text =
+            access && taskRouteAccessCovers(access, { locale: body.targetLocale })
+              ? await resolveTaskRouteAiText(access, {
+                  organizationId: c.var.auth.organization.localOrganizationId,
+                  projectId: params.projectId,
+                  sourcePath: body.sourcePath,
+                  text: body.sourceText,
+                  locale: body.targetLocale,
+                })
+              : null;
+          if (!text) {
             return projectNotFoundResponse(c);
+          }
+          if (text.kind === "too_long") {
+            return badRequestResponse(
+              c,
+              "passage_too_long",
+              `Select a shorter passage: at most ${TASK_PASSAGE_MAX_LENGTH} characters.`,
+            );
+          }
+          if (text.kind === "passage") {
+            const hasOwnMatches =
+              body.glossaryTerms !== undefined || body.translationMemoryMatches !== undefined;
+            const found =
+              hasOwnMatches || text.sourceTexts.length === 0
+                ? { glossaryTerms: [], translationMemoryMatches: [] }
+                : mapCatConcordanceForAiRecommendation(
+                    await loadContentEditorSegmentConcordance({
+                      organizationId: c.var.auth.organization.localOrganizationId,
+                      projectId: params.projectId,
+                      providerKind: null,
+                      actorUserId: c.var.auth.user.localUserId,
+                      sourceLocale: body.sourceLocale,
+                      targetLocale: body.targetLocale,
+                      sourceText: text.sourceTexts.join("\n"),
+                    }),
+                    body.targetLocale,
+                  );
+            // Set even when empty: without them the text itself would be looked up.
+            glossaryTerms = body.glossaryTerms ?? found.glossaryTerms;
+            translationMemoryMatches =
+              body.translationMemoryMatches ?? found.translationMemoryMatches;
           }
         } else {
           const ensured = await ensureOrganizationProjectRecord({
@@ -2213,8 +2251,8 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             maxLength: body.maxLength,
             acceptsMachineTranslation: body.acceptsMachineTranslation,
             actorUserId: c.var.auth.user.localUserId,
-            glossaryTerms: body.glossaryTerms,
-            translationMemoryMatches: body.translationMemoryMatches,
+            glossaryTerms,
+            translationMemoryMatches,
           },
           { deferBilling: options.deferAfterResponse },
         );
@@ -2486,9 +2524,14 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           );
         }
 
-        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
+        const project = await getOwnedProjectRecord(c.var.auth, params.projectId, {
+          includeGrants: true,
+        });
         if (!project) {
           return projectNotFoundResponse(c);
+        }
+        if (!(await canEditProjectLocale(c.var.auth, project.id, body.targetLocale))) {
+          return projectForbiddenResponse(c);
         }
 
         const organizationSlug =
@@ -2904,6 +2947,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         const externalStringId = asString(form.externalStringId);
         const forceRaw = asString(form.force);
         const force = forceRaw === "true" || forceRaw === "1";
+        const baseStoredFileId = baseStoredFileIdFromForm(form.baseFileId);
         const image = asFile(form.image);
         const mask = asFile(form.mask);
         const rawNotes = form.notes;
@@ -2948,9 +2992,14 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           );
         }
 
-        const project = await getOwnedProjectRecord(c.var.auth, params.projectId);
+        const project = await getOwnedProjectRecord(c.var.auth, params.projectId, {
+          includeGrants: true,
+        });
         if (!project) {
           return projectNotFoundResponse(c);
+        }
+        if (!(await canEditProjectLocale(c.var.auth, project.id, targetLocale))) {
+          return projectForbiddenResponse(c);
         }
 
         const organizationSlug =
@@ -2995,10 +3044,24 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           repositorySourceFileId: sourceFile.id,
           createdByUserId: c.var.auth.user.localUserId,
           force,
+          baseStoredFileId,
           signal: c.req.raw.signal,
         });
 
         if (!result.ok) {
+          if (result.error.code === "stale_base") {
+            const { currentStoredFileId } = result.error;
+            return staleFileVariantResponse(
+              c,
+              currentStoredFileId
+                ? projectImageAssetPath({
+                    organizationSlug,
+                    projectId: params.projectId,
+                    fileId: currentStoredFileId,
+                  })
+                : null,
+            );
+          }
           if (result.error.code === "ai_credit_insufficient") {
             return apiErrorResponse(
               c,
@@ -3070,6 +3133,19 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
 
         if (!sourcePath || !targetLocale || !file) {
           return invalidProjectPayloadResponse(c);
+        }
+
+        // A provider checks its own project below, with the caller's credentials.
+        if (target.kind === "native") {
+          const project = await getOwnedProject(c.var.auth, params.projectId, {
+            includeGrants: true,
+          });
+          if (!project) {
+            return projectNotFoundResponse(c);
+          }
+          if (!(await canEditProjectLocale(c.var.auth, project.id, targetLocale))) {
+            return projectForbiddenResponse(c);
+          }
         }
 
         const organizationSlug =
@@ -3228,11 +3304,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           );
         }
 
-        const project = await getOwnedProject(c.var.auth, params.projectId);
-        if (!project) {
-          return projectNotFoundResponse(c);
-        }
-
         if (inferSupportedVideoTranslationFileFormat(sourcePath)) {
           const sourceFile = fileBackedUploadSourceFile;
           if (!sourceFile) {
@@ -3302,6 +3373,16 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
               c,
               "source_file_not_found",
               "Source file not found for the given path",
+            );
+          }
+          if (
+            inferSupportedImageTranslationFileFormat(sourcePath) &&
+            !contentType.startsWith("image/")
+          ) {
+            return badRequestResponse(
+              c,
+              "unsupported_image_response",
+              "The translation of an image must be an image",
             );
           }
 
@@ -4157,6 +4238,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return providerProjectUnavailableResponse(c, target);
         }
 
+        if (!(await getOwnedProject(c.var.auth, params.projectId))) {
+          return projectNotFoundResponse(c);
+        }
+
         if (body.cachedOnly) {
           const result = await lookupCachedProjectFileStringRepositoryContext({
             organizationId: c.var.auth.organization.localOrganizationId,
@@ -4212,6 +4297,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           displayName: null,
           email: c.var.auth.user.email,
           forceRefresh: body.forceRefresh ?? false,
+          projectRepositoriesOnly: true,
         });
 
         if (isErr(result)) {
@@ -4277,6 +4363,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           locale: query.locale,
           fileStorageAdapter: options.fileStorageAdapter,
           branchName,
+          preview: query.preview,
           approvedOnly: query.approvedOnly,
           skipUntranslatedStrings: query.skipUntranslatedStrings,
           skipUntranslatedFiles: query.skipUntranslatedFiles,

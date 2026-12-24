@@ -159,8 +159,8 @@ function RevisionChange({ before, after }: { before: string; after: string }) {
     return null;
   }
   return (
-    <Box paddingTop="0.75u">
-      <Box borderRadius="standard" background="faint" paddingX="1u" paddingY="0.75u">
+    <Box paddingTop="0.5u">
+      <Box borderRadius="standard" background="faint" paddingX="1u" paddingY="0.5u">
         <Text
           role="group"
           size="xsmall"
@@ -216,7 +216,7 @@ function ActivityEntry({
     : undefined;
 
   return (
-    <Box tagName="li" paddingY="1.25u" data-activity-kind={kind}>
+    <Box tagName="li" paddingY="1u" data-activity-kind={kind}>
       <Columns spacing="1u" alignY="start">
         <Column width="content">
           <IconTile tone={visual.iconTone} size="xs" shape="circle" align="text">
@@ -317,7 +317,7 @@ export function ContentEditorSegmentActivityList({
         >
           <Row
             tagName="p"
-            spacing="0.75u"
+            spacing="1u"
             alignY="center"
             textSize="small"
             textWeight="medium"
@@ -374,24 +374,25 @@ export function ContentEditorSegmentActivityList({
         </div>
       ) : null}
 
-      <ToggleGroup<SegmentActivityFilter>
-        size="xs"
-        className="mt-2"
-        value={[filter]}
-        onValueChange={(value) => {
-          const next = value[0];
-          if (next) {
-            onFilterChange(next);
-          }
-        }}
-        aria-label={intl.formatMessage(messages.filterLabel)}
-      >
-        {SEGMENT_ACTIVITY_FILTERS.map((value) => (
-          <ToggleGroupItem key={value} value={value}>
-            {intl.formatMessage(FILTER_LABELS[value])}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+      <Box paddingTop="1u">
+        <ToggleGroup<SegmentActivityFilter>
+          size="xs"
+          value={[filter]}
+          onValueChange={(value) => {
+            const next = value[0];
+            if (next) {
+              onFilterChange(next);
+            }
+          }}
+          aria-label={intl.formatMessage(messages.filterLabel)}
+        >
+          {SEGMENT_ACTIVITY_FILTERS.map((value) => (
+            <ToggleGroupItem key={value} value={value}>
+              {intl.formatMessage(FILTER_LABELS[value])}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </Box>
 
       {visible.length === 0 ? (
         <Box tagName="p" paddingY="2u" textSize="small" textTone="subtle">

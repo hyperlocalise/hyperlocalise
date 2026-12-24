@@ -195,7 +195,7 @@ export function OverviewConnectAgentCard({
           </Row>
         )}
 
-        <Snippet className={cn(client === "cursor" && "h-auto items-start")} code={snippet}>
+        <Snippet multiline={client === "cursor"} code={snippet}>
           {mcpAgentSnippetUsesShellPrompt(client) ? <SnippetText>$</SnippetText> : null}
           {client === "cursor" ? (
             <pre

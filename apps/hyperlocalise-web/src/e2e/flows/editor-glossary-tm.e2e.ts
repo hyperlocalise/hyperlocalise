@@ -153,6 +153,7 @@ describe("glossary and translation memory help in the editor", () => {
   useE2eBrowser();
 
   describe("good paths", () => {
+    // @journey editor.suggest.term
     it(
       "shows a glossary term's concept card, and a translation using its term has no warning",
       async () => {
@@ -189,6 +190,7 @@ describe("glossary and translation memory help in the editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.suggest
     it(
       "lists a 100% and a fuzzy match with their quality, 100% first, and Alt+1 / Alt+2 use them",
       async () => {
@@ -265,6 +267,7 @@ describe("glossary and translation memory help in the editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.suggest.memory
     it(
       "searches the memory with Mod+Shift+F and inserts a result",
       async () => {
@@ -289,6 +292,7 @@ describe("glossary and translation memory help in the editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.suggest.memory
     it(
       "offers a translation approved in one file as a 100% match in another",
       async () => {
@@ -326,6 +330,7 @@ describe("glossary and translation memory help in the editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey term.concept.editor
     it(
       "lets a manager add a concept from the editor, and highlights it on another row",
       async () => {
@@ -385,6 +390,7 @@ describe("glossary and translation memory help in the editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey tm.edit.editor
     it(
       "lets a manager edit a memory entry from the match list, and offers the new text next time",
       async () => {
@@ -430,6 +436,7 @@ describe("glossary and translation memory help in the editor", () => {
   });
 
   describe("bad paths", () => {
+    // @journey qa.check.terms
     it(
       "warns on a wrong term, and flags a forbidden one",
       async () => {
@@ -482,6 +489,7 @@ describe("glossary and translation memory help in the editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey qa.check.terms
     it(
       "marks a deprecated (obsolete) term as such and does not offer it as the preferred one",
       async () => {
@@ -523,6 +531,7 @@ describe("glossary and translation memory help in the editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey term.access
     it(
       "never offers another workspace's memory entries or glossary terms",
       async () => {
@@ -578,6 +587,7 @@ describe("glossary and translation memory help in the editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey term.concept.editor
     it(
       "lets a translator add to their team's glossary, but not to the workspace glossary",
       async () => {
@@ -633,6 +643,7 @@ describe("glossary and translation memory help in the editor", () => {
       TEST_TIMEOUT_MS,
     );
 
+    // @journey editor.suggest.down
     it(
       "keeps editing and saving when the TM lookup is down",
       async () => {

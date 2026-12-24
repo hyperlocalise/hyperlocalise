@@ -100,7 +100,7 @@ export function AiEnginePageContent({
   );
   return (
     <main
-      className="mx-auto flex w-full max-w-[860px] flex-col gap-7"
+      className="mx-auto flex w-full max-w-[860px] flex-col gap-8"
       data-testid={settings || !canManageAiEngine ? "page-ai-engine" : undefined}
     >
       <PageHeader titleVisibility="visible" title={t(m.title)} description={t(m.intro)} />
@@ -175,7 +175,11 @@ export function AiEnginePageContent({
                             ? [
                                 connection.maskedApiKeySuffix,
                                 connection.lastValidatedAt
-                                  ? t(m.verified, { date: formatDate(connection.lastValidatedAt) })
+                                  ? t(m.verified, {
+                                      date: formatDate(connection.lastValidatedAt, {
+                                        dateStyle: "medium",
+                                      }),
+                                    })
                                   : t(m.connected),
                               ]
                                 .filter(Boolean)

@@ -344,14 +344,7 @@ export function AttentionList({
           );
         }
         return (
-          <Box
-            tagName="li"
-            key={key}
-            display="flex"
-            alignY="center"
-            spacing="1.5u"
-            paddingY="1.25u"
-          >
+          <Box tagName="li" key={key} display="flex" alignY="center" spacing="1.5u" paddingY="1u">
             {icon}
             <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
               <Text tagName="span" size="small" weight="medium" lineClamp={1}>
@@ -390,12 +383,12 @@ function FileChips({ files }: { files: readonly FileChip[] }) {
           display="inline-flex"
           minWidth="0"
           alignY="center"
-          spacing="0.75u"
+          spacing="1u"
           borderRadius="medium"
           border="standard"
           background="surface"
-          paddingX="1.25u"
-          paddingY="0.75u"
+          paddingX="1.5u"
+          paddingY="0.5u"
           textSize="small"
           textTone="content"
         >

@@ -22,10 +22,10 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import * as XLSX from "xlsx";
 
 import { contentEditorConflictNoticeMessages as conflictMessages } from "@/components/content-editor/conflicts/content-editor-conflict-notice.messages";
+import { contentEditorDocumentPaneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { contentEditorPresenceMessages as presenceMessages } from "@/components/content-editor/presence/content-editor-presence.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { documentEditorMessages } from "@/packages/editing-documents/document-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -74,7 +74,9 @@ const documentPane = (page: Page) =>
   page.getByRole("region", { name: translatedLabel, exact: true });
 /** AsciiDoc is edited as code. */
 const codeBox = (page: Page) =>
-  documentPane(page).getByRole("textbox", { name: uiText(documentEditorMessages.codeAria) });
+  documentPane(page).getByRole("textbox", {
+    name: uiText(contentEditorDocumentPaneMessages.codeAria),
+  });
 const editable = (page: Page) => documentPane(page).locator('[contenteditable="true"]').first();
 /** The mark over a paragraph, with her name. */
 const blockMark = (page: Page) =>
@@ -188,6 +190,7 @@ const savesParagraph = (page: Page) =>
 describe("two people saving one document", () => {
   useE2eBrowser();
 
+  // @journey document.together.clash
   it(
     "refuses the second save of a whole file, and lets the person choose",
     async () => {
@@ -223,6 +226,7 @@ describe("two people saving one document", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.together
   it(
     "keeps both edits of a markdown document when they are in different paragraphs",
     async () => {
@@ -255,6 +259,7 @@ describe("two people saving one document", () => {
 describe("two people in one document, live", () => {
   useE2eBrowser();
 
+  // @journey document.together
   it.each([
     { name: "markdown", extension: ".md", content: markdownDocument(PARAGRAPHS) },
     { name: "html", extension: ".html", content: htmlDocument(PARAGRAPHS) },
@@ -286,6 +291,7 @@ describe("two people in one document, live", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.together.clash
   it(
     "warns that two saves of a document without strings mean choosing a version",
     async () => {
@@ -307,6 +313,7 @@ describe("two people in one document, live", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey document.together
   it.each([
     {
       extension: ".docx",

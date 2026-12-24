@@ -12,10 +12,25 @@
  */
 import { expect } from "vite-plus/test";
 
+import type { EmailProviderSlug } from "@/lib/email/constants";
+
+import { getEmulatorBaseUrl } from "./emulator-client";
+import type { EmulatorIdentity } from "./emulator-identity";
+
 /** The Resend emulator of docker/resend-mock-e2e, published on the host. */
 const RESEND_URL = process.env.RESEND_BASE_URL ?? "http://localhost:4080";
 
-export type SentEmail = { to: string[]; subject: string; html: string; text: string };
+export type SentEmail = {
+  from: string;
+  to: string[];
+  subject: string;
+  html: string;
+  text: string;
+  reply_to: string[] | string | null;
+  headers: Record<string, string> | null;
+  /** Their contents are base64. */
+  attachments: { filename: string; content: string }[];
+};
 
 /** Every email the app sent to this address, oldest first. */
 export async function emailsTo(address: string): Promise<SentEmail[]> {
@@ -23,6 +38,30 @@ export async function emailsTo(address: string): Promise<SentEmail[]> {
   expect(response.status).toBe(200);
   const { data } = (await response.json()) as { data: SentEmail[] };
   return data.filter(({ to }) => to.includes(address));
+}
+
+/**
+ * Connects this person's own email provider with an API key. In the app that is WorkOS's Pipes widget,
+ * which does not work here, so this makes the widget's call.
+ */
+export async function connectEmailProvider(
+  { workosUserId, workosOrganizationId }: EmulatorIdentity,
+  provider: EmailProviderSlug,
+) {
+  const url = new URL(`/data-integrations/${provider}/api-key`, getEmulatorBaseUrl());
+  const response = await fetch(url, {
+    method: "PUT",
+    headers: {
+      Authorization: `Bearer ${process.env.WORKOS_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      user_id: workosUserId,
+      organization_id: workosOrganizationId,
+      secret: "re_e2e_customer_key",
+    }),
+  });
+  expect(response.status, await response.text()).toBeLessThan(300);
 }
 
 /** The notification emails sent to this address, with the notifications each links to, sorted. */

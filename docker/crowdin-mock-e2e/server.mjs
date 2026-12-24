@@ -3,11 +3,16 @@
 // - Glossaries, concepts and terms, read-only. The web app lists glossaries; go-svc reads one
 //   glossary, its concepts and their terms. go-svc also exports a glossary as TBX to import it: it
 //   starts an export, asks for its status, and downloads the file from a link of its own.
+// - Translation memories, read-only: the list, one memory, and its export as TMX, which works like a
+//   glossary's.
 // - Projects with their members, branches, directories, files, strings, translations, approvals,
 //   comments and progress. The content editor also writes: it adds, changes and removes
 //   translations, removes approvals, hides strings and adds comments.
 // - Tasks, which are TMS jobs in the app. It changes a task's title, description, deadline and
-//   assignees.
+//   assignees. A workflow also creates them.
+// - Pre-translations, which a workflow starts: they translate the strings without a translation in
+//   the chosen files and languages, as "[fr] text", and approve nothing. One is finished after its
+//   status has been asked for as often as the project's `preTranslationPolls` says, or once.
 // A write changes the token's data, so the next read shows it.
 //
 // - The API is at https://api.crowdin-mock.test/api/v2 inside the stack. docker/mock-gateway-e2e
@@ -16,17 +21,24 @@
 //   data a test loaded for that token, so tests never see each other's projects or glossaries. An
 //   unknown token gets 401, as Crowdin does.
 // - Tests use the control API on plain HTTP port 4050:
-//     PUT    /connections/{token}           load { projects, glossaries }, back to "normal".
+//     PUT    /connections/{token}           load { projects, glossaries, memories, userId }, back to "normal".
+//                                         `userId` is the member whose token it is: their own
+//                                         tasks are the ones that name them as an assignee.
 //                                         A project may hold members, branches, directories,
 //                                         files, strings, translations, approvals, comments and
 //                                         tasks, each a flat list
-//     PUT    /connections/{token}/mode      { "mode": "normal" | "empty" | "fail" | "export-fail" }
+//     PUT    /connections/{token}/mode      { "mode": "normal" | "empty" | "fail" | "unauthorized" |
+//                                           "read-only" | "export-fail" | "export-forbidden" }
+//     PUT    /connections/{token}/tasks     { ids, status }: people in Crowdin move these tasks on
 //     GET    /connections/{token}/projects  the projects as Crowdin holds them now
 //     GET    /connections/{token}/requests  every API request made with the token, oldest first,
 //                                           with the body of each write
 //     DELETE /connections/{token}           forget the token
 //   "empty": the account has no glossaries. "fail": every API call answers 503, as in an outage.
-//   "export-fail": glossary exports start but end as failed. Everything else works.
+//   "unauthorized": every call answers 401, as once a token has expired. "read-only": every write
+//   answers 403, as for an account that may only look.
+//   "export-fail": glossary and memory exports start but end as failed. "export-forbidden": starting
+//   an export answers 403, as for a token without that permission. Everything else works.
 // - A call that is not listed here, such as any write to a glossary, gets 404 and is logged and
 //   recorded, so a test can see that nothing tried to change Crowdin.
 // - Strings are filtered by the few CroQL conditions in `croqlCondition`. Any other gets 400.
@@ -38,11 +50,23 @@ const API_PORT = 4051;
 const CONTROL_PORT = 4050;
 const API_PREFIX = "/api/v2";
 const CREATED_AT = "2026-12-01T00:00:00+00:00";
-const MODES = new Set(["normal", "empty", "fail", "export-fail"]);
+const MODES = new Set([
+  "normal",
+  "empty",
+  "fail",
+  "unauthorized",
+  "read-only",
+  "export-fail",
+  "export-forbidden",
+]);
+/** What a task can be, and what the app may ask the list of tasks for. */
+const TASK_STATUSES = new Set(["todo", "in_progress", "review", "done", "closed"]);
+/** The setting each way to pre-translate needs. A translation memory needs none. */
+const PRE_TRANSLATION_METHODS = { tm: null, mt: "engineId", ai: "aiPromptId" };
 /** Where exported files are downloaded, on the API's host but outside the API. */
 const DOWNLOAD_PREFIX = "/downloads/";
 
-/** token -> { projects, glossaries, exports, mode, requests } */
+/** token -> { projects, glossaries, memories, userId, exports, mode, requests } */
 const connections = new Map();
 
 /** Download id -> the exported file. The id is the only secret, as in Crowdin's signed links. */
@@ -121,6 +145,22 @@ function glossaryResource(glossary) {
     defaultProjectIds: glossary.defaultProjectIds ?? [],
     webUrl: `https://crowdin-mock.test/resources/glossaries/${glossary.id}`,
     createdAt: glossary.createdAt ?? "2026-12-01T00:00:00+00:00",
+  };
+}
+
+function memoryResource(memory) {
+  return {
+    id: memory.id,
+    groupId: 0,
+    userId: 1,
+    name: memory.name,
+    languageId: memory.languageId,
+    languageIds: memory.languageIds,
+    segmentsCount: (memory.segments ?? []).length,
+    defaultProjectIds: [],
+    projectIds: memory.projectIds ?? [],
+    webUrl: `https://crowdin-mock.test/resources/translation-memories/${memory.id}`,
+    createdAt: CREATED_AT,
   };
 }
 
@@ -635,6 +675,93 @@ function patchTask(project, task, patches) {
   return true;
 }
 
+/** Why Crowdin would refuse work on these files in these languages, or null. */
+function workProblem(project, { fileIds, languageIds }) {
+  if (!Array.isArray(fileIds) || fileIds.length === 0) return "fileIds can't be empty";
+  const file = fileIds.find((id) => !project.files.some((item) => item.id === id));
+  if (file !== undefined) return `File ${file} not found`;
+  if (!Array.isArray(languageIds) || languageIds.length === 0) return "languageIds can't be empty";
+  const targets = project.targetLanguageIds ?? [];
+  const language = languageIds.find((id) => !targets.includes(id));
+  return language === undefined ? null : `Language ${language} is not a target of the project`;
+}
+
+function addTask(project, input, res) {
+  const { title, languageId, type, fileIds, description, deadline } = input;
+  const assignees = (input.assignees ?? []).map(({ id }) =>
+    project.members.find((member) => member.id === id),
+  );
+  const problem =
+    workProblem(project, { fileIds, languageIds: [languageId] }) ??
+    (typeof title === "string" && title.trim() ? null : "title can't be empty") ??
+    (type === 0 || type === 1 ? null : "Unknown type") ??
+    (deadline && Number.isNaN(Date.parse(deadline)) ? "Invalid deadline" : null) ??
+    (assignees.includes(undefined) ? "Unknown assignee" : null);
+  if (problem) return crowdinError(res, 400, problem);
+  const task = {
+    id: nextId++,
+    title,
+    description,
+    type,
+    status: "todo",
+    targetLanguageId: languageId,
+    fileIds,
+    assignees,
+    deadline,
+    createdAt: new Date().toISOString(),
+  };
+  project.tasks.push(task);
+  return send(res, 201, { data: taskResource(task, project) });
+}
+
+function preTranslationResource({ id, status, attributes }) {
+  return {
+    identifier: id,
+    status,
+    progress: status === "finished" ? 100 : 0,
+    attributes,
+    createdAt: CREATED_AT,
+    updatedAt: CREATED_AT,
+    startedAt: CREATED_AT,
+    finishedAt: status === "finished" ? CREATED_AT : null,
+  };
+}
+
+function startPreTranslation(project, input, res) {
+  const setting = PRE_TRANSLATION_METHODS[input.method];
+  const problem =
+    workProblem(project, input) ??
+    (setting === undefined ? "Unknown method" : null) ??
+    (setting && !Number.isInteger(input[setting]) ? `${setting} can't be empty` : null);
+  if (problem) return crowdinError(res, 400, problem);
+  const item = {
+    id: randomUUID(),
+    status: "created",
+    pollsLeft: project.preTranslationPolls ?? 1,
+    attributes: input,
+  };
+  project.preTranslations.push(item);
+  return send(res, 202, { data: preTranslationResource(item) });
+}
+
+function pollPreTranslation(project, item) {
+  if (item.pollsLeft === 0) return;
+  item.pollsLeft -= 1;
+  item.status = item.pollsLeft === 0 ? "finished" : "inProgress";
+  if (item.status !== "finished") return;
+  const { fileIds, languageIds } = item.attributes;
+  for (const string of project.strings.filter(({ fileId }) => fileIds.includes(fileId))) {
+    for (const languageId of languageIds) {
+      if (currentTranslation(project, string.id, languageId)) continue;
+      addTranslation(project, {
+        stringId: string.id,
+        languageId,
+        text: `[${languageId}] ${string.text}`,
+      });
+    }
+  }
+}
+
 /** Answers a call below `/projects/{id}`. `path` is the rest, such as `/files`. */
 function routeProject(project, method, path, query, body, res) {
   const call = `${method} ${path}`;
@@ -664,11 +791,22 @@ function routeProject(project, method, path, query, body, res) {
       return pageOf(project.files.filter(inScope), fileResource);
     case "GET /members":
       return pageOf(project.members, memberResource);
-    case "GET /tasks":
+    case "GET /tasks": {
+      const statuses = query.get("status")?.split(",");
+      if (statuses?.some((status) => !TASK_STATUSES.has(status))) {
+        return crowdinError(res, 400, "Unknown status");
+      }
       return pageOf(
-        [...project.tasks].sort((left, right) => right.id - left.id),
+        project.tasks
+          .filter((task) => !statuses || statuses.includes(task.status))
+          .sort((left, right) => right.id - left.id),
         taskResource,
       );
+    }
+    case "POST /tasks":
+      return addTask(project, body, res);
+    case "POST /pre-translations":
+      return startPreTranslation(project, body, res);
     case "GET /labels":
     case "GET /screenshots":
       return pageOf([], () => null);
@@ -728,6 +866,14 @@ function routeProject(project, method, path, query, body, res) {
     }
     const strings = project.strings.filter((string) => string.fileId === fileId);
     return listLanguagesProgress(project, strings, query, res);
+  }
+
+  match = path.match(/^\/pre-translations\/([^/]+)$/);
+  if (match && method === "GET") {
+    const item = project.preTranslations.find(({ id }) => id === match[1]);
+    if (!item) return crowdinError(res, 404, "Pre-Translation Not Found");
+    pollPreTranslation(project, item);
+    return send(res, 200, { data: preTranslationResource(item) });
   }
 
   match = path.match(/^\/tasks\/(\d+)(\/comments)?$/);
@@ -791,7 +937,7 @@ function findGlossary(connection, id) {
   return connection.glossaries.find((glossary) => String(glossary.id) === id);
 }
 
-// ---- Glossary exports ---------------------------------------------------------------------------
+// ---- Exports of glossaries and memories ---------------------------------------------------------
 
 /** How Crowdin writes a term's status in TBX. */
 const TBX_STATUSES = {
@@ -855,12 +1001,41 @@ function glossaryTbx(glossary) {
 `;
 }
 
+/** The TMX file Crowdin exports: one unit per segment, with every language it has a text in. */
+function memoryTmx(memory) {
+  const units = (memory.segments ?? []).map(
+    (segment) => `
+    <tu tuid="${segment.id}">${Object.entries(segment.texts)
+      .map(
+        ([languageId, text]) => `
+      <tuv xml:lang="${escapeXml(languageId)}">
+        <seg>${escapeXml(text)}</seg>
+      </tuv>`,
+      )
+      .join("")}
+    </tu>`,
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<tmx version="1.4">
+  <header creationtool="Crowdin" creationtoolversion="1.0" segtype="sentence" o-tmf="Crowdin" adminlang="en" srclang="${escapeXml(memory.languageId)}" datatype="plaintext"/>
+  <body>${units.join("")}
+  </body>
+</tmx>
+`;
+}
+
+/** What can be exported, by its place in the API. */
+const EXPORT_KINDS = {
+  glossaries: { format: "tbx", write: glossaryTbx },
+  tms: { format: "tmx", write: memoryTmx },
+};
+
 function exportResource(item) {
   return {
     identifier: item.id,
     status: item.status,
     progress: item.status === "finished" ? 100 : 0,
-    attributes: { format: "tbx" },
+    attributes: { format: EXPORT_KINDS[item.kind].format },
     createdAt: CREATED_AT,
     updatedAt: CREATED_AT,
     startedAt: CREATED_AT,
@@ -868,33 +1043,50 @@ function exportResource(item) {
   };
 }
 
-/** Answers `/glossaries/{id}/exports` and below. `rest` is what follows, such as `/{id}/download`. */
-function routeGlossaryExports(connection, glossary, method, rest, body, res) {
+/**
+ * Answers `/{kind}/{id}/exports` and below. `rest` is what follows, such as `/{id}/download`. An
+ * export is ready the first time its status is asked for, or after the resource's `exportPolls`.
+ */
+function routeExports(connection, kind, resource, method, rest, body, res) {
+  const { format, write } = EXPORT_KINDS[kind];
   if (!rest && method === "POST") {
-    if (body.format !== "tbx") {
-      return crowdinError(res, 400, "The e2e Crowdin mock exports only TBX");
+    if (connection.mode === "export-forbidden") {
+      return crowdinError(res, 403, "Endpoint isn't available for your account");
     }
-    const item = { id: randomUUID(), glossaryId: glossary.id, status: "created" };
+    if (body.format !== format) {
+      return crowdinError(res, 400, `The e2e Crowdin mock exports only ${format.toUpperCase()}`);
+    }
+    const item = {
+      id: randomUUID(),
+      kind,
+      resourceId: resource.id,
+      status: "created",
+      pollsLeft: resource.exportPolls ?? 1,
+    };
     connection.exports.set(item.id, item);
     return send(res, 202, { data: exportResource(item) });
   }
 
   const match = rest.match(/^\/([^/]+)(\/download)?$/);
   if (!match || method !== "GET") {
-    return noRoute(method, `/glossaries/${glossary.id}/exports${rest}`, res);
+    return noRoute(method, `/${kind}/${resource.id}/exports${rest}`, res);
   }
   const item = connection.exports.get(match[1]);
-  if (item?.glossaryId !== glossary.id) return crowdinError(res, 404, "Export Not Found");
+  if (item?.kind !== kind || item.resourceId !== resource.id) {
+    return crowdinError(res, 404, "Export Not Found");
+  }
   if (!match[2]) {
     // An export is never ready at once, so the app has to ask for its status.
-    if (item.status === "created") {
-      item.status = connection.mode === "export-fail" ? "failed" : "finished";
+    if (item.pollsLeft > 0) {
+      item.pollsLeft -= 1;
+      const ended = connection.mode === "export-fail" ? "failed" : "finished";
+      item.status = item.pollsLeft === 0 ? ended : "inProgress";
     }
     return send(res, 200, { data: exportResource(item) });
   }
   if (item.status !== "finished") return crowdinError(res, 404, "Export Not Found");
   const downloadId = randomUUID();
-  downloads.set(downloadId, glossaryTbx(glossary));
+  downloads.set(downloadId, write(resource));
   return send(res, 200, {
     data: {
       url: `https://api.crowdin-mock.test${DOWNLOAD_PREFIX}${downloadId}`,
@@ -918,6 +1110,12 @@ function routeApi(connection, method, path, query, body, res) {
   if (connection.mode === "fail") {
     return crowdinError(res, 503, "Service Unavailable");
   }
+  if (connection.mode === "unauthorized") {
+    return crowdinError(res, 401, "Unauthorized");
+  }
+  if (connection.mode === "read-only" && method !== "GET") {
+    return crowdinError(res, 403, "Forbidden");
+  }
 
   const projectMatch = path.match(/^\/projects\/(\d+)(\/.*)?$/);
   if (projectMatch) {
@@ -926,11 +1124,17 @@ function routeApi(connection, method, path, query, body, res) {
     return routeProject(project, method, projectMatch[2] ?? "", query, body, res);
   }
 
-  const exportsMatch = path.match(/^\/glossaries\/(\d+)\/exports(\/.*)?$/);
+  const exportsMatch = path.match(/^\/(glossaries|tms)\/(\d+)\/exports(\/.*)?$/);
   if (exportsMatch) {
-    const glossary = findGlossary(connection, exportsMatch[1]);
-    if (!glossary) return crowdinError(res, 404, "Glossary Not Found");
-    return routeGlossaryExports(connection, glossary, method, exportsMatch[2] ?? "", body, res);
+    const [, kind, id, rest = ""] = exportsMatch;
+    const resource =
+      kind === "tms"
+        ? connection.memories.find((memory) => String(memory.id) === id)
+        : findGlossary(connection, id);
+    if (!resource) {
+      return crowdinError(res, 404, kind === "tms" ? "TM Not Found" : "Glossary Not Found");
+    }
+    return routeExports(connection, kind, resource, method, rest, body, res);
   }
 
   // Everything below is read-only.
@@ -938,6 +1142,18 @@ function routeApi(connection, method, path, query, body, res) {
 
   if (path === "/projects") {
     return send(res, 200, page(connection.projects.map(projectResource), query, 25));
+  }
+
+  if (path === "/user/tasks") {
+    const tasks = connection.projects
+      .filter((project) => (query.get("projectId") ?? String(project.id)) === String(project.id))
+      .flatMap((project) =>
+        project.tasks
+          .filter((task) => (task.assignees ?? []).some(({ id }) => id === connection.userId))
+          .map((task) => ({ ...taskResource(task, project), isArchived: false })),
+      )
+      .sort((left, right) => right.id - left.id);
+    return send(res, 200, page(tasks, query, 25));
   }
 
   if (path === "/glossaries") {
@@ -948,6 +1164,17 @@ function routeApi(connection, method, path, query, body, res) {
     }
     const sorted = sortGlossaries(glossaries, query.get("orderBy") ?? "");
     return send(res, 200, page(sorted.map(glossaryResource), query, 25));
+  }
+
+  const memoryMatch = path.match(/^\/tms(?:\/(\d+))?$/);
+  if (memoryMatch) {
+    if (!memoryMatch[1]) {
+      return send(res, 200, page(connection.memories.map(memoryResource), query, 25));
+    }
+    const memory = connection.memories.find((item) => String(item.id) === memoryMatch[1]);
+    return memory
+      ? send(res, 200, { data: memoryResource(memory) })
+      : crowdinError(res, 404, "TM Not Found");
   }
 
   const match = path.match(/^\/glossaries\/(\d+)(?:\/(concepts|terms)(?:\/(\d+))?)?$/);
@@ -1016,7 +1243,7 @@ async function handleControl(req, res) {
   const url = new URL(req.url ?? "/", "http://localhost");
   if (url.pathname === "/health") return send(res, 200, { ok: true });
 
-  const match = url.pathname.match(/^\/connections\/([^/]+)(?:\/(mode|projects|requests))?$/);
+  const match = url.pathname.match(/^\/connections\/([^/]+)(?:\/(mode|projects|requests|tasks))?$/);
   if (!match) return send(res, 404, { error: "not_found" });
   const token = decodeURIComponent(match[1]);
   const action = match[2];
@@ -1038,8 +1265,11 @@ async function handleControl(req, res) {
         members: project.members ?? [],
         comments: project.comments ?? [],
         tasks: project.tasks ?? [],
+        preTranslations: [],
       })),
       glossaries: body.glossaries ?? [],
+      memories: body.memories ?? [],
+      userId: body.userId ?? null,
       exports: new Map(),
       mode: "normal",
       requests: [],
@@ -1058,6 +1288,17 @@ async function handleControl(req, res) {
     const { mode } = await readJson(req);
     if (!MODES.has(mode)) return send(res, 400, { error: "invalid_mode" });
     connection.mode = mode;
+    return send(res, 204);
+  }
+  if (action === "tasks" && req.method === "PUT") {
+    const { ids, status } = await readJson(req);
+    const tasks = connection.projects.flatMap((project) =>
+      project.tasks.filter((task) => ids?.includes(task.id)),
+    );
+    if (!TASK_STATUSES.has(status) || tasks.length === 0 || tasks.length !== ids.length) {
+      return send(res, 400, { error: "invalid_tasks" });
+    }
+    for (const task of tasks) Object.assign(task, { status, updatedAt: new Date().toISOString() });
     return send(res, 204);
   }
   if (action === "projects" && req.method === "GET") {

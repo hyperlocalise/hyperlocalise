@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { useId, useState, type ReactNode } from "react";
 import { PencilSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -23,7 +24,6 @@ import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { cn } from "@/lib/primitives/cn";
 import { countRunes } from "@/lib/qa/count-runes";
 
 import { useKeyDetailsEditingFor } from "./content-editor-key-details";
@@ -46,12 +46,15 @@ export function ContentEditorKeyContextEditor({
   segmentId,
   context,
   title,
+  emptyAction,
   children,
 }: {
   segmentId?: string;
   context?: string;
   /** Names the note. The buttons that change it sit at the end of its line. */
   title: ReactNode;
+  /** Shown under an empty note, to everyone: another way to find out about the string. */
+  emptyAction?: ReactNode;
   children: ReactNode;
 }) {
   const intl = useIntl();
@@ -68,9 +71,10 @@ export function ContentEditorKeyContextEditor({
 
   if (!onSetContext || !segmentId) {
     return (
-      <Rows spacing="0.75u">
+      <Rows spacing="1u">
         {title}
         {children}
+        {current || !emptyAction ? null : <Row spacing="0">{emptyAction}</Row>}
       </Rows>
     );
   }
@@ -178,12 +182,18 @@ export function ContentEditorKeyContextEditor({
           <Text id={hintId} tagName="span" size="inherit" tone="inherit">
             <FormattedMessage {...messages.contextHint} />
           </Text>
-          <span className={cn("tabular-nums", isTooLong && "font-medium text-destructive")}>
+          <Text
+            tagName="span"
+            size="inherit"
+            numeric="tabular"
+            weight={isTooLong ? "medium" : undefined}
+            tone={isTooLong ? "critical" : "inherit"}
+          >
             <FormattedMessage
               {...messages.contextCount}
               values={{ count, max: KEY_CONTEXT_MAX_LENGTH }}
             />
-          </span>
+          </Text>
         </Row>
         {error ? (
           <Text size="xsmall" tone="critical" role="alert">
@@ -209,11 +219,11 @@ export function ContentEditorKeyContextEditor({
   }
 
   return (
-    <Rows spacing="0.75u">
+    <Rows spacing="1u">
       <div className="flex min-h-6 items-center justify-between gap-2">
         {title}
         {current ? (
-          <span className="flex shrink-0 items-center">
+          <Box tagName="span" display="flex" flexSize="fixed" alignY="center">
             <Tooltip>
               <TooltipTrigger
                 render={
@@ -249,17 +259,18 @@ export function ContentEditorKeyContextEditor({
               </TooltipTrigger>
               <TooltipContent>{intl.formatMessage(messages.removeContext)}</TooltipContent>
             </Tooltip>
-          </span>
+          </Box>
         ) : null}
       </div>
       {children}
       {current ? null : (
         // On its own line: beside the title it would push the title onto two lines.
-        <Row spacing="0">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           <Button variant="outline" size="xs" disabled={isBusy} onClick={startEditing}>
             <PlusIcon />
             <FormattedMessage {...messages.addContext} />
           </Button>
+          {emptyAction}
         </Row>
       )}
       {error ? (

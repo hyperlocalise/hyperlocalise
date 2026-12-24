@@ -71,6 +71,7 @@ describe("project template form", () => {
       automaticallyGroupIdenticalStrings: false,
       sourceTextEditable: true,
       approvedTranslationsOnSourceChange: "needs_review" as const,
+      deliveryRequirement: "two_reviews" as const,
       pretranslation: {
         memoryThreshold: 85,
         confirmExactMatches: true,
@@ -97,6 +98,7 @@ describe("project template form", () => {
       translationContext: "Formal tone",
       teamId: null,
       sourceTextEditable: true,
+      deliveryRequirement: "two_reviews",
       pretranslation: {
         memoryThreshold: 85,
         confirmExactMatches: true,

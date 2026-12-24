@@ -19,6 +19,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { contentEditorIntelligenceFixture } from "@/components/content-editor/shared/content-editor.fixture";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 
+import { ContentEditorRepositoryMissingContext } from "./content-editor-find-context-button";
 import { ContentEditorIntelligencePanel } from "./content-editor-intelligence-panel";
 import { matchedGlossaryConceptFixture } from "./content-editor-glossary-concept-card.fixture";
 import { requestCatGlossaryGuidance } from "./content-editor-glossary-guidance-event";
@@ -95,6 +96,25 @@ describe("ContentEditorIntelligencePanel", () => {
     );
 
     expect(screen.getByRole("button", { name: /Find context/i })).toBeDisabled();
+  });
+
+  it("says to connect a repository when the project has none", async () => {
+    const user = userEvent.setup();
+    renderWithContentEditorProviders(
+      <ContentEditorRepositoryMissingContext value>
+        <ContentEditorIntelligencePanel
+          intelligence={{ ...contentEditorIntelligenceFixture, agentContext: undefined }}
+          canLookupFreshContext={false}
+          canTriggerFindContext={false}
+          onFindContext={vi.fn()}
+        />
+      </ContentEditorRepositoryMissingContext>,
+    );
+
+    await user.hover(screen.getByRole("button", { name: /Find context/i }));
+    expect(
+      await screen.findByText(/^This project has no code repository\. Connect one/),
+    ).toBeInTheDocument();
   });
 
   it("shows a disabled loading state while context lookup is running", () => {

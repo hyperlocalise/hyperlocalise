@@ -58,13 +58,9 @@ export function ContentEditorEditorActions({
           disabled={!canTriggerApprove}
         >
           {primaryActionLabel}
-          <ContentEditorEditorShortcutKbd
-            shortcut="approve"
-            isMac={isMac}
-            className="bg-primary-foreground/15 text-primary-foreground"
-          />
+          <ContentEditorEditorShortcutKbd shortcut="approve" isMac={isMac} tone="onPrimary" />
           {/* The inline key cap already shows the shortcut from lg up. */}
-          <ContentEditorShortcutHint shortcut="approve" className="lg:hidden" />
+          <ContentEditorShortcutHint shortcut="approve" hideAbove="large" />
         </Button>
       ) : null}
       {onSaveDraft ? (

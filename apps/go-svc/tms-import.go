@@ -172,6 +172,11 @@ func tmsTokenFailure(conn tmsConnection, err error) error {
 		if message == "" {
 			message = fmt.Sprintf("Reconnect %s in Integrations, then try again", conn.DisplayName)
 		}
+		// Kept apart from "no TMS": the lists of a workspace with no TMS are simply empty, but
+		// one whose saved credentials stopped working has to be told.
+		if strings.HasSuffix(mintErr.Code, "_auth_invalid") {
+			return &tmsFailure{http.StatusConflict, mintErr.Code, message}
+		}
 		return &tmsFailure{http.StatusConflict, "tms_not_connected", message}
 	}
 	slog.Error("tms_token_mint_failed", "provider", conn.ProviderKind, "error", err)
@@ -467,10 +472,12 @@ func (api *memoryAPI) runMemoryTMSImport(ctx context.Context, conn tmsConnection
 		return
 	}
 	// A TMS memory is a known origin: its entries are the provider's stored translations, so
-	// the copy keeps them approved. Existing entries are kept (add mode).
+	// the copy keeps them approved. Existing entries are kept (add mode). Crowdin names its main
+	// languages without a region, which no string of a fr-FR project would match.
 	options, _ := json.Marshal(map[string]any{
 		"maxUnits": nil, "mode": "apply",
 		"reviewStatus": memoryinterchange.REVIEW_STATUS_APPROVED, "conflictMode": memoryinterchange.IMPORT_CONFLICT_MODE_ADD,
+		"regionalLocales": true,
 	})
 	updated, err := api.pool.Exec(ctx, `update memory_import_attempts set options=$2::jsonb, status='queued', source_byte_size=$3 where id=$1 and status='upload_pending'`, attemptID, options, int32(len(export.Content)))
 	if err != nil || updated.RowsAffected() == 0 {

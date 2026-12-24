@@ -13,21 +13,25 @@
 import { Connection, SessionMismatch, type SessionOptions } from "./connection";
 import { HARMONIA_PROTOCOL_VERSION } from "./codec";
 import type { ServerMessage } from "./gen/harmonia/v1/envelope_pb";
-import type { Comment, Key, SegmentLock, Translation } from "./gen/harmonia/v1/entities_pb";
 import { ErrorCode, type Error as ProtocolError } from "./gen/harmonia/v1/error_pb";
 import type { Rejected } from "./gen/harmonia/v1/mutation_pb";
 import type { Peer } from "./gen/harmonia/v1/presence_pb";
 import type { Scope } from "./gen/harmonia/v1/subscribe_pb";
 import {
+  CACHE_KINDS,
   applyDelta,
   applyRecord,
   confirmedVersion,
   emptyCache,
+  isStored,
   overlay,
   pendingEdit,
   scopeKey,
+  settleQueue,
   upsert,
   type Cache,
+  type CacheKind,
+  type CacheRows,
   type EditContext,
   type EditIntent,
   type Outcome,
@@ -47,16 +51,14 @@ import {
  */
 export type ScopeStatus = "connecting" | "live" | "unavailable" | "denied";
 
+/**
+ * A scope's rows by id; translations (`rows`) and segment locks by key id. Unsent edits are on top.
+ * A scope of one kind leaves the maps of the others empty.
+ */
 export type ScopeView = {
   status: ScopeStatus;
-  /** Translations by key id, with unsent edits on top. */
-  rows: ReadonlyMap<string, Translation>;
-  keys: ReadonlyMap<string, Key>;
-  comments: ReadonlyMap<string, Comment>;
-  /** Segment locks by key id. */
-  locks: ReadonlyMap<string, SegmentLock>;
   pending: readonly Pending[];
-};
+} & { [K in CacheKind]: ReadonlyMap<string, CacheRows[K]> };
 type Listener = (view: ScopeView) => void;
 
 /** Someone else in a scope, once for each page they have open. */
@@ -103,6 +105,8 @@ const savedKey = (scope: Scope, keyId: string, version: bigint) =>
   JSON.stringify([scopeKey(scope), keyId, String(version)]);
 const HTTP_AFTER_FAILURES = 2;
 const OFFLINE_AFTER_FAILURES = 2;
+/** How long a connection has to last before the next failure starts from the shortest wait again. */
+export const STABLE_AFTER_MS = 10_000;
 /**
  * How often the focus is repeated while the page is in view. The server takes someone it has not
  * heard from for 8 seconds off the list, which is how a lost connection or a hidden page clears.
@@ -126,6 +130,7 @@ export class HarmoniaClient {
   private connection?: Connection;
   private retry?: ReturnType<typeof setTimeout>;
   private upgrade?: ReturnType<typeof setTimeout>;
+  private stable?: ReturnType<typeof setTimeout>;
   private failures = 0;
   /** Whether the server has answered on the open connection. */
   private reached = false;
@@ -184,6 +189,7 @@ export class HarmoniaClient {
     this.connection = undefined;
     this.reached = false;
     clearTimeout(this.upgrade);
+    clearTimeout(this.stable);
     clearInterval(this.focusTimer);
     connection.close();
     this.sending = undefined;
@@ -235,6 +241,7 @@ export class HarmoniaClient {
     this.publishEdits();
     clearTimeout(this.retry);
     clearTimeout(this.upgrade);
+    clearTimeout(this.stable);
     this.connection?.close();
     this.connection = undefined;
     clearInterval(this.focusTimer);
@@ -255,7 +262,9 @@ export class HarmoniaClient {
     const key = scopeKey(scope);
     const current = this.subscriptions.get(key);
     if (current) return current;
-    const cache = await this.options.replica.load(this.options.owner, scope);
+    const cache = isStored(scope)
+      ? await this.options.replica.load(this.options.owner, scope)
+      : emptyCache();
     if (this.closed) throw new Error("Harmonia closed");
     const sub: Subscription = {
       scope,
@@ -275,6 +284,8 @@ export class HarmoniaClient {
 
   private request(sub: Subscription) {
     if (sub.refused) return;
+    // A scope that is not stored is a live signal, which the server cannot give over HTTP.
+    if (this.connection?.isHttp && !isStored(sub.scope)) return;
     sub.snapshot = emptyCache();
     this.connection?.send({
       case: "subscribe",
@@ -364,17 +375,11 @@ export class HarmoniaClient {
   private publish(sub: Subscription) {
     if (this.closed || !sub.listeners.size) return;
     const pending = this.pending(sub);
-    const rows = new Map(sub.cache.rows);
-    const comments = new Map(sub.cache.comments);
-    for (const edit of pending) overlay({ rows, comments }, edit, this.options.owner);
-    const view: ScopeView = {
-      status: this.status(sub),
-      rows,
-      keys: new Map(sub.cache.keys),
-      comments,
-      locks: new Map(sub.cache.locks),
-      pending,
-    };
+    const { cursor: _cursor, ...rows } = emptyCache();
+    for (const kind of CACHE_KINDS)
+      for (const [id, row] of sub.cache[kind]) (rows[kind] as Map<string, typeof row>).set(id, row);
+    for (const edit of pending) overlay(rows, edit, this.options.owner);
+    const view: ScopeView = { status: this.status(sub), ...rows, pending };
     for (const listener of sub.listeners) {
       try {
         listener(view);
@@ -409,8 +414,8 @@ export class HarmoniaClient {
     void this.serial(async () => {
       if (!active) return;
       if (this.closed) {
-        const { rows, keys, comments, locks } = emptyCache();
-        notify({ status: "unavailable", rows, keys, comments, locks, pending: [] });
+        const { cursor: _none, ...rows } = emptyCache();
+        notify({ status: "unavailable", ...rows, pending: [] });
         return;
       }
       this.queue ??= await this.options.replica.queue(this.options.owner);
@@ -454,6 +459,16 @@ export class HarmoniaClient {
   saveTranslation(scope: Scope, keyId: string, text: string, baseVersion: bigint) {
     const value = { keyId, text, locale: scope.locale };
     return this.edit(scope, { case: "saveTranslation", value }, { baseVersion });
+  }
+
+  /**
+   * Whether an edit to a scope that is on screen should go through the queue: the scope follows the
+   * server, or the device is offline and the scope was read before. Otherwise REST can still work.
+   */
+  canEdit(scope: Scope) {
+    const sub = this.subscriptions.get(scopeKey(scope));
+    if (!sub || sub.refused) return false;
+    return sub.live || (!navigator.onLine && sub.cache.cursor !== "");
   }
 
   /**
@@ -510,7 +525,7 @@ export class HarmoniaClient {
     if (!edit || edit.mutation.mutationId !== id) return;
     const sub = this.subscriptions.get(scopeKey(edit.scope));
     if (!sub) return;
-    const { owner, replica } = this.options;
+    const { owner } = this.options;
     if (sub.refused !== "denied") {
       if ("version" in outcome) overlay(sub.cache, edit, owner, outcome.version);
       else {
@@ -519,7 +534,7 @@ export class HarmoniaClient {
       }
       await this.saveRows(sub);
     }
-    this.queue = await replica.settle(owner, id, outcome);
+    this.queue = await this.dequeue(id, outcome);
     this.sending = undefined;
     const { intent, baseVersion } = edit.mutation;
     const changesTranslation =
@@ -532,6 +547,22 @@ export class HarmoniaClient {
     }
     await this.syncScopes();
     this.flush();
+  }
+
+  /**
+   * Takes the confirmed or refused head off the queue. When the browser cannot store that, the edit
+   * is done all the same. What is stored sends it again after a reload, and the server answers with
+   * the receipt it kept.
+   */
+  private async dequeue(id: string, outcome: Outcome) {
+    try {
+      return await this.options.replica.settle(this.options.owner, id, outcome);
+    } catch (error) {
+      this.options.onError(error);
+      const queue = structuredClone(this.queue);
+      if (queue) settleQueue(queue, id, outcome);
+      return queue;
+    }
   }
 
   private find(subscriptionId: string) {
@@ -561,7 +592,7 @@ export class HarmoniaClient {
     sub.refused = denied ? "denied" : "unavailable";
     if (denied) {
       sub.cache = emptyCache();
-      await this.options.replica.remove(this.options.owner, sub.scope);
+      await this.options.replica.remove(this.options.owner, sub.scope).catch(this.options.onError);
     }
     this.publish(sub);
     this.flush();
@@ -580,7 +611,10 @@ export class HarmoniaClient {
           throw new Error("Unsupported Harmonia protocol");
         connection.authenticate(body.value.authenticated);
         connection.welcome(Number(body.value.heartbeatInterval?.seconds ?? 0) * 1000);
-        this.failures = 0;
+        clearTimeout(this.stable);
+        this.stable = setTimeout(() => {
+          this.failures = 0;
+        }, STABLE_AFTER_MS);
         this.connected(connection);
         return;
       }
@@ -665,8 +699,14 @@ export class HarmoniaClient {
     this.flush();
   }
 
-  /** Nothing is saved once closed: the person may have signed out, which drops the saved rows. */
+  /**
+   * Nothing is saved once closed: the person may have signed out, which drops the saved rows.
+   *
+   * A full disk is no reason to reconnect. The rows on screen are right, and the stored ones keep
+   * the cursor they are from.
+   */
   private async saveRows({ scope, cache }: Subscription) {
-    if (!this.closed) await this.options.replica.store(this.options.owner, scope, cache);
+    if (this.closed || !isStored(scope)) return;
+    await this.options.replica.store(this.options.owner, scope, cache).catch(this.options.onError);
   }
 }

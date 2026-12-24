@@ -51,6 +51,16 @@ describe("jobFailureCodeMessage", () => {
     );
   });
 
+  it.each([
+    "video_localization_failed",
+    "video_duration_unreadable",
+    "video_duration_unsupported",
+    "video_edit_region_blocked",
+    "video_model_unavailable",
+  ])("has a reason for a video that failed with %s", (code) => {
+    expect(jobFailureCodeMessage(code)).not.toBeNull();
+  });
+
   it.each(FAILURE_CAUSES)("has a reason for %s", (cause) => {
     expect(jobFailureCodeMessage(cause)).not.toBeNull();
   });

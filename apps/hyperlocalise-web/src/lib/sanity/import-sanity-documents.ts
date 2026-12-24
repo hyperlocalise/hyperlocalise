@@ -33,6 +33,7 @@ import {
   fetchSanityDocumentById,
   fetchSanityTranslationMetadataLinks,
   listSanityDocumentsForImport,
+  listSanityDocumentsWithChangedTranslations,
   normalizeSanityPublishedDocumentId,
 } from "./content-api";
 import { SANITY_DOCUMENT_IMPORT_CONCURRENCY, SANITY_IMPORT_STALE_CONFIG } from "./constants";
@@ -63,7 +64,11 @@ import {
   resolveSanityDocumentI18nMode,
 } from "./localization-mode";
 import { loadSanityPipesAccessToken } from "./pipes";
-import { mapProjectLocalesToSanity, resolveSanityLocaleKey } from "./sanity-locale";
+import {
+  mapProjectLocalesToSanity,
+  normalizeSanityLocaleTag,
+  resolveSanityLocaleKey,
+} from "./sanity-locale";
 import {
   assertLiveSanityAutomationConfigVersion,
   withCurrentSanityAutomationConfig,
@@ -73,6 +78,7 @@ import {
   encodeSanityImportScopeCursor,
   isSanitySyncStaleConfigError,
   readSanityImportScopeCursor,
+  sanityMappingMatchesTarget,
 } from "./sanity-sync-scope";
 
 const logger = createLogger("import-sanity-documents");
@@ -212,7 +218,7 @@ async function archiveOutOfScopeSanityMappings(input: {
   projectId: string;
   sanityProjectId: string;
   dataset: string;
-  inScopeDocumentIds?: readonly string[];
+  inScopeDocumentIds: readonly string[];
   client: DatabaseTransaction;
 }) {
   const rows = await input.client
@@ -229,9 +235,9 @@ async function archiveOutOfScopeSanityMappings(input: {
       ),
     );
 
-  const inScope = new Set((input.inScopeDocumentIds ?? []).map(normalizeSanityPublishedDocumentId));
+  const inScope = new Set(input.inScopeDocumentIds.map(normalizeSanityPublishedDocumentId));
   for (const row of rows) {
-    if (inScope.size > 0 && inScope.has(row.documentId)) {
+    if (inScope.has(row.documentId)) {
       continue;
     }
     await input.client
@@ -433,6 +439,20 @@ export async function runImportSanityDocuments(input: {
     throw new Error("sanity_source_locale_mismatch");
   }
   const sourceSanityLocale = localeMapping.sourceIntercomLocale;
+  const existingTranslationPolicy =
+    sanity.existingTranslationPolicy ?? DEFAULT_SANITY_EXISTING_TRANSLATION_POLICY;
+  // After a change of any of these, documents that did not change have to be looked at too.
+  const importSettingsKey = JSON.stringify([
+    importScopeKey,
+    sourceSanityLocale,
+    localeMapping.intercomTargetLocales,
+    localeMapping.jobTargetLocales,
+    sanity.includeDrafts,
+    Object.entries(sanity.documentTypeModes ?? {}).toSorted(([left], [right]) =>
+      left.localeCompare(right),
+    ),
+    existingTranslationPolicy,
+  ]);
 
   const [cursorRow] = await db
     .select()
@@ -441,19 +461,7 @@ export async function runImportSanityDocuments(input: {
     .limit(1);
 
   const storedScopeKey = readSanityImportScopeCursor(cursorRow?.listCursor);
-  const importScopeChanged = storedScopeKey !== importScopeKey;
-  if (importScopeChanged) {
-    await writeIfCurrent((tx) =>
-      archiveOutOfScopeSanityMappings({
-        organizationId: input.organizationId,
-        automationId: input.automation.id,
-        projectId,
-        sanityProjectId,
-        dataset,
-        client: tx,
-      }),
-    );
-  }
+  const importScopeChanged = storedScopeKey !== importSettingsKey;
 
   const needsReconcile =
     importScopeChanged ||
@@ -471,6 +479,18 @@ export async function runImportSanityDocuments(input: {
     watermarkIso,
     includeDrafts: sanity.includeDrafts,
   });
+  if (watermarkIso !== null) {
+    listed.push(
+      ...(await listSanityDocumentsWithChangedTranslations({
+        client,
+        documentTypes,
+        watermarkIso,
+        changed: listed,
+        isSourceLocale: (locale) =>
+          normalizeSanityLocaleTag(locale) === normalizeSanityLocaleTag(sourceSanityLocale),
+      })),
+    );
+  }
 
   if (needsReconcile) {
     await writeIfCurrent((tx) =>
@@ -595,14 +615,6 @@ export async function runImportSanityDocuments(input: {
       }
 
       const contentHash = hashSanityTranslationMap(sourceMap);
-      const sourcePath = buildSanityDocumentSourcePath({
-        sanityProjectId,
-        dataset,
-        documentType,
-        documentId: publishedId,
-        slug: readSanityDocumentSlug(fullDoc),
-      });
-
       const [existing] = await db
         .select()
         .from(schema.sanityDocumentSyncStates)
@@ -615,8 +627,20 @@ export async function runImportSanityDocuments(input: {
         )
         .limit(1);
 
-      const sourceContentUnchanged =
-        existing?.sourceContentHash === contentHash && existing.sourcePath === sourcePath;
+      const isSameDataset =
+        existing !== undefined &&
+        sanityMappingMatchesTarget(existing, { projectId, sanityProjectId, dataset });
+      // A document stays the same file when its slug changes, or its translations would be left behind.
+      const sourcePath = isSameDataset
+        ? existing.sourcePath
+        : buildSanityDocumentSourcePath({
+            sanityProjectId,
+            dataset,
+            documentType,
+            documentId: publishedId,
+            slug: readSanityDocumentSlug(fullDoc),
+          });
+      const sourceContentUnchanged = isSameDataset && existing.sourceContentHash === contentHash;
       const sourceUnchanged = sourceContentUnchanged && existing?.status === "active";
 
       let sourceFileId: string | null = null;
@@ -720,8 +744,10 @@ export async function runImportSanityDocuments(input: {
         sourcePath,
         localeMapping,
         targetMapsBySanityLocale: targetMaps,
-        policy: sanity.existingTranslationPolicy ?? DEFAULT_SANITY_EXISTING_TRANSLATION_POLICY,
+        policy: existingTranslationPolicy,
         storedImportedHashes: existing?.importedTranslationHashes ?? {},
+        pushedHashes: existing?.lastPushContentHash,
+        ignoreSeen: importScopeChanged || !isSameDataset || latestVersion === null,
       });
 
       result.translationsImported += translationResult.importedLocales.length;
@@ -843,7 +869,7 @@ export async function runImportSanityDocuments(input: {
         automationId: input.automation.id,
         organizationId: input.organizationId,
         watermarkUpdatedAt: maxWatermark,
-        listCursor: encodeSanityImportScopeCursor(importScopeKey),
+        listCursor: encodeSanityImportScopeCursor(importSettingsKey),
         lastReconcileAt:
           needsReconcile && result.failed === 0 ? new Date() : (cursorRow?.lastReconcileAt ?? null),
       })
@@ -851,7 +877,7 @@ export async function runImportSanityDocuments(input: {
         target: schema.sanitySyncCursors.automationId,
         set: {
           watermarkUpdatedAt: maxWatermark,
-          listCursor: encodeSanityImportScopeCursor(importScopeKey),
+          listCursor: encodeSanityImportScopeCursor(importSettingsKey),
           lastReconcileAt:
             needsReconcile && result.failed === 0
               ? new Date()

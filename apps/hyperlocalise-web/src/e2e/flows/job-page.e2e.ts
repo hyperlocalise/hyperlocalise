@@ -106,6 +106,7 @@ async function expectNoManagerActions(page: Page) {
 describe("the job page", () => {
   useE2eBrowser();
 
+  // @journey manage.reassign > manage.due
   it(
     "saves a new title, description, due date and assignee, tells the new assignee, and lists each in Activity",
     async () => {
@@ -250,6 +251,8 @@ describe("the job page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey manage.cancel
+  // @journey manage.cancel.later
   it(
     "cancels only this step and leaves the next waiting, or cancels the later steps too and says how many",
     async () => {
@@ -320,6 +323,7 @@ describe("the job page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey start.files > ai.failed.retry
   it(
     "retries a failed AI translation on the same job, which then saves each string once",
     async () => {
@@ -422,6 +426,7 @@ describe("the job page", () => {
     AI_TEST_TIMEOUT_MS,
   );
 
+  // @journey ai.stuck
   it(
     "marks a stuck AI job failed, shows why, and does not open the step after it",
     async () => {
@@ -478,6 +483,7 @@ describe("the job page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey edit.work
   it(
     "lists exactly the task's strings on its strings page, and opens one in the editor",
     async () => {
@@ -510,6 +516,7 @@ describe("the job page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey ai.cancel > manage.stale
   it(
     "says the job was already finished or cancelled to a tab that is out of date, and changes nothing",
     async () => {
@@ -565,6 +572,7 @@ describe("the job page", () => {
     TEST_TIMEOUT_MS,
   );
 
+  // @journey manage.refused
   it(
     "gives a translator no Cancel, Retry or Mark as failed, and go-svc refuses them",
     async () => {

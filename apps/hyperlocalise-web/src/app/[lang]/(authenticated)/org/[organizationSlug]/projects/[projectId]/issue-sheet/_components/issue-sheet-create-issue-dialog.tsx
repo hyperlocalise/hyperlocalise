@@ -167,7 +167,7 @@ function MenuTextField({
 }) {
   return (
     <DropdownMenuPanel>
-      <Rows spacing="0.75u">
+      <Rows spacing="1u">
         <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
           {label}
         </Label>
@@ -732,7 +732,7 @@ export function IssueSheetCreateIssueDialog({
               display="flex"
               flexDirection="column"
               spacing="1.5u"
-              paddingX="2.5u"
+              paddingX="2u"
               paddingBottom="1.5u"
             >
               <Input
@@ -783,7 +783,7 @@ export function IssueSheetCreateIssueDialog({
                     size="compact"
                     tone="subtle"
                   >
-                    <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+                    <Row tagName="span" spacing="1u" alignY="center" width="auto">
                       <IssueStatusIcon status={status} />
                       {issueStatusLabel(intl, status)}
                     </Row>
@@ -818,7 +818,7 @@ export function IssueSheetCreateIssueDialog({
                       size="compact"
                       tone="subtle"
                     >
-                      <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+                      <Row tagName="span" spacing="1u" alignY="center" width="auto">
                         <IssuePriorityIcon priority={priority} size="sm" />
                         {priority}
                       </Row>
@@ -855,7 +855,7 @@ export function IssueSheetCreateIssueDialog({
                     size="compact"
                     tone="subtle"
                   >
-                    <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+                    <Row tagName="span" spacing="1u" alignY="center" width="auto">
                       <TagIcon className="size-3.5" />
                       {templateKey
                         ? issueSheetTemplateLabel(intl, templateKey)
