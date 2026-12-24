@@ -305,6 +305,8 @@ type memoryRecord struct {
 	ProjectCount         int                `json:"projectCount"`
 	ResourceKind         string             `json:"resourceKind"`
 	Capabilities         memoryCapabilities `json:"capabilities"`
+	// SourceLocale is the source language most entries have, or nil when it is not known.
+	SourceLocale *string `json:"sourceLocale"`
 	// readLocales are the only target languages the reader may see, or nil for every language.
 	readLocales []string
 }

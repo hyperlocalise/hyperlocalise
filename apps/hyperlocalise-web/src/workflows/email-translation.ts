@@ -153,7 +153,7 @@ async function runTranslationCommand(
   sandboxId: string,
   inputFile: string,
   outputFile: string,
-  sourceLocale: string | null,
+  requestedSourceLocale: string | null,
   targetLocale: string,
   instructions: string | null,
   jobId: string,
@@ -175,6 +175,19 @@ async function runTranslationCommand(
   const { isSandboxMachineTranslation } = await import("@/lib/translation/sandbox-llm");
   const byok = await loadSandboxByokCredentialForJob(jobId);
   const machineTranslation = isSandboxMachineTranslation(byok);
+  let sourceLocale = requestedSourceLocale;
+  if (!sourceLocale && isSandboxMachineTranslation(byok) && byok.provider !== "lara") {
+    const { detectSourceLocale } = await import("@/lib/translation/detect-source-locale");
+    const texts = await readSourceTexts(sandboxId, inputFile, null);
+    // A file that can't be read goes on to `hl`, which says why.
+    if (texts) {
+      const detected = await detectSourceLocale(byok, Object.values(texts));
+      if ("failure" in detected) {
+        return { exitCode: 1, output: "", tokenUsage: null, engineFailure: detected.failure };
+      }
+      sourceLocale = detected.locale;
+    }
+  }
   if (isSandboxMachineTranslation(byok)) {
     const { unsupportedEngineLocales } = await import("@/lib/translation/lara-file-translation");
     if ((await unsupportedEngineLocales(byok, sourceLocale, [targetLocale])).length > 0) {
@@ -232,6 +245,23 @@ async function runTranslationCommand(
   return { ...result, tokenUsage };
 }
 
+/** The source texts of an emailed file by key, or null when `hl` can't read it. */
+async function readSourceTexts(
+  sandboxId: string,
+  inputFile: string,
+  sourceLocale: string | null,
+): Promise<Record<string, string> | null> {
+  const { extractSandboxEntries } = await import("@/lib/translation/sandbox");
+  const { sandboxEntriesLocaleOptions } = await import("@/lib/translation/sandbox-cli-release");
+  const { hlEntriesPayloadToStringMap } = await import("@/lib/projects/files/hl-entries");
+  const source = await extractSandboxEntries(
+    sandboxId,
+    inputFile,
+    sandboxEntriesLocaleOptions(inputFile, sourceLocale),
+  );
+  return source.ok ? hlEntriesPayloadToStringMap(source.entries) : null;
+}
+
 /** Reads what an engine translated, or why it did not, from the CLI's per-string results. */
 async function readEngineResult(input: {
   sandboxId: string;
@@ -245,8 +275,6 @@ async function readEngineResult(input: {
   const sandbox = await import("@/lib/translation/sandbox");
   const { readSandboxHlRunWrittenEntries } = await import("@/lib/translation/hl-run-entries");
   const { laraRunCharacters } = await import("@/lib/translation/lara-file-translation");
-  const { sandboxEntriesLocaleOptions } = await import("@/lib/translation/sandbox-cli-release");
-  const { hlEntriesPayloadToStringMap } = await import("@/lib/projects/files/hl-entries");
   const { mainFailureCause, sumFailureCounts, workspaceKeyFailureCause } =
     await import("@/lib/job-events/failure-cause");
   const result = await readSandboxHlRunWrittenEntries(
@@ -272,23 +300,15 @@ async function readEngineResult(input: {
   }
   // Only Lara runs on our account, so only its characters are counted.
   if (input.engine.provider !== "lara") return {};
-  const source = await sandbox.extractSandboxEntries(
-    input.sandboxId,
-    input.inputFile,
-    sandboxEntriesLocaleOptions(input.inputFile, input.sourceLocale),
-  );
-  if (!source.ok) {
+  const texts = await readSourceTexts(input.sandboxId, input.inputFile, input.sourceLocale);
+  if (!texts) {
     console.error("[email-translation-workflow] Lara characters not counted", {
       jobId: input.jobId,
     });
     return {};
   }
   return {
-    laraCharacters: laraRunCharacters(
-      input.engine.engineId,
-      result.written,
-      hlEntriesPayloadToStringMap(source.entries),
-    ),
+    laraCharacters: laraRunCharacters(input.engine.engineId, result.written, texts),
   };
 }
 

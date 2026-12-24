@@ -12,7 +12,10 @@
  */
 import { z } from "zod";
 
-import { translationOrigins } from "@/lib/projects/translations/translation-origin-rule";
+import {
+  isTranslationOrigin,
+  translationOrigins,
+} from "@/lib/projects/translations/translation-origin-rule";
 import { isTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 import { translationQaScanCheckTypes } from "@/lib/qa/types";
 
@@ -82,6 +85,18 @@ export const crowdinQaIssueQualifiers = [
 export const crowdinMachineTranslationQualifiers = ["tm", "mt", "ai"] as const;
 export const nativeMachineTranslationQualifiers = ["translation_job", "agent", "import"] as const;
 
+/** Asks for any value of a quick filter that an advanced field holds. */
+export const ANY_QUEUE_FILTER_QUALIFIER = "any";
+
+function quickFieldSchema(isQualifier: (value: string) => boolean) {
+  return z
+    .string()
+    .trim()
+    .max(64)
+    .refine((value) => value === ANY_QUEUE_FILTER_QUALIFIER || isQualifier(value))
+    .optional();
+}
+
 function isIsoCalendarDate(value: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) {
@@ -146,6 +161,20 @@ export const contentEditorAdvancedQueueFilterSchema = z
     comments: z.enum(contentEditorPresenceFilters).optional(),
     screenshots: z.enum(contentEditorScreenshotFilters).optional(),
     visibility: z.enum(contentEditorVisibilityFilters).optional(),
+    /**
+     * The quick filters that would otherwise take the place of a status, so any of them can be on
+     * together with it: open queries, the author, how the text came about and machine translation.
+     */
+    queries: quickFieldSchema((value) =>
+      (nativeUnresolvedIssueQualifiers as readonly string[]).includes(value),
+    ),
+    translatedBy: quickFieldSchema(isTranslatedByQualifier),
+    origin: quickFieldSchema(isTranslationOrigin),
+    machineTranslated: quickFieldSchema((value) =>
+      [...crowdinMachineTranslationQualifiers, ...nativeMachineTranslationQualifiers].some(
+        (qualifier) => qualifier === value,
+      ),
+    ),
     /** Only the strings of this key job. */
     jobId: z.string().trim().min(1).max(128).optional(),
   })
@@ -242,6 +271,10 @@ export function compactAdvancedQueueFilter(
   if (filter.comments) compacted.comments = filter.comments;
   if (filter.screenshots) compacted.screenshots = filter.screenshots;
   if (filter.visibility) compacted.visibility = filter.visibility;
+  if (filter.queries) compacted.queries = filter.queries;
+  if (filter.translatedBy) compacted.translatedBy = filter.translatedBy;
+  if (filter.origin) compacted.origin = filter.origin;
+  if (filter.machineTranslated) compacted.machineTranslated = filter.machineTranslated;
   if (filter.jobId) compacted.jobId = filter.jobId;
 
   return compacted;
@@ -426,5 +459,9 @@ export function countAdvancedQueueFilterFields(
     compacted.comments,
     compacted.screenshots,
     compacted.visibility,
+    compacted.queries,
+    compacted.translatedBy,
+    compacted.origin,
+    compacted.machineTranslated,
   ].filter(Boolean).length;
 }

@@ -39,19 +39,12 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { translationMemoryQueryKey } from "@/lib/memory/translation-memory-query";
 
+import type { MemoryDetails } from "../store/translation-memories-page-store";
 import { memoryDetailsDialogMessages as messages } from "./memory-details-dialog.messages";
 
 export const MEMORY_NAME_MAX_LENGTH = 200;
 /** Enough to say what a memory is for. A longer one from before this limit stays until it changes. */
 export const MEMORY_DESCRIPTION_MAX_LENGTH = 280;
-
-export type MemoryDetails = {
-  id: string;
-  name: string;
-  description: string;
-  /** The languages its entries are translated from. Empty while it has no entries. */
-  sourceLocales: readonly string[];
-};
 
 /** Edits the name and description of a workspace memory. The library and the memory's page share it. */
 export function MemoryDetailsDialog({
@@ -138,12 +131,15 @@ function MemoryDetailsForm({
 }: MemoryDetailsFormProps & { memory: MemoryDetails }) {
   const intl = useIntl();
   const countId = useId();
-  const [name, setName] = useState(memory.name);
-  const [description, setDescription] = useState(memory.description);
+  // What the person started from. `memory` can be refreshed while they type, and comparing with the
+  // newer values would send an untouched field back and undo someone else's edit.
+  const [initial] = useState({ name: memory.name, description: memory.description });
+  const [name, setName] = useState(initial.name);
+  const [description, setDescription] = useState(initial.description);
   const [submitted, setSubmitted] = useState(false);
 
-  const nameChanged = name.trim() !== memory.name;
-  const descriptionChanged = description.trim() !== memory.description.trim();
+  const nameChanged = name.trim() !== initial.name;
+  const descriptionChanged = description.trim() !== initial.description.trim();
   const tooLong = (max: number) => intl.formatMessage(messages.nameTooLong, { max });
   const nameError = !name.trim()
     ? intl.formatMessage(messages.nameRequired)

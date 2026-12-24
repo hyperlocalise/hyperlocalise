@@ -184,6 +184,8 @@ func TestCreateMemoryEntryValidation(t *testing.T) {
 		{name: "score too high", role: "admin", body: `{"sourceLocale":"en","targetLocale":"fr","sourceText":"a","targetText":"b","matchScore":101}`},
 		{name: "score negative", role: "admin", body: `{"sourceLocale":"en","targetLocale":"fr","sourceText":"a","targetText":"b","matchScore":-1}`},
 		{name: "score fraction", role: "admin", body: `{"sourceLocale":"en","targetLocale":"fr","sourceText":"a","targetText":"b","matchScore":1.5}`},
+		{name: "rejected from the start", role: "admin", body: `{"sourceLocale":"en","targetLocale":"fr","sourceText":"a","targetText":"b","reviewStatus":"rejected"}`},
+		{name: "key too long", role: "admin", body: `{"sourceLocale":"en","targetLocale":"fr","sourceText":"a","targetText":"b","key":"` + strings.Repeat("k", memoryEntryKeyMaxLength+1) + `"}`},
 		{name: "trailing data", role: "admin", body: valid + `{}`},
 		{name: "not an object", role: "admin", body: `[]`},
 	} {

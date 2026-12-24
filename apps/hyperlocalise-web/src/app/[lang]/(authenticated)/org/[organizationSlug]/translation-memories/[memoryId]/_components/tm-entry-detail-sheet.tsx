@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedDate, FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -30,13 +30,6 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Sheet,
   SheetContent,
@@ -60,6 +53,13 @@ import {
   tmEntryDetailQueryKey,
 } from "./tm-entry-detail";
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
+import { TmEntryPlaceholderCheck } from "./tm-entry-placeholder-check";
+import {
+  parseTmEntryReviewStatus,
+  TmEntryReviewBadge,
+  TmEntryReviewStateField,
+  type TmEntryReviewStatus,
+} from "./tm-entry-review-state";
 import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmEntryReviewSummaryQueryKey } from "./tm-entry-review";
@@ -70,11 +70,11 @@ type EntryForm = {
   targetLocale: string;
   sourceText: string;
   targetText: string;
-  reviewStatus: "approved" | "pending" | "rejected";
+  reviewStatus: TmEntryReviewStatus;
   context: string;
 };
 
-const REVIEW_STATUSES = ["approved", "pending", "rejected"] as const;
+const REVIEW_STATUSES = ["pending", "approved", "rejected"] as const;
 
 function formFromDetail(detail: MemoryEntryDetailResponse): EntryForm {
   return {
@@ -82,11 +82,7 @@ function formFromDetail(detail: MemoryEntryDetailResponse): EntryForm {
     targetLocale: detail.memoryEntry.targetLocale,
     sourceText: detail.memoryEntry.sourceText,
     targetText: detail.memoryEntry.targetText,
-    reviewStatus:
-      detail.memoryEntry.reviewStatus === "pending" ||
-      detail.memoryEntry.reviewStatus === "rejected"
-        ? detail.memoryEntry.reviewStatus
-        : "approved",
+    reviewStatus: parseTmEntryReviewStatus(detail.memoryEntry.reviewStatus),
     context: detail.provenance.context ?? "",
   };
 }
@@ -158,7 +154,8 @@ export function TmEntryDetailSheet({
   memoryId,
   entryId,
   localeCoverage,
-  canManageMemories,
+  canEdit: canEditMemory,
+  canReview: canReviewMemory,
   open,
   onOpenChange,
   onOpenVariant,
@@ -168,7 +165,9 @@ export function TmEntryDetailSheet({
   memoryId: string;
   entryId: string | null;
   localeCoverage: string[];
-  canManageMemories: boolean;
+  canEdit: boolean;
+  /** Reviewers who cannot edit the memory can still change an entry's review state. */
+  canReview: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onOpenVariant: (entryId: string) => void;
@@ -180,6 +179,7 @@ export function TmEntryDetailSheet({
   const [isEditing, setIsEditing] = useState(startInEditMode);
   const [staleConflict, setStaleConflict] = useState(false);
   const [form, setForm] = useState<EntryForm | null>(null);
+  const targetRef = useRef<HTMLTextAreaElement>(null);
 
   const detailQuery = useQuery({
     queryKey: entryId ? tmEntryDetailQueryKey(organizationSlug, memoryId, entryId) : ["idle"],
@@ -196,7 +196,9 @@ export function TmEntryDetailSheet({
   });
 
   const detail = detailQuery.data;
-  const canEdit = Boolean(canManageMemories && detail?.capabilities.canEdit);
+  const canEdit = Boolean(canEditMemory && detail?.capabilities.canEdit);
+  const canReview = Boolean(canReviewMemory && detail?.capabilities.canEdit);
+  const canChange = canEdit || canReview;
 
   useEffect(() => {
     if (!detail) {
@@ -204,8 +206,8 @@ export function TmEntryDetailSheet({
     }
     setForm(formFromDetail(detail));
     setStaleConflict(false);
-    setIsEditing(startInEditMode && canManageMemories && detail.capabilities.canEdit);
-  }, [canManageMemories, detail, startInEditMode]);
+    setIsEditing(startInEditMode && canChange);
+  }, [canChange, detail, startInEditMode]);
 
   const localeOptions = useMemo(
     () =>
@@ -236,17 +238,20 @@ export function TmEntryDetailSheet({
         ...detail.memoryEntry.metadata,
         ...(values.context.trim() ? { context: values.context.trim() } : { context: undefined }),
       };
+      const content = {
+        sourceLocale: values.sourceLocale.trim(),
+        targetLocale: values.targetLocale.trim(),
+        sourceText: values.sourceText.trim(),
+        targetText: values.targetText.trim(),
+        metadata: Object.fromEntries(
+          Object.entries(nextMetadata).filter(([, value]) => value !== undefined),
+        ),
+      };
       try {
         return (await goSvcClient.memory.entries.update(organizationSlug, memoryId, entryId, {
           expectedVersion: detail.memoryEntry.version,
-          sourceLocale: values.sourceLocale.trim(),
-          targetLocale: values.targetLocale.trim(),
-          sourceText: values.sourceText.trim(),
-          targetText: values.targetText.trim(),
           reviewStatus: values.reviewStatus,
-          metadata: Object.fromEntries(
-            Object.entries(nextMetadata).filter(([, value]) => value !== undefined),
-          ),
+          ...(canEdit ? content : {}),
         })) as MemoryEntryDetailResponse;
       } catch (error) {
         if (isStaleMemoryEntryError(error)) {
@@ -336,12 +341,14 @@ export function TmEntryDetailSheet({
 
                 {!canEdit ? (
                   <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.readOnlyNotice} />
+                    <FormattedMessage
+                      {...(canReview ? messages.reviewOnlyNotice : messages.readOnlyNotice)}
+                    />
                   </TypographyP>
                 ) : null}
 
                 <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                  <Badge variant="outline">{detail.memoryEntry.reviewStatus}</Badge>
+                  <TmEntryReviewBadge status={detail.memoryEntry.reviewStatus} />
                   <Badge variant="outline">{detail.provenance.origin}</Badge>
                   {detail.provenance.provider ? (
                     <Badge variant="outline">{detail.provenance.provider}</Badge>
@@ -388,6 +395,7 @@ export function TmEntryDetailSheet({
                         <FormattedMessage {...messages.targetTextLabel} />
                       </FieldLabel>
                       <Textarea
+                        ref={targetRef}
                         value={form.targetText}
                         onChange={(event) =>
                           setForm((current) =>
@@ -396,32 +404,14 @@ export function TmEntryDetailSheet({
                         }
                       />
                     </Field>
-                    <Field density="compact">
-                      <FieldLabel>
-                        <FormattedMessage {...messages.reviewStatusLabel} />
-                      </FieldLabel>
-                      <Select
-                        value={form.reviewStatus}
-                        onValueChange={(value) => {
-                          if (value === "approved" || value === "pending" || value === "rejected") {
-                            setForm((current) =>
-                              current ? { ...current, reviewStatus: value } : current,
-                            );
-                          }
-                        }}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {REVIEW_STATUSES.map((status) => (
-                            <SelectItem key={status} value={status}>
-                              {status}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
+                    <TmEntryPlaceholderCheck
+                      source={form.sourceText}
+                      target={form.targetText}
+                      targetRef={targetRef}
+                      onTargetChange={(targetText) =>
+                        setForm((current) => (current ? { ...current, targetText } : current))
+                      }
+                    />
                     <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...messages.contextLabel} />
@@ -466,6 +456,17 @@ export function TmEntryDetailSheet({
                     </Box>
                   </Box>
                 )}
+
+                {isEditing && canChange ? (
+                  <TmEntryReviewStateField
+                    value={form.reviewStatus}
+                    options={REVIEW_STATUSES}
+                    savedStatus={parseTmEntryReviewStatus(detail.memoryEntry.reviewStatus)}
+                    onValueChange={(reviewStatus) =>
+                      setForm((current) => (current ? { ...current, reviewStatus } : current))
+                    }
+                  />
+                ) : null}
 
                 <Box tagName="section" display="grid" spacing="1.5u">
                   <TypographyP size="small" weight="medium">
@@ -611,7 +612,7 @@ export function TmEntryDetailSheet({
         </SheetBody>
 
         <SheetFooter>
-          {canEdit && detail && form ? (
+          {canChange && detail && form ? (
             isEditing ? (
               <Row spacing="1u" width="auto">
                 <Button
@@ -642,7 +643,7 @@ export function TmEntryDetailSheet({
             ) : (
               <Button type="button" onClick={() => setIsEditing(true)}>
                 <PencilSimpleIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.edit} />
+                <FormattedMessage {...(canEdit ? messages.edit : messages.changeReviewState)} />
               </Button>
             )
           ) : (

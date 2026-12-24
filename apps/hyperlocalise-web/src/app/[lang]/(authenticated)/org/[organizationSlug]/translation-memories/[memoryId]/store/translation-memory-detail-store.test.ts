@@ -15,7 +15,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { tmEntryCursorStackStorageKey } from "./tm-entry-list-state";
-import { emptyTmEntryForm, TranslationMemoryDetailStore } from "./translation-memory-detail-store";
+import {
+  emptyTmEntryForm,
+  newTmEntryLocales,
+  TranslationMemoryDetailStore,
+} from "./translation-memory-detail-store";
 
 describe("TranslationMemoryDetailStore", () => {
   it("tracks add-entry chrome and resets the form when the dialog closes", () => {
@@ -23,24 +27,40 @@ describe("TranslationMemoryDetailStore", () => {
 
     store.openAddEntry();
     store.patchEntryForm({ sourceText: "Hello", targetText: "Bonjour", sourceLocale: "en-US" });
-    expect(store.addEntryOpen).toBe(true);
+    expect(store.dialog).toBe("add-entry");
+    // No target language is chosen for the user.
+    expect(store.canSubmitEntry).toBe(false);
+    store.patchEntryForm({ targetLocale: "fr-FR" });
     expect(store.canSubmitEntry).toBe(true);
 
-    store.setAddEntryOpen(false);
-    expect(store.addEntryOpen).toBe(false);
+    store.closeDialog("add-entry");
+    expect(store.dialog).toBeNull();
     expect(store.entryForm).toEqual(emptyTmEntryForm());
     expect(store.canSubmitEntry).toBe(false);
   });
 
   it("clears the selected project after a successful attach", () => {
     const store = new TranslationMemoryDetailStore();
-    store.setProjectsOpen(true);
+    store.openDialog("projects");
     store.setSelectedProjectId("proj_docs");
 
     expect(store.selectedProjectId).toBe("proj_docs");
     store.clearSelectedProject();
     expect(store.selectedProjectId).toBe("");
-    expect(store.projectsOpen).toBe(true);
+    expect(store.dialog).toBe("projects");
+  });
+
+  it("has one dialog open at a time, and closes only the one that asks", () => {
+    const store = new TranslationMemoryDetailStore();
+    store.openDialog("details");
+    store.openDialog("delete");
+    expect(store.dialog).toBe("delete");
+
+    // A save in the first dialog that finishes late does not close the second.
+    store.closeDialog("details");
+    expect(store.dialog).toBe("delete");
+    store.closeDialog("delete");
+    expect(store.dialog).toBeNull();
   });
 
   it("toggles explorer selection and replaces it with the visible page", () => {
@@ -116,5 +136,30 @@ describe("TranslationMemoryDetailStore", () => {
 
     store.closeEntry();
     expect(store.startInEditMode).toBe(false);
+  });
+});
+
+describe("newTmEntryLocales", () => {
+  const project = { sourceLocale: "de-DE", targetLocales: ["fr-FR"] };
+
+  it.each([
+    [
+      "the memory's own languages",
+      { sourceLocale: "en-US", localeCoverage: ["en-US", "ja-JP"], projects: [project] },
+      { sourceLocale: "en-US", targetLocale: "ja-JP", origin: "memory" },
+    ],
+    [
+      "no target when the memory has several",
+      { sourceLocale: "en-US", localeCoverage: ["en-US", "fr-FR", "ja-JP"], projects: [] },
+      { sourceLocale: "en-US", origin: "memory" },
+    ],
+    [
+      "a project's languages for an empty memory",
+      { sourceLocale: null, localeCoverage: [], projects: [project] },
+      { sourceLocale: "de-DE", targetLocale: "fr-FR", origin: "project" },
+    ],
+    ["nothing when nothing is known", { localeCoverage: [], projects: [] }, { origin: null }],
+  ])("takes %s", (_name, input, expected) => {
+    expect(newTmEntryLocales(input)).toEqual(expected);
   });
 });

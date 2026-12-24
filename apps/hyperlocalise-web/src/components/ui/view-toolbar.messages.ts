@@ -161,4 +161,39 @@ export const viewToolbarMessages = defineMessages({
     id: "dGGcsvyVot",
     description: "Accessible label for the button that changes the values of an active filter",
   },
+  today: {
+    defaultMessage: "Today",
+    id: "ewSFTyQEKx",
+    description: "Period of a date filter",
+  },
+  last7Days: {
+    defaultMessage: "Last 7 days",
+    id: "Xsq7F3Rib/",
+    description: "Period of a date filter",
+  },
+  last30Days: {
+    defaultMessage: "Last 30 days",
+    id: "p3xjtqklYC",
+    description: "Period of a date filter",
+  },
+  sinceDate: {
+    defaultMessage: "Since {date}",
+    id: "YTHen+BFSu",
+    description: "Active date filter with a start and no end",
+  },
+  untilDate: {
+    defaultMessage: "Until {date}",
+    id: "fuK+C+AS3q",
+    description: "Active date filter with an end and no start",
+  },
+  dateFrom: {
+    defaultMessage: "From",
+    id: "u6TwHEG8qv",
+    description: "Label of the first day of a date filter",
+  },
+  dateTo: {
+    defaultMessage: "To",
+    id: "EQPRD5VpNO",
+    description: "Label of the last day of a date filter",
+  },
 });
