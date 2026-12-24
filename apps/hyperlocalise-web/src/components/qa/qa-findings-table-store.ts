@@ -20,11 +20,13 @@ type QaSelectableFinding = {
   status?: string | null;
   needsRecheck?: boolean | null;
   issueIdentifier?: string | null;
+  linearIssue?: { identifier: string } | null;
+  jiraIssue?: { identifier: string } | null;
 };
 
 /**
  * Splits findings into the ones that can be selected, the ones selected, and the
- * selected ones that have no issue yet. Findings stay in TanStack Query, so this
+ * selected ones that have no query, Linear issue or Jira issue yet. Findings stay in TanStack Query, so this
  * is a pure helper rather than a store getter.
  */
 export function selectQaFindings<T extends QaSelectableFinding>(
@@ -34,7 +36,9 @@ export function selectQaFindings<T extends QaSelectableFinding>(
   const eligible = findings.filter((f) => (f.status ?? "open") === "open" && !f.needsRecheck);
   const selected = eligible.filter((f) => selectedIds.has(f.id));
   const promotable = selected.filter((f) => !f.issueIdentifier);
-  return { eligible, selected, promotable };
+  const sendableToLinear = selected.filter((f) => !f.linearIssue);
+  const sendableToJira = selected.filter((f) => !f.jiraIssue);
+  return { eligible, selected, promotable, sendableToLinear, sendableToJira };
 }
 
 /** UI state for the QA findings list: selection, whitespace toggles and the ignore form. */

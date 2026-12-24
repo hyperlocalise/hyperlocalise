@@ -12,22 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
-import Link from "next/link";
-import { useState, type ComponentType, type ReactNode } from "react";
 import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
-  BookOpenTextIcon,
   CaretRightIcon,
-  CheckCircleIcon,
-  ClockIcon,
-  LightningIcon,
-  NotePencilIcon,
-  WarningCircleIcon,
-  XCircleIcon,
   type IconProps,
 } from "@phosphor-icons/react";
+import {
+  ActivityIcon,
+  CancelledIcon,
+  DoneIcon,
+  FailedIcon,
+  GuidelineIcon,
+  InProgressIcon,
+  NeedsReviewIcon,
+  QueuedIcon,
+} from "@/components/ui/app-icons";
+import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
+import Link from "next/link";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -61,19 +64,19 @@ type ActivityTone = { Icon: ComponentType<IconProps>; tone: IconTileTone };
 function activityTone(kind: ProjectOverviewJobKind): ActivityTone {
   switch (kind) {
     case "failed":
-      return { Icon: WarningCircleIcon, tone: "destructive" };
+      return { Icon: FailedIcon, tone: "destructive" };
     case "review":
-      return { Icon: NotePencilIcon, tone: "primary" };
+      return { Icon: NeedsReviewIcon, tone: "primary" };
     case "running":
-      return { Icon: LightningIcon, tone: "primary" };
+      return { Icon: InProgressIcon, tone: "primary" };
     case "queued":
-      return { Icon: ClockIcon, tone: "subtle" };
+      return { Icon: QueuedIcon, tone: "subtle" };
     case "succeeded":
-      return { Icon: CheckCircleIcon, tone: "success" };
+      return { Icon: DoneIcon, tone: "success" };
     case "cancelled":
-      return { Icon: XCircleIcon, tone: "subtle" };
+      return { Icon: CancelledIcon, tone: "subtle" };
     case "guidance":
-      return { Icon: BookOpenTextIcon, tone: "subtle" };
+      return { Icon: GuidelineIcon, tone: "subtle" };
     default:
       return assertNever(kind);
   }
@@ -108,7 +111,7 @@ function localeSummary(job: ApiJob, intl: IntlShape) {
     : locales.join(", ");
 }
 
-function ActivityIcon({ tone }: { tone: ActivityTone }) {
+function ActivityTile({ tone }: { tone: ActivityTone }) {
   return (
     <IconTile tone={tone.tone}>
       <tone.Icon className="size-4" />
@@ -145,7 +148,7 @@ function ActivityRow({
           if (highlighted && event.target === event.currentTarget) onHighlightEnd?.();
         }}
       >
-        <ActivityIcon tone={tone} />
+        <ActivityTile tone={tone} />
         <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
           <Tooltip whenTruncated>
             <TooltipTrigger
@@ -163,12 +166,12 @@ function ActivityRow({
         </Box>
         {trailing ? (
           <Text
+            lineClamp={1}
             tagName="span"
             size="xsmall"
             tone="subtle"
             numeric="tabular"
             flexSize="fixed"
-            className="whitespace-nowrap"
           >
             {trailing}
           </Text>
@@ -330,7 +333,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
         onClick={() => setOpen(true)}
         className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
-        <ActivityIcon tone={{ Icon: ClockIcon, tone: "subtle" }} />
+        <ActivityTile tone={{ Icon: ActivityIcon, tone: "subtle" }} />
         <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
           <Text tagName="span" weight="medium">
             {title}

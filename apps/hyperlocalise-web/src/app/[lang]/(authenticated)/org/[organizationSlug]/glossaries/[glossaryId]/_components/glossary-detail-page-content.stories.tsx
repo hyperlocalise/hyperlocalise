@@ -18,7 +18,11 @@ import type {
   GlossaryHistoryEventRecord,
   GlossaryRecord,
 } from "@/lib/glossary/glossary-api.schema";
-import type { GlossaryConceptSnapshot, GlossaryProposal } from "@/lib/go-svc/go-svc-client.types";
+import type {
+  GlossaryConceptSnapshot,
+  GlossaryProposal,
+  GlossaryTermCandidate,
+} from "@/lib/go-svc/go-svc-client.types";
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 
 import { createGlossaryDetailMswHandlers } from "./glossary-detail-page-content-msw-handlers";
@@ -122,6 +126,7 @@ const conceptsFixture = [conceptFixture];
 const onConceptUpdate = fn();
 const onTermDelete = fn();
 const onPropose = fn();
+const onAcceptTerms = fn();
 const onReview = fn();
 const onProjectsSave = fn();
 const onRestore = fn();
@@ -298,6 +303,97 @@ export const TeamManagerConceptList: Story = {
     ).toBeInTheDocument();
     await userEvent.keyboard("{Escape}");
     await expect(canvas.getByRole("button", { name: "Add term" })).toBeInTheDocument();
+  },
+};
+
+const termCandidatesFixture: GlossaryTermCandidate[] = [
+  {
+    term: "translation memory",
+    occurrences: 42,
+    strings: 38,
+    examples: [
+      {
+        before: "Import a ",
+        match: "translation memory",
+        after: " to reuse past translations.",
+        projectName: "Marketing site",
+        sourcePath: "locales/en/product.json",
+        key: "memory.import",
+      },
+      {
+        before: "Your ",
+        match: "Translation memory",
+        after: " is ready.",
+        projectName: "Help center",
+        sourcePath: "articles/getting-started.md",
+        key: "memory.ready",
+      },
+    ],
+  },
+  {
+    term: "workspace",
+    occurrences: 27,
+    strings: 25,
+    examples: [
+      {
+        before: "Invite people to your ",
+        match: "workspace",
+        after: " and choose what they can do.",
+        projectName: "Marketing site",
+        sourcePath: "locales/en/settings.json",
+        key: "members.invite",
+      },
+    ],
+  },
+  {
+    term: "Learn more",
+    occurrences: 4,
+    strings: 4,
+    examples: [
+      {
+        before: "",
+        match: "Learn more",
+        after: "",
+        projectName: "Marketing site",
+        sourcePath: "locales/en/product.json",
+        key: "cta.more",
+      },
+    ],
+  },
+];
+
+/** Terms found in the linked projects, to add to the glossary or to ignore. */
+export const FindTerms: Story = {
+  parameters: createListStoryParameters(
+    glossaryFixture,
+    { termCandidates: termCandidatesFixture, onAcceptTerms },
+    "find",
+  ),
+  play: async ({ canvas }) => {
+    onAcceptTerms.mockClear();
+    const page = within(document.body);
+    await expect(await canvas.findByText("3 terms found")).toBeInTheDocument();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "1 more example for translation memory" }),
+    );
+    await expect(canvas.getByText(/articles\/getting-started\.md/)).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Ignore Learn more" }));
+    await waitFor(() => expect(canvas.queryByText("Learn more")).not.toBeInTheDocument());
+    await userEvent.click(await canvas.findByRole("button", { name: "Ignored terms (1)" }));
+    const dialog = await page.findByRole("dialog", { name: "Ignored terms" });
+    await userEvent.click(
+      await within(dialog).findByRole("button", { name: "Bring back Learn more" }),
+    );
+    await expect(await within(dialog).findByText("No ignored terms")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await expect(await canvas.findByRole("checkbox", { name: "Select Learn more" })).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("checkbox", { name: "Select workspace" }));
+    await expect(canvas.getByText("1 term selected")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Add selected" }));
+    await waitFor(() => expect(onAcceptTerms).toHaveBeenCalledWith(["workspace"]));
+    await expect(await canvas.findByText("2 terms found")).toBeInTheDocument();
   },
 };
 

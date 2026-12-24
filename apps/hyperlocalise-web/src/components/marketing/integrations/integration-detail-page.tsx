@@ -278,10 +278,10 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                 </Row>
 
                 <Rows spacing="2u">
-                  <TypographyH1 wrapStyle="balance" className="max-w-2xl" size="large">
+                  <TypographyH1 wrapStyle="balance" size="large">
                     {integration.headline}
                   </TypographyH1>
-                  <TypographyP className="max-w-xl" size="large" tone="subtle">
+                  <TypographyP maxWidth="36rem" size="large" tone="subtle">
                     {integration.tagline}
                   </TypographyP>
                 </Rows>
@@ -362,9 +362,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
           <Band dots tinted>
             <div className="flex flex-col gap-10">
               <Box display="flex" maxWidth="article" flexDirection="column" spacing="1.5u">
-                <TypographyH2 className="pb-0" size="medium">
-                  {copy.workflowsHeading}
-                </TypographyH2>
+                <TypographyH2 size="medium">{copy.workflowsHeading}</TypographyH2>
                 {integration.overview.map((paragraph) => (
                   <TypographyP key={paragraph} tone="subtle">
                     {paragraph}
@@ -387,9 +385,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
         {integration.capabilities.length > 0 ? (
           <Band>
             <div className="flex flex-col gap-10">
-              <TypographyH2 className="pb-0" size="medium">
-                {copy.capabilitiesHeading}
-              </TypographyH2>
+              <TypographyH2 size="medium">{copy.capabilitiesHeading}</TypographyH2>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {integration.capabilities.map((capability, index) => {
                   const { icon: CapabilityIcon, tone } =
@@ -420,9 +416,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
         {integration.setupSteps.length > 0 ? (
           <Band tinted>
             <div className="flex flex-col gap-10">
-              <TypographyH2 className="pb-0" size="medium">
-                {copy.setupHeading}
-              </TypographyH2>
+              <TypographyH2 size="medium">{copy.setupHeading}</TypographyH2>
               <ol
                 className={cn(
                   "grid list-none gap-8 p-0 md:gap-6",
@@ -463,9 +457,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
             <div className={cn("grid gap-14", hasFaqs && hasRelated && "lg:grid-cols-2 lg:gap-16")}>
               {hasFaqs ? (
                 <Rows spacing="3u">
-                  <TypographyH2 className="pb-0" size="medium">
-                    {copy.faqHeading}
-                  </TypographyH2>
+                  <TypographyH2 size="medium">{copy.faqHeading}</TypographyH2>
                   <div>
                     {integration.faqs.map((item) => (
                       <details
@@ -476,9 +468,9 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                           {item.question}
                           <CaretDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
                         </summary>
-                        <TypographyMuted className="pt-2" size="small">
-                          {item.answer}
-                        </TypographyMuted>
+                        <Box paddingTop="1u">
+                          <TypographyMuted size="small">{item.answer}</TypographyMuted>
+                        </Box>
                       </details>
                     ))}
                   </div>
@@ -487,9 +479,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
 
               {hasRelated ? (
                 <Rows spacing="3u">
-                  <TypographyH2 className="pb-0" size="medium">
-                    {copy.relatedHeading}
-                  </TypographyH2>
+                  <TypographyH2 size="medium">{copy.relatedHeading}</TypographyH2>
                   <Box display="grid" spacing="1.5u">
                     {relatedIntegrations.map((related) => {
                       const href = getIntegrationPath(locale, related.slug);

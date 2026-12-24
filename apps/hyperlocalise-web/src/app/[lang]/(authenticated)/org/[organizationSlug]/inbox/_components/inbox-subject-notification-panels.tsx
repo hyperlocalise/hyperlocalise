@@ -132,25 +132,40 @@ export function InboxJobNotificationPanel({
   const locales = notification.payload.targetLocales ?? [];
   const title = stripTitleLocaleSuffix(notification.payload.issueTitle, locales);
   const due = getInboxJobDue(notification.payload.dueAt, intl);
-  const dueAt = notification.payload.dueAt
-    ? intl.formatDate(notification.payload.dueAt, {
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      })
-    : null;
+  const formatDueAt = (value: string | null | undefined) =>
+    value
+      ? intl.formatDate(value, {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+        })
+      : null;
+  const dueAt = formatDueAt(notification.payload.dueAt);
+  const previousDueAt =
+    notification.type === "job_due_changed"
+      ? formatDueAt(notification.payload.previousDueAt)
+      : null;
   const assignment = related.find(
     (candidate) => candidate.type === "job_assigned" && candidate.actor,
   );
   const actor = notification.actor ?? assignment?.actor ?? null;
   const actorLabel =
-    notification.actor && notification.type !== "job_assigned"
-      ? intl.formatMessage(messages.jobFactTriggeredBy)
-      : intl.formatMessage(messages.jobFactAssignedBy);
+    notification.type === "job_declined"
+      ? intl.formatMessage(messages.jobFactDeclinedBy)
+      : notification.type === "job_late"
+        ? intl.formatMessage(messages.jobFactAssignedTo)
+        : (notification.type === "job_due_changed" || notification.type === "job_marked_urgent") &&
+            notification.actor
+          ? intl.formatMessage(messages.jobFactChangedBy)
+          : notification.actor && notification.type !== "job_assigned"
+            ? intl.formatMessage(messages.jobFactTriggeredBy)
+            : intl.formatMessage(messages.jobFactAssignedBy);
   const statusLabel =
-    notification.type === "job_overdue" && due?.isOverdue ? due.label : visual.typeIconLabel;
+    (notification.type === "job_overdue" || notification.type === "job_late") && due?.isOverdue
+      ? due.label
+      : visual.typeIconLabel;
   const taskHref = notification.jobId
     ? taskNotificationPath({
         organizationSlug,
@@ -224,6 +239,21 @@ export function InboxJobNotificationPanel({
           {dueAt ? (
             <JobFact label={intl.formatMessage(messages.jobFactDue)}>{dueAt}</JobFact>
           ) : null}
+          {previousDueAt ? (
+            <JobFact label={intl.formatMessage(messages.jobFactPreviousDue)}>
+              {previousDueAt}
+            </JobFact>
+          ) : null}
+          {!notification.payload.urgent && notification.payload.urgentFiles?.length ? (
+            <JobFact label={intl.formatMessage(messages.jobFactUrgentFiles)}>
+              {intl.formatList(notification.payload.urgentFiles.map((file) => file.path))}
+            </JobFact>
+          ) : null}
+          {notification.type === "job_declined" && notification.payload.declineReason ? (
+            <JobFact label={intl.formatMessage(messages.jobFactDeclineReason)}>
+              {notification.payload.declineReason}
+            </JobFact>
+          ) : null}
           {actor ? <JobFact label={actorLabel}>{actor.displayName || actor.email}</JobFact> : null}
         </dl>
 
@@ -276,7 +306,7 @@ export function InboxJobNotificationPanel({
   );
 }
 
-/** Someone mentioned the reader in a string comment, or replied in a thread they are in. */
+/** Someone mentioned the reader in a string comment, or commented on their string or in their thread. */
 export function InboxStringCommentNotificationPanel({
   notification,
   organizationSlug,
@@ -288,16 +318,22 @@ export function InboxStringCommentNotificationPanel({
 }) {
   const intl = useIntl();
   const { targetLocale, translationKeyId, commentExcerpt } = notification.payload;
-  const editorHref = translationKeyId
-    ? (() => {
-        const href = buildProjectFileContentEditorAllFilesHref(
+  const { jobId, projectId, type } = notification;
+  const editorHref = jobId
+    ? taskNotificationPath({
+        organizationSlug,
+        projectId,
+        jobId,
+        type,
+        payload: notification.payload,
+      })
+    : translationKeyId
+      ? `${buildProjectFileContentEditorAllFilesHref(
           organizationSlug,
-          notification.projectId,
+          projectId,
           targetLocale ?? null,
-        );
-        return `${href}&segment=${encodeURIComponent(translationKeyId)}`;
-      })()
-    : null;
+        )}&segment=${encodeURIComponent(translationKeyId)}`
+      : null;
 
   return (
     <Box

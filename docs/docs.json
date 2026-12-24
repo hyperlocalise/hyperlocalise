@@ -257,6 +257,7 @@
                       "platform/connections/contentful",
                       "integrations/google-drive",
                       "platform/connections/intercom",
+                      "platform/connections/zendesk",
                       "platform/connections/sanity",
                       "platform/connections/sanity-studio-plugin",
                       "platform/connections/webflow",
@@ -268,6 +269,7 @@
                       "platform/connections/hubspot",
                       "platform/connections/mailchimp",
                       "platform/connections/linear",
+                      "platform/connections/jira",
                       "platform/connections/canva",
                       "platform/connections/figma",
                       "platform/connections/design-tools",
@@ -668,7 +670,8 @@
                               "cli/commands/init",
                               "cli/commands/run",
                               "cli/commands/extract",
-                              "cli/commands/pack"
+                              "cli/commands/pack",
+                              "cli/commands/pseudo"
                             ]
                           },
                           {

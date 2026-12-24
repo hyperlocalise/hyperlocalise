@@ -454,14 +454,7 @@ export function TmsProviderCredentialPanel({
         <Collapsible open={oauthReconnectOpen} onOpenChange={setOauthReconnectOpen}>
           <CollapsibleTrigger
             render={
-              <Button
-                type="button"
-                variant="quiet"
-                size="sm"
-                width="full"
-                align="between"
-                className="px-2"
-              >
+              <Button type="button" variant="quiet" size="sm" width="full" align="between">
                 {intl.formatMessage(tmsProviderCredentialPanelMessages.reconnectOAuthApp)}
                 <CaretDownIcon
                   className={cn(
@@ -528,14 +521,7 @@ export function TmsProviderCredentialPanel({
         <Collapsible open={advancedSettingsOpen} onOpenChange={setAdvancedSettingsOpen}>
           <CollapsibleTrigger
             render={
-              <Button
-                type="button"
-                variant="quiet"
-                size="sm"
-                width="full"
-                align="between"
-                className="px-2"
-              >
+              <Button type="button" variant="quiet" size="sm" width="full" align="between">
                 {intl.formatMessage(tmsProviderCredentialPanelMessages.advancedSettings)}
                 <CaretDownIcon
                   className={cn(

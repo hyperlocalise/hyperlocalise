@@ -12,9 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
-import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import { useQuery } from "@tanstack/react-query";
 import {
   BellIcon,
   CaretRightIcon,
@@ -23,9 +20,12 @@ import {
   FolderIcon,
   MegaphoneIcon,
   NewspaperIcon,
+  PathIcon,
   ReceiptIcon,
-  RocketIcon,
 } from "@phosphor-icons/react";
+import { useState } from "react";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { useQuery } from "@tanstack/react-query";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
@@ -74,7 +74,7 @@ const GROUPS: Array<{
     label: connectorSettingsMessages.groupCampaigns,
     loadError: connectorSettingsMessages.campaignsLoadError,
     endpoint: "campaigns",
-    icon: RocketIcon,
+    icon: PathIcon,
   },
   {
     kind: "newsletter",
@@ -256,9 +256,11 @@ function CustomerIoTreeActions({
 
   if (actionsQuery.isError) {
     return (
-      <TypographyP size="small" tone="subtle" className="py-1 ps-12">
-        <FormattedMessage {...connectorSettingsMessages.actionsLoadError} />
-      </TypographyP>
+      <Box paddingY="0.5u" paddingStart="6u">
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.actionsLoadError} />
+        </TypographyP>
+      </Box>
     );
   }
 
@@ -269,9 +271,11 @@ function CustomerIoTreeActions({
   const hiddenTranslations = actions.length - sourceActions.length;
   if (sourceActions.length === 0) {
     return (
-      <TypographyP size="small" tone="subtle" className="py-1 ps-12">
-        <FormattedMessage {...connectorSettingsMessages.noActions} />
-      </TypographyP>
+      <Box paddingY="0.5u" paddingStart="6u">
+        <TypographyP size="small" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.noActions} />
+        </TypographyP>
+      </Box>
     );
   }
 
@@ -315,12 +319,14 @@ function CustomerIoTreeActions({
         </Box>
       ))}
       {hiddenTranslations > 0 ? (
-        <TypographyP size="small" tone="subtle" className="py-1 ps-12">
-          <FormattedMessage
-            {...connectorSettingsMessages.hiddenVariants}
-            values={{ count: hiddenTranslations }}
-          />
-        </TypographyP>
+        <Box paddingY="0.5u" paddingStart="6u">
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage
+              {...connectorSettingsMessages.hiddenVariants}
+              values={{ count: hiddenTranslations }}
+            />
+          </TypographyP>
+        </Box>
       ) : null}
     </>
   );
@@ -409,13 +415,17 @@ function CustomerIoTreeGroup({
               <Skeleton shape="tile" height={6} />
             </Box>
           ) : libraryQuery.isError ? (
-            <TypographyP size="small" tone="subtle" className="py-1 ps-8">
-              <FormattedMessage {...group.loadError} />
-            </TypographyP>
+            <Box paddingY="0.5u" paddingStart="4u">
+              <TypographyP size="small" tone="subtle">
+                <FormattedMessage {...group.loadError} />
+              </TypographyP>
+            </Box>
           ) : resources.length === 0 ? (
-            <TypographyP size="small" tone="subtle" className="py-1 ps-8">
-              <FormattedMessage {...connectorSettingsMessages.noneYet} />
-            </TypographyP>
+            <Box paddingY="0.5u" paddingStart="4u">
+              <TypographyP size="small" tone="subtle">
+                <FormattedMessage {...connectorSettingsMessages.noneYet} />
+              </TypographyP>
+            </Box>
           ) : (
             resources.map((resource) => {
               const checked = selectedIds.includes(resource.id);

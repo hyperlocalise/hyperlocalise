@@ -12,9 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CaretLeftIcon, CaretRightIcon, Icon, LockSimpleIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
-import type { Icon } from "@phosphor-icons/react";
-import { CaretLeftIcon, CaretRightIcon, LockIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LoadError, type LoadErrorProps } from "@/components/ui/load-error";
@@ -133,7 +132,7 @@ export function ReleasesNoMatches({ onClear }: { onClear: () => void }) {
 export function ReleasesAccessDenied() {
   return (
     <ReleasesEmpty
-      icon={LockIcon}
+      icon={LockSimpleIcon}
       title={<FormattedMessage {...messages.accessDeniedTitle} />}
       description={<FormattedMessage {...messages.accessDeniedDescription} />}
     />

@@ -300,8 +300,13 @@ func (api *workspaceSettingsAPI) archiveWorkspace(r *http.Request, actor organiz
 	if !authz.HasCapability(actor.Role, "workspace:manage") {
 		return nil, 0, workspaceSettingsFailure(http.StatusForbidden, "forbidden", "Only workspace admins can archive workspaces")
 	}
+	tx, err := api.pool.Begin(r.Context())
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
 	var organizationID string
-	err := api.pool.QueryRow(r.Context(), `
+	err = tx.QueryRow(r.Context(), `
         update organizations
         set lifecycle_status='archived', archived_at=now(), updated_at=now()
         where id=$1 and lifecycle_status='active'
@@ -310,6 +315,18 @@ func (api *workspaceSettingsAPI) archiveWorkspace(r *http.Request, actor organiz
 		return nil, 0, workspaceNotFound()
 	}
 	if err != nil {
+		return nil, 0, err
+	}
+	// Nobody can open the workspace to stop them now. This also closes the public chat pages.
+	for _, pause := range []string{
+		`update workspace_automations set status='paused', updated_at=now() where organization_id=$1 and status='active'`,
+		`update visual_workflows set status='paused', updated_at=now() where organization_id=$1 and status='active'`,
+	} {
+		if _, err := tx.Exec(r.Context(), pause, organizationID); err != nil {
+			return nil, 0, err
+		}
+	}
+	if err := tx.Commit(r.Context()); err != nil {
 		return nil, 0, err
 	}
 	api.publishActivity(r.Context(), activityLogEventInput{

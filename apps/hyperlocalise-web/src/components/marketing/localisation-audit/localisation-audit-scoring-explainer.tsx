@@ -132,10 +132,12 @@ export function LocalisationAuditScoringExplainer({ copy }: { copy: Localisation
       id="how-scoring-works"
       className="scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 sm:py-20 lg:px-10"
     >
-      <TypographyH2 className="pb-0">{copy.scoringHeading}</TypographyH2>
-      <TypographyP className="mt-4 max-w-2xl" size="large" tone="subtle">
-        {copy.scoringSubcopy}
-      </TypographyP>
+      <TypographyH2>{copy.scoringHeading}</TypographyH2>
+      <Box paddingTop="2u">
+        <TypographyP maxWidth="42rem" size="large" tone="subtle">
+          {copy.scoringSubcopy}
+        </TypographyP>
+      </Box>
 
       <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {model.dimensions.map((dimension, index) => {

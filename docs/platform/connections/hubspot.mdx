@@ -24,7 +24,7 @@ Open **Integrations** and choose **Connect** on **HubSpot**. Authorize the HubSp
 
 Add the **Translate HubSpot content** template from **Popular** or **Marketing**. It is mutually exclusive with Braze, Customer.io, Loops, and Mailchimp. Choose the native project, then activate the automation.
 
-On the HubSpot tool, tick the emails, blog posts, and forms to translate. Nothing is imported until at least one item is ticked. Locale copies stay out of the tree. Set **Existing HubSpot translations**: **Only empty locales** (default), **Refresh imported locales**, or **Overwrite all locales**. **Overwrite HubSpot copies when the remote copy is newer** is on by default. Uncheck it to keep copies that teammates edited after the last push.
+On the HubSpot tool, tick the emails, blog posts, and forms to translate. Nothing is imported until at least one item is ticked. Locale copies stay out of the tree. Set **Existing HubSpot translations**: **Only empty locales** (default), **Refresh imported locales**, or **Overwrite all locales**. **Overwrite HubSpot copies when the remote copy is newer** is on by default. Uncheck it to keep copies that teammates edited after the last push. The run then names each copy that it left alone.
 
 A scheduled or manual run imports content. It does not push. Push runs only when you choose **Push to HubSpot** in the Content editor.
 
@@ -46,7 +46,9 @@ An email or form keeps its file and its translations when you rename it in HubSp
 
 A later import still checks mapped target locales when the source has not changed. If HubSpot already has a locale copy or language variation, import can seed that copy as an approved translation. **Only empty locales** never overwrites work already in Hyperlocalise. The other two choices import a copy again only when its text in HubSpot changed, so a scheduled import does not undo work in Hyperlocalise.
 
-A block that the copy does not have, or whose paragraphs differ from the source, is left out. Its text stays open for translation.
+A block that the copy does not have, or whose paragraphs differ from the source, is left out. Its text stays open for translation. In a form, the text above a group of fields is matched by the fields in that group, so the copy can have its groups in another order.
+
+For a blog post in another language, import reads the draft, because that is the latest version.
 
 When **Create native TMS job** is enabled, the run opens a job for mapped locales that still need translation. Locales just seeded from HubSpot are left out.
 
@@ -79,7 +81,7 @@ A later push skips a locale whose approved content already matches the last succ
 - **Refresh imported locales** updates it if its translations were imported.
 - **Overwrite all locales** always updates it.
 
-If somebody deleted a copy in HubSpot, the next push makes it again. If the source email got a new block after the copy was made, the copy has no place for it. The push writes the other blocks and leaves a warning. Add the block to the copy, or delete the copy, then push again.
+If somebody deleted a copy in HubSpot, the next push makes it again. If the source got a new email block, blog section, or form field after the copy was made, the copy has no place for it. The push writes everything else and leaves a warning. Add what is missing to the copy, or delete the copy, then push again.
 
 ## Change or remove access
 

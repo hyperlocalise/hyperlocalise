@@ -188,6 +188,34 @@ export const WORKSPACE_AUTOMATION_TEMPLATES_BASE: WorkspaceAutomationTemplate[] 
     },
   },
   {
+    id: "translate-zendesk-articles",
+    category: "popular",
+    name: "Translate Zendesk articles",
+    description:
+      "Import Zendesk help center articles into a native project on a schedule, localise in Jobs, then push approved translations when you are ready.",
+    instructions: formatWorkspaceAutomationTemplateInstructions({
+      role: "a Zendesk help center localisation connector",
+      capabilities: [
+        "Import changed articles, sections and categories as source files in the attached project",
+        "Open native translation jobs for target locales that match the help center's languages",
+        "Never push translations automatically on import. Operators enqueue push separately",
+      ],
+      goal: "Keep Zendesk help center articles in sync for localisation and save approved translations back in the help center.",
+    }),
+    activatable: true,
+    defaultForm: {
+      instructions: "",
+      skillIds: ["translate-zendesk-articles"],
+      name: "Translate Zendesk articles",
+      triggerMode: "scheduled",
+      scheduledCadence: "daily",
+      zendeskEnabled: true,
+      createNativeTmsJobEnabled: true,
+      createNativeTmsJobUseProjectTargetLocales: true,
+      assignTranslateWithAgentEnabled: true,
+    },
+  },
+  {
     id: "translate-sanity-documents",
     category: "popular",
     name: "Translate Sanity documents",
@@ -1329,6 +1357,10 @@ export function getWorkspaceAutomationTemplateFlow(
 
   if (form.storyblokEnabled) {
     tools.push({ id: "storyblok", label: "Storyblok" });
+  }
+
+  if (form.zendeskEnabled) {
+    tools.push({ id: "zendesk", label: "Zendesk" });
   }
 
   if (form.googleDriveEnabled) {

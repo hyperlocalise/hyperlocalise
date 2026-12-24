@@ -14,7 +14,7 @@ import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type { RepositorySourceFileImportSettings } from "@/lib/projects/files/source-file-import-settings-schema";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
 import type { ProjectIcon } from "@/packages/choosing-project-icons/project-icon";
-import type { QaCheckPolicy } from "@/lib/qa/qa-policy";
+import type { QaCheckPolicy, QaCustomCheck } from "@/lib/qa/qa-policy";
 import type { QaScoringPolicy } from "@/lib/qa/qa-scoring";
 
 export type GoSvcQueryValue = string | number | boolean | null | undefined;
@@ -350,6 +350,43 @@ export type ReviewGlossaryProposalsBody = {
   note?: string;
 };
 
+export type GlossaryTermCandidateExample = {
+  /** The source text around the term, cut to a readable length. */
+  before: string;
+  match: string;
+  after: string;
+  projectName: string;
+  sourcePath: string | null;
+  key: string;
+};
+
+/** A word or phrase that comes back often in the source text and is not in the glossary yet. */
+export type GlossaryTermCandidate = {
+  term: string;
+  occurrences: number;
+  strings: number;
+  examples: GlossaryTermCandidateExample[];
+};
+
+export type GlossaryTermCandidatesQuery = {
+  projectId?: string;
+  /** Needs `projectId`. */
+  sourcePath?: string;
+  minOccurrences?: number;
+  maxWords?: number;
+};
+
+export type GlossaryTermCandidatesResponse = {
+  candidates: GlossaryTermCandidate[];
+  total: number;
+  ignoredCount: number;
+  scannedStrings: number;
+  /** The projects hold more text than one search reads. */
+  truncated: boolean;
+};
+
+export type GlossaryIgnoredTerm = { term: string; ignoredAt: string; ignoredBy: string | null };
+
 export type GlossaryHistoryCategory =
   | "review"
   | "proposal"
@@ -621,6 +658,36 @@ export type MemoryEntryPage = {
   total: number;
   nextCursor: string | null;
   pagination: { limit: number; returned: number; hasMore: boolean };
+};
+
+/** A find and replace in the entries of a memory that match the filters. */
+export type MemoryEntryReplaceRequest = {
+  find: string;
+  replace: string;
+  /** The text to change. */
+  field: "target" | "source";
+  matchCase: boolean;
+  wholeWord: boolean;
+  filters: Record<string, string>;
+};
+
+export type MemoryEntryReplacePreview = {
+  /** How many entries the replace would change. */
+  matching: number;
+  /** How many have the text but would be left empty or too long. */
+  skipped: number;
+  /** More entries have the text than one preview reads. A replace still reaches all of them. */
+  truncated: boolean;
+  /** To send back with the replace, which leaves entries changed after it alone. */
+  asOf: string;
+  samples: {
+    id: string;
+    sourceLocale: string;
+    targetLocale: string;
+    sourceText: string;
+    targetText: string;
+    replacedText: string;
+  }[];
 };
 
 export type MemoryEntryReviewSummary = {
@@ -951,6 +1018,12 @@ export type GoSvcIssueSheetIssue = {
   isWatching: boolean;
   /** False when the person may read the query but not change it. */
   canEdit?: boolean;
+  /** The issue this query, or the QA finding it was made from, was sent to Linear as. */
+  linearIssue?: { identifier: string; url: string } | null;
+  /** The same in Jira. */
+  jiraIssue?: { identifier: string; url: string } | null;
+  /** The person may send the project's queries to Linear and Jira. Only on a single query. */
+  canSendToIssueTracker?: boolean;
   priority?: string | null;
 };
 
@@ -1085,6 +1158,8 @@ export type ValidateSegmentBody = {
   messageFormat?: string;
   /** The file's custom placeholder regular expressions. */
   placeholderPatterns?: readonly string[];
+  /** The project's own QA rules. */
+  customChecks?: readonly QaCustomCheck[];
   modes?: readonly string[];
   targetLocale?: string;
   acceptedWords?: readonly string[];
@@ -1158,6 +1233,8 @@ export type ProjectRecord = {
   defaultJobTemplateId?: string | null;
   /** The icon people picked. Null shows one picked from the project ID. */
   icon?: ProjectIcon | null;
+  /** When the whole project is due. Null for no date. */
+  dueAt?: string | null;
   /** True once the project has strings, translations or source files; the source locale is fixed. */
   sourceLocaleLocked?: boolean;
 } & GoSvcRecord;
@@ -1171,6 +1248,12 @@ export type CreateProjectBody = {
   targetLocales?: string[];
   /** Starts the project from a template. Fields left out come from the template. */
   templateId?: string;
+  /** Starts the project with another project's settings. Fields left out come from it. */
+  copyFromProjectId?: string;
+  /** Also shares the copy with the teams and people that project is shared with. */
+  copyAccess?: boolean;
+  /** When the whole project is due. */
+  dueAt?: string;
 };
 
 /** A saved starting point for native projects. */
@@ -1233,6 +1316,8 @@ export type UpdateProjectBody = {
   defaultJobTemplateId?: string | null;
   /** The project icon, or null to go back to the one picked from the project ID. */
   icon?: ProjectIcon | null;
+  /** When the whole project is due, or null for no date. Open jobs due with it move along. */
+  dueAt?: string | null;
 };
 
 export type ProjectLocaleProgressCounts = {

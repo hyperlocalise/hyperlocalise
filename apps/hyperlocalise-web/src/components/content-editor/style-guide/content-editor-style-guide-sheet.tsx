@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { GearIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -31,7 +32,6 @@ import {
 import { TypographyP } from "@/components/ui/typography";
 
 import { contentEditorStyleGuideSheetMessages as messages } from "./content-editor-style-guide-sheet.messages";
-import { GearSixIcon } from "@phosphor-icons/react";
 
 export function ContentEditorStyleGuideSheet({
   organizationSlug,
@@ -98,7 +98,7 @@ export function ContentEditorStyleGuideSheet({
               render={<Link href={settingsHref} />}
               onClick={() => onOpenChange(false)}
             >
-              <GearSixIcon data-icon="inline-start" />
+              <GearIcon data-icon="inline-start" />
               <FormattedMessage {...messages.editInSettings} />
             </Button>
           </SheetFooter>

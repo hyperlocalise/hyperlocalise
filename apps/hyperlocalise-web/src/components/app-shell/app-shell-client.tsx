@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, type CSSProperties, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useIntl } from "react-intl";
 
@@ -47,6 +47,7 @@ import type { OrganizationCapability } from "@/api/auth/policy";
 import type { WorkspaceFeatureFlagState } from "@/lib/flags/workos-flag-entities";
 import type { TmsUserConnectCta } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { useTmsUserConnectCta } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
+import { InboxBell } from "./inbox-bell/inbox-bell";
 import { NavUser } from "./nav-user";
 import { OrganizationSwitcher } from "./organization-switcher";
 import { Separator } from "@/components/ui/separator";
@@ -160,20 +161,16 @@ export function AppShellClient({
           <TmsUserOAuthErrorToast />
           <SidebarProvider
             defaultOpen={false}
-            style={
-              {
-                "--app-shell-header-height": "2.75rem",
-                "--app-shell-plan-footer-height": "calc(2.25rem + env(safe-area-inset-bottom))",
-                "--app-shell-footer-height":
-                  "calc(var(--app-shell-plan-footer-height) + var(--app-shell-dock-height, 0px))",
-                // The raised panel sits 6px below the header and above the footer, with a 1px border.
-                "--app-shell-content-height":
-                  "calc(100svh - var(--app-shell-header-height) - var(--app-shell-footer-height) - 0.75rem - 2px)",
-                "--sidebar-width": "15rem",
-                "--sidebar-width-icon": "4rem",
-              } as CSSProperties
-            }
-            className="h-svh max-h-svh flex-col overflow-hidden bg-sidebar text-foreground"
+            layout="window"
+            measures={{
+              "--app-shell-header-height": "2.75rem",
+              "--app-shell-plan-footer-height": "calc(2.25rem + env(safe-area-inset-bottom))",
+              "--app-shell-footer-height":
+                "calc(var(--app-shell-plan-footer-height) + var(--app-shell-dock-height, 0px))",
+              // The raised panel sits 6px below the header and above the footer, with a 1px border.
+              "--app-shell-content-height":
+                "calc(100svh - var(--app-shell-header-height) - var(--app-shell-footer-height) - 0.75rem - 2px)",
+            }}
           >
             <SidebarStoreBridge />
             <header className="flex h-(--app-shell-header-height) shrink-0 items-center pe-4">
@@ -195,7 +192,7 @@ export function AppShellClient({
                 spacing="1.5u"
                 paddingX="1.5u"
               >
-                <SidebarTrigger className="size-8" />
+                <SidebarTrigger />
                 <Separator orientation="vertical" length="short" />
                 <AppShellBreadcrumb organizationSlug={organizationSlug} />
               </Box>
@@ -209,6 +206,9 @@ export function AppShellClient({
                     providerDisplayName={resolvedTmsUserConnectCta.providerDisplayName}
                     connectMethod={resolvedTmsUserConnectCta.connectMethod}
                   />
+                ) : null}
+                {organizationSlug ? (
+                  <InboxBell organizationSlug={organizationSlug} audience="member" />
                 ) : null}
                 <NavUser
                   organizationSlug={activeOrganization.slug ?? ""}
@@ -233,10 +233,7 @@ export function AppShellClient({
                 canInviteMembers={canInviteMembers}
               />
 
-              <SidebarInset
-                tagName="div"
-                className="mx-2 my-1.5 min-h-0 min-w-0 flex-row overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-raised md:ms-0 md:me-3"
-              >
+              <SidebarInset tagName="div" layout="panel">
                 <AppShellScopedPanel organizationSlug={organizationSlug} />
                 <div
                   className={cn(

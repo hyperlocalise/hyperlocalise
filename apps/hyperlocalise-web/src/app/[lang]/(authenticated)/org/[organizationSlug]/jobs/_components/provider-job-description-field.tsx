@@ -22,11 +22,14 @@ import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
 import { Button } from "@/components/ui/button";
+import { ExpandableContent } from "@/components/ui/expandable-content";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+
+import { PROVIDER_JOB_DESCRIPTION_MAX_LENGTH } from "@/lib/projects/jobs/job-description-limits";
 
 import { providerJobDescriptionFieldMessages } from "./provider-job-description-field.messages";
 
@@ -37,6 +40,7 @@ export function ProviderJobDescriptionFieldView({
   initialIsEditing = false,
   onCancel,
   isSaving = false,
+  maxLength = PROVIDER_JOB_DESCRIPTION_MAX_LENGTH,
   imageUpload = null,
   onSaveDescription,
   onSaveError,
@@ -48,6 +52,7 @@ export function ProviderJobDescriptionFieldView({
   /** Called after the editor is closed without saving. */
   onCancel?: () => void;
   isSaving?: boolean;
+  maxLength?: number;
   imageUpload?: { organizationSlug: string; projectId?: string | null } | null;
   onSaveDescription?: (description: string) => Promise<string | void>;
   onSaveError?: (error: unknown) => void;
@@ -60,6 +65,7 @@ export function ProviderJobDescriptionFieldView({
   });
   const draft = draftState.baseDescription === description ? draftState.draft : description;
   const isDirty = draft !== description;
+  const isTooLong = draft.trim().length > maxLength;
   const [internalIsSaving, setInternalIsSaving] = useState(false);
   const savePending = isSaving || internalIsSaving;
   const noDescription = intl.formatMessage(providerJobDescriptionFieldMessages.noDescription);
@@ -73,18 +79,24 @@ export function ProviderJobDescriptionFieldView({
       );
     }
 
-    return <MarkdownPreview value={description} variant="minimal" />;
+    return (
+      <ExpandableContent>
+        <MarkdownPreview value={description} variant="minimal" />
+      </ExpandableContent>
+    );
   }
 
   if (!isEditing) {
     return (
       <div className="group/description relative">
-        <MarkdownPreview
-          value={description}
-          emptyMessage={noDescription}
-          variant="minimal"
-          className="min-h-8 pe-10"
-        />
+        <ExpandableContent>
+          <MarkdownPreview
+            value={description}
+            emptyMessage={noDescription}
+            variant="minimal"
+            className="min-h-8 pe-10"
+          />
+        </ExpandableContent>
         <Button
           type="button"
           size="icon-sm"
@@ -112,12 +124,20 @@ export function ProviderJobDescriptionFieldView({
         disabled={savePending}
         images={imageUpload ? organizationImages(imageUpload) : null}
       />
+      {isTooLong ? (
+        <Text size="small" tone="critical" role="alert">
+          <FormattedMessage
+            {...providerJobDescriptionFieldMessages.tooLong}
+            values={{ max: maxLength }}
+          />
+        </Text>
+      ) : null}
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Button
           size="sm"
           pending={savePending}
           pendingLabel={<FormattedMessage {...providerJobDescriptionFieldMessages.saving} />}
-          disabled={!isDirty || !onSaveDescription}
+          disabled={!isDirty || isTooLong || !onSaveDescription}
           onClick={async () => {
             if (!onSaveDescription) {
               return;

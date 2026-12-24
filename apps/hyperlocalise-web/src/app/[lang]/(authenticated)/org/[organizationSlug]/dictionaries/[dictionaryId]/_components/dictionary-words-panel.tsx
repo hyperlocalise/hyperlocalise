@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Column } from "@/components/ui/layout/column";
 import { useState } from "react";
 import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
@@ -189,11 +190,10 @@ export function DictionaryWordsPanel({
       <Button
         type="button"
         variant="quiet"
-        size="icon-xs"
+        size="icon-compact"
         aria-label={intl.formatMessage(messages.removeWord, { word: word.word })}
         disabled={removing}
         onClick={() => onRemove(word)}
-        className="size-7"
       >
         <XIcon className="size-3" weight="bold" />
       </Button>
@@ -433,9 +433,9 @@ export function DictionaryWordsPanel({
               </th>
               {canEdit ? (
                 <th scope="col" className="w-10">
-                  <Text tagName="span" className="sr-only">
+                  <VisuallyHidden>
                     <FormattedMessage {...messages.actionsColumn} />
-                  </Text>
+                  </VisuallyHidden>
                 </th>
               ) : null}
             </tr>

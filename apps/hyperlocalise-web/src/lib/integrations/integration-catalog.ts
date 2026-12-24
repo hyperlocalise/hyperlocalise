@@ -83,7 +83,7 @@ export const integrationCatalogEntries: IntegrationCatalogEntry[] = [
   {
     slug: "jira",
     category: "collaboration",
-    status: "coming-soon",
+    status: "available",
     type: "partner",
     marketing: true,
     workspace: true,
@@ -239,6 +239,18 @@ export const integrationCatalogEntries: IntegrationCatalogEntry[] = [
     relatedSlugs: ["contentful", "sanity", "webflow"],
     relatedUseCaseSlug: "marketing-localisation",
     keywords: ["Storyblok localization", "Storyblok translation", "headless CMS localization"],
+  },
+  {
+    slug: "zendesk",
+    category: "cms",
+    status: "available",
+    type: "partner",
+    marketing: false,
+    workspace: true,
+    iconKey: "zendesk",
+    websiteUrl: "https://www.zendesk.com",
+    docsUrl: "https://hyperlocalise.dev/platform/connections/zendesk",
+    relatedSlugs: ["intercom", "contentful", "webflow"],
   },
   {
     slug: "sanity",

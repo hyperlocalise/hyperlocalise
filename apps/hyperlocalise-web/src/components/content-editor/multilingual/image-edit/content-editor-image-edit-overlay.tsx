@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ImageIcon, XIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState, type ClipboardEvent, type PointerEvent } from "react";
 import { isComposing } from "@ui-sdk/core";
 import { autorun } from "mobx";
 import { observer } from "mobx-react-lite";
-import { ImageSquareIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -123,11 +123,10 @@ const PinEditor = observer(function PinEditor({
                 disabled={store.referencesLeft === 0}
                 aria-label={intl.formatMessage(messages.addReference)}
                 onClick={() => picker.current?.click()}
-                className="rounded-md"
               />
             }
           >
-            <ImageSquareIcon aria-hidden />
+            <ImageIcon aria-hidden />
           </TooltipTrigger>
           <TooltipContent>{intl.formatMessage(messages.addReference)}</TooltipContent>
         </Tooltip>
@@ -148,7 +147,6 @@ const PinEditor = observer(function PinEditor({
           size="icon-compact"
           aria-label={intl.formatMessage(messages.removeNote)}
           onClick={() => store.removePin(index)}
-          className="rounded-md"
         >
           <XIcon aria-hidden />
         </Button>

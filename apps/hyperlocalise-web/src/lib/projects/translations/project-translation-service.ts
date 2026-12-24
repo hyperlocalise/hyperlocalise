@@ -62,6 +62,7 @@ import { shouldPrefillTranslation } from "@/lib/projects/translations/translatio
 import { inlineTagsMatch } from "@/lib/projects/translations/inline-tag-match";
 import { isEditedSegmentKey } from "@/lib/projects/files/segment-edits";
 import { isPluginDocumentSourcePath } from "@/lib/projects/files/plugin-document-source-path";
+import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import { effectivePlaceholderPatternsSql } from "@/lib/projects/files/effective-placeholder-patterns";
 import {
   findMustFixViolations,
@@ -86,6 +87,7 @@ type ProjectKeysScopeInput = {
 
 const maxKeysPerImport = 5_000;
 const prefillKeysPageSize = maxKeysPerImport;
+const PSEUDO_TRANSLATE_TIMEOUT_MS = 30_000;
 /** Keep parameterized inserts and `inArray` lookups under Postgres's 65,535-bind limit. */
 export const PROJECT_TRANSLATION_WRITE_BATCH_SIZE = 500;
 
@@ -1284,6 +1286,12 @@ export class ProjectTranslationService extends ProjectServiceBase {
      * branch the user translated), not always `main`.
      */
     jobId?: string | null;
+    /**
+     * Fill every string with a pseudo-translation of its source text. Saved translations, and
+     * the options that choose among them, do not matter then. Hidden strings keep their source.
+     * `targetLocale` is a pseudo-locale.
+     */
+    pseudo?: boolean;
   }): Promise<{
     prefilled: Record<string, string>;
     retryKeys: string[];
@@ -1328,6 +1336,17 @@ export class ProjectTranslationService extends ProjectServiceBase {
 
     if (!sourceFileId) {
       return emptyPrefill;
+    }
+
+    if (input.pseudo) {
+      const pseudo = await this.loadPseudoTranslations({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: sourceFileId,
+        sourcePath: input.sourcePath,
+        locale: input.targetLocale,
+      });
+      return { ...emptyPrefill, ...pseudo };
     }
 
     const requirement = input.approvedTranslationsOnly
@@ -1453,6 +1472,70 @@ export class ProjectTranslationService extends ProjectServiceBase {
       translatedKeyCount,
       editedSegmentSources,
     };
+  }
+
+  /** Every string of a file with its pseudo-translation, made by go-svc and not saved. */
+  private async loadPseudoTranslations(input: {
+    organizationId: string;
+    projectId: string;
+    repositorySourceFileId: string;
+    sourcePath: string;
+    locale: string;
+  }) {
+    const [file] = await this.database
+      .select({
+        placeholderPatterns: effectivePlaceholderPatternsSql(
+          schema.repositorySourceFiles.placeholderPatterns,
+          schema.repositorySourceFiles.projectId,
+        ),
+      })
+      .from(schema.repositorySourceFiles)
+      .where(eq(schema.repositorySourceFiles.id, input.repositorySourceFileId))
+      .limit(1);
+
+    const prefilled: Record<string, string> = {};
+    const editedSegmentSources: Record<string, string> = {};
+    let loadedKeyCount = 0;
+    let translatedKeyCount = 0;
+
+    while (true) {
+      const keys = await this.listKeysForFile({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        repositorySourceFileId: input.repositorySourceFileId,
+        limit: prefillKeysPageSize,
+        offset: loadedKeyCount,
+        includeSyncHidden: true,
+      });
+      const visible = keys.filter((key) => !key.isHidden);
+      if (visible.length > 0) {
+        const { texts } = await createGoSvcServerClient().pseudo.translate(
+          {
+            locale: input.locale,
+            sourcePath: input.sourcePath,
+            placeholderPatterns: file?.placeholderPatterns ?? [],
+            texts: visible.map((key) => key.sourceText),
+          },
+          { signal: AbortSignal.timeout(PSEUDO_TRANSLATE_TIMEOUT_MS) },
+        );
+        visible.forEach((key, index) => {
+          prefilled[key.key] = texts[index]!;
+        });
+        translatedKeyCount += visible.length;
+      }
+      for (const key of keys) {
+        if (key.isHidden) {
+          prefilled[key.key] = key.sourceText;
+        }
+        if (key.hiddenBySyncAt === null && isEditedSegmentKey(key.key)) {
+          editedSegmentSources[key.key] = key.sourceText;
+        }
+      }
+      loadedKeyCount += keys.length;
+      if (keys.length < prefillKeysPageSize) {
+        return { prefilled, editedSegmentSources, loadedKeyCount, translatedKeyCount };
+      }
+    }
   }
 
   async persistStringJobTranslations(input: {
@@ -2027,6 +2110,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     });
     const violations = await findMustFixViolations({
       mustFixTypes,
+      customChecks: project?.qaCheckPolicy?.custom_check?.rules,
       targetLocale: input.targetLocale,
       rows: checked.map(({ key, text }) => ({
         sourceText: key.sourceText,

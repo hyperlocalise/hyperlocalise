@@ -418,7 +418,7 @@ function DestinationDetail({
       {canManage ? (
         <Button
           type="button"
-          className="justify-self-start"
+          width="content"
           variant={isInUse ? "outline" : "destructive"}
           onClick={() => setOpen("remove")}
         >

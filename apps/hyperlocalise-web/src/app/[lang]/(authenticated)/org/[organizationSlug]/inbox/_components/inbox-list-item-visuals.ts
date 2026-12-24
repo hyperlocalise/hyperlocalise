@@ -12,29 +12,35 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { SemanticIntent } from "@/components/ui/semantic-intent";
-import type { IconTileTone } from "@/components/ui/icon-tile";
 import {
-  AlarmIcon,
   ArrowUUpLeftIcon,
-  WarningIcon,
   BriefcaseIcon,
-  CalendarIcon,
-  ChatCircleIcon,
-  CheckCircleIcon,
-  EyeIcon,
+  CalendarBlankIcon,
   ChatTextIcon,
+  CodeIcon,
+  EnvelopeIcon,
   FlagIcon,
   PlayIcon,
-  EnvelopeIcon,
   SlackLogoIcon,
-  CodeIcon,
-  UserIcon,
   UserCheckIcon,
+  UserIcon,
   UsersIcon,
+  WarningIcon,
   XCircleIcon,
   type Icon,
 } from "@phosphor-icons/react";
+import {
+  CancelledIcon,
+  ChatIcon,
+  DoneIcon,
+  FailedIcon,
+  NeedsReviewIcon,
+  OverdueIcon,
+  QueriesIcon,
+  UrgentIcon,
+} from "@/components/ui/app-icons";
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import type { IconTileTone } from "@/components/ui/icon-tile";
 import type { IntlShape } from "react-intl";
 
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -117,14 +123,14 @@ export function getConversationListItemVisual(
   switch (source) {
     case "chat_ui":
       return {
-        typeIcon: ChatCircleIcon,
+        typeIcon: ChatIcon,
         typeIconLabel,
         badgeClassName: inboxBadgeIconBlue,
         tone: "blue",
       };
     case "web_chat":
       return {
-        typeIcon: ChatTextIcon,
+        typeIcon: ChatIcon,
         typeIconLabel,
         badgeClassName: inboxBadgeIconPurple,
         tone: "purple",
@@ -232,7 +238,7 @@ export function getNotificationListItemVisual(
       };
     case "job_ready_for_review":
       return {
-        typeIcon: EyeIcon,
+        typeIcon: NeedsReviewIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobReadyForReviewType),
         badgeClassName: inboxBadgeIconGreen,
         tone: "green",
@@ -258,23 +264,30 @@ export function getNotificationListItemVisual(
         badgeClassName: inboxBadgeIconAmber,
         tone: "amber",
       };
+    case "job_declined":
+      return {
+        typeIcon: WarningIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDeclinedType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
+      };
     case "job_completed":
       return {
-        typeIcon: CheckCircleIcon,
+        typeIcon: DoneIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobCompletedType),
         badgeClassName: inboxBadgeIconGreen,
         tone: "green",
       };
     case "job_cancelled":
       return {
-        typeIcon: XCircleIcon,
+        typeIcon: CancelledIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobCancelledType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };
     case "job_due_soon":
       return {
-        typeIcon: CalendarIcon,
+        typeIcon: CalendarBlankIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDueSoonType),
         badgeClassName: inboxBadgeIconAmber,
         tone: "amber",
@@ -288,21 +301,49 @@ export function getNotificationListItemVisual(
       };
     case "query_answered":
       return {
-        typeIcon: ChatTextIcon,
+        typeIcon: QueriesIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.queryAnsweredType),
         badgeClassName: inboxBadgeIconGreen,
         tone: "green",
       };
     case "job_overdue":
       return {
-        typeIcon: AlarmIcon,
+        typeIcon: OverdueIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobOverdueType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
+    case "job_due_changed":
+      return {
+        typeIcon: CalendarBlankIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobDueChangedType),
+        badgeClassName: inboxBadgeIconBlue,
+        tone: "blue",
+      };
+    case "job_marked_urgent":
+      return {
+        typeIcon: UrgentIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobUrgentType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
+      };
+    case "job_late":
+      return {
+        typeIcon: OverdueIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobLateType),
+        badgeClassName: inboxBadgeIconRed,
+        tone: "red",
+      };
+    case "job_failed":
+      return {
+        typeIcon: FailedIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.jobFailedType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
       };
     case "glossary_proposal_approved":
       return {
-        typeIcon: CheckCircleIcon,
+        typeIcon: DoneIcon,
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.glossaryProposalApprovedType),
         badgeClassName: inboxBadgeIconGreen,
         tone: "green",
@@ -313,6 +354,20 @@ export function getNotificationListItemVisual(
         typeIconLabel: intl.formatMessage(inboxNotificationsMessages.glossaryProposalRejectedType),
         badgeClassName: inboxBadgeIconRed,
         tone: "red",
+      };
+    case "approval_requested":
+      return {
+        typeIcon: UserCheckIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.approvalRequestedType),
+        badgeClassName: inboxBadgeIconPrimary,
+        tone: "blue",
+      };
+    case "approval_due_soon":
+      return {
+        typeIcon: UserCheckIcon,
+        typeIconLabel: intl.formatMessage(inboxNotificationsMessages.approvalDueSoonType),
+        badgeClassName: inboxBadgeIconAmber,
+        tone: "amber",
       };
     default:
       return assertNever(type);

@@ -557,9 +557,11 @@ export function CreateDistributionDialog({
             {step === "content" ? (
               <>
                 {hasConflict ? (
-                  <TypographyP size="small" tone="critical" className="me-auto self-center">
-                    <FormattedMessage {...messages.resolveConflict} />
-                  </TypographyP>
+                  <Box display="flex" flexSize="grow" alignY="center">
+                    <TypographyP size="small" tone="critical">
+                      <FormattedMessage {...messages.resolveConflict} />
+                    </TypographyP>
+                  </Box>
                 ) : null}
                 <Button type="button" variant="outline" onClick={requestClose}>
                   <FormattedMessage {...tabMessages.cancel} />
@@ -726,9 +728,11 @@ function SelectionList({
                 <FormattedMessage {...messages.selectAll} />
               </label>
             ) : (
-              <TypographyP size="small" tone="subtle" className="px-3 py-2">
-                <FormattedMessage {...messages.noMatches} />
-              </TypographyP>
+              <Box paddingX="1.5u" paddingY="1u">
+                <TypographyP size="small" tone="subtle">
+                  <FormattedMessage {...messages.noMatches} />
+                </TypographyP>
+              </Box>
             )}
             {visible.map((option) => (
               <label key={option.value} className="flex items-center gap-2 px-3 py-2 text-sm">

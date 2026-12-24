@@ -1,0 +1,97 @@
+{
+  "title": "Experiments",
+  "order": 16,
+  "about": "Trying a wording or a feature on real visitors of a market, before everybody gets it.",
+  "tests": "apps/hyperlocalise-web/src/e2e/flows",
+  "tickets": "https://linear.app/hyperlocalise/issue/",
+  "stages": [
+    {
+      "id": "make",
+      "title": "Set up a test",
+      "steps": [
+        {
+          "id": "deliver.experiment",
+          "title": "Set up an experiment on a release",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "deliver.experiment.flag",
+              "title": "Test a button or a feature, without translations",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.experiment.projects",
+              "title": "Test the releases of two projects together",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.experiment.release",
+              "title": "A release changes a running one",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.experiment.audience",
+              "title": "Change an audience that a running one uses",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.experiment.roles",
+              "title": "A translator reads and changes nothing",
+              "who": "Translator"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "show",
+      "title": "Show it to visitors",
+      "steps": [
+        {
+          "id": "deliver.visitors",
+          "title": "Each visitor stays in one version",
+          "who": "Developer",
+          "steps": [
+            {
+              "id": "deliver.visitors.market",
+              "title": "Only visitors of one market are in the test",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.visitors.copy",
+              "title": "Each version shows its own translations",
+              "who": "Developer"
+            },
+            {
+              "id": "deliver.visitors.try",
+              "title": "See which version a visitor gets",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.visitors.schedule",
+              "title": "Nobody sees a draft, or a test that starts later",
+              "who": "Manager"
+            },
+            {
+              "id": "deliver.visitors.change",
+              "title": "A version is removed, and its visitors get the current one",
+              "who": "Manager"
+            },
+            { "id": "deliver.visitors.key", "title": "The site's key", "who": "Developer" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flags",
+      "title": "Switch settings without a release",
+      "steps": [
+        {
+          "id": "deliver.flag",
+          "title": "Change a setting for every visitor within a minute",
+          "who": "Developer"
+        }
+      ]
+    }
+  ]
+}

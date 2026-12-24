@@ -60,6 +60,24 @@ export async function resolveTranslationBuildAccess(
 }
 
 /**
+ * Whether the person may read these files' source text, which is all a pseudo-translation has:
+ * people held to some languages need one of the project's in which every file is theirs.
+ */
+export function translationBuildAccessCoversSource(
+  access: TranslationBuildAccess,
+  sourcePaths: readonly string[] | undefined,
+): boolean {
+  return (
+    !access.scoped ||
+    scopedTranslationBuildLocales(access.scoped, {
+      projectTargetLocales: access.project.targetLocales,
+      locales: undefined,
+      sourcePaths,
+    }) !== null
+  );
+}
+
+/**
  * The locales a scoped person may build for the files they asked for: every pair of file and
  * locale must be theirs. Without files named, only locales their grants reach in full count,
  * since a task covers its own file alone. Null when they asked for a locale they cannot build.

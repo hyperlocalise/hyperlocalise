@@ -12,17 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CopyIcon, HeadsetIcon, MinusCircleIcon, TextTIcon } from "@phosphor-icons/react";
+import { GlossariesIcon, GuidelineIcon } from "@/components/ui/app-icons";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
-import {
-  BookOpenTextIcon,
-  BookmarkIcon,
-  CopyIcon,
-  HeadsetIcon,
-  MinusCircleIcon,
-  TextTIcon,
-} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { InboxCurrentUser } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
@@ -172,7 +166,7 @@ export function AppShellFooter({
                     }}
                     aria-label={intl.formatMessage(appShellFooterMessages.guidelineAriaLabel)}
                   >
-                    <BookmarkIcon data-icon="inline-start" />
+                    <GuidelineIcon data-icon="inline-start" />
                     <FooterLabel hideBelow="large">
                       <FormattedMessage {...appShellFooterMessages.guidelineLabel} />
                     </FooterLabel>
@@ -203,7 +197,7 @@ export function AppShellFooter({
                     onClick={requestCatGlossaryGuidance}
                     aria-busy={glossaryGuidanceStatus.isLoading}
                   >
-                    <BookOpenTextIcon data-icon="inline-start" />
+                    <GlossariesIcon data-icon="inline-start" />
                     <FooterLabel hideBelow="large">
                       <FormattedMessage {...appShellFooterMessages.glossaryGuidanceLabel} />
                     </FooterLabel>

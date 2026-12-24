@@ -12,22 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Fragment, useMemo, useState, type ReactNode } from "react";
 import {
   ArrowsClockwiseIcon,
-  ChatTextIcon,
   ClockIcon,
   FlowArrowIcon,
   GithubLogoIcon,
   GoogleDriveLogoIcon,
   HandTapIcon,
-  LightningIcon,
   PlusIcon,
   UploadSimpleIcon,
   WebhooksLogoIcon,
   type Icon,
 } from "@phosphor-icons/react";
+import { AutomationsIcon, ChatIcon } from "@/components/ui/app-icons";
+import { OrgNavLink } from "@/components/app-shell/org-nav-link";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -121,7 +120,7 @@ const TRIGGER_MODE_ICONS: Record<WorkspaceAutomationTriggerConfig["mode"], Icon>
   github: GithubLogoIcon,
   contentful: WebhooksLogoIcon,
   source_upload: UploadSimpleIcon,
-  web_chat: ChatTextIcon,
+  web_chat: ChatIcon,
   google_drive: GoogleDriveLogoIcon,
 };
 
@@ -200,7 +199,7 @@ function AutomationRowTriggerIcon({ item }: { item: AutomationListItem }) {
   let TriggerIcon: Icon;
   if (item.type === "workflow") {
     const triggerKind = resolveVisualWorkflowTriggerKind(item.workflow);
-    TriggerIcon = triggerKind ? WORKFLOW_TRIGGER_ICONS[triggerKind] : LightningIcon;
+    TriggerIcon = triggerKind ? WORKFLOW_TRIGGER_ICONS[triggerKind] : AutomationsIcon;
   } else if (isContentSyncAutomation(item.automation)) {
     TriggerIcon = ArrowsClockwiseIcon;
   } else {

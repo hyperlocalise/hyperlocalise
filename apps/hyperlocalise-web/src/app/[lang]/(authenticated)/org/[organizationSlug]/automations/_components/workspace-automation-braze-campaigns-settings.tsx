@@ -314,7 +314,7 @@ function LibraryPicker({
                 disabled={!connected || items.length === 0}
                 width="full"
                 align="between"
-                className="font-normal"
+                weight="regular"
                 id={id}
               />
             }

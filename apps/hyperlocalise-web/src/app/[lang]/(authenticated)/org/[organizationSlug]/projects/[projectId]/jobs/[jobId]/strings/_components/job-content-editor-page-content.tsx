@@ -61,6 +61,8 @@ import { ContentEditorWebflowIngestButton } from "@/components/content-editor/pa
 import { ContentEditorWebflowPushButton } from "@/components/content-editor/page/content-editor-webflow-push-button";
 import { ContentEditorStoryblokIngestButton } from "@/components/content-editor/page/content-editor-storyblok-ingest-button";
 import { ContentEditorStoryblokPushButton } from "@/components/content-editor/page/content-editor-storyblok-push-button";
+import { ContentEditorZendeskIngestButton } from "@/components/content-editor/page/content-editor-zendesk-ingest-button";
+import { ContentEditorZendeskPushButton } from "@/components/content-editor/page/content-editor-zendesk-push-button";
 import { ContentEditorPageRoot } from "@/components/content-editor/page/content-editor-page-root";
 import { createContentEditorLoadingWorkspaceState } from "@/components/content-editor/project-file/project-file-content-editor-mapper";
 import { ProjectFileContentEditorWorkspace } from "@/components/content-editor/project-file/project-file-content-editor-workspace";
@@ -284,6 +286,20 @@ export function JobContentEditorPageContent({
         pageNavigationGuardRef={pageNavigationGuardRef}
       />
       <ContentEditorStoryblokPushButton
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canManageAutomations={canManageAutomations}
+        sourcePath={sourcePath}
+        pageNavigationGuardRef={pageNavigationGuardRef}
+      />
+      <ContentEditorZendeskIngestButton
+        organizationSlug={organizationSlug}
+        projectId={projectId}
+        canManageAutomations={canManageAutomations}
+        sourcePath={sourcePath}
+        pageNavigationGuardRef={pageNavigationGuardRef}
+      />
+      <ContentEditorZendeskPushButton
         organizationSlug={organizationSlug}
         projectId={projectId}
         canManageAutomations={canManageAutomations}
@@ -926,9 +942,11 @@ export function JobContentEditorPageContent({
       <ProjectPageShell>
         <Box borderRadius="medium" border="standard" background="surface" padding="2u">
           {missingFileName ? (
-            <TypographyP breakBehavior="all" className="mb-2" size="small" tone="content">
-              {missingFileName}
-            </TypographyP>
+            <Box paddingBottom="1u">
+              <TypographyP breakBehavior="all" size="small" tone="content">
+                {missingFileName}
+              </TypographyP>
+            </Box>
           ) : null}
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.sourceFileNoLongerLinked} />
@@ -1187,8 +1205,10 @@ function readableJobFileName(name: string | null | undefined) {
 
 function BackToJobButton({ href }: { href: string }) {
   return (
-    <Button className="mt-4" variant="outline" size="sm" render={<Link href={href} />}>
-      <FormattedMessage {...jobCatPageContentMessages.backToJob} />
-    </Button>
+    <Box paddingTop="2u">
+      <Button variant="outline" size="sm" render={<Link href={href} />}>
+        <FormattedMessage {...jobCatPageContentMessages.backToJob} />
+      </Button>
+    </Box>
   );
 }

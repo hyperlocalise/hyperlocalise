@@ -15,6 +15,7 @@
 - Record billable usage with [`internal/meter`](internal/meter) (Go) or [`src/lib/billing/meter.ts`](apps/hyperlocalise-web/src/lib/billing/meter.ts) (web), in the transaction that saves the work. Do not add new calls that charge Autumn directly. See [`docs/contributing/usage-metering.mdx`](docs/contributing/usage-metering.mdx).
 - Two people saving the same translation: the second save is refused with 409 `stale_base`, never "last save wins". The same goes for whole files (`baseFileId`) and documents (`baseContent`). Keep them and `baseVersion` optional for older clients. See [`docs/adr/2026-12-21-content-editor-concurrent-saves-design.md`](docs/adr/2026-12-21-content-editor-concurrent-saves-design.md).
 - Linear connects with **OAuth only** (WorkOS Pipes slug `linear`); go-svc calls the Linear GraphQL API (`https://api.linear.app/graphql`) from [`apps/go-svc/integrations-linear.go`](apps/go-svc/integrations-linear.go), not the `@linear/sdk` package. See [`docs/platform/connections/linear.mdx`](docs/platform/connections/linear.mdx).
+- Jira Cloud connects with **OAuth only** (WorkOS Pipes slug `jira`, separate from `atlassian`), each person with their own account. go-svc calls the Jira REST API v3 through `https://api.atlassian.com` from [`apps/go-svc/integrations-jira.go`](apps/go-svc/integrations-jira.go). What Jira and Linear share is in [`integrations-issue-trackers.go`](apps/go-svc/integrations-issue-trackers.go). See [`docs/platform/connections/jira.mdx`](docs/platform/connections/jira.mdx).
 
 ## Go Rules
 

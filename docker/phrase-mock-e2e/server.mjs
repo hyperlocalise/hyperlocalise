@@ -191,7 +191,7 @@ function segmentCounts(job) {
 
 /** Uploads a file: its name and languages are in headers, and the body is the file itself. */
 function createJobs(project, req, text) {
-  const name = (req.headers["content-disposition"] ?? "").match(/filename\*=UTF-8''(.+)$/)?.[1];
+  const [, name] = (req.headers["content-disposition"] ?? "").split("filename*=UTF-8''");
   const { targetLangs = [], due = null } = JSON.parse(req.headers.memsource ?? "{}");
   if (!name || targetLangs.some((lang) => !project.targetLangs.includes(lang))) return null;
   const jobs = targetLangs.map((targetLang) => ({

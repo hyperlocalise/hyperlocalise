@@ -25,8 +25,8 @@ const m = defineMessages({
   },
   heroBody: {
     defaultMessage:
-      "See how each market searches for what you sell, where you rank, and how AI answers talk about you. Then create the localised content that captures that demand.",
-    id: "y2WmLzVX+A",
+      "See how each market searches for what you sell and where you rank. Then create the localised content that captures that demand.",
+    id: "dKcgxRX0xW",
     description: "market-entry use case page: hero › body",
   },
   shiftTitle: {
@@ -45,13 +45,13 @@ const m = defineMessages({
     description: "market-entry use case page: shift › before › #2",
   },
   shiftBefore2: {
-    defaultMessage: "Nobody knows whether AI assistants recommend you in that market.",
-    id: "U8D0szSX5O",
+    defaultMessage: "Nobody knows where you already rank in that market.",
+    id: "5KqXKBh2bb",
     description: "market-entry use case page: shift › before › #3",
   },
   shiftAfter0: {
-    defaultMessage: "Search demand, rankings, and AI visibility for up to 16 markets per domain.",
-    id: "7Ya+6umb0G",
+    defaultMessage: "Search demand and rankings for up to 16 markets per domain.",
+    id: "b+KlWJAWu0",
     description: "market-entry use case page: shift › after › #1",
   },
   shiftAfter1: {
@@ -204,14 +204,14 @@ const m = defineMessages({
     description: "market-entry use case page: guide › steps › #3 › visual › rows › #2 › note",
   },
   guideSteps3Title: {
-    defaultMessage: "Track rankings and AI answers",
-    id: "aJ5xMxl4tC",
+    defaultMessage: "Track rankings and clicks",
+    id: "SvLC5IIbyI",
     description: "market-entry use case page: guide › steps › #4 › title",
   },
   guideSteps3Body: {
     defaultMessage:
-      "Follow rankings and AI visibility per market over time, and feed what works into the next round of content.",
-    id: "5cb2gpSAPa",
+      "Follow rankings and Search Console clicks per market over time, and feed what works into the next round of content.",
+    id: "hrDQ49PflE",
     description: "market-entry use case page: guide › steps › #4 › body",
   },
   guideSteps3VisualTitle: {
@@ -230,8 +230,8 @@ const m = defineMessages({
     description: "market-entry use case page: guide › steps › #4 › visual › metrics › #2 › label",
   },
   guideSteps3VisualMetrics2Label: {
-    defaultMessage: "AI answer mentions",
-    id: "zqqpXZqkv/",
+    defaultMessage: "Search Console clicks",
+    id: "BvzYq1YPtM",
     description: "market-entry use case page: guide › steps › #4 › visual › metrics › #3 › label",
   },
   integrationsTitle: {
@@ -286,13 +286,13 @@ const m = defineMessages({
     description: "market-entry use case page: capabilities › items › #4 › body",
   },
   capabilitiesItems4Title: {
-    defaultMessage: "AI visibility",
-    id: "nVBl9MRJ8G",
+    defaultMessage: "Search Console data",
+    id: "Dgm0cv/NFW",
     description: "market-entry use case page: capabilities › items › #5 › title",
   },
   capabilitiesItems4Body: {
-    defaultMessage: "See how AI engines describe and recommend you in each market.",
-    id: "eteXOkGnoY",
+    defaultMessage: "See the clicks, impressions, and queries Google recorded in each market.",
+    id: "gXTgShriRm",
     description: "market-entry use case page: capabilities › items › #5 › body",
   },
   capabilitiesItems5Title: {
@@ -375,8 +375,8 @@ const m = defineMessages({
     description: "market-entry use case page: scenario › events › #4 › title",
   },
   scenarioEvents3Body: {
-    defaultMessage: "Rankings and AI mentions climb. The same playbook is queued for Japan.",
-    id: "NxZ1+uFfVi",
+    defaultMessage: "Rankings and search clicks climb. The same playbook is queued for Japan.",
+    id: "eYpPfWaWkL",
     description: "market-entry use case page: scenario › events › #4 › body",
   },
   ctaHeadline: {
@@ -386,8 +386,8 @@ const m = defineMessages({
   },
   ctaBody: {
     defaultMessage:
-      "Run a free localisation audit, then see search demand, rankings, and AI visibility for the markets you want to win.",
-    id: "BpmW9l3lxM",
+      "Run a free localisation audit, then see search demand and rankings for the markets you want to win.",
+    id: "iGe7XTXc7Z",
     description: "market-entry use case page: cta › body",
   },
 });

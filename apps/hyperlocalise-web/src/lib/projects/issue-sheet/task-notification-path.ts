@@ -15,9 +15,18 @@ import type {
   IssueNotificationType,
 } from "@/lib/database/schema/issue-sheet";
 
+/** The notifications about one string of a task. */
+const STRING_TYPES: ReadonlySet<string> = new Set([
+  "query_answered",
+  "sent_back",
+  "comment",
+  "mentioned",
+]);
+
 /**
- * The page a notification about a task opens: the task, or for an answered query the string it is
- * about, in the task's editor. That is where someone who has only the task reads the answer.
+ * The page a notification about a task opens: the task, or for an answered query, a string sent back
+ * and a comment on a string that string, in the task's editor. That is where someone who has only the
+ * task reads the answer or fixes the string.
  */
 export function taskNotificationPath(input: {
   organizationSlug: string;
@@ -28,7 +37,7 @@ export function taskNotificationPath(input: {
 }): string {
   const { organizationSlug, projectId, jobId, type, payload } = input;
   const taskPath = `/org/${encodeURIComponent(organizationSlug)}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`;
-  if (type !== "query_answered" || !payload.translationKeyId) {
+  if (!STRING_TYPES.has(type) || !payload.translationKeyId) {
     return taskPath;
   }
   // Every status: a task opens on the strings left to do, which may no longer hold this one.

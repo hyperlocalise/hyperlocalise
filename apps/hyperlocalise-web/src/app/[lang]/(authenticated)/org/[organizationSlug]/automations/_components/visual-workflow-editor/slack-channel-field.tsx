@@ -118,7 +118,7 @@ export function SlackChannelField({
             type="button"
             variant="link"
             size="xs"
-            className="justify-self-start"
+            width="content"
             onClick={() => setMode("list")}
           >
             <FormattedMessage {...messages.pickInstead} />
@@ -220,7 +220,7 @@ export function SlackChannelField({
         type="button"
         variant="link"
         size="xs"
-        className="justify-self-start"
+        width="content"
         onClick={() => setMode("typed")}
       >
         <FormattedMessage {...messages.typeInstead} />

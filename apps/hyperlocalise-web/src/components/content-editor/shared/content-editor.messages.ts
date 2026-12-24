@@ -1020,18 +1020,6 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "7IPdyrPeiO",
     description: "Badge on the Translation Memory section showing how many matches were found",
   },
-  contextShowMore: {
-    defaultMessage: "Show more",
-    id: "O/htGSC21+",
-    description:
-      "Button under a collapsed Translation Intelligence context section that reveals the full text",
-  },
-  contextShowLess: {
-    defaultMessage: "Show less",
-    id: "aGw44T5/+G",
-    description:
-      "Button under an expanded Translation Intelligence context section that collapses it to the first lines",
-  },
   translationMemoryShowMore: {
     defaultMessage: "Show {count, plural, one {# more match} other {# more matches}}",
     id: "ycOxkP3sSp",
@@ -1070,6 +1058,30 @@ export const contentEditorIntelligencePanelMessages = defineMessages({
     id: "1KwlJj3f8R",
     description:
       "Beside a translation memory match's score, when the project's match penalty for the memory lowered it; {penalty} is the percentage points taken off",
+  },
+  tmMatchAdapted: {
+    defaultMessage: "Numbers and tags updated",
+    id: "BfOJqrQyOV",
+    description:
+      "Beside a translation memory match's score, when the match differs from the string only in numbers, tags, placeholders or links and the string's own were put into the translation",
+  },
+  tmFragmentsTitle: {
+    defaultMessage: "Parts of this string",
+    id: "LRQeUfmsPg",
+    description:
+      "Heading above translation memory entries that translate only a part of the string, in the Translation memory section",
+  },
+  tmFragmentInsert: {
+    defaultMessage: "Insert",
+    id: "FvGvoU92B/",
+    description:
+      "Button that puts the translation of a part of the string at the cursor in the target field",
+  },
+  tmFragmentInsertAria: {
+    defaultMessage: "Insert the translation of “{part}”",
+    id: "/TjIrYyXBw",
+    description:
+      "Accessible name of the Insert button for the translation of a part of the string; {part} is that part of the source text",
   },
   tmMatchShowMore: {
     defaultMessage: "Show more",

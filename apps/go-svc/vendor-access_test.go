@@ -1101,7 +1101,10 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"../../internal/harmoniaservice/access.go",
 		"issue-sheet-issues.go",
 		"member-handlers.go", "project-access-members.go", "project-grants.go",
-		"project-job-create.go", "project-jobs.go", "project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
+		"project-job-create.go", "project-jobs.go",
+		// A declined task's notice leaves out localization managers who are vendors.
+		"project-org-job-answers.go",
+		"project-org-job-bulk.go", "team-handlers.go", "vendor-access.go",
 		"vendor-team-members.go",
 	}, keys(naming), "vendor teams are read only where a vendor is refused or held to a task, and by the team rules")
 	// The two helpers above are the only ways a route is opened: nothing else may ask a wrapper
@@ -1177,7 +1180,9 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"POST m/leave",
 		// Claim a task given to a group the vendor is in, or give back one they claimed
 		// (project-org-job-tasks.go).
+		"POST orgRoutePrefix/jobs/{jobId}/accept",
 		"POST orgRoutePrefix/jobs/{jobId}/claim",
+		"POST orgRoutePrefix/jobs/{jobId}/decline",
 		// A vendor team's manager handing a task of the team to a person in it.
 		"POST orgRoutePrefix/jobs/{jobId}/hand-out",
 		// Finish an open task job the vendor owns (web mark-done parity).
@@ -1605,4 +1610,50 @@ func TestRedactJobForVendorHidesWhatGeneratedTheJob(t *testing.T) {
 	redactJobForVendor(&job)
 	require.Nil(t, job.GenerationModel)
 	require.JSONEq(t, `{"metadata": {"title": "Release"}}`, string(job.InputPayload))
+}
+
+// A task a vendor may claim is announced in their Inbox while nobody has it.
+func TestVendorInboxShowsTasksTheyMayClaim(t *testing.T) {
+	f := newTeamTaskFixture(t)
+	elsewhere := f.mustTask(t, taskSeed{})
+	f.giveToTeam(t, elsewhere, mustVendorTeam(t, f.scope), nil)
+	api := &notificationsAPI{pool: f.scope.Pool, membership: vendorLookup(f.scope, "reviewer")}
+	tell := func(jobID, kind string) string {
+		var id string
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `
+            insert into issue_notifications (organization_id, project_id, job_id, recipient_user_id, type, dedupe_key, payload)
+            values ($1, $2, $3, $4, $5, $5 || ':' || $3, '{}'::jsonb) returning id`,
+			f.scope.OrganizationID, f.scope.ProjectID, jobID, f.scope.UserID, kind).Scan(&id))
+		return id
+	}
+	available := tell(f.task, "job_available")
+	// Other news about a task they do not have stays hidden, and so does another team's task.
+	tell(f.task, "job_unclaimed")
+	tell(elsewhere, "job_available")
+	visible := func() []string {
+		rec := notificationsServe(api, f.scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodGet, f.scope.OrgPath("/notifications"), ""))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Notifications []struct {
+				ID string `json:"id"`
+			} `json:"notifications"`
+			Total int `json:"total"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.Len(t, body.Notifications, body.Total)
+		ids := []string{}
+		for _, notification := range body.Notifications {
+			ids = append(ids, notification.ID)
+		}
+		return ids
+	}
+
+	require.Equal(t, []string{available}, visible())
+	rec := notificationsServe(api, f.scope.WorkOSUserID, issueSheetAuthedRequest(http.MethodPost, f.scope.OrgPath("/notifications/"+available+"/read"), ""))
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	f.giveToTeam(t, f.task, f.teamID, &f.teammate)
+	require.Empty(t, visible(), "someone else has the task")
+	f.giveToTeam(t, f.task, f.teamID, &f.scope.UserID)
+	require.Len(t, visible(), 2, "every update about a task they own")
 }

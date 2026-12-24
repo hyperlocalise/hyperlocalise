@@ -134,6 +134,13 @@ export const jobs = pgTable(
       .default(sql`'{}'::uuid[]`),
     // Tell the creator and project managers if nobody has claimed the task this long after it opened.
     claimWithinHours: integer("claim_within_hours"),
+    // A manager marked the whole job as urgent.
+    isUrgent: boolean("is_urgent").notNull().default(false),
+    // Files of a job on chosen strings that a manager marked as urgent (repositorySourceFiles).
+    urgentSourceFileIds: uuid("urgent_source_file_ids")
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
   },
   (table) => [
     index("idx_jobs_org_created_at").on(table.organizationId, table.createdAt),
@@ -234,6 +241,38 @@ export const jobAudienceEntries = pgTable(
       "job_audience_entries_one_target",
       sql`(${table.kind} = 'user' AND ${table.userId} IS NOT NULL AND ${table.teamId} IS NULL) OR (${table.kind} = 'team' AND ${table.teamId} IS NOT NULL AND ${table.userId} IS NULL)`,
     ),
+  ],
+);
+
+/**
+ * What a person answered when a task for people was given or offered to them: they accepted it, or
+ * declined it, perhaps with a reason. One row per task and person, the latest answer. A task whose
+ * owner has no `accepted` row is an offer still waiting for an answer; the work is not blocked
+ * meanwhile. Someone who declined is not offered the task again until its audience changes or a
+ * manager gives it to them. See docs/adr/2026-12-24-accept-decline-tasks-design.md.
+ */
+export const jobTaskAnswers = pgTable(
+  "job_task_answers",
+  {
+    jobId: text("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    answer: text("answer").$type<"accepted" | "declined">().notNull(),
+    // Why they declined, in their own words.
+    reason: text("reason"),
+    answeredAt: timestamp("answered_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.jobId, table.userId] }),
+    index("idx_job_task_answers_user").on(table.userId),
+    index("idx_job_task_answers_organization").on(table.organizationId),
+    check("job_task_answers_answer", sql`${table.answer} IN ('accepted', 'declined')`),
   ],
 );
 

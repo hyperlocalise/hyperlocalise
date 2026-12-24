@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { MemoryAlignResponse, MemoryAlignSegmentation } from "@/lib/memory/align-files";
 import type { MemoryInterchangeFormat } from "@/lib/memory/interchange-formats";
 import type {
   GoSvcPageQuery,
@@ -19,6 +20,8 @@ import type {
   MemoryEntryDetail,
   MemoryEntryListQuery,
   MemoryEntryPage,
+  MemoryEntryReplacePreview,
+  MemoryEntryReplaceRequest,
   MemoryEntryReviewSummary,
   MemoryExportJob,
   MemoryExportQuery,
@@ -270,6 +273,35 @@ export class GoSvcMemoryEntriesApi {
     );
   }
 
+  /** What a find and replace would change. It writes nothing. */
+  previewReplace(
+    organizationSlug: string,
+    memoryId: string,
+    body: MemoryEntryReplaceRequest,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ replacePreview: MemoryEntryReplacePreview }>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "replace", "preview"),
+      { method: "POST", body, ...options },
+    );
+  }
+
+  /** Replaces in one batch of entries. Send each batch's nextCursor with the next one. */
+  replace(
+    organizationSlug: string,
+    memoryId: string,
+    body: MemoryEntryReplaceRequest & { asOf: string; cursor?: string; limit?: number },
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      replace: { updated: number; skipped: number; nextCursor: string | null };
+    }>(orgPath(organizationSlug, "translation-memories", memoryId, "entries", "replace"), {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
   import(
     organizationSlug: string,
     memoryId: string,
@@ -279,6 +311,31 @@ export class GoSvcMemoryEntriesApi {
     return this.request.json<GoSvcRecord>(
       orgPath(organizationSlug, "translation-memories", memoryId, "entries", "import"),
       { method: "POST", body, ...options },
+    );
+  }
+
+  /** Pairs the texts of a source file and its translation. It saves nothing. */
+  align(
+    organizationSlug: string,
+    memoryId: string,
+    input: {
+      source: File;
+      target: File;
+      sourceLocale: string;
+      targetLocale: string;
+      segmentation: MemoryAlignSegmentation;
+    },
+    options: GoSvcRequestOptions = {},
+  ) {
+    const form = new FormData();
+    form.set("sourceLocale", input.sourceLocale);
+    form.set("targetLocale", input.targetLocale);
+    form.set("segmentation", input.segmentation);
+    form.set("source", input.source, input.source.name);
+    form.set("target", input.target, input.target.name);
+    return this.request.json<MemoryAlignResponse>(
+      orgPath(organizationSlug, "translation-memories", memoryId, "entries", "align"),
+      { method: "POST", body: form, ...options },
     );
   }
 

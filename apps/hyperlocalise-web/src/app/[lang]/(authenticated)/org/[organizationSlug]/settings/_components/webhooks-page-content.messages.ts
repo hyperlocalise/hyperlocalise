@@ -271,6 +271,11 @@ export const webhooksPageContentMessages = defineMessages({
     id: "UNt/7D/9ge",
     description: "Event type checkbox for job.due_date_changed webhooks",
   },
+  eventUrgencyChanged: {
+    defaultMessage: "Marked as urgent or not",
+    id: "bunkwXoJuN",
+    description: "Event type checkbox for job.urgency_changed webhooks",
+  },
   eventDetailsChanged: {
     defaultMessage: "Title or description changed",
     id: "awblgkR0ah",

@@ -125,3 +125,21 @@ export const Scrolling: Story = {
     </List>
   ),
 };
+
+/** Rounded rows for a panel or popover. A row whose link covers it shows a highlight. */
+export const PanelRows: Story = {
+  render: () => (
+    <List variant="rows" size="small">
+      {FILES.map((file) => (
+        <ListItem key={file}>
+          <a
+            href={`#${file}`}
+            className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+          >
+            {file}
+          </a>
+        </ListItem>
+      ))}
+    </List>
+  ),
+};

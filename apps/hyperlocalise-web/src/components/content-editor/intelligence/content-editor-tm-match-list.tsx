@@ -39,7 +39,7 @@ import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 
 import { ContentEditorEditTmSegmentButton } from "./content-editor-edit-tm-segment";
-import { ContentEditorShowLessButton } from "./content-editor-show-more-fade";
+import { ShowLessButton } from "@/components/ui/expandable-content";
 import { tmMatchBand, type TmMatchBand } from "./tm-match-quality";
 
 /** Text longer than this, or on several lines, is clamped to two lines until expanded. */
@@ -202,6 +202,11 @@ function TranslationMemoryRow({
                   />
                 </Text>
               ) : null}
+              {match.originalTargetText !== undefined ? (
+                <Text tagName="span" size="xsmall" tone="subtle" data-tm-adapted="">
+                  {intl.formatMessage(messages.tmMatchAdapted)}
+                </Text>
+              ) : null}
               {kindLabel ? (
                 <Text tagName="span" size="xsmall" tone="subtle">
                   {intl.formatMessage(kindLabel)}
@@ -267,7 +272,6 @@ function TranslationMemoryRow({
               variant="link"
               tone="muted"
               size="xs"
-              className="underline-offset-2"
               aria-expanded={isExpanded}
               onClick={() => setIsExpanded((value) => !value)}
             >
@@ -337,7 +341,6 @@ export function ContentEditorTmMatchList({
             variant="quiet"
             size="compact"
             shape="pill"
-            className="px-3"
             aria-expanded={false}
             onClick={() => setIsExpanded(true)}
           >
@@ -350,7 +353,7 @@ export function ContentEditorTmMatchList({
         </Box>
       ) : null}
       {canCollapse && isExpanded ? (
-        <ContentEditorShowLessButton
+        <ShowLessButton
           className="border-t border-border py-2"
           label={<FormattedMessage {...messages.translationMemoryShowLess} />}
           onClick={() => setIsExpanded(false)}

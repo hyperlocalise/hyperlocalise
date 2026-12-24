@@ -525,6 +525,14 @@ function formatTranslationMemoryImportReportTitle(intl: IntlShape): string {
   });
 }
 
+function formatTranslationMemoryAlignTitle(intl: IntlShape): string {
+  return intl.formatMessage({
+    defaultMessage: "Align files",
+    id: "S20yD0PUGD",
+    description: "App shell breadcrumb title for making memory entries from translated files",
+  });
+}
+
 function formatGuidelineUploadTitle(intl: IntlShape): string {
   return intl.formatMessage({
     defaultMessage: "Upload guideline",
@@ -896,6 +904,8 @@ export function getAppShellBreadcrumbs(
 
     if (subSection === "imports" && subResourceId) {
       crumbs.push({ label: formatTranslationMemoryImportReportTitle(intl) });
+    } else if (subSection === "align") {
+      crumbs.push({ label: formatTranslationMemoryAlignTitle(intl) });
     }
 
     return crumbs;

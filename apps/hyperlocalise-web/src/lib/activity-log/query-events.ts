@@ -37,7 +37,7 @@ type QueryActivityInput = ActivityActor & {
 };
 
 export async function enqueueQueryCreatedActivity(
-  input: QueryActivityInput & { source: "manual" | "mcp" | "qa_promote" },
+  input: QueryActivityInput & { source: "manual" | "mcp" | "qa_promote" | "slack" },
 ) {
   return enqueueActivityLogEvent({
     ...activityActor(input),

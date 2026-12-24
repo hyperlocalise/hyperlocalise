@@ -10,8 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LinkIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { useId, useState, type FormEvent } from "react";
-import { LinkSimpleIcon, PencilSimpleIcon, PlusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -159,7 +159,7 @@ export function IssueExternalLinkRow({
 
   return (
     <StatusPanelRow
-      icon={<LinkSimpleIcon aria-hidden className="text-subtle-foreground" />}
+      icon={<LinkIcon aria-hidden className="text-subtle-foreground" />}
       label={
         <IssuePanelLink href={link.url} newTab={isExternalHttpUrl(link.url)}>
           {link.label || <FormattedMessage {...messages.open} />}

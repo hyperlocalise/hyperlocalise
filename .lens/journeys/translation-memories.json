@@ -33,6 +33,11 @@
             }
           ]
         },
+        {
+          "id": "tm.align",
+          "title": "Make entries from an old file and its translation",
+          "who": "Manager"
+        },
         { "id": "tm.delete", "title": "Delete a memory that a project uses", "who": "Manager" }
       ]
     },
@@ -154,6 +159,11 @@
           "steps": [
             { "id": "tm.edit.editor", "title": "Edit it from the match list", "who": "Manager" }
           ]
+        },
+        {
+          "id": "tm.replace",
+          "title": "Find and replace in many entries",
+          "who": "Manager"
         },
         {
           "id": "tm.synced",

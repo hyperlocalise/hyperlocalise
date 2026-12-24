@@ -22,6 +22,7 @@ go_library(
     visibility = ["//:__subpackages__"],
     deps = [
         "//internal/activitylog",
+        "//internal/i18n/memoryadapt",
         "//internal/i18n/memoryinterchange",
         "//internal/i18n/segmentvalidate",
         "//internal/memorymatch",

@@ -180,13 +180,7 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
 
   return (
     <Rows spacing="0.5u" minWidth="0">
-      <TypographyP
-        className="tracking-[0.08em]"
-        size="xsmall"
-        weight="medium"
-        tone="subtle"
-        capitalization="uppercase"
-      >
+      <TypographyP capitalization="label" size="xsmall" weight="medium" tone="subtle">
         {label}
       </TypographyP>
       <TypographyP lineClamp={1} size="small" tone="subtlest">
@@ -263,15 +257,16 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
         </Grid>
       </Box>
       {providerUrl ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="mt-4"
-          render={<a href={providerUrl} target="_blank" rel="noopener noreferrer" />}
-        >
-          <FormattedMessage {...projectSettingsPageContentMessages.openInProvider} />
-        </Button>
+        <Box paddingTop="2u">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            render={<a href={providerUrl} target="_blank" rel="noopener noreferrer" />}
+          >
+            <FormattedMessage {...projectSettingsPageContentMessages.openInProvider} />
+          </Button>
+        </Box>
       ) : null}
     </Box>
   );

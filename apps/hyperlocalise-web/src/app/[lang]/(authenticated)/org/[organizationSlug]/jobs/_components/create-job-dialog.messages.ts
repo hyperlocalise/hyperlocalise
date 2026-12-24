@@ -25,6 +25,26 @@ export const createJobDialogMessages = defineMessages({
     id: "/e6ibZCuf5",
     description: "Create job dialog accessible description",
   },
+  expandedTitle: {
+    defaultMessage: "New job · Context for translators",
+    id: "q4fRT6n4H5",
+    description: "Create job dialog title while the context fills the dialog",
+  },
+  expandDescription: {
+    defaultMessage: "Expand",
+    id: "NMoTXSMYOX",
+    description: "Button that lets the job context fill the whole dialog",
+  },
+  backToJob: {
+    defaultMessage: "Back to the job",
+    id: "I3dvv9J5bg",
+    description: "Button that leaves the large job context and shows the job's other fields again",
+  },
+  descriptionTooLongHint: {
+    defaultMessage: "Shorten the context to {max, number} characters",
+    id: "H1aQEh6R+b",
+    description: "Footer hint when the job context is over the limit",
+  },
   titleLabel: {
     defaultMessage: "Title",
     id: "vGwY2igpU6",
@@ -416,6 +436,23 @@ export const createJobDialogMessages = defineMessages({
       "{count, plural, one {Files are split between # person by string count.} other {Files are split between # people by string count.}}",
     id: "wEzE8Pgeqa",
     description: "Hint shown when several assignees are picked for a native job",
+  },
+  splitByWordsLabel: {
+    defaultMessage: "Split by words",
+    id: "LlNP/7x6yd",
+    description:
+      "Create job dialog toggle that gives each picked person a part of the files' strings with about as many words, instead of whole files",
+  },
+  splitByWordsHint: {
+    defaultMessage: "Cuts files, so that everyone gets about as many words",
+    id: "svwdJi9ZxB",
+    description: "Tooltip of the Split by words toggle in the create job dialog",
+  },
+  splitByWordsSummary: {
+    defaultMessage:
+      "{count, plural, one {The strings are split in file order: # person gets all the words.} other {The strings are split in file order between # people, with about as many words each.}}",
+    id: "VrHWM07qvD",
+    description: "Hint shown when Split by words is on and several assignees are picked",
   },
   summaryJobs: {
     defaultMessage: "{count, plural, one {# job} other {# jobs}}",

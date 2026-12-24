@@ -12,9 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArticleIcon, CodeIcon, PlugIcon, RobotIcon, type Icon } from "@phosphor-icons/react";
 import { Rows } from "@/components/ui/layout/rows";
 import { Grid } from "@/components/ui/layout/grid";
-import { PlugsConnectedIcon, BookOpenIcon, RobotIcon, type Icon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Text, Title } from "@/components/ui/typography";
@@ -36,7 +36,7 @@ const DEVELOPER_RESOURCE_ITEMS: readonly DeveloperResourceItem[] = [
     href: developerResourcesDocUrls.gettingStarted,
     title: messages.documentationTitle,
     description: messages.documentationDescription,
-    icon: BookOpenIcon,
+    icon: ArticleIcon,
   },
   {
     href: developerResourcesDocUrls.mcp,
@@ -48,13 +48,13 @@ const DEVELOPER_RESOURCE_ITEMS: readonly DeveloperResourceItem[] = [
     href: developerResourcesDocUrls.api,
     title: messages.apiTitle,
     description: messages.apiDescription,
-    icon: PlugsConnectedIcon,
+    icon: CodeIcon,
   },
   {
     href: developerResourcesDocUrls.integrations,
     title: messages.integrationsTitle,
     description: messages.integrationsDescription,
-    icon: PlugsConnectedIcon,
+    icon: PlugIcon,
   },
 ];
 

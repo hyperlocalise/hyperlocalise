@@ -21,6 +21,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
+import { qaCustomChecksMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-custom-checks.messages";
 import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { contentEditorViewTitleMessages } from "@/components/content-editor/workspace/views/content-editor-view-registry.messages";
 import { qaMessages } from "@/components/qa/qa.messages";
@@ -383,6 +384,48 @@ describe("QA checks", () => {
         findingLine("brand", SAME_AS_SOURCE),
         findingLine("placeholders", SAME_AS_SOURCE),
       ]);
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  // @journey qa.check.custom
+  it(
+    "find the text that a project's own check forbids, in the editor and in a scan",
+    async () => {
+      const forbidden = "Compare our cloud with others";
+      const allowed = "Move your files to our cloud";
+      const { page, project, file } = await provisionProject([
+        { key: "compare", sourceText: forbidden, text: "Comparez notre cloud avec Globex" },
+        { key: "move", sourceText: allowed, text: "Déplacez vos fichiers vers notre cloud" },
+      ]);
+      const custom: ExpectedCheck = {
+        checkType: "custom_check",
+        severity: "warning",
+        message: "No competitor names: Say “others” instead.",
+      };
+
+      await changeQaSettings(page, project, "tabChecks", async (dialog) => {
+        const button = (message: Parameters<typeof uiText>[0]) =>
+          dialog.getByRole("button", { name: uiText(message), exact: true });
+        const field = (message: Parameters<typeof uiText>[0]) =>
+          dialog.getByRole("textbox", { name: uiText(message), exact: true });
+        await button(qaCustomChecksMessages.add).click();
+        await field(qaCustomChecksMessages.name).fill("No competitor names");
+        await field(qaCustomChecksMessages.patternText).fill("globex");
+        await field(qaCustomChecksMessages.message).fill("Say “others” instead.");
+        await button(qaCustomChecksMessages.applyAdd).click();
+      });
+
+      await openContentEditor(page, project, file.sourcePath);
+      await openQaPanel(page);
+      await expectEditorProblem(page, forbidden, custom);
+      await expectEditorProblem(page, allowed, null);
+      const run = await runScan(page, project);
+      expect(await readFindings(run.id)).toEqual([findingLine("compare", custom)]);
+
+      await changeTranslation(file.keyIds.compare!, "Comparez notre cloud avec les autres");
+      const last = await runScan(page, project);
+      expect(await readFindings(last.id)).toEqual([]);
     },
     TEST_TIMEOUT_MS,
   );

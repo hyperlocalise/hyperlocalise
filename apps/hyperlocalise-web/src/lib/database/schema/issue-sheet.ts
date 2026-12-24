@@ -32,6 +32,7 @@ import { projectTranslationComments, projectTranslationKeys } from "./project-st
 import { projects } from "./projects";
 import { glossaries } from "./translation-memory";
 import { translationQaRuns } from "./translation-qa";
+import { visualWorkflowApprovalRequests } from "./visual-workflow-approvals";
 
 export type IssueSheetColumnConfig = {
   options?: { id: string; label: string; color?: string }[];
@@ -448,25 +449,40 @@ export type IssueNotificationType =
   | "job_opened"
   | "job_available"
   | "job_unclaimed"
+  /** Someone declined a task, and nobody is left who could do it (subject: the task). */
+  | "job_declined"
   | "job_completed"
   | "job_cancelled"
   | "job_due_soon"
   | "job_overdue"
+  /** The task's due date was changed or removed; for its owner. */
+  | "job_due_changed"
+  /** A manager marked the task, or some of its files, as urgent; for its owner. */
+  | "job_marked_urgent"
+  /** A task the reader made is past its due date in someone else's hands (actor: its owner). */
+  | "job_late"
+  /** A job the reader started ended with an error. */
+  | "job_failed"
   /** A reviewer sent a string back to the reader, its last translator (subject: the reason's comment). */
   | "sent_back"
   /** Someone answered the reader's query about a string of their task (subject: the task). */
   | "query_answered"
   /** A manager approved or rejected terms the reader proposed (subject: the glossary). */
   | "glossary_proposal_approved"
-  | "glossary_proposal_rejected";
+  | "glossary_proposal_rejected"
+  /** A workflow waits for the reader, or a team they are in, to approve (subject: the request). */
+  | "approval_requested"
+  /** The same request, when it is about to expire. It takes the place of the first notice. */
+  | "approval_due_soon";
 
 export type IssueNotificationPayload = {
   /**
    * Notification subject: the issue title, the project name for QA alerts, the job title for
-   * job notifications, or the string key for string comment notifications.
+   * job notifications, the string key for string comment notifications, or the workflow name for
+   * approval requests.
    */
   issueTitle: string;
-  /** Missing for glossary notifications, which belong to no project. */
+  /** Missing for glossary notifications and approval requests, which belong to no project. */
   projectId?: string;
   /** Glossary proposal notifications: the glossary, and the proposed term's concept and language. */
   glossaryId?: string;
@@ -479,8 +495,17 @@ export type IssueNotificationPayload = {
   reviewNote?: string;
   /** The query a `query_answered` notification is about; its subject is the reader's task. */
   queryId?: string;
+  /** The Inbox conversation an approval request is answered in. */
+  interactionId?: string;
   jobKind?: string;
+  /** `job_declined`: why, in the words of the person who declined. */
+  declineReason?: string;
   dueAt?: string | null;
+  /** `job_due_changed`: the due date the reader was last told, null when there was none. */
+  previousDueAt?: string | null;
+  /** `job_marked_urgent`: whether the whole task is urgent, and which of its files are. */
+  urgent?: boolean;
+  urgentFiles?: { id: string; path: string }[];
   targetLocale?: string | null;
   targetLocales?: string[];
   translationKeyId?: string;
@@ -544,7 +569,7 @@ export const issueNotifications = pgTable(
     organizationId: uuid("organization_id")
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
-    // Null only for glossary notifications: a glossary belongs to the organization, not a project.
+    // Null only for glossary notifications and approval requests: both belong to the organization.
     projectId: text("project_id").references(() => projects.id, { onDelete: "cascade" }),
     recipientUserId: uuid("recipient_user_id")
       .notNull()
@@ -560,6 +585,10 @@ export const issueNotifications = pgTable(
       { onDelete: "cascade" },
     ),
     glossaryId: uuid("glossary_id").references(() => glossaries.id, { onDelete: "cascade" }),
+    approvalRequestId: uuid("approval_request_id").references(
+      () => visualWorkflowApprovalRequests.id,
+      { onDelete: "cascade" },
+    ),
     type: text("type").$type<IssueNotificationType>().notNull(),
     dedupeKey: text("dedupe_key").notNull(),
     payload: jsonb("payload")
@@ -591,13 +620,14 @@ export const issueNotifications = pgTable(
     index("idx_issue_notifications_translation_comment").on(table.translationCommentId),
     check(
       "issue_notifications_single_subject",
-      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}) = 1`,
+      sql`num_nonnulls(${table.issueId}, ${table.qaRunId}, ${table.jobId}, ${table.translationCommentId}, ${table.glossaryId}, ${table.approvalRequestId}) = 1`,
     ),
     check(
-      "issue_notifications_project_or_glossary",
-      sql`${table.projectId} is not null or ${table.glossaryId} is not null`,
+      "issue_notifications_project_or_organization_subject",
+      sql`${table.projectId} is not null or ${table.glossaryId} is not null or ${table.approvalRequestId} is not null`,
     ),
     index("idx_issue_notifications_glossary").on(table.glossaryId),
+    index("idx_issue_notifications_approval_request").on(table.approvalRequestId),
     index("idx_issue_notifications_email_digest").on(
       table.emailedAt,
       table.readAt,

@@ -62,7 +62,7 @@ export type LoadedOrganizationProviderCredential =
       code: typeof MACHINE_TRANSLATION_NOT_SUPPORTED;
       message: string;
       /** The engine translation is set to, for callers that can run it. */
-      engineId: MachineTranslationChoice["id"];
+      engine: MachineTranslationChoice;
     };
 
 /** Whether this capability uses a workspace key, without decrypting it. */
@@ -100,7 +100,7 @@ export async function loadLatestOrganizationProviderCredential(
       ok: false,
       code: MACHINE_TRANSLATION_NOT_SUPPORTED,
       message: MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE,
-      engineId: model.id,
+      engine: model,
     };
   if (model?.source === "managed") return { ok: true, credential: null, managed: model };
   if (!model && !options?.provider && capability === "proofreading")

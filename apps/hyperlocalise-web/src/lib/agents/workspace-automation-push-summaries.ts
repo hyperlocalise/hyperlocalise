@@ -23,6 +23,7 @@ import {
   hasWorkspaceAutomationSanityTool,
   hasWorkspaceAutomationWebflowTool,
   hasWorkspaceAutomationStoryblokTool,
+  hasWorkspaceAutomationZendeskTool,
   type WorkspaceAutomationRecord,
   type WorkspaceAutomationRunRecord,
 } from "@/lib/agents/workspace-automation-types";
@@ -82,6 +83,8 @@ import {
   isStoryblokPushRunActive,
   type StoryblokPushItem,
 } from "@/lib/storyblok/push-eligibility";
+import { getZendeskPushEligibility } from "@/lib/zendesk/push-eligibility";
+import type { ZendeskPushItem } from "@/lib/zendesk/zendesk-push-item";
 
 export type WorkspaceAutomationPushSummaries = {
   intercomPush: {
@@ -113,6 +116,12 @@ export type WorkspaceAutomationPushSummaries = {
     mappedStoryCount: number;
     pushRunInProgress: boolean;
     items?: StoryblokPushItem[];
+  } | null;
+  zendeskPush: {
+    eligibleLocaleCount: number;
+    mappedArticleCount: number;
+    pushRunInProgress: boolean;
+    items?: ZendeskPushItem[];
   } | null;
   googleDrivePush: {
     eligibleLocaleCount: number;
@@ -249,6 +258,21 @@ export async function buildWorkspaceAutomationPushSummaries(
     };
   }
 
+  let zendeskPush: WorkspaceAutomationPushSummaries["zendeskPush"] = null;
+  if (hasWorkspaceAutomationZendeskTool(automation.toolConfig)) {
+    const eligibility = await getZendeskPushEligibility({
+      organizationId,
+      automation,
+      includeLocaleProgress: includePushArticles,
+    });
+    zendeskPush = {
+      eligibleLocaleCount: eligibility?.eligibleLocaleCount ?? 0,
+      mappedArticleCount: eligibility?.mappedArticleCount ?? 0,
+      pushRunInProgress: isStoryblokPushRunActive(recentRuns),
+      ...(includePushArticles ? { items: eligibility?.items ?? [] } : {}),
+    };
+  }
+
   let googleDrivePush: WorkspaceAutomationPushSummaries["googleDrivePush"] = null;
   if (hasWorkspaceAutomationGoogleDriveTool(automation.toolConfig)) {
     const eligibility = await getGoogleDrivePushEligibility({
@@ -344,6 +368,7 @@ export async function buildWorkspaceAutomationPushSummaries(
     sanityPush,
     webflowPush,
     storyblokPush,
+    zendeskPush,
     brazePush,
     googleDrivePush,
     customerIoPush,

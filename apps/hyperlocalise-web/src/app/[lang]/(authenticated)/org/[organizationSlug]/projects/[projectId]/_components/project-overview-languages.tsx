@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import {
   Table,
   TableBody,
@@ -29,7 +30,6 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   FunnelSimpleIcon,
-  LightningIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -753,7 +753,7 @@ export function ProjectOverviewLanguages({
                 disabled={selectedCount === 0}
                 onClick={selection.onConfirm}
               >
-                <LightningIcon data-icon="inline-start" />
+                <UnicornIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.translateSelected} />
               </Button>
             </>

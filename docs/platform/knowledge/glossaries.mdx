@@ -55,6 +55,22 @@ Once assigned, the glossary works in four places:
 
 With **Include word forms** on, a term also matches its regular inflections. Irregular forms can still read as a missing term, so review these findings before you treat them as errors.
 
+## Find terms in your files
+
+The **Find terms** tab lists words and phrases that come back often in your source text and are not in the glossary yet. It reads the strings of the projects listed under **Used in**, without AI, and changes nothing until you add a term.
+
+1. Open the glossary and select **Find terms**.
+2. Narrow the search if you need to: pick one project and file, how often a term must appear, and how many words it may have.
+3. Read the example sentences, then select **Add** or **Ignore**. Tick several terms to handle them together.
+
+Each term you add becomes a new concept with its source term. Add its translations on the **Concepts** tab. If a manager reviews your terms, the ones you add go to the **Proposals** tab first.
+
+Ignored terms stay out of the search for everyone. To see them again, select **Ignored terms**, then **Bring back**.
+
+The tab shows the 200 best matches. Hidden strings and files, and version branches other than main, are left out. The search works best in languages where Hyperlocalise knows the common words, such as English, German, French, Spanish, Portuguese, Italian, Dutch, Swedish, Danish, Norwegian, Polish, Chinese, Japanese, and Thai. Other languages show more everyday words.
+
+You need to be able to add terms to the glossary: an admin, a localization manager, or a translator on a team's glossary.
+
 ## Set glossary defaults
 
 Admins and localization managers can open the **Settings** tab to choose:
@@ -93,7 +109,7 @@ When Crowdin, Phrase, Smartling, or Lokalise is connected, their glossaries and 
 
 ## Tips
 
-- Start with the 20 to 50 terms that matter most: product names, plan names, and features. Add more as reviewers report problems.
+- Start with the 20 to 50 terms that matter most: product names, plan names, and features. **Find terms** shows which words your files use most. Add more as reviewers report problems.
 - Add a definition or example sentence to ambiguous terms, so translators and AI pick the right meaning.
 - Mark names that never change as not translatable, rather than adding the same word in every locale.
 - Use a [spellcheck dictionary](/platform/knowledge/dictionaries) for words that are spelled right but unknown to the spellchecker. A glossary controls translation; a dictionary only stops false typos.

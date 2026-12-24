@@ -39,8 +39,25 @@ export type BitbucketRepositories = {
 
 export type LinearTeamOption = { id: string; key: string; name: string };
 
-export type LinearQaFindingIssues = {
-  issues: Array<{ findingId: string; identifier: string; url: string }>;
+/** A project in a Jira site. The connected account can have several sites. */
+export type JiraProjectOption = {
+  siteId: string;
+  siteName: string;
+  id: string;
+  key: string;
+  name: string;
+};
+
+/** An issue in Linear or Jira. */
+export type TrackerIssue = { identifier: string; url: string };
+
+/** The issue of a query. `alreadySent`: it had one before, so no new one was made. */
+export type QueryIssue = { issue: TrackerIssue; alreadySent: boolean };
+
+export type QaFindingIssues = {
+  issues: Array<TrackerIssue & { findingId: string }>;
+  /** Findings that had an issue before, so nothing new was made for them. */
+  alreadySent?: Array<TrackerIssue & { findingId: string }>;
   failedCount: number;
   skippedCount: number;
 };
@@ -94,10 +111,48 @@ export class GoSvcDevToolsApi {
     organizationSlug: string,
     body: { teamId: string; findingIds: string[] },
   ) {
-    return this.request.json<LinearQaFindingIssues>(
+    return this.request.json<QaFindingIssues>(
       orgPath(organizationSlug, "linear", "qa-finding-issues"),
       { method: "POST", body },
     );
+  }
+
+  /** Files a query in Linear. A query that has an issue keeps it, and that one comes back. */
+  createLinearQueryIssue(
+    organizationSlug: string,
+    body: { teamId: string; projectId: string; queryId: string },
+  ) {
+    return this.request.json<QueryIssue>(orgPath(organizationSlug, "linear", "query-issues"), {
+      method: "POST",
+      body,
+    });
+  }
+
+  listJiraProjects(organizationSlug: string) {
+    return this.request.json<{ projects: JiraProjectOption[] }>(
+      orgPath(organizationSlug, "jira", "projects"),
+    );
+  }
+
+  createJiraQaFindingIssues(
+    organizationSlug: string,
+    body: { siteId: string; jiraProjectId: string; findingIds: string[] },
+  ) {
+    return this.request.json<QaFindingIssues>(
+      orgPath(organizationSlug, "jira", "qa-finding-issues"),
+      { method: "POST", body },
+    );
+  }
+
+  /** Files a query in Jira. A query that has an issue keeps it, and that one comes back. */
+  createJiraQueryIssue(
+    organizationSlug: string,
+    body: { siteId: string; jiraProjectId: string; projectId: string; queryId: string },
+  ) {
+    return this.request.json<QueryIssue>(orgPath(organizationSlug, "jira", "query-issues"), {
+      method: "POST",
+      body,
+    });
   }
 
   listFigmaConnections(organizationSlug: string) {

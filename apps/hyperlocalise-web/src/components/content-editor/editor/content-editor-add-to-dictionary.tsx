@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DictionariesIcon } from "@/components/ui/app-icons";
 import { useId, useState } from "react";
-import { BookOpenTextIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Row } from "@/components/ui/layout/row";
@@ -21,6 +21,7 @@ import { Text } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useSpellcheckDictionaryContext } from "@/components/content-editor/project-file/spellcheck-dictionary-context";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -58,13 +59,15 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
         }
       }}
     >
-      <PopoverTrigger
-        disabled={dictionary.isAdding}
-        render={<Button type="button" variant="outline" size="sm" className="mt-2" />}
-      >
-        <BookOpenTextIcon data-icon="inline-start" />
-        <FormattedMessage {...messages.trigger} />
-      </PopoverTrigger>
+      <Box paddingTop="1u">
+        <PopoverTrigger
+          disabled={dictionary.isAdding}
+          render={<Button type="button" variant="outline" size="sm" />}
+        >
+          <DictionariesIcon data-icon="inline-start" />
+          <FormattedMessage {...messages.trigger} />
+        </PopoverTrigger>
+      </Box>
       <PopoverContent align="start" width="lg" spacing="1.5u">
         <Text size="small" weight="semibold">
           <FormattedMessage {...messages.title} values={{ word, locale: dictionary.locale }} />

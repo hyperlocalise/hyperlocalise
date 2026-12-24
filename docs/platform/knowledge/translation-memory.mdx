@@ -53,6 +53,7 @@ Project [templates](/platform/projects/templates) save each memory's role, so pr
 - **From review.** Drafts are not reused until someone approves them. Approving strings in the Content Editor and approving drafts on the memory page both count.
 - **From promotion.** A Master memory gets approved translations when they're [promoted](#promote-approved-translations-to-a-master-memory).
 - **From imports.** Import TMX, XLIFF, XLSX, or CSV files of up to 100 MB, or copy a memory from a connected TMS. See [Translation memory import and export](/platform/translation-memory-import-export).
+- **From files translated elsewhere.** [Align](/platform/translation-memory-import-export#align-files-that-were-translated-elsewhere) an old file with its translation, and import the pairs.
 - **By hand.** Select **Add entry** to save a source and target pair yourself.
 
 Very long segments, such as a whole rich-text article in one field, are not stored. They would never match a new string exactly anyway.
@@ -63,12 +64,29 @@ The memory page shows how many draft entries need review. Open **Review drafts**
 
 Use **Cleanup** to find entries worth removing: rejected entries, translations that only copy the source, and entries written by jobs. Open an entry to see where it came from, its variants, and its change history before you edit it.
 
+### Find and replace in a memory
+
+When a term or product name changes, correct it in every entry at once, so old wording doesn't come back as a match. You need the **Admin** or **Localization manager** role.
+
+1. Open the memory, open its menu, and choose **Find and replace**.
+2. Enter the text to **Find** and what to **Replace with**, and choose whether to look in **Translations** or **Source**. **Match case** and **Whole word** narrow the search.
+3. If the entry list is filtered, only the entries it matches change. Clear the checkbox to change the whole memory.
+4. Choose **Find** and check the entries that would change, each with its text before and after. Then choose **Replace in … entries**.
+
+You can't undo a replace, but each entry's change history records it. Entries keep their review status. An entry stays as it is when it would become empty or too long, when another entry already has the new source text, or when someone changed it after you chose **Find**.
+
 ## How matches are scored
 
 Each string gets a match score from 0 to 100 against the memory:
 
 - **100** means the memory holds exactly the same source text.
 - **Under 100** is a fuzzy match. The score measures how many characters would have to change, relative to the longer text, after ignoring differences in case and spacing. A string that differs only in case or spacing scores at most 99, never 100.
+
+### Matches that differ only in numbers or tags
+
+When a string and a memory entry have the same words, but other numbers, tags, placeholders, links or email addresses, the string's own are put into the translation. A string `Order 5512 has shipped` gets `La commande 5512 est partie` from an entry for `Order 1027 has shipped`. Jobs and the Content Editor both do this, and the editor marks the match **Numbers and tags updated**.
+
+The score stays under 100, so someone still checks the result, and it counts as the same match band. The entry's translation is used as it is when the change isn't certain, for example when the translation writes a number as a word, or a date in another order.
 
 ### Lower the score of a memory you trust less
 
@@ -103,6 +121,7 @@ Reports and cost estimates group scores into match bands:
 
 - **Pre-translation.** Before AI runs, a job fills strings from the memory. By default it uses exact matches only. Lower the threshold to as far as 50% to also fill close matches. See [Pre-translation](/platform/projects/pre-translation).
 - **Content Editor.** Matches appear next to the string you edit. Press <kbd>Alt</kbd>+<kbd>1</kbd> to <kbd>3</kbd> to use one. Select text and press <kbd>Mod</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> to search the memory for it. See [Keyboard shortcuts](/platform/translation/keyboard-shortcuts).
+- **Parts of a string.** When there is no exact match, the Content Editor also lists entries that translate two or more words in a row of the string, under **Parts of this string**. Choose **Insert** to put one in at the cursor.
 - **Agents and automations** can query the same memory during a run.
 - **Reports and quotes** price work by match band. See [Estimate translation cost](/platform/workspace/cost-estimates).
 

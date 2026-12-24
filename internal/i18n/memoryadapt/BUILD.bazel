@@ -1,0 +1,17 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "memoryadapt",
+    srcs = ["memoryadapt.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/i18n/memoryadapt",
+    visibility = ["//:__subpackages__"],
+    deps = ["//internal/i18n/memoryinterchange"],
+)
+
+go_test(
+    name = "memoryadapt_test",
+    srcs = ["memoryadapt_test.go"],
+    data = glob(["testdata/**"]),
+    embed = [":memoryadapt"],
+    deps = ["@com_github_stretchr_testify//require"],
+)

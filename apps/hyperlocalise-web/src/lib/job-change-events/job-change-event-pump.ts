@@ -17,6 +17,7 @@ import {
   pruneContentChangeEvents,
   type DispatchContentChangeEventsResult,
 } from "@/lib/content-change-events/content-change-event-pump";
+import { postJobResultToSlackThread } from "@/lib/agents/slack/job-result-post";
 import { db, schema } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
 import {
@@ -140,6 +141,7 @@ export async function dispatchJobChangeEvents(input?: {
   organizationId?: string;
   enqueueWebhooks?: typeof enqueueWebhookDeliveriesForEvent;
   notifyPeople?: typeof notifyForJobChangeEvent;
+  postToSlack?: typeof postJobResultToSlackThread;
 }): Promise<DispatchJobChangeEventsResult> {
   const now = input?.now ?? new Date();
   const rows = await claimJobChangeEvents(input?.limit ?? 200, now, input?.organizationId);
@@ -203,6 +205,9 @@ export async function dispatchJobChangeEvents(input?: {
           "job change notification failed",
         );
       }
+      // Last, because Slack can be busy: this throws then, and the event comes back. The steps
+      // above are safe to repeat.
+      await (input?.postToSlack ?? postJobResultToSlackThread)(event);
       await markDispatched(event.id, now);
       result.dispatched += 1;
     } catch (error) {

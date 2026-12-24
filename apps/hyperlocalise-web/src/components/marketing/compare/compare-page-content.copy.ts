@@ -266,8 +266,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is a full TMS too, with branches, QA scoring, vendor rate cards and web OTA. Its AI reads your repository to answer translator questions. It also covers what Crowdin leaves to marketplace apps or doesn't list: keyword and AI-visibility research per market, live-site audits, market experiments, checks against your own policy documents, and image, subtitle and dubbing work in Hyperlocalise for Mac. Already on Crowdin? Connect it instead of migrating.",
-        id: "YaVmFv2BWn",
+          "Hyperlocalise is a full TMS too, with branches, QA scoring, vendor rate cards and web OTA. Its AI reads your repository to answer translator questions. It also covers what Crowdin leaves to marketplace apps or doesn't list: keyword research and rank tracking per market, live-site audits, market experiments, checks against your own policy documents, and image, subtitle and dubbing work in Hyperlocalise for Mac. Already on Crowdin? Connect it instead of migrating.",
+        id: "FO7thJc7s+",
         description: "Compare page short answer paragraph for Hyperlocalise vs Crowdin",
       }),
     ],
@@ -307,8 +307,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
         }),
         answer: defineMessage({
           defaultMessage:
-            "Translators can ask AI that reads your repository what a string means. You get search and AI-visibility research for each market, a live-site localisation audit, market experiments, regulated-content presets, and checks against your own policy documents. Vendors can be paid by post-edit distance, and Iris handles images, subtitles and dubbing natively.",
-          id: "G4WJ0yYBEM",
+            "Translators can ask AI that reads your repository what a string means. You get search research for each market, a live-site localisation audit, market experiments, regulated-content presets, and checks against your own policy documents. Vendors can be paid by post-edit distance, and Iris handles images, subtitles and dubbing natively.",
+          id: "hBpXo8oDub",
           description: "Compare page FAQ answer for Hyperlocalise vs Crowdin",
         }),
       },
@@ -343,8 +343,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is a full TMS too, with branches, QA scoring and OTA delivery. Its AI reads your repository to answer translator questions. On top of that it researches each market's search terms and AI visibility, audits your live site, checks copy against your own policies, and localises images, subtitles and voiceovers in Hyperlocalise for Mac. Run everything in Hyperlocalise, or connect Lokalise and keep working there.",
-        id: "WKYV41r11W",
+          "Hyperlocalise is a full TMS too, with branches, QA scoring and OTA delivery. Its AI reads your repository to answer translator questions. On top of that it researches each market's search terms and rankings, audits your live site, checks copy against your own policies, and localises images, subtitles and voiceovers in Hyperlocalise for Mac. Run everything in Hyperlocalise, or connect Lokalise and keep working there.",
+        id: "KOlx4XLfmY",
         description: "Compare page short answer paragraph for Hyperlocalise vs Lokalise",
       }),
     ],
@@ -419,8 +419,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
       }),
       defineMessage({
         defaultMessage:
-          "Hyperlocalise is one product: a full TMS with native branches, AI quality scoring, workflows and reports, plus the market work Phrase doesn't list. That means search and AI-visibility research for each market, live-site audits, regulated-content presets, checks against your own policies, and image and dubbing work without a Studio add-on. Teams invested in Phrase can connect it and add all of this on top.",
-        id: "oiq2dXqQ20",
+          "Hyperlocalise is one product: a full TMS with native branches, AI quality scoring, workflows and reports, plus the market work Phrase doesn't list. That means search research for each market, live-site audits, regulated-content presets, checks against your own policies, and image and dubbing work without a Studio add-on. Teams invested in Phrase can connect it and add all of this on top.",
+        id: "OZwRMZ/dHa",
         description: "Compare page short answer paragraph for Hyperlocalise vs Phrase",
       }),
     ],
@@ -547,8 +547,8 @@ export const compareCompetitorCopy: Record<CompareSlug, CompareCompetitorCopy> =
         }),
         answer: defineMessage({
           defaultMessage:
-            "It's self-serve, not a service. Domains shows the words each market actually searches for and how AI assistants describe you there. The audit flags cultural misses on your live site, guidelines carry each market's notes into every draft, and Iris adapts images and video for each market.",
-          id: "toQDkX+Zy1",
+            "It's self-serve, not a service. Domains shows the words each market actually searches for and where you rank there. The audit flags cultural misses on your live site, guidelines carry each market's notes into every draft, and Iris adapts images and video for each market.",
+          id: "UuGu8Um4K3",
           description: "Compare page FAQ answer for Hyperlocalise vs Smartling",
         }),
       },

@@ -248,6 +248,33 @@ export const ExportDialog: Story = {
   },
 };
 
+export const FindAndReplace: Story = {
+  parameters: createDetailStoryParameters({
+    memory: memoryFixture,
+    entries: [
+      createEntry({ sourceText: "Open your basket", targetText: "Ouvrir votre panier" }),
+      createEntry({
+        id: "44444444-4444-4444-8444-444444444444",
+        sourceText: "Your basket is empty",
+        targetText: "Votre panier est vide",
+      }),
+      createEntry({ id: "55555555-5555-4555-8555-555555555556" }),
+    ],
+  }),
+  play: async ({ canvas }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "More translation memory actions" }),
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Find and replace" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Find and replace" }));
+    await userEvent.type(dialog.getByLabelText("Find"), "panier");
+    await userEvent.type(dialog.getByLabelText("Replace with"), "sac");
+    await userEvent.click(dialog.getByRole("button", { name: "Find" }));
+    await expect(await dialog.findByText("Votre sac est vide")).toBeInTheDocument();
+    await expect(dialog.getByRole("button", { name: "Replace in 2 entries" })).toBeEnabled();
+  },
+};
+
 export const Empty: Story = {
   args: {
     memoryId: "55555555-5555-4555-8555-555555555555",

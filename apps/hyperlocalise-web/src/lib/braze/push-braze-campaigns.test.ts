@@ -12,8 +12,6 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { hashBrazeTranslationMap } from "./translation-map";
-
 import { BrazeApiError, type BrazeLocaleTranslation } from "./client";
 import {
   isBrazeCampaignRemoteNewer,
@@ -28,7 +26,7 @@ describe("braze campaign push helpers", () => {
     expect(
       mergeBrazeCampaignTranslationMap({
         source: { a: "source-a", b: "source-b", c: "source-c" },
-        remote: { b: "remote-b", c: "remote-c" },
+        remote: { b: "remote-b", c: "remote-c", gone: "remote" },
         approved: { c: "approved-c" },
       }),
     ).toEqual({
@@ -38,106 +36,34 @@ describe("braze campaign push helpers", () => {
     });
   });
 
-  it("treats a newer timestamp or a changed remote hash as remote newer", () => {
-    const lastPushedAt = new Date("2026-10-11T12:00:00.000Z");
-    expect(
-      isBrazeCampaignRemoteNewer({
-        remoteUpdatedAt: "2026-10-11T13:00:00.000Z",
-        lastPushedAt,
-      }),
-    ).toBe(true);
-    expect(
-      isBrazeCampaignRemoteNewer({
-        lastPushedAt,
-        lastPushHash: "abc",
-        remoteHash: "def",
-      }),
-    ).toBe(true);
-    expect(
-      isBrazeCampaignRemoteNewer({
-        lastPushedAt,
-        lastPushHash: "abc",
-        remoteHash: "abc",
-      }),
-    ).toBe(false);
-    expect(
-      isBrazeCampaignRemoteNewer({
-        lastPushedAt,
-        lastPushHash: "abc",
-      }),
-    ).toBe(false);
+  it("sees a language that was changed in Braze since it was last seen", () => {
+    expect(isBrazeCampaignRemoteNewer({ lastSeenHash: "abc", remoteHash: "def" })).toBe(true);
+    expect(isBrazeCampaignRemoteNewer({ remoteHash: "def" })).toBe(true);
+    expect(isBrazeCampaignRemoteNewer({ lastSeenHash: "abc", remoteHash: "abc" })).toBe(false);
+    expect(isBrazeCampaignRemoteNewer({ lastSeenHash: "abc" })).toBe(false);
   });
 
-  it("skips when remote changed and overwrite is off", () => {
-    const remote = hashBrazeTranslationMap({ a: "remote" });
-    const outgoing = hashBrazeTranslationMap({ a: "approved" });
-    expect(
-      shouldSkipBrazeCampaignLocalePush({
-        lastHash: "prev",
-        contentHash: outgoing,
-        overwriteWhenRemoteNewer: false,
-        lastPushedAt: new Date("2026-10-11T12:00:00.000Z"),
-        lastPushHash: "prev",
-        remoteHash: remote,
-      }),
-    ).toBe(true);
-    expect(
-      shouldSkipBrazeCampaignLocalePush({
-        lastHash: "prev",
-        contentHash: outgoing,
-        overwriteWhenRemoteNewer: true,
-        lastPushedAt: new Date("2026-10-11T12:00:00.000Z"),
-        lastPushHash: "prev",
-        remoteHash: remote,
-      }),
-    ).toBe(false);
-  });
-
-  it("pushes a changed map unless overwrite is off and remote is newer", () => {
-    expect(
-      shouldSkipBrazeCampaignLocalePush({
-        lastHash: "prev",
-        contentHash: "next",
-        overwriteWhenRemoteNewer: false,
-        lastPushedAt: new Date("2026-10-11T12:00:00.000Z"),
-        lastPushHash: "prev",
-        remoteHash: "prev",
-      }),
-    ).toBe(false);
-  });
-
-  it("skips an unchanged map unless overwrite is on and remote drifted", () => {
-    expect(
-      shouldSkipBrazeCampaignLocalePush({
-        lastHash: "same",
-        contentHash: "same",
-        overwriteWhenRemoteNewer: false,
-        lastPushedAt: new Date("2026-10-11T12:00:00.000Z"),
-        lastPushHash: "same",
-        remoteHash: "same",
-      }),
-    ).toBe(true);
-    expect(
-      shouldSkipBrazeCampaignLocalePush({
-        lastHash: "same",
-        contentHash: "same",
-        overwriteWhenRemoteNewer: true,
-        lastPushedAt: new Date("2026-10-11T12:00:00.000Z"),
-        lastPushHash: "same",
-        remoteHash: "same",
-      }),
-    ).toBe(true);
-    expect(
-      shouldSkipBrazeCampaignLocalePush({
-        lastHash: "same",
-        contentHash: "same",
-        overwriteWhenRemoteNewer: true,
-        lastPushedAt: new Date("2026-10-11T12:00:00.000Z"),
-        lastPushHash: "same",
-        remoteHash: "drifted",
-      }),
-    ).toBe(false);
-  });
+  it.each([
+    ["new text over a change in Braze, with overwriting off", "next", false, "drifted", true],
+    ["new text over a change in Braze, with overwriting on", "next", true, "drifted", false],
+    ["new text", "next", false, "same", false],
+    ["the same text", "same", true, "same", true],
+    ["the same text over a change in Braze, with overwriting off", "same", false, "drifted", true],
+    ["the same text over a change in Braze, with overwriting on", "same", true, "drifted", false],
+  ])(
+    "decides on a push of %s",
+    (_name, contentHash, overwriteWhenRemoteNewer, remoteHash, isSkipped) => {
+      expect(
+        shouldSkipBrazeCampaignLocalePush({
+          lastPushHash: "same",
+          lastSeenHash: "same",
+          contentHash,
+          overwriteWhenRemoteNewer,
+          remoteHash,
+        }),
+      ).toBe(isSkipped);
+    },
+  );
 
   it("treats only missing locales as empty remote maps", () => {
     expect(

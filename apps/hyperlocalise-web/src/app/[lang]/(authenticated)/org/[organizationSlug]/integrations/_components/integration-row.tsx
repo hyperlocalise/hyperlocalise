@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretDownIcon, ArrowUpRightIcon } from "@phosphor-icons/react";
+import { ArrowRightIcon, ArrowSquareOutIcon, CaretDownIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
@@ -152,7 +152,7 @@ export function IntegrationRow({
         ) : action === "open" && href ? (
           <Button variant="outline" size="sm" render={<Link href={href} />}>
             <FormattedMessage {...integrationRowMessages.open} />
-            <ArrowUpRightIcon className="size-3.5" />
+            <ArrowRightIcon className="size-3.5 rtl:-scale-x-100" />
           </Button>
         ) : action === "view-only" ? (
           <TypographyMuted>
@@ -168,7 +168,7 @@ export function IntegrationRow({
             pendingLabel={<FormattedMessage {...integrationRowMessages.connecting} />}
           >
             <FormattedMessage {...integrationRowMessages.connect} />
-            <ArrowUpRightIcon className="size-3.5" />
+            <ArrowSquareOutIcon className="size-3.5" />
           </Button>
         ) : showPanel ? (
           <CollapsibleTrigger

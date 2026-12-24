@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { BooksIcon, PlugIcon } from "@phosphor-icons/react";
+import { PlugIcon } from "@phosphor-icons/react";
+import { GlossariesIcon } from "@/components/ui/app-icons";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent } from "storybook/test";
 
@@ -45,7 +46,7 @@ const LOADED: GroupedTableQuery = {
 const OURS: GroupedTableGroup<Glossary> = {
   id: "ours",
   title: "Hyperlocalise",
-  icon: <BooksIcon className="size-4" />,
+  icon: <GlossariesIcon className="size-4" />,
   count: GLOSSARIES.length,
   items: GLOSSARIES,
   query: LOADED,

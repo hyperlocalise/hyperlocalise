@@ -73,6 +73,11 @@ function connectorSyncedPath(input: { organizationId: string; projectId: string;
       where m.organization_id = ${organizationId} and a.project_id = ${projectId}
         and m.source_path = ${sourcePath}
     union all
+    select 1 from zendesk_item_sync_states m
+      join workspace_automations a on a.id = m.automation_id
+      where m.organization_id = ${organizationId} and a.project_id = ${projectId}
+        and m.source_path = ${sourcePath}
+    union all
     select 1 from webflow_item_sync_states m
       join workspace_automations a on a.id = m.automation_id
       where m.organization_id = ${organizationId} and a.project_id = ${projectId}

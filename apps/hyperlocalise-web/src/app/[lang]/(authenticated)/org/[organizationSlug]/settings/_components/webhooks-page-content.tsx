@@ -97,6 +97,7 @@ const EVENT_LABELS: Record<WebhookEventType, MessageDescriptor> = {
   "job.status_changed": messages.eventStatusChanged,
   "job.assignee_changed": messages.eventAssigneeChanged,
   "job.due_date_changed": messages.eventDueDateChanged,
+  "job.urgency_changed": messages.eventUrgencyChanged,
   "job.details_changed": messages.eventDetailsChanged,
   "source_file.uploaded": messages.eventSourceFileUploaded,
   "string.added": messages.eventStringAdded,

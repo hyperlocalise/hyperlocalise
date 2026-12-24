@@ -245,8 +245,12 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	// Open to vendors: anyone eligible in a task's audience may claim it, and its owner give it back.
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/claim", bindActor(api, (*projectAPI).orgJobClaimHandler))
 	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/release", bindActor(api, (*projectAPI).orgJobReleaseHandler))
+	// Open to vendors: whoever a task was given or offered to answers for themselves.
+	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/accept", bindActor(api, (*projectAPI).orgJobAcceptHandler))
+	routeAllowingVendor("POST "+orgRoutePrefix+"/jobs/{jobId}/decline", bindActor(api, (*projectAPI).orgJobDeclineHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/audience", bindActor(api, (*projectAPI).orgJobAudienceHandler))
 	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/after", bindActor(api, (*projectAPI).orgJobAfterHandler))
+	route("PUT "+orgRoutePrefix+"/jobs/{jobId}/urgent", bindActor(api, (*projectAPI).orgJobUrgentHandler))
 	route("GET "+orgRoutePrefix+"/jobs/{jobId}/after-candidates", bindActor(api, (*projectAPI).orgJobAfterCandidatesHandler))
 	route("POST "+orgRoutePrefix+"/jobs/bulk", bindActor(api, (*projectAPI).orgJobsBulkHandler))
 	route("POST "+project+"/jobs/{jobId}/keys", bindActor(api, (*projectAPI).projectJobAddKeysHandler))
@@ -342,6 +346,7 @@ func (api *projectAPI) listHandler(r *http.Request, actor projectActor) (any, in
 			'translationContext', p.translation_context,
 			'defaultJobTemplateId', p.default_job_template_id,
 			'icon', p.icon,
+			'dueAt', p.due_at,
 			'source', p.source,
 			'externalProviderKind', p.external_provider_kind,
 			'externalProjectId', p.external_project_id,

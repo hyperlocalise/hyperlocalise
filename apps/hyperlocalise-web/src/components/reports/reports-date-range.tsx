@@ -28,7 +28,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { REPORT_PRESET_DAYS } from "@/lib/reporting/report-period";
 
 import { reportsPageMessages as messages } from "./reports-page.messages";
-import { reportDates, type ReportSettings } from "./reports-queries";
+import { type ReportSettings } from "./reports-queries";
+import { reportDates } from "./reports-section-queries";
 import type { ReportsPreset, ReportsUrlState } from "./reports-url-state";
 
 type Intl = ReturnType<typeof useIntl>;

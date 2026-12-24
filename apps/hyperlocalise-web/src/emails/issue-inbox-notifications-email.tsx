@@ -29,7 +29,13 @@ import {
 import type { IssueNotificationType } from "@/lib/database/schema/issue-sheet";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
-export type EmailNotificationSubjectKind = "issue" | "qa" | "job" | "string" | "glossary";
+export type EmailNotificationSubjectKind =
+  | "issue"
+  | "qa"
+  | "job"
+  | "string"
+  | "glossary"
+  | "approval";
 
 export type EmailNotificationItem = {
   id: string;
@@ -48,6 +54,10 @@ export type EmailNotificationItem = {
   actionHref: string;
   excerpt?: string | null;
   errorsChange?: number | null;
+  dueAt?: string | null;
+  previousDueAt?: string | null;
+  /** `job_marked_urgent`: its urgent files, when only those are urgent. */
+  urgentFiles?: string[];
 };
 
 export type IssueInboxNotificationsEmailProps = {
@@ -111,6 +121,8 @@ export function actionVerb(type: IssueNotificationType): string {
       return "can be claimed:";
     case "job_unclaimed":
       return "is still unclaimed:";
+    case "job_declined":
+      return "was declined:";
     case "job_completed":
       return "is done:";
     case "job_cancelled":
@@ -119,6 +131,14 @@ export function actionVerb(type: IssueNotificationType): string {
       return "is due soon:";
     case "job_overdue":
       return "is overdue:";
+    case "job_due_changed":
+      return "has a new due date:";
+    case "job_marked_urgent":
+      return "is urgent:";
+    case "job_late":
+      return "is late with the task";
+    case "job_failed":
+      return "failed:";
     case "sent_back":
       return "sent you back";
     case "query_answered":
@@ -127,6 +147,10 @@ export function actionVerb(type: IssueNotificationType): string {
       return "approved the term you proposed:";
     case "glossary_proposal_rejected":
       return "rejected the term you proposed:";
+    case "approval_requested":
+      return "waits for your approval:";
+    case "approval_due_soon":
+      return "still waits for your approval:";
     default:
       return assertNever(type);
   }
@@ -143,11 +167,20 @@ function isJobNotification(item: EmailNotificationItem): boolean {
     item.type === "job_opened" ||
     item.type === "job_available" ||
     item.type === "job_unclaimed" ||
+    item.type === "job_declined" ||
     item.type === "job_completed" ||
     item.type === "job_cancelled" ||
     item.type === "job_due_soon" ||
-    item.type === "job_overdue"
+    item.type === "job_overdue" ||
+    item.type === "job_due_changed" ||
+    item.type === "job_marked_urgent" ||
+    item.type === "job_late" ||
+    item.type === "job_failed"
   );
+}
+
+function isApprovalNotification(item: EmailNotificationItem): boolean {
+  return item.type === "approval_requested" || item.type === "approval_due_soon";
 }
 
 /** The words after the verb, or nothing where the verb already says what it is about. */
@@ -162,8 +195,42 @@ function subjectNoun(item: EmailNotificationItem): string {
   if (item.subjectKind === "glossary") {
     return item.issueTitle;
   }
-  // A string sent back to someone who reaches it only through their task is about that task.
-  return item.subjectKind === "string" || item.type === "sent_back" ? "the string" : "the issue";
+  // For someone who reaches a string only through their task, news about it is about that task.
+  const aboutTaskString =
+    item.type === "sent_back" ||
+    (item.subjectKind === "job" && (item.type === "comment" || item.type === "mentioned"));
+  return item.subjectKind === "string" || aboutTaskString ? "the string" : "the issue";
+}
+
+/** Dates in UTC: the email does not know its reader's time zone. */
+function emailDate(value: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+    timeZoneName: "short",
+  }).format(new Date(value));
+}
+
+function dueDateChangeSummary({ dueAt, previousDueAt }: EmailNotificationItem): string {
+  if (!dueAt) {
+    return "This task no longer has a due date.";
+  }
+  return previousDueAt
+    ? `This task is now due ${emailDate(dueAt)}. It was due ${emailDate(previousDueAt)}.`
+    : `This task is now due ${emailDate(dueAt)}.`;
+}
+
+function urgentSummary({ urgentFiles = [] }: EmailNotificationItem): string {
+  const [file, ...others] = urgentFiles;
+  if (!file) {
+    return "This task is now urgent. Please do it first.";
+  }
+  return others.length === 0
+    ? `${file} in this task is now urgent. Please do it first.`
+    : `${urgentFiles.length} files in this task are urgent. Please do them first.`;
 }
 
 export function jobNotificationSummary(item: EmailNotificationItem): string {
@@ -178,6 +245,10 @@ export function jobNotificationSummary(item: EmailNotificationItem): string {
       return "You can claim this task. The first to claim it does it.";
     case "job_unclaimed":
       return "Nobody has claimed this task yet. Give it to someone, or remind the people who can claim it.";
+    case "job_declined":
+      return item.excerpt
+        ? `${item.actorName} declined this task: ${item.excerpt}`
+        : `${item.actorName} declined this task. Give it to someone else.`;
     case "job_completed":
       return "This task is marked done.";
     case "job_cancelled":
@@ -186,9 +257,33 @@ export function jobNotificationSummary(item: EmailNotificationItem): string {
       return "This task is due within a day.";
     case "job_overdue":
       return "This task is past its due date.";
+    case "job_due_changed":
+      return dueDateChangeSummary(item);
+    case "job_marked_urgent":
+      return urgentSummary(item);
+    case "job_late":
+      return `${item.actorName} has not finished this task, and it is past its due date.`;
+    case "job_failed":
+      return "This job failed. Open it to see why and try again.";
     default:
       return actionVerb(item.type);
   }
+}
+
+/** The prompt stays out of the email: it is stored encrypted, and read only in the Inbox. */
+export function approvalNotificationSummary({ type, dueAt }: EmailNotificationItem): string {
+  const deadline = dueAt ? ` Decide by ${emailDate(dueAt)}, before the request expires.` : "";
+  return type === "approval_due_soon"
+    ? `This workflow is still waiting for your approval.${deadline}`
+    : `This workflow is waiting for your approval.${deadline}`;
+}
+
+/** One line for updates that are about their subject, not about who acted. Null for the others. */
+function eventSummary(item: EmailNotificationItem): string | null {
+  if (isQaNotification(item)) return qaNotificationSummary(item);
+  if (isJobNotification(item)) return jobNotificationSummary(item);
+  if (isApprovalNotification(item)) return approvalNotificationSummary(item);
+  return null;
 }
 
 export function qaNotificationSummary(item: EmailNotificationItem): string {
@@ -283,12 +378,13 @@ function Avatar({
 }
 
 function NotificationRow({ item }: { item: EmailNotificationItem }) {
-  if (isQaNotification(item) || isJobNotification(item)) {
+  const summary = eventSummary(item);
+  if (summary) {
     return (
       <Section style={{ marginBottom: 16 }}>
         <Text style={{ margin: 0, fontSize: 14, lineHeight: "20px", color: TEXT }}>
           <Link href={item.actionHref} style={{ color: LINK, textDecoration: "none" }}>
-            {isQaNotification(item) ? qaNotificationSummary(item) : jobNotificationSummary(item)}
+            {summary}
           </Link>
         </Text>
       </Section>
@@ -488,12 +584,9 @@ export function issueInboxNotificationsPlainText(props: IssueInboxNotificationsE
   for (const group of groupByIssue(props.notifications)) {
     lines.push(`${group.issueLabel} ${group.issueTitle}`);
     for (const item of group.items) {
-      if (isQaNotification(item)) {
-        lines.push(`- ${qaNotificationSummary(item)}`);
-        continue;
-      }
-      if (isJobNotification(item)) {
-        lines.push(`- ${jobNotificationSummary(item)}`);
+      const summary = eventSummary(item);
+      if (summary) {
+        lines.push(`- ${summary}`);
         continue;
       }
       const verb = actionVerb(item.type);

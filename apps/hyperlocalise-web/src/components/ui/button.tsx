@@ -94,6 +94,22 @@ const buttonVariants = cva(
         muted: "text-muted-foreground hover:text-foreground",
         critical: "text-destructive hover:text-destructive",
       },
+      /** Where the button sits when its row, column or grid cell has free space. */
+      selfAlign: {
+        start: "me-auto",
+        center: "mx-auto",
+        end: "ms-auto",
+      },
+      /** `regular` is for a button that shows a value, such as the choice in a picker. */
+      weight: {
+        medium: "",
+        regular: "font-normal",
+      },
+      /** `mono` is for code, keys, file paths and times. */
+      font: {
+        sans: "",
+        mono: "font-mono",
+      },
       underline: {
         hover: "",
         always: "underline",
@@ -229,6 +245,9 @@ function ButtonRoot({
   shape,
   align,
   tone,
+  selfAlign,
+  weight,
+  font,
   underline,
   flushStart,
   "data-slot": slot = "button",
@@ -250,6 +269,9 @@ function ButtonRoot({
     shape,
     align,
     tone,
+    selfAlign,
+    weight,
+    font,
     underline,
     flushStart,
     className,

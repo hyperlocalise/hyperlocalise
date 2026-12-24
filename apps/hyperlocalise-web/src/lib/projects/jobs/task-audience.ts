@@ -271,13 +271,32 @@ export function unclaimedTaskWhere(input: { organizationId: string }): SQL {
   )!;
 }
 
-/** Unclaimed tasks the person may claim: what their Available list shows. */
-export function availableTaskWhere(input: { organizationId: string; userId: string }): SQL {
-  return and(unclaimedTaskWhere(input), eligibleTaskOwnerWhere(input))!;
+/**
+ * Whether the person declined the task (the outer row `job`) when it was given or offered to them
+ * (`job_task_answers`). They are not offered it again until its audience changes, but a manager may
+ * still give it to them. The Go service keeps the same rule in `DeclinedSQLFor`
+ * (internal/taskaudience/taskaudience.go).
+ */
+function declinedTaskSql(input: { job: SQL; user: SQL }): SQL {
+  return sql`exists (
+    select 1 from job_task_answers jta
+    where jta.job_id = ${input.job}.id and jta.user_id = ${input.user} and jta.answer = 'declined'
+  )`;
 }
 
 /**
- * The people who may own the task now: for the `job_available` notice and for auto-assignment.
+ * Unclaimed tasks the person may claim and has not declined: what their Available list shows.
+ */
+export function availableTaskWhere(input: { organizationId: string; userId: string }): SQL {
+  return and(
+    unclaimedTaskWhere(input),
+    eligibleTaskOwnerWhere(input),
+    sql`not ${declinedTaskSql({ job: sql`"jobs"`, user: sql`${input.userId}::uuid` })}`,
+  )!;
+}
+
+/**
+ * The people who may own the task now and have not declined it: for the `job_available` notice and for auto-assignment.
  * Same rule as `eligibleTaskOwnerWhere`, listed from the audience side.
  */
 export async function listEligibleTaskOwnerIds(input: {
@@ -290,13 +309,14 @@ export async function listEligibleTaskOwnerIds(input: {
     from jobs j, job_audience_entries tae, organization_memberships tam
     where j.id = ${input.jobId} and j.organization_id = ${input.organizationId}
       and ${eligibilitySql({ job: sql`j`, user: sql`tam.user_id` })}
+      and not ${declinedTaskSql({ job: sql`j`, user: sql`tam.user_id` })}
     order by tam.user_id
   `);
   return rows.rows.map((row) => row.user_id);
 }
 
 /**
- * The people who may own the task, in the audience's order: by the first entry that names them,
+ * The people who may own the task and have not declined it, in the audience's order: by the first entry that names them,
  * then by id within a team. "First" auto-assignment takes the head of this list.
  */
 export async function listEligibleTaskOwnersInOrder(input: {
@@ -309,6 +329,7 @@ export async function listEligibleTaskOwnersInOrder(input: {
     from jobs j, job_audience_entries tae, organization_memberships tam
     where j.id = ${input.jobId} and j.organization_id = ${input.organizationId}
       and ${eligibilitySql({ job: sql`j`, user: sql`tam.user_id` })}
+      and not ${declinedTaskSql({ job: sql`j`, user: sql`tam.user_id` })}
     group by tam.user_id
     order by min(tae.position), tam.user_id
   `);
@@ -380,7 +401,10 @@ export async function validateTaskAudience(input: {
   return ok(entries);
 }
 
-/** Writes a task's audience, replacing any it had. Call inside the transaction that made the task. */
+/**
+ * Writes a task's audience, replacing any it had. A new audience is a new offer, so it goes to
+ * people who declined the last one too. Call inside the transaction that made the task.
+ */
 export async function replaceTaskAudience(
   database: DatabaseClient,
   input: { organizationId: string; jobId: string; entries: TaskAudienceEntryInput[] },
@@ -388,6 +412,14 @@ export async function replaceTaskAudience(
   await database
     .delete(schema.jobAudienceEntries)
     .where(eq(schema.jobAudienceEntries.jobId, input.jobId));
+  await database
+    .delete(schema.jobTaskAnswers)
+    .where(
+      and(
+        eq(schema.jobTaskAnswers.jobId, input.jobId),
+        eq(schema.jobTaskAnswers.answer, "declined"),
+      ),
+    );
   if (input.entries.length === 0) {
     return;
   }
@@ -554,6 +586,20 @@ export async function claimTask(input: {
     returning: claimedTaskColumns,
   });
   if (claimed) {
+    // Claiming a task accepts it.
+    const answer = { answer: "accepted" as const, reason: null, answeredAt: new Date() };
+    await database
+      .insert(schema.jobTaskAnswers)
+      .values({
+        jobId: claimed.id,
+        userId: input.userId,
+        organizationId: input.organizationId,
+        ...answer,
+      })
+      .onConflictDoUpdate({
+        target: [schema.jobTaskAnswers.jobId, schema.jobTaskAnswers.userId],
+        set: answer,
+      });
     return ok(claimed);
   }
   return err(await explainUnavailableTask({ ...input, database }));
@@ -608,6 +654,15 @@ export async function releaseTask(input: {
     returning: claimedTaskColumns,
   });
   if (released) {
+    // Being given the task again is a new offer.
+    await database
+      .delete(schema.jobTaskAnswers)
+      .where(
+        and(
+          eq(schema.jobTaskAnswers.jobId, released.id),
+          eq(schema.jobTaskAnswers.userId, input.userId),
+        ),
+      );
     return ok(released);
   }
   const [job] = await database

@@ -298,6 +298,102 @@ export const CompactDensity: Story = {
   },
 };
 
+/** Where the first row ends, and the row under it starts. */
+function rowPlace(canvasElement: HTMLElement) {
+  const [first, second] = sideBySideRows(canvasElement);
+  return {
+    height: first.getBoundingClientRect().height,
+    nextRowTop: second.getBoundingClientRect().top,
+  };
+}
+
+const ROW_WITH_QA_ISSUE = "seg-01";
+
+function createQaIssueState() {
+  const state = createSideBySideState();
+  const segments = state.segments.map((segment) =>
+    // Too long, so its check fails once the string is open.
+    segment.id === ROW_WITH_QA_ISSUE ? { ...segment, maxLength: 10 } : segment,
+  );
+  return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
+}
+
+/**
+ * Nothing extra makes a Compact row taller or moves the rows under it (DESIGN.md, Spacing & layout).
+ * Something new that a row can show gets a step here.
+ */
+export const CompactKeepsRowHeight: Story = {
+  args: { ...sideBySideArgs, initialState: createQaIssueState() },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+    // The list redraws its rows, so each look finds them again.
+    const row = () => sideBySideRows(canvasElement)[0];
+    const place = () => rowPlace(canvasElement);
+    const closed = place();
+    await expect(row().dataset.focused).toBeUndefined();
+    await expect(closed.height).toBeLessThanOrEqual(52);
+
+    await step("Open the string", async () => {
+      await userEvent.click(within(row()).getByText("Các đánh giá đang chờ phê duyệt"));
+      await waitFor(() => expect(row().dataset.focused).toBe("true"));
+      await within(row()).findByRole("textbox", { name: "Target translation" });
+      await expect(place()).toEqual(closed);
+    });
+
+    await step("Show a failed check", async () => {
+      await waitFor(
+        () => expect(row().querySelector('button[data-status="fail"]')).toBeInTheDocument(),
+        { timeout: 5000 },
+      );
+      await expect(place()).toEqual(closed);
+    });
+
+    await step("Read the check in the side panel", async () => {
+      await userEvent.click(row().querySelector('button[data-status="fail"]')!);
+      await waitFor(() =>
+        expect(canvas.getByRole("tab", { name: /^QA checks\b/ })).toHaveAttribute(
+          "aria-selected",
+          "true",
+        ),
+      );
+      await expect(place()).toEqual(closed);
+    });
+  },
+};
+
+const LOCKED_STRING = "seg-01";
+
+function createLockedState() {
+  const state = createSideBySideState();
+  const segments = state.segments.map((segment) =>
+    segment.id === LOCKED_STRING ? { ...segment, isLocked: true } : segment,
+  );
+  return { ...state, segments, queueSegments: segments.map(toQueueSegment) };
+}
+
+/** Opening a locked string says that it is locked, at the end of the row and not under its text. */
+export const CompactLockedString: Story = {
+  args: {
+    ...sideBySideArgs,
+    initialState: createLockedState(),
+    review: { ...sideBySideArgs.review, onSetLocked: fn() },
+  },
+  decorators: CompactDensity.decorators,
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(sideBySideRows(canvasElement).length).toBeGreaterThan(1));
+    const row = () => sideBySideRows(canvasElement)[0];
+    const place = () => rowPlace(canvasElement);
+    const closed = place();
+
+    await userEvent.click(within(row()).getByText("Các đánh giá đang chờ phê duyệt"));
+    await waitFor(() => expect(row().dataset.focused).toBe("true"));
+    await expect(await within(row()).findByRole("button", { name: /^Unlock/ })).toBeInTheDocument();
+    await expect(place()).toEqual(closed);
+  },
+};
+
 function segmentNumbersDecorator(density: ContentEditorDensity): Decorator {
   return (Story) => {
     writeContentEditorDensity(density);

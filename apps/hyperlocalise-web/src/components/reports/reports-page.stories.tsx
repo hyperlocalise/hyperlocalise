@@ -189,6 +189,29 @@ export const Budgets: Story = {
   },
 };
 
+/** Opened by its button, or by the link in each email, which ends in `#report-emails`. */
+export const EmailSchedule: Story = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: {
+        pathname,
+        query: { tab: "words", project: "project_web", language: "de-DE" },
+      },
+    },
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Email this report" }));
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog", { name: "Get this report by email" });
+    // The open report already comes by email, so its schedule is filled in.
+    await expect(await within(dialog).findByRole("combobox", { name: "Day" })).toHaveTextContent(
+      "Friday",
+    );
+    await expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
+  },
+};
+
 export const Member: Story = {
   parameters: { msw: { handlers: reportsMemberMswHandlers } },
   play: async ({ canvas }) => {

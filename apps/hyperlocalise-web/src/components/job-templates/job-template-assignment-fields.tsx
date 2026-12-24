@@ -306,7 +306,7 @@ export function JobTemplateAssignmentFields({
             type="button"
             variant="outline"
             size="sm"
-            className="justify-self-start"
+            width="content"
             disabled={disabled || value.audience.length >= MAX_AUDIENCE_ROWS}
             onClick={() =>
               update({

@@ -80,6 +80,35 @@ const cases: Case[] = [
     status: 201,
   },
   {
+    name: "listJiraProjects",
+    call: (api) => api.listJiraProjects(ORG),
+    method: "GET",
+    path: "jira/projects",
+  },
+  {
+    name: "createJiraQaFindingIssues",
+    call: (api) =>
+      api.createJiraQaFindingIssues(ORG, { siteId: "s1", jiraProjectId: "1", findingIds: ["f1"] }),
+    method: "POST",
+    path: "jira/qa-finding-issues",
+    body: { siteId: "s1", jiraProjectId: "1", findingIds: ["f1"] },
+    status: 201,
+  },
+  {
+    name: "createJiraQueryIssue",
+    call: (api) =>
+      api.createJiraQueryIssue(ORG, {
+        siteId: "s1",
+        jiraProjectId: "1",
+        projectId: "p1",
+        queryId: "q1",
+      }),
+    method: "POST",
+    path: "jira/query-issues",
+    body: { siteId: "s1", jiraProjectId: "1", projectId: "p1", queryId: "q1" },
+    status: 201,
+  },
+  {
     name: "listFigmaConnections",
     call: (api) => api.listFigmaConnections(ORG),
     method: "GET",

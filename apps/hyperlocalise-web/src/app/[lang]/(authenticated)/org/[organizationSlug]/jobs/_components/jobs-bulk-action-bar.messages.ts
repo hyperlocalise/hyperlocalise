@@ -31,6 +31,21 @@ export const jobsBulkActionBarMessages = defineMessages({
     id: "tsD6ymDY+P",
     description: "How many jobs are selected in the jobs list",
   },
+  urgent: {
+    defaultMessage: "Urgent",
+    id: "GUb08MfwgL",
+    description: "Button that opens the menu to mark every selected job as urgent or not",
+  },
+  markUrgent: {
+    defaultMessage: "Mark as urgent",
+    id: "OOlD0pudLS",
+    description: "Menu item that marks every selected job as urgent",
+  },
+  markNotUrgent: {
+    defaultMessage: "Not urgent",
+    id: "qK0BUVyt0E",
+    description: "Menu item that takes the urgent mark off every selected job",
+  },
   assign: {
     defaultMessage: "Assign",
     id: "kHNm6fsfQl",

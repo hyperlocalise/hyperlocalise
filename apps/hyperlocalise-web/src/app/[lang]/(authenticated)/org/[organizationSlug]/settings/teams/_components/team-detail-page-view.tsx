@@ -134,7 +134,6 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-foreground hover:bg-accent-muted"
             aria-label={intl.formatMessage(teamDetailPageViewMessages.actionsForMember, {
               email: member.email,
             })}
@@ -422,9 +421,11 @@ export function TeamDetailPageView({
         </Box>
 
         {isLoading ? (
-          <Text className="py-8" size="small" tone="subtle">
-            <FormattedMessage {...teamDetailPageViewMessages.loading} />
-          </Text>
+          <Box paddingY="4u">
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...teamDetailPageViewMessages.loading} />
+            </Text>
+          </Box>
         ) : error ? (
           <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
@@ -441,7 +442,7 @@ export function TeamDetailPageView({
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.emptyTitle} />
             </Text>
-            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
+            <Text maxWidth="36rem" lineHeight="loose" size="small" tone="subtle">
               <FormattedMessage {...teamDetailPageViewMessages.emptyDescription} />
             </Text>
           </Box>

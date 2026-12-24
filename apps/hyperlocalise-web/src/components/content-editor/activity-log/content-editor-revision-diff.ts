@@ -18,7 +18,19 @@ const MAX_DIFF_CELLS = 250_000;
 
 const TOKEN_PATTERN = /\s+|[^\s]+/g;
 
-function tokenize(text: string): string[] {
+/**
+ * With a language, words come from its own rules, so Japanese or Thai text, which has no spaces, is
+ * compared word by word too, and a comma is not part of the word before it.
+ */
+function tokenize(text: string, locale?: string): string[] {
+  if (locale) {
+    try {
+      const segmenter = new Intl.Segmenter(locale, { granularity: "word" });
+      return Array.from(segmenter.segment(text), (part) => part.segment);
+    } catch {
+      // Not a language tag the browser knows, such as a project's custom code.
+    }
+  }
   return text.match(TOKEN_PATTERN) ?? [];
 }
 
@@ -31,11 +43,47 @@ function pushPart(parts: RevisionDiffPart[], kind: RevisionDiffPart["kind"], tex
   }
 }
 
+/**
+ * Joins changes that only a space separates, so a rewritten phrase reads as one removal and one
+ * addition instead of alternating word by word.
+ */
+function joinAcrossSpaces(parts: readonly RevisionDiffPart[]): RevisionDiffPart[] {
+  const joined: RevisionDiffPart[] = [];
+  let removed = "";
+  let added = "";
+  const flush = () => {
+    if (removed) joined.push({ kind: "removed", text: removed });
+    if (added) joined.push({ kind: "added", text: added });
+    removed = "";
+    added = "";
+  };
+  for (const [index, part] of parts.entries()) {
+    const next = parts[index + 1];
+    if (part.kind === "removed") {
+      removed += part.text;
+    } else if (part.kind === "added") {
+      added += part.text;
+    } else if (removed && added && next && !part.text.trim()) {
+      removed += part.text;
+      added += part.text;
+    } else {
+      flush();
+      joined.push({ ...part });
+    }
+  }
+  flush();
+  return joined;
+}
+
 /** Word-level diff from `before` to `after`, keeping whitespace as its own tokens. */
-export function diffRevisionText(before: string, after: string): RevisionDiffPart[] {
+export function diffRevisionText(
+  before: string,
+  after: string,
+  locale?: string,
+): RevisionDiffPart[] {
   if (before === after) return before ? [{ kind: "same", text: before }] : [];
-  const left = tokenize(before);
-  const right = tokenize(after);
+  const left = tokenize(before, locale);
+  const right = tokenize(after, locale);
   if (left.length * right.length > MAX_DIFF_CELLS) {
     const parts: RevisionDiffPart[] = [];
     if (before) parts.push({ kind: "removed", text: before });
@@ -72,5 +120,5 @@ export function diffRevisionText(before: string, after: string): RevisionDiffPar
   }
   for (; i < left.length; i++) pushPart(parts, "removed", left[i]);
   for (; j < right.length; j++) pushPart(parts, "added", right[j]);
-  return parts;
+  return joinAcrossSpaces(parts);
 }

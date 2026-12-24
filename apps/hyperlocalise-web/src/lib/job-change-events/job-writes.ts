@@ -20,7 +20,7 @@ import type { JobChangeEventType } from "./job-change-events-contract";
 
 /**
  * The only way to write `jobs` rows. Each write records its job changes (creation, a new status,
- * assignee, due date, title or description) in `job_change_events` in the same transaction, so a
+ * assignee, due date, urgency, title or description) in `job_change_events` in the same transaction, so a
  * change is never lost and never announced for a write that rolled back.
  * `job-writes.guard.test.ts` fails on any other `insert(schema.jobs)` or `update(schema.jobs)`.
  * The Go public API does the same in `apps/public-api/jobs-store.go`.
@@ -34,6 +34,9 @@ type JobSet = Partial<Omit<JobInsert, "id">>;
 const jobTitle = sql<string | null>`${schema.jobs.inputPayload}->'metadata'->>'title'`;
 const jobDescription = sql<string | null>`${schema.jobs.inputPayload}->'metadata'->>'description'`;
 
+// Whether the job is marked as urgent, and which of its files are, as `jobwrite.go` compares it.
+const jobUrgency = sql<string>`${schema.jobs.isUrgent}::text || array_to_string(${schema.jobs.urgentSourceFileIds}, ',')`;
+
 const trackedColumns = {
   __jobId: schema.jobs.id,
   __organizationId: schema.jobs.organizationId,
@@ -43,12 +46,14 @@ const trackedColumns = {
   __ownerUserId: schema.jobs.ownerUserId,
   __assigneeType: schema.jobs.assigneeType,
   __dueAt: schema.jobs.dueAt,
+  __urgency: jobUrgency,
   __title: jobTitle,
   __description: jobDescription,
 };
 
 type TrackedRow = SelectResultFields<typeof trackedColumns>;
 type PreviousState = Pick<JobRow, "status" | "ownerUserId" | "assigneeType" | "dueAt"> & {
+  urgency: string;
   title: string | null;
   description: string | null;
 };
@@ -60,6 +65,8 @@ function touchesTrackedColumns(set: JobSet): boolean {
     set.ownerUserId !== undefined ||
     set.assigneeType !== undefined ||
     set.dueAt !== undefined ||
+    set.isUrgent !== undefined ||
+    set.urgentSourceFileIds !== undefined ||
     set.inputPayload !== undefined
   );
 }
@@ -77,6 +84,9 @@ function changeTypes(previous: PreviousState, current: TrackedRow): JobChangeEve
   }
   if (previous.dueAt?.getTime() !== current.__dueAt?.getTime()) {
     types.push("job.due_date_changed");
+  }
+  if (previous.urgency !== current.__urgency) {
+    types.push("job.urgency_changed");
   }
   if (previous.title !== current.__title || previous.description !== current.__description) {
     types.push("job.details_changed");
@@ -137,6 +147,7 @@ async function lockPreviousStates(tx: DatabaseTransaction, where: SQL | undefine
       ownerUserId: schema.jobs.ownerUserId,
       assigneeType: schema.jobs.assigneeType,
       dueAt: schema.jobs.dueAt,
+      urgency: jobUrgency,
       title: jobTitle,
       description: jobDescription,
     })

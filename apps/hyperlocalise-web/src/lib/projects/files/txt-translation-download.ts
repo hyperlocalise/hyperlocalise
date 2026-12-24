@@ -56,6 +56,8 @@ export async function loadProjectTxtTranslationDownload(input: {
   approvedTranslationsOnly?: boolean;
   /** The file's branch; the default branch when left out. */
   branchName?: string | null;
+  /** Write a pseudo-translation of the source text instead of the translations. */
+  pseudo?: boolean;
 }): Promise<Result<ProjectTxtTranslationDownload | null, ProjectTxtTranslationDownloadError>> {
   const translations = await loadProjectTranslationsAsPrefilledEntries({
     organizationId: input.organizationId,
@@ -65,6 +67,7 @@ export async function loadProjectTxtTranslationDownload(input: {
     readyTranslationsOnly: true,
     approvedTranslationsOnly: input.approvedTranslationsOnly,
     branchName: input.branchName,
+    pseudo: input.pseudo,
   });
   if (translations.loadedKeyCount === 0) {
     return ok(null);

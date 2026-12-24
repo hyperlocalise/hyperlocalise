@@ -155,7 +155,7 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
                 </p>
                 <TypographyH1>{copy.headline}</TypographyH1>
               </Rows>
-              <TypographyP className="max-w-2xl sm:text-xl" size="large" tone="subtle">
+              <TypographyP maxWidth="42rem" size="large" tone="subtle">
                 {copy.subcopy}
               </TypographyP>
             </Rows>
@@ -180,7 +180,7 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
 
         <section className="border-t border-border px-5 py-16 sm:px-8 lg:px-10">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
-            <TypographyH2 className="pb-0">{copy.faqHeading}</TypographyH2>
+            <TypographyH2>{copy.faqHeading}</TypographyH2>
             <Accordion>
               {faqs.map((faq) => (
                 <AccordionItem key={faq.question} value={faq.question}>

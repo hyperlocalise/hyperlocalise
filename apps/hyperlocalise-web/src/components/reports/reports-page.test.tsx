@@ -154,6 +154,27 @@ const filterChip = (label: string, value: string) => (_: string, element: Elemen
   element?.tagName === "SPAN" && element.textContent === `${label}${value}`;
 
 describe("Reports page", () => {
+  it("offers the open report by email, except an estimate or to roles that see no costs", async () => {
+    const { unmount } = renderPage();
+    const button = { name: "Email this report" };
+    expect(await screen.findByRole("button", button)).toBeInTheDocument();
+    unmount();
+
+    mocks.search = "tab=estimate";
+    const estimate = renderPage();
+    await screen.findByRole("radio", { name: "Cost estimate" });
+    expect(screen.queryByRole("button", button)).not.toBeInTheDocument();
+    estimate.unmount();
+
+    mocks.search = "";
+    mocks.bodies = reportsResponseBodies(
+      createReportsSettings({ financial: false, canManage: false }),
+    );
+    renderPage();
+    await screen.findByRole("radio", { name: "Time" });
+    expect(screen.queryByRole("button", button)).not.toBeInTheDocument();
+  });
+
   it("shows every tab to roles that see costs, and the period's headline numbers", async () => {
     renderPage();
     expect(await screen.findByText("48,210")).toBeInTheDocument();

@@ -1,6 +1,6 @@
 {
   "title": "Connected tools",
-  "order": 18,
+  "order": 19,
   "about": "Repositories, other translation systems, chat and design tools.",
   "tests": "apps/hyperlocalise-web/src/e2e/flows",
   "tickets": "https://linear.app/hyperlocalise/issue/",
@@ -199,7 +199,7 @@
       "steps": [
         {
           "id": "connect.cms",
-          "title": "Translate Contentful, Webflow, Storyblok, Sanity or Intercom",
+          "title": "Translate Contentful, Webflow, Storyblok, Sanity, Intercom or Zendesk",
           "who": "Manager",
           "steps": [
             {
@@ -411,6 +411,53 @@
                   "who": "Admin"
                 }
               ]
+            },
+            {
+              "id": "connect.cms.zendesk",
+              "title": "Translate Zendesk help center articles",
+              "who": "Manager",
+              "steps": [
+                {
+                  "id": "connect.cms.zendesk.connect",
+                  "title": "Connect a help center, or another brand's",
+                  "who": "Admin"
+                },
+                {
+                  "id": "connect.cms.zendesk.publish",
+                  "title": "Import a section, approve an article and push it back as a draft",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.existing",
+                  "title": "Articles already have translations in Zendesk",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.again",
+                  "title": "The article changes, or gets another title",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.live",
+                  "title": "The translation is already published, or was changed in Zendesk",
+                  "who": "Manager"
+                },
+                {
+                  "id": "connect.cms.zendesk.languages",
+                  "title": "A language that the help center does not have",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.zendesk.trouble",
+                  "title": "Zendesk is busy, fails half way or lost the article",
+                  "who": "System"
+                },
+                {
+                  "id": "connect.cms.zendesk.disconnect",
+                  "title": "Disconnect, and keep the translations",
+                  "who": "Admin"
+                }
+              ]
             }
           ]
         },
@@ -449,11 +496,53 @@
           "who": "Developer"
         },
         {
-          "id": "connect.plugin.hubspot",
-          "title": "Use the HubSpot app",
-          "who": "Developer",
-          "missing": "No test runs it against the API.",
-          "ticket": "HL-2043"
+          "id": "connect.hubspot.form",
+          "title": "Translate HubSpot forms and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.hubspot.form.publish",
+              "title": "Import a form, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.form.again",
+              "title": "The form gets a new part, and the copy in HubSpot lacks it",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.form.existing",
+              "title": "The form already has a translation in HubSpot",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "connect.hubspot.post",
+          "title": "Translate HubSpot blog posts and send them back",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "connect.hubspot.post.publish",
+              "title": "Import a blog post, and push its translation as an unpublished post",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.post.teammate",
+              "title": "A teammate changes a translated post in HubSpot, and a push leaves it alone",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.post.existing",
+              "title": "The post already has a translation in HubSpot",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.hubspot.post.again",
+              "title": "The post gets a new section, or a push stopped half way",
+              "who": "Manager"
+            }
+          ]
         },
         {
           "id": "connect.plugin.storybook",
@@ -489,17 +578,16 @@
             {
               "id": "connect.email.hubspot.existing",
               "title": "Emails already have translations in HubSpot",
-              "who": "Manager",
-              "bugs": [
-                {
-                  "ticket": "HL-2288",
-                  "title": "A push can overwrite a teammate's edit in HubSpot although overwriting is off"
-                }
-              ]
+              "who": "Manager"
             },
             {
               "id": "connect.email.hubspot.again",
               "title": "The email changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.hubspot.teammate",
+              "title": "A teammate changes a copy in HubSpot, and a push leaves it alone",
               "who": "Manager"
             },
             {
@@ -523,36 +611,211 @@
           "id": "connect.email.braze",
           "title": "Translate Braze emails and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.braze.publish",
+              "title": "Connect Braze, import a template, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.blocks",
+              "title": "Regional languages, the plain text version and Content Blocks",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.braze.existing",
+              "title": "Templates already have translations in Braze",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.again",
+              "title": "The template changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.teammate",
+              "title": "A teammate changes a copy in Braze, and a push leaves it alone",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.trouble",
+              "title": "Braze is busy, fails half way, lost a copy or refuses the key",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.braze.campaigns",
+              "title": "Translate campaigns and Canvases",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.template",
+              "title": "Use the ready-made automation from start to end",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.braze.disconnect",
+              "title": "Keep translators out, and keep the translations after disconnecting",
+              "who": "Admin"
+            }
+          ]
         },
         {
           "id": "connect.email.mailchimp",
           "title": "Translate Mailchimp emails and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.mailchimp.publish",
+              "title": "Connect, import a campaign, approve its translation and push a draft",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.templates",
+              "title": "Translate an HTML template, and update its copies",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.existing",
+              "title": "Campaigns already have translations in Mailchimp",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.again",
+              "title": "The campaign changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.mailchimp.trouble",
+              "title": "Mailchimp is busy, fails half way or lost a draft",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.mailchimp.disconnect",
+              "title": "Disconnect, and keep the translations",
+              "who": "Admin"
+            }
+          ]
         },
         {
           "id": "connect.email.iterable",
-          "title": "Translate Iterable emails and send them back",
+          "title": "Translate Iterable messages and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.iterable.publish",
+              "title": "Connect with an API key, import an email, approve its translation and push it",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.kinds",
+              "title": "Translate in-app, push and text messages, snippets and drag-and-drop emails",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.existing",
+              "title": "Emails already have translations in Iterable",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.again",
+              "title": "The email changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.iterable.trouble",
+              "title": "Iterable is busy, fails half way, or lacks a language",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.iterable.disconnect",
+              "title": "Disconnect, and keep the translations",
+              "who": "Admin"
+            }
+          ]
         },
         {
           "id": "connect.email.customerio",
-          "title": "Translate Customer.io emails and send them back",
+          "title": "Translate Customer.io messages and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.customerio.publish",
+              "title": "Choose a campaign, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.kinds",
+              "title": "Push notifications, text messages, newsletters and receipts, and an A/B test that stays out",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.languages",
+              "title": "Regional languages, and a language that the message lacks",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.customerio.studio",
+              "title": "Drag-and-drop emails, also two with the same name",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.existing",
+              "title": "Keep the translations that Customer.io already has, and later corrections",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.again",
+              "title": "The message changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.customerio.trouble",
+              "title": "Customer.io is busy, fails half way or refuses the key",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.customerio.connect",
+              "title": "A key from another region, translators kept out, and translations kept after disconnecting",
+              "who": "Admin"
+            }
+          ]
         },
         {
           "id": "connect.email.loops",
           "title": "Translate Loops emails and send them back",
           "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2022"
+          "steps": [
+            {
+              "id": "connect.email.loops.publish",
+              "title": "Import an email, approve its translation and push it back",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.kinds",
+              "title": "Campaigns and workflow emails, also into Japanese",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.languages",
+              "title": "Regional languages, and a language that Loops cannot name",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.loops.again",
+              "title": "The email changes, and only that is translated again",
+              "who": "Manager"
+            },
+            {
+              "id": "connect.email.loops.trouble",
+              "title": "Loops is busy, or a push fails half way",
+              "who": "System"
+            },
+            {
+              "id": "connect.email.loops.connect",
+              "title": "A wrong key, translators kept out, and translations kept after disconnecting",
+              "who": "Admin"
+            }
+          ]
         }
       ]
     },
@@ -574,13 +837,7 @@
             {
               "id": "connect.slack.file",
               "title": "Post a file, and get it back translated",
-              "who": "Anyone",
-              "bugs": [
-                {
-                  "ticket": "HL-2236",
-                  "title": "The Slack bot never posts a translated file, or a failure, back to the thread"
-                }
-              ]
+              "who": "Anyone"
             },
             {
               "id": "connect.slack.image",
@@ -590,21 +847,12 @@
             {
               "id": "connect.slack.screenshot",
               "title": "Post a screenshot, and the bot finds the string",
-              "who": "Anyone",
-              "missing": "No test, because the bot cannot do this yet.",
-              "bugs": [
-                {
-                  "ticket": "HL-2238",
-                  "title": "The Slack bot treats a screenshot with a question as an image to translate"
-                }
-              ]
+              "who": "Anyone"
             },
             {
               "id": "connect.slack.query",
               "title": "Raise a query from a channel",
-              "who": "Anyone",
-              "missing": "No test, because the bot cannot do this yet.",
-              "bugs": [{ "ticket": "HL-2237", "title": "People cannot raise a query from Slack" }]
+              "who": "Anyone"
             }
           ]
         },
@@ -612,75 +860,6 @@
           "id": "connect.mail",
           "title": "Translate a file by email",
           "who": "Anyone"
-        }
-      ]
-    },
-    {
-      "id": "market",
-      "title": "Search and websites",
-      "steps": [
-        {
-          "id": "connect.domain.dns",
-          "title": "Claim a domain, and verify it by DNS",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
-        },
-        {
-          "id": "connect.domain.file",
-          "title": "Verify it by a file",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
-        },
-        {
-          "id": "connect.domain.tag",
-          "title": "Verify it by a tag",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
-        },
-        {
-          "id": "connect.domain.taken",
-          "title": "Another team's domain can't be claimed or seen",
-          "who": "Admin",
-          "missing": "No test.",
-          "ticket": "HL-1281"
-        },
-        {
-          "id": "connect.seo.keywords",
-          "title": "Research keywords for a market",
-          "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
-        },
-        {
-          "id": "connect.seo.ranks",
-          "title": "Follow the rankings of saved keywords",
-          "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
-        },
-        {
-          "id": "connect.seo.prompts",
-          "title": "See whether AI answers name the brand",
-          "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
-        },
-        {
-          "id": "connect.seo.console",
-          "title": "Connect Search Console and see its queries",
-          "who": "Manager",
-          "missing": "No test.",
-          "ticket": "HL-2038"
-        },
-        {
-          "id": "connect.audit",
-          "title": "Check a website's localisation from its address",
-          "who": "Anyone",
-          "missing": "No test goes from the address to the report.",
-          "ticket": "HL-2039"
         }
       ]
     }

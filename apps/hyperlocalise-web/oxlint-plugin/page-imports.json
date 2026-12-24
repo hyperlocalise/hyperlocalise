@@ -127,6 +127,9 @@
   "src/components/content-editor/page/content-editor-storyblok-push-queries.ts": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
   ],
+  "src/components/content-editor/page/content-editor-zendesk-push-queries.ts": [
+    "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
+  ],
   "src/components/content-editor/page/content-editor-webflow-push-queries.ts": [
     "src/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/automations-api"
   ],

@@ -95,6 +95,17 @@ describe("issue inbox notifications email strings sent back", () => {
     },
   );
 
+  it.each(["comment", "mentioned"] as const)(
+    "names the string of a %s that is about its reader's task",
+    async (type) => {
+      const item = qaItem({ type, subjectKind: "job", issueTitle: "checkout.cta" });
+      const html = await render(IssueInboxNotificationsEmail(props([item])));
+
+      expect(html).toContain("the string");
+      expect(html).not.toContain("the issue");
+    },
+  );
+
   it("says a query was answered, with the answer", async () => {
     const item = qaItem({
       type: "query_answered",
@@ -111,5 +122,49 @@ describe("issue inbox notifications email strings sent back", () => {
     expect(issueInboxNotificationsPlainText(props([item]))).toContain(
       "Query Is this a greeting?\n- Riley Reviewer answered your query\n",
     );
+  });
+});
+
+describe("issue inbox notifications email declined tasks", () => {
+  const declined = qaItem({
+    type: "job_declined",
+    issueLabel: "Task",
+    issueTitle: "Proofread the cart",
+    actorName: "Ana Ruiz",
+    errorsChange: null,
+  });
+
+  it("says who declined and why", () => {
+    const text = issueInboxNotificationsPlainText(
+      props([{ ...declined, excerpt: "On holiday until Monday" }]),
+    );
+    expect(text).toContain("Proofread the cart");
+    expect(text).toContain("Ana Ruiz declined this task: On holiday until Monday");
+  });
+
+  it("asks for someone else when no reason was given", () => {
+    expect(issueInboxNotificationsPlainText(props([declined]))).toContain(
+      "Ana Ruiz declined this task. Give it to someone else.",
+    );
+  });
+});
+
+describe("issue inbox notifications email approval requests", () => {
+  it("names the workflow and says until when it waits", () => {
+    const approval = qaItem({
+      type: "approval_requested",
+      subjectKind: "approval",
+      issueLabel: "Approval",
+      issueTitle: "Publish the spring campaign",
+      dueAt: "2026-12-25T17:00:00Z",
+      errorsChange: null,
+    });
+    const text = issueInboxNotificationsPlainText(props([approval]));
+    expect(text).toContain(
+      "Approval Publish the spring campaign\n- This workflow is waiting for your approval. Decide by Dec 25, 5:00 PM UTC",
+    );
+    expect(
+      issueInboxNotificationsPlainText(props([{ ...approval, type: "approval_due_soon" }])),
+    ).toContain("This workflow is still waiting for your approval.");
   });
 });

@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CheckIcon, LightningIcon, ListChecksIcon, PlugIcon } from "@phosphor-icons/react";
+import { CheckIcon, ListChecksIcon } from "@phosphor-icons/react";
+import { AutomationsIcon, IntegrationsIcon } from "@/components/ui/app-icons";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -42,7 +43,7 @@ function AutomationPreview() {
         rows={AUTOMATION_SKETCH}
         renderRow={({ trigger, work }, delay) => (
           <>
-            <LightningIcon weight="fill" className="size-3 shrink-0 text-muted-foreground" />
+            <AutomationsIcon weight="fill" className="size-3 shrink-0 text-muted-foreground" />
             <FirstRunLine width={trigger} />
             <FirstRunLine width={work} delay={delay} />
             <FirstRunMark delay={delay}>
@@ -70,7 +71,7 @@ export function AutomationsEmptyState({
       preview={<AutomationPreview />}
       features={[
         {
-          icon: LightningIcon,
+          icon: AutomationsIcon,
           title: <FormattedMessage {...messages.conceptWhen} />,
           description: <FormattedMessage {...messages.conceptWhenExample} />,
         },
@@ -80,7 +81,7 @@ export function AutomationsEmptyState({
           description: <FormattedMessage {...messages.conceptDoExample} />,
         },
         {
-          icon: PlugIcon,
+          icon: IntegrationsIcon,
           title: <FormattedMessage {...messages.conceptUsing} />,
           description: <FormattedMessage {...messages.conceptUsingExample} />,
         },

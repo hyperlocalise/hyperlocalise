@@ -12,17 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { IconTile } from "@/components/ui/icon-tile";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
-import {
-  CaretRightIcon,
-  CheckCircleIcon,
-  FileTextIcon,
-  LightningIcon,
-  ScrollIcon,
-} from "@phosphor-icons/react";
+import { CaretRightIcon, CheckCircleIcon, FileTextIcon } from "@phosphor-icons/react";
+import { GuidelineIcon } from "@/components/ui/app-icons";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -49,10 +45,9 @@ const ACTIVITY_CHECK_LAG_MS = 60;
 function ActivityLine({ index, children }: { index: number; children: ReactNode }) {
   const delayMs = ACTIVITY_LEAD_MS + index * ACTIVITY_STAGGER_MS;
   return (
-    <Text
-      tagName="li"
-      size="small"
-      className="flex items-center gap-2.5 transition-[opacity,translate] duration-enter ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
+    // oxlint-disable-next-line hyperlocalise/no-raw-html -- its own entrance, timed by its place
+    <li
+      className="flex items-center gap-2.5 text-sm transition-[opacity,translate] duration-enter ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
       style={{ transitionDelay: `${delayMs}ms` }}
     >
       <CheckCircleIcon
@@ -62,7 +57,7 @@ function ActivityLine({ index, children }: { index: number; children: ReactNode 
         style={{ transitionDelay: `${delayMs + ACTIVITY_CHECK_LAG_MS}ms` }}
       />
       {children}
-    </Text>
+    </li>
   );
 }
 
@@ -182,13 +177,13 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
           ) : null}
           <NextStepLink
             href={`${orgPath}/knowledge`}
-            icon={<ScrollIcon aria-hidden className="size-4" />}
+            icon={<GuidelineIcon aria-hidden className="size-4" />}
             title={<FormattedMessage {...messages.nextGuidelinesTitle} />}
             description={<FormattedMessage {...messages.nextGuidelinesDescription} />}
           />
           <NextStepLink
             href={`${orgPath}/ai-engine`}
-            icon={<LightningIcon aria-hidden className="size-4" />}
+            icon={<UnicornIcon aria-hidden className="size-4" />}
             title={<FormattedMessage {...messages.nextProviderTitle} />}
             description={<FormattedMessage {...messages.nextProviderDescription} />}
           />

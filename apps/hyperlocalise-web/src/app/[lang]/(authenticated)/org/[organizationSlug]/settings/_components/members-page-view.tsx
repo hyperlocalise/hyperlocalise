@@ -392,7 +392,6 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-foreground hover:bg-accent-muted"
             aria-label={intl.formatMessage(membersPageContentMessages.actionsForMember, {
               name: member.displayName,
             })}
@@ -669,9 +668,11 @@ export function MembersPageView({
         minWidth="0"
       >
         {isLoading ? (
-          <Text className="py-8" size="small" tone="subtle">
-            <FormattedMessage {...membersPageContentMessages.loading} />
-          </Text>
+          <Box paddingY="4u">
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...membersPageContentMessages.loading} />
+            </Text>
+          </Box>
         ) : loadError ? (
           <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
@@ -686,7 +687,7 @@ export function MembersPageView({
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...membersPageContentMessages.emptyTitle} />
             </Text>
-            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
+            <Text maxWidth="36rem" lineHeight="loose" size="small" tone="subtle">
               <FormattedMessage {...membersPageContentMessages.emptyDescription} />
             </Text>
           </Box>

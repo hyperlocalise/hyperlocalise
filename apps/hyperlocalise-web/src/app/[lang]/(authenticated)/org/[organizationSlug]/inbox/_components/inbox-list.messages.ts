@@ -146,11 +146,6 @@ export const inboxListMessages = defineMessages({
     id: "s5bizftpco",
     description: "Button that resets inbox read and type filters",
   },
-  sectionAttention: {
-    defaultMessage: "Needs attention",
-    id: "ve0MhKW7TQ",
-    description: "Inbox list section heading for unread overdue tasks, pinned to the top",
-  },
   sectionToday: {
     defaultMessage: "Today",
     id: "bbC0Sv5Y7R",
@@ -191,5 +186,45 @@ export const inboxListMessages = defineMessages({
     defaultMessage: "Inbox",
     id: "2f2Oa8dJQI",
     description: "App shell breadcrumb title for the inbox page",
+  },
+  filterTypeMentions: {
+    defaultMessage: "Mentions and comments",
+    id: "36vB0wMZQE",
+    description: "Inbox type filter that shows mentions and comments",
+  },
+  filterTypeTasks: {
+    defaultMessage: "Tasks",
+    id: "9spQzJVvc5",
+    description: "Inbox type filter that shows news about tasks and strings sent back",
+  },
+  filterTypeQueries: {
+    defaultMessage: "Queries",
+    id: "v517qMoxWX",
+    description: "Inbox type filter that shows news about queries and their answers",
+  },
+  filterTypeQa: {
+    defaultMessage: "QA",
+    id: "/PJBYLPAZx",
+    description: "Inbox type filter that shows QA alerts",
+  },
+  filterTypeGlossary: {
+    defaultMessage: "Glossary",
+    id: "41BeFKAs2T",
+    description: "Inbox type filter that shows decisions on proposed glossary terms",
+  },
+  filterTypeApprovals: {
+    defaultMessage: "Approvals",
+    id: "PkFIFuhJHr",
+    description: "Inbox type filter that shows workflows waiting for the reader to approve them",
+  },
+  showNeedsYou: {
+    defaultMessage: "Show what needs you",
+    id: "ZvHQKSXqXG",
+    description: "Keyboard shortcut that shows the inbox view Needs you",
+  },
+  showOther: {
+    defaultMessage: "Show other updates",
+    id: "00V4Q/mgKZ",
+    description: "Keyboard shortcut that shows the inbox view Other",
   },
 });

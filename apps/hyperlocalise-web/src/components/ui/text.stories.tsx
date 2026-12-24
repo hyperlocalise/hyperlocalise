@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { CSSProperties } from "react";
 import { expect } from "storybook/test";
 
 import { Box } from "./layout/box";
@@ -49,7 +50,7 @@ const meta = {
   },
   argTypes: {
     children: { control: "text" },
-    size: { control: "select", options: [...typographySizes, "inherit"] },
+    size: { control: "select", options: [...typographySizes, "inherit", "editor"] },
     tone: { control: "select", options: typographyTones },
     weight: { control: "inline-radio", options: typographyWeights },
     alignment: { control: "inline-radio", options: typographyAlignments },
@@ -115,6 +116,51 @@ export const LineClamp: Story = {
       </Rows>
     </Box>
   ),
+};
+
+/** Set `maxWidth` on long copy, so its lines stay short enough to read. */
+export const LineLength: Story = {
+  render: () => (
+    <Text size="small" tone="subtle" maxWidth="36rem">
+      Translators see the glossary, the screenshots and the last approved translation beside each
+      string, so they can decide without leaving the editor. Reviewers see the same, with the
+      changes since their last visit.
+    </Text>
+  ),
+};
+
+/** Crosses out what no longer counts, such as a check that somebody fixed or ignored. */
+export const CrossedOut: Story = {
+  render: () => (
+    <Text size="small" tone="subtle" decoration="line-through">
+      Missing placeholder
+    </Text>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Missing placeholder")).toHaveStyle({
+      textDecorationLine: "line-through",
+    });
+  },
+};
+
+/** `editor` follows the text size that the translator chose, for source and target text. */
+export const EditorSize: Story = {
+  args: { size: "editor", children: "Bản dịch đã sẵn sàng để xem lại." },
+  decorators: [
+    (Story) => (
+      <div
+        style={{ "--editor-font-size": "18px", "--editor-line-height": "26px" } as CSSProperties}
+      >
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/Bản dịch/)).toHaveStyle({
+      fontSize: "18px",
+      lineHeight: "26px",
+    });
+  },
 };
 
 /** Next to other things, `grow` takes the free space and `minWidth="0"` lets the text be cut off. */

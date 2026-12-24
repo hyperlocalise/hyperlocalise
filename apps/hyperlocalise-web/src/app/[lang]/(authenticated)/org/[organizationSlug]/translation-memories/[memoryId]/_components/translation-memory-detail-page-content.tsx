@@ -22,9 +22,11 @@ import { useRouter } from "next/navigation";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import {
   ClockIcon,
+  ColumnsIcon,
   DotsThreeIcon,
   DownloadSimpleIcon,
   FolderSimpleIcon,
+  MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
   UploadSimpleIcon,
@@ -80,6 +82,7 @@ import {
 import { TmEntryCleanupSubmenu } from "./tm-entry-cleanup-menu";
 import { TmEntryExplorer } from "./tm-entry-explorer";
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
+import { TmFindReplaceDialog } from "./tm-find-replace-dialog";
 import { TmImportHistory, tmImportAttemptsQueryKey } from "./tm-import-history";
 import { TmImportExportPanel } from "./tm-import-export-panel";
 import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
@@ -333,6 +336,8 @@ const TranslationMemoryDetailPageContentView = observer(
     const memory = memoryQuery.data;
     const isLiveProviderMemory = Boolean(parseLiveProviderMemoryId(memoryId));
     const canEdit = memory?.capabilities?.edit.allowed ?? false;
+    const alignHref = `/org/${organizationSlug}/translation-memories/${memoryId}/align`;
+    const canFindReplace = memory?.capabilities?.bulk_mutation?.allowed ?? false;
     const canReview = memory?.capabilities?.review.allowed ?? false;
     const canManageMemoryEntries = canEdit || canReview;
     const canDeleteMemory = memory?.capabilities?.delete.allowed ?? false;
@@ -347,16 +352,20 @@ const TranslationMemoryDetailPageContentView = observer(
 
     if (memoryQuery.isLoading) {
       return (
-        <TypographyP className="py-8" size="small" tone="subtle">
-          <FormattedMessage {...messages.loading} />
-        </TypographyP>
+        <Box paddingY="4u">
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.loading} />
+          </TypographyP>
+        </Box>
       );
     }
     if (!memory) {
       return (
-        <TypographyP className="py-8" size="small" tone="subtle">
-          <FormattedMessage {...messages.notFound} />
-        </TypographyP>
+        <Box paddingY="4u">
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.notFound} />
+          </TypographyP>
+        </Box>
       );
     }
 
@@ -465,9 +474,21 @@ const TranslationMemoryDetailPageContentView = observer(
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" minWidth="xs">
                     {canEdit ? (
-                      <DropdownMenuItem onClick={() => importActionRef.current?.()}>
-                        <UploadSimpleIcon className="size-4" />
-                        <FormattedMessage {...messages.importAction} />
+                      <>
+                        <DropdownMenuItem onClick={() => importActionRef.current?.()}>
+                          <UploadSimpleIcon className="size-4" />
+                          <FormattedMessage {...messages.importAction} />
+                        </DropdownMenuItem>
+                        <DropdownMenuItem render={<OrgNavLink href={alignHref} />}>
+                          <ColumnsIcon className="size-4" />
+                          <FormattedMessage {...messages.alignAction} />
+                        </DropdownMenuItem>
+                      </>
+                    ) : null}
+                    {canFindReplace ? (
+                      <DropdownMenuItem onClick={() => pageStore.setFindReplaceOpen(true)}>
+                        <MagnifyingGlassIcon className="size-4" />
+                        <FormattedMessage {...messages.findReplaceAction} />
                       </DropdownMenuItem>
                     ) : null}
                     <DropdownMenuItem onClick={() => exportActionRef.current?.()}>
@@ -564,10 +585,23 @@ const TranslationMemoryDetailPageContentView = observer(
                   <UploadSimpleIcon className="size-4" />
                   <FormattedMessage {...messages.importTmxAction} />
                 </Button>
+                <Button size="sm" variant="outline" render={<OrgNavLink href={alignHref} />}>
+                  <ColumnsIcon className="size-4" />
+                  <FormattedMessage {...messages.alignAction} />
+                </Button>
               </>
             ) : null
           }
         />
+
+        {pageStore.findReplaceOpen ? (
+          <TmFindReplaceDialog
+            organizationSlug={organizationSlug}
+            memoryId={memoryId}
+            onReplaced={invalidateEntries}
+            onClose={() => pageStore.setFindReplaceOpen(false)}
+          />
+        ) : null}
 
         <Dialog open={addEntryOpen} onOpenChange={(open) => pageStore.setAddEntryOpen(open)}>
           <DialogContent size="2xl">

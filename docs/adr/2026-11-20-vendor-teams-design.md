@@ -44,13 +44,15 @@ Other platforms handle vendors in three ways: a linked organization of the vendo
 
 Inside a task their role decides, exactly as it does in the editor for anyone: saving, commenting, approving, sending a string back and asking for an AI suggestion follow the role's rights there, and the task's step does not change them. (The editor lets a Translator approve a string when saving it, as it does on main; whether a vendor Translator should is an open question.) Source text, tags, design links, string limits, hiding or locking strings, memory entries and screenshots stay closed whatever the role, because those routes are not opened.
 
-A string sent back to a vendor person, by a colleague in the agency or by the company's own reviewer, reopens the task they marked done, as for anyone, and shows in their Inbox (the bell) as an update about that task. Without an open or finished task of theirs that holds the string, or once they have left the workspace, nobody is told.
+A string sent back to a vendor person, by a colleague in the agency or by the company's own reviewer, reopens the task they marked done, as for anyone, and shows in their Inbox (the bell) as an update about that task, with the reason, which opens the string. It asks for a fix until the string's translation or status changes. Without an open or finished task of theirs that holds the string, or once they have left the workspace, nobody is told.
+
+A task that is free for a vendor person to claim shows in their Inbox (the bell), and by email if they want it, and opens the task's page, where they claim it. It leaves their Inbox once someone else has the task, or it is no longer offered to them. When the due date of a task they own changes, they are told the new one.
 
 Vendor people see the names of the people who wrote comments or earlier versions in their file. A team's manager also sees the names and email addresses of the team's people who can be handed a task. They see no other names.
 
 ### What stays closed
 
-Everything else. Checked by name in the tests: the dashboard, projects and their files, the job list beyond their own tasks, other people's tasks, the member list and the directory used for mentions, teams, glossaries, translation memories, dictionaries, guidelines, project templates, Reports and time logging, issues (beyond their own queries in the editor), QA, automations and visual workflows, conversations with the assistant, the Inbox page and any notification that is not about their own tasks, integrations and connections, workspace settings, billing, API keys, activity logs, and the public API, MCP and plugin sign-ins (Figma, Canva, Sanity, Slack).
+Everything else. Checked by name in the tests: the dashboard, projects and their files, the job list beyond their own tasks, other people's tasks, the member list and the directory used for mentions, teams, glossaries, translation memories, dictionaries, guidelines, project templates, Reports and time logging, issues (beyond their own queries in the editor), QA, automations and visual workflows, conversations with the assistant, the Inbox page and any notification that is not about their own tasks or tasks they may claim, integrations and connections, workspace settings, billing, API keys, activity logs, and the public API, MCP and plugin sign-ins (Figma, Canva, Sanity, Slack).
 
 Vendor people's navigation shows **My jobs** only. Any other page sends them back to it.
 

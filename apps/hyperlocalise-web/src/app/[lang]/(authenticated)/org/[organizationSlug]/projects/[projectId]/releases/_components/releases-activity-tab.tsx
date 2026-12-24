@@ -12,22 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { IconTile } from "@/components/ui/icon-tile";
-import { useState, type ReactNode } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import {
   ArrowsLeftRightIcon,
-  BroadcastIcon,
   CaretRightIcon,
   FlaskIcon,
-  GearSixIcon,
+  GearIcon,
   KeyIcon,
   PlusIcon,
   ProhibitIcon,
   WarningIcon,
   type Icon,
 } from "@phosphor-icons/react";
+import { ReleasesIcon } from "@/components/ui/app-icons";
+import { IconTile } from "@/components/ui/icon-tile";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -90,7 +90,7 @@ const CATEGORY_MESSAGES = {
 
 const DISTRIBUTION_EVENTS = {
   created: { message: overviewMessages.activityCreated, icon: PlusIcon },
-  updated: { message: messages.activityUpdated, icon: GearSixIcon },
+  updated: { message: messages.activityUpdated, icon: GearIcon },
   moved: { message: overviewMessages.activityMoved, icon: ArrowsLeftRightIcon },
   rotated: { message: overviewMessages.activityRotated, icon: KeyIcon },
   revoked: { message: overviewMessages.activityRevoked, icon: ProhibitIcon },
@@ -317,7 +317,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
               type="button"
               size="sm"
               variant="outline"
-              className="self-center"
+              selfAlign="center"
               pending={query.isFetchingNextPage}
               disabled={query.isPlaceholderData}
               onClick={() => void query.fetchNextPage()}
@@ -325,7 +325,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
               <FormattedMessage {...messages.loadOlder} />
             </Button>
           ) : (
-            <TypographyP size="small" tone="subtle" className="self-center">
+            <TypographyP alignment="center" size="small" tone="subtle">
               <FormattedMessage {...messages.endOfActivity} />
             </TypographyP>
           )}
@@ -375,7 +375,7 @@ function describeEntry(
       const { changes } = release;
       const published = release.status === "success";
       return {
-        icon: published ? BroadcastIcon : WarningIcon,
+        icon: published ? ReleasesIcon : WarningIcon,
         title: (
           <FormattedMessage
             {...(published ? messages.activityReleased : messages.activityReleaseFailed)}

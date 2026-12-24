@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { DatabaseIcon } from "@phosphor-icons/react";
+import { TranslationMemoriesIcon } from "@/components/ui/app-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -104,7 +104,7 @@ export function ProjectPretranslationSettings({
       padding="2u"
     >
       <ProjectSettingsSectionHeading
-        icon={DatabaseIcon}
+        icon={TranslationMemoriesIcon}
         tone="beam"
         title={<FormattedMessage {...projectPretranslationMessages.title} />}
         description={<FormattedMessage {...projectPretranslationMessages.description} />}

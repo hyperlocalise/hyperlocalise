@@ -73,6 +73,7 @@ const AUTOMATION_TOOLS = [
   "ahrefs",
   "webflow",
   "storyblok",
+  "zendesk",
   "googleDrive",
 ] as const;
 

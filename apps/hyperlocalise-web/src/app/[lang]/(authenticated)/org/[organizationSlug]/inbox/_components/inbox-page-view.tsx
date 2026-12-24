@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { PageHeaderTitle } from "@/components/ui/page-header";
+import { isStringComment } from "@/components/app-shell/inbox-bell/inbox-updates";
 import { inboxListMessages } from "./inbox-list.messages";
 import { useIntl } from "react-intl";
 
@@ -34,6 +35,7 @@ import {
 import type { InboxListFilters } from "./inbox-list-filters";
 import { InboxNotificationUnavailablePanel } from "./inbox-notification-unavailable-panel";
 import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
+import { InboxApprovalPanel } from "./inbox-approval-panel";
 import { InboxGlossaryProposalPanel } from "./glossary-proposal-notification";
 import { InboxQaNotificationPanel } from "./inbox-qa-notification-panel";
 import {
@@ -81,6 +83,7 @@ export function InboxPageView({
   onFiltersChange,
   onLoadMoreNotifications,
   onMarkAllRead,
+  onMarkRead,
   onSelectItem,
   onDeletedQuery,
   canDeleteQueries = false,
@@ -126,6 +129,7 @@ export function InboxPageView({
   onFiltersChange?: (filters: InboxListFilters) => void;
   onLoadMoreNotifications: () => void;
   onMarkAllRead: () => void;
+  onMarkRead?: (notificationIds: string[]) => void;
   onSelectItem: (selection: InboxListItemSelection) => void;
   onDeletedQuery?: () => void;
   canDeleteQueries?: boolean;
@@ -183,6 +187,7 @@ export function InboxPageView({
             onFiltersChange={onFiltersChange}
             onLoadMoreNotifications={onLoadMoreNotifications}
             onMarkAllRead={onMarkAllRead}
+            onMarkRead={onMarkRead}
             onSelectItem={onSelectItem}
             itemHref={itemHref}
             selection={selection}
@@ -217,13 +222,12 @@ export function InboxPageView({
                     notification={selectedNotification}
                     organizationSlug={organizationSlug}
                   />
-                ) : selectedNotification.jobId ? (
-                  <InboxJobNotificationPanel
+                ) : selectedNotification.payload.interactionId ? (
+                  <InboxApprovalPanel
                     notification={selectedNotification}
-                    related={relatedJobNotifications(notifications, selectedNotification)}
                     organizationSlug={organizationSlug}
                   />
-                ) : selectedNotification.translationCommentId ? (
+                ) : isStringComment(selectedNotification) ? (
                   <InboxStringCommentNotificationPanel
                     notification={selectedNotification}
                     organizationSlug={organizationSlug}
@@ -233,6 +237,12 @@ export function InboxPageView({
                         intl.formatMessage(inboxNotificationsMessages.someone),
                       intl,
                     )}
+                  />
+                ) : selectedNotification.jobId ? (
+                  <InboxJobNotificationPanel
+                    notification={selectedNotification}
+                    related={relatedJobNotifications(notifications, selectedNotification)}
+                    organizationSlug={organizationSlug}
                   />
                 ) : (
                   <InboxQaNotificationPanel

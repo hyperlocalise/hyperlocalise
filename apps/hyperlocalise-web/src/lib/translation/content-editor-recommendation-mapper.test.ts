@@ -77,4 +77,25 @@ describe("mapCatConcordanceForAiRecommendation", () => {
       },
     ]);
   });
+
+  it("sends the memory's own pair for a match with the string's numbers swapped in", () => {
+    const mapped = mapCatConcordanceForAiRecommendation(
+      {
+        glossaryTerms: [],
+        translationMemoryMatches: [
+          {
+            id: "tm1",
+            sourceText: "10 results",
+            targetText: "25 résultats",
+            originalTargetText: "10 résultats",
+            matchPercent: 80,
+          },
+        ],
+      },
+      "fr",
+    );
+    expect(mapped.translationMemoryMatches).toEqual([
+      { sourceText: "10 results", targetText: "10 résultats", targetLocale: "fr" },
+    ]);
+  });
 });

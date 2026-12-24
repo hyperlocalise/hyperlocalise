@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QueriesIcon } from "@/components/ui/app-icons";
 import {
   ClockCounterClockwiseIcon,
   LinkIcon,
-  ChatTextIcon,
   DotsThreeIcon,
   ScissorsIcon,
   ArrowsInLineVerticalIcon,
@@ -44,6 +44,10 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import {
+  ContentEditorShowChangesMenuItem,
+  useContentEditorChangesToggle,
+} from "@/components/content-editor/changes/content-editor-translation-changes-actions";
 
 import {
   useContentEditorSegmentEditing,
@@ -82,11 +86,14 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
   const targetText = segment?.targetText ?? "";
   const status = segment?.status ?? "pending";
   const canSendBack = Boolean(segment && sendBack?.canSendBack({ ...segment, targetText, status }));
+  const changesToggle = useContentEditorChangesToggle(segment);
   const openActivity = useSegmentActivityOpener();
   const canOpenActivity = Boolean(openActivity && activity);
   const hasShareOrIssue = Boolean(segmentShareUrl || onAddToIssueSheet);
 
-  if (!leadingItems && !hasShareOrIssue && !canOpenActivity && !canEditSegment && !canSendBack) {
+  const hasOtherItems = hasShareOrIssue || canOpenActivity || canEditSegment || canSendBack;
+
+  if (!leadingItems && !changesToggle && !hasOtherItems) {
     return null;
   }
 
@@ -114,9 +121,13 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
       </Tooltip>
       <DropdownMenuContent align="end" width="xs">
         {leadingItems ? <DropdownMenuGroup>{leadingItems}</DropdownMenuGroup> : null}
-        {leadingItems && (canEditSegment || canSendBack || hasShareOrIssue || canOpenActivity) ? (
-          <DropdownMenuSeparator />
+        {leadingItems && (changesToggle || hasOtherItems) ? <DropdownMenuSeparator /> : null}
+        {changesToggle ? (
+          <DropdownMenuGroup>
+            <ContentEditorShowChangesMenuItem changes={changesToggle} />
+          </DropdownMenuGroup>
         ) : null}
+        {changesToggle && hasOtherItems ? <DropdownMenuSeparator /> : null}
         {canEditSegment && segment && segmentEditing ? (
           <DropdownMenuGroup>
             <DropdownMenuItem
@@ -160,7 +171,7 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
             ) : null}
             {onAddToIssueSheet ? (
               <DropdownMenuItem onClick={onAddToIssueSheet} disabled={isAddToIssueSheetDisabled}>
-                <ChatTextIcon className="size-4" aria-hidden />
+                <QueriesIcon className="size-4" aria-hidden />
                 <FormattedMessage {...contentEditorEditorPanelMessages.addToIssueSheet} />
               </DropdownMenuItem>
             ) : null}

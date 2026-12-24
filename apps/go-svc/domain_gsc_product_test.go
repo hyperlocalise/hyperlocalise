@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"net/http"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/gsc"
@@ -18,7 +19,14 @@ func TestGscDateRangeAndCountry(t *testing.T) {
 	require.Equal(t, "deu", gscCountryForMarket("germany-de"))
 	require.Equal(t, "jpn", gscCountryForMarket("japan-ja"))
 	require.Equal(t, "vnm", gscCountryForMarket("vietnam-vi"))
-	require.Empty(t, gscCountryForMarket("united-states-en"))
+	require.Equal(t, "usa", gscCountryForMarket("united-states-en"))
+	require.Equal(t, "esp", gscCountryForMarket("spain-es"))
+	require.Equal(t, "twn", gscCountryForMarket("taiwan-zh"))
+	require.Equal(t, "kor", gscCountryForMarket("south-korea-ko"))
+	require.Empty(t, gscCountryForMarket("unknown"))
+	for id := range researchMarkets {
+		require.Regexp(t, "^[a-z]{3}$", gscCountryForMarket(id), id)
+	}
 }
 
 func TestGscPerformanceRequestFor(t *testing.T) {
@@ -84,6 +92,14 @@ func TestGscProviderError(t *testing.T) {
 	require.ErrorAs(t, err, &failure)
 	require.Equal(t, 503, failure.status)
 	require.Equal(t, "gsc_upstream_unavailable", failure.code)
+}
+
+func TestGscTokenRefused(t *testing.T) {
+	require.True(t, gscTokenRefused(&gsc.Error{Code: gsc.ErrorCodeAuthFailed, StatusCode: http.StatusUnauthorized}))
+	require.False(t, gscTokenRefused(&gsc.Error{Code: gsc.ErrorCodeAuthFailed, StatusCode: http.StatusForbidden}))
+	require.False(t, gscTokenRefused(&gsc.Error{Code: gsc.ErrorCodeUpstreamUnavailable, StatusCode: http.StatusBadGateway}))
+	require.False(t, gscTokenRefused(errors.New("other")))
+	require.False(t, gscTokenRefused(nil))
 }
 
 func TestNilIfEmpty(t *testing.T) {

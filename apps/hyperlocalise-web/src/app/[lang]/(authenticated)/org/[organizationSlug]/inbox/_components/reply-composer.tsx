@@ -12,15 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { FileUIPart } from "ai";
-import { memo, useEffect, useMemo, useState } from "react";
 import {
   FileArrowDownIcon,
-  PaperPlaneTiltIcon,
+  PaperPlaneRightIcon,
   PencilSimpleIcon,
-  StopIcon,
+  StopCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import type { FileUIPart } from "ai";
+import { memo, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -344,7 +344,7 @@ export function ReplyComposerView({
                   pendingLabel={<FormattedMessage {...replyComposerMessages.stopping} />}
                   onClick={turnControls.onStop}
                 >
-                  <StopIcon data-icon="inline-start" weight="fill" />
+                  <StopCircleIcon data-icon="inline-start" weight="fill" />
                   <FormattedMessage {...replyComposerMessages.stop} />
                 </Button>
               ) : null}
@@ -357,7 +357,7 @@ export function ReplyComposerView({
                   shortcut: "Enter",
                 }}
               >
-                <PaperPlaneTiltIcon />
+                <PaperPlaneRightIcon />
                 <FormattedMessage {...replyComposerMessages.send} />
               </PromptInputSubmit>
             </PromptInputTools>

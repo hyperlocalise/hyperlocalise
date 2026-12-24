@@ -120,11 +120,13 @@ export function mergeSegmentIntelligenceOnHydrate(input: {
   const hasCurrentConcordance =
     (currentConcordance?.glossaryTerms.length ?? 0) > 0 ||
     (currentConcordance?.glossaryConcepts?.length ?? 0) > 0 ||
-    (currentConcordance?.translationMemoryMatches?.length ?? 0) > 0;
+    (currentConcordance?.translationMemoryMatches?.length ?? 0) > 0 ||
+    (currentConcordance?.translationMemoryFragments?.length ?? 0) > 0;
   const hasNextConcordance =
     (nextConcordance?.glossaryTerms.length ?? 0) > 0 ||
     (nextConcordance?.glossaryConcepts?.length ?? 0) > 0 ||
-    (nextConcordance?.translationMemoryMatches?.length ?? 0) > 0;
+    (nextConcordance?.translationMemoryMatches?.length ?? 0) > 0 ||
+    (nextConcordance?.translationMemoryFragments?.length ?? 0) > 0;
 
   if (hasCurrentConcordance && !hasNextConcordance) {
     merged = {
@@ -133,6 +135,7 @@ export function mergeSegmentIntelligenceOnHydrate(input: {
       glossaryTerms: currentConcordance?.glossaryTerms ?? [],
       glossaryConcepts: currentConcordance?.glossaryConcepts,
       translationMemoryMatches: currentConcordance?.translationMemoryMatches,
+      translationMemoryFragments: currentConcordance?.translationMemoryFragments,
     };
   }
 

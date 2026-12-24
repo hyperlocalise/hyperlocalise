@@ -879,14 +879,14 @@ export const integrationCatalogCopy = {
     overview: [
       defineMessage({
         defaultMessage:
-          "Jira support will let teams create issues from translation blockers and keep localization tasks synchronized with engineering workflows.",
-        id: "842hUmS9Rt",
+          "Turn the QA findings you select, and any query, into Jira issues in the project you choose, with the source, the translation and a link back.",
+        id: "2zLa8Px9fz",
         description: "Jira integration marketing overview paragraph",
       }),
       defineMessage({
         defaultMessage:
-          "This connector is planned for teams that coordinate launches through Atlassian.",
-        id: "NH9okOB03a",
+          "Hyperlocalise shows the issue each finding and query has, so nothing is filed twice.",
+        id: "OTKbhh9z/C",
         description: "Jira integration marketing overview paragraph",
       }),
     ],
@@ -896,8 +896,8 @@ export const integrationCatalogCopy = {
       description: "Jira integration product name on marketing detail page",
     }),
     productDescription: defineMessage({
-      defaultMessage: "Issue creation and workflow sync for localization blockers.",
-      id: "a1wSC0FKG9",
+      defaultMessage: "Issue creation for localization blockers.",
+      id: "bd3VTVcHOk",
       description: "Jira integration product description on marketing detail page",
     }),
     metadataTitle: defineMessage({
@@ -907,8 +907,8 @@ export const integrationCatalogCopy = {
     }),
     metadataDescription: defineMessage({
       defaultMessage:
-        "Coming soon: create Jira issues from translation blockers so localisation work sits next to the tickets that block release.",
-      id: "prsk8zzU8S",
+        "Create Jira issues from QA findings and queries so localisation work sits next to the tickets that block release.",
+      id: "siBeoURJ4o",
       description: "Jira integration marketing page meta description",
     }),
   },
@@ -1492,8 +1492,8 @@ export const integrationCatalogCopy = {
       description: "Atlassian integration name on the integrations page",
     }),
     tagline: defineMessage({
-      defaultMessage: "Connect Jira, Confluence, and other Atlassian Cloud APIs.",
-      id: "nXDAf5NgvO",
+      defaultMessage: "Connect Confluence and other Atlassian Cloud APIs.",
+      id: "gl+J2f+dHc",
       description: "Atlassian integration description on the integrations page",
     }),
   },
@@ -1599,6 +1599,18 @@ export const integrationCatalogCopy = {
         "Translate Storyblok stories field by field with glossary, memory, and review, then push approved translations back into each story.",
       id: "U9ZI5ky3lv",
       description: "Storyblok integration marketing page meta description",
+    }),
+  },
+  zendesk: {
+    name: defineMessage({
+      defaultMessage: "Zendesk",
+      id: "iau4sOgBqc",
+      description: "Zendesk integration name on the integrations page",
+    }),
+    tagline: defineMessage({
+      defaultMessage: "Localise the articles, sections and categories of a Zendesk help center.",
+      id: "Qe/5BQ7wBi",
+      description: "Zendesk integration description on the integrations page",
     }),
   },
   sanity: {

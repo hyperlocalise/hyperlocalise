@@ -8,6 +8,8 @@
 //   POST  /upload/drive/v3/files         add a file, in one multipart request
 //   PATCH /upload/drive/v3/files/{id}    replace a file's content, and move it with addParents
 //
+// It also answers for the Search Console of the same accounts: see search-console.mjs.
+//
 // - docker/mock-gateway-e2e answers at the real https://www.googleapis.com and passes each call on
 //   to port 4241.
 // - Tests use the control API on plain HTTP port 4240. An account is a person's Google account; `id`
@@ -20,6 +22,7 @@
 //     PUT    /accounts/{id}/files/{file}       add a file, or change the fields given
 //     GET    /accounts/{id}/files/{file}/content
 //     DELETE /accounts/{id}/files/{file}       deleted for good, or no longer shared with the person
+//     PUT    /accounts/{id}/search-console     { sites }, the account's sites and what people searched
 //     GET    /accounts/{id}/requests           every API request of the account, oldest first
 //   "fail": every API call answers 503. "revoked": the person took the app's access away at Google,
 //   so its token is refused.
@@ -31,6 +34,8 @@
 // - A call or a search that is not listed here gets an error and is logged.
 import { createHash, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
+
+import { answerSearchConsole, isSearchConsolePath } from "./search-console.mjs";
 
 const API_PORT = 4241;
 const CONTROL_PORT = 4240;
@@ -47,7 +52,7 @@ const EXPORTS = {
 const DEFAULT_FIELDS = ["kind", "id", "name", "mimeType"];
 const MODES = new Set(["normal", "fail", "revoked"]);
 
-/** id -> { id, token, rootId, drives, files: Map, mode, requests } */
+/** id -> { id, token, rootId, drives, files: Map, sites, mode, requests } */
 const accounts = new Map();
 
 function send(res, status, body, contentType = "application/json") {
@@ -152,20 +157,26 @@ function requestedFields(query, list) {
 }
 
 const SEARCH_TERMS = [
-  [/^'((?:[^'\\]|\\.)*)' in parents$/, (value) => ({ parent: value })],
-  [/^name\s*=\s*'((?:[^'\\]|\\.)*)'$/, (value) => ({ name: value })],
-  [/^mimeType\s*=\s*'((?:[^'\\]|\\.)*)'$/, (value) => ({ mimeType: value })],
-  [/^trashed\s*=\s*(true|false)$/, (value) => ({ trashed: value === "true" })],
+  [/^'((?:[^'\\]|\\.)*)' in parents/, (value) => ({ parent: value })],
+  [/^name\s*=\s*'((?:[^'\\]|\\.)*)'/, (value) => ({ name: value })],
+  [/^mimeType\s*=\s*'((?:[^'\\]|\\.)*)'/, (value) => ({ mimeType: value })],
+  [/^trashed\s*=\s*(true|false)/, (value) => ({ trashed: value === "true" })],
 ];
 
 /** Reads a search such as `'id' in parents and trashed=false`, or undefined for one it does not know. */
 function parseSearch(q) {
-  const terms = q.match(/(?:'(?:[^'\\]|\\.)*'|[^'])+?(?=\s+and\s+|$)/g) ?? [];
   const search = {};
-  for (const term of terms.map((text) => text.replace(/^\s*and\s+/, "").trim())) {
-    const known = SEARCH_TERMS.find(([pattern]) => pattern.test(term));
+  let rest = q.trim();
+  while (rest) {
+    const known = SEARCH_TERMS.find(([pattern]) => pattern.test(rest));
     if (!known) return undefined;
-    Object.assign(search, known[1](known[0].exec(term)[1].replace(/\\(.)/g, "$1")));
+    const [term, value] = known[0].exec(rest);
+    Object.assign(search, known[1](value.replace(/\\(.)/g, "$1")));
+    rest = rest.slice(term.length);
+    if (!rest) break;
+    const and = /^\s+and\s+/.exec(rest);
+    if (!and) return undefined;
+    rest = rest.slice(and[0].length);
   }
   return search;
 }
@@ -267,6 +278,12 @@ async function handleApi(req, res) {
     query: Object.fromEntries(query),
   });
   if (account.mode === "fail") return driveError(res, 503, "backendError", "Backend Error");
+  if (isSearchConsolePath(url.pathname)) {
+    const body = req.method === "POST" ? await readJson(req) : undefined;
+    const answer = answerSearchConsole(account.sites, req.method, url.pathname, body);
+    if (answer) return send(res, 200, answer);
+    return driveError(res, 403, "forbidden", "User does not have sufficient permission for site.");
+  }
 
   const isUpload = url.pathname.startsWith(`${UPLOAD_PREFIX}/`);
   const [collection, rawId = "", action = ""] = url.pathname
@@ -354,6 +371,7 @@ function loadAccount(id, { token, drives = [], files = [] }) {
     rootId: `root-${randomUUID()}`,
     drives,
     files: new Map(),
+    sites: [],
     mode: "normal",
     requests: [],
   };
@@ -400,6 +418,12 @@ async function handleControl(req, res) {
       const { mode } = await readJson(req);
       if (!MODES.has(mode)) return send(res, 400, { error: "invalid_mode" });
       account.mode = mode;
+      return send(res, 204);
+    }
+    case "PUT search-console": {
+      const { sites } = await readJson(req);
+      if (!Array.isArray(sites)) return send(res, 400, { error: "invalid_sites" });
+      account.sites = sites;
       return send(res, 204);
     }
     case "GET files":

@@ -13,11 +13,12 @@
  * Version 2.0 or later.
  */
 import {
-  ArrowUpRightIcon,
-  TrashIcon,
-  PencilSimpleIcon,
+  ArrowSquareOutIcon,
+  CopyIcon,
   DotsThreeCircleIcon,
-  CopySimpleIcon,
+  FilePlusIcon,
+  PencilSimpleIcon,
+  TrashIcon,
 } from "@phosphor-icons/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -56,6 +57,7 @@ import {
 import { RelativeTime } from "@/components/ui/relative-time";
 
 import { ProjectAvatar } from "./project-avatar";
+import { isProjectOverdue } from "./project-due-date";
 import { formatProjectLocaleRoute, type ProjectListRow } from "./project-list";
 import { projectsTableMessages } from "./projects-table.messages";
 
@@ -115,6 +117,7 @@ function ProjectRow({
   isDeletingProject,
   onEditProject,
   onDeleteProject,
+  onCopyProject,
   onSaveAsTemplate,
   onOpenProject,
   highlighted = false,
@@ -126,6 +129,7 @@ function ProjectRow({
   isDeletingProject: boolean;
   onEditProject?: (project: ProjectListRow) => void;
   onDeleteProject?: (project: ProjectListRow) => void;
+  onCopyProject?: (project: ProjectListRow) => void;
   onSaveAsTemplate?: (project: ProjectListRow) => void;
   onOpenProject?: (projectId: string) => void;
   highlighted?: boolean;
@@ -208,6 +212,25 @@ function ProjectRow({
         )}
       </TableCell>
       <TableCell align="end" tone="subtle" overflow="nowrap">
+        {project.dueAt ? (
+          <Text
+            tagName="span"
+            size="inherit"
+            tone={isProjectOverdue(project) ? "critical" : undefined}
+          >
+            {intl.formatDate(project.dueAt, { dateStyle: "medium" })}
+            {isProjectOverdue(project) ? (
+              <VisuallyHidden>
+                {" "}
+                <FormattedMessage {...projectsTableMessages.overdue} />
+              </VisuallyHidden>
+            ) : null}
+          </Text>
+        ) : (
+          "–"
+        )}
+      </TableCell>
+      <TableCell align="end" tone="subtle" overflow="nowrap">
         {activityLabel}
       </TableCell>
       <TableCell>
@@ -227,7 +250,7 @@ function ProjectRow({
                       />
                     }
                   >
-                    <ArrowUpRightIcon />
+                    <ArrowSquareOutIcon />
                     <VisuallyHidden>
                       {intl.formatMessage(projectsTableMessages.openInProviderSrOnly, {
                         projectName: project.name,
@@ -272,9 +295,18 @@ function ProjectRow({
                     <PencilSimpleIcon />
                     <FormattedMessage {...projectsTableMessages.editProject} />
                   </DropdownMenuItem>
+                  {onCopyProject ? (
+                    <DropdownMenuItem
+                      onClick={() => onCopyProject(project)}
+                      disabled={isSavingProject}
+                    >
+                      <CopyIcon />
+                      <FormattedMessage {...projectsTableMessages.copyProject} />
+                    </DropdownMenuItem>
+                  ) : null}
                   {onSaveAsTemplate ? (
                     <DropdownMenuItem onClick={() => onSaveAsTemplate(project)}>
-                      <CopySimpleIcon />
+                      <FilePlusIcon />
                       <FormattedMessage {...projectsTableMessages.saveAsTemplate} />
                     </DropdownMenuItem>
                   ) : null}
@@ -316,6 +348,9 @@ export function ProjectsTableHeader() {
           <FormattedMessage {...projectsTableMessages.openJobsLabel} />
         </TableHead>
         <TableHead width="narrow" align="end">
+          <FormattedMessage {...projectsTableMessages.dueLabel} />
+        </TableHead>
+        <TableHead width="narrow" align="end">
           <FormattedMessage {...projectsTableMessages.updatedLabel} />
         </TableHead>
         <TableHead width="icon" hideLabel>
@@ -342,6 +377,7 @@ export function ProjectsTable({
   onLoadMore,
   onEditProject,
   onDeleteProject,
+  onCopyProject,
   onSaveAsTemplate,
   onCreateProject,
   onOpenProject,
@@ -363,6 +399,7 @@ export function ProjectsTable({
   onLoadMore?: () => void;
   onEditProject?: (project: ProjectListRow) => void;
   onDeleteProject?: (project: ProjectListRow) => void;
+  onCopyProject?: (project: ProjectListRow) => void;
   onSaveAsTemplate?: (project: ProjectListRow) => void;
   onCreateProject?: () => void;
   onOpenProject?: (projectId: string) => void;
@@ -381,7 +418,7 @@ export function ProjectsTable({
     >
       {groupLabel ? (
         <TableGroupRow
-          colSpan={6}
+          colSpan={7}
           count={
             projectsQuery.isSuccess ? (
               <FormattedMessage
@@ -401,7 +438,7 @@ export function ProjectsTable({
               aria-busy="true"
               aria-label={intl.formatMessage(projectsTableMessages.loadingProjects)}
             >
-              <TableCell colSpan={6}>
+              <TableCell colSpan={7}>
                 <Row spacing="1.5u" alignY="center" width="auto">
                   <Skeleton shape="tile" size={8} />
                   <Skeleton height={8} width="1/3" />
@@ -413,7 +450,7 @@ export function ProjectsTable({
         : null}
       {projectsQuery.isError ? (
         <TableRow>
-          <TableCell colSpan={6}>
+          <TableCell colSpan={7}>
             {variant === "tms" && isTmsUserConnectionRequiredError(projectsQuery.error) ? (
               <TmsUserConnectionErrorPanel
                 organizationSlug={organizationSlug}
@@ -436,7 +473,7 @@ export function ProjectsTable({
       ) : null}
       {projectsQuery.isSuccess && projects.length === 0 && !suppressEmpty ? (
         <TableRow>
-          <TableCell colSpan={6}>
+          <TableCell colSpan={7}>
             {variant === "native" ? (
               <NativeEmptyState compact={compactEmptyNative} onCreateProject={onCreateProject} />
             ) : (
@@ -462,6 +499,7 @@ export function ProjectsTable({
               isDeletingProject={isDeletingProject}
               onEditProject={onEditProject}
               onDeleteProject={onDeleteProject}
+              onCopyProject={onCopyProject}
               onSaveAsTemplate={onSaveAsTemplate}
               onOpenProject={onOpenProject}
               highlighted={project.id === highlightedProjectId}
@@ -471,7 +509,7 @@ export function ProjectsTable({
         : null}
       {hasMore && projectsQuery.isSuccess && onLoadMore ? (
         <TableRow>
-          <TableCell colSpan={6} align="center">
+          <TableCell colSpan={7} align="center">
             <Button type="button" variant="outline" size="sm" onClick={onLoadMore}>
               <FormattedMessage {...projectsTableMessages.loadMore} />
             </Button>

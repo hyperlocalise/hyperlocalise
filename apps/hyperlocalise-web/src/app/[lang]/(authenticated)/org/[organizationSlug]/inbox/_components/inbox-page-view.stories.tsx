@@ -12,9 +12,13 @@
  */
 import { useState, type CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, within } from "storybook/test";
+import { http, HttpResponse } from "msw";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import {
+  approvalConversationFixture,
+  approvalNotificationFixture,
+  approvalRequestFixture,
   conversationsFixture,
   createConversation,
   createStreamedAssistantMessage,
@@ -150,7 +154,6 @@ export const MixedConversationAndNotifications: Story = {
     await expect(
       await canvas.findByText("Otto Klein assigned you to Source string needs context"),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText("Can you review the CTA wording?")).toBeInTheDocument();
     await expect(
       await canvas.findByRole("button", { name: "Mark all as read" }),
     ).toBeInTheDocument();
@@ -162,6 +165,8 @@ export const MixedConversationAndNotifications: Story = {
     await expect(
       await canvas.findByRole("link", { name: /Otto Klein assigned you/i }),
     ).toHaveAttribute("href", `/org/acme/inbox/notifications/${issueNotificationsFixture[0].id}`);
+    await userEvent.click(canvas.getByRole("radio", { name: "Needs you 1" }));
+    await expect(await canvas.findByText("Can you review the CTA wording?")).toBeInTheDocument();
   },
 };
 
@@ -372,5 +377,42 @@ export const LongTranscript: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(longTranscriptFixture[0]!.text)).toBeInTheDocument();
+  },
+};
+
+/** A workflow waits for the reader. The request is a conversation too, and is listed once. */
+export const ApprovalRequestSelected: Story = {
+  args: {
+    conversations: [approvalConversationFixture, ...conversationsFixture],
+    notifications: [
+      approvalNotificationFixture,
+      ...taskNotificationsFixture,
+      ...issueNotificationsFixture,
+    ],
+    unreadNotificationCount: 6,
+    selection: { kind: "notification", id: approvalNotificationFixture.id },
+    selectedConversation: undefined,
+    selectedNotification: approvalNotificationFixture,
+    messages: [],
+    jobs: [],
+  },
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("*/api/orgs/:slug/workflow-approvals/interaction/:id", () =>
+          HttpResponse.json({ approval: approvalRequestFixture }),
+        ),
+        ...issueSheetMswHandlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    const panel = within(await canvas.findByRole("region", { name: "Approval request" }));
+    await expect(
+      panel.getByRole("heading", { name: "Publish the spring campaign" }),
+    ).toBeInTheDocument();
+    await expect(await panel.findByRole("button", { name: "Approve" })).toBeInTheDocument();
+    await expect(canvas.getByText(/^Waits for your approval until /)).toBeInTheDocument();
+    await expect(canvas.queryByText("Workflow approval required")).not.toBeInTheDocument();
   },
 };

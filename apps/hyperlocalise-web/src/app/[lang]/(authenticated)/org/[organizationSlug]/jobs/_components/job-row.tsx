@@ -36,6 +36,8 @@ export type ApiJob = {
   createdByUserId: string | null;
   ownerUserId?: string | null;
   assigneeType?: "user" | "agent" | null;
+  /** When the owner accepted the task; null while they have not answered. */
+  ownerAcceptedAt?: string | null;
   kind: "translation" | "research" | "review" | "proofread" | "sync" | "asset_management";
   type: "string" | "file" | "keys" | null;
   status: "queued" | "running" | "succeeded" | "failed" | "waiting_for_review" | "cancelled";
@@ -60,6 +62,9 @@ export type ApiJob = {
   externalTitle: string | null;
   externalDueDate: string | null;
   dueAt?: string | null;
+  /** A manager marked the whole job, or this many of its files, as urgent. */
+  urgent?: boolean;
+  urgentFileCount?: number;
   externalTargetLocales: string[] | null;
   externalAssignedUsers: string[] | null;
   externalSyncState: string | null;

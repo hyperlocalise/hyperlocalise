@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { QaIcon } from "@/components/ui/app-icons";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
@@ -34,7 +35,7 @@ import { QaFindingFilterBar } from "@/components/qa/qa-filter";
 import { QaRunStatus } from "@/components/qa/qa-status";
 import { qaMessages as m } from "@/components/qa/qa.messages";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
-import { GearIcon, SealCheckIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { GearIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,17 +81,17 @@ import { summarizeWorkspaceQa } from "./qa-workspace-summary";
 export function QaWorkspacePageContent({
   organizationSlug,
   canPromoteFindings,
-  canSendToLinear,
+  canSendToIssueTracker,
 }: {
   organizationSlug: string;
   canPromoteFindings: boolean;
-  canSendToLinear: boolean;
+  canSendToIssueTracker: boolean;
 }) {
   return (
     <QaWorkspaceUiStoreProvider organizationSlug={organizationSlug}>
       <QaWorkspacePageContentView
         canPromoteFindings={canPromoteFindings}
-        canSendToLinear={canSendToLinear}
+        canSendToIssueTracker={canSendToIssueTracker}
       />
     </QaWorkspaceUiStoreProvider>
   );
@@ -98,10 +99,10 @@ export function QaWorkspacePageContent({
 
 const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView({
   canPromoteFindings,
-  canSendToLinear,
+  canSendToIssueTracker,
 }: {
   canPromoteFindings: boolean;
-  canSendToLinear: boolean;
+  canSendToIssueTracker: boolean;
 }) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
@@ -241,7 +242,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
     <PageShell data-testid="page-qa">
       <PageHeader
         titleVisibility="visible"
-        icon={SealCheckIcon}
+        icon={QaIcon}
         title={intl.formatMessage(messages.title)}
         description={intl.formatMessage(messages.pageDescription)}
         actions={
@@ -394,7 +395,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                     total={findingsQuery.data?.pages[0]?.total ?? 0}
                     shownCount={findings.length}
                     canPromote={canPromoteFindings}
-                    canSendToLinear={canSendToLinear}
+                    canSendToIssueTracker={canSendToIssueTracker}
                     promoteScope="workspace"
                     lastCompletedByProject={lastCompletedByProject}
                     hasMore={findingsQuery.hasNextPage}

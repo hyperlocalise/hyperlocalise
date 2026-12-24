@@ -969,7 +969,7 @@ func TestWorkspaceAutomationDetailPushSummaries(t *testing.T) {
 			gotInclude = payload["includePushArticles"]
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"result":{"intercomPush":null,"sanityPush":null,"webflowPush":null,"storyblokPush":null,"brazePush":null,"googleDrivePush":null,"customerIoPush":null,"iterablePush":null,"loopsPush":null,"hubspotPush":{"eligibleLocaleCount":2,"mappedItemCount":1,"pushRunInProgress":false,"items":[]},"mailchimpPush":null}}`))
+		_, _ = w.Write([]byte(`{"result":{"intercomPush":null,"sanityPush":null,"webflowPush":null,"storyblokPush":null,"brazePush":null,"googleDrivePush":null,"customerIoPush":null,"iterablePush":null,"loopsPush":null,"hubspotPush":{"eligibleLocaleCount":2,"mappedItemCount":1,"pushRunInProgress":false,"items":[]},"mailchimpPush":null,"zendeskPush":null}}`))
 	}))
 	defer server.Close()
 	t.Setenv("HYPERLOCALISE_WEB_INTERNAL_URL", server.URL)

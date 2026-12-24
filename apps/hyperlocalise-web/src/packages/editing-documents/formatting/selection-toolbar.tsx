@@ -12,9 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Separator } from "@/components/ui/separator";
 import {
-  BookOpenTextIcon,
   CaretDownIcon,
   CheckIcon,
   CodeIcon,
@@ -24,6 +22,8 @@ import {
   TextStrikethroughIcon,
   type Icon,
 } from "@phosphor-icons/react";
+import { GlossariesIcon } from "@/components/ui/app-icons";
+import { Separator } from "@/components/ui/separator";
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
@@ -221,7 +221,7 @@ export function DocumentEditorBubbleToolbar({
             <ToolbarButton
               active={false}
               label={intl.formatMessage(messages.addToGlossary)}
-              icon={BookOpenTextIcon}
+              icon={GlossariesIcon}
               onClick={() => {
                 const { from, to } = editor.state.selection;
                 const text = editor.state.doc.textBetween(from, to, " ").trim();

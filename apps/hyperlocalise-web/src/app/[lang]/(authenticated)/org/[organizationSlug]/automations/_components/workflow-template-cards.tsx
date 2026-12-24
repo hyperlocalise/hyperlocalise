@@ -12,25 +12,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Grid } from "@/components/ui/layout/grid";
 import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
   CaretRightIcon,
+  CheckCircleIcon,
   ClockIcon,
   CloudArrowDownIcon,
   GitForkIcon,
+  PaperPlaneRightIcon,
+  PencilSimpleIcon,
   ScalesIcon,
-  CheckCircleIcon,
-  PaperPlaneTiltIcon,
-  PencilSimpleLineIcon,
-  SealCheckIcon,
   SlackLogoIcon,
   TranslateIcon,
   UploadSimpleIcon,
   UserCheckIcon,
   type Icon,
 } from "@phosphor-icons/react";
+import { QaIcon } from "@/components/ui/app-icons";
+import { Grid } from "@/components/ui/layout/grid";
 import type { ReactNode } from "react";
 import { FormattedMessage, type MessageDescriptor } from "react-intl";
 
@@ -56,19 +56,19 @@ const STEP = {
   upload: { icon: UploadSimpleIcon, label: messages.stepUpload },
   aiTranslate: { icon: TranslateIcon, label: messages.stepAiTranslate },
   translate: { icon: TranslateIcon, label: messages.stepTranslate },
-  postEdit: { icon: PencilSimpleLineIcon, label: messages.stepPostEdit },
-  edit: { icon: PencilSimpleLineIcon, label: messages.stepEdit },
+  postEdit: { icon: PencilSimpleIcon, label: messages.stepPostEdit },
+  edit: { icon: PencilSimpleIcon, label: messages.stepEdit },
   proofread: { icon: UserCheckIcon, label: messages.stepProofread },
   firstReview: { icon: UserCheckIcon, label: messages.stepFirstReview },
   secondReview: { icon: UserCheckIcon, label: messages.stepSecondReview },
   taskDone: { icon: CheckCircleIcon, label: messages.stepTaskDone },
-  qa: { icon: SealCheckIcon, label: messages.stepQa },
+  qa: { icon: QaIcon, label: messages.stepQa },
   fixOrShip: { icon: ArrowsClockwiseIcon, label: messages.stepFixOrShip },
   reviewIfNeeded: { icon: UserCheckIcon, label: messages.stepReviewIfNeeded },
   slack: { icon: SlackLogoIcon, label: messages.stepSlack },
   decide: { icon: ScalesIcon, label: messages.stepDecide },
   route: { icon: GitForkIcon, label: messages.stepRoute },
-  tmsJob: { icon: PaperPlaneTiltIcon, label: messages.stepTmsJob },
+  tmsJob: { icon: PaperPlaneRightIcon, label: messages.stepTmsJob },
   getTranslations: { icon: CloudArrowDownIcon, label: messages.stepGetTranslations },
   everyMorning: { icon: ClockIcon, label: messages.stepEveryMorning },
   lateJobs: { icon: ArrowsClockwiseIcon, label: messages.stepLateJobs },

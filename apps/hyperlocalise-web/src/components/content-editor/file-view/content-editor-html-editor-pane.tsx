@@ -12,8 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CodeIcon, TextTIcon } from "@phosphor-icons/react";
 import { Text } from "@/components/ui/typography";
-import { CodeSimpleIcon, TextTIcon } from "@phosphor-icons/react";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useIntl } from "react-intl";
@@ -357,7 +357,7 @@ export function ContentEditorHtmlEditorPane({
                 {codeMode ? (
                   <TextTIcon data-icon="inline-start" />
                 ) : (
-                  <CodeSimpleIcon data-icon="inline-start" />
+                  <CodeIcon data-icon="inline-start" />
                 )}
                 {intl.formatMessage(codeMode ? paneMessages.viewDocument : paneMessages.viewCode)}
               </Button>

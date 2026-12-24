@@ -32,7 +32,8 @@ import { formatUsd, statCardChange } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportSectionState } from "./report-section";
 import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
-import { costsQuery, useReportCsv, useCosts, type SectionInput } from "./reports-queries";
+import { useReportCsv, useCosts } from "./reports-queries";
+import { costsQuery, type SectionInput } from "./reports-section-queries";
 
 /** AI charged outside any project, shown as its own row when there is any. */
 function hasOutsideProjects(data: { outsideProjects: { aiUsd: string } | null }) {

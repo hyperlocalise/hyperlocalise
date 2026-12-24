@@ -32,6 +32,7 @@ import {
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { GoSvcTaskAfter, GoSvcTaskAfterCandidate } from "@/lib/go-svc/go-svc-job-api";
@@ -207,10 +208,10 @@ function JobComesAfterPicker({
             size="xs"
             variant="ghost"
             disabled={editing.disabled || save.isPending}
-            aria-label={intl.formatMessage(messages.pickerAria)}
           />
         }
       >
+        <VisuallyHidden>{intl.formatMessage(messages.pickerAria)} </VisuallyHidden>
         {afterJobId ? (
           <FormattedMessage {...messages.change} />
         ) : (

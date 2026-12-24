@@ -12,24 +12,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FunnelSimpleIcon, GlobeIcon, Icon, KeyIcon, TextTIcon } from "@phosphor-icons/react";
+import {
+  AutomationsIcon,
+  DictionariesIcon,
+  GlossariesIcon,
+  GuidelineIcon,
+  IntegrationsIcon,
+  JobsIcon,
+  MembersIcon,
+  ProjectFilesIcon,
+  ProjectsIcon,
+  QueriesIcon,
+  ReleasesIcon,
+  TeamsIcon,
+  TranslationMemoriesIcon,
+  WorkspaceIcon,
+} from "@/components/ui/app-icons";
 import { RemovableChip } from "@/components/ui/removable-chip";
 import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
-import {
-  BookOpenTextIcon,
-  BuildingOfficeIcon,
-  DatabaseIcon,
-  FileIcon,
-  FunnelIcon,
-  FoldersIcon,
-  GitBranchIcon,
-  KeyIcon,
-  PuzzlePieceIcon,
-  ChatCircleIcon,
-  GlobeIcon,
-  TextTIcon,
-  UsersThreeIcon,
-} from "@phosphor-icons/react";
 
 import {
   IMPLEMENTED_ACTIVITY_EVENT_TYPES,
@@ -56,13 +58,13 @@ import { activityLogsPageContentMessages as messages } from "./activity-logs-pag
 
 type EventTypeGroup = {
   eventTypes: readonly ImplementedActivityEventType[];
-  icon: typeof UsersThreeIcon;
+  icon: Icon;
   label: MessageDescriptor;
 };
 
 const eventTypeGroups: readonly EventTypeGroup[] = [
   {
-    icon: UsersThreeIcon,
+    icon: MembersIcon,
     label: messages.membershipEventGroup,
     eventTypes: [
       "member_invited",
@@ -75,7 +77,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: BuildingOfficeIcon,
+    icon: WorkspaceIcon,
     label: messages.workspaceEventGroup,
     eventTypes: ["workspace_updated", "workspace_archived"],
   },
@@ -90,7 +92,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: PuzzlePieceIcon,
+    icon: IntegrationsIcon,
     label: messages.integrationEventGroup,
     eventTypes: [
       "integration_connected",
@@ -100,7 +102,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: FoldersIcon,
+    icon: ProjectsIcon,
     label: messages.projectEventGroup,
     eventTypes: [
       "project_created",
@@ -118,7 +120,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: BookOpenTextIcon,
+    icon: GlossariesIcon,
     label: messages.glossaryEventGroup,
     eventTypes: [
       "glossary_created",
@@ -130,7 +132,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: DatabaseIcon,
+    icon: TranslationMemoriesIcon,
     label: messages.translationMemoryEventGroup,
     eventTypes: [
       "translation_memory_created",
@@ -145,7 +147,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: DatabaseIcon,
+    icon: JobsIcon,
     label: messages.jobEventGroup,
     eventTypes: [
       "job_created",
@@ -159,10 +161,12 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
       "job_reopened",
       "job_claimed",
       "job_released",
+      "job_accepted",
+      "job_declined",
     ],
   },
   {
-    icon: PuzzlePieceIcon,
+    icon: AutomationsIcon,
     label: messages.automationEventGroup,
     eventTypes: [
       "automation_created",
@@ -175,7 +179,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: GitBranchIcon,
+    icon: AutomationsIcon,
     label: messages.visualWorkflowEventGroup,
     eventTypes: [
       "visual_workflow_created",
@@ -189,12 +193,12 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: ChatCircleIcon,
+    icon: QueriesIcon,
     label: messages.queryEventGroup,
     eventTypes: ["query_created", "query_deleted", "query_imported"],
   },
   {
-    icon: FileIcon,
+    icon: ProjectFilesIcon,
     label: messages.fileEventGroup,
     eventTypes: ["file_uploaded", "file_translations_imported"],
   },
@@ -218,7 +222,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: BookOpenTextIcon,
+    icon: DictionariesIcon,
     label: messages.dictionaryEventGroup,
     eventTypes: [
       "dictionary_created",
@@ -246,7 +250,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: PuzzlePieceIcon,
+    icon: ReleasesIcon,
     label: messages.deliveryEventGroup,
     eventTypes: [
       "webhook_endpoint_created",
@@ -269,7 +273,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: UsersThreeIcon,
+    icon: TeamsIcon,
     label: messages.teamEventGroup,
     eventTypes: [
       "team_created",
@@ -283,7 +287,7 @@ const eventTypeGroups: readonly EventTypeGroup[] = [
     ],
   },
   {
-    icon: BookOpenTextIcon,
+    icon: GuidelineIcon,
     label: messages.guidelineEventGroup,
     eventTypes: [
       "guideline_document_uploaded",
@@ -343,6 +347,8 @@ const eventTypeLabels = {
   job_reopened: messages.jobReopenedEventType,
   job_claimed: messages.jobClaimedEventType,
   job_released: messages.jobReleasedEventType,
+  job_accepted: messages.jobAcceptedEventType,
+  job_declined: messages.jobDeclinedEventType,
   automation_created: messages.automationCreatedEventType,
   automation_deleted: messages.automationDeletedEventType,
   automation_run_started: messages.automationRunStartedEventType,
@@ -491,7 +497,7 @@ export function ActivityLogEventTypeFilter({
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <PopoverTitle>
                 <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                  <FunnelIcon className="size-3.5 text-primary" />
+                  <FunnelSimpleIcon className="size-3.5 text-primary" />
                   <FormattedMessage {...messages.eventTypePickerTitle} />
                 </Row>
               </PopoverTitle>

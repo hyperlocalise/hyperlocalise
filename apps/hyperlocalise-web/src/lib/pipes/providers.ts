@@ -26,6 +26,7 @@ export const PIPES_PROVIDER_SLUGS = [
   "hubspot",
   "intercom",
   "iterable",
+  "jira",
   "linear",
   "loops",
   "mailchimp",
@@ -61,6 +62,7 @@ export const PIPES_PROVIDER_CATEGORIES = {
   "google-drive": "guidelines",
   notion: "guidelines",
   atlassian: "collaboration",
+  jira: "collaboration",
   linear: "collaboration",
 } as const satisfies Record<PipesProviderSlug, IntegrationCategory>;
 

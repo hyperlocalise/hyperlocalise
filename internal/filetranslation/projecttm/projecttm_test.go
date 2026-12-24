@@ -99,6 +99,24 @@ func TestPickFuzzyTakesFirstMemoryThenNewest(t *testing.T) {
 	require.Equal(t, map[string]int{"a": 92}, scores)
 }
 
+func TestPickFuzzySwapsNumbersIn(t *testing.T) {
+	rows := []memoryRow{
+		{id: "a", memoryID: "m1", sourceText: "Order 1027 has shipped", normalized: "Order 1027 has shipped", targetText: "La commande 1027 est partie"},
+	}
+	best := map[string]memorymatch.Match{
+		"Order 5512 has shipped": {Score: 81, NormalizedText: "Order 1027 has shipped", HasText: true},
+		"Order 5512 was shipped": {Score: 77, NormalizedText: "Order 1027 has shipped", HasText: true},
+	}
+	remaining := lookupUnits([]SourceEntry{
+		{Key: "number", SourceText: "Order 5512 has shipped"},
+		{Key: "words", SourceText: "Order 5512 was shipped"},
+	})
+	prefilled, scores := map[string]string{}, map[string]int{}
+	pickFuzzy(remaining, rows, best, reuseInput{memoryIDs: []string{"m1"}, threshold: 75}, prefilled, scores)
+	require.Equal(t, map[string]string{"number": "La commande 5512 est partie", "words": "La commande 1027 est partie"}, prefilled)
+	require.Equal(t, map[string]int{"number": 81, "words": 77}, scores, "the score stays, so a person still checks it")
+}
+
 func TestPickExactTakesTheMatchPenaltyOff(t *testing.T) {
 	contextKey := memoryinterchange.ContextKey("home.title", "")
 	rows := []memoryRow{

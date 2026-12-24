@@ -1057,7 +1057,7 @@ function RowHeader({
         <Button
           size="icon-sm"
           variant="ghost"
-          className="ms-auto"
+          selfAlign="end"
           aria-label={intl.formatMessage(messages.openInEditor, { key: keyName })}
           render={<Link href={editorHref} />}
         >

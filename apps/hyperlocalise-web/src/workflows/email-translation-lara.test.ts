@@ -17,6 +17,8 @@ const run = vi.hoisted(() => ({
   exitCode: 0,
   unsupported: [] as string[],
   commands: [] as string[],
+  credential: null as object | null,
+  output: "",
 }));
 const steps = vi.hoisted(() => ({
   markEmailTranslationJobRunning: vi.fn(),
@@ -44,7 +46,10 @@ vi.mock("@vercel/sandbox", () => ({
       runCommand: vi.fn(async ({ args }: { args: string[] }) => {
         run.commands.push(args.join(" "));
         const translating = args.join(" ").includes("hl run");
-        return { exitCode: translating ? run.exitCode : 0, output: async () => "" };
+        return {
+          exitCode: translating ? run.exitCode : 0,
+          output: async () => (translating ? run.output : ""),
+        };
       }),
     })),
   },
@@ -64,15 +69,11 @@ vi.mock("@/lib/translation/sandbox", () => ({
   ),
 }));
 vi.mock("@/lib/translation/sandbox-byok", () => ({
-  loadSandboxByokCredentialForJob: vi.fn(async () => ({
-    managed: true,
-    provider: "lara",
-    engineId: "lara",
-  })),
+  loadSandboxByokCredentialForJob: vi.fn(async () => run.credential),
 }));
 vi.mock("@/lib/translation/lara-file-translation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/translation/lara-file-translation")>()),
-  unsupportedLaraLocales: vi.fn(async () => run.unsupported),
+  unsupportedEngineLocales: vi.fn(async () => run.unsupported),
 }));
 
 import type { EmailAgentTask } from "@/lib/workflow/types";
@@ -105,6 +106,8 @@ describe("an emailed file on Lara", () => {
       entry: { key: "hi", status: "translated", value: "Bonjour" },
       exitCode: 0,
       unsupported: [],
+      credential: { managed: true, provider: "lara", engineId: "lara" },
+      output: "",
       commands: [],
     });
   });
@@ -133,6 +136,29 @@ describe("an emailed file on Lara", () => {
           "the AI provider was too busy and kept refusing requests. Try again in a few minutes.",
       }),
     );
+  });
+
+  it("counts nothing for DeepL, which bills the workspace", async () => {
+    run.credential = { managed: false, provider: "deepl", apiKey: "key:fx" };
+
+    await emailTranslationWorkflow(task);
+
+    const [[succeeded]] = steps.markEmailTranslationJobSucceeded.mock.calls;
+    expect(succeeded.laraCharacters ?? null).toBeNull();
+    expect(succeeded.tokenUsage).toBeNull();
+  });
+
+  it("says that DeepL refused the workspace's key", async () => {
+    run.credential = { managed: false, provider: "deepl", apiKey: "key:fx" };
+    run.entry = { key: "hi", status: "failed", error: { code: "x" } };
+    run.exitCode = 1;
+    run.output =
+      'mt batch translation failed for profile "deepl" (en -> fr): mt_auth_failed: DeepL rejected the key';
+
+    await expect(emailTranslationWorkflow(task)).rejects.toThrow();
+
+    const [[failed]] = steps.markEmailTranslationJobFailed.mock.calls;
+    expect(failed.reason).toContain("API key");
   });
 
   it("does not send a language Lara does not support", async () => {

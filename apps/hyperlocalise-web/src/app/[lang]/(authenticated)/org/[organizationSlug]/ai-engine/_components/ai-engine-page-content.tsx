@@ -33,17 +33,18 @@ import { SettingsSection } from "@/components/settings/settings-section";
 import { useModelSettings } from "@/components/model-picker/use-model-settings";
 import { WorkspaceModelPicker } from "@/components/model-picker/workspace-model-picker";
 import {
+  engineProviders,
   visibleProviders,
   WorkspaceProviderDialog,
+  type KeyProvider,
 } from "@/components/model-picker/workspace-provider-dialog";
 import { providerDialogMessages } from "@/packages/choosing-models/provider-dialog.messages";
 import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
 import { modelMessages as m } from "@/components/model-picker/model-picker.messages";
 import { apiClient } from "@/lib/api-client-instance";
-import type { LlmProvider } from "@/lib/database/types";
-import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/catalog";
 import {
   capabilities,
+  choiceProviderLabel,
   isMachineTranslationChoice,
   type ModelCapability,
   type ModelPreferenceUpdate,
@@ -70,7 +71,7 @@ export function AiEnginePageContent({
 }) {
   const { formatMessage: t, formatDate } = useIntl();
   const client = useQueryClient();
-  const [provider, setProvider] = useState<LlmProvider>();
+  const [provider, setProvider] = useState<KeyProvider>();
   const [included, setIncluded] = useState(false);
   const [openPicker, setOpenPicker] = useState<ModelCapability>();
   const query = useModelSettings(organizationSlug, canManageAiEngine);
@@ -96,8 +97,13 @@ export function AiEnginePageContent({
       client.invalidateQueries({ queryKey: ["provider-credential", organizationSlug] }),
   });
   const providers = Array.from(
-    new Set([...visibleProviders, ...(settings?.connections.map((k) => k.provider) ?? [])]),
+    new Set<KeyProvider>([
+      ...visibleProviders,
+      ...(settings?.connections.map((k) => k.provider) ?? []),
+      ...engineProviders,
+    ]),
   );
+  const connections = [...(settings?.connections ?? []), ...(settings?.engineConnections ?? [])];
   return (
     <main
       className="mx-auto flex w-full max-w-[860px] flex-col gap-8"
@@ -120,7 +126,7 @@ export function AiEnginePageContent({
                 description={
                   capability === "translation" &&
                   isMachineTranslationChoice(settings.preferences.translation)
-                    ? `${t(m.translationHint)} ${engineNote(t, [settings.preferences.translation.id])} ${t(m.laraEditorSuggestions)}`
+                    ? `${t(m.translationHint)} ${engineNote(t, [settings.preferences.translation])} ${t(m.laraEditorSuggestions)}`
                     : t(m[`${capability}Hint`])
                 }
                 className="max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
@@ -151,8 +157,8 @@ export function AiEnginePageContent({
             <Box overflow="hidden" borderRadius="panel" border="standard" background="surface">
               <Rows spacing="0" dividers>
                 {providers.map((p) => {
-                  const connection = settings.connections.find((k) => k.provider === p);
-                  const name = catalog[p].label;
+                  const connection = connections.find((k) => k.provider === p);
+                  const name = choiceProviderLabel(p);
                   return (
                     <Box
                       key={p}

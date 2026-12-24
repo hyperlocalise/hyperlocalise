@@ -12,10 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArrowRightIcon, XIcon } from "@phosphor-icons/react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
-import { ArrowUpRightIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -33,6 +33,7 @@ import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text, TypographyMuted } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { apiClient } from "@/lib/api-client-instance";
@@ -295,7 +296,8 @@ export const ChatDockPanel = observer(function ChatDockPanel({
 
   const streamedAssistant: StreamedAssistantMessage | null = (() => {
     const snapshot = store.getStreamSnapshot(tab.id);
-    if (!snapshot) {
+    // The banner above the messages already says that a reply failed.
+    if (!snapshot || (snapshot.status === "error" && !snapshot.aiCreditExhausted)) {
       return null;
     }
 
@@ -363,7 +365,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
                 render={<Link href={`/org/${organizationSlug}/inbox/${tab.id}`} />}
               >
                 <FormattedMessage {...chatDockMessages.openInInbox} />
-                <ArrowUpRightIcon className="size-3.5" />
+                <ArrowRightIcon className="size-3.5 rtl:-scale-x-100" />
               </Button>
             ) : null}
             <Button
@@ -393,12 +395,14 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       </header>
 
       {tab.lastError ? (
-        <div className="max-h-[25%] overflow-y-auto border-b border-border bg-destructive-muted wrap-anywhere">
-          <Box paddingX="1.5u" paddingY="1u">
-            <TypographyMuted size="xsmall" tone="critical">
-              {tab.lastError}
-            </TypographyMuted>
-          </Box>
+        <div className="flex max-h-[25%] flex-col border-b border-border bg-destructive-muted wrap-anywhere">
+          <ScrollArea>
+            <Box paddingX="1.5u" paddingY="1u">
+              <TypographyMuted size="xsmall" tone="critical">
+                {tab.lastError}
+              </TypographyMuted>
+            </Box>
+          </ScrollArea>
         </div>
       ) : null}
 
