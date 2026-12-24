@@ -30,11 +30,12 @@ export function IssueLinearRow(props: IssueTrackerRowProps) {
       tracker="linear"
       trackerIssue={issue.linearIssue}
       messages={messages}
-      menu={({ trigger, onCreated }) => (
+      menu={({ trigger, onCreated, failure }) => (
         <LinearTeamMenu
           organizationSlug={organizationSlug}
           copy={messages}
           trigger={trigger}
+          failure={failure}
           onSend={async (team) => {
             const created = await client.devTools.createLinearQueryIssue(organizationSlug, {
               teamId: team.id,

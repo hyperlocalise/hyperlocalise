@@ -90,6 +90,7 @@ export function ProjectScreenshotsMatchDialog({
   initialScope,
   isSubmitting = false,
   progress,
+  notice,
   onSearchKeys,
   onConfirm,
   onOpenChange,
@@ -103,6 +104,8 @@ export function ProjectScreenshotsMatchDialog({
   isSubmitting?: boolean;
   /** Shown above the buttons while match runs start. */
   progress?: ReactNode;
+  /** The `notice` of `useFailureNotice`, shown above the buttons. */
+  notice?: ReactNode;
   onSearchKeys: (search: string, signal: AbortSignal) => Promise<ProjectScreenshotKeyOption[]>;
   onConfirm: (scope: ProjectScreenshotMatchScope) => void;
   onOpenChange: (open: boolean) => void;
@@ -296,6 +299,7 @@ export function ProjectScreenshotsMatchDialog({
         </Rows>
 
         {progress}
+        {notice}
 
         <DialogFooter>
           <Button variant="outline" disabled={isSubmitting} onClick={() => onOpenChange(false)}>

@@ -15,6 +15,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
@@ -166,6 +167,7 @@ export type ProjectOverviewPageContentViewProps = {
   onCreateJob?: () => void;
   onDueDateChange?: (dueAt: string | null) => void;
   isSavingDueDate?: boolean;
+  dueDateFailure?: ReactNode;
   onAttentionAction?: (action: AttentionAction) => void;
   onLanguageAction?: (action: LanguageRowAction) => void;
   onOpenLanguage?: (row: ProjectLocaleProgressRow) => void;
@@ -290,6 +292,7 @@ export function ProjectOverviewPageContentView({
   onCreateJob = noop,
   onDueDateChange = noop,
   isSavingDueDate = false,
+  dueDateFailure,
   onAttentionAction = noop,
   onLanguageAction = noop,
   onOpenLanguage = noop,
@@ -403,6 +406,7 @@ export function ProjectOverviewPageContentView({
       onCreateJob={onCreateJob}
       onDueDateChange={canEdit ? onDueDateChange : undefined}
       isSavingDueDate={isSavingDueDate}
+      dueDateFailure={dueDateFailure}
     />
   );
 
@@ -620,7 +624,8 @@ export function ProjectOverviewPageContent({
 
   const projectQuery = useProjectPageQuery(organizationSlug, projectId);
   const project = projectQuery.data ?? null;
-  const saveDueDate = useSaveProjectDueDate(organizationSlug, projectId);
+  const dueDateFailure = useFailureNotice();
+  const saveDueDate = useSaveProjectDueDate(organizationSlug, projectId, dueDateFailure);
   const isTms = project?.source === "external_tms";
   const isNative = project?.source === "native";
   const jobsQuery = useProjectOverviewJobsQuery(organizationSlug, projectId, {
@@ -819,6 +824,7 @@ export function ProjectOverviewPageContent({
         onCreateJob={() => setCreateJobOpen(true)}
         onDueDateChange={(dueAt) => saveDueDate.mutate(dueAt)}
         isSavingDueDate={saveDueDate.isPending}
+        dueDateFailure={dueDateFailure.notice}
         onAttentionAction={handleAttentionAction}
         onLanguageAction={handleLanguageAction}
         onOpenLanguage={setLanguageRow}

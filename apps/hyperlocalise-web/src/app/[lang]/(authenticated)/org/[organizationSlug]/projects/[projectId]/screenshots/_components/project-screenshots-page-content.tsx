@@ -18,6 +18,7 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import {
   ContextCoverageCard,
@@ -86,6 +87,7 @@ export function ProjectScreenshotsPageContent({
   projectId: string;
 }) {
   const intl = useIntl();
+  const downloadFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const { client } = useGoSvcClient();
   const isProviderProject = Boolean(parseProviderProjectId(projectId));
@@ -389,8 +391,11 @@ export function ProjectScreenshotsPageContent({
   };
 
   const onDownload = async (screenshotIds: string[]) => {
+    downloadFailure.clear();
+    const downloadFailed = intl.formatMessage(messages.downloadFailed);
     if (screenshotIds.length > PROJECT_SCREENSHOT_ZIP_MAX) {
-      toast.error(
+      downloadFailure.show(
+        downloadFailed,
         intl.formatMessage(messages.downloadTooMany, { max: PROJECT_SCREENSHOT_ZIP_MAX }),
       );
       return;
@@ -404,7 +409,7 @@ export function ProjectScreenshotsPageContent({
       );
       downloadBlob(download.blob, download.filename ?? "screenshots.zip");
     } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.downloadFailed)));
+      downloadFailure.show(downloadFailed, goSvcErrorMessage(error, downloadFailed));
     } finally {
       setDownloadingCount(0);
     }
@@ -420,10 +425,10 @@ export function ProjectScreenshotsPageContent({
         name,
       );
       await invalidateList();
-      return true;
     } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.renameFailed)));
-      return false;
+      throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.renameFailed)), {
+        cause: error,
+      });
     } finally {
       setIsRenaming(false);
     }
@@ -525,6 +530,7 @@ export function ProjectScreenshotsPageContent({
         }
         onDownload={(ids) => void onDownload(ids)}
         downloadingCount={downloadingCount}
+        downloadFailure={downloadFailure.notice}
         onRename={onRename}
         isRenaming={isRenaming}
         onDelete={onDelete}

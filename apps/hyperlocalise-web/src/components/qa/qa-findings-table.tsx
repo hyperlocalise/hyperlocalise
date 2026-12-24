@@ -24,7 +24,7 @@ import {
 } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
-import { useIntl } from "react-intl";
+import { useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 import {
   CaretDownIcon,
@@ -34,6 +34,7 @@ import {
   WarningCircleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { IssueTrackerIcon } from "@/components/issue-tracker/issue-tracker-icon";
 import { QueriesIcon } from "@/components/ui/app-icons";
@@ -95,7 +96,6 @@ import { qaMqmMessages as mqmMessages } from "./qa-mqm.messages";
 import { qaMessages as m } from "./qa.messages";
 import { qaFindingsTableMessages as originalMessages } from "./qa-findings-table.messages";
 import { GuidelinePassage } from "./guideline-passage";
-import { QaNotice } from "./qa-status";
 import {
   QaCheckSettingCard,
   QA_NEXT_KEY,
@@ -303,6 +303,14 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   onPromoted?: () => void;
 }) {
   const intl = useIntl();
+  const bulkFailure = useFailureNotice();
+  const failure = useFailureNotice();
+  const [failedId, setFailedId] = useState<string | null>(null);
+  /** Says it in the finding's details, or above the list when they are closed. */
+  const showFailure = (id: string, message: MessageDescriptor) => {
+    setFailedId(id);
+    failure.show(intl.formatMessage(message));
+  };
   const { client } = useGoSvcClient();
   const queryClient = useQueryClient();
   const [store] = useState(() => new QaFindingsTableStore());
@@ -334,15 +342,15 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     onPromoted?.();
   }
   const explainFinding = useMutation({
+    onMutate: failure.clear,
     mutationFn: (id: string) => client.qaReport.findings.explain(organizationSlug, id),
     onSuccess: async () => {
       await refresh();
     },
-    onError: () => {
-      toast.error(intl.formatMessage(m.explainError));
-    },
+    onError: (_, id) => showFailure(id, m.explainError),
   });
   const annotate = useMutation({
+    onMutate: failure.clear,
     mutationFn: ({ anchorId, body }: { anchorId: string; body: QaAnnotationBody }) =>
       client.qaReport.findings.annotate(organizationSlug, anchorId, body),
     onSuccess: async () => {
@@ -350,11 +358,10 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       toast.success(intl.formatMessage(mqmMessages.errorAdded));
       await refresh();
     },
-    onError: () => {
-      toast.error(intl.formatMessage(mqmMessages.annotateFailed));
-    },
+    onError: (_, { anchorId }) => showFailure(anchorId, mqmMessages.annotateFailed),
   });
   const classify = useMutation({
+    onMutate: failure.clear,
     mutationFn: ({ id, values }: { id: string; values: QaMqmFormValues | "reset" }) =>
       client.qaReport.findings.classify(
         organizationSlug,
@@ -366,11 +373,10 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       toast.success(intl.formatMessage(mqmMessages.classificationSaved));
       await refresh();
     },
-    onError: () => {
-      toast.error(intl.formatMessage(mqmMessages.classifyFailed));
-    },
+    onError: (_, { id }) => showFailure(id, mqmMessages.classifyFailed),
   });
   const removeAnnotation = useMutation({
+    onMutate: failure.clear,
     mutationFn: ({ finding }: { finding: QaFindingRow; restoreAnchorId: string | null }) =>
       client.qaReport.findings.removeAnnotation(organizationSlug, finding.id),
     onSuccess: async (_, { finding, restoreAnchorId }) => {
@@ -398,12 +404,12 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       toast.success(intl.formatMessage(mqmMessages.errorRemoved), { action: undo });
       await refresh();
     },
-    onError: () => {
-      toast.error(intl.formatMessage(mqmMessages.removeFailed));
-    },
+    onError: (_, { finding }) => showFailure(finding.id, mqmMessages.removeFailed),
   });
   const mqmPending = annotate.isPending || classify.isPending || removeAnnotation.isPending;
   const review = useMutation({
+    onMutate: failure.clear,
+    onError: (_, { id }) => showFailure(id, m.reviewError),
     mutationFn: ({
       id,
       status,
@@ -467,7 +473,6 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       reviewReason,
     );
   const ignoreOne = (id: string, reviewReason: string) => {
-    review.reset();
     review.mutate({ id, status: "ignored", reason: reviewReason });
   };
   const ignoreForm = (onSubmit: () => void) => (
@@ -549,6 +554,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
   const openFinding = (id: string | null, how: "press" | "step" = "press") => {
     store.closeMqmForms();
     store.closeIgnore();
+    failure.clear();
     const pressedRow = how === "press" ? rowElement(listRef.current, id ?? activeId) : null;
     anchorRef.current = pressedRow
       ? { id: (id ?? activeId)!, top: pressedRow.getBoundingClientRect().top }
@@ -798,6 +804,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         glides={panelGlides}
         onMove={step}
         onClose={() => openFinding(null)}
+        failure={failedId === finding.id ? failure.notice : null}
         footer={
           <>
             <Button render={<Link href={finding.editorHref} />} size="sm">
@@ -825,7 +832,6 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 size="sm"
                 disabled={review.isPending}
                 onClick={() => {
-                  review.reset();
                   review.mutate({ id: finding.id, status: "open" });
                 }}
               >
@@ -847,7 +853,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 }
                 onIgnore={(value) => ignoreOne(finding.id, value)}
                 onOther={() => {
-                  review.reset();
+                  failure.clear();
                   store.startIgnore(finding.id);
                 }}
               />
@@ -1108,6 +1114,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       scope={hasMore ? "loaded" : "list"}
       onSelectAll={() => store.selectAll(eligible.map((f) => f.id))}
       onClear={() => store.clearSelection()}
+      failure={bulkFailure.notice}
       note={
         store.isBulkIgnoring && selected.length
           ? ignoreForm(() => ignoreSelected(store.reason))
@@ -1139,6 +1146,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           organizationSlug={organizationSlug}
           findingIds={sendableToLinear.map((f) => f.id)}
           disabled={bulkRun.isRunning}
+          failure={bulkFailure}
           onSent={(findingIds) => {
             store.setManySelected(findingIds, false);
             void refresh();
@@ -1150,6 +1158,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           organizationSlug={organizationSlug}
           findingIds={sendableToJira.map((f) => f.id)}
           disabled={bulkRun.isRunning}
+          failure={bulkFailure}
           onSent={(findingIds) => {
             store.setManySelected(findingIds, false);
             void refresh();
@@ -1178,7 +1187,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         byPointerRef.current = false;
       }}
     >
-      {review.isError ? <QaNotice message={intl.formatMessage(m.reviewError)} /> : null}
+      {failedId === active?.id ? null : failure.notice}
       <Grid columns={beside ? ["fill", "23rem"] : 1} spacing="2u" alignY="start">
         <Rows spacing="1.5u" minWidth="0">
           {/* Clipped, not hidden: hidden would stop the bar below from sticking. */}

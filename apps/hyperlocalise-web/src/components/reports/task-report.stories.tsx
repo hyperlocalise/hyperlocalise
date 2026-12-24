@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, userEvent, within } from "storybook/test";
 
 import { reportsOrganizationSlug } from "./reports.fixture";
@@ -53,5 +54,31 @@ export const Member: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("Only your own entries are listed.")).toBeInTheDocument();
     await expect(canvas.queryByText("Task pricing")).not.toBeInTheDocument();
+  },
+};
+
+export const DownloadFailed: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        // Other formats fall through to the usual handlers.
+        http.get("*/reports/tasks/:jobId/report", ({ request }) =>
+          new URL(request.url).searchParams.get("format") === "csv"
+            ? HttpResponse.json(
+                {
+                  error: "report_timed_out",
+                  message: "The request took too long. Try again, or choose fewer days.",
+                },
+                { status: 503 },
+              )
+            : undefined,
+        ),
+        ...reportsMswHandlers,
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Download CSV" }));
+    await expect(await canvas.findByRole("alert")).toHaveTextContent("Couldn't download this");
   },
 };

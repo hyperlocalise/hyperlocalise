@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FailureNotice } from "@/components/ui/failure-notice";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
@@ -211,5 +212,43 @@ export const OpenMergeFromRow: Story = {
   play: async ({ canvas, args }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Merge" }));
     await expect(args.onOpenMerge).toHaveBeenCalledWith(projectBranchesFeatureFixture);
+  },
+};
+
+/** Each failure is where the action was: under the form, and in the branch's row. */
+export const NotSaved: Story = {
+  args: {
+    name: "checkout",
+    createFailure: (
+      <FailureNotice
+        title="Couldn't create the branch"
+        reason="A branch named checkout already exists. Choose another name."
+        onDismiss={noop}
+      />
+    ),
+    protectFailure: {
+      branchName: projectBranchesFeatureFixture.name,
+      notice: (
+        <FailureNotice
+          title="Couldn't change the protection"
+          reason="Only project managers can protect a branch."
+          onDismiss={noop}
+        />
+      ),
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("alert")).toHaveLength(2);
+  },
+};
+
+export const DeleteRefused: Story = {
+  args: {
+    deleteBranch: projectBranchesFeatureFixture.name,
+    deleteError: "This branch has child branches. Delete or merge them first.",
+  },
+  play: async ({ canvasElement }) => {
+    const dialog = within(canvasElement.ownerDocument.body);
+    await expect(await dialog.findByRole("alert")).toHaveTextContent("has child branches");
   },
 };

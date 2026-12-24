@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FailureNotice } from "@/components/ui/failure-notice";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
@@ -62,7 +63,7 @@ const meta = {
     bulkRun: null,
     onDownload: fn(),
     downloadingCount: 0,
-    onRename: fn(async () => true),
+    onRename: fn(async () => {}),
     isRenaming: false,
     onDelete: fn(async () => undefined),
   },
@@ -288,5 +289,22 @@ export const UploadWithMatchScope: Story = {
     // The file input is hidden behind its button.
     await userEvent.upload(input, file, { pointerEventsCheck: 0 });
     await expect(args.onUploadFiles).toHaveBeenCalledWith([file]);
+  },
+};
+
+export const DownloadFailed: Story = {
+  args: {
+    selectedIds: new Set(["shot-checkout", "shot-settings"]),
+    downloadFailure: (
+      <FailureNotice
+        title="Couldn't download the screenshots"
+        reason="One of them was deleted. Select the others and try again."
+        onDismiss={fn()}
+      />
+    ),
+  },
+  play: async ({ canvas }) => {
+    const bar = within(canvas.getByRole("toolbar", { name: "Actions for selected rows" }));
+    await expect(bar.getByRole("alert")).toHaveTextContent("Couldn't download the screenshots");
   },
 };

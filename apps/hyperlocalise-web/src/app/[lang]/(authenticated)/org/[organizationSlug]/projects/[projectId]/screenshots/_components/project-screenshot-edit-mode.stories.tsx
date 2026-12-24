@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FailureNotice } from "@/components/ui/failure-notice";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { useState } from "react";
 import {
@@ -96,6 +97,7 @@ type HarnessProps = Pick<
   | "onMatchAgain"
   | "onReplaceImage"
   | "onSearchKeys"
+  | "failure"
 > & { canManage: boolean; bindings: ProjectScreenshotBinding[] };
 
 /** Applies each change to local state, the way go-svc would, and reports it to the spies. */
@@ -147,6 +149,7 @@ function EditModeHarness(props: HarnessProps) {
       isMatching={false}
       onReplaceImage={props.onReplaceImage}
       isReplacing={false}
+      failure={props.failure}
     />
   );
 }
@@ -425,5 +428,20 @@ export const ConfirmReplacement: Story = {
     await expect(args.onReplaceImage).not.toHaveBeenCalled();
     await userEvent.click(within(dialog).getByRole("button", { name: "Replace image" }));
     await expect(args.onReplaceImage).toHaveBeenCalledWith(file);
+  },
+};
+
+export const NotSaved: Story = {
+  args: {
+    failure: (
+      <FailureNotice
+        title="Couldn't save the box"
+        reason="Someone else removed this tag. Reload the page to see the current tags."
+        onDismiss={fn()}
+      />
+    ),
+  },
+  play: async () => {
+    await expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't save the box");
   },
 };

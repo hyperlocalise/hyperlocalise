@@ -30,11 +30,11 @@ const mocks = vi.hoisted(() => ({
   createLinearQaFindingIssues: vi.fn(),
   authorizeUrl: vi.fn(),
   toastSuccess: vi.fn(),
-  toastError: vi.fn(),
+  showFailure: vi.fn(),
 }));
 
 vi.mock("sonner", () => ({
-  toast: { success: mocks.toastSuccess, error: mocks.toastError },
+  toast: { success: mocks.toastSuccess },
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
@@ -68,6 +68,7 @@ async function openMenu(findingIds: string[] = ["f1"]) {
       organizationSlug="acme"
       findingIds={findingIds}
       disabled={false}
+      failure={{ show: mocks.showFailure, clear: vi.fn() }}
       onSent={onSent}
     />,
   );
@@ -88,6 +89,7 @@ describe("QaSendToLinearMenu", () => {
         organizationSlug="acme"
         findingIds={[]}
         disabled={false}
+        failure={{ show: mocks.showFailure, clear: vi.fn() }}
         onSent={vi.fn()}
       />,
     );
@@ -161,7 +163,7 @@ describe("QaSendToLinearMenu", () => {
       mocks.authorizeUrl.mockRejectedValue(goSvcError("pipes_unavailable", 503));
       await clickConnect();
       await waitFor(() =>
-        expect(mocks.toastError).toHaveBeenCalledWith("Couldn't start connecting Linear."),
+        expect(mocks.showFailure).toHaveBeenCalledWith("Couldn't start connecting Linear."),
       );
       expect(signInWindow.close).toHaveBeenCalled();
     });
@@ -169,7 +171,10 @@ describe("QaSendToLinearMenu", () => {
     it("says so when the browser blocks the window", async () => {
       openWindow.mockReturnValue(null);
       await clickConnect();
-      expect(mocks.toastError).toHaveBeenCalledWith("Allow pop-ups to connect Linear.");
+      expect(mocks.showFailure).toHaveBeenCalledWith(
+        "Couldn't start connecting Linear.",
+        "Allow pop-ups to connect Linear.",
+      );
       expect(mocks.authorizeUrl).not.toHaveBeenCalled();
     });
   });
@@ -274,13 +279,15 @@ describe("QaSendToLinearMenu", () => {
   it.each([
     ["linear_not_connected", "Connect your Linear account to send findings there."],
     ["linear_credentials_invalid", "Connect your Linear account to send findings there."],
-    ["linear_request_failed", "Couldn't create Linear issues."],
+    ["linear_request_failed", undefined],
   ])("reports %s when nothing was filed", async (code, text) => {
     mocks.createLinearQaFindingIssues.mockRejectedValue(goSvcError(code, 400));
     const onSent = await openMenu();
     await userEvent.click(await screen.findByText("Engineering"));
 
-    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith(text));
+    await waitFor(() =>
+      expect(mocks.showFailure).toHaveBeenCalledWith("Couldn't create Linear issues.", text),
+    );
     expect(onSent).not.toHaveBeenCalled();
   });
 });

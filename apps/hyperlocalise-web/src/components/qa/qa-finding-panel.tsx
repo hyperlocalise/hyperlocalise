@@ -75,6 +75,8 @@ type QaFindingPanelProps = {
   onMove: (step: -1 | 1) => void;
   onClose: () => void;
   footer: ReactNode;
+  /** The `notice` of `useFailureNotice`, shown under the actions. */
+  failure?: ReactNode;
   children: ReactNode;
 };
 
@@ -125,14 +127,18 @@ function PanelContent({
   onMove,
   onClose,
   footer,
+  failure,
   children,
 }: QaFindingPanelProps) {
   const intl = useIntl();
   const actions = (
     <Box paddingX="1.5u" paddingY="1u">
-      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        {footer}
-      </Row>
+      <Rows spacing="1u">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+          {footer}
+        </Row>
+        {failure}
+      </Rows>
     </Box>
   );
   return (

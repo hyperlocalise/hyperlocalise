@@ -18,6 +18,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { useFailureNotice } from "@/components/ui/failure-notice";
 import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -126,6 +127,7 @@ export function DistributionDelivery({
   onChanged: () => Promise<void>;
 }) {
   const intl = useIntl();
+  const purgeFailure = useFailureNotice();
   const queryClient = useQueryClient();
   const query = useDeliveryQuery(scope, distribution.id);
   const [turningOff, setTurningOff] = useState<string | null>(null);
@@ -133,6 +135,7 @@ export function DistributionDelivery({
   const param = { ...scope, distributionId: distribution.id };
 
   const availability = useMutation({
+    onMutate: purgeFailure.clear,
     mutationFn: ({ locale, enabled }: AvailabilityChange) =>
       updateLocale(param, locale, { enabled }, intl.formatMessage(messages.saveFailed)),
     onSuccess: (result, change) => {
@@ -149,7 +152,10 @@ export function DistributionDelivery({
       return;
     }
     if (result.cachePurge === "failed" || result.cachePurge === "not_configured") {
-      toast.warning(intl.formatMessage(messages.purgeFailed));
+      purgeFailure.show(
+        intl.formatMessage(messages.purgeFailed),
+        intl.formatMessage(messages.purgeFailedReason),
+      );
       return;
     }
     toast.success(
@@ -234,6 +240,7 @@ export function DistributionDelivery({
         </TypographyP>
       </Box>
 
+      {purgeFailure.notice}
       {failed ? (
         <AvailabilityProblem
           change={failed.change}

@@ -17,7 +17,6 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { IntlProvider } from "react-intl";
-import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -297,7 +296,6 @@ describe("Task report", () => {
     const revoke = vi.fn();
     beforeEach(() => {
       saved.length = 0;
-      vi.mocked(toast.error).mockClear();
       revoke.mockClear();
       vi.stubGlobal(
         "URL",
@@ -343,15 +341,17 @@ describe("Task report", () => {
       };
       await userEvent.click(button);
       await waitFor(() =>
-        expect(toast.error).toHaveBeenCalledWith(
-          "The request took too long; try again, or choose fewer days for a report",
+        expect(screen.getByRole("alert")).toHaveTextContent(
+          "Couldn't download this" +
+            "The request took too long; try again, or choose fewer days for a report",
         ),
       );
       mocks.statuses["task-report"] = 502;
       mocks.bodies["task-report"] = "<html>Bad gateway</html>";
       await userEvent.click(button);
-      await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(2));
-      expect(vi.mocked(toast.error).mock.calls[1][0]).not.toMatch(/go-svc|status/);
+      await waitFor(() =>
+        expect(screen.getByRole("alert").textContent).not.toMatch(/took too long|go-svc|status/),
+      );
       expect(saved).toEqual([]);
     });
 
@@ -365,8 +365,7 @@ describe("Task report", () => {
       mocks.statuses["task-report"] = status;
       mocks.bodies["task-report"] = { error, message };
       await userEvent.click(button);
-      await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
-      expect(vi.mocked(toast.error).mock.calls[0][0]).not.toBe(message);
+      expect(await screen.findByRole("alert")).not.toHaveTextContent(message);
     });
   });
 
