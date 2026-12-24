@@ -88,6 +88,30 @@
           ]
         },
         {
+          "id": "tm.library.find",
+          "title": "Find a memory by language, project, access or drafts",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.library.failed",
+              "title": "The library does not load, and is tried again",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
+          "id": "tm.library.provider",
+          "title": "See the memories of the connected TMS beside your own",
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.library.provider.down",
+              "title": "The TMS does not answer",
+              "who": "Manager"
+            }
+          ]
+        },
+        {
           "id": "tm.details",
           "title": "Change a memory's name and description",
           "who": "Manager",
@@ -169,6 +193,16 @@
             {
               "id": "tm.import.cancel",
               "title": "Cancel before anything is saved",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.partial",
+              "title": "Some rows are skipped: see why, and import a corrected file",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.import.nothing",
+              "title": "Every row is skipped, so nothing is imported",
               "who": "Manager"
             },
             {
@@ -275,7 +309,14 @@
         {
           "id": "tm.tidy",
           "title": "Remove rejected entries and copies of the source",
-          "who": "Manager"
+          "who": "Manager",
+          "steps": [
+            {
+              "id": "tm.tidy.unused",
+              "title": "Find entries nobody was offered for six months",
+              "who": "Manager"
+            }
+          ]
         },
         {
           "id": "tm.edit",
@@ -285,6 +326,11 @@
             {
               "id": "tm.edit.draft",
               "title": "Send an approved entry back to draft",
+              "who": "Manager"
+            },
+            {
+              "id": "tm.edit.restore",
+              "title": "Restore an earlier version",
               "who": "Manager"
             },
             { "id": "tm.edit.editor", "title": "Edit it from the match list", "who": "Manager" }

@@ -13,7 +13,6 @@
 import type { Page } from "playwright";
 import { expect } from "vite-plus/test";
 
-import { tmImportAttemptDetailMessages as reportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/imports/[attemptId]/_components/tm-import-attempt-detail.messages";
 import { tmImportHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/tm-import-history.messages";
 import { translationMemoryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/translation-memories/[memoryId]/_components/translation-memory-detail-page-content.messages";
 
@@ -116,15 +115,4 @@ export async function openImportReport(
   await report.waitFor({ state: "visible", ...UI_WAIT });
   await report.getByText(filename, { exact: true }).first().waitFor(UI_WAIT);
   return { attemptId, report };
-}
-
-/** The number an open report shows for one of its results, such as **Created**. */
-export async function readReportCount(
-  report: Awaited<ReturnType<typeof openImportReport>>["report"],
-  result: "totalRead" | "created" | "updated" | "variants" | "skipped" | "warnings" | "failedCount",
-) {
-  const label = report
-    .getByRole("term")
-    .filter({ hasText: new RegExp(`^${uiText(reportMessages[result])}$`) });
-  return Number(await label.locator("xpath=following-sibling::dd").innerText(UI_WAIT));
 }

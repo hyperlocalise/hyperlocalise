@@ -18,6 +18,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+
 import { TranslationMemoriesPageContent } from "./translation-memories-page-content";
 
 const mocks = vi.hoisted(() => ({
@@ -31,6 +33,11 @@ const mocks = vi.hoisted(() => ({
   queueImport: vi.fn(),
   push: vi.fn(),
   toastError: vi.fn(),
+  totals: vi.fn(),
+  listAccountMemories: vi.fn(),
+  listProjectMemories: vi.fn(),
+  projects: [] as Record<string, unknown>[],
+  tms: null as { providerKind: string } | null,
   addressListeners: new Set<() => void>(),
 }));
 
@@ -56,7 +63,7 @@ vi.mock("@/lib/navigation/use-org-router", () => ({
 vi.mock("sonner", () => ({ toast: { error: mocks.toastError, success: vi.fn() } }));
 
 vi.mock("../../_hooks/use-active-tms-provider", () => ({
-  useActiveTmsProvider: () => ({ data: null }),
+  useActiveTmsProvider: () => ({ data: mocks.tms, isLoading: false }),
 }));
 
 vi.mock("@/lib/api-client-instance", () => ({
@@ -78,6 +85,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
     client: {
       memory: {
         list: mocks.listMemories,
+        totals: mocks.totals,
         create: mocks.createMemory,
         entries: {
           createImportUpload: mocks.createImportUpload,
@@ -85,7 +93,12 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
           queueImport: mocks.queueImport,
         },
       },
-      project: { list: async () => ({ projects: [] }) },
+      project: { list: async () => ({ projects: mocks.projects }) },
+      tms: {
+        listAccountTranslationMemories: mocks.listAccountMemories,
+        listTranslationMemories: mocks.listProjectMemories,
+        listProjects: async () => ({ projects: [] }),
+      },
     },
     loading: false,
   }),
@@ -105,10 +118,41 @@ function renderPage(search: string) {
 
 const replaceState = window.history.replaceState.bind(window.history);
 
+const NO_MEMORIES = { memories: [], total: 0, sourceTotals: { native: 0, external_tms: 0 } };
+const NO_TOTALS = {
+  memories: { native: 0, external_tms: 0 },
+  units: 0,
+  uncountedMemories: 0,
+  projects: 0,
+};
+const ONE_MEMORY = {
+  memories: [
+    {
+      id: "11111111-1111-4111-8111-111111111111",
+      name: "Product UI",
+      description: "",
+      source: "native",
+      localeCoverage: ["en-US"],
+      segmentCount: 3,
+    },
+  ],
+  total: 1,
+  sourceTotals: { native: 1, external_tms: 0 },
+};
+
+function search(text: string) {
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: text } });
+}
+
 describe("TranslationMemoriesPageContent", () => {
   beforeEach(() => {
     mocks.listMemories.mockReset();
-    mocks.listMemories.mockResolvedValue({ memories: [], total: 0 });
+    mocks.listMemories.mockResolvedValue(NO_MEMORIES);
+    mocks.totals.mockReset().mockResolvedValue({ totals: NO_TOTALS });
+    mocks.listAccountMemories.mockReset().mockResolvedValue({ memories: [] });
+    mocks.listProjectMemories.mockReset().mockResolvedValue({ translationMemories: [] });
+    mocks.projects = [];
+    mocks.tms = null;
     window.history.replaceState = (...args) => {
       replaceState(...args);
       for (const listener of mocks.addressListeners) listener();
@@ -163,5 +207,85 @@ describe("TranslationMemoriesPageContent", () => {
     expect(mocks.queueImport).not.toHaveBeenCalled();
     expect(mocks.push).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it("asks go-svc to search names, languages and projects, and says when nothing matches", async () => {
+    mocks.listMemories.mockImplementation(async (_slug, query) =>
+      query.search ? NO_MEMORIES : ONE_MEMORY,
+    );
+    renderPage("");
+    await screen.findByText("Product UI");
+
+    search("German");
+    expect(await screen.findByText("No translation memories match your filters.")).toBeVisible();
+    const query = mocks.listMemories.mock.lastCall![1];
+    expect(query).toMatchObject({ search: "German", searchIn: "all" });
+    expect(query.searchLocale).toContain("de-DE");
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(await screen.findByText("Product UI")).toBeInTheDocument();
+  });
+
+  it("lists the memories of the connected TMS with the workspace's own, and sums both up", async () => {
+    mocks.tms = { providerKind: "crowdin" };
+    mocks.listMemories.mockResolvedValue(ONE_MEMORY);
+    mocks.totals.mockResolvedValue({
+      totals: { ...NO_TOTALS, memories: { native: 1, external_tms: 0 }, units: 3, projects: 1 },
+    });
+    mocks.listAccountMemories.mockResolvedValue({
+      memories: [
+        {
+          externalId: "7",
+          name: "Shop",
+          sourceLocale: "en",
+          targetLocales: ["fr"],
+          segmentCount: 9,
+        },
+        { externalId: "8", name: "Blog", sourceLocale: "en", targetLocales: ["de"] },
+      ],
+    });
+    renderPage("");
+
+    expect(await screen.findByText("Shop")).toBeInTheDocument();
+    expect(screen.getByText("Product UI")).toBeInTheDocument();
+    expect(await screen.findByText("1 workspace · 2 provider-managed")).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("Without 1 memory that reports no count")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "All sources (3)" })).toBeInTheDocument();
+    // Stored copies of the TMS's memories would show them twice.
+    expect(mocks.listMemories.mock.lastCall![1]).toMatchObject({ source: "native" });
+    expect(mocks.totals).toHaveBeenCalledWith("acme", { source: "native" }, expect.anything());
+
+    search("German");
+    await waitFor(() => expect(screen.queryByText("Shop")).not.toBeInTheDocument());
+    expect(screen.getByText("Blog")).toBeInTheDocument();
+  });
+
+  it("keeps the workspace's memories when the TMS does not answer, and tries it again", async () => {
+    mocks.tms = { providerKind: "crowdin" };
+    mocks.listMemories.mockResolvedValue(ONE_MEMORY);
+    mocks.listAccountMemories.mockRejectedValueOnce(new Error("Crowdin did not answer."));
+    renderPage("");
+
+    expect(await screen.findByText("Crowdin did not answer.")).toBeInTheDocument();
+    expect(screen.getByText("Product UI")).toBeInTheDocument();
+    expect(await screen.findByText("Without the memories of Crowdin")).toBeInTheDocument();
+
+    mocks.listAccountMemories.mockResolvedValue({
+      memories: [{ externalId: "7", name: "Shop", sourceLocale: "en", targetLocales: ["fr"] }],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("Shop")).toBeInTheDocument();
+  });
+
+  it("asks for a TMS project when the provider lists memories by project only", async () => {
+    mocks.tms = { providerKind: "lokalise" };
+    mocks.listAccountMemories.mockRejectedValue(
+      new GoSvcClientError({ code: "tms_provider_unsupported", message: "Not supported" }),
+    );
+    renderPage("");
+
+    expect(await screen.findByText("Choose a TMS project")).toBeInTheDocument();
+    expect(screen.queryByText("Not supported")).not.toBeInTheDocument();
   });
 });

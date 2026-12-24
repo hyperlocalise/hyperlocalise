@@ -278,7 +278,7 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		"samples": memoryImportReportSamples(candidates, memoryImportReportSampleLimit),
 		"locales": fileLocales, "summary": summary,
 		"sampleChanges": memoryinterchange.SampleChanges(changes, importOptions),
-		"reportReady":   storeImportReport(ctx, store, memoryID, attemptID, changes, parserIssues, importOptions),
+		"reportReady":   storeImportReport(ctx, store, memoryinterchange.ImportReportKey(memoryID, attemptID), changes, parserIssues, importOptions, false),
 	}
 
 	if mode == "preview" {
@@ -309,6 +309,9 @@ func runMemoryImport(ctx context.Context, pool *pgxpool.Pool, objects *objectsto
 		summary.Skip(skipReasonChangedMeanwhile, "", missed)
 	}
 	counts["summary"] = summary
+	if summary.Skipped > 0 {
+		counts["skippedReportReady"] = storeImportReport(ctx, store, memoryinterchange.ImportSkippedReportKey(memoryID, attemptID), changes, parserIssues, importOptions, true)
+	}
 	if counts["saved"], err = savedByReviewStatus(ctx, tx, memoryID, attemptID); err != nil {
 		return err
 	}

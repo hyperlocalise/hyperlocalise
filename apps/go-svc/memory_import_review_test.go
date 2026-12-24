@@ -214,6 +214,15 @@ func TestMemoryImportReportDownload(t *testing.T) {
 	require.Contains(t, rec.Body.String(), "memory-interchange/reports/"+f.memoryID+"/"+id+".csv")
 	require.Contains(t, rec.Body.String(), `"filename":"ferry-changes.csv"`)
 
+	// A run without skipped units has no list of them.
+	rec = memoryRequest(f.api, f.scope, http.MethodGet, path+"/download?report=skipped", "")
+	require.Equal(t, http.StatusBadRequest, rec.Code)
+	f.exec(t, `update memory_import_attempts set counts=counts || '{"skippedReportReady":true}'::jsonb where id=$1`, id)
+	rec = memoryRequest(f.api, f.scope, http.MethodGet, path+"/download?report=skipped", "")
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	require.Contains(t, rec.Body.String(), "memory-interchange/reports/"+f.memoryID+"/"+id+"-skipped.csv")
+	require.Contains(t, rec.Body.String(), `"filename":"ferry-skipped.csv"`)
+
 	// Older apps offer a download on every run with a result, so an import never has one.
 	detail := memoryRequest(f.api, f.scope, http.MethodGet, path, "").Body.String()
 	require.Contains(t, detail, `"resultReady":false`)

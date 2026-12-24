@@ -126,6 +126,7 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	}
 	route("GET "+m, bindActor(api, (*memoryAPI).listMemories))
 	route("POST "+m, bindActor(api, (*memoryAPI).createMemory))
+	route("GET "+m+"/totals", bindActor(api, (*memoryAPI).memoryLibraryTotalsHandler))
 	getMemory := owned((*memoryAPI).getMemoryHandler)
 	route("GET "+m+"/{memoryId}", func(r *http.Request, actor memoryActor) (any, int, error) {
 		if providerKind, externalID, ok := parseLiveMemoryID(r.PathValue("memoryId")); ok {
@@ -157,6 +158,7 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+m+"/{memoryId}/entries/promote-from-project", owned((*memoryAPI).promoteMemoryFromProjectHandler))
 	route("GET "+m+"/{memoryId}/entries/review-summary", owned((*memoryAPI).memoryEntryReviewSummaryHandler))
 	route("POST "+m+"/{memoryId}/entries/bulk-review", owned((*memoryAPI).bulkReviewMemoryEntriesHandler))
+	route("POST "+m+"/{memoryId}/entries/{entryId}/restore", owned((*memoryAPI).restoreMemoryEntryHandler))
 	route("POST "+m+"/{memoryId}/entries/bulk-delete", owned((*memoryAPI).bulkDeleteMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries/replace/preview", owned((*memoryAPI).previewMemoryEntryReplaceHandler))
 	route("POST "+m+"/{memoryId}/entries/replace", owned((*memoryAPI).replaceMemoryEntriesHandler))

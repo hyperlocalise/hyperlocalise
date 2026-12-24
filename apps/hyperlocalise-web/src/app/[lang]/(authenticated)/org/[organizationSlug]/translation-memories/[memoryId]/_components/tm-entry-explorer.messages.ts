@@ -578,4 +578,33 @@ export const tmEntryExplorerMessages = defineMessages({
     description:
       "Shown beside the export button in the dialog that deletes translation memory entries",
   },
+  usageLabel: {
+    defaultMessage: "Usage",
+    id: "7tbwVLlvJ4",
+    description: "Filter menu field for how much translation memory entries are used",
+  },
+  neverSuggested: {
+    defaultMessage: "Never suggested in the last 6 months",
+    id: "rfVKlXrPhH",
+    description:
+      "Filter option for translation memory entries that nobody was offered for six months",
+  },
+  neverSuggestedFrom: {
+    defaultMessage:
+      "“Never suggested in the last 6 months” works from {from}. Suggestions are counted since {since}.",
+    id: "m9tG9oQJ0m",
+    description:
+      "Shown in place of the unused filter while there is less than six months of usage data. The values are dates.",
+  },
+  neverSuggestedNotCounted: {
+    defaultMessage:
+      "No suggestion has been counted yet. You can find unused entries 6 months after the first one.",
+    id: "k1y59WkWg8",
+    description: "Shown in place of the unused filter before any suggestion was counted",
+  },
+  usedColumn: {
+    defaultMessage: "Used",
+    id: "qU5hxPqQ45",
+    description: "Column header for how many times a translation memory entry was suggested",
+  },
 });

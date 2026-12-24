@@ -12,6 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
+import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { contentEditorTmSearchMessages } from "@/components/content-editor/intelligence/content-editor-tm-search.messages";
@@ -22,6 +23,7 @@ import {
   contentEditorSideBySidePanelMessages,
   contentEditorWorkspaceContainerMessages,
 } from "@/components/content-editor/shared/content-editor.messages";
+import { db, schema } from "@/lib/database/client";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { memoryMatchScore } from "@/lib/reporting/memory-match-index";
 
@@ -187,6 +189,45 @@ describe("glossary and translation memory help in the editor", () => {
         await expectQaCheck(page, uiText(checks.compliancePassMessage));
         expect(await countQaChecks(page, uiText(checks.missingTermLabel))).toBe(0);
         expect(await countQaChecks(page, uiText(checks.forbiddenTermLabel))).toBe(0);
+      },
+      TEST_TIMEOUT_MS,
+    );
+
+    // @journey editor.suggest.memory
+    it(
+      "HL-1637: counts a match that the editor lists, and not an entry it does not list",
+      async () => {
+        const { page, project, file } = await asAdmin([
+          { key: "tm.checkout", sourceText: GO_TO_CHECKOUT },
+        ]);
+        const memory = await seedEditorMemory(project, {
+          [GO_TO_CHECKOUT]: CHECKOUT_IN_FRENCH,
+          "Invoice archive": "Archive des factures",
+        });
+        await openContentEditor(page, project, file.sourcePath);
+        await openRow(editorRow(page, GO_TO_CHECKOUT));
+        await openEditorTool(page, "tm");
+        await waitForTmMatch(page, CHECKOUT_IN_FRENCH);
+
+        // go-svc writes the counts together, once a minute.
+        await vi.waitFor(
+          async () => {
+            const counted = await db
+              .select({
+                sourceText: schema.memoryEntries.sourceText,
+                count: schema.memoryEntryUsage.suggestedCount,
+              })
+              .from(schema.memoryEntryUsage)
+              .innerJoin(
+                schema.memoryEntries,
+                eq(schema.memoryEntries.id, schema.memoryEntryUsage.memoryEntryId),
+              )
+              .where(eq(schema.memoryEntries.memoryId, memory.id));
+            expect(counted.map(({ sourceText }) => sourceText)).toEqual([GO_TO_CHECKOUT]);
+            expect(counted[0]!.count).toBeGreaterThan(0);
+          },
+          { timeout: 90_000, interval: 2_000 },
+        );
       },
       TEST_TIMEOUT_MS,
     );

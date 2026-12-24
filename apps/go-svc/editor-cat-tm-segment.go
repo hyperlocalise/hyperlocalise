@@ -131,7 +131,7 @@ func (api *editorCatAPI) patchTmSegment(r *http.Request, actor editorCatActor, p
 		if err != nil {
 			return nil, 0, err
 		}
-		if err := recordMemoryEntryUpdateEvents(ctx, tx, current.memoryEntryRecord, updated, actor.UserID, memoryEntryChangedContentFields(current.memoryEntryRecord, updated), false, now); err != nil {
+		if err := recordMemoryEntryUpdateEvents(ctx, tx, current.memoryEntryRecord, updated, actor.UserID, memoryEntryChangedContentFields(current.memoryEntryRecord, updated), nil, false, now); err != nil {
 			return nil, 0, err
 		}
 	}

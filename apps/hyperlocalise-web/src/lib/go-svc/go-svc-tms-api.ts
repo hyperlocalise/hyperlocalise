@@ -161,6 +161,14 @@ export type TmsMemoryMatch = {
   matchScore: number | null;
 };
 
+export type TmsAccountMemory = {
+  externalId: string;
+  name: string;
+  sourceLocale: string | null;
+  targetLocales: string[];
+  segmentCount?: number;
+};
+
 export class GoSvcTmsApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -291,6 +299,14 @@ export class GoSvcTmsApi {
       glossaries: T[];
       pagination: { offset: number; limit: number; hasMore: boolean };
     }>(orgPath(organizationSlug, "tms", "live-glossaries"), { query, ...options });
+  }
+
+  /** Every translation memory of the connected TMS account, whatever project uses it. */
+  listAccountTranslationMemories(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ memories: TmsAccountMemory[] }>(
+      orgPath(organizationSlug, "tms", "translation-memories"),
+      options,
+    );
   }
 
   /** The translation memories one TMS project uses, read in place. */

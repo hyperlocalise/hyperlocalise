@@ -20,11 +20,6 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "zHmiYq4Tm1",
     description: "Translation memories page heading",
   },
-  memoryCount: {
-    defaultMessage: "{count, plural, one {# memory} other {# memories}}",
-    id: "hIXJeNB+nI",
-    description: "Status label showing how many translation memories exist",
-  },
   createMemory: {
     defaultMessage: "Create memory",
     id: "elDbGHn1Tb",
@@ -36,41 +31,16 @@ export const translationMemoriesPageViewMessages = defineMessages({
     description:
       "Button to create a translation memory by uploading a TMX, XLIFF, XLSX, or CSV file",
   },
-  searchLabel: {
-    defaultMessage: "Search",
-    id: "3zVs9fHVPp",
-    description: "Label for the translation memories search field",
-  },
   searchPlaceholder: {
-    defaultMessage: "Name, project, or external ID...",
-    id: "xYeE5w8BlW",
+    defaultMessage: "Search by memory, language, or project...",
+    id: "eaIdGesZIS",
     description: "Placeholder for the translation memories search field",
-  },
-  nativeSectionTitle: {
-    defaultMessage: "Hyperlocalise",
-    id: "Vd8rri53Cw",
-    description: "Heading for workspace translation memories",
-  },
-  nativeEmptyTitle: {
-    defaultMessage: "No Hyperlocalise memories",
-    id: "JnkMlPrbgO",
-    description: "Empty state title for workspace translation memories",
-  },
-  externalEmptyTitle: {
-    defaultMessage: "No {provider} memories",
-    id: "3F7R48zqwN",
-    description: "Empty state title for provider translation memories",
   },
   nativeEmptyDescription: {
     defaultMessage:
       "Hyperlocalise memories created here stay available to every project you attach.",
     id: "pj3dDbWu7o",
     description: "Empty state description for workspace translation memories",
-  },
-  sourceLabel: {
-    defaultMessage: "Source",
-    id: "/AcaMGSbw2",
-    description: "Label for the translation memory source filter",
   },
   sourceAll: {
     defaultMessage: "All sources",
@@ -86,11 +56,6 @@ export const translationMemoriesPageViewMessages = defineMessages({
     defaultMessage: "Provider",
     id: "pT9uAzxhrd",
     description: "Source filter option for provider translation memories",
-  },
-  projectLabel: {
-    defaultMessage: "Project",
-    id: "/R/xwR7ZOR",
-    description: "Label for the translation memory project filter",
   },
   providerLabel: {
     defaultMessage: "Provider",
@@ -132,12 +97,6 @@ export const translationMemoriesPageViewMessages = defineMessages({
     id: "OG18YpAMTM",
     description: "Shown above a clear-filters button when filters hide every translation memory",
   },
-  groupNoFilterMatches: {
-    defaultMessage: "No translation memories in this group match your filters.",
-    id: "wtCncBTW+a",
-    description:
-      "Translation memory table group state when filters hide every memory in that group",
-  },
   chooseTmsProjectTitle: {
     defaultMessage: "Choose a TMS project",
     id: "P1Kmf2k4/K",
@@ -145,8 +104,8 @@ export const translationMemoriesPageViewMessages = defineMessages({
   },
   chooseTmsProjectDescription: {
     defaultMessage:
-      "Select a project above to load live translation memories from your connected provider.",
-    id: "6E7bAH/1Ep",
+      "{provider} lists translation memories by project. Choose a TMS project in the filters to see them here.",
+    id: "ioQGx0tgj2",
     description: "Description prompting the user to select a TMS project for live memories",
   },
   emptyTitle: {
@@ -158,11 +117,6 @@ export const translationMemoriesPageViewMessages = defineMessages({
     defaultMessage: "Translate each sentence once",
     id: "I+KCU85tdG",
     description: "Title of the explainer shown when the workspace has no translation memories",
-  },
-  emptyTitleConnectProvider: {
-    defaultMessage: "Connect a TMS provider",
-    id: "kYuCdnk20K",
-    description: "Empty state title when no TMS provider is connected",
   },
   emptyDescriptionCreate: {
     defaultMessage:
@@ -211,26 +165,6 @@ export const translationMemoriesPageViewMessages = defineMessages({
       "Connect Crowdin, Phrase, Smartling, or Lokalise from Integrations to sync translation memories into this workspace.",
     id: "w+rjynq1UP",
     description: "Empty state description when no TMS provider is connected",
-  },
-  paginationSummary: {
-    defaultMessage: "Showing {pageStart}–{pageEnd} of {memoryTotal} translation memories",
-    id: "CHjEMV0nUm",
-    description: "Pagination summary for the translation memories list",
-  },
-  paginationPage: {
-    defaultMessage: "Page {page} of {totalPages}",
-    id: "KoWP5ExqQO",
-    description: "Current page indicator for the translation memories list",
-  },
-  previousPage: {
-    defaultMessage: "Previous",
-    id: "v2L2WwyVJn",
-    description: "Button to go to the previous page of translation memories",
-  },
-  nextPage: {
-    defaultMessage: "Next",
-    id: "Vs00Rn62Ft",
-    description: "Button to go to the next page of translation memories",
   },
   importDialogTitle: {
     defaultMessage: "Create a memory from a file",

@@ -30,8 +30,10 @@ type Filters struct {
 	ModifiedFrom    string
 	ModifiedTo      string
 	ImportBatchID   string
-	Sort            string
-	SortDir         string
+	// NeverSuggested is "true" for entries with no suggestion in the last six months.
+	NeverSuggested string
+	Sort           string
+	SortDir        string
 }
 
 // ParseFilters reads and checks the filters. A value it does not accept is ErrInvalidFilter.
@@ -48,6 +50,7 @@ func ParseFilters(query url.Values) (Filters, error) {
 		ModifiedFrom:    strings.TrimSpace(query.Get("modifiedFrom")),
 		ModifiedTo:      strings.TrimSpace(query.Get("modifiedTo")),
 		ImportBatchID:   strings.ToLower(strings.TrimSpace(query.Get("importBatchId"))),
+		NeverSuggested:  strings.TrimSpace(query.Get("neverSuggested")),
 		Sort:            strings.TrimSpace(query.Get("sort")),
 		SortDir:         strings.ToLower(strings.TrimSpace(query.Get("sortDir"))),
 	}
@@ -58,6 +61,9 @@ func ParseFilters(query url.Values) (Filters, error) {
 		return filters, ErrInvalidFilter
 	}
 	if filters.SameAsSource != "" && filters.SameAsSource != "true" {
+		return filters, ErrInvalidFilter
+	}
+	if filters.NeverSuggested != "" && filters.NeverSuggested != "true" {
 		return filters, ErrInvalidFilter
 	}
 	if filters.CreatedByUserID != "" && !validID(filters.CreatedByUserID) {
@@ -105,6 +111,13 @@ func ParseTime(value string) (time.Time, bool) {
 	return parsed, true
 }
 
+// neverSuggestedSQL selects entries that nobody was offered for six months. Suggestions are counted
+// since the first row of memory_entry_usage, so until that is six months ago nothing is known to be
+// unused and nothing matches. A newer entry has not had its six months yet either.
+const neverSuggestedSQL = ` and e.created_at < now() - interval '6 months'
+	and (select min(first_suggested_at) from memory_entry_usage) < now() - interval '6 months'
+	and not exists (select 1 from memory_entry_usage u where u.memory_entry_id=e.id and u.last_suggested_at >= now() - interval '6 months')`
+
 // Where is the condition for the entries (alias e) of a memory that match the filters, and its
 // arguments. readLocales are the only target languages the reader may see, or nil for all.
 func Where(memoryID string, readLocales []string, filters Filters) (string, []any) {
@@ -128,6 +141,9 @@ func Where(memoryID string, readLocales []string, filters Filters) (string, []an
 	}
 	if filters.SameAsSource == "true" {
 		where += ` and e.source_text=e.target_text`
+	}
+	if filters.NeverSuggested == "true" {
+		where += neverSuggestedSQL
 	}
 	if filters.Origin != "" {
 		add(`e.provenance=?`, filters.Origin)

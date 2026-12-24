@@ -408,6 +408,12 @@ func TestMatchMemoryTakesTheMatchPenaltyOff(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, map[string]string{"exact": "actuel", "close": "actuel proche", "only": "ancien seul"}, result.Prefilled)
 	require.Equal(t, map[string]int{"exact": 100, "close": 95, "only": 80}, result.Scores)
+	for key, id := range result.EntryIDs {
+		var text string
+		require.NoError(t, pool.QueryRow(t.Context(), `select target_text from memory_entries where id = $1`, id).Scan(&text))
+		require.Equal(t, result.Prefilled[key], text, "the entry a string was filled from")
+	}
+	require.Len(t, result.EntryIDs, 3)
 	require.Equal(t, map[string]int{"exact": 100, "close": 95, "only": 80}, result.AnalysisScores, "Reports counts the lowered score")
 
 	in.Threshold = 85

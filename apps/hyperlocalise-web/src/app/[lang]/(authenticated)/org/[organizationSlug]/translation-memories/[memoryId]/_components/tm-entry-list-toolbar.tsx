@@ -14,6 +14,7 @@
  */
 import {
   CalendarBlankIcon,
+  ChartBarIcon,
   CopyIcon,
   GlobeIcon,
   PlugIcon,
@@ -23,8 +24,10 @@ import {
   UserCircleIcon,
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { useIntl, type IntlShape } from "react-intl";
+import { FormattedDate, FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import type { MemoryEntryUsageInfo } from "@/api/routes/memory/memory.schema";
+import { TypographyP } from "@/components/ui/typography";
 import { personFilterOption } from "@/components/ui/view-toolbar-person-option";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -102,7 +105,10 @@ const VALUE_FIELDS = [
   "importBatchId",
 ] as const satisfies readonly (keyof TmEntryListUrlState)[];
 
-type TmEntryFilterField = (typeof VALUE_FIELDS)[number] | "modified" | "sameAsSource";
+type TmEntryFilterField = (typeof VALUE_FIELDS)[number] | "modified" | FlagField;
+
+/** Fields that are on or off. */
+type FlagField = "sameAsSource" | "neverSuggested";
 
 const isValueField = (field: TmEntryFilterField): field is (typeof VALUE_FIELDS)[number] =>
   (VALUE_FIELDS as readonly string[]).includes(field);
@@ -111,6 +117,7 @@ function selectedValues(state: TmEntryListUrlState) {
   const selected: Partial<Record<TmEntryFilterField, readonly string[]>> = {
     modified: selectedDatePeriod({ from: state.modifiedFrom, to: state.modifiedTo }),
     sameAsSource: state.sameAsSource ? ["true"] : [],
+    neverSuggested: state.neverSuggested ? ["true"] : [],
   };
   for (const field of VALUE_FIELDS) {
     selected[field] = state[field] ? [state[field]] : [];
@@ -125,7 +132,7 @@ function toggleValue(
   value: string,
 ): Partial<TmEntryListUrlState> {
   if (isValueField(field)) return { [field]: state[field] === value ? undefined : value };
-  if (field === "sameAsSource") return { sameAsSource: state.sameAsSource ? undefined : true };
+  if (field !== "modified") return { [field]: state[field] ? undefined : true };
   const range = toggleDatePeriod({ from: state.modifiedFrom, to: state.modifiedTo }, value);
   return { modifiedFrom: range.from, modifiedTo: range.to };
 }
@@ -136,6 +143,44 @@ function clearField(field: TmEntryFilterField): Partial<TmEntryListUrlState> {
     : { [field]: undefined };
 }
 
+/**
+ * Nobody can tell that an entry was unused for six months before suggestions were counted for that
+ * long. Until then the field says when it will work, in place of an option.
+ */
+function usageCategory(
+  intl: IntlShape,
+  usage: MemoryEntryUsageInfo,
+  isOn: boolean,
+): ViewToolbarFilterCategory<TmEntryFilterField> {
+  const { countedSince, unusedKnownFrom } = usage;
+  // A link can turn it on early. It then finds nothing, and can be taken off.
+  const known = isOn || (unusedKnownFrom !== null && Date.parse(unusedKnownFrom) <= Date.now());
+  return {
+    id: "neverSuggested",
+    label: intl.formatMessage(messages.usageLabel),
+    icon: <ChartBarIcon className="size-4" aria-hidden />,
+    choice: "one",
+    operator: "none",
+    secondary: true,
+    options: known ? [{ value: "true", label: intl.formatMessage(messages.neverSuggested) }] : [],
+    footer: known ? undefined : (
+      <TypographyP size="xsmall" tone="subtle">
+        {countedSince && unusedKnownFrom ? (
+          <FormattedMessage
+            {...messages.neverSuggestedFrom}
+            values={{
+              since: <FormattedDate value={countedSince} dateStyle="medium" />,
+              from: <FormattedDate value={unusedKnownFrom} dateStyle="medium" />,
+            }}
+          />
+        ) : (
+          <FormattedMessage {...messages.neverSuggestedNotCounted} />
+        )}
+      </TypographyP>
+    ),
+  };
+}
+
 type Member = { userId: string; displayName: string; avatarUrl?: string | null };
 
 function filterCategories({
@@ -144,6 +189,7 @@ function filterCategories({
   localeOptions,
   members,
   membersLoading,
+  usage,
   onStateChange,
 }: {
   intl: IntlShape;
@@ -151,6 +197,7 @@ function filterCategories({
   localeOptions: readonly string[];
   members: readonly Member[];
   membersLoading: boolean;
+  usage?: MemoryEntryUsageInfo;
   onStateChange: (patch: Partial<TmEntryListUrlState>) => void;
 }): ViewToolbarFilterCategory<TmEntryFilterField>[] {
   const locales = localeOptions.map((locale) => ({
@@ -221,6 +268,7 @@ function filterCategories({
       secondary: true,
       options: [{ value: "true", label: intl.formatMessage(messages.chipSameAsSource) }],
     },
+    ...(usage ? [usageCategory(intl, usage, Boolean(state.neverSuggested))] : []),
     {
       id: "provider",
       label: intl.formatMessage(messages.providerLabel),
@@ -263,6 +311,7 @@ export function TmEntryListToolbar({
   onStateChange,
   onClearFilters,
   reviewCounts,
+  usage,
 }: {
   organizationSlug: string;
   state: TmEntryListUrlState;
@@ -273,6 +322,8 @@ export function TmEntryListToolbar({
   onClearFilters: () => void;
   /** Draft and rejected counts for the review views. */
   reviewCounts: { pending: number; rejected: number };
+  /** Absent until the list has loaded, or when go-svc does not count yet. */
+  usage?: MemoryEntryUsageInfo;
 }) {
   const intl = useIntl();
   const { client } = useGoSvcClient();
@@ -289,6 +340,7 @@ export function TmEntryListToolbar({
     localeOptions,
     members: (membersQuery.data?.members ?? []).filter((member) => member.status === "active"),
     membersLoading: membersQuery.isLoading,
+    usage,
     onStateChange,
   });
   const selected = selectedValues(state);

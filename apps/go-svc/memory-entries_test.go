@@ -59,6 +59,9 @@ func memoryUnitDetailSteps() []dbStep {
 		{op: opQuery, table: [][]any{{memoryUnitUserID, "Ada Lovelace"}}},
 		{op: opQuery},
 		{op: opQuery},
+		{op: opQuery},
+		{op: opQueryRow, scan: []any{nil, nil}},
+		{op: opQuery},
 	}
 }
 

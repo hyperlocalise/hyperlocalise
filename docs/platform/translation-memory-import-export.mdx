@@ -48,6 +48,17 @@ You can upload a file when you create a workspace memory, or import into an exis
 5. Choose **Import entries** to save the changes, or **Cancel import** to save nothing. If you cancel the import of a memory that you made from the file, the empty memory is removed too.
 6. If the report shows a size or entry limit, split the file into smaller batches and import each batch separately.
 
+### When an import skips rows or fails
+
+The import's page tells you whether everything was imported, only a part, or nothing. It shows how many units were saved and skipped, and how many saved entries still need review.
+
+**What to fix** groups the skipped rows by problem, with their row numbers and what to do. For TMX and XLIFF files the numbers are the units in the file's order. The page lists the first rows of each problem.
+
+- **Download skipped rows** gives a CSV file with every skipped unit and its reason. Its first columns, `row_or_unit`, `change` and `reason`, are ignored when you import it, so you can correct the rows there and import that file. A row that could not be read at all shows only its number and reason: correct it in the original file.
+- **Import corrected file** starts a new import into the same memory.
+- **View affected entries** opens the entries that this import saved.
+- **Import/export history** opens the memory's earlier imports and exports.
+
 ### Problems the import report explains
 
 | Code | Meaning |

@@ -429,6 +429,7 @@ const TranslationMemoryDetailPageContentView = observer(
           organizationSlug={organizationSlug}
           memoryId={memoryId}
           localeCoverage={memory.localeCoverage}
+          projects={attachedProjectsQuery.data}
           entryCount={memory.segmentCount}
           canEdit={canEdit}
           canReview={canReview}

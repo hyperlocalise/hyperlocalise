@@ -73,6 +73,20 @@ To find other entries, open **Filter** and pick a source or target locale, origi
 
 Use **Cleanup** to find entries worth removing: rejected entries, translations that only copy the source, and entries written by jobs. Open an entry to see where it came from, its variants, and its change history before you edit it.
 
+### See how often an entry is used
+
+The **Used** column counts how often an entry was suggested. A suggestion is a match that the content editor lists for a string, a match that an agent looks up over MCP, or a string that pre-translation fills from the entry. The editor counts one person who opens the same string several times in a minute once. Concordance search does not count.
+
+Counting started when this feature was released, so earlier suggestions are not included. The details of an older entry say since when they are counted. New counts appear after about a minute.
+
+To find entries worth removing, open **Filter** > **Usage** and pick **Never suggested in the last 6 months**. The filter works once suggestions have been counted for six months. Until then it shows the date from which you can use it. Entries added in the last six months are not listed.
+
+### Restore an earlier version
+
+The **History** of an entry shows what each change took out and put in. If you can edit entries, select **Restore this version** to bring the source, target, and locales of that version back. The entry becomes a draft, and the versions between stay in the history. If someone changed the entry after you opened it, load the latest version first.
+
+You can restore only versions whose texts were stored. Changes from before this feature was released can be missing them.
+
 ### Find and replace in a memory
 
 When a term or product name changes, correct it in every entry at once, so old wording doesn't come back as a match. You need the **Admin** or **Localization manager** role.
